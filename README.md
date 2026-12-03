@@ -1,65 +1,15 @@
 # coq_tmp
 Temporary development for Coq
 
-## cyp and xtext
+## cyp, xtext, prooftext and lexicon
 
-Two tools that relate a written proof and a Rocq proof, revived from old
-papers (in development):
-
-- [cyp/](cyp/README.md): **coloured proofs**.  A proof written in Markdown,
-  the tree of the 2003 paper (a node per list item or per span
-  `[…]{.p}`, its formulas tagged `{.claim}`, `{.hyp}`, ..., its
-  justifications `*X*{.just}`, among them the two fixed methods
-  `*match*{.just}` and `*induction*{.just}`), is checked node by node with Rocq and
-  written back with ✅ / ❌ on each node; what a justification word means
-  is declared in the proof's files (`CypJustification "word" := tac.`, or
-  `:= rules.` for Elpi rules that choose how a node is proved by the shape
-  of its goal; `lia`, `tauto`, ... are declared so in `cyp/vernac/Cyp.v`),
-  and links to its declaration in the PDF and the web page; an open goal of a proof in progress (`` `G`{.goal} ``) is not
-  tried and left to a Proof block.  cyp always succeeds: what it cannot prove is reported and
-  left as named goals for a Proof block.  The checker is written in
-  Rocq-Elpi (opam switch `elpi5`); the text may be in any language (cyp
-  reads only the tags), its messages are in English, French or Italian.
-  A larger case study (a floating-point paper) is kept in a private
-  branch.  After *Colouring proofs: a lightweight approach to adding
-  formal structure to proofs* (UITP 2003; ENTCS 103, 2004).
-  A tutorial with checked examples: [cyp/TUTORIAL.md](cyp/TUTORIAL.md).
-- [xtext/](xtext/README.md): **text from proofs**.  A Rocq-Elpi command,
-  `ExtractText foo.`, that writes the proof term of `foo` as a coarse but
-  faithful text, in ten languages (`in "fr"`): printed as plain text, or
-  in cyp's format with `#[tags]` and in a file (`ExtractText foo to
-  "foo.md".`); `ExtractText_partial.` does it for a proof in progress,
-  its open goals tagged `{.goal}`.
-  After Coscoy, Kahn and Théry,
-  *Extracting Text from Proofs* (TLCA 1995), and Yann Coscoy's thesis
-  (2000): its staged translation (chapters 2-4, up to the named
-  intermediate results) and inductive types ([THESIS.md](xtext/THESIS.md)).
-- [lexicon/](lexicon/README.md) and [prooftext/](prooftext/README.md): the
-  libraries the two tools share, the words of proofs in each language and
-  the format of proof texts.
-- **The PDF of a proof text**, with Typst: `prooftext/pdf.sh proof.md`, for
-  a text written by xtext (also `ExtractText foo to "foo.typ".`) or checked by
-  cyp.  The formulas are mathematics (∀ n ∈ ℕ, n + 0 = n; fractions,
-  powers, √, |x|), printed from their Rocq terms by a table of notations
-  that a library can extend; `--code` keeps the Rocq code, `--html` makes
-  an HTML page (MathML) instead of the PDF.  Each role of a formula has its
-  own light background and a mark readable without colour (a frame, a
-  dashed or dotted line), with a legend at the end; the open goals of a
-  proof in progress are framed in the text; a structured text keeps
-  its list, a free text its paragraphs (no structure shown, decision 7 of
-  the [proposal](proposal/PROPOSAL.md)), and cyp's statuses are coloured
-  marks; on the web page, the pointer over a node highlights what it rests
-  on (its conclusion, hypotheses, subnodes and the formulas its names point
-  to), and the legend's roles are switches that turn their colours on and
-  off (a button before them turns them all off, or all on;
-  `pdf.sh --roles claim,just` colours only those
-  roles); Arabic is laid out from right to left.  The PDF and the page have links: a name (h) and its
-  uses lead to the step that introduced it, a lemma of the corelib or the
-  stdlib to its documentation, and the pages of the gallery
-  (`prooftext/gallery.sh`) to each other
-  ([prooftext](prooftext/README.md#the-pdf-of-a-proof-text-typst),
-  [links](prooftext/README.md#links),
-  [formulas as mathematics](prooftext/README.md#formulas-as-mathematics)).
+cyp, xtext, prooftext and lexicon moved to
+https://github.com/thery/rocq-text (history kept), with new names:
+xtext (text from proofs) is now **prooftext** (package `rocq-prooftext`,
+logical name `ProofText`), the former prooftext (the format of proof
+texts) is now **textformat** (package `rocq-textformat`, with the
+lexicon), and cyp is the package `rocq-cyp`.  The proposal of the format
+of proof texts stays here, in [proposal/](proposal/PROPOSAL.md).
 
 ## elpi-tools
 

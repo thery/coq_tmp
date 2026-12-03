@@ -8,20 +8,20 @@ today:
 
 - the format of proof texts is the tree of the 2003 paper
   ([proposal/PROPOSAL.md](proposal/PROPOSAL.md),
-  [prooftext/README.md](prooftext/README.md)): a list item (or a span
+  [prooftext/README.md](https://github.com/thery/rocq-text/blob/main/textformat/README.md)): a list item (or a span
   `[…]{.p}`) is a node with one conclusion; a formula has a role only by
   its tag (no role phrases, no backward phrases), and a justification is
   a tagged name, `*X*{.just}`, several per node (the old `*by X*` is read
   as the name X);
-- the vocabulary is the lexicon ([lexicon/](lexicon/README.md), ten
+- the vocabulary is the lexicon ([lexicon/](https://github.com/thery/rocq-text/blob/main/lexicon/README.md), ten
   languages), and the format is the library prooftext;
 - `Cyp Lemma` and `Cyp File` always succeed: a step that is not proved is
-  reported and left as a named goal ([cyp/vernac/README.md](cyp/vernac/README.md));
+  reported and left as a named goal ([cyp/vernac/README.md](https://github.com/thery/rocq-text/blob/main/cyp/vernac/README.md));
 - the tactics by name (point 3 below) are not one table `tactic-name` in
   the cyp library: the names a text may use are listed once in
-  [prooftext/tactics.elpi](prooftext/tactics.elpi), and each is declared
+  [prooftext/tactics.elpi](https://github.com/thery/rocq-text/blob/main/textformat/tactics.elpi), and each is declared
   by `CypJustification "N" := cyp_N.` at the end of
-  [cyp/vernac/Cyp.v](cyp/vernac/Cyp.v); xtext runs the same tactics for
+  [cyp/vernac/Cyp.v](https://github.com/thery/rocq-text/blob/main/cyp/vernac/Cyp.v); xtext runs the same tactics for
   the names it writes;
 - the driver is the OCaml program `cyp/bin/cyp.ml`, not the script
   `cyprun.py` named below

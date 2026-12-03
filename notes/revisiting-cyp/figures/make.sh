@@ -1,19 +1,24 @@
 #!/bin/sh
-# Remakes the figures of the note from the tools of the repository that
-# holds this directory (main, merged into the note's branch).
+# Remakes the figures of the note from the tools of rocq-text (cyp,
+# prooftext, ex-xtext, and textformat, ex-prooftext) and the examples
+# of proposal/ here.
 # Needs: the opam switch elpi5; cyp built (cyp/_build, cyp/vernac/Cyp.vo),
-# xtext/ExtractText.vo, prooftext/pdf.sh, typst 0.15, pdftoppm,
+# prooftext/ExtractText.vo, textformat/pdf.sh, typst 0.15, pdftoppm,
 # google-chrome (headless, for the web page).  Run from this directory.
 set -e
 R=$(cd ../../.. && pwd)
+# cyp, prooftext (ex-xtext), textformat (ex-prooftext) and lexicon: the
+# repository rocq-text, by default next to coq_tmp (ROCQ_TEXT to give
+# another place)
+RT=${ROCQ_TEXT:-$(cd "$R/.." && pwd)/rocq-text}
 eval "$(opam env --root=/home/thery/opam-rocq.9.1.0 --switch=elpi5)"
 # at most 8 GB of memory for each run of Rocq (pdf.sh sets its own); not for
 # Chrome, which reserves more address space than that
 lim() { (ulimit -v 8000000; "$@"); }
-export CYP_LIB=$R/cyp/vernac
-CYP=$R/cyp/_build/default/bin/cyp.exe
-PDF=$R/prooftext/pdf.sh
-LIBS="-R $R/xtext XText -Q $R/lexicon Lexicon -Q $R/prooftext ProofText"
+export CYP_LIB=$RT/cyp/vernac
+CYP=$RT/cyp/_build/default/bin/cyp.exe
+PDF=$RT/textformat/pdf.sh
+LIBS="-R $RT/prooftext ProofText -Q $RT/lexicon Lexicon -Q $RT/textformat TextFormat"
 
 # the 2003 file and interface (paper of UITP 2003, page 12)
 cp ~/papers/uitp/cyp/examples/praeclarum.cyp praeclarum.2003.xml
@@ -29,13 +34,13 @@ lim "$CYP" praeclarum_free.md
 
 # xtext: plain and tagged texts, Arabic, a proof in progress, the drinker
 lim rocq c -Q . Fig $LIBS xtexts.v > xtexts.out
-sed -i '/^require:/a flags: -Q . Fig -R ../../../xtext XText -Q ../../../lexicon Lexicon -Q ../../../prooftext ProofText' drinker.md
+sed -i "/^require:/a flags: -Q . Fig -R $RT/prooftext ProofText -Q $RT/lexicon Lexicon -Q $RT/textformat TextFormat" drinker.md
 lim "$CYP" drinker.md
 # xtext's praeclarum checked by cyp (a copy with the load paths)
-sed '/^require:/a flags: -Q . Fig -R ../../../xtext XText -Q ../../../lexicon Lexicon -Q ../../../prooftext ProofText' praeclarum_xtext.md > praeclarum_xtext_in.md
+sed "/^require:/a flags: -Q . Fig -R $RT/prooftext ProofText -Q $RT/lexicon Lexicon -Q $RT/textformat TextFormat" praeclarum_xtext.md > praeclarum_xtext_in.md
 lim "$CYP" praeclarum_xtext_in.md
 mv praeclarum_xtext_in.checked.md praeclarum_xtext.checked.md; rm -f praeclarum_xtext_in.md
-cp "$R/cyp/examples/sqrt_square.md" sqrt_square.md
+cp "$RT/cyp/examples/sqrt_square.md" sqrt_square.md
 lim "$CYP" sqrt_square.md
 
 # PDFs and the web page

@@ -20,7 +20,7 @@ PDF, 8 the hover, 9 the proposed rule.  The differences:
   still used by the nodes after it, and in `Cyp File` / `Cyp Lemma` it is
   left as a named goal of the Proof block.  The commands always succeed,
   except when the statement itself cannot be read
-  ([cyp/vernac/README.md](../cyp/vernac/README.md)).  One more error was
+  ([cyp/vernac/README.md](https://github.com/thery/rocq-text/blob/main/cyp/vernac/README.md)).  One more error was
   added: a justification that is not a name (`*by lia*{.just}`).  Two
   errors of the table, a name that names nothing known and a fact that
   is no visible formula, are found by cyp, not by the reader: they need

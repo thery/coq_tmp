@@ -4,7 +4,7 @@ Step 1 of the cleaning session (2026-11-17): findings only, nothing
 changed; kept as the record of that review.  What it found was planned
 for as [DESIGN.md](DESIGN.md) says; the format of proof texts has changed
 since (the tree of the 2003 paper, justifications `*X*{.just}`: see
-[prooftext/README.md](prooftext/README.md)).  Reviewed:
+[prooftext/README.md](https://github.com/thery/rocq-text/blob/main/textformat/README.md)).  Reviewed:
 cyp at main (bin/cyp.ml, rules/cyp_rules.v, vernac/Cyp.v, vernac/CypFile.v,
 the rules of the private case study, vscode/), xtext at 40d1b6d
 (xtext.elpi, ExtractText.v).  The rounds the agents were doing then are not
