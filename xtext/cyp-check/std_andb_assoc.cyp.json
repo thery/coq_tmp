@@ -1,2 +1,0 @@
-{"steps":[{"id":"0","first":8,"last":10,"status":"ok","formulas":[{"role":"var","text":"b1 b2 b3 : bool"},{"role":"claim","text":"b1 && (b2 && b3) = b1 && b2 && b3"}],"message":""},{"id":"1","first":10,"last":10,"status":"ok","formulas":[{"role":"claim","text":"b1 && (b2 && b3) = b1 && b2 && b3"}],"message":""}],"justifications":[
-{"word":"tauto","meaning":"tactic cyp_tauto","library":"CypV.Cyp","file":"./Cyp.v","line":448}]}
