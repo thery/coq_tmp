@@ -1,5 +1,5 @@
 ---
-require: From Stdlib Require Import Arith Lia List Bool. Import ListNotations. Require Import XText.thesis.
+require: From Stdlib Require Import Arith Lia List Bool. Import ListNotations. Require Import ProofText.thesis.
 by: tauto | congruence | lia | firstorder | auto
 ---
 
