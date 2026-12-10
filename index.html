@@ -23,7 +23,10 @@ ul.demos a { font-size: 1.08rem; }
 </style></head><body>
 <h1>coq_tmp</h1>
 <p class="intro">Pages of <a href="https://github.com/thery/coq_tmp">github.com/thery/coq_tmp</a>:
-proofs written as text, checked step by step, and the tools around them.</p>
+proofs written as text, checked step by step, and the tools around them.
+The proof-text tools cyp and prooftext (formerly xtext) now live in
+<a href="https://github.com/thery/rocq-text">github.com/thery/rocq-text</a>
+(<a href="https://thery.github.io/rocq-text/">its pages</a>).</p>
 
 <h2>Three demos in the browser</h2>
 <p class="note">Rocq runs in your browser, nothing to install: step through a file with Alt+↓
@@ -31,14 +34,14 @@ proofs written as text, checked step by step, and the tools around them.</p>
 <a href="https://github.com/rboudrouss/rocq-web">rocq-web</a> by Rayane Boudrouss
 (<a href="https://rocq.rboud.com/">rocq.rboud.com</a>), with many thanks to him.</p>
 <ul class="demos">
-  <li><a href="https://thery.github.io/rocq-web/?example=pbp">Proof by pointing</a>
+  <li><a href="https://thery.github.io/rocq-web/?example=pbp-paths">Proof by pointing</a>
     <span class="what">Select part of a goal and click <i>Point</i>: the tactic that brings it to the
     surface is written into the proof for you, and checked if you tick <i>check</i>.
     Two selections, <i>Link</i>, connect a hypothesis with the goal.</span></li>
-  <li><a href="https://thery.github.io/rocq-web/?example=xtext">Text from proofs</a>
+  <li><a href="https://thery.github.io/rocq-web/?example=prooftext">Text from proofs</a>
     <span class="what"><code>ExtractText foo.</code> writes the proof of a lemma as text, after Y. Coscoy's thesis;
     <code>in "fr"</code> for French; <code>ExtractText_partial.</code> for a proof in progress.</span></li>
-  <li><a href="https://thery.github.io/rocq-web/?example=cyp-tutorial">The cyp tutorial</a>
+  <li><a href="https://thery.github.io/rocq-web/?example=cyp-tutorial&amp;file=tutorial.v">The cyp tutorial</a>
     <span class="what">Proofs written as text and checked step by step: one file to step through,
     from the conditions a text generates to how cyp proves them.</span></li>
 </ul>
@@ -47,20 +50,20 @@ and the examples of rocq-web: <a href="https://thery.github.io/rocq-web/">Rocq i
 
 <h2>Read</h2>
 <ul>
-  <li><a href="txt/">Proof texts</a>
-    <span class="what">Proofs written as text by xtext from Rocq proof terms, in ten languages, and checked by cyp:
+  <li><a href="https://thery.github.io/rocq-text/txt/">Proof texts</a>
+    <span class="what">Proofs written as text by prooftext from Rocq proof terms, in ten languages, and checked by cyp:
     each as a web page (formulas as mathematics, colours you can switch) and as a PDF.</span></li>
-  <li><a href="https://github.com/thery/coq_tmp/blob/main/cyp/TUTORIAL.md">The cyp tutorial</a>
+  <li><a href="https://github.com/thery/rocq-text/blob/main/cyp/TUTORIAL.md">The cyp tutorial</a>
     <span class="what">The same tutorial as a document, with every example checked.</span></li>
 </ul>
 
 <h2>Use the tools</h2>
 <ul>
-  <li><a href="https://github.com/thery/coq_tmp/blob/main/cyp/README.md">cyp</a>
+  <li><a href="https://github.com/thery/rocq-text/blob/main/cyp/README.md">cyp</a>
     <span class="what">Checks a proof written as text (Markdown with coloured formulas) step by step in Rocq.</span></li>
-  <li><a href="https://github.com/thery/coq_tmp/blob/main/xtext/README.md">xtext</a>
+  <li><a href="https://github.com/thery/rocq-text/blob/main/prooftext/README.md">prooftext</a>
     <span class="what">Writes a Rocq proof as text, after Y. Coscoy's thesis, in ten languages.</span></li>
-  <li><a href="https://github.com/thery/coq_tmp/blob/main/prooftext/README.md">prooftext</a>
+  <li><a href="https://github.com/thery/rocq-text/blob/main/textformat/README.md">textformat</a>
     <span class="what">The shared format, and its PDF and web pages (Typst).</span></li>
   <li><a href="https://github.com/thery/coq_tmp/blob/main/README.md#pbp-proof-by-pointing">pbp</a>
     <span class="what">Proof by pointing: the tactic and the pattern computed from a selection.</span></li>
