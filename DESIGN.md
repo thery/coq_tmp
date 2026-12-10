@@ -7,7 +7,7 @@ with `Cyp File`, `Cyp Lemma` and the thin OCaml driver.  What is different
 today:
 
 - the format of proof texts is the tree of the 2003 paper
-  ([proposal/PROPOSAL.md](proposal/PROPOSAL.md),
+  ([PROPOSAL.md](https://github.com/thery/rocq-text/blob/main/textformat/proposal/PROPOSAL.md),
   [prooftext/README.md](https://github.com/thery/rocq-text/blob/main/textformat/README.md)): a list item (or a span
   `[…]{.p}`) is a node with one conclusion; a formula has a role only by
   its tag (no role phrases, no backward phrases), and a justification is

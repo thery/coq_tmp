@@ -1,7 +1,7 @@
 #!/bin/sh
 # Remakes the figures of the note from the tools of rocq-text (cyp,
 # prooftext, ex-xtext, and textformat, ex-prooftext) and the examples
-# of proposal/ here.
+# of its proposal (textformat/proposal).
 # Needs: the opam switch elpi5; cyp built (cyp/_build, cyp/vernac/Cyp.vo),
 # prooftext/ExtractText.vo, textformat/pdf.sh, typst 0.15, pdftoppm,
 # google-chrome (headless, for the web page).  Run from this directory.
@@ -25,9 +25,9 @@ cp ~/papers/uitp/cyp/examples/praeclarum.cyp praeclarum.2003.xml
 pdftoppm -f 12 -l 12 -r 250 -x 560 -y 272 -W 990 -H 536 -png -singlefile ~/papers/uitp/paper.pdf cyp2003
 
 # praeclarum in the format of proof texts, structured and free (the
-# examples of proposal/), its conditions, checked by cyp
-cp "$R/proposal/examples/praeclarum.structured.md" praeclarum_tree.md
-cp "$R/proposal/examples/praeclarum.free.md" praeclarum_free.md
+# examples of rocq-text's textformat/proposal), its conditions, checked by cyp
+cp "$RT/textformat/proposal/examples/praeclarum.structured.md" praeclarum_tree.md
+cp "$RT/textformat/proposal/examples/praeclarum.free.md" praeclarum_free.md
 lim "$CYP" --conditions praeclarum_tree.md > praeclarum.conditions.txt
 lim "$CYP" praeclarum_tree.md
 lim "$CYP" praeclarum_free.md

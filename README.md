@@ -9,7 +9,8 @@ xtext (text from proofs) is now **prooftext** (package `rocq-prooftext`,
 logical name `ProofText`), the former prooftext (the format of proof
 texts) is now **textformat** (package `rocq-textformat`, with the
 lexicon), and cyp is the package `rocq-cyp`.  The proposal of the format
-of proof texts stays here, in [proposal/](proposal/PROPOSAL.md).
+of proof texts moved there too:
+[textformat/proposal/PROPOSAL.md](https://github.com/thery/rocq-text/blob/main/textformat/proposal/PROPOSAL.md).
 
 ## elpi-tools
 
