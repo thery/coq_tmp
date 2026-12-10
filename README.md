@@ -5,10 +5,10 @@ Temporary development for Coq
 
 cyp, xtext, prooftext and lexicon moved to
 https://github.com/thery/rocq-text (history kept), with new names:
-xtext (text from proofs) is now **prooftext** (package `rocq-prooftext`,
-logical name `ProofText`), the former prooftext (the format of proof
-texts) is now **textformat** (package `rocq-textformat`, with the
-lexicon), and cyp is the package `rocq-cyp`.  The proposal of the format
+xtext (text from proofs) is now **prooftext** (logical name `ProofText`),
+the former prooftext (the format of proof texts) is now **textformat**;
+both, with the lexicon, are in the package `rocq-prooftext`, and cyp is
+the package `rocq-cyp`.  The proposal of the format
 of proof texts moved there too:
 [textformat/proposal/PROPOSAL.md](https://github.com/thery/rocq-text/blob/main/textformat/proposal/PROPOSAL.md).
 
