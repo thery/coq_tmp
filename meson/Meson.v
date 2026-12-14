@@ -36,21 +36,17 @@ pred nat i:int, o:term.
 nat 0 {{ O }} :- !.
 nat N {{ S lp:T }} :- M is N - 1, nat M T.
 
-pred int i:term, o:int.
-int {{ O }} 0.
-int {{ S lp:T }} N :- int T M, N is M + 1.
-
 % Literals and clauses, read back from the clauses computed in Rocq.
 kind lit type.
-type pos, neg int -> lit.
+type pos, neg term -> lit.
 
 pred compl i:lit, o:lit.
-compl (pos I) (neg I).
-compl (neg I) (pos I).
+compl (pos F) (neg F).
+compl (neg F) (pos F).
 
 pred read-lit i:term, o:lit.
-read-lit {{ (true, lp:N) }} (pos I) :- int N I.
-read-lit {{ (false, lp:N) }} (neg I) :- int N I.
+read-lit {{ (true, lp:F) }} (pos F).
+read-lit {{ (false, lp:F) }} (neg F).
 
 % [clauses Cs K L] : L numbers the clauses Cs from K on.
 pred clauses i:term, i:int, o:list (pair int (list lit)).
@@ -144,7 +140,7 @@ solve (goal Ctx _ G _ _ as Goal) GL :-
   std.rev Ctx RCtx, close-hyps RCtx G P Xs,
   reify P F [] Atoms,
   std.fold-right Atoms {{ @nil Prop }} (a\ l\ r\ r = {{ @cons Prop lp:a lp:l }}) Env,
-  coq.reduction.vm.norm {{ cnf false lp:F }} _ Cls,
+  coq.reduction.vm.norm {{ clauses lp:F }} _ Cls,
   clauses Cls 0 Cs, std.filter Cs (c\ not (useless Cs c)) Kept,
   std.flatten {std.map Kept rules} Facts,
   if (Facts => deepen 0 K Ts) true
