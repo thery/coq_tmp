@@ -8,12 +8,14 @@ of 3 runs of the whole benchmark. They are noisy: only the order of
 magnitude is meaningful.
 
 Two versions of `meson` are compared, with the same clausal form (negation
-normal form and distribution) and the same certificate checker:
+normal form and distribution):
 
 - `meson v1` (commit ed82ce4, restored in 56b0f69): the first search.
   Measured by the same script on that version, in the same session.
 - `meson v3` (current): the search of v1 with the refinements of
-  HOL Light's `meson.ml` listed in the summary.
+  HOL Light's `meson.ml` listed in the summary, and lemmas (the checker
+  adds the complement of each refuted literal of a clause to the path of
+  the next ones).
 
 A definitional clausal form (`meson v2`, commit f56795b) was tried and
 reverted: fewer clauses (p12: 37 instead of 441) but longer certificates
@@ -57,71 +59,72 @@ time is in the previous table.
 `Print Assumptions` (the same for v1).
 
 
+
 ## Attempts (status, median time)
 
 | problem | tauto | intuition | firstorder | tauto+classic | meson v1 | meson v3 |
 |---|---|---|---|---|---|---|
-| p1 | FAIL 0.006 | FAIL 0.003 | FAIL 0. | ok 0.023 | ok 0.017 | ok 0.012 |
-| p2 | FAIL 0.003 | FAIL 0.002 | FAIL 0. | ok 0.018 | ok 0.014 | ok 0.01 |
-| p3 | ok 0.003 | ok 0.001 | ok 0. | ok 0.004 | ok 0.015 | ok 0.01 |
-| p4 | FAIL 0.005 | FAIL 0.004 | FAIL 0.001 | ok 0.127 | ok 0.013 | ok 0.01 |
-| p5 | FAIL 0.007 | FAIL 0.003 | FAIL 0.001 | ok 0.011 | ok 0.012 | ok 0.011 |
-| p6 | FAIL 0.001 | FAIL 0.001 | FAIL 0. | ok 0.002 | ok 0.009 | ok 0.009 |
-| p7 | FAIL 0.004 | FAIL 0.004 | FAIL 0.002 | ok 0.004 | ok 0.009 | ok 0.01 |
-| p8 | FAIL 0.002 | FAIL 0.001 | FAIL 0. | ok 0.003 | ok 0.009 | ok 0.011 |
-| p9 | ok 0.046 | ok 0.014 | ok 0.003 | ok 0.023 | ok 0.013 | ok 0.012 |
-| p10 | ok 0.016 | ok 0.008 | ok 0.001 | ok 0.006 | ok 0.018 | ok 0.014 |
+| p1 | FAIL 0.005 | FAIL 0.002 | FAIL 0. | ok 0.016 | ok 0.017 | ok 0.018 |
+| p2 | FAIL 0.003 | FAIL 0.002 | FAIL 0. | ok 0.013 | ok 0.014 | ok 0.015 |
+| p3 | ok 0.002 | ok 0.001 | ok 0. | ok 0.002 | ok 0.015 | ok 0.013 |
+| p4 | FAIL 0.004 | FAIL 0.003 | FAIL 0.001 | ok 0.075 | ok 0.013 | ok 0.011 |
+| p5 | FAIL 0.006 | FAIL 0.003 | FAIL 0. | ok 0.007 | ok 0.012 | ok 0.011 |
+| p6 | FAIL 0.001 | FAIL 0.001 | FAIL 0. | ok 0.001 | ok 0.009 | ok 0.009 |
+| p7 | FAIL 0.002 | FAIL 0.003 | FAIL 0.001 | ok 0.002 | ok 0.009 | ok 0.01 |
+| p8 | FAIL 0.002 | FAIL 0.001 | FAIL 0. | ok 0.002 | ok 0.009 | ok 0.036 |
+| p9 | ok 0.037 | ok 0.013 | ok 0.002 | ok 0.013 | ok 0.013 | ok 0.012 |
+| p10 | ok 0.012 | ok 0.007 | ok 0. | ok 0.004 | ok 0.018 | ok 0.014 |
 | p11 | ok 0.001 | ok 0. | ok 0. | ok 0. | ok 0.011 | ok 0.01 |
-| p12 | FAIL 0.066 | FAIL 0.034 | FAIL 0.008 | ok 0.24 | ok 2.654 | ok 0.511 |
-| p13 | ok 0.009 | ok 0.007 | ok 0.002 | ok 0.009 | ok 0.014 | ok 0.018 |
-| p14 | FAIL 0.009 | FAIL 0.016 | FAIL 0.005 | ok 0.24 | ok 0.016 | ok 0.019 |
-| p15 | FAIL 0.002 | FAIL 0.005 | FAIL 0.002 | ok 0.011 | ok 0.011 | ok 0.013 |
-| p16 | FAIL 0. | FAIL 0.002 | FAIL 0. | ok 0.003 | ok 0.01 | ok 0.012 |
-| p17 | FAIL 0.015 | FAIL 0.031 | FAIL 0.007 | ok 1.235 | ok 0.024 | ok 0.022 |
-| m1 | ok 0.001 | ok 0.001 | ok 0.001 | ok 0.001 | ok 0.011 | ok 0.012 |
-| m2 | FAIL 0.001 | FAIL 0.009 | FAIL 0.003 | ok 0.001 | ok 0.009 | ok 0.014 |
-| m3 | ok 0.001 | ok 0.002 | ok 0. | ok 0.001 | ok 0.01 | ok 0.015 |
-| m4 | ok 0.001 | ok 0.001 | ok 0.001 | ok 0. | ok 0.011 | ok 0.017 |
-| m5 | ok 0.002 | ok 0.003 | ok 0. | ok 0.001 | ok 0.011 | ok 0.017 |
-| m6 | FAIL 0.002 | FAIL 0.006 | FAIL 0.002 | ok 0.004 | ok 0.01 | ok 0.016 |
-| m7 | ok 0.001 | ok 0.002 | ok 0.001 | ok 0.001 | ok 0.01 | ok 0.017 |
-| m8 | ok 0.007 | ok 0.002 | ok 0. | ok 0.001 | ok 0.011 | ok 0.017 |
-| m9 | FAIL 0.001 | FAIL 0.009 | FAIL 0.007 | ok 0.003 | ok 0.01 | ok 0.017 |
-| m10 | FAIL 0.006 | FAIL 0.011 | FAIL 0.002 | ok 0.03 | ok 0.011 | ok 0.014 |
-| m11 | ok 0.005 | ok 0.006 | ok 0.003 | ok 0.005 | ok 0.013 | ok 0.016 |
+| p12 | FAIL 0.049 | FAIL 0.026 | FAIL 0.005 | ok 0.162 | ok 2.654 | ok 0.177 |
+| p13 | ok 0.006 | ok 0.006 | ok 0.001 | ok 0.009 | ok 0.014 | ok 0.013 |
+| p14 | FAIL 0.005 | FAIL 0.01 | FAIL 0.003 | ok 0.191 | ok 0.016 | ok 0.014 |
+| p15 | FAIL 0.001 | FAIL 0.003 | FAIL 0.001 | ok 0.016 | ok 0.011 | ok 0.011 |
+| p16 | FAIL 0. | FAIL 0.001 | FAIL 0. | ok 0.005 | ok 0.01 | ok 0.01 |
+| p17 | FAIL 0.01 | FAIL 0.02 | FAIL 0.005 | ok 1.38 | ok 0.024 | ok 0.021 |
+| m1 | ok 0. | ok 0.001 | ok 0. | ok 0.001 | ok 0.011 | ok 0.011 |
+| m2 | FAIL 0. | FAIL 0.005 | FAIL 0.002 | ok 0.002 | ok 0.009 | ok 0.011 |
+| m3 | ok 0.001 | ok 0.001 | ok 0. | ok 0.002 | ok 0.01 | ok 0.011 |
+| m4 | ok 0. | ok 0. | ok 0. | ok 0.001 | ok 0.011 | ok 0.012 |
+| m5 | ok 0.001 | ok 0.001 | ok 0. | ok 0.003 | ok 0.011 | ok 0.012 |
+| m6 | FAIL 0.001 | FAIL 0.003 | FAIL 0.001 | ok 0.007 | ok 0.01 | ok 0.011 |
+| m7 | ok 0.001 | ok 0.001 | ok 0. | ok 0.001 | ok 0.01 | ok 0.012 |
+| m8 | ok 0.006 | ok 0.001 | ok 0. | ok 0.003 | ok 0.011 | ok 0.014 |
+| m9 | FAIL 0.001 | FAIL 0.009 | FAIL 0.007 | ok 0.005 | ok 0.01 | ok 0.013 |
+| m10 | FAIL 0.006 | FAIL 0.008 | FAIL 0.002 | ok 0.041 | ok 0.011 | ok 0.022 |
+| m11 | ok 0.004 | ok 0.005 | ok 0.003 | ok 0.008 | ok 0.013 | ok 0.014 |
 
 ## Qed (median time)
 
 | problem | tauto | intuition | firstorder | tauto+classic | meson v1 | meson v3 |
 |---|---|---|---|---|---|---|
 | p1 | - | - | - | 0.001 | 0.001 | 0.001 |
-| p2 | - | - | - | 0.001 | 0. | 0.001 |
+| p2 | - | - | - | 0.001 | 0. | 0. |
 | p3 | 0. | 0. | 0. | 0. | 0. | 0. |
-| p4 | - | - | - | 0.001 | 0. | 0. |
+| p4 | - | - | - | 0.001 | 0. | 0.001 |
 | p5 | - | - | - | 0. | 0. | 0. |
 | p6 | - | - | - | 0. | 0. | 0. |
 | p7 | - | - | - | 0. | 0. | 0. |
 | p8 | - | - | - | 0. | 0. | 0. |
-| p9 | 0.002 | 0.001 | 0.001 | 0.001 | 0. | 0.001 |
+| p9 | 0.001 | 0. | 0. | 0.001 | 0. | 0.001 |
 | p10 | 0. | 0. | 0. | 0. | 0. | 0.001 |
 | p11 | 0. | 0. | 0. | 0. | 0. | 0. |
-| p12 | - | - | - | 0.01 | 0.014 | 0.021 |
+| p12 | - | - | - | 0.007 | 0.014 | 0.014 |
 | p13 | 0.001 | 0. | 0. | 0. | 0.001 | 0.001 |
 | p14 | - | - | - | 0.01 | 0.001 | 0.001 |
 | p15 | - | - | - | 0.001 | 0. | 0. |
 | p16 | - | - | - | 0. | 0. | 0. |
-| p17 | - | - | - | 0.038 | 0.001 | 0.002 |
-| m1 | 0. | 0. | 0. | 0. | 0. | 0.001 |
+| p17 | - | - | - | 0.052 | 0.001 | 0.001 |
+| m1 | 0. | 0. | 0. | 0. | 0. | 0. |
 | m2 | - | - | - | 0. | 0. | 0. |
 | m3 | 0. | 0. | 0. | 0. | 0. | 0. |
-| m4 | 0. | 0. | 0. | 0. | 0. | 0.001 |
-| m5 | 0. | 0. | 0. | 0. | 0. | 0.001 |
-| m6 | - | - | - | 0. | 0. | 0.001 |
-| m7 | 0. | 0. | 0. | 0. | 0. | 0.001 |
-| m8 | 0. | 0. | 0. | 0. | 0. | 0.001 |
-| m9 | - | - | - | 0. | 0. | 0.001 |
-| m10 | - | - | - | 0.001 | 0. | 0.001 |
-| m11 | 0.001 | 0.001 | 0.001 | 0.001 | 0.001 | 0.001 |
+| m4 | 0. | 0. | 0. | 0. | 0. | 0. |
+| m5 | 0. | 0. | 0. | 0. | 0. | 0. |
+| m6 | - | - | - | 0. | 0. | 0. |
+| m7 | 0. | 0. | 0. | 0. | 0. | 0. |
+| m8 | 0. | 0. | 0. | 0. | 0. | 0. |
+| m9 | - | - | - | 0. | 0. | 0. |
+| m10 | - | - | - | 0.001 | 0. | 0. |
+| m11 | 0.001 | 0.001 | 0. | 0.001 | 0.001 | 0.001 |
 
 ## Proof term size (nodes)
 
@@ -138,23 +141,23 @@ time is in the previous table.
 | p9 | 511 | 511 | 443 | 511 | 264 | 264 |
 | p10 | 148 | 148 | 105 | 148 | 397 | 397 |
 | p11 | 19 | 19 | 19 | 19 | 90 | 90 |
-| p12 | - | - | - | 4314 | 9038 | 9038 |
+| p12 | - | - | - | 4314 | 9038 | 6448 |
 | p13 | 263 | 263 | 273 | 263 | 420 | 420 |
-| p14 | - | - | - | 5927 | 636 | 636 |
+| p14 | - | - | - | 5927 | 636 | 520 |
 | p15 | - | - | - | 617 | 212 | 212 |
 | p16 | - | - | - | 160 | 104 | 104 |
-| p17 | - | - | - | 45750 | 934 | 934 |
+| p17 | - | - | - | 45750 | 934 | 880 |
 | m1 | 126 | 126 | 125 | 126 | 214 | 214 |
 | m2 | - | - | - | 177 | 77 | 77 |
 | m3 | 58 | 58 | 57 | 58 | 156 | 156 |
 | m4 | 136 | 136 | 138 | 136 | 315 | 315 |
-| m5 | 149 | 149 | 83 | 149 | 282 | 282 |
+| m5 | 149 | 149 | 83 | 149 | 282 | 262 |
 | m6 | - | - | - | 119 | 179 | 179 |
 | m7 | 168 | 168 | 169 | 168 | 209 | 209 |
 | m8 | 96 | 96 | 98 | 96 | 258 | 258 |
 | m9 | - | - | - | 267 | 165 | 165 |
 | m10 | - | - | - | 1236 | 248 | 248 |
-| m11 | 655 | 655 | 603 | 655 | 492 | 492 |
+| m11 | 655 | 655 | 603 | 655 | 492 | 464 |
 
 ## meson: clauses and certificates
 
@@ -171,9 +174,9 @@ time is in the previous table.
 | p9 | 4 | 6 | 6 | Classical_Prop.classic |
 | p10 | 8 | 9 | 9 | Classical_Prop.classic |
 | p11 | 4 | 1 | 1 | Classical_Prop.classic |
-| p12 | 441 | 33 | 33 | Classical_Prop.classic |
+| p12 | 441 | 33 | 23 | Classical_Prop.classic |
 | p13 | 24 | 4 | 4 | Classical_Prop.classic |
-| p14 | 36 | 6 | 6 | Classical_Prop.classic |
+| p14 | 36 | 6 | 5 | Classical_Prop.classic |
 | p15 | 9 | 2 | 2 | Classical_Prop.classic |
 | p16 | 4 | 1 | 1 | Classical_Prop.classic |
 | p17 | 55 | 6 | 6 | Classical_Prop.classic |
@@ -181,13 +184,13 @@ time is in the previous table.
 | m2 | 2 | 1 | 1 | Classical_Prop.classic |
 | m3 | 3 | 2 | 2 | Classical_Prop.classic |
 | m4 | 4 | 3 | 3 | Classical_Prop.classic |
-| m5 | 6 | 6 | 6 | Classical_Prop.classic |
+| m5 | 6 | 6 | 5 | Classical_Prop.classic |
 | m6 | 3 | 3 | 3 | Classical_Prop.classic |
 | m7 | 3 | 2 | 2 | Classical_Prop.classic |
 | m8 | 4 | 4 | 4 | Classical_Prop.classic |
 | m9 | 3 | 1 | 1 | Classical_Prop.classic |
 | m10 | 9 | 2 | 2 | Classical_Prop.classic |
-| m11 | 8 | 8 | 8 | Classical_Prop.classic |
+| m11 | 8 | 8 | 7 | Classical_Prop.classic |
 
 
 
@@ -196,9 +199,11 @@ time is in the previous table.
 ## Summary
 
 - Both versions solve the 28 problems; each proof has
-  `Classical_Prop.classic` as only axiom. The certificates and proof terms
-  have the same sizes in v1 and v3; the `Qed` times differ only by noise.
-- p12 goes from 2.65 s (v1) to 0.51 s (v3), one step at a time (medians
+  `Classical_Prop.classic` as only axiom. The certificates have the same
+  sizes in v1 and v3 except where lemmas shorten them (p12 33 to 23 nodes,
+  p14 6 to 5, m5 6 to 5, m11 8 to 7); the `Qed` times differ only by
+  noise.
+- p12 goes from 2.65 s (v1) to 0.18 s (v3), one step at a time (medians
   of 3; the number of rule tries was counted with an instrumented copy
   of the tactic):
   1. repetition check when a contrapositive is chosen (HOL Light's
@@ -209,8 +214,10 @@ time is in the previous table.
      to 68);
   3. tautologies removed before the subsumption test, as in Harrison's
      `simpcnf` (not the search: the cleaning of the 441 clauses went from
-     about 0.5 s to 0.03 s): 1.06 s to 0.51 s.
-- The other problems need at most 75 rule tries; their times (0.01 to
+     about 0.5 s to 0.03 s): 1.06 s to 0.51 s;
+  4. lemmas: 3977 to 437 rule tries, 0.51 s to 0.18 s (also fewer rule
+     tries on p14, p17, m5, m11, the same elsewhere).
+- The other problems need at most 68 rule tries; their times (0.01 to
   0.03 s) are the fixed cost of the tactic and change only with the load.
 - Tried and not kept (no gain on rule tries or time): skewed split of the
   budget (one third, HOL Light's `meson_skew`; p12 3977 to 4345 rule

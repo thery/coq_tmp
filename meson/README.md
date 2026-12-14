@@ -51,7 +51,8 @@ the size of the certificate. The last measured tables are in
 the problems with `meson`. A definitional clausal form (commit f56795b)
 was tried and reverted: fewer clauses, but longer proofs and a slower
 search (p12: about 10.7 s against 2.5 s). The refinements of the search
-taken from HOL Light (Design) bring p12 to 0.5 s (BENCH.md).
+taken from HOL Light and the lemmas (Design) bring p12 to 0.18 s
+(BENCH.md).
 
 ## Design
 
@@ -74,7 +75,10 @@ written as a tree: `k` is the start clause, and each of its literals is
 refuted by a `cert`: `Red` (reduction: the complementary literal is on the
 path from the root) or `Ext k' ts` (extension with clause `k'`: the other
 literals of `k'` are refuted by `ts`, with the current literal added to
-the path). This is the proof object MESON builds anyway, so the search
+the path). The literals of a clause are refuted from left to right and
+the complement of each refuted literal is added to the path of the next
+ones: it is a lemma, so `Red` also closes a literal refuted before (lemmas
+as in Otten's leanCoP). This is the proof object MESON builds anyway, so the search
 only has to record its steps, and the checker is a direct structural
 recursion. A resolution refutation would need a separate translation
 from the tableau.
@@ -83,7 +87,8 @@ from the tableau.
 Then all clauses of `cnf false f` hold (`cnf_sound`, which also uses
 `classic` for the negated connectives). A tableau node for a literal that
 holds, under a path of literals that hold, gives `False` (`check_sound`,
-by mutual induction on certificates). The start clause holds, so one of
+by mutual induction on certificates; for a lemma, `classic` on the
+refuted literal). The start clause holds, so one of
 its literals holds, hence `False`.
 
 **Untrusted part** ([Meson.v](Meson.v), in Elpi). Reification of the goal
@@ -100,8 +105,9 @@ negative literals only, reduction is tried before extension, a
 contrapositive is not used when one of its new subgoals is already on the
 path (`checkan` in `meson.ml`), the bound is the number of subgoals and is
 split between the two halves of a list of subgoals (Harrison's divide and
-conquer), on backtracking a new solution of a list of subgoals is kept
-only if it leaves more budget than the previous ones (`cacheconts` in
+conquer), lemmas are used (a literal refuted at the left of a
+subgoal, in the order of the checker, closes it by reduction), on
+backtracking a new solution of a list of subgoals is kept only if it leaves more budget than the previous ones (`cacheconts` in
 `meson.ml`), and iterative deepening goes up to 100.
 The tactic then applies `meson_sound` and closes `mcheck f k ts = true` by
 `vm_compute; reflexivity`; the kernel checks it again at `Qed` (VM cast).
