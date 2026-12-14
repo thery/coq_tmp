@@ -8,6 +8,7 @@
 
 From Stdlib Require Import Classical_Prop.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
+From HB Require Import structures.
 
 (* [~ A] and [A <-> B] are reified through their definitions
    [A -> False] and [(A -> B) /\ (B -> A)]. *)
@@ -18,6 +19,11 @@ Inductive form :=
 | FAnd of form & form
 | FOr of form & form
 | FImp of form & form.
+
+Scheme Equality for form.
+Lemma form_eqP : Equality.axiom form_beq.
+Proof. by move=> x y; apply: (iffP idP) => [/internal_form_dec_bl|/internal_form_dec_lb]. Qed.
+HB.instance Definition _ := hasDecEq.Build form form_eqP.
 
 (* A literal: a sign (true for positive) and an atom index. *)
 Definition lit := (bool * nat)%type.
@@ -90,10 +96,48 @@ with check_all cls path (c : seq lit) (ts : certs) : bool :=
   | _, _ => false
   end.
 
-(* A certificate: a start clause [k] and the refutation of its literals. *)
-Definition mcheck f (k : nat) (ts : certs) : bool :=
-  let cls := cnf false f in
-  (k < size cls) && check_all cls [::] (nth [::] cls k) ts.
+(* Hypotheses: signed formulas (true: [f] holds, false: [~ f] holds).
+   [parts p f] splits the conjunctions of [f] taken with polarity [p];
+   [cases h] gives the two cases of a disjunction (HOL Light's SPLIT_TAC,
+   Harrison's simpdnf). *)
+Definition hyp := (bool * form)%type.
+
+Fixpoint parts (p : bool) f : seq hyp :=
+  match f, p with
+  | FAnd a b, true | FOr a b, false => parts p a ++ parts p b
+  | FImp a b, false => parts true a ++ parts false b
+  | _, _ => [:: (p, f)]
+  end.
+
+Definition cases (h : hyp) :=
+  match h with
+  | (true, FOr a b) => Some (parts true a, parts true b)
+  | (false, FAnd a b) => Some (parts false a, parts false b)
+  | (true, FImp a b) => Some (parts false a, parts true b)
+  | _ => None
+  end.
+
+(* The hypotheses of the two cases of the disjunction number [i]. *)
+Definition split_at hs i :=
+  let rest := take i hs ++ drop i.+1 hs in
+  if cases (nth (true, FTop) hs i) is Some (c1, c2)
+  then Some (c1 ++ rest, c2 ++ rest) else None.
+
+Definition hclauses (hs : seq hyp) := flatten [seq cnf h.1 h.2 | h <- hs].
+
+(* A proof: [Tableau k ts], the start clause [k] and the refutation of its
+   literals; [Split i pr1 pr2], a case split on the hypothesis [i]. *)
+Inductive proof := Tableau of nat & certs | Split of nat & proof & proof.
+
+Fixpoint pcheck hs pr : bool :=
+  match pr with
+  | Tableau k ts => let cls := hclauses hs in
+      (k < size cls) && check_all cls [::] (nth [::] cls k) ts
+  | Split i pr1 pr2 => if split_at hs i is Some (hs1, hs2)
+      then pcheck hs1 pr1 && pcheck hs2 pr2 else false
+  end.
+
+Definition mcheck f pr := pcheck (parts false f) pr.
 
 Section Soundness.
 
@@ -157,13 +201,58 @@ move=> Hcls; apply: cert_certs_ind => [|k ts IH|| t IHt ts IHts] path.
   by move=> x; rewrite inE => /orP[/eqP->|/Hpath].
 Qed.
 
+Definition hsem (h : hyp) := if h.1 then fsem env h.2 else ~ fsem env h.2.
+
+Lemma parts_sound p f : hsem (p, f) -> {in parts p f, forall h, hsem h}.
+Proof.
+elim: f p => [i|||a IHa b IHb|a IHa b IHb|a IHa b IHb] [] /= H h;
+  rewrite ?mem_cat ?inE; try by move=> /eqP->.
+- by case/orP => [/(IHa true)|/(IHb true)]; apply; case: H.
+- by case/orP => [/(IHa false)|/(IHb false)]; apply => ?; apply: H; [left|right].
+- case/orP => [/(IHa true)|/(IHb false)]; apply; last by move=> Hb; apply: H.
+  by have [//|Ha] := classic (fsem env a); case: H => /Ha.
+Qed.
+
+Lemma cases_sound h c1 c2 : cases h = Some (c1, c2) -> hsem h ->
+  {in c1, forall x, hsem x} \/ {in c2, forall x, hsem x}.
+Proof.
+case: h => [[] [||| a b | a b | a b]] //= [<- <-] H.
+- by case: H => [/(parts_sound true)|/(parts_sound true)]; [left|right].
+- have [Ha|Ha] := classic (fsem env a); last by left; apply: (parts_sound false).
+  by right; apply: (parts_sound true); apply: H.
+- have [Ha|Ha] := classic (fsem env a); last by left; apply: (parts_sound false).
+  by right; apply: (parts_sound false) => Hb; apply: H.
+Qed.
+
+Lemma split_sound hs i hs1 hs2 : split_at hs i = Some (hs1, hs2) ->
+  {in hs, forall h, hsem h} ->
+  {in hs1, forall h, hsem h} \/ {in hs2, forall h, hsem h}.
+Proof.
+rewrite /split_at; case E: cases => [[c1 c2]|] // [<- <-] Hhs.
+have ilt : i < size hs.
+  by rewrite ltnNge; apply/negP => /(nth_default (true, FTop)) e; rewrite e in E.
+have Hr : {in take i hs ++ drop i.+1 hs, forall h, hsem h}.
+  by move=> h; rewrite mem_cat => /orP[/mem_take|/mem_drop] /Hhs.
+case: (cases_sound _ _ _ E (Hhs _ (mem_nth _ ilt))) => Hc; [left|right];
+  by move=> h; rewrite mem_cat => /orP[/Hc|/Hr].
+Qed.
+
+Lemma pcheck_sound pr hs : pcheck hs pr -> {in hs, forall h, hsem h} -> False.
+Proof.
+elim: pr hs => [k ts|i pr1 IH1 pr2 IH2] hs /=.
+  move=> /andP[kin Hts] Hhs.
+  have Hcls : ssem env (hclauses hs).
+    by move=> c /flatten_mapP[h /Hhs Hh]; apply: cnf_sound.
+  have [_ /(_ _ _ _ Hts) Hall] := check_sound _ Hcls.
+  by case: (Hall _ (Hcls _ (mem_nth [::] kin))) => m; rewrite in_nil.
+case E: split_at => [[hs1 hs2]|] // /andP[H1 H2] Hhs.
+by case: (split_sound _ _ _ _ E Hhs) => [/(IH1 _ H1)|/(IH2 _ H2)].
+Qed.
+
 End Soundness.
 
-Theorem meson_sound env f k ts : mcheck f k ts = true -> fsem env f.
+Theorem meson_sound env f pr : mcheck f pr = true -> fsem env f.
 Proof.
-move=> /andP[kin Hts]; have [//|Hf] := classic (fsem env f).
-have Hcls := cnf_sound f false Hf.
-have [_ /(_ _ _ _ Hts) Hall] := check_sound _ Hcls.
-case: (Hall _ (Hcls _ (mem_nth [::] kin))) => m.
-by rewrite in_nil.
+move=> H; have [//|Hf] := classic (fsem env f).
+by case: (pcheck_sound _ _ H (parts_sound false f Hf)).
 Qed.

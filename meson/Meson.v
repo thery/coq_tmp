@@ -150,6 +150,32 @@ pred deepen i:int, o:term, o:term.
 deepen N K Ts :- start N K Ts, !.
 deepen N K Ts :- max-depth M, N < M, N1 is N + 1, deepen N1 K Ts.
 
+% [prove S H Pr] : Pr refutes the hypotheses H (a Rocq list).  While S > 0,
+% the first disjunction of H is split into two cases (HOL Light's SPLIT_TAC,
+% at most meson_split_limit = 8 splits on a branch); then the clauses of H
+% are computed in Rocq and refuted by model elimination.
+pred split-limit o:int.
+split-limit 8.
+
+pred prove i:int, i:term, o:term.
+prove S H {{ Split lp:IT lp:P1 lp:P2 }} :-
+  S > 0, list H Hs, first-disj Hs 0 I, !, nat I IT,
+  coq.reduction.vm.norm {{ split_at lp:H lp:IT }} _ {{ Some (lp:H1, lp:H2) }},
+  S1 is S - 1, prove S1 H1 P1, prove S1 H2 P2.
+prove _ H {{ Tableau lp:K lp:Ts }} :-
+  coq.reduction.vm.norm {{ hclauses lp:H }} _ Cls,
+  clauses Cls 0 Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
+  std.filter Cs (c\ not (useless Cs c)) Kept,
+  std.flatten {std.map Kept rules} Facts,
+  Facts => deepen 0 K Ts.
+
+% [first-disj Hs K I] : I is K plus the position of the first disjunction.
+pred first-disj i:list term, i:int, o:int.
+first-disj [{{ (true, FOr _ _) }}|_] I I.
+first-disj [{{ (false, FAnd _ _) }}|_] I I.
+first-disj [{{ (true, FImp _ _) }}|_] I I.
+first-disj [_|Hs] K I :- K1 is K + 1, first-disj Hs K1 I.
+
 % The goal with its hypotheses in Prop as premises.
 pred close-hyps i:list prop, i:term, o:term, o:list term.
 close-hyps [] G G [].
@@ -161,13 +187,10 @@ solve (goal Ctx _ G _ _ as Goal) GL :-
   std.rev Ctx RCtx, close-hyps RCtx G P Xs,
   reify P F [] Atoms,
   std.fold-right Atoms {{ @nil Prop }} (a\ l\ r\ r = {{ @cons Prop lp:a lp:l }}) Env,
-  coq.reduction.vm.norm {{ cnf false lp:F }} _ Cls,
-  clauses Cls 0 Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
-  std.filter Cs (c\ not (useless Cs c)) Kept,
-  std.flatten {std.map Kept rules} Facts,
-  if (Facts => deepen 0 K Ts) true
+  coq.reduction.vm.norm {{ parts false lp:F }} _ H,
+  if (split-limit S, prove S H Pr) true
      (max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M),
-  coq.mk-app {{ meson_sound lp:Env lp:F lp:K lp:Ts _ }} Xs Proof,
+  coq.mk-app {{ meson_sound lp:Env lp:F lp:Pr _ }} Xs Proof,
   refine Proof Goal GL.
 
 }}.

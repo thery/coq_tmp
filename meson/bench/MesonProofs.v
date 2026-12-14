@@ -14,9 +14,11 @@ size {{ Red }} 1 :- !.
 size {{ Ext _ lp:Ts }} N :- !, size Ts M, N is M + 1.
 size {{ Done }} 0 :- !.
 size {{ Next lp:T lp:Ts }} N :- !, size T A, size Ts B, N is A + B.
+size {{ Tableau _ lp:Ts }} N :- !, size Ts N.
+size {{ Split _ lp:P1 lp:P2 }} N :- !, size P1 A, size P2 B, N is A + B.
 
 pred cert i:term, o:term, o:term.
-cert (app [{{ meson_sound }}, _, F, _, Ts | _]) F Ts :- !.
+cert (app [{{ meson_sound }}, _, F, Ts | _]) F Ts :- !.
 cert (app L) F Ts :- std.exists L (t\ cert t F Ts), !.
 cert (fun _ _ B) F Ts :- pi x\ cert (B x) F Ts.
 cert (let _ _ B _) F Ts :- cert B F Ts.
