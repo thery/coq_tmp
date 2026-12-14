@@ -104,15 +104,25 @@ refute L P N0 N {{ Ext lp:K lp:Ts }} :-
 % [refute-all Ls P N0 N Ts] refutes the literals Ls.  With two literals or
 % more the budget is split between the two halves of Ls (Harrison's
 % divide and conquer, mexpands); the second try skips the cases already
-% covered by the first one.
+% covered by the first one.  On backtracking, a new solution is only kept if
+% it leaves more budget than all the previous ones: the rest of the search
+% depends only on the budget, and it failed with as much (HOL Light's
+% cacheconts, with no instantiations to compare).  The second half of the
+% second try is not filtered so, as its test needs less budget left.
 pred refute-all i:list lit, i:list lit, i:int, o:int, o:list term.
-refute-all [] _ N N [] :- !.
-refute-all [L] P N0 N [T] :- !, refute L P N0 N T.
-refute-all Ls P N0 N Ts :-
+refute-all Ls P N0 N Ts :- new_safe S, refute-list Ls P N0 N Ts, better S N.
+
+pred better i:safe, i:int.
+better S N :- open_safe S Ns, std.forall Ns (m\ m < N), stash_in_safe S N.
+
+pred refute-list i:list lit, i:list lit, i:int, o:int, o:list term.
+refute-list [] _ N N [] :- !.
+refute-list [L] P N0 N [T] :- !, refute L P N0 N T.
+refute-list Ls P N0 N Ts :-
   M is {std.length Ls} div 2, std.split-at M Ls Ls1 Ls2,
   N1 is N0 div 2, N2 is N0 - N1,
   ((refute-all Ls1 P N1 R T1, B is N2 + R, refute-all Ls2 P B N T2);
-   (refute-all Ls2 P N1 R T2, B is N2 + R, refute-all Ls1 P B N T1, B - N > N1)),
+   (refute-all Ls2 P N1 R T2, B is N2 + R, refute-list Ls1 P B N T1, B - N > N1)),
   std.append T1 T2 Ts.
 
 pred certs i:list term, o:term.
