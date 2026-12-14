@@ -180,7 +180,7 @@ Tactic Notation "meson" := intros; elpi meson; vm_compute; reflexivity.
    negation normal form at the top (conjunctions split, the others turned
    into disjunctions with the lemmas of Classical_Prop), then the first
    disjunction is split, at most n times on a branch (HOL Light's
-   meson_split_limit, 8 by default), and [meson] proves each case. *)
+   meson_split_limit is 8; our default is 2), and [meson] proves each case. *)
 Ltac meson_nnf :=
   repeat match goal with
   | H : _ /\ _ |- _ => destruct H
@@ -208,4 +208,4 @@ Ltac meson_cases n :=
 
 Tactic Notation "meson_split" constr(n) :=
   intros; apply NNPP; intro; meson_cases n.
-Tactic Notation "meson_split" := meson_split 8.
+Tactic Notation "meson_split" := meson_split 2.

@@ -104,8 +104,8 @@ parentheses):
   elsewhere (one more Rocq goal and meson call per case).
 - 8 splits (HOL Light's default) are slower everywhere a split
   happens: up to 2^8 cases, each with its own meson call and certificate
-  (proof terms up to 100 times larger). meson_split keeps HOL Light's 8
-  as default; a smaller value is the user's choice.
+  (proof terms up to 100 times larger). The default of meson_split is 2 (best total on Pelletier
+  and Metis, small terms), not HOL Light's 8.
 
 ## Columns
 

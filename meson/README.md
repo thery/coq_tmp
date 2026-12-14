@@ -42,7 +42,9 @@ analysis, as HOL Light's SPLIT_TAC does before MESON: it refutes the goal
 (conjunctions split, implications and negated conjunctions turned into
 disjunctions with the lemmas of `Classical_Prop`), splits the first
 disjunction, at most `n` times along a branch, and calls `meson` on each
-case. `meson_split` is `meson_split 8` (HOL Light's `meson_split_limit`).
+case. `meson_split` is `meson_split 2`: our choice, the best total time
+on Pelletier and Metis with small proof terms (table `meson_split` of
+[BENCH.md](BENCH.md#meson_split)); HOL Light's `meson_split_limit` is 8.
 These are ordinary proof steps: the checker is the same.
 
 Build with `make` (it uses `rocq makefile` and `_RocqProject`).
