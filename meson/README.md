@@ -56,8 +56,8 @@ for `meson` the number of clauses and the size of the certificate
 for a future first-order bench. A definitional clausal form (commit
 f56795b) was tried and reverted; the refinements of the search taken
 from HOL Light and the lemmas (Design) bring p12 from 2.5 s to 0.2 s.
-Case splits before the search (commit 95c64a5) make it slower on this
-bench (BENCH.md).
+Case splits inside the checker (commit 95c64a5) made it slower on this
+bench and were reverted (BENCH.md).
 
 ## Design
 
@@ -72,14 +72,8 @@ takes `cnf false f`, the clauses of the negated goal, and a certificate.
 The only theorem used by the tactic is
 
 ```
-Theorem meson_sound env f pr : mcheck f pr = true -> fsem env f.
+Theorem meson_sound env f k ts : mcheck f k ts = true -> fsem env f.
 ```
-
-Case splits (commit 95c64a5, under evaluation): the negated goal is a list
-of hypotheses (signed formulas, conjunctions split by `parts`); a proof
-`pr` is `Split i pr1 pr2` (the two cases of the disjunction `i`, as
-HOL Light's SPLIT_TAC, at most 8 on a branch) or `Tableau k ts` (a
-tableau on the clauses of the hypotheses, as below).
 
 **Certificate.** A connection tableau, that is a model elimination proof
 written as a tree: `k` is the start clause, and each of its literals is
@@ -120,5 +114,5 @@ conquer), lemmas are used (a literal refuted at the left of a
 subgoal, in the order of the checker, closes it by reduction), on
 backtracking a new solution of a list of subgoals is kept only if it leaves more budget than the previous ones (`cacheconts` in
 `meson.ml`), and iterative deepening goes up to 100.
-The tactic then applies `meson_sound` and closes `mcheck f pr = true` by
+The tactic then applies `meson_sound` and closes `mcheck f k ts = true` by
 `vm_compute; reflexivity`; the kernel checks it again at `Qed` (VM cast).

@@ -28,9 +28,10 @@ load.
 ## Summary
 
 Two versions of `meson`: `meson lemmas` (commit c4b3fa7: search
-refinements and lemmas) and `meson lemmas+splits` (commit 95c64a5, the
-current one: the same with case splits of disjunctive hypotheses, at most
-8 on a branch, one tableau per case). Each cell: solved / problems, total
+refinements and lemmas, the current checker) and `meson lemmas+splits`
+(commit 95c64a5, reverted: the same with case splits of disjunctive
+hypotheses inside the checker, at most 8 on a branch, one tableau per
+case). Each cell: solved / problems, total
 time of the attempts (with failures, up to the 10 s timeout), median time
 of the solved ones.
 
