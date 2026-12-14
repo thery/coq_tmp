@@ -43,9 +43,14 @@ Build with `make` (it uses `rocq makefile` and `_RocqProject`).
 `sh bench/run.sh` (from this directory) rebuilds, runs `tauto`,
 `intuition`, `firstorder` and `meson` on Pelletier's propositional
 problems 1-17 and on 11 goals with mathcomp atoms (`bench/Problems.v`),
-and prints a table. The last measured table is in [BENCH.md](BENCH.md).
-`bench/MesonProofs.v`, built by `make`, proves all the problems with
-`meson`.
+3 times (`RUNS=1` for one run) and prints tables of medians: time of
+each attempt, time of `Qed` and size of the proof term of each solved
+problem (`bench/TermSize.v`), and for `meson` the number of clauses and
+the size of the certificate. The last measured tables are in
+[BENCH.md](BENCH.md). `bench/MesonProofs.v`, built by `make`, proves all
+the problems with `meson`. On p12 the definitional clausal form makes
+`meson` slower than the clausal form by distribution of the first
+version (about 10.7 s against 2.5 s, see BENCH.md).
 
 ## Design
 

@@ -4,4 +4,5 @@
 MesonCore.v
 Meson.v
 bench/Problems.v
+bench/TermSize.v
 bench/MesonProofs.v
