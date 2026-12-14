@@ -91,14 +91,14 @@ rules (pr K C) Rs :-
 % meson.ml, written as a connection tableau.  [refute L P N0 N T] refutes
 % the literal L under the path P (the negated ancestors); T is the
 % certificate; N0 is the number of subgoals that may still be created, N
-% what is left.  Reduction is tried first; a literal already on the path
-% is not refuted again.
+% what is left.  Reduction is tried first; a contrapositive is not used
+% when one of its new subgoals is already on the path (repetition check,
+% done when the rule is chosen as checkan in HOL Light's meson.ml).
 pred refute i:lit, i:list lit, i:int, o:int, o:term.
 refute L P N N {{ Red }} :- compl L C, std.mem! P C, !.
-refute L P _ _ _ :- std.mem! P L, !, fail.
 refute L P N0 N {{ Ext lp:K lp:Ts }} :-
   compl L C, contra C K R,
-  N1 is N0 - {std.length R}, N1 >= 0,
+  N1 is N0 - {std.length R}, N1 >= 0, not (std.exists R (std.mem! [L|P])),
   refute-all R [L|P] N1 N Cs, certs Cs Ts.
 
 % [refute-all Ls P N0 N Ts] refutes the literals Ls.  With two literals or
