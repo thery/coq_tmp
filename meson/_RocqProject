@@ -5,4 +5,6 @@ MesonCore.v
 Meson.v
 bench/Problems.v
 bench/TermSize.v
-bench/MesonProofs.v
+bench/MesonInfo.v
+bench/Metis.v
+bench/Boot.v
