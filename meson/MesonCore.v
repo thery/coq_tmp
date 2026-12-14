@@ -66,7 +66,10 @@ Fixpoint cnf (p : bool) f : seq (seq lit) :=
 (* Connection tableau for a literal [l] to refute, given a path of
    literals: [Red], reduction, the complement of [l] is on the path;
    [Ext k ts], extension with clause [k]: its literals other than the
-   complement of [l] are refuted by [ts], with [l] added to the path. *)
+   complement of [l] are refuted by [ts], with [l] added to the path.
+   The literals of a clause are refuted from left to right, and the
+   complement of each one is added to the path of the next ones: it is a
+   lemma (it holds, since the refuted literal does not). *)
 Inductive cert := Red | Ext of nat & certs
 with certs := Done | Next of cert & certs.
 
@@ -83,7 +86,7 @@ Fixpoint check cls (path : seq lit) (l : lit) (t : cert) : bool :=
 with check_all cls path (c : seq lit) (ts : certs) : bool :=
   match c, ts with
   | [::], Done => true
-  | m :: c, Next t ts => check cls path m t && check_all cls path c ts
+  | m :: c, Next t ts => check cls path m t && check_all cls (compl m :: path) c ts
   | _, _ => false
   end.
 
@@ -130,6 +133,9 @@ Qed.
 Lemma lsem_compl l : lsem env l -> lsem env (compl l) -> False.
 Proof. by case: l => [[] i] /= H1 H2; [apply: H2 | apply: H1]. Qed.
 
+Lemma lsem_lemma l : ~ lsem env l -> lsem env (compl l).
+Proof. by case: l => [[] i] /= H //; have [//|/H] := classic (atom env i). Qed.
+
 Lemma check_sound cls : ssem env cls ->
   (forall t path l, check cls path l t ->
      {in path, forall m, lsem env m} -> lsem env l -> False) /\
@@ -146,7 +152,9 @@ move=> Hcls; apply: cert_certs_ind => [|k ts IH|| t IHt ts IHts] path.
 - by case=> // _ _ [].
 - case=> //= m c /andP[Hm Hc] Hpath [l].
   rewrite inE => /orP[/eqP->|lin] Hl; first exact: IHt Hm Hpath Hl.
-  by apply: IHts Hc Hpath _; exists l.
+  have [/(IHt _ _ Hm Hpath) //|/lsem_lemma Hcm] := classic (lsem env m).
+  apply: IHts Hc _ _; last by exists l.
+  by move=> x; rewrite inE => /orP[/eqP->|/Hpath].
 Qed.
 
 End Soundness.

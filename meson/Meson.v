@@ -91,20 +91,23 @@ rules (pr K C) Rs :-
 
 % Model elimination, after Harrison, Handbook of Practical Logic and
 % Automated Reasoning, section 3.15 (mexpand, mexpands, puremeson) and HOL Light's
-% meson.ml, written as a connection tableau.  [refute L P N0 N T] refutes
-% the literal L under the path P (the negated ancestors); T is the
+% meson.ml, written as a connection tableau.  [refute L P Q N0 N T] refutes
+% the literal L under the path P (the ancestors); Q is the path of the
+% checker: P and the complements of the lemmas, the literals refuted
+% before L at its left in the tableau (lemmas as in leanCoP); T is the
 % certificate; N0 is the number of subgoals that may still be created, N
-% what is left.  Reduction is tried first; a contrapositive is not used
-% when one of its new subgoals is already on the path (repetition check,
-% done when the rule is chosen as checkan in HOL Light's meson.ml).
-pred refute i:lit, i:list lit, i:int, o:int, o:term.
-refute L P N N {{ Red }} :- compl L C, std.mem! P C, !.
-refute L P N0 N {{ Ext lp:K lp:Ts }} :-
+% what is left.  Reduction (with an ancestor or a lemma) is tried first;
+% a contrapositive is not used when one of its new subgoals is already
+% on the path P (repetition check, done when the rule is chosen as
+% checkan in HOL Light's meson.ml).
+pred refute i:lit, i:list lit, i:list lit, i:int, o:int, o:term.
+refute L _ Q N N {{ Red }} :- compl L C, std.mem! Q C, !.
+refute L P Q N0 N {{ Ext lp:K lp:Ts }} :-
   compl L C, contra C K R,
   N1 is N0 - {std.length R}, N1 >= 0, not (std.exists R (std.mem! [L|P])),
-  refute-all R [L|P] N1 N Cs, certs Cs Ts.
+  refute-all R [L|P] [L|Q] N1 N Cs, certs Cs Ts.
 
-% [refute-all Ls P N0 N Ts] refutes the literals Ls.  With two literals or
+% [refute-all Ls P Q N0 N Ts] refutes the literals Ls.  With two literals or
 % more the budget is split between the two halves of Ls (Harrison's
 % divide and conquer, mexpands); the second try skips the cases already
 % covered by the first one.  On backtracking, a new solution is only kept if
@@ -112,20 +115,21 @@ refute L P N0 N {{ Ext lp:K lp:Ts }} :-
 % depends only on the budget, and it failed with as much (HOL Light's
 % cacheconts, with no instantiations to compare).  The second half of the
 % second try is not filtered so, as its test needs less budget left.
-pred refute-all i:list lit, i:list lit, i:int, o:int, o:list term.
-refute-all Ls P N0 N Ts :- new_safe S, refute-list Ls P N0 N Ts, better S N.
+pred refute-all i:list lit, i:list lit, i:list lit, i:int, o:int, o:list term.
+refute-all Ls P Q N0 N Ts :- new_safe S, refute-list Ls P Q N0 N Ts, better S N.
 
 pred better i:safe, i:int.
 better S N :- open_safe S Ns, std.forall Ns (m\ m < N), stash_in_safe S N.
 
-pred refute-list i:list lit, i:list lit, i:int, o:int, o:list term.
-refute-list [] _ N N [] :- !.
-refute-list [L] P N0 N [T] :- !, refute L P N0 N T.
-refute-list Ls P N0 N Ts :-
+pred refute-list i:list lit, i:list lit, i:list lit, i:int, o:int, o:list term.
+refute-list [] _ _ N N [] :- !.
+refute-list [L] P Q N0 N [T] :- !, refute L P Q N0 N T.
+refute-list Ls P Q N0 N Ts :-
   M is {std.length Ls} div 2, std.split-at M Ls Ls1 Ls2,
   N1 is N0 div 2, N2 is N0 - N1,
-  ((refute-all Ls1 P N1 R T1, B is N2 + R, refute-all Ls2 P B N T2);
-   (refute-all Ls2 P N1 R T2, B is N2 + R, refute-list Ls1 P B N T1, B - N > N1)),
+  ((refute-all Ls1 P Q N1 R T1, B is N2 + R,
+    refute-all Ls2 P {std.append {std.map Ls1 compl} Q} B N T2);
+   (refute-all Ls2 P Q N1 R T2, B is N2 + R, refute-list Ls1 P Q B N T1, B - N > N1)),
   std.append T1 T2 Ts.
 
 pred certs i:list term, o:term.
@@ -136,7 +140,7 @@ certs [T|Ts] {{ Next lp:T lp:R }} :- certs Ts R.
 pred start i:int, o:term, o:term.
 start N K Ts :-
   start-rule K C, N1 is N - {std.length C}, N1 >= 0,
-  refute-all C [] N1 _ Cs, certs Cs Ts.
+  refute-all C [] [] N1 _ Cs, certs Cs Ts.
 
 % Iterative deepening on the number of subgoals, up to [max-depth].
 pred max-depth o:int.
