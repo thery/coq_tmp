@@ -1,5 +1,6 @@
 (* The [meson] tactic: reification and proof search in Elpi, checking in
-   Rocq by [MesonCore.meson_sound].  Nothing in this file is trusted. *)
+   Rocq by [MesonCore.meson_bool] or [MesonCore.meson_sound].  Nothing in
+   this file is trusted. *)
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrbool seq.
