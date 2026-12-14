@@ -3,13 +3,15 @@
 # lemmas its proof cites, by meson [..] and by firstorder using ..
 # (bench/level2bench.ml).  Prints Markdown tables (times are medians).
 # Usage (from meson/): sh bench/run2.sh   (RUNS=1: one run; T=5: timeout
-#   of each attempt in seconds; JOBS=4: files run in parallel)
+#   of each attempt in seconds; JOBS=4: files run in parallel;
+#   REPORT_ONLY=1: only the tables, from the last run)
 set -e
 cd "$(dirname "$0")/.."
 make -s >/dev/null 2>&1
 RUNS=${RUNS:-3}; T=${T:-5}; JOBS=${JOBS:-4}
 OUT=bench/_out2
 ROCQ="rocq c -R . Meson -w -notation-overridden"
+if [ -z "$REPORT_ONLY" ]; then
 mkdir -p $OUT
 rm -f $OUT/*.v $OUT/*.log
 ocaml bench/level2bench.ml resolve bench/LEVEL2.md > $OUT/Resolve.v
@@ -44,7 +46,10 @@ for f in $FILES; do
 done
 echo "$FILES" | xargs -P $JOBS -I F sh -c "$ROCQ $OUT/P2_F.v > $OUT/proofs_F.log 2>&1" || true
 # The coarse reason of each failure of meson (bench/MesonWhy.v).
-echo "$FILES" | xargs -P $JOBS -I F sh -c "$ROCQ $OUT/W2_F.v > $OUT/why_F.log 2>&1" || true
+ls $OUT/W2_*.v | xargs -P $JOBS -I F sh -c "$ROCQ F > F.log 2>&1" || true
+cat $OUT/W2_*.v.log > $OUT/why.log
+fi
+FILES=$(ls $OUT/L2_*.v | sed 's/.*L2_\(.*\)\.v/\1/')
 awk -v files="$FILES" -v T=$T '
   function median(s,   a, n, i, j, t) {
     n = split(s, a, " "); if (n == 0) return "-"
@@ -62,7 +67,7 @@ awk -v files="$FILES" -v T=$T '
   FILENAME ~ /proofs/ && /^SIZE/ { inax = 0; sz[$2] = $3; qt[$2] = qed; axs[$2] = ax; next }
   FILENAME ~ /proofs/ && inax && /^[A-Za-z]/ { split($0, a, " "); ax = ax (ax == "" ? "" : ", ") a[1]; next }
   FILENAME ~ /proofs/ && /^FOCERT/ { ni[$2] = $3; cs[$2] = $4; ncl[$2] = $6; next }
-  FILENAME ~ /why_/ && /^WHY/ { w = $3; for (i = 4; i <= NF; i++) w = w " " $i; why[$2] = w; next }
+  FILENAME ~ /why.log/ && /^WHY/ { w = $3; for (i = 4; i <= NF; i++) w = w " " $i; why[$2] = w; next }
   END {
     n = split(files, fs, " ")
     print "| file | problems | meson | firstorder | firstorder+core | both | meson only | firstorder only | meson time | firstorder time | meson instances | meson cert size |"
@@ -86,11 +91,11 @@ awk -v files="$FILES" -v T=$T '
       printf "| %s | %s%s | %s | %s | %s | %s | %s | %s | %s |\n", a[1], a[2], (res[k] == "mixed" ? " (mixed)" : ""), median(tm[k]), qt[nm], sz[nm], axs[nm], ni[nm], cs[nm], ncl[nm] | "sort" }
     close("sort")
     print "\nFailures of meson, coarse reason (bench/MesonWhy.v), per file:\n"
-    nc = split("connected conversion view hidden_forall bool equation other", cl, " ")
+    nc = split("connected conversion view hidden_forall bool equation other not_Prop unclassified", cl, " ")
     printf "| file |"; for (c = 1; c <= nc; c++) printf " %s |", cl[c]; print " of which timeouts |"
     printf "|---|"; for (c = 1; c <= nc; c++) printf "---|"; print "---|"
     for (k in res) if (res[k] != "ok" && k ~ / meson$/) { split(k, a, " "); w = why[a[1]]
-      if (w ~ /^other/ || w == "" || w == "why-timeout") w = "other"; sub(/ /, "_", w)
+      if (w ~ /^other/) w = "other"; if (w == "" || w == "why-timeout") w = "unclassified"; sub(/ /, "_", w)
       if (median(tm[k]) + 0 >= T - 0.1) { nto[fam[a[1]]]++; nto["total"]++ }
       cnt[fam[a[1]] " " w]++; cnt["total " w]++ }
     for (f = 1; f <= n + 1; f++) { ff = (f <= n) ? fs[f] : "total"; printf "| %s |", ff
@@ -98,4 +103,4 @@ awk -v files="$FILES" -v T=$T '
     print "\nFailures of meson (median time, reason):\n"
     for (k in res) if (res[k] != "ok" && k ~ / meson$/) { split(k, a, " "); printf "%s %s %s\n", a[1], median(tm[k]), why[a[1]] | "sort" }
   }
-' $OUT/run*_*.log $OUT/proofs_*.log $OUT/why_*.log
+' $OUT/run*_*.log $OUT/proofs_*.log $OUT/why.log

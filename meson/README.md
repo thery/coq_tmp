@@ -125,3 +125,73 @@ backtracking a new solution of a list of subgoals is kept only if it leaves more
 `meson.ml`), and iterative deepening goes up to 100.
 The tactic then applies `meson_sound` and closes `mcheck f k ts = true` by
 `vm_compute; reflexivity`; the kernel checks it again at `Qed` (VM cast).
+
+## Level 2: first-order `meson [lem1; ...; lemn]`
+
+[MesonFO.v](MesonFO.v), like HOL Light's `MESON[th1; th2]`:
+
+```
+From Meson Require Import MesonFO.
+
+Lemma t3 (m n p : nat) : m <= n -> n <= p -> m <= p.
+Proof. meson [leq_trans]. Qed.
+
+Lemma t6 (T : Type) (P Q : T -> Prop) :
+  (exists x, P x) -> (forall x, P x -> Q x) -> exists x, Q x.
+Proof. meson []. Qed.
+```
+
+`meson [lem1; ...; lemn]` proves the goal from the lemmas (any terms) and
+the hypotheses in `Prop`. A lemma or hypothesis is read as
+`forall x1 .. xn, A1 -> .. -> Am -> B` (variables and premises in any
+order), with propositional structure (as in level 1) over atoms that may
+contain the variables; a premise `exists z, C z` gives a variable z. The
+goal is first introduced (`intros`); existential hypotheses at the top are
+eliminated (`destruct`); an existential goal `exists x, P x` is refuted
+(`NNPP`), giving the hypothesis `~ exists x, P x`, that is
+`forall x, ~ P x`. Not supported: existentials under a universal in a
+hypothesis (`forall x, exists y, ..`, Skolemization would need choice),
+quantifiers elsewhere (they are atoms), equality reasoning (`=` is an
+atom), conversion (atoms are compared syntactically).
+
+**Design.** By Herbrand's theorem a first-order refutation only uses
+finitely many instances of the clauses. The search (Elpi) is the model
+elimination of level 1 with unification: the variables of a lemma are
+Elpi unification variables, renamed at each use of one of its clauses
+(each clause is asserted as `pi x1 .. xn\ contra ...`). From the tableau
+found it collects the instances used, `lem t1 .. tn`, and adds them to the
+context as ordinary hypotheses: their proofs are applications of the
+lemmas to the terms found (with `fun h => ..` for the premises and
+`ex_intro` for the existential premises), type-checked by Rocq; an
+instance that does not type-check is rejected and the search goes on.
+The propositional `meson` then proves the goal from these ground
+instances. So the certificate is the list of instances (terms) plus the
+level-1 certificate, the checker is unchanged (`MesonCore.v`, no
+unification in Rocq), and the soundness argument is the level-1 one:
+`meson_sound`, axiom `Classical_Prop.classic` only.
+
+The propositional search is done again on the ground instances: reusing
+the first-order tableau would need the clause numbers and literal order of
+`cnf` on the instances, which change when instantiation makes two
+literals equal (`undup`). It is cheap: the instances are the ones needed.
+
+Search, as in level 1 and HOL Light's `meson.ml`: start from the clauses
+with negative literals only, reduction before extension (a reduction with
+an identical literal is final, a reduction by unification can be undone
+on backtracking), repetition check (`checkan`, with identity),
+lemmas, Harrison's divide and conquer of the budget, iterative deepening up
+to 100 subgoals. HOL Light's `cacheconts` is not used: it compares the
+remaining budget and the instantiations; level 1 compared the budget only,
+which is not enough with variables.
+
+Types may be empty in Rocq: a variable that the search leaves free gets
+the value of a variable of the context of the same type; without one, the
+instance is rejected (`bench/FOExamples.v`, t9).
+
+**Bench.** `sh bench/run2.sh` runs `meson`, `firstorder` (without hints)
+and `firstorder` with the core hints on the 392 lemmas of mathcomp boot
+of `bench/LEVEL2.md` that are found, each from the lemmas its proof cites;
+results in [BENCH2.md](BENCH2.md): meson solves 62, firstorder 34 (49
+with hints); most failures are atoms equal only modulo conversion, atoms
+that are definitions hiding a `forall` (`cancel`, `injective`), and
+`reflect` lemmas used as views.
