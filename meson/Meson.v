@@ -65,10 +65,13 @@ list {{ lp:X :: lp:Xs }} [X|L] :- list Xs L.
 pred subset i:list lit, i:list lit.
 subset D C :- std.forall D (std.mem! C).
 
-% Clauses not used in the search (Harrison's simpcnf): tautologies,
-% clauses subsumed by another one, repeated clauses (the first is kept).
+% Clauses not used in the search (Harrison's simpcnf): tautologies, then,
+% among the others, clauses subsumed by another one and repeated clauses
+% (the first is kept).
+pred tautology i:pair int (list lit).
+tautology (pr _ C) :- std.mem C L, compl L M, std.mem! C M.
+
 pred useless i:list (pair int (list lit)), i:pair int (list lit).
-useless _ (pr _ C) :- std.mem C L, compl L M, std.mem! C M.
 useless Cs (pr K C) :- std.mem Cs (pr J D), not (J = K), subset D C,
   (J < K ; not (subset C D)).
 
@@ -155,7 +158,8 @@ solve (goal Ctx _ G _ _ as Goal) GL :-
   reify P F [] Atoms,
   std.fold-right Atoms {{ @nil Prop }} (a\ l\ r\ r = {{ @cons Prop lp:a lp:l }}) Env,
   coq.reduction.vm.norm {{ cnf false lp:F }} _ Cls,
-  clauses Cls 0 Cs, std.filter Cs (c\ not (useless Cs c)) Kept,
+  clauses Cls 0 Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
+  std.filter Cs (c\ not (useless Cs c)) Kept,
   std.flatten {std.map Kept rules} Facts,
   if (Facts => deepen 0 K Ts) true
      (max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M),
