@@ -1,0 +1,157 @@
+(* The [meson] tactic: reification and proof search in Elpi, checking in
+   Rocq by [MesonCore.meson_sound].  Nothing in this file is trusted. *)
+
+From elpi Require Import elpi.
+From mathcomp Require Import ssreflect ssrbool seq.
+From Meson Require Export MesonCore.
+
+Elpi Tactic meson.
+Elpi Accumulate lp:{{
+
+% [reify P F A0 A] : F is the formula of the proposition P; A0 is the list
+% of atoms met so far, A extends it with the atoms of P.
+pred reify i:term, o:term, i:list term, o:list term.
+reify {{ True }} {{ FTop }} A A :- !.
+reify {{ False }} {{ FBot }} A A :- !.
+reify {{ lp:P /\ lp:Q }} {{ FAnd lp:FP lp:FQ }} A0 A :- !,
+  reify P FP A0 A1, reify Q FQ A1 A.
+reify {{ lp:P \/ lp:Q }} {{ FOr lp:FP lp:FQ }} A0 A :- !,
+  reify P FP A0 A1, reify Q FQ A1 A.
+reify {{ ~ lp:P }} {{ FImp lp:FP FBot }} A0 A :- !, reify P FP A0 A.
+reify {{ lp:P <-> lp:Q }} {{ FAnd (FImp lp:FP lp:FQ) (FImp lp:FQ lp:FP) }} A0 A :- !,
+  reify P FP A0 A1, reify Q FQ A1 A.
+reify (prod _ P (_\ Q)) {{ FImp lp:FP lp:FQ }} A0 A :-
+  coq.typecheck P {{ Prop }} ok, !,
+  reify P FP A0 A1, reify Q FQ A1 A.
+reify P {{ FAtom lp:I }} A0 A :- atom P A0 0 N A, nat N I.
+
+% [atom P A0 K N A] : N is K plus the position of P in A0, A is A0 with P
+% added at the end if it is not there (syntactic equality).
+pred atom i:term, i:list term, i:int, o:int, o:list term.
+atom P [] N N [P].
+atom P [Q|A] N N [Q|A] :- P == Q, !.
+atom P [Q|A0] K N [Q|A] :- K1 is K + 1, atom P A0 K1 N A.
+
+pred nat i:int, o:term.
+nat 0 {{ O }} :- !.
+nat N {{ S lp:T }} :- M is N - 1, nat M T.
+
+pred int i:term, o:int.
+int {{ O }} 0.
+int {{ S lp:T }} N :- int T M, N is M + 1.
+
+% Literals and clauses, read back from the clauses computed in Rocq.
+kind lit type.
+type pos, neg int -> lit.
+
+pred compl i:lit, o:lit.
+compl (pos I) (neg I).
+compl (neg I) (pos I).
+
+pred read-lit i:term, o:lit.
+read-lit {{ (true, lp:N) }} (pos I) :- int N I.
+read-lit {{ (false, lp:N) }} (neg I) :- int N I.
+
+% [clauses Cs K L] : L numbers the clauses Cs from K on.
+pred clauses i:term, i:int, o:list (pair int (list lit)).
+clauses {{ [::] }} _ [].
+clauses {{ lp:C :: lp:Cs }} K [pr K L|R] :-
+  std.map {list C} read-lit L, K1 is K + 1, clauses Cs K1 R.
+
+pred list i:term, o:list term.
+list {{ [::] }} [].
+list {{ lp:X :: lp:Xs }} [X|L] :- list Xs L.
+
+pred subset i:list lit, i:list lit.
+subset D C :- std.forall D (std.mem! C).
+
+% Clauses not used in the search (Harrison's simpcnf): tautologies,
+% clauses subsumed by another one, repeated clauses (the first is kept).
+pred useless i:list (pair int (list lit)), i:pair int (list lit).
+useless _ (pr _ C) :- std.mem C L, compl L M, std.mem! C M.
+useless Cs (pr K C) :- std.mem Cs (pr J D), not (J = K), subset D C,
+  (J < K ; not (subset C D)).
+
+% The clauses as rules (Harrison's contrapositives), asserted during the
+% search: [contra M K R] when clause number K is M and the literals R;
+% [start-rule K C] when clause number K is C, with negative literals only.
+:index(2)
+pred contra o:lit, o:term, o:list lit.
+pred start-rule o:term, o:list lit.
+
+pred rules i:pair int (list lit), o:list prop.
+rules (pr K C) Rs :-
+  nat K KT,
+  std.map C (m\ r\ sigma R\ std.filter C (x\ not (x = m)) R,
+                            r = contra m KT R) Ext,
+  if (std.forall C (l\ sigma I\ l = neg I)) (Rs = [start-rule KT C|Ext]) (Rs = Ext).
+
+% Model elimination, after Harrison, Handbook of Practical Logic and
+% Automated Reasoning, section 3.15 (mexpand, puremeson) and HOL Light's
+% meson.ml, written as a connection tableau.  [refute L P N0 N T] refutes
+% the literal L under the path P (the negated ancestors); T is the
+% certificate; N0 is the number of subgoals that may still be created, N
+% what is left.  Reduction is tried first; a literal already on the path
+% is not refuted again.
+pred refute i:lit, i:list lit, i:int, o:int, o:term.
+refute L P N N {{ Red }} :- compl L C, std.mem! P C, !.
+refute L P _ _ _ :- std.mem! P L, !, fail.
+refute L P N0 N {{ Ext lp:K lp:Ts }} :-
+  compl L C, contra C K R,
+  N1 is N0 - {std.length R}, N1 >= 0,
+  refute-all R [L|P] N1 N Cs, certs Cs Ts.
+
+% [refute-all Ls P N0 N Ts] refutes the literals Ls.  With two literals or
+% more the budget is split between the two halves of Ls (Harrison's
+% divide and conquer, mexpands); the second try skips the cases already
+% covered by the first one.
+pred refute-all i:list lit, i:list lit, i:int, o:int, o:list term.
+refute-all [] _ N N [] :- !.
+refute-all [L] P N0 N [T] :- !, refute L P N0 N T.
+refute-all Ls P N0 N Ts :-
+  M is {std.length Ls} div 2, std.split-at M Ls Ls1 Ls2,
+  N1 is N0 div 2, N2 is N0 - N1,
+  ((refute-all Ls1 P N1 R T1, B is N2 + R, refute-all Ls2 P B N T2);
+   (refute-all Ls2 P N1 R T2, B is N2 + R, refute-all Ls1 P B N T1, B - N > N1)),
+  std.append T1 T2 Ts.
+
+pred certs i:list term, o:term.
+certs [] {{ Done }}.
+certs [T|Ts] {{ Next lp:T lp:R }} :- certs Ts R.
+
+% Start from a clause with negative literals only (Harrison's goal False).
+pred start i:int, o:term, o:term.
+start N K Ts :-
+  start-rule K C, N1 is N - {std.length C}, N1 >= 0,
+  refute-all C [] N1 _ Cs, certs Cs Ts.
+
+% Iterative deepening on the number of subgoals, up to [max-depth].
+pred max-depth o:int.
+max-depth 100.
+
+pred deepen i:int, o:term, o:term.
+deepen N K Ts :- start N K Ts, !.
+deepen N K Ts :- max-depth M, N < M, N1 is N + 1, deepen N1 K Ts.
+
+% The goal with its hypotheses in Prop as premises.
+pred close-hyps i:list prop, i:term, o:term, o:list term.
+close-hyps [] G G [].
+close-hyps [decl X _ T|Ctx] G (prod `_` T (_\ G1)) [X|Xs] :-
+  coq.typecheck T {{ Prop }} ok, !, close-hyps Ctx G G1 Xs.
+close-hyps [_|Ctx] G G1 Xs :- close-hyps Ctx G G1 Xs.
+
+solve (goal Ctx _ G _ _ as Goal) GL :-
+  std.rev Ctx RCtx, close-hyps RCtx G P Xs,
+  reify P F [] Atoms,
+  std.fold-right Atoms {{ @nil Prop }} (a\ l\ r\ r = {{ @cons Prop lp:a lp:l }}) Env,
+  coq.reduction.vm.norm {{ cnf false lp:F }} _ Cls,
+  clauses Cls 0 Cs, std.filter Cs (c\ not (useless Cs c)) Kept,
+  std.flatten {std.map Kept rules} Facts,
+  if (Facts => deepen 0 K Ts) true
+     (max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M),
+  coq.mk-app {{ meson_sound lp:Env lp:F lp:K lp:Ts _ }} Xs Proof,
+  refine Proof Goal GL.
+
+}}.
+
+Tactic Notation "meson" := intros; elpi meson; vm_compute; reflexivity.
