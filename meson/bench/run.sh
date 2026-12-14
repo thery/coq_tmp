@@ -1,7 +1,8 @@
 #!/bin/sh
 # Rerun the benchmark and print Markdown tables (times are medians).
 # Usage (from meson/): sh bench/run.sh        (RUNS=1 sh bench/run.sh: one run;
-#   TACTICS="meson" sh bench/run.sh: only some of the tactics)
+#   TACTICS="meson" sh bench/run.sh: only some of the tactics; the column
+#   splitN is meson_split N)
 # The problems are the definitions of bench/Problems.v, bench/Metis.v and
 # bench/Boot.v.  Each attempt: intros, then the tactic under a 10 s
 # timeout.  Then every solved problem is proved again in a lemma, for the
@@ -42,7 +43,8 @@ proofs () {
 # Without Classical_Prop (file 0), tauto, intuition and firstorder are
 # intuitionistic; tauto+classic is tauto with Classical_Prop loaded (by
 # Meson, file 1), it is then classical.
-tactic () { case $1 in tauto+classic) echo tauto;; *) echo $1;; esac; }
+tactic () { case $1 in tauto+classic) echo tauto;;
+  split*) echo "meson_split ${1#split}";; *) echo $1;; esac; }
 file () { case $1 in tauto|intuition|firstorder) echo 0;; *) echo 1;; esac; }
 for t in $TACTICS; do
   f=$OUT/Run$(file $t).v
@@ -89,7 +91,7 @@ awk -v tactics="$TACTICS" -v problems="$(echo $PROBLEMS)" '
   FILENAME ~ /proofs/ && /^SIZE/ {
     # SIZE <p>_<t> <n>, the "+" of <t> written "_"
     inax = 0; k = $2; sub("_classic$", "+classic", k)
-    i = match(k, /_[a-z+]*$/); k = substr(k, 1, i - 1) " " substr(k, i + 1)
+    i = match(k, /_[a-z0-9+]*$/); k = substr(k, 1, i - 1) " " substr(k, i + 1)
     qt[k] = qt[k] " " qed; sz[k] = $3; axs[k] = ax; next }
   FILENAME ~ /proofs/ && inax && /^[A-Za-z]/ {
     split($0, a, " "); ax = ax (ax == "" ? "" : ", ") a[1]; next }

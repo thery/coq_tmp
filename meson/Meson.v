@@ -3,6 +3,7 @@
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrbool seq.
+From Stdlib Require Import Classical_Prop.
 From Meson Require Export MesonCore.
 
 Elpi Tactic meson.
@@ -173,3 +174,38 @@ solve (goal Ctx _ G _ _ as Goal) GL :-
 }}.
 
 Tactic Notation "meson" := intros; elpi meson; vm_compute; reflexivity.
+
+(* [meson_split n]: HOL Light's SPLIT_TAC before MESON, by ordinary case
+   analysis.  The goal is refuted ([NNPP]), the hypotheses are put in
+   negation normal form at the top (conjunctions split, the others turned
+   into disjunctions with the lemmas of Classical_Prop), then the first
+   disjunction is split, at most n times on a branch (HOL Light's
+   meson_split_limit, 8 by default), and [meson] proves each case. *)
+Ltac meson_nnf :=
+  repeat match goal with
+  | H : _ /\ _ |- _ => destruct H
+  | H : _ <-> _ |- _ => destruct H
+  | H : ~ (_ \/ _) |- _ => apply not_or_and in H
+  | H : ~ (_ -> _) |- _ => apply imply_to_and in H
+  | H : ~ ~ _ |- _ => apply NNPP in H
+  | H : ~ (_ <-> _) |- _ => unfold iff in H
+  | H : ~ (_ /\ _) |- _ => apply not_and_or in H
+  | H : ?A -> ?B |- _ =>
+      lazymatch type of A with Prop =>
+      lazymatch type of B with Prop =>
+      lazymatch B with False => fail | _ => apply imply_to_or in H end end end
+  end.
+
+Ltac meson_cases n :=
+  meson_nnf;
+  lazymatch n with
+  | S ?m => lazymatch goal with
+            | H : _ \/ _ |- _ => destruct H as [H|H]; meson_cases m
+            | _ => meson
+            end
+  | _ => meson
+  end.
+
+Tactic Notation "meson_split" constr(n) :=
+  intros; apply NNPP; intro; meson_cases n.
+Tactic Notation "meson_split" := meson_split 8.

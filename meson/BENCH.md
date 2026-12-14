@@ -62,6 +62,51 @@ of the solved ones.
   and metis_PROP_12 are the same formula): differences under that are
   noise.
 
+## meson_split
+
+`meson_split n` (README) splits disjunctive hypotheses by ordinary case
+analysis before calling `meson` on each case (the checker is unchanged).
+Measured with `TACTICS="meson split1 split2 split8" sh bench/run.sh`
+(load average 2.5 to 4, lower than for the tables below), medians of 3;
+rule tries counted with an instrumented copy (sum over the cases); every
+proof has `Classical_Prop.classic` as only axiom.
+
+| family | | meson | meson_split 1 | meson_split 2 | meson_split 8 |
+|---|---|---|---|---|---|
+| Pelletier (17) | time | 0.38 s | 0.32 s | 0.33 s | 1.23 s |
+| | rule tries | 576 | 1003 | 229 | 268 |
+| | term size | 10487 | 13213 | 17219 | 61063 |
+| mathcomp (11) | time | 0.12 s | 0.19 s | 0.21 s | 0.39 s |
+| | rule tries | 78 | 37 | 41 | 69 |
+| | term size | 2547 | 8493 | 10882 | 20518 |
+| Metis (25) | time | 0.97 s | 0.78 s | 0.65 s | 5.26 s |
+| | rule tries | 1840 | 2869 | 1255 | 1176 |
+| | term size | 25819 | 26254 | 35338 | 302808 |
+| boot (2) | time | 0.02 s | 0.03 s | 0.03 s | 0.03 s |
+
+All four solve the 55 problems (time: total of the attempts; term size:
+total of the proof terms). Where they differ (times in s, rule tries in
+parentheses):
+
+| problem | meson | meson_split 1 | meson_split 2 | meson_split 8 |
+|---|---|---|---|---|
+| p12, metis_PROP_12 | 0.20-0.30 (437) | 0.08 (873) | 0.04-0.06 (148) | 0.63-0.68 (151) |
+| metis_XOR_ASSOC | 0.32 (436) | 0.23 (873) | 0.07 (430) | 0.68 (148) |
+| metis_SPLIT_NOT_IFF | 0.05 (14) | 0.02 (28) | 0.03 (11) | 0.07 (20) |
+| p10 | 0.014 (68) | 0.018 (11) | 0.024 (13) | 0.10 (24) |
+| m11 | 0.014 (39) | 0.03 (8) | 0.04 (9) | 0.18 (32) |
+| metis_ALL_3_CLAUSES | 0.04 (456) | 0.06 (704) | 0.06 (357) | 1.47 (426) |
+| metis_BAD_CONNECTIONS | 0.03 (397) | 0.11 (245) | 0.05 (212) | 1.75 (296) |
+
+- One or two splits help on the problems whose negated goal is a
+  negated equivalence (p12, XOR_ASSOC, SPLIT_NOT_IFF: the split
+  removes the distribution of the 441 clauses), and cost a few ms
+  elsewhere (one more Rocq goal and meson call per case).
+- 8 splits (HOL Light's default) are slower everywhere a split
+  happens: up to 2^8 cases, each with its own meson call and certificate
+  (proof terms up to 100 times larger). meson_split keeps HOL Light's 8
+  as default; a smaller value is the user's choice.
+
 ## Columns
 
 - `tauto`, `intuition`, `firstorder`: run in a file that does not load

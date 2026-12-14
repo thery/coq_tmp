@@ -36,6 +36,15 @@ whose type is in `Prop`. When no proof is found it fails with
 `meson: no proof found up to depth 100` (100 is the bound on the number of
 subgoals in the iterative deepening).
 
+`meson_split n` first splits the disjunctions of the hypotheses by case
+analysis, as HOL Light's SPLIT_TAC does before MESON: it refutes the goal
+(`NNPP`), puts the hypotheses in negation normal form at the top
+(conjunctions split, implications and negated conjunctions turned into
+disjunctions with the lemmas of `Classical_Prop`), splits the first
+disjunction, at most `n` times along a branch, and calls `meson` on each
+case. `meson_split` is `meson_split 8` (HOL Light's `meson_split_limit`).
+These are ordinary proof steps: the checker is the same.
+
 Build with `make` (it uses `rocq makefile` and `_RocqProject`).
 
 ## Benchmark
