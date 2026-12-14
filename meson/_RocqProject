@@ -3,8 +3,10 @@
 
 MesonCore.v
 Meson.v
+MesonFO.v
 bench/Problems.v
 bench/TermSize.v
 bench/MesonInfo.v
 bench/Metis.v
 bench/Boot.v
+bench/FOExamples.v

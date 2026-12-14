@@ -1,0 +1,260 @@
+(* [meson [lem1; ...; lemn]]: first-order MESON.  Nothing in this file is
+   trusted.
+
+   The search (in Elpi) is model elimination with unification on the
+   clauses of the lemmas, of the hypotheses and of the negated goal; the
+   quantified variables are Elpi unification variables, renamed at each
+   use of a clause.  From the proof found it keeps only the instances of
+   the lemmas and hypotheses it used (Herbrand's theorem), adds them to
+   the context as ordinary hypotheses, proved by applying the lemma to
+   the terms found, and the propositional [meson] of Meson.v proves the
+   goal from them, with its checker [meson_sound]. *)
+
+From elpi Require Import elpi.
+From Stdlib Require Import Classical_Prop.
+From Meson Require Export Meson.
+
+Elpi Tactic meson_fo.
+Elpi Accumulate lp:{{
+
+% A statement [forall x1 .. xn, A1 -> .. -> Am -> B] (variables and
+% premises in any order) is read as [qall T1 (x1\ .. qbody (A1 -> .. -> B))]:
+% the variables in front, the premises kept in order.  A premise
+% [exists z, C z] gives a variable z and the premise C z.
+kind qform type.
+type qall term -> (term -> qform) -> qform.
+type qbody term -> qform.
+
+pred is-prop i:term.
+is-prop A :- coq.typecheck A {{ Prop }} ok.
+
+pred quant i:term, o:qform.
+quant {{ ~ lp:A }} Q :- !, quant (prod `_` A (_\ {{ False }})) Q.
+quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ F, !,
+  @pi-decl `z` T z\ quant (prod `_` (F z) (_\ B)) (Q z).
+quant (prod _ A (_\ B)) Q :- is-prop A, !, quant B QB, push A QB Q.
+quant (prod N T B) (qall T Q) :- !, @pi-decl N T x\ quant (B x) (Q x).
+quant B (qbody B).
+
+pred push i:term, i:qform, o:qform.
+push A (qall T Q) (qall T Q1) :- pi x\ push A (Q x) (Q1 x).
+push A (qbody B) (qbody (prod `_` A (_\ B))).
+
+% [instance S P Vs Pf] : Pf proves the body of the statement S of the
+% proof P for the values Vs of its variables, in the order of [quant].
+pred instance i:term, i:term, i:list term, o:term.
+instance {{ ~ lp:A }} P Vs Pf :- !, instance (prod `_` A (_\ {{ False }})) P Vs Pf.
+instance (prod _ A (_\ B)) P Vs Pf :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ F, !,
+  Vs = [V|Vs1], Pf = fun `h` (F V) (h\ Pf1 h),
+  pi h\ instance B {coq.mk-app P [{{ @ex_intro lp:T lp:C lp:V lp:h }}]} Vs1 (Pf1 h).
+instance (prod _ A (_\ B)) P Vs (fun `h` A Pf) :- is-prop A, !,
+  pi h\ instance B {coq.mk-app P [h]} Vs (Pf h).
+instance (prod _ _ B) P [V|Vs] Pf :- !, instance (B V) {coq.mk-app P [V]} Vs Pf.
+instance _ P [] P.
+
+% Clausal form of a proposition (the same as [cnf] in MesonCore.v, on
+% terms): [pcnf P Cs] for P, [ncnf P Cs] for ~ P.
+kind lit type.
+type pos, neg term -> lit.
+
+pred compl i:lit, o:lit.
+compl (pos T) (neg T).
+compl (neg T) (pos T).
+
+pred cprod i:list (list lit), i:list (list lit), o:list (list lit).
+cprod Xs Ys Zs :- std.map Xs (x\ r\ std.map Ys (y\ std.append x y) r) L, std.flatten L Zs.
+
+pred pcnf i:term, o:list (list lit).
+pred ncnf i:term, o:list (list lit).
+pcnf {{ True }} [] :- !.
+pcnf {{ False }} [[]] :- !.
+pcnf {{ lp:A /\ lp:B }} Cs :- !, pcnf A CA, pcnf B CB, std.append CA CB Cs.
+pcnf {{ lp:A \/ lp:B }} Cs :- !, pcnf A CA, pcnf B CB, cprod CA CB Cs.
+pcnf {{ ~ lp:A }} Cs :- !, ncnf A Cs.
+pcnf {{ lp:A <-> lp:B }} Cs :- !, pcnf {{ (lp:A -> lp:B) /\ (lp:B -> lp:A) }} Cs.
+pcnf (prod _ A (_\ B)) Cs :- is-prop A, !, ncnf A CA, pcnf B CB, cprod CA CB Cs.
+pcnf A [[pos A]].
+ncnf {{ True }} [[]] :- !.
+ncnf {{ False }} [] :- !.
+ncnf {{ lp:A /\ lp:B }} Cs :- !, ncnf A CA, ncnf B CB, cprod CA CB Cs.
+ncnf {{ lp:A \/ lp:B }} Cs :- !, ncnf A CA, ncnf B CB, std.append CA CB Cs.
+ncnf {{ ~ lp:A }} Cs :- !, pcnf A Cs.
+ncnf {{ lp:A <-> lp:B }} Cs :- !, ncnf {{ (lp:A -> lp:B) /\ (lp:B -> lp:A) }} Cs.
+ncnf (prod _ A (_\ B)) Cs :- is-prop A, !, pcnf A CA, ncnf B CB, std.append CA CB Cs.
+ncnf A [[neg A]].
+
+% The clauses as rules (Harrison's contrapositives), asserted during the
+% search: [contra M I R] when the clause has the literal M and the other
+% literals R, [start-rule I C] for a clause C with negative literals only.
+% I = [ins K Vs] records the hypothesis K the clause comes from and its
+% variables Vs; the variables are universally quantified in the rule, so
+% each use of the rule renames them.
+kind inst type.
+type ins int -> list term -> inst.
+type goal-clause inst.
+
+:index(2)
+pred contra o:lit, o:inst, o:list lit.
+pred start-rule o:inst, o:list lit.
+
+pred clause-rules i:inst, i:list lit, o:list prop.
+clause-rules I C Rs :-
+  contras I [] C Ext,
+  if (std.forall C (l\ sigma T\ l = neg T)) (Rs = [start-rule I C|Ext]) (Rs = Ext).
+
+% [contras I Before After Rs]: the rules for the literals of After.
+pred contras i:inst, i:list lit, i:list lit, o:list prop.
+contras _ _ [] [].
+contras I B [M|A] [contra M I R|Rs] :-
+  std.append {std.rev B} A R, contras I [M|B] A Rs.
+
+pred qrules i:int, i:qform, i:list term, o:list prop.
+qrules K (qall T Q) Vs Rs :-
+  (@pi-decl `x` T x\ qrules K (Q x) [x|Vs] (L x)), distribute L Rs.
+qrules K (qbody B) Vs Rs :-
+  std.rev Vs RVs, pcnf B Cs,
+  std.flatten {std.map Cs (clause-rules (ins K RVs))} Rs.
+
+pred distribute i:(term -> list prop), o:list prop.
+distribute (_\ []) [].
+distribute (x\ [A x|L x]) [(pi x\ A x)|R] :- distribute L R.
+
+% Model elimination with unification, after Harrison's Handbook, section
+% 3.15 and HOL Light's meson.ml, as in Meson.v: [refute L P Q N0 N T]
+% refutes the literal L under the path P (ancestors) and Q (ancestors and
+% complements of the lemmas, literals refuted at the left of L), with N0
+% subgoals that may still be created, N what is left; T is the tableau.
+% Reduction with an identical literal is final; reduction by
+% unification and extension are tried in turn on backtracking.
+kind tab type.
+type red tab.
+type ext inst -> list tab -> tab.
+
+pred same i:lit, i:lit.
+same (pos A) (pos B) :- A == B.
+same (neg A) (neg B) :- A == B.
+
+pred refute i:lit, i:list lit, i:list lit, i:int, o:int, o:tab.
+refute L _ Q N N red :- compl L C, std.exists Q (same C), !.
+refute L _ Q N N red :- compl L C, std.mem Q C.
+refute L P Q N0 N (ext I Ts) :-
+  compl L C, contra C I R,
+  N1 is N0 - {std.length R}, N1 >= 0,
+  not (std.exists R (r\ std.exists [L|P] (same r))),
+  refute-list R [L|P] [L|Q] N1 N Ts.
+
+% [refute-list Ls P Q N0 N Ts], with Harrison's divide and conquer of the
+% budget between the two halves of Ls (mexpands).
+pred refute-list i:list lit, i:list lit, i:list lit, i:int, o:int, o:list tab.
+refute-list [] _ _ N N [] :- !.
+refute-list [L] P Q N0 N [T] :- !, refute L P Q N0 N T.
+refute-list Ls P Q N0 N Ts :-
+  M is {std.length Ls} div 2, std.split-at M Ls Ls1 Ls2,
+  N1 is N0 div 2, N2 is N0 - N1,
+  ((refute-list Ls1 P Q N1 R T1, B is N2 + R,
+    refute-list Ls2 P {std.append {std.map Ls1 compl} Q} B N T2);
+   (refute-list Ls2 P Q N1 R T2, B is N2 + R, refute-list Ls1 P Q B N T1, B - N > N1)),
+  std.append T1 T2 Ts.
+
+pred start i:int, o:tab.
+start N (ext I Ts) :-
+  start-rule I C, N1 is N - {std.length C}, N1 >= 0,
+  refute-list C [] [] N1 _ Ts.
+
+pred max-depth o:int.
+max-depth 100.
+
+% Iterative deepening; [Ok T] checks the instances of the tableau T
+% (on failure the search goes on).
+pred deepen i:int, i:(tab -> prop), o:tab.
+deepen N Ok T :- start N T, Ok T, !.
+deepen N Ok T :- max-depth M, N < M, N1 is N + 1, deepen N1 Ok T.
+
+% The instances used by a tableau.
+pred instances i:tab, i:list inst, o:list inst.
+instances red Is Is.
+instances (ext I Ts) Is0 Is :- std.fold Ts [I|Is0] instances Is.
+
+pred same-inst i:inst, i:inst.
+same-inst (ins K Vs) (ins K Ws) :- std.forall2 Vs Ws (x\ y\ x == y).
+
+pred undup i:list inst, i:list inst, o:list inst.
+undup [] _ [].
+undup [goal-clause|Is] Seen R :- !, undup Is Seen R.
+undup [I|Is] Seen R :- std.exists Seen (same-inst I), !, undup Is Seen R.
+undup [I|Is] Seen [I|R] :- undup Is [I|Seen] R.
+
+% A variable left free by the search is given the value of a variable of
+% the context with the same type (types may be empty: without one, the
+% instance is rejected).
+pred ground-vars i:list prop, i:term, i:list term.
+ground-vars Ctx {{ ~ lp:A }} Vs :- !, ground-vars Ctx (prod `_` A (_\ {{ False }})) Vs.
+ground-vars Ctx (prod _ A (_\ B)) Vs :- is-prop A, A = {{ @ex lp:T _ }}, !,
+  Vs = [V|Vs1], ground-var Ctx T V,
+  pi h\ ground-vars Ctx B Vs1.
+ground-vars Ctx (prod _ A (_\ B)) Vs :- is-prop A, !, pi h\ ground-vars Ctx B Vs.
+ground-vars Ctx (prod _ T B) [V|Vs] :- !, ground-var Ctx T V, ground-vars Ctx (B V) Vs.
+ground-vars _ _ [].
+
+pred ground-var i:list prop, i:term, i:term.
+ground-var Ctx T V :- var V, !, std.mem Ctx (decl V _ T1), T1 == T, !.
+ground-var _ _ _.
+
+% A hypothesis of the context without variables is not added again.
+pred new-hyp i:list prop, i:list (pair term term), i:inst.
+new-hyp Ctx Hs (ins K Vs) :-
+  not (Vs = [], std.nth K Hs (pr P _), std.mem! Ctx (decl P _ _)).
+
+% [check-instances Ctx Hs T Ps]: Ps are the proofs and statements of the
+% instances used by the tableau T, Hs the hypotheses (proofs and statements).
+pred check-instances i:list prop, i:list (pair term term), i:tab, o:list (pair term term).
+check-instances Ctx Hs T Ps :-
+  std.rev {instances T []} Is0, undup Is0 [] Is1,
+  std.filter Is1 (new-hyp Ctx Hs) Is,
+  std.map Is (i\ p\ sigma K Vs P S Pf F\ i = ins K Vs, std.nth K Hs (pr P S),
+     ground-vars Ctx S Vs, instance S P Vs Pf,
+     coq.typecheck Pf F ok, p = pr Pf F) Ps.
+
+% The hypotheses: the lemmas given and the hypotheses of the context.
+pred ctx-hyps i:list prop, o:list (pair term term).
+ctx-hyps [] [].
+ctx-hyps [decl X _ T|Ctx] [pr X T|Hs] :- is-prop T, !, ctx-hyps Ctx Hs.
+ctx-hyps [_|Ctx] Hs :- ctx-hyps Ctx Hs.
+
+pred lemma i:argument, o:pair term term.
+lemma (trm P) (pr P S) :- coq.typecheck P S ok.
+
+pred hyp-rules i:list (pair term term), i:int, o:list prop.
+hyp-rules [] _ [].
+hyp-rules [pr _ S|Hs] K Rs :-
+  quant S Q, qrules K Q [] R1, K1 is K + 1, hyp-rules Hs K1 R2,
+  std.append R1 R2 Rs.
+
+% The goal G proved from the instances: [(? : F1 -> .. -> Fn -> G) Pf1 .. Pfn].
+pred add-hyps i:list (pair term term), i:goal, o:list sealed-goal.
+add-hyps Ps (goal _ _ G _ _ as Goal) GL :-
+  std.fold-right Ps G (p\ t\ r\ sigma Pf F\ p = pr Pf F, r = prod `_` F (_\ t)) FG,
+  std.map Ps (p\ pf\ sigma F\ p = pr pf F) Pfs,
+  refine (app [{{ (_ : lp:FG) }} | Pfs]) Goal GL.
+
+solve (goal Ctx _ G _ Args as Goal) GL :-
+  std.map Args lemma Ls, ctx-hyps Ctx Hs0, std.append Ls Hs0 Hs,
+  hyp-rules Hs 0 R1,
+  ncnf G GCs, std.map GCs (c\ r\ sigma Rs\ clause-rules goal-clause c Rs,
+                              r = Rs) GRs,
+  std.flatten [R1|GRs] Rules,
+  if (Rules => deepen 0 (t\ check-instances Ctx Hs t Ps) _) true
+     (max-depth M, coq.ltac.fail _ "meson: no first-order proof found up to depth" M),
+  add-hyps Ps Goal GL.
+
+}}.
+
+(* An existential goal is refuted: [~ exists x, P x] is the hypothesis
+   [forall x, ~ P x]. *)
+Ltac meson_ex_goal :=
+  lazymatch goal with |- ex _ => apply NNPP; intro | _ => idtac end.
+
+Tactic Notation "meson" "[" ne_constr_list_sep(ls, ";") "]" :=
+  intros; meson_ex_goal; elpi meson_fo ltac_term_list:(ls); meson.
+Tactic Notation "meson" "[" "]" :=
+  intros; meson_ex_goal; elpi meson_fo; meson.
