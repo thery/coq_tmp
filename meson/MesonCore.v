@@ -3,8 +3,9 @@
    A goal is reified as a formula [form] whose atoms are indices in an
    environment [env : seq Prop].  [mcheck] computes the clausal form of the
    negated goal and checks a connection tableau (model elimination
-   refutation) given as a certificate.  [meson_sound] is the only theorem
-   the tactic uses; its only axiom is [Classical_Prop.classic]. *)
+   refutation) given as a certificate.  The tactic uses [meson_bool]
+   when all the atoms are booleans (no axiom), [meson_sound] otherwise
+   (one axiom, [Classical_Prop.classic]). *)
 
 From Stdlib Require Import Classical_Prop.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
@@ -97,7 +98,15 @@ Definition mcheck f (k : nat) (ts : certs) : bool :=
 
 Section Soundness.
 
+(* Soundness for an environment whose atoms are decided. *)
 Context {env : seq Prop}.
+Hypothesis atom_dec : forall i, atom env i \/ ~ atom env i.
+
+Lemma fsem_dec f : fsem env f \/ ~ fsem env f.
+Proof.
+elim: f => [i||| a [Ha|Ha] b [Hb|Hb] | a [Ha|Ha] b [Hb|Hb] | a [Ha|Ha] b [Hb|Hb]] /=;
+  by [apply: atom_dec | left | right | tauto].
+Qed.
 
 Lemma ssem_cat xs ys : ssem env xs -> ssem env ys -> ssem env (xs ++ ys).
 Proof. by move=> Hx Hy c; rewrite mem_cat => /orP[/Hx|/Hy]. Qed.
@@ -117,24 +126,24 @@ elim: f p => [i p H c|[]|[]| a IHa b IHb [] /= H | a IHa b IHb [] /= H
              | a IHa b IHb [] /= H] //=.
 - by rewrite inE => /eqP->; exists (p, i); rewrite ?inE.
 - by case: H => /(IHa true) Ha /(IHb true); apply: ssem_cat.
-- apply: ssem_cprod; have [Ha|Ha] := classic (fsem env a).
+- apply: ssem_cprod; have [Ha|Ha] := fsem_dec a.
     by right; apply: (IHb false) => Hb; apply: H.
   by left; apply: (IHa false).
 - by apply: ssem_cprod; case: H => [/(IHa true)|/(IHb true)]; [left|right].
 - by apply: ssem_cat; [apply: (IHa false) => Ha | apply: (IHb false) => Hb];
     apply: H; [left|right].
-- apply: ssem_cprod; have [Ha|Ha] := classic (fsem env a).
+- apply: ssem_cprod; have [Ha|Ha] := fsem_dec a.
     by right; apply: (IHb true); apply: H.
   by left; apply: (IHa false).
-- have [Ha|Ha] := classic (fsem env a); last by case: H => /Ha.
+- have [Ha|Ha] := fsem_dec a; last by case: H => /Ha.
   by apply: ssem_cat; [apply: (IHa true) | apply: (IHb false) => Hb; apply: H].
 Qed.
 
 Lemma lsem_compl l : lsem env l -> lsem env (compl l) -> False.
 Proof. by case: l => [[] i] /= H1 H2; [apply: H2 | apply: H1]. Qed.
 
-Lemma lsem_lemma l : ~ lsem env l -> lsem env (compl l).
-Proof. by case: l => [[] i] /= H //; have [//|/H] := classic (atom env i). Qed.
+Lemma lsem_dec l : lsem env l \/ lsem env (compl l).
+Proof. by case: l => [[] i] /=; case: (atom_dec i); tauto. Qed.
 
 Lemma check_sound cls : ssem env cls ->
   (forall t path l, check cls path l t ->
@@ -152,18 +161,30 @@ move=> Hcls; apply: cert_certs_ind => [|k ts IH|| t IHt ts IHts] path.
 - by case=> // _ _ [].
 - case=> //= m c /andP[Hm Hc] Hpath [l].
   rewrite inE => /orP[/eqP->|lin] Hl; first exact: IHt Hm Hpath Hl.
-  have [/(IHt _ _ Hm Hpath) //|/lsem_lemma Hcm] := classic (lsem env m).
+  have [/(IHt _ _ Hm Hpath) //|Hcm] := lsem_dec m.
   apply: IHts Hc _ _; last by exists l.
   by move=> x; rewrite inE => /orP[/eqP->|/Hpath].
 Qed.
 
-End Soundness.
-
-Theorem meson_sound env f k ts : mcheck f k ts = true -> fsem env f.
+Lemma meson_sound_dec f k ts : mcheck f k ts = true -> fsem env f.
 Proof.
-move=> /andP[kin Hts]; have [//|Hf] := classic (fsem env f).
+move=> /andP[kin Hts]; have [//|Hf] := fsem_dec f.
 have Hcls := cnf_sound f false Hf.
 have [_ /(_ _ _ _ Hts) Hall] := check_sound _ Hcls.
 case: (Hall _ (Hcls _ (mem_nth [::] kin))) => m.
 by rewrite in_nil.
+Qed.
+
+End Soundness.
+
+(* Any environment, with the axiom of excluded middle. *)
+Theorem meson_sound env f k ts : mcheck f k ts = true -> fsem env f.
+Proof. by apply: meson_sound_dec => i; apply: classic. Qed.
+
+(* Boolean atoms: no axiom. *)
+Theorem meson_bool (benv : seq bool) f k ts :
+  mcheck f k ts = true -> fsem [seq is_true b | b <- benv] f.
+Proof.
+apply: meson_sound_dec => i; rewrite /atom.
+by elim: benv i => [|b benv IH] [|i] /=; [left|left|case: b; [left|right]|].
 Qed.

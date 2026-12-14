@@ -151,6 +151,15 @@ pred deepen i:int, o:term, o:term.
 deepen N K Ts :- start N K Ts, !.
 deepen N K Ts :- max-depth M, N < M, N1 is N + 1, deepen N1 K Ts.
 
+% [sound-theorem Atoms Thm] : Thm is the soundness theorem applied to the
+% environment, [meson_bool] (no axiom) when all the atoms are booleans.
+pred sound-theorem i:list term, o:term.
+sound-theorem Atoms {{ meson_bool lp:Env }} :-
+  std.map Atoms (a\ b\ a = {{ is_true lp:b }}) Bs, !,
+  std.fold-right Bs {{ @nil bool }} (a\ l\ r\ r = {{ @cons bool lp:a lp:l }}) Env.
+sound-theorem Atoms {{ meson_sound lp:Env }} :-
+  std.fold-right Atoms {{ @nil Prop }} (a\ l\ r\ r = {{ @cons Prop lp:a lp:l }}) Env.
+
 % The goal with its hypotheses in Prop as premises.
 pred close-hyps i:list prop, i:term, o:term, o:list term.
 close-hyps [] G G [].
@@ -161,14 +170,14 @@ close-hyps [_|Ctx] G G1 Xs :- close-hyps Ctx G G1 Xs.
 solve (goal Ctx _ G _ _ as Goal) GL :-
   std.rev Ctx RCtx, close-hyps RCtx G P Xs,
   reify P F [] Atoms,
-  std.fold-right Atoms {{ @nil Prop }} (a\ l\ r\ r = {{ @cons Prop lp:a lp:l }}) Env,
+  sound-theorem Atoms Thm,
   coq.reduction.vm.norm {{ cnf false lp:F }} _ Cls,
   clauses Cls 0 Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
   std.filter Cs (c\ not (useless Cs c)) Kept,
   std.flatten {std.map Kept rules} Facts,
   if (Facts => deepen 0 K Ts) true
      (max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M),
-  coq.mk-app {{ meson_sound lp:Env lp:F lp:K lp:Ts _ }} Xs Proof,
+  coq.mk-app {{ lp:Thm lp:F lp:K lp:Ts _ }} Xs Proof,
   refine Proof Goal GL.
 
 }}.
