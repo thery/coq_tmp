@@ -11,9 +11,9 @@
    - "bool" otherwise, when it becomes one by also reading the boolean
      connectives under [is_true] (&&, ||, ==>, ~~, true, false).
    It prints [COUNT module scanned prop bool], one [PROP module lemma] or
-   [BOOL module lemma] line per lemma found, and, for the prop ones, the
-   line [BOOTV Definition boot_module_lemma := statement.] that makes
-   bench/Boot.v. *)
+   [BOOL module lemma] line per lemma found, and the line
+   [BOOTV Definition boot_module_lemma := statement.] (bool_module_lemma
+   for the bool ones) that makes bench/Boot.v. *)
 
 From elpi Require Import elpi.
 From mathcomp Require Import all_boot.
@@ -86,14 +86,18 @@ kind-of B P :- reify B P F [] A, connective F, std.length A N, N =< 16, taut F N
 pred scan i:string, i:gref, o:int, o:int, o:int.
 scan M (const C) 1 1 0 :-
   coq.env.typeof (const C) T, coq.typecheck T {{ Prop }} ok, kind-of bot T, !,
-  coq.gref->id (const C) Id, coq.say "PROP" M Id,
-  coq.term->string T S0, rex.replace "[\n ]+" " " S0 S,
-  coq.say {calc ("BOOTV (* " ^ M ^ "." ^ Id ^ " *) Definition boot_" ^ M ^ "_" ^ Id ^ " := " ^ S ^ ".")}.
+  found "PROP" "boot_" M C T.
 scan M (const C) 1 0 1 :-
   coq.env.typeof (const C) T, coq.typecheck T {{ Prop }} ok, kind-of top T, !,
-  coq.gref->id (const C) Id, coq.say "BOOL" M Id.
+  found "BOOL" "bool_" M C T.
 scan _ (const C) 1 0 0 :- coq.env.typeof (const C) T, coq.typecheck T {{ Prop }} ok, !.
 scan _ _ 0 0 0.
+
+pred found i:string, i:string, i:string, i:constant, i:term.
+found K Prefix M C T :-
+  coq.gref->id (const C) Id, coq.say K M Id,
+  coq.term->string T S0, rex.replace "[\n ]+" " " S0 S,
+  coq.say {calc ("BOOTV (* " ^ M ^ "." ^ Id ^ " *) Definition " ^ Prefix ^ M ^ "_" ^ Id ^ " := " ^ S ^ ".")}.
 
 % The global references of a module, with those of its submodules.
 pred grefs i:module-item, o:list gref.

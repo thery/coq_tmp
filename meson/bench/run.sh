@@ -1,10 +1,12 @@
 #!/bin/sh
 # Rerun the benchmark and print Markdown tables (times are medians).
 # Usage (from meson/): sh bench/run.sh        (RUNS=1 sh bench/run.sh: one run;
-#   TACTICS="meson" sh bench/run.sh: only some of the tactics; the column
-#   splitN is meson_split N)
+#   TACTICS="meson" sh bench/run.sh: only some of the tactics, among tauto
+#   intuition firstorder tauto+classic btauto meson splitN; the column splitN
+#   is meson_split N)
 # The problems are the definitions of bench/Problems.v, bench/Metis.v and
-# bench/Boot.v.  Each attempt: intros, then the tactic under a 10 s
+# bench/Boot.v (families from the names: metis_, boot_, bool_, p, others
+# mathcomp).  Each attempt: intros, then the tactic under a 10 s
 # timeout.  Then every solved problem is proved again in a lemma, for the
 # time of its Qed, the size of its proof term (bench/TermSize.v) and its
 # axioms; for meson also the size of the certificate and the number of
@@ -15,7 +17,7 @@ make -s >/dev/null 2>&1
 RUNS=${RUNS:-3}
 PROBLEMS=$(sed -n 's/^\(([*] [^*]* [*]) \)\{0,1\}Definition \([^ ]*\) .*/\2/p' \
   bench/Problems.v bench/Metis.v bench/Boot.v)
-TACTICS=${TACTICS:-"tauto intuition firstorder tauto+classic meson"}
+TACTICS=${TACTICS:-"tauto intuition firstorder tauto+classic btauto meson"}
 OUT=bench/_out
 IMPORTS="Problems Metis Boot"
 mkdir -p $OUT
@@ -41,16 +43,17 @@ proofs () {
   done
 }
 # Without Classical_Prop (file 0), tauto, intuition and firstorder are
-# intuitionistic; tauto+classic is tauto with Classical_Prop loaded (by
-# Meson, file 1), it is then classical.
-tactic () { case $1 in tauto+classic) echo tauto;;
+# intuitionistic (btauto, for boolean equalities, is there too);
+# tauto+classic is tauto with Classical_Prop loaded (by Meson, file 1), it
+# is then classical.
+tactic () { case $1 in tauto+classic) echo tauto;; btauto) echo "unfold is_true; btauto";;
   split*) echo "meson_split ${1#split}";; *) echo $1;; esac; }
-file () { case $1 in tauto|intuition|firstorder) echo 0;; *) echo 1;; esac; }
+file () { case $1 in tauto|intuition|firstorder|btauto) echo 0;; *) echo 1;; esac; }
 for t in $TACTICS; do
   f=$OUT/Run$(file $t).v
   [ -f $f ] || if [ $(file $t) = 0 ]; then
-      echo "From Meson Require Import TermSize $IMPORTS. Set Printing Width 1000." > $f
-    else echo "From Meson Require Import TermSize MesonInfo Meson $IMPORTS. Set Printing Width 1000." > $f; fi
+      echo "From Stdlib Require Import Btauto. From Meson Require Import TermSize $IMPORTS. Set Printing Width 1000." > $f
+    else echo "From Stdlib Require Import Btauto. From Meson Require Import TermSize MesonInfo Meson $IMPORTS. Set Printing Width 1000." > $f; fi
   attempts "$(tactic $t)" $t >> $f
 done
 r=1
@@ -74,6 +77,7 @@ awk -v tactics="$TACTICS" -v problems="$(echo $PROBLEMS)" '
     return a[int((n + 1) / 2)] }
   function family(p) {
     if (p ~ /^metis_/) return "Metis"; if (p ~ /^boot_/) return "boot"
+    if (p ~ /^bool_/) return "bool"
     if (p ~ /^p/) return "Pelletier"; return "mathcomp" }
   function header(title,   i) {
     print "\n" title "\n"
@@ -99,7 +103,7 @@ awk -v tactics="$TACTICS" -v problems="$(echo $PROBLEMS)" '
     cert[p] = $3; ncl[p] = $5; next }
   END {
     n = split(tactics, ts, " "); np = split(problems, ps, " ")
-    nf = split("Pelletier mathcomp Metis boot", fs, " ")
+    nf = split("Pelletier mathcomp Metis boot bool", fs, " ")
     print "\nSummary (solved / problems, total time of the attempts, median time of the solved ones):\n"
     printf "| family |"; for (i = 1; i <= n; i++) printf " %s |", ts[i]; print ""
     printf "|---|"; for (i = 1; i <= n; i++) printf "---|"; print ""

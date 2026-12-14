@@ -9,9 +9,10 @@ From Meson Require Export MesonCore.
 Elpi Tactic meson.
 Elpi Accumulate lp:{{
 
-% [reify P F A0 A] : F is the formula of the proposition P; A0 is the list
-% of atoms met so far, A extends it with the atoms of P.
-pred reify i:term, o:term, i:list term, o:list term.
+% [reify P F A0 A] : F is the formula of the proposition P; A0 is the pair
+% of the lists of atoms met so far (propositions, booleans), A extends it
+% with the atoms of P.  Inside [is_true], the boolean connectives are read.
+pred reify i:term, o:term, i:pair (list term) (list term), o:pair (list term) (list term).
 reify {{ True }} {{ FTop }} A A :- !.
 reify {{ False }} {{ FBot }} A A :- !.
 reify {{ lp:P /\ lp:Q }} {{ FAnd lp:FP lp:FQ }} A0 A :- !,
@@ -24,7 +25,20 @@ reify {{ lp:P <-> lp:Q }} {{ FAnd (FImp lp:FP lp:FQ) (FImp lp:FQ lp:FP) }} A0 A 
 reify (prod _ P (_\ Q)) {{ FImp lp:FP lp:FQ }} A0 A :-
   coq.typecheck P {{ Prop }} ok, !,
   reify P FP A0 A1, reify Q FQ A1 A.
-reify P {{ FAtom lp:I }} A0 A :- atom P A0 0 N A, nat N I.
+reify {{ is_true lp:E }} {{ FBool lp:G }} (pr Ps B0) (pr Ps B) :- !, breify E G B0 B.
+reify P {{ FAtom lp:I }} (pr P0 Bs) (pr P1 Bs) :- atom P P0 0 N P1, nat N I.
+
+pred breify i:term, o:term, i:list term, o:list term.
+breify {{ true }} {{ FTop }} A A :- !.
+breify {{ false }} {{ FBot }} A A :- !.
+breify {{ lp:P && lp:Q }} {{ FAnd lp:FP lp:FQ }} A0 A :- !,
+  breify P FP A0 A1, breify Q FQ A1 A.
+breify {{ lp:P || lp:Q }} {{ FOr lp:FP lp:FQ }} A0 A :- !,
+  breify P FP A0 A1, breify Q FQ A1 A.
+breify {{ lp:P ==> lp:Q }} {{ FImp lp:FP lp:FQ }} A0 A :- !,
+  breify P FP A0 A1, breify Q FQ A1 A.
+breify {{ ~~ lp:P }} {{ FImp lp:FP FBot }} A0 A :- !, breify P FP A0 A.
+breify P {{ FAtom lp:I }} A0 A :- atom P A0 0 N A, nat N I.
 
 % [atom P A0 K N A] : N is K plus the position of P in A0, A is A0 with P
 % added at the end if it is not there (syntactic equality).
@@ -151,14 +165,17 @@ pred deepen i:int, o:term, o:term.
 deepen N K Ts :- start N K Ts, !.
 deepen N K Ts :- max-depth M, N < M, N1 is N + 1, deepen N1 K Ts.
 
-% [sound-theorem Atoms Thm] : Thm is the soundness theorem applied to the
-% environment, [meson_bool] (no axiom) when all the atoms are booleans.
-pred sound-theorem i:list term, o:term.
-sound-theorem Atoms {{ meson_bool lp:Env }} :-
-  std.map Atoms (a\ b\ a = {{ is_true lp:b }}) Bs, !,
-  std.fold-right Bs {{ @nil bool }} (a\ l\ r\ r = {{ @cons bool lp:a lp:l }}) Env.
-sound-theorem Atoms {{ meson_sound lp:Env }} :-
-  std.fold-right Atoms {{ @nil Prop }} (a\ l\ r\ r = {{ @cons Prop lp:a lp:l }}) Env.
+% [reify-goal P F Thm] : F is the formula of P, Thm the soundness theorem
+% applied to the environments: [meson_bool] (no axiom) when all the atoms
+% are booleans, [meson_sound] otherwise.
+pred reify-goal i:term, o:term, o:term.
+reify-goal P F Thm :-
+  reify P F (pr [] []) (pr Ps Bs), rocq-seq {{ bool }} Bs Benv,
+  if (Ps = []) (Thm = {{ meson_bool lp:Benv }})
+     (rocq-seq {{ Prop }} Ps Env, Thm = {{ meson_sound lp:Env lp:Benv }}).
+
+pred rocq-seq i:term, i:list term, o:term.
+rocq-seq T L S :- std.fold-right L {{ @nil lp:T }} (a\ l\ r\ r = {{ @cons lp:T lp:a lp:l }}) S.
 
 % The goal with its hypotheses in Prop as premises.
 pred close-hyps i:list prop, i:term, o:term, o:list term.
@@ -169,9 +186,8 @@ close-hyps [_|Ctx] G G1 Xs :- close-hyps Ctx G G1 Xs.
 
 solve (goal Ctx _ G _ _ as Goal) GL :-
   std.rev Ctx RCtx, close-hyps RCtx G P Xs,
-  reify P F [] Atoms,
-  sound-theorem Atoms Thm,
-  coq.reduction.vm.norm {{ cnf false lp:F }} _ Cls,
+  reify-goal P F Thm,
+  coq.reduction.vm.norm {{ cnf false false lp:F }} _ Cls,
   clauses Cls 0 Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
   std.filter Cs (c\ not (useless Cs c)) Kept,
   std.flatten {std.map Kept rules} Facts,
