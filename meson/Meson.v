@@ -87,7 +87,7 @@ rules (pr K C) Rs :-
   if (std.forall C (l\ sigma I\ l = neg I)) (Rs = [start-rule KT C|Ext]) (Rs = Ext).
 
 % Model elimination, after Harrison, Handbook of Practical Logic and
-% Automated Reasoning, section 3.15 (mexpand, puremeson) and HOL Light's
+% Automated Reasoning, section 3.15 (mexpand, mexpands, puremeson) and HOL Light's
 % meson.ml, written as a connection tableau.  [refute L P N0 N T] refutes
 % the literal L under the path P (the negated ancestors); T is the
 % certificate; N0 is the number of subgoals that may still be created, N

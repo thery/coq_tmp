@@ -3,3 +3,5 @@
 
 MesonCore.v
 Meson.v
+bench/Problems.v
+bench/MesonProofs.v

@@ -9,3 +9,4 @@ Makefile.rocq.conf
 .lia.cache
 test_tmp.v
 rocq_mcp_cache_*
+bench/_out/
