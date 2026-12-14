@@ -28,7 +28,7 @@ int {{ S lp:T }} N :- int T M, N is M + 1.
 main [str S] :-
   coq.locate S (const C), coq.env.const-body C (some B),
   cert B F Ts, size Ts N,
-  coq.reduction.vm.norm {{ seq.size (clauses lp:F) }} _ M, int M K,
+  coq.reduction.vm.norm {{ seq.size (cnf false lp:F) }} _ M, int M K,
   coq.say "CERT" S N "CLAUSES" K.
 }}.
 Lemma p1_meson : p1. Proof. unfold p1. meson. Time Qed.

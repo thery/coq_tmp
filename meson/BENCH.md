@@ -13,7 +13,7 @@ same certificate checker:
 - `meson v1` (commit ed82ce4): clauses computed by negation normal form
   and distribution. Its numbers were measured by the same script, run on
   a copy of the v1 sources, right after the v2 runs.
-- `meson v2` (current): definitional clausal form (README, Design).
+- `meson v2` (commit f56795b, reverted since): definitional clausal form.
 
 Columns:
 

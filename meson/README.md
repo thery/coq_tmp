@@ -48,9 +48,9 @@ each attempt, time of `Qed` and size of the proof term of each solved
 problem (`bench/TermSize.v`), and for `meson` the number of clauses and
 the size of the certificate. The last measured tables are in
 [BENCH.md](BENCH.md). `bench/MesonProofs.v`, built by `make`, proves all
-the problems with `meson`. On p12 the definitional clausal form makes
-`meson` slower than the clausal form by distribution of the first
-version (about 10.7 s against 2.5 s, see BENCH.md).
+the problems with `meson`. A definitional clausal form (commit f56795b)
+was tried and reverted: fewer clauses, but longer proofs and a slower
+search (p12: about 10.7 s against 2.5 s, see BENCH.md).
 
 ## Design
 
@@ -58,20 +58,10 @@ version (about 10.7 s against 2.5 s, see BENCH.md).
 `FAtom i`, where `i` is an index in an environment `env : seq Prop`, and
 the constructors `FTop`, `FBot`, `FAnd`, `FOr`, `FImp`; `~ A` and `A <-> B`
 are reified as `A -> False` and `(A -> B) /\ (B -> A)`, which are their
-definitions in Rocq. `fsem env f : Prop` is its meaning. A literal is a
-sign and a formula: its atom is a subformula of the goal and means what
-this subformula means, so the new atoms of a definitional clausal form
-need no new environment. `clauses f` is the definitional clausal form of
-`~ f`: read with a polarity, a formula is a conjunction of `parts`
-(conjunctions are split, as `andcnf` in J. Harrison, *Handbook of
-Practical Logic and Automated Reasoning*, section 2.9) and each part a
-disjunction of `lits` (disjunctions are flattened, as `orcnf`); a literal
-that is itself a conjunction is a new atom, defined by one implication
-only, the one its polarity needs (D. A. Plaisted and S. Greenbaum, "A
-structure-preserving clause form translation", J. Symbolic Computation
-2(3), 1986), and its definition is split and flattened the same way. There
-is no distribution, so the number of clauses is linear in the size of the
-goal. The checker `mcheck` takes `clauses f` and a certificate.
+definitions in Rocq. `fsem env f : Prop` is its meaning. `cnf p f`
+computes clauses (lists of signed atoms) for `f` with polarity `p`, by
+negation normal form and distribution in one pass. The checker `mcheck`
+takes `cnf false f`, the clauses of the negated goal, and a certificate.
 The only theorem used by the tactic is
 
 ```
@@ -89,17 +79,15 @@ recursion. A resolution refutation would need a separate translation
 from the tableau.
 
 **Soundness proof.** Assume `~ fsem env f` (case analysis with `classic`).
-Then the clauses of the parts of `~ f` hold (`parts_sound`,
-`lits_sound`), and so do the definitions whatever `f` (`def_sound`,
-`defs_sound`): an atom means its subformula, so its definition is a
-tautology (proved with `classic`). A tableau node for a literal that
+Then all clauses of `cnf false f` hold (`cnf_sound`, which also uses
+`classic` for the negated connectives). A tableau node for a literal that
 holds, under a path of literals that hold, gives `False` (`check_sound`,
 by mutual induction on certificates). The start clause holds, so one of
 its literals holds, hence `False`.
 
 **Untrusted part** ([Meson.v](Meson.v), in Elpi). Reification of the goal
 and the hypotheses into a formula and a list of atoms; the clauses are
-computed by evaluating `clauses f` with `vm_compute`, so the search
+computed by evaluating `cnf false f` with `vm_compute`, so the search
 works on exactly the clauses the checker uses. Tautologies, repeated and
 subsumed clauses are left out of the search (as `simpcnf` does in
 Harrison's book); they stay in the clause list, the certificate just does
