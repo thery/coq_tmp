@@ -12,6 +12,7 @@
    - conversion: each one unifies with another one, but some only modulo
      conversion (Rocq's unification: unfolding of definitions, canonical
      structures);
+   - not Prop: the goal is not a proposition (meson proves propositions);
    - otherwise, for the atoms A with no partner, the first class of: view
      if A unfolds to [reflect _ _] (maybe under foralls: the proof uses a
      lemma as a view), hidden forall if A is a definition whose body is a [forall]
@@ -55,13 +56,25 @@ concl (prod _ _ B) L :- !, concl (B _) L.
 concl A L :- atoms A L.
 
 % [partner Rel Pool I A]: the atom A, number I, is in relation Rel with
-% another atom of Pool (a list of numbered atoms).
+% another atom of Pool (a list of numbered atoms); an atom whose head is
+% a variable of a lemma (a predicate variable) is a partner of any atom.
 pred partner i:(pred i:term, i:term), i:list (pair int term), i:pair int term.
 partner Rel Pool (pr I A) :-
-  std.exists Pool (p\ sigma J B\ p = pr J B, not (J = I), not (not (Rel A B))).
+  std.exists Pool (p\ sigma J B\ p = pr J B, not (J = I), (var B ; not (not (Rel A B)))), !.
 
+% Syntactic unification, approximated: a unification variable matches any
+% term (Elpi's unification may stop on non-pattern unification problems).
 pred syn i:term, i:term.
-syn A B :- A = B.
+syn A _ :- var A, !.
+syn _ B :- var B, !.
+syn (app As) (app Bs) :- !, syns As Bs.
+syn (fun _ T F) (fun _ U G) :- !, syn T U, pi x\ syn (F x) (G x).
+syn (prod _ T F) (prod _ U G) :- !, syn T U, pi x\ syn (F x) (G x).
+syn A B :- A == B.
+
+pred syns i:list term, i:list term.
+syns [] [].
+syns [A|As] [B|Bs] :- syn A B, syns As Bs.
 
 pred conv i:term, i:term.
 conv A B :- coq.unify-eq A B ok.
@@ -72,6 +85,7 @@ unfold A B :- coq.reduction.lazy.whd A A1, (A1 = prod N T F, !, B = prod N T F1,
   @pi-decl N T x\ unfold (F x) (F1 x) ; B = A1).
 
 pred shape i:term, o:string.
+shape (app [global R|_]) "view" :- coq.gref->id R "reflect", !.
 shape A "view" :- unfold A B, concl B [app [global R|_]], coq.gref->id R "reflect", !.
 shape A "hidden forall" :- unfold A (prod _ _ _), !.
 shape {{ is_true (negb _) }} "bool" :- !.
@@ -108,9 +122,11 @@ pred number i:int, i:list term, o:list (pair int term).
 number _ [] [].
 number I [A|As] [pr I A|Ns] :- J is I + 1, number J As Ns.
 
+solve (goal _ _ G _ [str K|_]) _ :- not (is-prop G), !, coq.say "WHY" K "not Prop".
 solve (goal Ctx _ G _ [str K|Args]) _ :-
   std.map Args (a\ l\ sigma P S\ a = trm P, coq.typecheck P S ok, spine-atoms S l) Ls,
-  concl G Gs, std.flatten [Gs|Ls] Need0, number 0 Need0 Need,
+  concl G Gs, std.flatten [Gs|Ls] Need0, number 0 Need0 Need1,
+  std.filter Need1 (a\ sigma I A\ a = pr I A, not (var A)) Need,
   std.length Need0 N, number N {hyp-atoms Ctx} Hyps, std.append Need Hyps Pool,
   class Pool Need C, coq.say "WHY" K C.
 }}.
