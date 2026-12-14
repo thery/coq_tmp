@@ -50,7 +50,8 @@ the size of the certificate. The last measured tables are in
 [BENCH.md](BENCH.md). `bench/MesonProofs.v`, built by `make`, proves all
 the problems with `meson`. A definitional clausal form (commit f56795b)
 was tried and reverted: fewer clauses, but longer proofs and a slower
-search (p12: about 10.7 s against 2.5 s, see BENCH.md).
+search (p12: about 10.7 s against 2.5 s). The refinements of the search
+taken from HOL Light (Design) bring p12 to 0.5 s (BENCH.md).
 
 ## Design
 
@@ -95,9 +96,12 @@ not use them. The search is model elimination as in J. Harrison,
 *Handbook of Practical Logic and Automated Reasoning*, section 3.15
 (`mexpand`, `mexpands`, `puremeson`), and HOL Light's `meson.ml`: clauses
 are used as contrapositive rules, the search starts from the clauses with
-negative literals only, reduction is tried before extension, a literal
-already on the path is not refuted again, the bound is the number of
-subgoals and is split between the two halves of a list of subgoals
-(Harrison's divide and conquer), and iterative deepening goes up to 100.
+negative literals only, reduction is tried before extension, a
+contrapositive is not used when one of its new subgoals is already on the
+path (`checkan` in `meson.ml`), the bound is the number of subgoals and is
+split between the two halves of a list of subgoals (Harrison's divide and
+conquer), on backtracking a new solution of a list of subgoals is kept
+only if it leaves more budget than the previous ones (`cacheconts` in
+`meson.ml`), and iterative deepening goes up to 100.
 The tactic then applies `meson_sound` and closes `mcheck f k ts = true` by
 `vm_compute; reflexivity`; the kernel checks it again at `Qed` (VM cast).
