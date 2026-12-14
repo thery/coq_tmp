@@ -1,0 +1,130 @@
+(* level2bench: the level-2 bench from bench/LEVEL2.md.  For each lemma of
+   mathcomp boot listed there, the goal is its statement and the lemmas
+   given are the lemmas its proof cites.
+
+   Usage (from meson/, see bench/run2.sh):
+     ocaml bench/level2bench.ml resolve bench/LEVEL2.md > DIR/Resolve.v
+       an Elpi query per name (the lemma, qualified by its file, and each
+       cited name, first qualified by the file then alone): prints
+       [RES key kind path] with kind [gref] or [abbrev], or [RES key none];
+     ocaml bench/level2bench.ml gen bench/LEVEL2.md RESOLVE.log T DIR
+       writes DIR/L2_<file>.v: for each lemma whose name is found, an
+       attempt of meson and of firstorder with the cited names found (firstorder:
+       its solver is auto without hints, firstorder+core: auto with the
+       hints of core, its default, where mathcomp puts some lemmas)
+       (timeout T s), DIR/W2_<file>.v: the same goals with meson_why
+       (bench/MesonWhy.v), and DIR/names.txt: lemma, cited names found,
+       cited names not found. *)
+
+let read_lines f =
+  let ic = open_in f in
+  let rec go acc = match input_line ic with
+    | l -> go (l :: acc) | exception End_of_file -> close_in ic; List.rev acc in
+  go []
+
+let words s = List.filter (( <> ) "") (String.split_on_char ' ' s)
+
+(* Rows [| f.v | lemma | cited |] of the second table. *)
+let rows file =
+  List.filter_map (fun l ->
+      match List.map String.trim (String.split_on_char '|' l) with
+      | [""; f; lem; cited; ""] when Filename.check_suffix f ".v"
+                                     && not (String.length cited > 0
+                                             && cited.[0] >= '0' && cited.[0] <= '9') ->
+          Some (Filename.chop_suffix f ".v", lem, words cited)
+      | _ -> None) (read_lines file)
+
+let resolve md =
+  print_string "From elpi Require Import elpi.\n\
+    From mathcomp Require Import all_boot.\n\
+    Elpi Command resolve.\n\
+    Elpi Accumulate lp:{{\n\
+    main [str K, str S] :- coq.locate-all S L, res K L.\n\
+    pred res i:string, i:list located.\n\
+    res K [loc-gref GR|_] :- !, coq.gref->path GR P, coq.gref->id GR Id,\n\
+   \  std.string.concat \".\" {std.append P [Id]} N, coq.say \"RES\" K \"gref\" N.\n\
+    res K [loc-abbreviation _|_] :- !, coq.say \"RES\" K \"abbrev\".\n\
+    res K _ :- coq.say \"RES\" K \"none\".\n\
+    }}.\n";
+  let seen = Hashtbl.create 100 in
+  let ident c = match c.[0] with 'a'..'z' | 'A'..'Z' | '_' -> true | _ -> false in
+  let ok s = not (String.contains s '\'') && List.for_all (fun c -> c <> "" && ident c)
+      (String.split_on_char '.' s) in
+  let q s = if ok s && not (Hashtbl.mem seen s) then begin
+      Hashtbl.add seen s ();
+      Printf.printf "Elpi resolve \"%s\" \"%s\".\n" s s end in
+  List.iter (fun (f, lem, cited) ->
+      q (f ^ "." ^ lem); q lem;
+      List.iter (fun c -> q (f ^ "." ^ c); q c) cited) (rows md)
+
+(* [found log] : name -> (kind, path) *)
+let found log =
+  let t = Hashtbl.create 100 in
+  List.iter (fun l -> match words l with
+      | ["RES"; k; "gref"; p] -> Hashtbl.replace t k (`Gref p)
+      | ["RES"; k; "abbrev"] -> Hashtbl.replace t k `Abbrev
+      | _ -> ()) (read_lines log);
+  t
+
+let gen md log timeout dir =
+  let t = found log in
+  let look s = Hashtbl.find_opt t s in
+  let files = Hashtbl.create 20 and whys = Hashtbl.create 20 and order = ref [] in
+  let names = open_out (Filename.concat dir "names.txt") in
+  List.iter (fun (f, lem, cited) ->
+      let key = f ^ "." ^ lem in
+      let in_file p = let pre = "mathcomp.boot." ^ f ^ "." in
+        String.length p > String.length pre
+        && String.sub p 0 (String.length pre) = pre in
+      let goal = match look key, look lem with
+        | Some (`Gref p), _ -> Some p
+        | _, Some (`Gref p) when in_file p -> Some p
+        | _ -> None in
+      match goal with
+      | Some goal ->
+          (* a cited name: first in the file, then alone *)
+          let res c = match look (f ^ "." ^ c) with
+            | Some (`Gref p) -> Some (`Gref p)
+            | _ -> look c in
+          let grefs = List.filter_map (fun c -> match res c with
+              | Some (`Gref p) when p <> goal -> Some p | _ -> None) cited in
+          let missing = List.filter (fun c -> match res c with
+              | Some (`Gref _) -> false | _ -> true) cited in
+          Printf.fprintf names "%s | %s | %s\n" key (String.concat " " grefs)
+            (String.concat " " missing);
+          let b = match Hashtbl.find_opt files f with
+            | Some b -> b
+            | None -> let b = Buffer.create 1000 in
+                Hashtbl.add files f b; order := f :: !order; b in
+          let stmt = Printf.sprintf "Goal ltac:(let t := type of @%s in exact t).\nProof." goal in
+          Printf.bprintf b "%s try (time \"%s meson\" (timeout %s (solve [meson [%s]]))). Abort.\n"
+            stmt key timeout (String.concat "; " (List.map (fun p -> "@" ^ p) grefs));
+          let w = match Hashtbl.find_opt whys f with
+            | Some b -> b
+            | None -> let b = Buffer.create 1000 in Hashtbl.add whys f b; b in
+          Printf.bprintf w "Goal ltac:(let t := type of @%s in exact t).\nProof. intros. first [timeout 5 (elpi meson_why \"%s\"%s) | idtac \"WHY %s why-timeout\"]. Abort.\n"
+            goal key (String.concat "" (List.map (fun p -> " (@" ^ p ^ ")") grefs)) key;
+          let using = if grefs = [] then "" else " using " ^ String.concat ", " grefs in
+          Printf.bprintf b "Set Firstorder Solver auto with nocore.\n%s try (time \"%s firstorder\" (timeout %s (solve [intros; firstorder%s]))). Abort.\n"
+            stmt key timeout using;
+          Printf.bprintf b "Set Firstorder Solver auto.\n%s try (time \"%s firstorder+core\" (timeout %s (solve [intros; firstorder%s]))). Abort.\n"
+            stmt key timeout using
+      | _ -> Printf.fprintf names "%s | NOT FOUND |\n" key)
+    (rows md);
+  close_out names;
+  List.iter (fun f ->
+      let oc = open_out (Filename.concat dir ("L2_" ^ f ^ ".v")) in
+      output_string oc "From Meson Require Import MesonFO.\n\
+        From mathcomp Require Import all_boot.\nSet Printing Width 1000.\n";
+      Buffer.output_buffer oc (Hashtbl.find files f);
+      close_out oc;
+      let oc = open_out (Filename.concat dir ("W2_" ^ f ^ ".v")) in
+      output_string oc "From Meson Require Import MesonWhy.\n\
+        From mathcomp Require Import all_boot.\nFrom elpi Require Import elpi.\n";
+      Buffer.output_buffer oc (Hashtbl.find whys f);
+      close_out oc) (List.rev !order)
+
+let () = match Array.to_list Sys.argv with
+  | [_; "resolve"; md] -> resolve md
+  | [_; "gen"; md; log; timeout; dir] -> gen md log timeout dir
+  | _ -> prerr_endline "usage: see the header of bench/level2bench.ml"; exit 2

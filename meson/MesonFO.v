@@ -249,9 +249,11 @@ solve (goal Ctx _ G _ Args as Goal) GL :-
 
 }}.
 
-(* An existential goal is refuted: [~ exists x, P x] is the hypothesis
-   [forall x, ~ P x]. *)
+(* An existential hypothesis [exists x, P x] is eliminated (a new x with
+   P x), an existential goal is refuted: [~ exists x, P x] is the
+   hypothesis [forall x, ~ P x]. *)
 Ltac meson_ex_goal :=
+  repeat match goal with H : ex _ |- _ => destruct H end;
   lazymatch goal with |- ex _ => apply NNPP; intro | _ => idtac end.
 
 Tactic Notation "meson" "[" ne_constr_list_sep(ls, ";") "]" :=

@@ -10,3 +10,5 @@ bench/MesonInfo.v
 bench/Metis.v
 bench/Boot.v
 bench/FOExamples.v
+bench/MesonFOInfo.v
+bench/MesonWhy.v
