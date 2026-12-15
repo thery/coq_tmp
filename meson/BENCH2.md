@@ -247,3 +247,58 @@ problems not seen before, chosen as follows before any run.
   firstorder+core as before. The only change is the library loaded
   (`all_boot all_fingroup all_algebra` instead of `all_boot`): `MD=bench/LEVEL2H.md
   MC_REQUIRE="all_boot all_fingroup all_algebra" sh bench/run2.sh`.
+
+### Held-out results
+
+Of the 469 candidates, 333 are found by the generator (136 not found: the
+133 of ssralg.v are in module `GRing`, which `all_algebra` does not
+import, and most of them are copies of boot lemmas of `nmodule.v`; 3
+others). The 333 problems: fingroup 81, perm 5, morphism 38,
+automorphism 8, action 27, quotient 47, gproduct 29, poly 98.
+
+Changes of the bench needed on the way (code of meson unchanged, frozen
+at 0eb2f93):
+
+- the generator and `run2.sh` take the library (`MC_REQUIRE`) and the
+  table (`MD`); the files of the 392-problem bench are the same as before;
+- a first run with all defaults took 60 min (3 runs, replay of the
+  proofs, MesonWhy: each file loads all of algebra) and showed a bug of
+  meson: on `morphism.mem_morphpre` and `perm.cast_perm_sym` meson stops
+  with the Elpi error "Unification problem outside the pattern fragment",
+  which `try` does not catch, so the rest of the file was lost (37 of 38
+  morphism problems). Each attempt is now `Fail (match goal with |- ?G =>
+  assert G by (time ..) end; fail)`, and an attempt with no result counts
+  as a failure. Rerun of the 392-problem bench with all defaults and this
+  form: the same 191 problems, firstorder 34 and 49, no file killed.
+  The bug is not fixed (code frozen);
+- to stay within the time asked, the held-out runs are a single run
+  (the bench: 3 runs), without the replay of the proofs and MesonWhy, and
+  firstorder runs only with the defaults (it does not depend on the
+  options).
+
+| configuration | bench: solved (of 392) | held-out: solved (of 333) | held-out: gained over base | held-out: timeouts (5 s) | held-out: no result (Elpi error) |
+|---|---|---|---|---|---|
+| base | 62 (16 %) | 36 (11 %) | - | 0 | 0 |
+| Unfold "all" | 75 (19 %) | 36 (11 %) | 0 | 0 | 0 |
+| Views on | 76 (19 %) | 37 (11 %) | 1 | 0 | 0 |
+| Conversion "unification" | 129 (33 %) | 157 (47 %) | 121 | 1 | 1 |
+| Conversion + Unfold (views off) | - | 172 (52 %) | 136 | 0 | 1 |
+| Conversion + Views (unfold none) | - | 171 (51 %) | 135 | 0 | 2 |
+| all defaults | 191 (49 %) | 196 (59 %) | 160 | 6 | 2 |
+| firstorder | 34 (9 %) | 4 (1 %) | | | |
+| firstorder+core | 49 (13 %) | 8 (2 %) | | | |
+
+No file was killed, no problem lost by an option, longest attempt 5 s
+(the timeout, `gproduct.sdprodmE` with conversion). Mean time of the
+solved attempts with all defaults: 0.088 s (bench 0.098 s).
+
+Conclusion. The gain carries over: with all defaults meson solves 59 %
+of the held-out problems against 11 % with every option off (bench: 49 %
+against 16 %), and firstorder does much worse on these files than on the
+bench (2 % with hints). Conversion carries over and more (+121 here, +67
+on the bench): group and polynomial statements are full of notations and
+coercions. Unfolding and views do not help alone on the held-out set (0
+and +1, against +13 and +14 on the bench), but they do on top of
+conversion (+15 and +14 over conversion alone, +39 together): their
+problems here also need conversion. The bench numbers of the two combined
+lines were not measured.

@@ -295,4 +295,7 @@ results in [BENCH2.md](BENCH2.md): with the default options meson solves
 hints); no attempt reaches the 5 s timeout. Remaining failures, by MesonWhy's
 class: definitions hiding a `forall` 68, views 36, conversion 32,
 equations 23 (no rewriting), other 42.
-Options: `MESON_OPTS`, `MD` and `MC_REQUIRE` (header of `bench/run2.sh`).
+On 333 held-out problems (fingroup, poly; BENCH2.md) the defaults solve
+196 (36 with every option off), firstorder 4 (8 with hints).
+Options: `MESON_OPTS`, `MD`, `MC_REQUIRE`, `PROOFS`, `FIRSTORDER` (header
+of `bench/run2.sh`).

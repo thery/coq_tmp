@@ -119,7 +119,7 @@ awk -v files="$FILES" -v T=$T '
     print "\nFailures of meson (median time, reason):\n"
     for (k in res) if (res[k] != "ok" && k ~ / meson$/) { split(k, a, " "); printf "%s %s %s\n", a[1], median(tm[k]), why[a[1]] | "sort" }
   }
-' $OUT/run*_*.log $OUT/proofs_*.log $OUT/why.log
+' $OUT/run*_*.log $(ls $OUT/proofs_*.log $OUT/why.log 2>/dev/null)
 if [ -s $OUT/killed.txt ]; then
   echo
   echo "Files killed by the wall-clock limit of bench/limited.sh (failures of the tool):"
