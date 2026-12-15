@@ -73,6 +73,7 @@ End NoViews.
 (* Meson Conversion: [eq_irrelevance] is stated on an [eqType]; Rocq's
    unification finds [nat_eqType] for [nat] (canonical structure). *)
 Section Conversion.
+Local Set Meson Conversion "syntactic".
 Lemma c1 (x y : nat) (e1 e2 : x = y) : e1 = e2.
 Proof. Fail meson [@eq_irrelevance]. Abort.
 Lemma c3 (A B C : Type) (f : B -> C) (g : A -> B) :
@@ -92,3 +93,12 @@ Print Assumptions u4.
 Print Assumptions v1.
 Print Assumptions c2.
 Print Assumptions c4.
+
+(* Meson Budget: the number of inference steps of a search. *)
+Section Budget.
+Local Set Meson Budget 10.
+Lemma b1 (T : Type) (R : T -> T -> Prop) (f : T -> T) :
+  (forall x y z, R x y -> R y z -> R x z) -> (forall x, R x (f x)) ->
+  forall x, R x (f (f (f x))).
+Proof. Fail meson []. Abort.
+End Budget.

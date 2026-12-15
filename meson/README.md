@@ -12,7 +12,8 @@ Rocq by computation, so nothing in the search has to be trusted.
   `<->`, `True`, `False`. Every other subterm of type `Prop`
   (`P`, `x \in s`, `m < n`, `a = b`, `forall x, P x`, ...) is an opaque atom;
   two atoms are the same when they are syntactically equal (or
-  convertible, with the option `Meson Conversion "unification"`, below).
+  convertible, with the option `Meson Conversion "unification"`, the
+  default, below).
 - Classical logic: every proof uses the axiom
   `Classical_Prop.classic : forall P : Prop, P \/ ~ P` and nothing else
   (`Print Assumptions` shows exactly this axiom).
@@ -155,9 +156,9 @@ hypothesis (`forall x, exists y, ..`, Skolemization would need choice),
 quantifiers elsewhere (they are atoms, except for the unfolding below),
 equality reasoning (`=` is an atom).
 
-### Options: unfolding, conversion, views
+### Options: unfolding, conversion, views, budget
 
-Three generic mechanisms, each controlled by an ordinary Rocq option
+Three generic mechanisms and a bound, each controlled by an ordinary Rocq option
 declared in [Meson.v](Meson.v) (they can be `Local`, set in a section or
 inside a proof), as `firstorder` is controlled by `Set Firstorder Depth`
 and `Set Firstorder Solver`. None of them is trusted: they only change
@@ -193,15 +194,19 @@ library is named in the code.
   Example (`bench/FOExamples.v`, u1 to u4): `involutive f -> f (f x) = x`
   is proved by `meson []` with `"all"` and with `"involutive cancel"`,
   not with `"none"` nor with `"cancel"`.
-- **`Meson Conversion`** (string, default `"syntactic"`): how atoms are
+- **`Meson Conversion`** (string, default `"unification"`): how atoms are
   compared. `"syntactic"`: first-order unification (with curried
   applications: `?f x` unifies with `rot n x`, `?f := rot n`).
   `"unification"`: when this fails, Rocq's unification
-  (`coq.unify-eq`: conversion, canonical structures) in the search, and
+  (`coq.unify-eq`: conversion, canonical structures) in the search, when
+  one of the two atoms is ground (Rocq's unification of two open atoms ran
+  for more than 20 min on one problem of the bench, and `timeout` did not
+  stop it), and
   conversion in the propositional step (two convertible atoms get the
   same number in the environment of `meson_sound`; the kernel checks the
-  conversion when the proof is type-checked). Rocq's unification has no
-  bound: a costly conversion is only stopped by a `timeout`.
+  conversion when the proof is type-checked). Matching with Rocq's
+  unification has no other bound. The default is `"unification"` from the
+  bench (BENCH2.md: 67 more problems, none lost, same mean time).
   Example (c1 to c4): `e1 = e2` for `e1 e2 : x = y` on `nat` from
   `eq_irrelevance` (stated on an `eqType`: `T := nat_eqType` is found by
   canonical structures), and `injective (f \o g)` (`(f \o g) x` is
@@ -215,6 +220,26 @@ library is named in the code.
   `Equality.axiom e` unfolds to `forall x y, reflect (x = y) (e x y)`,
   then is read as an equivalence. Example (v1, v2): `x == y -> x = y`
   from `eqP` is proved with the option on, not with `Unset Meson Views`.
+
+- **`Meson Budget`** (int, default 5000): the number of inference steps of
+  one search (each attempt to close a literal by reduction or extension,
+  each candidate clause tried, each call to Rocq's unification, each
+  tableau whose instances are checked), in `meson` and in `meson [..]`.
+  Past it the search stops and the tactic fails with `meson: search
+  budget exhausted`. So meson stops by itself, whatever the goal; the
+  result does not depend on the speed of the machine. On the bench, 5000
+  steps take at most about 2.5 s (measured on `fintype.lshift_subproof`
+  and `monoid.commgg`, which used to run until killed). Example (b1): the
+  transitivity chain t7 fails with `Local Set Meson Budget 10`.
+
+  Rocq's `timeout` is not a bound for meson: we saw `timeout 5` fail to
+  stop it for minutes (bench, `monoid.commgg`, `fintype.lshift_subproof`).
+  `timeout` raises an exception from a signal handler, and Rocq's
+  unifier catches every exception in its canonical structure lookup
+  (`pretyping/evarconv.ml`, `with _ -> Inr false`): when the signal comes
+  there, the timeout is lost and the search goes on (our reading of the
+  code, from a stack of the looping process). The budget is the
+  bound; `timeout` is only a safety net.
 
 `Print Assumptions` on these examples shows `Classical_Prop.classic` only.
 

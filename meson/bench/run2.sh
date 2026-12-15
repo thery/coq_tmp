@@ -16,7 +16,7 @@ OUT=${OUT:-bench/_out2}
 ROCQ="rocq c -R . Meson -w -notation-overridden"
 if [ -z "$REPORT_ONLY" ]; then
 mkdir -p $OUT
-rm -f $OUT/*.v $OUT/*.log
+rm -f $OUT/*.v $OUT/*.log $OUT/killed.txt
 ocaml bench/level2bench.ml resolve bench/LEVEL2.md > $OUT/Resolve.v
 $ROCQ $OUT/Resolve.v > $OUT/Resolve.log 2>&1
 ocaml bench/level2bench.ml gen bench/LEVEL2.md $OUT/Resolve.log $T $OUT
@@ -26,7 +26,7 @@ fi
 FILES=$(ls $OUT/L2_*.v | sed 's/.*L2_\(.*\)\.v/\1/')
 r=1
 while [ $r -le $RUNS ]; do
-  echo "$FILES" | xargs -P $JOBS -I F sh -c "$ROCQ $OUT/L2_F.v > $OUT/run${r}_F.log 2>&1"
+  echo "$FILES" | xargs -P $JOBS -I F sh bench/limited.sh $OUT/L2_F.v $OUT/run${r}_F.log $OUT/killed.txt
   r=$((r + 1))
 done
 # The proofs of the problems solved in the first run, for the time of
@@ -50,9 +50,9 @@ for f in $FILES; do
   ' $OUT/solved.log $OUT/L2_$f.v |
     sed '1s/^/From Meson Require Import TermSize MesonFOInfo.\n/' > $OUT/P2_$f.v
 done
-echo "$FILES" | xargs -P $JOBS -I F sh -c "$ROCQ $OUT/P2_F.v > $OUT/proofs_F.log 2>&1" || true
+echo "$FILES" | xargs -P $JOBS -I F sh bench/limited.sh $OUT/P2_F.v $OUT/proofs_F.log $OUT/killed.txt
 # The coarse reason of each failure of meson (bench/MesonWhy.v).
-ls $OUT/W2_*.v | xargs -P $JOBS -I F sh -c "$ROCQ F > F.log 2>&1" || true
+ls $OUT/W2_*.v | xargs -P $JOBS -I F sh bench/limited.sh F F.log $OUT/killed.txt
 cat $OUT/W2_*.v.log > $OUT/why.log
 fi
 FILES=$(ls $OUT/L2_*.v | sed 's/.*L2_\(.*\)\.v/\1/')
@@ -110,3 +110,9 @@ awk -v files="$FILES" -v T=$T '
     for (k in res) if (res[k] != "ok" && k ~ / meson$/) { split(k, a, " "); printf "%s %s %s\n", a[1], median(tm[k]), why[a[1]] | "sort" }
   }
 ' $OUT/run*_*.log $OUT/proofs_*.log $OUT/why.log
+if [ -s $OUT/killed.txt ]; then
+  echo
+  echo "Files killed by the wall-clock limit of bench/limited.sh (failures of the tool):"
+  echo
+  sed 's/^/- /' $OUT/killed.txt
+fi

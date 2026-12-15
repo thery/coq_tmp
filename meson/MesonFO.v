@@ -213,10 +213,10 @@ same (pos A) (pos B) :- A == B.
 same (neg A) (neg B) :- A == B.
 
 pred refute i:lit, i:list lit, i:list lit, i:int, o:int, o:tab.
-refute L _ Q N N red :- compl L C, std.exists Q (same C), !.
-refute L _ Q N N red :- compl L C, std.mem Q C1, unify-lit C C1.
+refute L _ Q N N red :- step, compl L C, std.exists Q (same C), !.
+refute L _ Q N N red :- compl L C, std.mem Q C1, step, unify-lit C C1.
 refute L P Q N0 N (ext I Ts) :-
-  compl L C, contra-unify C I R,
+  compl L C, contra-unify C I R, step,
   N1 is N0 - {std.length R}, N1 >= 0,
   not (std.exists R (r\ std.exists [L|P] (same r))),
   refute-list R [L|P] [L|Q] N1 N Ts.
@@ -234,7 +234,8 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
-unify-atom A B :- conv-unify, (ground_term A ; ground_term B), !, coq.unify-eq A B ok.
+unify-atom A B :- conv-unify, (ground_term A ; ground_term B), !, step,
+  coq.unify-eq A B ok.
 
 % [unif A B]: first-order unification where [F a1 .. ak], F a variable of
 % a lemma, and [g b1 .. bn] (n > k) give F := g b1 .. b(n-k) (Elpi's
@@ -261,7 +262,7 @@ unif-spine F As Bs :-
 % [contra-unify C I R]: a rule [contra C1 I R] with C1 unifiable with C.
 pred contra-unify i:lit, o:inst, o:list lit.
 contra-unify C I R :- contra C I R.
-contra-unify C I R :- contra C1 I R, not (C1 = C), unify-lit C C1.
+contra-unify C I R :- contra C1 I R, not (C1 = C), step, unify-lit C C1.
 
 % [refute-list Ls P Q N0 N Ts], with Harrison's divide and conquer of the
 % budget between the two halves of Ls (mexpands).
@@ -287,7 +288,7 @@ max-depth 100.
 % Iterative deepening; [Ok T] checks the instances of the tableau T
 % (on failure the search goes on).
 pred deepen i:int, i:(tab -> prop), o:tab.
-deepen N Ok T :- start N T, Ok T, !.
+deepen N Ok T :- start N T, step, Ok T, !.
 deepen N Ok T :- max-depth M, N < M, N1 is N + 1, deepen N1 Ok T.
 
 % The instances used by a tableau.
@@ -366,8 +367,9 @@ solve (goal Ctx _ G _ Args as Goal) GL :-
   ncnf G GCs, std.map GCs (c\ r\ sigma Rs\ clause-rules goal-clause c Rs,
                               r = Rs) GRs,
   std.flatten [R1|GRs] Rules,
-  if (Rules => deepen 0 (t\ check-instances Ctx Hs t Ps) _) true
-     (max-depth M, coq.ltac.fail _ "meson: no first-order proof found up to depth" M),
+  budget-init Lim,
+  if ([Lim|Rules] => deepen 0 (t\ check-instances Ctx Hs t Ps) _) true
+     (max-depth M, Lim => budget-fail "meson: no first-order proof found up to depth" M),
   add-hyps Ps Goal GL.
 
 }}.

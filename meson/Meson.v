@@ -11,11 +11,17 @@ From Meson Require Export MesonCore.
    - [Meson Unfold] (string, default "all"): the constants that may be
      unfolded when their δβ-head-normal form is a product: "all" (every
      transparent constant), "none", or names separated by spaces;
-   - [Meson Conversion] (string, default "syntactic"): how two atoms are
+   - [Meson Conversion] (string, default "unification"): how two atoms are
      compared: "syntactic" (up to α), or "unification" (Rocq's
      unification: conversion and canonical structures);
    - [Meson Views] (bool, default on): a statement whose conclusion is
-     [reflect P b] is also read as [P <-> b]. *)
+     [reflect P b] is also read as [P <-> b].
+   - [Meson Budget] (int, default 5000): the number of inference steps
+     (attempts to close a literal, calls to Rocq's unification) of one
+     search; past it the search stops and meson fails.  Rocq's [timeout]
+     is not enough: its interrupt can be lost in Rocq's unification
+     (evarconv.ml catches every exception in its canonical structure
+     lookup), and the search then goes on. *)
 Elpi Db meson.options lp:{{
 
 pred conv-unify.
@@ -23,6 +29,26 @@ conv-unify :- coq.option.get ["Meson", "Conversion"] (coq.option.string (some "u
 
 pred views-on.
 views-on :- coq.option.get ["Meson", "Views"] (coq.option.bool tt).
+
+% The budget of inference steps (option Meson Budget): [budget-init Lim]
+% gives the clause [budget-limit L] to assume during a search; [step]
+% counts one step and fails past the limit (new_int is increasing and is
+% not undone on backtracking).
+pred budget-limit o:int.
+
+pred budget-init o:prop.
+budget-init (budget-limit L) :-
+  coq.option.get ["Meson", "Budget"] (coq.option.int (some B)), new_int N, L is N + B.
+
+pred step.
+step :- new_int N, budget-limit L, N =< L.
+
+% [budget-fail Msg Depth]: the failure message of a search.
+pred budget-fail i:string, i:int.
+budget-fail _ _ :- new_int N, budget-limit L, N > L, !,
+  coq.option.get ["Meson", "Budget"] (coq.option.int (some B)),
+  coq.ltac.fail _ "meson: search budget exhausted (Meson Budget =" B ")".
+budget-fail Msg D :- coq.ltac.fail _ Msg D.
 
 % [unfold-ok C]: the constant C may be unfolded.
 pred unfold-ok i:constant.
@@ -40,8 +66,9 @@ unfold-allowed S C :-
 Elpi Command meson_options.
 Elpi Query lp:{{
   coq.option.add ["Meson", "Unfold"] (coq.option.string (some "all")) ff,
-  coq.option.add ["Meson", "Conversion"] (coq.option.string (some "syntactic")) ff,
-  coq.option.add ["Meson", "Views"] (coq.option.bool tt) ff.
+  coq.option.add ["Meson", "Conversion"] (coq.option.string (some "unification")) ff,
+  coq.option.add ["Meson", "Views"] (coq.option.bool tt) ff,
+  coq.option.add ["Meson", "Budget"] (coq.option.int (some 5000)) ff.
 }}.
 
 Elpi Tactic meson.
@@ -147,9 +174,9 @@ rules (pr K C) Rs :-
 % on the path P (repetition check, done when the rule is chosen as
 % checkan in HOL Light's meson.ml).
 pred refute i:lit, i:list lit, i:list lit, i:int, o:int, o:term.
-refute L _ Q N N {{ Red }} :- compl L C, std.mem! Q C, !.
+refute L _ Q N N {{ Red }} :- step, compl L C, std.mem! Q C, !.
 refute L P Q N0 N {{ Ext lp:K lp:Ts }} :-
-  compl L C, contra C K R,
+  compl L C, contra C K R, step,
   N1 is N0 - {std.length R}, N1 >= 0, not (std.exists R (std.mem! [L|P])),
   refute-all R [L|P] [L|Q] N1 N Cs, certs Cs Ts.
 
@@ -211,8 +238,9 @@ solve (goal Ctx _ G _ _ as Goal) GL :-
   clauses Cls 0 Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
   std.filter Cs (c\ not (useless Cs c)) Kept,
   std.flatten {std.map Kept rules} Facts,
-  if (Facts => deepen 0 K Ts) true
-     (max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M),
+  budget-init Lim,
+  if ([Lim|Facts] => deepen 0 K Ts) true
+     (max-depth M, Lim => budget-fail "meson: no proof found up to depth" M),
   coq.mk-app {{ meson_sound lp:Env lp:F lp:K lp:Ts _ }} Xs Proof,
   refine Proof Goal GL.
 

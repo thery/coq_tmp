@@ -1,12 +1,14 @@
 #!/bin/sh
 # Compare the meson results of two runs of bench/run2.sh.
 # Usage (from meson/): sh bench/compare2.sh OLD_OUT NEW_OUT
-# A problem is solved when meson succeeds in every run of the directory.
+# A problem is solved when meson succeeds in every run of the directory
+# (a run killed by bench/limited.sh counts as a failure).
 # Prints the solved counts, the problems gained and lost, and the mean
 # time of the meson attempts on the problems solved in NEW_OUT.
 solved() {
-  awk '/^Tactic call/ && $4 == "meson" { k = $3; n[k]++; if ($NF == "(success)") ok[k]++ }
-       END { for (k in n) if (ok[k] == n[k]) print k }' $1/run*_*.log | sort
+  runs=$(ls $1/run*_*.log | sed 's/.*run\([0-9]*\)_.*/\1/' | sort -u | wc -l)
+  awk -v R=$runs '/^Tactic call/ && $4 == "meson" { k = $3; n[k]++; if ($NF == "(success)") ok[k]++ }
+       END { for (k in ok) if (ok[k] == n[k] && n[k] >= R) print k }' $1/run*_*.log | sort
 }
 D=$(mktemp -d)
 solved $1 > $D/old
