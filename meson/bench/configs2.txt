@@ -1,0 +1,8 @@
+# Configurations of meson for bench/run2multi.sh: one per line,
+# NAME<tab>Rocq commands (every option set, so that the order of the
+# configurations in a file does not matter).
+base	Set Meson Unfold "none". Unset Meson Views. Set Meson Conversion "syntactic".
+unfold	Set Meson Unfold "all". Unset Meson Views. Set Meson Conversion "syntactic".
+views	Set Meson Unfold "none". Set Meson Views. Set Meson Conversion "syntactic".
+conv	Set Meson Unfold "none". Unset Meson Views. Set Meson Conversion "unification".
+all	Set Meson Unfold "all". Set Meson Views. Set Meson Conversion "unification".

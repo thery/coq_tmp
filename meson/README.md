@@ -299,3 +299,7 @@ On 333 held-out problems (fingroup, poly; BENCH2.md) the defaults solve
 196 (36 with every option off), firstorder 4 (8 with hints).
 Options: `MESON_OPTS`, `MD`, `MC_REQUIRE`, `PROOFS`, `FIRSTORDER` (header
 of `bench/run2.sh`).
+Several configurations in one run: `sh bench/run2multi.sh` (configurations
+in `bench/configs2.txt`; the libraries are loaded once per file instead of
+once per configuration: the 5 configurations on the held-out set in 13 min,
+with the same results as 5 separate runs).
