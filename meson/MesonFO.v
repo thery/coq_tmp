@@ -263,7 +263,8 @@ fits-list [X|Xs] N M :- fits X N N1, fits-list Xs N1 M.
 % (the same problem comes back at each depth of the iterative deepening:
 % 100 times 0.1 s on finset.bigcup_disjoint); the problem is kept as its
 % printing with all details (Printing All), where the unification
-% variables are numbered in order.
+% variables are numbered in order.  (An if-then-else, not a disjunction:
+% after a success, backtracking must not record the problem as a failure.)
 pred unify-lit i:lit, i:lit.
 unify-lit C C :- !.
 unify-lit (pos A) (pos B) :- unify-atom A B.
@@ -274,7 +275,7 @@ unify-atom A B :- unif A B, !.
 unify-atom A B :- conv-unify, (ground_term A ; ground_term B), !, step,
   (@ppall! => coq.term->string A SA), (@ppall! => coq.term->string B SB),
   K is SA ^ " =?= " ^ SB, unify-failures S, open_safe S Fs, not (std.mem! Fs K),
-  (coq.unify-eq A B ok ; stash_in_safe S K, fail).
+  if (coq.unify-eq A B ok) true (stash_in_safe S K, fail).
 
 pred unify-failures o:safe.
 
