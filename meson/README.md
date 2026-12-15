@@ -290,7 +290,9 @@ instance is rejected (`bench/FOExamples.v`, t9).
 **Bench.** `sh bench/run2.sh` runs `meson`, `firstorder` (without hints)
 and `firstorder` with the core hints on the 392 lemmas of mathcomp boot
 of `bench/LEVEL2.md` that are found, each from the lemmas its proof cites;
-results in [BENCH2.md](BENCH2.md): meson solves 62, firstorder 34 (49
-with hints); most failures are atoms equal only modulo conversion, atoms
-that are definitions hiding a `forall` (`cancel`, `injective`), and
-`reflect` lemmas used as views.
+results in [BENCH2.md](BENCH2.md): with the default options meson solves
+191 (62 with unfolding, views and conversion off), firstorder 34 (49 with
+hints); no attempt reaches the 5 s timeout. Remaining failures, by MesonWhy's
+class: definitions hiding a `forall` 68, views 36, conversion 32,
+equations 23 (no rewriting), other 42.
+Options: `MESON_OPTS`, `MD` and `MC_REQUIRE` (header of `bench/run2.sh`).

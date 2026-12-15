@@ -1,5 +1,5 @@
 (* level2bench: the level-2 bench from bench/LEVEL2.md.  For each lemma of
-   mathcomp boot listed there, the goal is its statement and the lemmas
+   mathcomp listed there, the goal is its statement and the lemmas
    given are the lemmas its proof cites.
 
    Usage (from meson/, see bench/run2.sh):
@@ -15,6 +15,11 @@
        (timeout T s), DIR/W2_<file>_<lemma>.v: the same goal with meson_why
        (bench/MesonWhy.v), one file per goal as it may stop on an error, and DIR/names.txt: lemma, cited names found,
        cited names not found. *)
+
+(* The library loaded: MC_REQUIRE, default [all_boot] (the held-out test of
+   BENCH2.md uses [all_boot all_fingroup all_algebra]). *)
+let require = match Sys.getenv_opt "MC_REQUIRE" with
+  | Some s when s <> "" -> s | _ -> "all_boot"
 
 let read_lines f =
   let ic = open_in f in
@@ -35,8 +40,8 @@ let rows file =
       | _ -> None) (read_lines file)
 
 let resolve md =
-  print_string "From elpi Require Import elpi.\n\
-    From mathcomp Require Import all_boot.\n\
+  Printf.printf "From elpi Require Import elpi.\n\
+    From mathcomp Require Import %s.\n\
     Elpi Command resolve.\n\
     Elpi Accumulate lp:{{\n\
     main [str K, str S] :- coq.locate-all S L, res K L.\n\
@@ -45,7 +50,7 @@ let resolve md =
    \  std.string.concat \".\" {std.append P [Id]} N, coq.say \"RES\" K \"gref\" N.\n\
     res K [loc-abbreviation _|_] :- !, coq.say \"RES\" K \"abbrev\".\n\
     res K _ :- coq.say \"RES\" K \"none\".\n\
-    }}.\n";
+    }}.\n" require;
   let seen = Hashtbl.create 100 in
   let ident c = match c.[0] with 'a'..'z' | 'A'..'Z' | '_' -> true | _ -> false in
   let ok s = not (String.contains s '\'') && List.for_all (fun c -> c <> "" && ident c)
@@ -73,9 +78,9 @@ let gen md log timeout dir =
   let names = open_out (Filename.concat dir "names.txt") in
   List.iter (fun (f, lem, cited) ->
       let key = f ^ "." ^ lem in
-      let in_file p = let pre = "mathcomp.boot." ^ f ^ "." in
-        String.length p > String.length pre
-        && String.sub p 0 (String.length pre) = pre in
+      let in_file p = (* mathcomp.<library>.f.<name> *)
+        match String.split_on_char '.' p with
+        | "mathcomp" :: _ :: f' :: _ :: _ -> f' = f | _ -> false in
       let goal = match look key, look lem with
         | Some (`Gref p), _ -> Some p
         | _, Some (`Gref p) when in_file p -> Some p
@@ -102,7 +107,7 @@ let gen md log timeout dir =
           let w = open_out (Filename.concat dir
               ("W2_" ^ String.map (fun c -> if c = '.' then '_' else c) key ^ ".v")) in
           Printf.fprintf w "From Meson Require Import MesonWhy.\n\
-            From mathcomp Require Import all_boot.\nFrom elpi Require Import elpi.\n";
+            From mathcomp Require Import %s.\nFrom elpi Require Import elpi.\n" require;
           Printf.fprintf w "Goal ltac:(let t := type of @%s in exact t).\nProof. intros. first [timeout 5 (elpi meson_why \"%s\"%s) | idtac \"WHY %s why-timeout\"]. Abort.\n"
             goal key (String.concat "" (List.map (fun p -> " (@" ^ p ^ ")") grefs)) key;
           close_out w;
@@ -116,8 +121,8 @@ let gen md log timeout dir =
   close_out names;
   List.iter (fun f ->
       let oc = open_out (Filename.concat dir ("L2_" ^ f ^ ".v")) in
-      output_string oc "From Meson Require Import MesonFO.\n\
-        From mathcomp Require Import all_boot.\nSet Printing Width 1000.\n";
+      Printf.fprintf oc "From Meson Require Import MesonFO.\n\
+        From mathcomp Require Import %s.\nSet Printing Width 1000.\n" require;
       Buffer.output_buffer oc (Hashtbl.find files f);
       close_out oc) (List.rev !order)
 

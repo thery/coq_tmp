@@ -133,6 +133,22 @@ applications (`?f x` against `rot n x`), which is needed by the unfolding
 | base | 62 | - | - | 0.058 s | 19 |
 | Unfold "all" (views off, syntactic) | 75 | 13 | 0 | 0.059 s | 31 |
 | Views on (unfold none, syntactic) | 76 | 14 | 0 | 0.056 s | 22 |
+| Conversion "unification" (unfold none, views off) | 129 | 67 | 0 | 0.061 s | 19 |
+
+After step 4 (budget, term size; reruns with commit 0eb2f93, 3 runs each):
+
+| configuration | solved | gained | lost | mean time of solved attempts | timeouts | longest attempt | files killed |
+|---|---|---|---|---|---|---|---|
+| base | 62 | - | - | 0.068 s | 0 | 1.5 s | 0 |
+| Unfold "all" | 75 | 13 | 0 | 0.070 s | 0 | 1.9 s | 0 |
+| Views on | 76 | 14 | 0 | 0.063 s | 0 | 2.0 s | 0 |
+| Conversion "unification" | 129 | 67 | 0 | 0.074 s | 0 | 2.6 s | 0 |
+| all defaults | 191 | 129 | 0 | 0.098 s | 0 | 3.9 s | 0 |
+
+With all defaults: firstorder 34, firstorder+core 49; solved by both
+meson and firstorder+core 28, by meson only 163, by firstorder only 6.
+The failures by MesonWhy's class: hidden_forall 68, view 36, conversion
+32, equation 23, not_Prop 21, other 13, connected 6, bool 2.
 
 ### Step 1: `Meson Unfold "all"`
 
@@ -140,9 +156,10 @@ Gained (13): eqtype.eq_axiomK, fingraph.same_connect1,
 fingraph.same_connect1r, finset.pblock_inj, monoid.divIg, monoid.mulgI,
 seq.catl_infix, seq.cons_subseq, seq.infix_catl, seq.perm_all,
 seq.perm_has, seq.prefix_infix_trans, seq.suffix_infix_trans. Lost: none.
-The hidden-forall failures go from 101 to 91. The other 91 are mostly
-equation reasoning after unfolding (`cancel f g` gives `g (f x) = x`,
-the proof rewrites with it) or atoms equal by conversion only. More
+The hidden-forall failures go from 101 to 91 (MesonWhy's class, computed
+from the atoms before unfolding). Example of a remaining one, looked at by
+hand: `can_inj`-like goals where the unfolded `cancel f g` (`g (f x) = x`)
+must be used to rewrite: equality reasoning. More
 failures end in the timeout (31 instead of 19): the readings add clauses,
 and a variable-headed literal such as `?f ?x1 = ?f ?x2` connects with
 every equation.
@@ -156,3 +173,77 @@ ssrnat.maxKn, ssrnat.maxnK, ssrnat.minKn, ssrnat.minnK. Lost: none. The
 view failures go from 59 to 45 (MesonWhy's class). Example of a remaining
 one, looked at by hand: `eq_refl` (`x == x` from `eqP`) needs `x = x`,
 that is equality reasoning.
+
+### Step 3: `Meson Conversion "unification"`
+
+Gained (67): bigop.bigA_distr_big, bigop.big_allpairs,
+bigop.big_allpairs_idem, bigop.big_ltn, bigop.big_map_id, bigop.big_nseq,
+bigop.pair_bigA_idem, bigop.pair_big_idem, bigop.reindex_inj, bigop.sumnE,
+eqtype.bool_irrelevance, eqtype.inv_eq, eqtype.SubK, finfun.eq_ffun,
+fingraph.fconnect_finv, fingraph.same_connect, fingraph.same_connect_r,
+fingraph.size_orbit, finset.can2_imset_pre, finset.in_setC,
+finset.in_setD, finset.in_setI, finset.in_setU, fintype.bumpS,
+fintype.canF_eq, fintype.card_codom, fintype.card_image, fintype.card_sig,
+fintype.disjoint_cons, fintype.enum0, fintype.enumT, fintype.neq_lift,
+fintype.nth_codom, fintype.ord_inj, fintype.size_codom,
+generic_quotient.repr_ofK, monoid.commuteX2, monoid.eqg_invLR,
+monoid.gmulf_prod, monoid.valM, path.next_rotr, path.order_path_min,
+path.prev_rotr, path.subseq_path, path.subseq_sorted,
+prime.sub_pnat_coprime, seq.allpairs1l, seq.allpairs1r, seq.allpairs_f,
+seq.allrel_catl, seq.allrel_consr, seq.allrel_mapl, seq.allrel_revl,
+seq.eqseq_rot, seq.map_inj_uniq, seq.mem_pmap_sub, seq.perm_rotr,
+seq.shape_rev, seq.size_take_min, seq.sub_pairwise, seq.suffix0s,
+seq.suffix_refl, ssrnat.iter_succn_0, ssrnat.leqW, ssrnat.ltn_pfact,
+ssrnat.mul1n, ssrnat.nat_irrelevance. Lost: none. The conversion
+failures go from 95 to 33. 15 problems are now solved by firstorder only
+(25 before).
+
+Rocq's unification is only called when one of the two atoms is ground. A
+first version called it on any two atoms: a single run, stopped in the
+middle of fintype, had 135 problems solved (3 losses, in fingraph), but on `fintype.lshift_subproof`
+(`i < m + n` from `leq_trans`, `valP`, `leq_addr`) the unification of
+`\val ?e16 <= m + n` with `\val ?e12 <= \val ?e16` ran for more than 20
+minutes, and the `timeout 5` of the bench did not stop it (killed by
+hand). With the restriction, every attempt stops within the timeout.
+
+### Step 4: `Meson Budget` and `Meson Term Size`
+
+Rocq's `timeout` could not stop some searches (the interrupt can be lost
+in Rocq's unification, see README): `monoid.commgg` looped for more than
+10 min with all options on. Every search now has a budget of inference
+steps (`Meson Budget`, default 5000: attempts to close a literal and calls
+to Rocq's unification), atoms grown past `Meson Term Size` nodes (default
+2000) are not used, and a failed Rocq unification is remembered for the
+rest of the search. The bench also kills a file after 10 s per goal
+(`bench/limited.sh`) and lists the killed files. Results in the second
+table above: same problems solved, no loss, no attempt reaches the 5 s
+timeout (19 to 31 before), no file killed, longest attempt 3.9 s.
+
+A first version of the failure cache recorded a problem as failed when
+the search backtracked after a successful unification: the conversion
+configuration fell to 106. Fixed in 0eb2f93; the table is with the fix.
+
+## Held-out test (2026-12-15)
+
+The options above were designed while looking at the 392 problems. To
+check that they are not tuned to them, the same measures are made on
+problems not seen before, chosen as follows before any run.
+
+- Code frozen at commit 0eb2f93 (Meson*.v, options and defaults): no
+  change during the test.
+- Problems: the candidates of `bench/level2.ml` (same selection rule) in
+  the mathcomp files that are not in the bench: the 8 files of fingroup
+  (fingroup, perm, morphism, automorphism, action, quotient, gproduct,
+  presentation) and algebra/ssralg.v, algebra/poly.v, from the sources of
+  rocq-mathcomp-algebra 2.5.0. That gives 469 candidates (fingroup 81,
+  perm 5, morphism 38, automorphism 8, action 27, quotient 47, gproduct
+  31, presentation 0, ssralg 133, poly 99), listed in
+  `bench/LEVEL2H.md` (`ocaml bench/level2.ml DIR fingroup.v perm.v
+  morphism.v automorphism.v action.v quotient.v gproduct.v presentation.v
+  ssralg.v poly.v`, DIR holding copies of these files, title line edited).
+- Same generator (`bench/level2bench.ml`), same lemmas given (the names
+  cited by the proof), same limits (5 s per attempt, file killed after
+  10 s per goal), same configurations as above, and firstorder and
+  firstorder+core as before. The only change is the library loaded
+  (`all_boot all_fingroup all_algebra` instead of `all_boot`): `MD=bench/LEVEL2H.md
+  MC_REQUIRE="all_boot all_fingroup all_algebra" sh bench/run2.sh`.
