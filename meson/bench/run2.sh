@@ -10,7 +10,11 @@
 #   MESON_OPTS='Set Meson Unfold "none". Unset Meson Views.';
 #   MD=file: the table of problems, default bench/LEVEL2.md; MC_REQUIRE:
 #   the mathcomp libraries loaded, default all_boot, for example
-#   MD=bench/LEVEL2H.md MC_REQUIRE="all_boot all_fingroup all_algebra")
+#   MD=bench/LEVEL2H.md MC_REQUIRE="all_boot all_fingroup all_algebra";
+#   PROOFS=0: no replay of the proofs nor MesonWhy (only the success
+#   columns); FIRSTORDER=0: no firstorder attempts.  Each attempt is
+#   [Fail (match goal with |- ?G => assert G by (time .. ) end; fail)]:
+#   an error that [try] does not catch cannot stop the file.)
 set -e
 cd "$(dirname "$0")/.."
 make -s >/dev/null 2>&1
@@ -33,6 +37,7 @@ while [ $r -le $RUNS ]; do
   echo "$FILES" | xargs -P $JOBS -I F sh bench/limited.sh $OUT/L2_F.v $OUT/run${r}_F.log $OUT/killed.txt
   r=$((r + 1))
 done
+if [ "${PROOFS:-1}" != 0 ]; then
 # The proofs of the problems solved in the first run, for the time of
 # Qed, the size of the proof term, the axioms and, for meson, the
 # number of instances and the size of the certificate.
@@ -46,7 +51,7 @@ for f in $FILES; do
       if (!(k in ok)) next
       split(k, a, " "); n = a[1] "_" a[2]; gsub(/[.+]/, "_", n)
       s = g; sub(/^Goal /, "", s); sub(/\.$/, "", s)
-      t = $0; sub(/.*\(timeout/, "timeout", t); sub(/\)\)\. Abort\.$/, "", t)
+      t = $0; sub(/.*\(timeout/, "timeout", t); sub(/\)\) end; fail\)\. Abort\.$/, "", t)
       print "Lemma " n " : " s ". Proof. " t ". Time Qed."
       print "Print Assumptions " n "."
       print "Elpi term_size \"" n "\"."
@@ -58,6 +63,7 @@ echo "$FILES" | xargs -P $JOBS -I F sh bench/limited.sh $OUT/P2_F.v $OUT/proofs_
 # The coarse reason of each failure of meson (bench/MesonWhy.v).
 ls $OUT/W2_*.v | xargs -P $JOBS -I F sh bench/limited.sh F F.log $OUT/killed.txt
 cat $OUT/W2_*.v.log > $OUT/why.log
+fi
 fi
 FILES=$(ls $OUT/L2_*.v | sed 's/.*L2_\(.*\)\.v/\1/')
 awk -v files="$FILES" -v T=$T '
@@ -97,7 +103,7 @@ awk -v files="$FILES" -v T=$T '
     print "\nSolved problems (median time of the attempt, Qed, proof term size, axioms; meson: instances, certificate nodes, clauses):\n"
     print "| problem | tactic | time | Qed | term size | axioms | instances | cert | clauses |"
     print "|---|---|---|---|---|---|---|---|---|"
-    for (k in res) if (res[k] != "FAIL") { split(k, a, " "); nm = a[1] "_" a[2]; gsub(/[.+]/, "_", nm)
+    for (k in res) if (res[k] == "ok" || res[k] == "mixed") { split(k, a, " "); nm = a[1] "_" a[2]; gsub(/[.+]/, "_", nm)
       printf "| %s | %s%s | %s | %s | %s | %s | %s | %s | %s |\n", a[1], a[2], (res[k] == "mixed" ? " (mixed)" : ""), median(tm[k]), qt[nm], sz[nm], axs[nm], ni[nm], cs[nm], ncl[nm] | "sort" }
     close("sort")
     print "\nFailures of meson, coarse reason (bench/MesonWhy.v), per file:\n"

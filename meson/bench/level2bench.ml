@@ -21,6 +21,10 @@
 let require = match Sys.getenv_opt "MC_REQUIRE" with
   | Some s when s <> "" -> s | _ -> "all_boot"
 
+(* FIRSTORDER=0: no firstorder attempts (they do not depend on the options
+   of meson). *)
+let firstorder = Sys.getenv_opt "FIRSTORDER" <> Some "0"
+
 let read_lines f =
   let ic = open_in f in
   let rec go acc = match input_line ic with
@@ -102,7 +106,7 @@ let gen md log timeout dir =
             | None -> let b = Buffer.create 1000 in
                 Hashtbl.add files f b; order := f :: !order; b in
           let stmt = Printf.sprintf "Goal ltac:(let t := type of @%s in exact t).\nProof." goal in
-          Printf.bprintf b "%s try (time \"%s meson\" (timeout %s (solve [meson [%s]]))). Abort.\n"
+          Printf.bprintf b "%s Fail (match goal with |- ?G => assert G by (time \"%s meson\" (timeout %s (solve [meson [%s]]))) end; fail). Abort.\n"
             stmt key timeout (String.concat "; " (List.map (fun p -> "@" ^ p) grefs));
           let w = open_out (Filename.concat dir
               ("W2_" ^ String.map (fun c -> if c = '.' then '_' else c) key ^ ".v")) in
@@ -112,10 +116,11 @@ let gen md log timeout dir =
             goal key (String.concat "" (List.map (fun p -> " (@" ^ p ^ ")") grefs)) key;
           close_out w;
           let using = if grefs = [] then "" else " using " ^ String.concat ", " grefs in
-          Printf.bprintf b "Set Firstorder Solver auto with nocore.\n%s try (time \"%s firstorder\" (timeout %s (solve [intros; firstorder%s]))). Abort.\n"
+          if firstorder then begin
+          Printf.bprintf b "Set Firstorder Solver auto with nocore.\n%s Fail (match goal with |- ?G => assert G by (time \"%s firstorder\" (timeout %s (solve [intros; firstorder%s]))) end; fail). Abort.\n"
             stmt key timeout using;
-          Printf.bprintf b "Set Firstorder Solver auto.\n%s try (time \"%s firstorder+core\" (timeout %s (solve [intros; firstorder%s]))). Abort.\n"
-            stmt key timeout using
+          Printf.bprintf b "Set Firstorder Solver auto.\n%s Fail (match goal with |- ?G => assert G by (time \"%s firstorder+core\" (timeout %s (solve [intros; firstorder%s]))) end; fail). Abort.\n"
+            stmt key timeout using end
       | _ -> Printf.fprintf names "%s | NOT FOUND |\n" key)
     (rows md);
   close_out names;
