@@ -265,6 +265,16 @@ fits-list [X|Xs] N M :- fits X N N1, fits-list Xs N1 M.
 % printing with all details (Printing All), where the unification
 % variables are numbered in order.  (An if-then-else, not a disjunction:
 % after a success, backtracking must not record the problem as a failure.)
+% The match is kept only when it leaves both atoms ground: Rocq's
+% unification may leave in the atom unknowns of its own (Rocq evars, for
+% example the domain [?T] of a [fun x : ?T => ..]), and Elpi sees an evar
+% whose context was extended, [?e@{x := t}], as a unification variable
+% applied to the term t.  This is outside the pattern fragment of Elpi's
+% unification, which stops with an error (not a failure) when it meets
+% such a term, for example in the next call to Rocq's unification
+% (morphism.mem_morphpre and perm.cast_perm_sym of the held-out test).
+% With this check the atoms of the search never hold Rocq evars: the open
+% atom given to Rocq has only the variables of the clauses.
 pred unify-lit i:lit, i:lit.
 unify-lit C C :- !.
 unify-lit (pos A) (pos B) :- unify-atom A B.
@@ -275,7 +285,7 @@ unify-atom A B :- unif A B, !.
 unify-atom A B :- conv-unify, (ground_term A ; ground_term B), !, step,
   (@ppall! => coq.term->string A SA), (@ppall! => coq.term->string B SB),
   K is SA ^ " =?= " ^ SB, unify-failures S, open_safe S Fs, not (std.mem! Fs K),
-  if (coq.unify-eq A B ok) true (stash_in_safe S K, fail).
+  if (coq.unify-eq A B ok, ground_term A, ground_term B) true (stash_in_safe S K, fail).
 
 pred unify-failures o:safe.
 

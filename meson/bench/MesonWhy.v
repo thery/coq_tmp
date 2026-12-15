@@ -42,18 +42,45 @@ atoms (prod _ A (_\ B)) L :- is-prop A, !, std.append {atoms A} {atoms B} L.
 atoms A [A].
 
 % The atoms of a statement, its variables replaced by unification
-% variables; [concl] for the atoms of its conclusion only.
+% variables; [concl] for the atoms of its conclusion only.  The atoms are
+% first computed under the variables, as names declared with their types
+% ([abs-all], so that Rocq types the atoms), and the unification
+% variables put in at the end ([open]): Rocq's typing of a term with
+% unification variables may give back a unification variable applied to
+% a term (the type of [f 0] when the type of [f] is unknown), outside the
+% pattern fragment of Elpi, which then stops with an error.
+kind abs type.
+type abs-all (term -> abs) -> abs.
+type abs-body list term -> abs.
+
 pred spine-atoms i:term, o:list term.
-spine-atoms {{ ex lp:F }} L :- !, spine-atoms {coq.mk-app F [_]} L.
-spine-atoms (prod _ A (_\ B)) L :- is-prop A, !, std.append {atoms A} {spine-atoms B} L.
-spine-atoms (prod _ _ B) L :- !, spine-atoms (B _) L.
-spine-atoms A L :- atoms A L.
+spine-atoms S L :- spine-abs S A, open A L.
+
+pred spine-abs i:term, o:abs.
+spine-abs {{ ex lp:F }} R :- F = fun N T B, !, under N T B spine-abs R.
+spine-abs (prod _ A (_\ B)) R :- is-prop A, !, spine-abs B RB, prepend {atoms A} RB R.
+spine-abs (prod N T B) R :- !, under N T B spine-abs R.
+spine-abs A (abs-body L) :- atoms A L.
 
 pred concl i:term, o:list term.
-concl {{ ex lp:F }} L :- !, concl {coq.mk-app F [_]} L.
-concl (prod _ A (_\ B)) L :- is-prop A, !, concl B L.
-concl (prod _ _ B) L :- !, concl (B _) L.
-concl A L :- atoms A L.
+concl S L :- concl-abs S A, open A L.
+
+pred concl-abs i:term, o:abs.
+concl-abs {{ ex lp:F }} R :- F = fun N T B, !, under N T B concl-abs R.
+concl-abs (prod _ A (_\ B)) R :- is-prop A, !, concl-abs B R.
+concl-abs (prod N T B) R :- !, under N T B concl-abs R.
+concl-abs A (abs-body L) :- atoms A L.
+
+pred under i:name, i:term, i:(term -> term), i:(pred i:term, o:abs), o:abs.
+under N T B P (abs-all R) :- @pi-decl N T x\ P (B x) (R x).
+
+pred prepend i:list term, i:abs, o:abs.
+prepend L (abs-body L1) (abs-body L2) :- std.append L L1 L2.
+prepend L (abs-all R) (abs-all R1) :- pi x\ prepend L (R x) (R1 x).
+
+pred open i:abs, o:list term.
+open (abs-all R) L :- open (R _) L.
+open (abs-body L) L.
 
 % [partner Rel Pool I A]: the atom A, number I, is in relation Rel with
 % another atom of Pool (a list of numbered atoms); an atom whose head is
@@ -84,9 +111,13 @@ pred unfold i:term, o:term.
 unfold A B :- coq.reduction.lazy.whd A A1, (A1 = prod N T F, !, B = prod N T F1,
   @pi-decl N T x\ unfold (F x) (F1 x) ; B = A1).
 
+% [rigid-head A H]: the head of the atom A is H, not a unification variable.
+pred rigid-head i:term, o:term.
+rigid-head (app [H|_]) G :- not (var H), G = H.
+
 pred shape i:term, o:string.
 shape (app [global R|_]) "view" :- coq.gref->id R "reflect", !.
-shape A "view" :- unfold A B, concl B [app [global R|_]], coq.gref->id R "reflect", !.
+shape A "view" :- unfold A B, concl B [C], rigid-head C (global R), coq.gref->id R "reflect", !.
 shape A "hidden forall" :- unfold A (prod _ _ _), !.
 shape {{ is_true (negb _) }} "bool" :- !.
 shape {{ is_true (andb _ _) }} "bool" :- !.

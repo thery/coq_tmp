@@ -205,7 +205,22 @@ library is named in the code.
   conversion in the propositional step (two convertible atoms get the
   same number in the environment of `meson_sound`; the kernel checks the
   conversion when the proof is type-checked). Matching with Rocq's
-  unification has no other bound. The default is `"unification"` from the
+  unification has no other bound. A match is kept only when it leaves
+  both atoms ground: Rocq may leave unknowns of its own in the atom (for
+  `canLR`, the domain `?T` of `fun _ : ?T => t`), and Rocq-Elpi gives an
+  unknown whose context was extended, `?e@{x := u}`, to Elpi as a
+  unification variable applied to the term `u`. That is outside the
+  pattern fragment that Elpi's unification handles, and Elpi does not fail
+  then: it stops with an error ("Unification problem outside the pattern
+  fragment"), which `try` does not catch. Before this check, meson stopped
+  so on two goals of the held-out test (`perm.cast_perm_sym`,
+  `morphism.mem_morphpre`). With it, the atoms of the search never hold
+  such unknowns, and the open atom given to Rocq holds only the variables
+  of the clauses. A match that would leave an unknown counts as no match.
+  Examples (e1 to e3 in `bench/FOExamples.v`): they used to stop with
+  this error; e2 and e3 are now proved, e1 fails (it needs the symmetry
+  of `=`). We have not proved that no call to Rocq's unification can
+  still give such a term back: none did on the two benches. The default is `"unification"` from the
   bench (BENCH2.md: 67 more problems, none lost, same mean time).
   Example (c1 to c4): `e1 = e2` for `e1 e2 : x = y` on `nat` from
   `eq_irrelevance` (stated on an `eqType`: `T := nat_eqType` is found by
