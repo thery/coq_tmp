@@ -132,6 +132,7 @@ applications (`?f x` against `rot n x`), which is needed by the unfolding
 |---|---|---|---|---|---|
 | base | 62 | - | - | 0.058 s | 19 |
 | Unfold "all" (views off, syntactic) | 75 | 13 | 0 | 0.059 s | 31 |
+| Views on (unfold none, syntactic) | 76 | 14 | 0 | 0.056 s | 22 |
 
 ### Step 1: `Meson Unfold "all"`
 
@@ -145,3 +146,13 @@ the proof rewrites with it) or atoms equal by conversion only. More
 failures end in the timeout (31 instead of 19): the readings add clauses,
 and a variable-headed literal such as `?f ?x1 = ?f ?x2` connects with
 every equation.
+
+### Step 2: `Meson Views` on
+
+Gained (14): eqtype.insubN, fingraph.root_root, fingraph.subset_closure,
+finset.trivIsetS, path.mem_sort, path.sort_uniq, seq.filter_id,
+seq.mem_allpairs_catr, seq.mem_allpairs_consr, seq.mem_allpairs_rconsr,
+ssrnat.maxKn, ssrnat.maxnK, ssrnat.minKn, ssrnat.minnK. Lost: none. The
+view failures go from 59 to 45 (MesonWhy's class). Example of a remaining
+one, looked at by hand: `eq_refl` (`x == x` from `eqP`) needs `x = x`,
+that is equality reasoning.

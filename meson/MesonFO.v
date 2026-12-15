@@ -224,7 +224,9 @@ refute L P Q N0 N (ext I Ts) :-
 % Two literals are unified by Elpi's unification, else by first-order
 % unification on curried applications ([unif]), else, with Meson
 % Conversion "unification", by Rocq's unification (conversion, canonical
-% structures).
+% structures) when one of them is ground (it matches the other one):
+% Rocq's unification of two open atoms may run for very long (more than
+% 20 min on fintype.lshift_subproof of the bench, not stopped by [timeout]).
 pred unify-lit i:lit, i:lit.
 unify-lit C C :- !.
 unify-lit (pos A) (pos B) :- unify-atom A B.
@@ -232,7 +234,7 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
-unify-atom A B :- conv-unify, coq.unify-eq A B ok.
+unify-atom A B :- conv-unify, (ground_term A ; ground_term B), !, coq.unify-eq A B ok.
 
 % [unif A B]: first-order unification where [F a1 .. ak], F a variable of
 % a lemma, and [g b1 .. bn] (n > k) give F := g b1 .. b(n-k) (Elpi's
