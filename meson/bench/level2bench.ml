@@ -12,8 +12,9 @@
        attempt of meson and of firstorder with the cited names found (firstorder:
        its solver is auto without hints, firstorder+core: auto with the
        hints of core, its default, where mathcomp puts some lemmas)
-       (timeout T s), DIR/W2_<file>_<lemma>.v: the same goal with meson_why
-       (bench/MesonWhy.v), one file per goal as it may stop on an error, and DIR/names.txt: lemma, cited names found,
+       (timeout T s), DIR/W2_<file>.v: the same goals with meson_why
+       (bench/MesonWhy.v), one file per mathcomp file as for L2 (each goal
+       in [Fail (..; fail)]: an error does not stop the file), and DIR/names.txt: lemma, cited names found,
        cited names not found. *)
 
 (* The library loaded: MC_REQUIRE, default [all_boot] (the held-out test of
@@ -78,7 +79,7 @@ let found log =
 let gen md log timeout dir =
   let t = found log in
   let look s = Hashtbl.find_opt t s in
-  let files = Hashtbl.create 20 and order = ref [] in
+  let files = Hashtbl.create 20 and whys = Hashtbl.create 20 and order = ref [] in
   let names = open_out (Filename.concat dir "names.txt") in
   List.iter (fun (f, lem, cited) ->
       let key = f ^ "." ^ lem in
@@ -108,13 +109,11 @@ let gen md log timeout dir =
           let stmt = Printf.sprintf "Goal ltac:(let t := type of @%s in exact t).\nProof." goal in
           Printf.bprintf b "%s Fail (match goal with |- ?G => assert G by (time \"%s meson\" (timeout %s (solve [meson [%s]]))) end; fail). Abort.\n"
             stmt key timeout (String.concat "; " (List.map (fun p -> "@" ^ p) grefs));
-          let w = open_out (Filename.concat dir
-              ("W2_" ^ String.map (fun c -> if c = '.' then '_' else c) key ^ ".v")) in
-          Printf.fprintf w "From Meson Require Import MesonWhy.\n\
-            From mathcomp Require Import %s.\nFrom elpi Require Import elpi.\n" require;
-          Printf.fprintf w "Goal ltac:(let t := type of @%s in exact t).\nProof. intros. first [timeout 5 (elpi meson_why \"%s\"%s) | idtac \"WHY %s why-timeout\"]. Abort.\n"
+          let w = match Hashtbl.find_opt whys f with
+            | Some w -> w
+            | None -> let w = Buffer.create 1000 in Hashtbl.add whys f w; w in
+          Printf.bprintf w "Goal ltac:(let t := type of @%s in exact t).\nProof. intros. Fail (first [timeout 5 (elpi meson_why \"%s\"%s) | idtac \"WHY %s why-timeout\"]; fail). Abort.\n"
             goal key (String.concat "" (List.map (fun p -> " (@" ^ p ^ ")") grefs)) key;
-          close_out w;
           let using = if grefs = [] then "" else " using " ^ String.concat ", " grefs in
           if firstorder then begin
           Printf.bprintf b "Set Firstorder Solver auto with nocore.\n%s Fail (match goal with |- ?G => assert G by (time \"%s firstorder\" (timeout %s (solve [intros; firstorder%s]))) end; fail). Abort.\n"
@@ -129,7 +128,12 @@ let gen md log timeout dir =
       Printf.fprintf oc "From Meson Require Import MesonFO.\n\
         From mathcomp Require Import %s.\nSet Printing Width 1000.\n" require;
       Buffer.output_buffer oc (Hashtbl.find files f);
-      close_out oc) (List.rev !order)
+      close_out oc;
+      let w = open_out (Filename.concat dir ("W2_" ^ f ^ ".v")) in
+      Printf.fprintf w "From Meson Require Import MesonWhy.\n\
+        From mathcomp Require Import %s.\nFrom elpi Require Import elpi.\n" require;
+      Buffer.output_buffer w (Hashtbl.find whys f);
+      close_out w) (List.rev !order)
 
 let () = match Array.to_list Sys.argv with
   | [_; "resolve"; md] -> resolve md
