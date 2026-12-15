@@ -14,7 +14,88 @@ From elpi Require Import elpi.
 From Stdlib Require Import Classical_Prop.
 From Meson Require Export Meson.
 
+(* A view [reflect P b] read as an equivalence. *)
+Lemma meson_view (P : Prop) (b : bool) : reflect P b -> (P <-> is_true b).
+Proof.
+intros []; unfold is_true; split; intros H;
+  solve [reflexivity | assumption | discriminate | contradiction].
+Qed.
+
+(* The other readings of a statement (options of Meson.v):
+   - unfolding: an atom whose head is a constant that may be unfolded
+     (option Meson Unfold) and whose δβ-head-normal form is a product is
+     read as this product (the proof is the same, Rocq checks the
+     conversion);
+   - views: a conclusion [reflect P b] is read as [P <-> b] (option
+     Meson Views, the proof is [meson_view]). *)
+Elpi Db meson.readings lp:{{
+
+% The options, read in the database meson.options (Meson.v).
+pred unfold-ok i:constant.
+pred views-on.
+
+pred is-prop i:term.
+is-prop A :- coq.typecheck A {{ Prop }} ok.
+
+% [unfold-prod A B]: B is the δβ-head-normal form of the atom A, a
+% product, by unfolding constants allowed by the option Meson Unfold.
+% The connective [~] is not an atom.
+pred unfold-prod i:term, o:term.
+unfold-prod {{ ~ _ }} _ :- !, fail.
+unfold-prod A B :-
+  (A = global (const C), Args = [] ; A = app [global (const C)|Args]), !,
+  unfold-ok C, coq.env.const C (some Bo) _,
+  coq.mk-app Bo Args B1,
+  if (B1 = prod _ _ _) (beta B1 B) (unfold-prod B1 B).
+
+% [beta T R]: R is the β-normal form of T (only β: Rocq's reduction
+% functions would also change other parts of the term).
+func beta term -> term.
+beta (app [H|As]) R :- !, beta H H1, std.map As beta As1, beta-app H1 As1 R.
+beta (fun N T F) (fun N T1 F1) :- !, beta T T1, pi x\ beta (F x) (F1 x).
+beta (prod N T F) (prod N T1 F1) :- !, beta T T1, pi x\ beta (F x) (F1 x).
+beta (let N T V F) (let N T1 V1 F1) :- !, beta T T1, beta V V1, pi x\ beta (F x) (F1 x).
+beta (match A R Bs) (match A1 R1 Bs1) :- !, beta A A1, beta R R1, std.map Bs beta Bs1.
+beta (fix N K T F) (fix N K T1 F1) :- !, beta T T1, pi x\ beta (F x) (F1 x).
+beta X X.
+
+func beta-app term, list term -> term.
+beta-app (fun _ _ F) [A|As] R :- !, beta (F A) B, beta-app B As R.
+beta-app H As R :- coq.mk-app H As R.
+
+% [reading S P S1 P1]: P1 is a proof of S1, another reading of the
+% statement S proved by P: its conclusion (after the variables and
+% premises) unfolded or read as an equivalence.
+pred reading i:term, i:term, o:term, o:term.
+reading {{ ~ _ }} _ _ _ :- !, fail.
+reading (prod N T B) P (prod N T B1) (fun N T P1) :- !,
+  @pi-decl N T x\ reading (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
+reading A P B P :- unfold-prod A B, !.
+reading {{ reflect lp:X lp:Bo }} P {{ lp:X <-> is_true lp:Bo }} {{ meson_view lp:X lp:Bo lp:P }} :-
+  views-on.
+
+% [readings P S Rs]: S proved by P and its other readings.
+pred readings i:term, i:term, o:list (pair term term).
+readings P S [pr P S|Rs] :-
+  if (reading S P S1 P1)
+     (readings P1 S1 Rs)
+     (Rs = []).
+
+}}.
+
+(* [meson_unfold_goal] fails, or unfolds the goal when it is an atom whose
+   δβ-head-normal form is a product, so that [intros] can go on. *)
+Elpi Tactic meson_unfold_goal.
+Elpi Accumulate Db meson.options.
+Elpi Accumulate Db meson.readings.
+Elpi Accumulate lp:{{
+solve (goal _ _ G _ _ as Goal) GL :- unfold-prod G G1, !, refine {{ (_ : lp:G1) }} Goal GL.
+solve _ _ :- coq.ltac.fail _ "meson: nothing to unfold".
+}}.
+
 Elpi Tactic meson_fo.
+Elpi Accumulate Db meson.options.
+Elpi Accumulate Db meson.readings.
 Elpi Accumulate lp:{{
 
 % A statement [forall x1 .. xn, A1 -> .. -> Am -> B] (variables and
@@ -24,9 +105,6 @@ Elpi Accumulate lp:{{
 kind qform type.
 type qall term -> (term -> qform) -> qform.
 type qbody term -> qform.
-
-pred is-prop i:term.
-is-prop A :- coq.typecheck A {{ Prop }} ok.
 
 pred quant i:term, o:qform.
 quant {{ ~ lp:A }} Q :- !, quant (prod `_` A (_\ {{ False }})) Q.
@@ -40,17 +118,17 @@ pred push i:term, i:qform, o:qform.
 push A (qall T Q) (qall T Q1) :- pi x\ push A (Q x) (Q1 x).
 push A (qbody B) (qbody (prod `_` A (_\ B))).
 
-% [instance S P Vs Pf] : Pf proves the body of the statement S of the
+% [instance S P Vs Pf F] : Pf proves F, the body of the statement S of the
 % proof P for the values Vs of its variables, in the order of [quant].
-pred instance i:term, i:term, i:list term, o:term.
-instance {{ ~ lp:A }} P Vs Pf :- !, instance (prod `_` A (_\ {{ False }})) P Vs Pf.
-instance (prod _ A (_\ B)) P Vs Pf :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ F, !,
-  Vs = [V|Vs1], Pf = fun `h` (F V) (h\ Pf1 h),
-  pi h\ instance B {coq.mk-app P [{{ @ex_intro lp:T lp:C lp:V lp:h }}]} Vs1 (Pf1 h).
-instance (prod _ A (_\ B)) P Vs (fun `h` A Pf) :- is-prop A, !,
-  pi h\ instance B {coq.mk-app P [h]} Vs (Pf h).
-instance (prod _ _ B) P [V|Vs] Pf :- !, instance (B V) {coq.mk-app P [V]} Vs Pf.
-instance _ P [] P.
+pred instance i:term, i:term, i:list term, o:term, o:term.
+instance {{ ~ lp:A }} P Vs Pf F :- !, instance (prod `_` A (_\ {{ False }})) P Vs Pf F.
+instance (prod _ A (_\ B)) P Vs Pf F :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ G, !,
+  Vs = [V|Vs1], Pf = fun `h` (G V) (h\ Pf1 h), F = prod `_` (G V) (_\ F1),
+  pi h\ instance B {coq.mk-app P [{{ @ex_intro lp:T lp:C lp:V lp:h }}]} Vs1 (Pf1 h) F1.
+instance (prod _ A (_\ B)) P Vs (fun `h` A Pf) (prod `_` A (_\ F)) :- is-prop A, !,
+  pi h\ instance B {coq.mk-app P [h]} Vs (Pf h) F.
+instance (prod _ _ B) P [V|Vs] Pf F :- !, instance (B V) {coq.mk-app P [V]} Vs Pf F.
+instance S P [] P S.
 
 % Clausal form of a proposition (the same as [cnf] in MesonCore.v, on
 % terms): [pcnf P Cs] for P, [ncnf P Cs] for ~ P.
@@ -136,12 +214,52 @@ same (neg A) (neg B) :- A == B.
 
 pred refute i:lit, i:list lit, i:list lit, i:int, o:int, o:tab.
 refute L _ Q N N red :- compl L C, std.exists Q (same C), !.
-refute L _ Q N N red :- compl L C, std.mem Q C.
+refute L _ Q N N red :- compl L C, std.mem Q C1, unify-lit C C1.
 refute L P Q N0 N (ext I Ts) :-
-  compl L C, contra C I R,
+  compl L C, contra-unify C I R,
   N1 is N0 - {std.length R}, N1 >= 0,
   not (std.exists R (r\ std.exists [L|P] (same r))),
   refute-list R [L|P] [L|Q] N1 N Ts.
+
+% Two literals are unified by Elpi's unification, else by first-order
+% unification on curried applications ([unif]), else, with Meson
+% Conversion "unification", by Rocq's unification (conversion, canonical
+% structures).
+pred unify-lit i:lit, i:lit.
+unify-lit C C :- !.
+unify-lit (pos A) (pos B) :- unify-atom A B.
+unify-lit (neg A) (neg B) :- unify-atom A B.
+
+pred unify-atom i:term, i:term.
+unify-atom A B :- unif A B, !.
+unify-atom A B :- conv-unify, coq.unify-eq A B ok.
+
+% [unif A B]: first-order unification where [F a1 .. ak], F a variable of
+% a lemma, and [g b1 .. bn] (n > k) give F := g b1 .. b(n-k) (Elpi's
+% unification compares the lists of arguments: it fails there).
+pred unif i:term, i:term.
+unif A B :- var A, !, A = B.
+unif A B :- var B, !, A = B.
+unif (app [app L|As]) B :- !, std.append L As C, unif (app C) B.
+unif A (app [app L|Bs]) :- !, std.append L Bs C, unif A (app C).
+unif (app [F|As]) (app Bs) :- var F, !, unif-spine F As Bs.
+unif (app Bs) (app [F|As]) :- var F, !, unif-spine F As Bs.
+unif (app As) (app Bs) :- !, std.forall2 As Bs unif.
+unif (fun _ T F) (fun _ U G) :- !, unif T U, pi x\ unif (F x) (G x).
+unif (prod _ T F) (prod _ U G) :- !, unif T U, pi x\ unif (F x) (G x).
+unif A B :- A = B.
+
+pred unif-spine i:term, i:list term, i:list term.
+unif-spine F As Bs :-
+  M is {std.length Bs} - {std.length As}, M > 0,
+  std.split-at M Bs Hd Tl,
+  if (Hd = [H]) (F = H) (F = app Hd),
+  std.forall2 As Tl unif.
+
+% [contra-unify C I R]: a rule [contra C1 I R] with C1 unifiable with C.
+pred contra-unify i:lit, o:inst, o:list lit.
+contra-unify C I R :- contra C I R.
+contra-unify C I R :- contra C1 I R, not (C1 = C), unify-lit C C1.
 
 % [refute-list Ls P Q N0 N Ts], with Harrison's divide and conquer of the
 % budget between the two halves of Ls (mexpands).
@@ -207,22 +325,25 @@ new-hyp Ctx Hs (ins K Vs) :-
 
 % [check-instances Ctx Hs T Ps]: Ps are the proofs and statements of the
 % instances used by the tableau T, Hs the hypotheses (proofs and statements).
+% Rocq checks each proof against its statement (up to conversion).
 pred check-instances i:list prop, i:list (pair term term), i:tab, o:list (pair term term).
 check-instances Ctx Hs T Ps :-
   std.rev {instances T []} Is0, undup Is0 [] Is1,
   std.filter Is1 (new-hyp Ctx Hs) Is,
   std.map Is (i\ p\ sigma K Vs P S Pf F\ i = ins K Vs, std.nth K Hs (pr P S),
-     ground-vars Ctx S Vs, instance S P Vs Pf,
+     ground-vars Ctx S Vs, instance S P Vs Pf F,
      coq.typecheck Pf F ok, p = pr Pf F) Ps.
 
-% The hypotheses: the lemmas given and the hypotheses of the context.
+% The hypotheses: the lemmas given and the hypotheses of the context,
+% each with its other readings.
 pred ctx-hyps i:list prop, o:list (pair term term).
 ctx-hyps [] [].
-ctx-hyps [decl X _ T|Ctx] [pr X T|Hs] :- is-prop T, !, ctx-hyps Ctx Hs.
+ctx-hyps [decl X _ T|Ctx] Hs :- is-prop T, !,
+  readings X T Rs, ctx-hyps Ctx Hs1, std.append Rs Hs1 Hs.
 ctx-hyps [_|Ctx] Hs :- ctx-hyps Ctx Hs.
 
-pred lemma i:argument, o:pair term term.
-lemma (trm P) (pr P S) :- coq.typecheck P S ok.
+pred lemma i:argument, o:list (pair term term).
+lemma (trm P) Rs :- coq.typecheck P S ok, readings P S Rs.
 
 pred hyp-rules i:list (pair term term), i:int, o:list prop.
 hyp-rules [] _ [].
@@ -238,7 +359,7 @@ add-hyps Ps (goal _ _ G _ _ as Goal) GL :-
   refine (app [{{ (_ : lp:FG) }} | Pfs]) Goal GL.
 
 solve (goal Ctx _ G _ Args as Goal) GL :-
-  std.map Args lemma Ls, ctx-hyps Ctx Hs0, std.append Ls Hs0 Hs,
+  std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Hs0, std.append Ls Hs0 Hs,
   hyp-rules Hs 0 R1,
   ncnf G GCs, std.map GCs (c\ r\ sigma Rs\ clause-rules goal-clause c Rs,
                               r = Rs) GRs,
@@ -249,14 +370,18 @@ solve (goal Ctx _ G _ Args as Goal) GL :-
 
 }}.
 
-(* An existential hypothesis [exists x, P x] is eliminated (a new x with
-   P x), an existential goal is refuted: [~ exists x, P x] is the
-   hypothesis [forall x, ~ P x]. *)
+(* The goal is introduced, also when it is an atom that unfolds to a
+   product (option Meson Unfold).  An existential hypothesis
+   [exists x, P x] is eliminated (a new x with P x), an existential goal
+   is refuted: [~ exists x, P x] is the hypothesis [forall x, ~ P x]. *)
+Ltac meson_intros :=
+  intros; repeat (elpi meson_unfold_goal; intros).
+
 Ltac meson_ex_goal :=
   repeat match goal with H : ex _ |- _ => destruct H end;
   lazymatch goal with |- ex _ => apply NNPP; intro | _ => idtac end.
 
 Tactic Notation "meson" "[" ne_constr_list_sep(ls, ";") "]" :=
-  intros; meson_ex_goal; elpi meson_fo ltac_term_list:(ls); meson.
+  meson_intros; meson_ex_goal; elpi meson_fo ltac_term_list:(ls); meson.
 Tactic Notation "meson" "[" "]" :=
-  intros; meson_ex_goal; elpi meson_fo; meson.
+  meson_intros; meson_ex_goal; elpi meson_fo; meson.

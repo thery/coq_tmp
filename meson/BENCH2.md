@@ -112,3 +112,36 @@ and of the cited lemmas should each unify with another atom.
 Of the 25 problems solved by firstorder only, 10 are hidden forall, 6
 conversion, 4 connected, 3 not Prop, 2 equation: firstorder's `auto`
 applies lemmas modulo conversion and unfolds the goal.
+
+## Options: unfolding, conversion, views (2026-12-15)
+
+Measured on 2026-12-15 with `sh bench/run2.sh`, same problems, same
+timeout (5 s), 3 runs, on the same laptop (load average 3 to 7). A problem
+counts as solved when meson succeeds in the 3 runs. Each configuration is
+set by `MESON_OPTS` (Rocq commands put at the top of every bench file);
+`sh bench/compare2.sh OLD NEW` lists the problems gained and lost. The
+firstorder columns do not depend on the options (34 and 49 in every run).
+
+"base" is every mechanism off (`Set Meson Unfold "none". Unset Meson
+Views.`, conversion syntactic): it solves the same 62 problems as on
+2026-12-14. It includes the first-order unification of curried
+applications (`?f x` against `rot n x`), which is needed by the unfolding
+(the unfolded `injective f` has `f x1`) and changes nothing on its own.
+
+| configuration | solved | gained | lost | mean time of solved attempts | timeouts among failures |
+|---|---|---|---|---|---|
+| base | 62 | - | - | 0.058 s | 19 |
+| Unfold "all" (views off, syntactic) | 75 | 13 | 0 | 0.059 s | 31 |
+
+### Step 1: `Meson Unfold "all"`
+
+Gained (13): eqtype.eq_axiomK, fingraph.same_connect1,
+fingraph.same_connect1r, finset.pblock_inj, monoid.divIg, monoid.mulgI,
+seq.catl_infix, seq.cons_subseq, seq.infix_catl, seq.perm_all,
+seq.perm_has, seq.prefix_infix_trans, seq.suffix_infix_trans. Lost: none.
+The hidden-forall failures go from 101 to 91. The other 91 are mostly
+equation reasoning after unfolding (`cancel f g` gives `g (f x) = x`,
+the proof rewrites with it) or atoms equal by conversion only. More
+failures end in the timeout (31 instead of 19): the readings add clauses,
+and a variable-headed literal such as `?f ?x1 = ?f ?x2` connects with
+every equation.

@@ -6,7 +6,46 @@ From mathcomp Require Import ssreflect ssrbool seq.
 From Stdlib Require Import Classical_Prop.
 From Meson Require Export MesonCore.
 
+(* The options of meson, ordinary Rocq options (they can be [Local],
+   and set inside a proof):
+   - [Meson Unfold] (string, default "all"): the constants that may be
+     unfolded when their δβ-head-normal form is a product: "all" (every
+     transparent constant), "none", or names separated by spaces;
+   - [Meson Conversion] (string, default "syntactic"): how two atoms are
+     compared: "syntactic" (up to α), or "unification" (Rocq's
+     unification: conversion and canonical structures);
+   - [Meson Views] (bool, default on): a statement whose conclusion is
+     [reflect P b] is also read as [P <-> b]. *)
+Elpi Db meson.options lp:{{
+
+pred conv-unify.
+conv-unify :- coq.option.get ["Meson", "Conversion"] (coq.option.string (some "unification")).
+
+pred views-on.
+views-on :- coq.option.get ["Meson", "Views"] (coq.option.bool tt).
+
+% [unfold-ok C]: the constant C may be unfolded.
+pred unfold-ok i:constant.
+unfold-ok C :-
+  coq.option.get ["Meson", "Unfold"] (coq.option.string (some S)),
+  unfold-allowed S C.
+
+pred unfold-allowed i:string, i:constant.
+unfold-allowed "all" _ :- !.
+unfold-allowed "none" _ :- !, fail.
+unfold-allowed S C :-
+  std.exists {rex.split " +" S} (n\ not (n = ""), coq.locate n (const C)).
+
+}}.
+Elpi Command meson_options.
+Elpi Query lp:{{
+  coq.option.add ["Meson", "Unfold"] (coq.option.string (some "all")) ff,
+  coq.option.add ["Meson", "Conversion"] (coq.option.string (some "syntactic")) ff,
+  coq.option.add ["Meson", "Views"] (coq.option.bool tt) ff.
+}}.
+
 Elpi Tactic meson.
+Elpi Accumulate Db meson.options.
 Elpi Accumulate lp:{{
 
 % [reify P F A0 A] : F is the formula of the proposition P; A0 is the list
@@ -27,11 +66,17 @@ reify (prod _ P (_\ Q)) {{ FImp lp:FP lp:FQ }} A0 A :-
 reify P {{ FAtom lp:I }} A0 A :- atom P A0 0 N A, nat N I.
 
 % [atom P A0 K N A] : N is K plus the position of P in A0, A is A0 with P
-% added at the end if it is not there (syntactic equality).
+% added at the end if it is not there (syntactic equality or, with
+% Meson Conversion "unification", convertibility: the conversion is
+% checked by Rocq when the proof is type-checked).
 pred atom i:term, i:list term, i:int, o:int, o:list term.
 atom P [] N N [P].
-atom P [Q|A] N N [Q|A] :- P == Q, !.
+atom P [Q|A] N N [Q|A] :- same-atom P Q, !.
 atom P [Q|A0] K N [Q|A] :- K1 is K + 1, atom P A0 K1 N A.
+
+pred same-atom i:term, i:term.
+same-atom P Q :- P == Q, !.
+same-atom P Q :- conv-unify, coq.unify-eq P Q ok.
 
 pred nat i:int, o:term.
 nat 0 {{ O }} :- !.

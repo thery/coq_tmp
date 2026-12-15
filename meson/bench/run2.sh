@@ -4,12 +4,15 @@
 # (bench/level2bench.ml).  Prints Markdown tables (times are medians).
 # Usage (from meson/): sh bench/run2.sh   (RUNS=1: one run; T=5: timeout
 #   of each attempt in seconds; JOBS=4: files run in parallel;
-#   REPORT_ONLY=1: only the tables, from the last run)
+#   REPORT_ONLY=1: only the tables, from the last run; OUT=dir: output
+#   directory, default bench/_out2; MESON_OPTS: Rocq commands put at the
+#   top of every file, for example
+#   MESON_OPTS='Set Meson Unfold "none". Unset Meson Views.')
 set -e
 cd "$(dirname "$0")/.."
 make -s >/dev/null 2>&1
 RUNS=${RUNS:-3}; T=${T:-5}; JOBS=${JOBS:-4}
-OUT=bench/_out2
+OUT=${OUT:-bench/_out2}
 ROCQ="rocq c -R . Meson -w -notation-overridden"
 if [ -z "$REPORT_ONLY" ]; then
 mkdir -p $OUT
@@ -17,6 +20,9 @@ rm -f $OUT/*.v $OUT/*.log
 ocaml bench/level2bench.ml resolve bench/LEVEL2.md > $OUT/Resolve.v
 $ROCQ $OUT/Resolve.v > $OUT/Resolve.log 2>&1
 ocaml bench/level2bench.ml gen bench/LEVEL2.md $OUT/Resolve.log $T $OUT
+if [ -n "$MESON_OPTS" ]; then
+  for f in $OUT/L2_*.v; do sed -i "2a $MESON_OPTS" $f; done
+fi
 FILES=$(ls $OUT/L2_*.v | sed 's/.*L2_\(.*\)\.v/\1/')
 r=1
 while [ $r -le $RUNS ]; do

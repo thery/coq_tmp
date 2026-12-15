@@ -11,7 +11,8 @@ Rocq by computation, so nothing in the search has to be trusted.
 - Propositional logic only: the connectives are `/\`, `\/`, `->`, `~`,
   `<->`, `True`, `False`. Every other subterm of type `Prop`
   (`P`, `x \in s`, `m < n`, `a = b`, `forall x, P x`, ...) is an opaque atom;
-  two atoms are the same when they are syntactically equal.
+  two atoms are the same when they are syntactically equal (or
+  convertible, with the option `Meson Conversion "unification"`, below).
 - Classical logic: every proof uses the axiom
   `Classical_Prop.classic : forall P : Prop, P \/ ~ P` and nothing else
   (`Print Assumptions` shows exactly this axiom).
@@ -151,8 +152,71 @@ eliminated (`destruct`); an existential goal `exists x, P x` is refuted
 (`NNPP`), giving the hypothesis `~ exists x, P x`, that is
 `forall x, ~ P x`. Not supported: existentials under a universal in a
 hypothesis (`forall x, exists y, ..`, Skolemization would need choice),
-quantifiers elsewhere (they are atoms), equality reasoning (`=` is an
-atom), conversion (atoms are compared syntactically).
+quantifiers elsewhere (they are atoms, except for the unfolding below),
+equality reasoning (`=` is an atom).
+
+### Options: unfolding, conversion, views
+
+Three generic mechanisms, each controlled by an ordinary Rocq option
+declared in [Meson.v](Meson.v) (they can be `Local`, set in a section or
+inside a proof), as `firstorder` is controlled by `Set Firstorder Depth`
+and `Set Firstorder Solver`. None of them is trusted: they only change
+what the search sees, and Rocq checks the result. No constant of a
+library is named in the code.
+
+- **`Meson Unfold`** (string, default `"all"`): the constants that may be
+  unfolded. An atom whose head is such a constant and whose δ-head
+  unfolding (then β-normalized) is a product is read as this product:
+  `injective f`, `cancel f g`, `{subset A <= B}`, `{in D, P}`,
+  `involutive f` through `cancel`. The value is `"all"` (every
+  transparent constant), `"none"`, or names separated by spaces (only
+  these; the unfolding stops at the first constant not allowed). It is
+  used in two places:
+  - a hypothesis or lemma whose conclusion (after its variables and
+    premises) is such an atom gets a second reading with the conclusion
+    unfolded, repeatedly: `can_inj : cancel f g -> injective f` is also
+    `forall .. x1 x2, cancel f g -> f x1 = f x2 -> x1 = x2`. The proof
+    of the second reading is the same term; Rocq checks the conversion
+    when the instance is type-checked. Atoms elsewhere (in premises, under
+    connectives) are not unfolded: a universal in a premise would need
+    Skolemization;
+  - a goal that is such an atom is unfolded (a cast, checked by Rocq) and
+    introduced, repeatedly.
+
+  This is the δ-expansion that `intro` and `firstorder` do on the goal,
+  made a parameter. CoqHammer's `sauto` has the same kind of parameter
+  (`unfold: c1 .. cn`, "try unfolding the listed definitions", default
+  none, `iff` and `not` always unfolded; https://coqhammer.github.io);
+  HOL Light's MESON gets the effect when the definitions are given as
+  theorems (`MESON[injective]`). The default is `"all"` here because a
+  reading is added, never substituted: the atom stays available.
+  Example (`bench/FOExamples.v`, u1 to u4): `involutive f -> f (f x) = x`
+  is proved by `meson []` with `"all"` and with `"involutive cancel"`,
+  not with `"none"` nor with `"cancel"`.
+- **`Meson Conversion`** (string, default `"syntactic"`): how atoms are
+  compared. `"syntactic"`: first-order unification (with curried
+  applications: `?f x` unifies with `rot n x`, `?f := rot n`).
+  `"unification"`: when this fails, Rocq's unification
+  (`coq.unify-eq`: conversion, canonical structures) in the search, and
+  conversion in the propositional step (two convertible atoms get the
+  same number in the environment of `meson_sound`; the kernel checks the
+  conversion when the proof is type-checked). Rocq's unification has no
+  bound: a costly conversion is only stopped by a `timeout`.
+  Example (c1 to c4): `e1 = e2` for `e1 e2 : x = y` on `nat` from
+  `eq_irrelevance` (stated on an `eqType`: `T := nat_eqType` is found by
+  canonical structures), and `injective (f \o g)` (`(f \o g) x` is
+  `f (g x)` by conversion only) are proved with `"unification"` only.
+- **`Meson Views`** (bool, default on): a hypothesis or lemma whose
+  conclusion is `reflect P b` (the inductive type
+  `Corelib.Init.Datatypes.reflect`) gets a second reading with the
+  conclusion `P <-> is_true b`; its proof is `meson_view _ _ (lem ..)`
+  (`meson_view : reflect P b -> (P <-> is_true b)`, proved in
+  [MesonFO.v](MesonFO.v)). Readings combine:
+  `Equality.axiom e` unfolds to `forall x y, reflect (x = y) (e x y)`,
+  then is read as an equivalence. Example (v1, v2): `x == y -> x = y`
+  from `eqP` is proved with the option on, not with `Unset Meson Views`.
+
+`Print Assumptions` on these examples shows `Classical_Prop.classic` only.
 
 **Design.** By Herbrand's theorem a first-order refutation only uses
 finitely many instances of the clauses. The search (Elpi) is the model

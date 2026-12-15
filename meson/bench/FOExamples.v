@@ -40,3 +40,55 @@ Proof. meson []. Qed.
 Lemma t9 (T : Type) (P : T -> Prop) (Q : Prop) :
   (forall x : T, P x) -> (forall x : T, P x -> Q) -> Q.
 Proof. Fail meson []. Abort.
+
+(* Options (Meson.v): each one changes the outcome. *)
+
+(* Meson Unfold: [involutive f] is [cancel f f], that is
+   [forall x, f (f x) = x]; both constants must be allowed. *)
+Lemma u1 (T : Type) (f : T -> T) x : involutive f -> f (f x) = x.
+Proof. meson []. Qed.
+
+Section UnfoldOnly.
+Local Set Meson Unfold "none".
+Lemma u2 (T : Type) (f : T -> T) x : involutive f -> f (f x) = x.
+Proof. Fail meson []. Abort.
+Local Set Meson Unfold "cancel".
+Lemma u3 (T : Type) (f : T -> T) x : involutive f -> f (f x) = x.
+Proof. Fail meson []. Abort.
+Local Set Meson Unfold "involutive cancel".
+Lemma u4 (T : Type) (f : T -> T) x : involutive f -> f (f x) = x.
+Proof. meson []. Qed.
+End UnfoldOnly.
+
+(* Meson Views: [eqP] is read as [x = y <-> x == y]. *)
+Lemma v1 (T : eqType) (x y : T) : x == y -> x = y.
+Proof. meson [@eqP]. Qed.
+
+Section NoViews.
+Local Unset Meson Views.
+Lemma v2 (T : eqType) (x y : T) : x == y -> x = y.
+Proof. Fail meson [@eqP]. Abort.
+End NoViews.
+
+(* Meson Conversion: [eq_irrelevance] is stated on an [eqType]; Rocq's
+   unification finds [nat_eqType] for [nat] (canonical structure). *)
+Section Conversion.
+Lemma c1 (x y : nat) (e1 e2 : x = y) : e1 = e2.
+Proof. Fail meson [@eq_irrelevance]. Abort.
+Lemma c3 (A B C : Type) (f : B -> C) (g : A -> B) :
+  injective f -> injective g -> injective (f \o g).
+Proof. Fail meson []. Abort.
+Local Set Meson Conversion "unification".
+Lemma c2 (x y : nat) (e1 e2 : x = y) : e1 = e2.
+Proof. meson [@eq_irrelevance]. Qed.
+(* The goal is unfolded too: [injective (f \o g)] is introduced; [(f \o g) x]
+   is [f (g x)] by conversion only. *)
+Lemma c4 (A B C : Type) (f : B -> C) (g : A -> B) :
+  injective f -> injective g -> injective (f \o g).
+Proof. meson []. Qed.
+End Conversion.
+
+Print Assumptions u4.
+Print Assumptions v1.
+Print Assumptions c2.
+Print Assumptions c4.
