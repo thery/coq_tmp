@@ -107,7 +107,7 @@ let gen md log timeout dir =
             | None -> let b = Buffer.create 1000 in
                 Hashtbl.add files f b; order := f :: !order; b in
           let stmt = Printf.sprintf "Goal ltac:(let t := type of @%s in exact t).\nProof." goal in
-          Printf.bprintf b "%s Fail (match goal with |- ?G => assert G by (time \"%s meson\" (timeout %s (solve [meson [%s]]))) end; fail). Abort.\n"
+          Printf.bprintf b "%s Fail (cut True; [intros _; once (time \"%s meson\" (timeout %s (solve [meson [%s]]))) | ]; fail). Abort.\n"
             stmt key timeout (String.concat "; " (List.map (fun p -> "@" ^ p) grefs));
           let w = match Hashtbl.find_opt whys f with
             | Some w -> w
@@ -116,9 +116,9 @@ let gen md log timeout dir =
             goal key (String.concat "" (List.map (fun p -> " (@" ^ p ^ ")") grefs)) key;
           let using = if grefs = [] then "" else " using " ^ String.concat ", " grefs in
           if firstorder then begin
-          Printf.bprintf b "Set Firstorder Solver auto with nocore.\n%s Fail (match goal with |- ?G => assert G by (time \"%s firstorder\" (timeout %s (solve [intros; firstorder%s]))) end; fail). Abort.\n"
+          Printf.bprintf b "Set Firstorder Solver auto with nocore.\n%s Fail (cut True; [intros _; once (time \"%s firstorder\" (timeout %s (solve [intros; firstorder%s]))) | ]; fail). Abort.\n"
             stmt key timeout using;
-          Printf.bprintf b "Set Firstorder Solver auto.\n%s Fail (match goal with |- ?G => assert G by (time \"%s firstorder+core\" (timeout %s (solve [intros; firstorder%s]))) end; fail). Abort.\n"
+          Printf.bprintf b "Set Firstorder Solver auto.\n%s Fail (cut True; [intros _; once (time \"%s firstorder+core\" (timeout %s (solve [intros; firstorder%s]))) | ]; fail). Abort.\n"
             stmt key timeout using end
       | _ -> Printf.fprintf names "%s | NOT FOUND |\n" key)
     (rows md);

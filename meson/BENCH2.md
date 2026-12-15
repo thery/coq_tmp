@@ -267,7 +267,8 @@ at 0eb2f93):
   with the Elpi error "Unification problem outside the pattern fragment",
   which `try` does not catch, so the rest of the file was lost (37 of 38
   morphism problems). Each attempt is now `Fail (match goal with |- ?G =>
-  assert G by (time ..) end; fail)`, and an attempt with no result counts
+  assert G by (time ..) end; fail)` (later replaced, see the correction
+  below), and an attempt with no result counts
   as a failure. Rerun of the 392-problem bench with all defaults and this
   form: the same 191 problems, firstorder 34 and 49, no file killed.
   The bug is not fixed (code frozen);
@@ -339,9 +340,19 @@ sdprodmEr, cprodmE(l/r), dprodmE): they now fail in 1 to 2 s, the matches
 that left unknowns being dropped. Mean time of the solved attempts, all
 defaults: 0.080 → 0.087 s (held-out), 0.095 → 0.101 s (392); with conv:
 0.080 → 0.085 s and 0.077 → 0.086 s (one run each, at different times:
-not measured precisely enough to call it a slowdown or noise). (The
-392-problem numbers of these single runs are 1 or 2 below the 3-run table
-above: 60 for base, 128 for conv.)
+not measured precisely enough to call it a slowdown or noise).
+
+Correction (2026-12-15): the 392-problem numbers of these runs are 1 or 2
+below the 3-run table above (60 for base, 128 for conv) because of the
+form of the attempts, not of meson: `assert G` rebuilds the goal, and Rocq
+drops a cast from the statement of `eqtype.val_inj` (and
+`finset.le_fix_order`), which syntactic matching then misses. Each attempt
+is now `Fail (cut True; [intros _; once (time ..) | ]; fail)`: the goal is
+kept as it is (`once`: one result line per attempt, no backtracking into
+meson). Rerun at d0e9c09 with this form (bench/_out2m_b3, one run): 62, 75,
+76, 129, 191, the same problems as the 3-run table, none gained or lost.
+The before/after comparison above is not affected (same form on both
+sides).
 
 Grouped MesonWhy run on the held-out set (the W2 files of
 bench/_out2/ho_why_grouped rerun in bench/_out2/ho_why_grouped2): 333 WHY

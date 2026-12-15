@@ -13,7 +13,8 @@
 #   MD=bench/LEVEL2H.md MC_REQUIRE="all_boot all_fingroup all_algebra";
 #   PROOFS=0: no replay of the proofs nor MesonWhy (only the success
 #   columns); FIRSTORDER=0: no firstorder attempts.  Each attempt is
-#   [Fail (match goal with |- ?G => assert G by (time .. ) end; fail)]:
+#   [Fail (cut True; [intros _; once (time ..) | ]; fail)] (the goal is not
+#   rebuilt: [assert G] dropped a cast of the statement of val_inj):
 #   an error that [try] does not catch cannot stop the file.)
 set -e
 cd "$(dirname "$0")/.."
@@ -51,7 +52,7 @@ for f in $FILES; do
       if (!(k in ok)) next
       split(k, a, " "); n = a[1] "_" a[2]; gsub(/[.+]/, "_", n)
       s = g; sub(/^Goal /, "", s); sub(/\.$/, "", s)
-      t = $0; sub(/.*\(timeout/, "timeout", t); sub(/\)\) end; fail\)\. Abort\.$/, "", t)
+      t = $0; sub(/.*\(timeout/, "timeout", t); sub(/\)\) \| \]; fail\)\. Abort\.$/, "", t)
       print "Lemma " n " : " s ". Proof. " t ". Time Qed."
       print "Print Assumptions " n "."
       print "Elpi term_size \"" n "\"."
