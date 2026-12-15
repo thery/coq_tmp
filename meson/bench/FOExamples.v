@@ -102,3 +102,12 @@ Lemma b1 (T : Type) (R : T -> T -> Prop) (f : T -> T) :
   forall x, R x (f (f (f x))).
 Proof. Fail meson []. Abort.
 End Budget.
+
+(* Meson Term Size: the atoms [R x (f (f x))] have more than 5 nodes. *)
+Section TermSize.
+Local Set Meson Term Size 5.
+Lemma s1 (T : Type) (R : T -> T -> Prop) (f : T -> T) :
+  (forall x y z, R x y -> R y z -> R x z) -> (forall x, R x (f x)) ->
+  forall x, R x (f (f (f x))).
+Proof. Fail meson []. Abort.
+End TermSize.

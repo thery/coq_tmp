@@ -212,14 +212,46 @@ pred same i:lit, i:lit.
 same (pos A) (pos B) :- A == B.
 same (neg A) (neg B) :- A == B.
 
+% A literal larger than the bound of the option Meson Term Size is not
+% refuted: unification can make terms grow exponentially (on
+% eqtype.compareP, a lemma on a variable Q : Prop gets instances where Q is
+% an atom whose type mentions Q again, and each depth doubled the time).
 pred refute i:lit, i:list lit, i:list lit, i:int, o:int, o:tab.
-refute L _ Q N N red :- step, compl L C, std.exists Q (same C), !.
-refute L _ Q N N red :- compl L C, std.mem Q C1, step, unify-lit C C1.
-refute L P Q N0 N (ext I Ts) :-
+refute L P Q N0 N T :- lit-fits L, refute-small L P Q N0 N T.
+
+pred refute-small i:lit, i:list lit, i:list lit, i:int, o:int, o:tab.
+refute-small L _ Q N N red :- step, compl L C, std.exists Q (same C), !.
+refute-small L _ Q N N red :- compl L C, std.mem Q C1, step, unify-lit C C1.
+refute-small L P Q N0 N (ext I Ts) :-
   compl L C, contra-unify C I R, step,
   N1 is N0 - {std.length R}, N1 >= 0,
   not (std.exists R (r\ std.exists [L|P] (same r))),
   refute-list R [L|P] [L|Q] N1 N Ts.
+
+% [lit-fits L]: the atom of L has at most Meson Term Size nodes; [fits T
+% N M]: T has at most N nodes, M is what is left (the traversal stops as
+% soon as N is passed, so it costs at most N steps).
+pred lit-fits i:lit.
+lit-fits (pos A) :- term-size-limit S, fits A S _.
+lit-fits (neg A) :- term-size-limit S, fits A S _.
+
+pred term-size-limit o:int.
+term-size-limit S :- coq.option.get ["Meson", "Term", "Size"] (coq.option.int (some S)).
+
+pred fits i:term, i:int, o:int.
+fits _ N _ :- N =< 0, !, fail.
+fits (app L) N M :- !, N1 is N - 1, fits-list L N1 M.
+fits (prod _ T F) N M :- !, N1 is N - 1, fits T N1 N2, pi x\ fits (F x) N2 M.
+fits (fun _ T F) N M :- !, N1 is N - 1, fits T N1 N2, pi x\ fits (F x) N2 M.
+fits (let _ T V F) N M :- !, N1 is N - 1, fits T N1 N2, fits V N2 N3,
+  pi x\ fits (F x) N3 M.
+fits (match A R Bs) N M :- !, N1 is N - 1, fits-list [A, R|Bs] N1 M.
+fits (fix _ _ T F) N M :- !, N1 is N - 1, fits T N1 N2, pi x\ fits (F x) N2 M.
+fits _ N M :- M is N - 1.
+
+pred fits-list i:list term, i:int, o:int.
+fits-list [] N N.
+fits-list [X|Xs] N M :- fits X N N1, fits-list Xs N1 M.
 
 % Two literals are unified by Elpi's unification, else by first-order
 % unification on curried applications ([unif]), else, with Meson
@@ -227,6 +259,11 @@ refute L P Q N0 N (ext I Ts) :-
 % structures) when one of them is ground (it matches the other one):
 % Rocq's unification of two open atoms may run for very long (more than
 % 20 min on fintype.lshift_subproof of the bench, not stopped by [timeout]).
+% A failure of Rocq's unification is remembered for the rest of the search
+% (the same problem comes back at each depth of the iterative deepening:
+% 100 times 0.1 s on finset.bigcup_disjoint); the problem is kept as its
+% printing with all details (Printing All), where the unification
+% variables are numbered in order.
 pred unify-lit i:lit, i:lit.
 unify-lit C C :- !.
 unify-lit (pos A) (pos B) :- unify-atom A B.
@@ -235,7 +272,11 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
 unify-atom A B :- conv-unify, (ground_term A ; ground_term B), !, step,
-  coq.unify-eq A B ok.
+  (@ppall! => coq.term->string A SA), (@ppall! => coq.term->string B SB),
+  K is SA ^ " =?= " ^ SB, unify-failures S, open_safe S Fs, not (std.mem! Fs K),
+  (coq.unify-eq A B ok ; stash_in_safe S K, fail).
+
+pred unify-failures o:safe.
 
 % [unif A B]: first-order unification where [F a1 .. ak], F a variable of
 % a lemma, and [g b1 .. bn] (n > k) give F := g b1 .. b(n-k) (Elpi's
@@ -367,8 +408,8 @@ solve (goal Ctx _ G _ Args as Goal) GL :-
   ncnf G GCs, std.map GCs (c\ r\ sigma Rs\ clause-rules goal-clause c Rs,
                               r = Rs) GRs,
   std.flatten [R1|GRs] Rules,
-  budget-init Lim,
-  if ([Lim|Rules] => deepen 0 (t\ check-instances Ctx Hs t Ps) _) true
+  budget-init Lim, new_safe Failures,
+  if ([Lim, unify-failures Failures|Rules] => deepen 0 (t\ check-instances Ctx Hs t Ps) _) true
      (max-depth M, Lim => budget-fail "meson: no first-order proof found up to depth" M),
   add-hyps Ps Goal GL.
 

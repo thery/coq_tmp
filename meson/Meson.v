@@ -21,7 +21,11 @@ From Meson Require Export MesonCore.
      search; past it the search stops and meson fails.  Rocq's [timeout]
      is not enough: its interrupt can be lost in Rocq's unification
      (evarconv.ml catches every exception in its canonical structure
-     lookup), and the search then goes on. *)
+     lookup), and the search then goes on.
+   - [Meson Term Size] (int, default 2000): an atom with more nodes, made
+     by unification during the first-order search, is not used (terms can
+     grow exponentially; the budget alone bounds the number of steps, not
+     the time of one step). *)
 Elpi Db meson.options lp:{{
 
 pred conv-unify.
@@ -68,7 +72,8 @@ Elpi Query lp:{{
   coq.option.add ["Meson", "Unfold"] (coq.option.string (some "all")) ff,
   coq.option.add ["Meson", "Conversion"] (coq.option.string (some "unification")) ff,
   coq.option.add ["Meson", "Views"] (coq.option.bool tt) ff,
-  coq.option.add ["Meson", "Budget"] (coq.option.int (some 5000)) ff.
+  coq.option.add ["Meson", "Budget"] (coq.option.int (some 5000)) ff,
+  coq.option.add ["Meson", "Term", "Size"] (coq.option.int (some 2000)) ff.
 }}.
 
 Elpi Tactic meson.

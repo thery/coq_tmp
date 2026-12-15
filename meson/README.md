@@ -158,7 +158,7 @@ equality reasoning (`=` is an atom).
 
 ### Options: unfolding, conversion, views, budget
 
-Three generic mechanisms and a bound, each controlled by an ordinary Rocq option
+Three generic mechanisms and two bounds, each controlled by an ordinary Rocq option
 declared in [Meson.v](Meson.v) (they can be `Local`, set in a section or
 inside a proof), as `firstorder` is controlled by `Set Firstorder Depth`
 and `Set Firstorder Solver`. None of them is trusted: they only change
@@ -240,6 +240,16 @@ library is named in the code.
   there, the timeout is lost and the search goes on (our reading of the
   code, from a stack of the looping process). The budget is the
   bound; `timeout` is only a safety net.
+- **`Meson Term Size`** (int, default 2000): in the first-order search, a
+  literal whose atom has more nodes (after unification) is not refuted.
+  The budget bounds the number of steps, this bounds the cost of one step:
+  unification can make terms grow exponentially. On `eqtype.compareP`
+  (from `sumboolP : reflect Q decQ` with `Q : Prop` a variable) each depth
+  of the iterative deepening doubled the time (13 s at depth 22) before
+  this bound; it now fails in 1.7 s. A Rocq unification failure is also
+  remembered for the rest of the search (the same problem comes back at
+  each depth: `finset.bigcup_disjoint`, 5 s to 0.9 s). Example (s1): t7
+  fails with `Local Set Meson Term Size 5`.
 
 `Print Assumptions` on these examples shows `Classical_Prop.classic` only.
 
