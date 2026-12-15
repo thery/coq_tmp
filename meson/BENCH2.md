@@ -302,3 +302,50 @@ and +1, against +13 and +14 on the bench), but they do on top of
 conversion (+15 and +14 over conversion alone, +39 together): their
 problems here also need conversion. The bench numbers of the two combined
 lines were not measured.
+
+### Fix of the Elpi errors (after the held-out test)
+
+The held-out run showed meson and bench/MesonWhy.v stopping with Elpi
+errors instead of succeeding or failing. Cause and fix are in README.md
+(option `Meson Conversion`) and in the commit message: Rocq's unification
+can give back an unknown applied to a term (`?e@{x := u}`), which Elpi's
+unification does not handle (it stops with an error, it does not fail).
+meson now keeps a match by Rocq's unification only when it leaves both
+atoms ground; MesonWhy computes the atoms of a statement under its
+variables and puts the unification variables in at the end.
+
+**The held-out set is no longer strictly held out**: its failures were
+used to find and debug this bug (morphism.mem_morphpre,
+perm.cast_perm_sym, poly.coef_map and the 9 goals with no MesonWhy line).
+The numbers below compare the code before and after the fix on both sets,
+one run each (`RUNS=1 sh bench/run2multi.sh`, outputs
+bench/_out2m_ho, _out2m_ho2 for the held-out set and bench/_out2m_b,
+_out2m_b2 for the 392 problems; the "before" of the 392 problems was run
+at commit cef86d8 just before the change). "No result" is an attempt that
+printed nothing (Elpi error caught by `Fail`), "timeouts" the attempts
+stopped by `timeout 5`.
+
+| configuration | 392: solved before → after | 392: gained / lost | held-out: solved before → after | held-out: gained / lost | held-out: no result before → after | held-out: timeouts before → after |
+|---|---|---|---|---|---|---|
+| base | 60 → 60 | 0 / 0 | 36 → 36 | 0 / 0 | 0 → 0 | 0 → 0 |
+| unfold | 73 → 73 | 0 / 0 | 36 → 36 | 0 / 0 | 0 → 0 | 0 → 0 |
+| views | 74 → 74 | 0 / 0 | 37 → 37 | 0 / 0 | 0 → 0 | 0 → 0 |
+| conv | 128 → 128 | 0 / 0 | 157 → 157 | 0 / 0 | 1 → 0 | 2 → 0 |
+| all | 191 → 191 | 0 / 0 | 196 → 197 | +1 (morphism.mem_morphpre) / 0 | 2 → 0 | 5 → 0 |
+
+The 392 problems had no error and no timeout before and after. On the
+held-out set the timeouts were 5 problems of gproduct (sdprodmE,
+sdprodmEr, cprodmE(l/r), dprodmE): they now fail in 1 to 2 s, the matches
+that left unknowns being dropped. Mean time of the solved attempts, all
+defaults: 0.080 → 0.087 s (held-out), 0.095 → 0.101 s (392); with conv:
+0.080 → 0.085 s and 0.077 → 0.086 s (one run each, at different times:
+not measured precisely enough to call it a slowdown or noise). (The
+392-problem numbers of these single runs are 1 or 2 below the 3-run table
+above: 60 for base, 128 for conv.)
+
+Grouped MesonWhy run on the held-out set (the W2 files of
+bench/_out2/ho_why_grouped rerun in bench/_out2/ho_why_grouped2): 333 WHY
+lines of 333 (before: 324, 9 goals printed nothing); the 324 lines of
+before are unchanged, the 9 new ones are view (injm_autm, injm_conj,
+injm_sgval), conversion (memJ_class_support), equation (coef_map,
+lead_coef_map_eq, map_Poly, map_poly_comp) and bool (size_map_poly_id0).
