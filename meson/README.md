@@ -342,12 +342,15 @@ instance is rejected (`bench/FOExamples.v`, t9).
 and `firstorder` with the core hints on the 392 lemmas of mathcomp boot
 of `bench/LEVEL2.md` that are found, each from the lemmas its proof cites;
 results in [BENCH2.md](BENCH2.md): with the default options meson solves
-191 (62 with unfolding, views and conversion off), firstorder 34 (49 with
-hints); no attempt reaches the 5 s timeout. Remaining failures, by MesonWhy's
-class: definitions hiding a `forall` 68, views 36, conversion 32,
-equations 23 (no rewriting), other 42.
-On 333 held-out problems (fingroup, poly; BENCH2.md) the defaults solve
-196 (36 with every option off), firstorder 4 (8 with hints).
+214 (191 before universals in premises; 63 with unfolding, views and
+conversion off), firstorder 34 (49 with hints); 2 failing attempts reach
+the 5 s timeout. Remaining failures, by MesonWhy's class: definitions
+hiding a `forall` 50 (68 before), views 36, conversion 28, equations 23
+(no rewriting), other 41.
+On 333 problems of fingroup and poly (BENCH2.md; first a held-out set, no
+longer strictly held out since they were run while universals in premises
+was made) the defaults solve 199 (197 before; 36 with every option off),
+firstorder 4 (8 with hints).
 Options: `MESON_OPTS`, `MD`, `MC_REQUIRE`, `PROOFS`, `FIRSTORDER` (header
 of `bench/run2.sh`).
 Several configurations in one run: `sh bench/run2multi.sh` (configurations

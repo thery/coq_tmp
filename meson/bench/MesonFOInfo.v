@@ -18,9 +18,12 @@ has-sound (let _ _ V B) :- (has-sound V ; pi x\ has-sound (B x)), !.
 
 % [insts T I] : I instances, the arguments of [app [P | Args]] where P is
 % a [fun] (or a cast, a [let] in Elpi) proving the goal with meson_sound.
+% With universals in premises (MesonFO.v) the head is [@id F P]; with a
+% Skolem case split, the first leaf is counted.
 pred insts i:term, o:int.
 insts (app [P | Args]) I :- (P = fun _ _ _ ; P = let _ _ _ _), has-sound P, !,
   std.length Args I.
+insts (app [{{ @id }}, _, P | Args]) I :- has-sound P, !, std.length Args I.
 insts (app L) I :- std.exists L (t\ insts t I), !.
 insts (fun _ _ B) I :- pi x\ insts (B x) I.
 insts (let _ _ _ B) I :- pi x\ insts (B x) I.

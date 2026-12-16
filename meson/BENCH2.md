@@ -490,7 +490,16 @@ load 2.63 → 2.04; after: 12m44s, load 2.04 → 1.76.
 | conv | 157 → 158 | 1 (poly.monic_prod_XsubC) | 0 | 0 → 0 | 0.058 → 0.059 |
 | all (defaults) | 197 → 199 | 2 (poly.lead_coef_prod, poly.monic_prod_XsubC) | 0 | 0 → 0 | 0.061 → 0.063 |
 
-PROOFSIZES
+Proof terms and MesonWhy, `RUNS=1 sh bench/run2.sh` with the defaults on the
+392 (replay of the solved proofs; before: 2m30s, load 3.21 → 4.15;
+after: 3m18s, load 3.02 → 3.66; this run solves 192 → 215, one more than
+above each time): meson proof terms, median 482 → 525 nodes, max 4276 →
+14952 (the 7 path problems, 8 to 15 thousand nodes: one case split per
+Skolem term, each case with its own propositional proof); instances
+added, median 1 → 1, max 4 → 4 (bench/MesonFOInfo.v now also finds the
+instances under the `@id` of the leaves). Failures by MesonWhy class:
+hidden forall 69 → 50, conversion 32 → 28, view 36 → 36, equation 23 →
+23, connected 6 → 6, bool 2 → 2, other 12 → 12, not_Prop 21 → 21.
 
 What remains of the 68 hidden-forall failures of the diagnosis above: 18
 of its 23 "premise universal" problems are solved (also 5 problems outside
