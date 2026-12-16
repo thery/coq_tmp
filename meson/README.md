@@ -151,10 +151,46 @@ contain the variables; a premise `exists z, C z` gives a variable z. The
 goal is first introduced (`intros`); existential hypotheses at the top are
 eliminated (`destruct`); an existential goal `exists x, P x` is refuted
 (`NNPP`), giving the hypothesis `~ exists x, P x`, that is
-`forall x, ~ P x`. Not supported: existentials under a universal in a
-hypothesis (`forall x, exists y, ..`, Skolemization would need choice),
-quantifiers elsewhere (they are atoms, except for the unfolding below),
-equality reasoning (`=` is an atom).
+`forall x, ~ P x`. A premise that is a universal, or an atom that unfolds
+to one (option `Meson Unfold` below: `{in D &, P}`, `A =i B`,
+`transitive R`), is handled by Skolemization (next paragraph). Not
+supported: existentials under a universal in a hypothesis
+(`forall x, exists y, ..`, Skolemization would need choice), quantifiers
+elsewhere (they are atoms, except for the unfolding below), equality
+reasoning (`=` is an atom).
+
+**Universals in premises.** The clausal form of a premise
+`forall y, P y` needs a Skolem function (Harrison's Handbook, section
+3.6; HOL Light's MESON Skolemizes every statement). Two rules, in
+[MesonFO.v](MesonFO.v):
+- definitions: a premise A of a lemma or hypothesis that is a universal,
+  or an atom whose unfolding is one, gets the statement
+  `forall ps, B -> A` (B: A unfolded, ps: the variables of the statement
+  that occur in A), proved by `fun ps h => h` (Rocq checks the
+  conversion). This is what HOL Light's MESON gets when the definition is
+  given as a theorem (`MESON[injective]`). The lemma itself is not
+  changed: the atom A links it to the definition (a first version that
+  Skolemized the premises inside the lemmas needed 17255 inference steps
+  on `path.path_filter` of the bench, this one 3595);
+- Skolemization, of these definitions only: the universals of B in
+  negative position are replaced by Skolem terms `sk ps` (`sk` is a
+  variable of the Elpi context, with type `forall ps, T`).
+
+No choice axiom is needed: the instances used by the proof are ground, so
+each Skolem term `sk ts` of an instance is replaced by a variable given by
+a case split (`meson_skolem : ((forall y, P y) -> G) -> (forall y, ~ P y
+-> G) -> G`, proved from `classic`): either the premise holds, or
+`~ P y` for some `y`, which replaces `sk ts`. In the first case `sk ts` is
+replaced by a variable of the context of the same type if there is one,
+else the instances where it occurs are left out (types may be empty).
+The propositional meson then runs on each case. The checker
+(`MesonCore.v`) and `meson_sound` are unchanged; `Print Assumptions`
+still shows `classic` only. A Skolem term facing another variable, a
+constructor or an inductive type at the same place (under variables,
+constructors and inductive types) cannot be converted to it: Rocq's
+unification is not called then (on `fingraph.finv_f_cycle` it took 7 s
+per call to fail, unfolding `finv`). Examples k1, k2 in
+`bench/FOExamples.v`.
 
 ### Options: unfolding, conversion, views, budget
 
@@ -178,9 +214,9 @@ library is named in the code.
     unfolded, repeatedly: `can_inj : cancel f g -> injective f` is also
     `forall .. x1 x2, cancel f g -> f x1 = f x2 -> x1 = x2`. The proof
     of the second reading is the same term; Rocq checks the conversion
-    when the instance is type-checked. Atoms elsewhere (in premises, under
-    connectives) are not unfolded: a universal in a premise would need
-    Skolemization;
+    when the instance is type-checked. An atom in a premise that unfolds
+    to a universal gets a definition (Universals in premises, above);
+    other atoms (under connectives) are not unfolded;
   - a goal that is such an atom is unfolded (a cast, checked by Rocq) and
     introduced, repeatedly.
 
