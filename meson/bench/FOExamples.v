@@ -144,6 +144,28 @@ Lemma e3 (T rT : finType) (D : {set T}) (f : T -> rT) (R : {set rT}) x :
 Proof. meson [@preP]. Qed.
 End Unknowns.
 
+(* Universals in premises: the premise [{subset A <= C}] (an atom that
+   unfolds to [forall x, x \in A -> x \in C]) gets the definition
+   [forall A C, (forall x, x \in A -> x \in C) -> {subset A <= C}],
+   Skolemized for the search, and proved by a case split on the Skolem
+   term (k1; no element of T is needed).  An explicit universal premise is
+   treated the same way (k2).  With [Set Meson Unfold "none"] k1 fails:
+   the definition comes from unfolding. *)
+Lemma k1 (T : eqType) (A B C : {pred T}) (P : Prop) :
+  ({subset A <= C} -> P) -> {subset A <= B} -> {subset B <= C} -> P.
+Proof. meson []. Qed.
+
+Lemma k1n (T : eqType) (A B C : {pred T}) (P : Prop) :
+  ({subset A <= C} -> P) -> {subset A <= B} -> {subset B <= C} -> P.
+Proof. Set Meson Unfold "none". Fail meson []. Abort.
+
+Lemma k2 (T : Type) (Q U S : T -> Prop) (P : Prop) :
+  ((forall x, Q x -> S x) -> P) -> (forall x, Q x -> U x) -> (forall x, U x -> S x) -> P.
+Proof. meson []. Qed.
+
+Print Assumptions k1.
+Print Assumptions k2.
+
 (* The same problem in bench/MesonWhy.v (9 goals of the held-out test
    printed no reason): the atoms of a statement were computed after its
    variables were replaced by unification variables, so Rocq typed [f (g

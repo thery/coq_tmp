@@ -21,6 +21,15 @@ intros []; unfold is_true; split; intros H;
   solve [reflexivity | assumption | discriminate | contradiction].
 Qed.
 
+(* The case split that replaces a Skolem term by a variable: either the
+   premise [forall y, P y] holds, or [~ P y] for some y. *)
+Lemma meson_skolem (T : Type) (P : T -> Prop) (G : Prop) :
+  ((forall y, P y) -> G) -> (forall y, ~ P y -> G) -> G.
+Proof.
+intros H1 H2; destruct (classic (exists y, ~ P y)) as [[y hy] | h]; [exact (H2 y hy) |].
+apply H1; intros y; apply NNPP; intros hy; exact (h (ex_intro _ y hy)).
+Qed.
+
 (* The other readings of a statement (options of Meson.v):
    - unfolding: an atom whose head is a constant that may be unfolded
      (option Meson Unfold) and whose δβ-head-normal form is a product is
@@ -117,6 +126,164 @@ quant B (qbody B).
 pred push i:term, i:qform, o:qform.
 push A (qall T Q) (qall T Q1) :- pi x\ push A (Q x) (Q1 x).
 push A (qbody B) (qbody (prod `_` A (_\ B))).
+
+% Universals in negative position.  The clausal form of a premise
+% [forall y, P y] needs a Skolem function (Harrison's Handbook, section
+% 3.6; HOL Light's MESON Skolemizes every statement), also when the
+% premise is an atom that unfolds to a universal ([{in D &, injective f}],
+% [A =i B], option Meson Unfold).  Two rules:
+% - definitions: such a premise A of a statement gets the statement
+%   [forall ps, B -> A], B the universal (A unfolded), ps the variables of
+%   the statement that occur in A; its proof is [fun ps h => h] (Rocq
+%   checks the conversion).  This is what HOL Light's MESON gets when the
+%   definition is given as a theorem ([MESON[injective]]).  The statement
+%   itself is not changed: the atom A links it to the definition;
+% - Skolemization, of the definitions only: the universals of B in
+%   negative position become Skolem terms [sk ps], also inside an atom
+%   that unfolds to a universal.
+% The Skolemized definitions are used by the search only.  The proof does
+% not need a choice axiom: the instances used are ground, so each Skolem
+% term [sk ts] is replaced by a variable given by a case split
+% ([split-term]).  A Skolem function sk is a variable of the Elpi context,
+% declared with its type [forall ps, T]; a definition is read as
+% [sk-bind T D (sk\ ..)], D the formula [fun ps => forall y, P y] (maybe
+% an atom to unfold), the Skolemized definition inside.
+kind skt type.
+type sk-bind term -> term -> (term -> skt) -> skt.
+type sk-done term -> skt.
+
+kind skdef type.
+type sk-def term -> term -> skdef.
+
+% [defs-of Xs S Ds0 Ds]: Ds is Ds0 with the definitions (proofs and
+% statements) of the premises of S; Xs: the variables in scope.
+kind bv type.
+type bv name -> term -> term -> bv.
+
+pred defs-of i:list bv, i:term, i:list (pair term term), o:list (pair term term).
+defs-of Xs {{ ~ lp:A }} D0 D :- !, def-neg Xs A D0 D.
+defs-of Xs (prod _ A (_\ B)) D0 D :- is-prop A, !, def-neg Xs A D0 D1, defs-of Xs B D1 D.
+defs-of Xs (prod N T F) D0 D :- !, @pi-decl N T x\ defs-of [bv N T x|Xs] (F x) D0 D.
+defs-of _ _ D D.
+
+pred def-neg i:list bv, i:term, i:list (pair term term), o:list (pair term term).
+def-neg _ {{ ~ _ }} D D :- !.
+def-neg Xs (prod _ A (_\ B)) D0 D :- is-prop A, !, def-neg Xs B D0 D.
+def-neg Xs (prod _ T _ as P) D0 D :- not (is-prop T), !, def-add Xs P P D0 D.
+def-neg Xs A D0 D :- unfold-prod A (prod N T F), not (is-prop T), !, def-add Xs (prod N T F) A D0 D.
+def-neg _ _ D D.
+
+% [def-add Xs B A Ds0 Ds]: the definition [forall ps, B -> A] added.
+pred def-add i:list bv, i:term, i:term, i:list (pair term term), o:list (pair term term).
+def-add Xs B A D0 D :-
+  def-close Xs (prod `_` B (_\ A)) (fun `h` B (h\ h)) S P,
+  if (std.exists D0 (d\ sigma S1\ d = pr _ S1, S1 == S)) (D = D0) (D = [pr P S|D0]).
+
+% [def-close Xs S P S1 P1]: S1 is the statement S, P1 its proof P, for
+% all the variables of Xs (the last one first) that occur in S.
+pred def-close i:list bv, i:term, i:term, o:term, o:term.
+def-close [] S P S P.
+def-close [bv N T X|Xs] S P S2 P2 :- occurs X S, !,
+  (pi z\ (copy X z :- !) => (copy S (S1 z), copy P (P1 z))),
+  def-close Xs (prod N T S1) (fun N T P1) S2 P2.
+def-close [_|Xs] S P S2 P2 :- def-close Xs S P S2 P2.
+
+% [sk-top S R]: R is the definition S with its premise Skolemized.
+pred sk-top i:term, o:skt.
+sk-top (prod N A (_\ B)) R :- is-prop A, !, sk-neg A RA, sk-map RA (a\ r\ r = prod N a (_\ B)) R.
+sk-top (prod N T F) R :-
+  (@pi-decl N T x\ sk-top (F x) (RF x)), sk-hoist N T RF H,
+  sk-map H (f\ r\ sigma B\ f = fun _ _ B, r = prod N T B) R.
+
+% [sk-neg A R]: R is A with its universals in negative position (those of
+% A as a premise) Skolemized.
+pred sk-neg i:term, o:skt.
+sk-neg ({{ ~ _ }} as A) (sk-done A) :- !.
+sk-neg (prod N A (_\ B)) R :- is-prop A, !, sk-neg B RB, sk-map RB (b\ r\ r = prod N A (_\ b)) R.
+sk-neg (prod N T F as P) (sk-bind T P R) :- not (is-prop T), !, @pi-decl N T y\ sk-neg (F y) (R y).
+sk-neg A R :- unfold-prod A (prod N T F), not (is-prop T), !,
+  R = sk-bind T A R1, @pi-decl N T y\ sk-neg (F y) (R1 y).
+sk-neg A (sk-done A).
+
+% [sk-hoist N T R H]: R x is a reading under the variable x : T; in H the
+% Skolem functions are taken out of the binder (they get the argument x)
+% and the statement is [fun x : T => ..].
+pred sk-hoist i:name, i:term, i:(term -> skt), o:skt.
+sk-hoist N T (x\ sk-done (S x)) (sk-done (fun N T S)).
+sk-hoist N T (x\ sk-bind (Ty x) (D x) (R x)) (sk-bind (prod N T Ty) (fun N T D) H) :-
+  pi s\ sk-hoist N T (x\ R x (app [s, x])) (H s).
+
+pred sk-map i:skt, i:(term -> term -> prop), o:skt.
+sk-map (sk-done S) F (sk-done S1) :- F S S1.
+sk-map (sk-bind T D R) F (sk-bind T D R1) :- pi s\ sk-map (R s) F (R1 s).
+
+% [sk-open Rs Ds Ss K]: the Skolem functions of the readings Rs are
+% declared, and K is called with the statements and their Skolem
+% functions; Ds: the Skolem functions of the current reading.
+pred sk-open i:list skt, i:list skdef, i:list (pair term (list skdef)),
+  i:(list (pair term (list skdef)) -> prop).
+sk-open [] _ Ss K :- K {std.rev Ss}.
+sk-open [sk-done S|Rs] Ds Ss K :- flat S S1, sk-open Rs [] [pr S1 {std.rev Ds}|Ss] K.
+sk-open [sk-bind T D R|Rs] Ds Ss K :-
+  flat T T1, flat D D1, new_int I, Id is "meson_sk" ^ int_to_string I, coq.id->name Id N,
+  @pi-decl N T1 s\ is-skolem s => sk-open [R s|Rs] [sk-def s D1|Ds] Ss K.
+
+% [flat T R]: R is T with the applications of applications flattened
+% ([sk-hoist] makes [app [app [s, x1], x2]]).
+pred flat i:term, o:term.
+flat T R :- (pi L As B L1\ copy (app [app L|As]) B :- !, std.append L As L1, copy (app L1) B) => copy T R.
+
+pred has-sk i:list skdef, i:term.
+has-sk Ds T :- std.exists Ds (d\ sigma S\ d = sk-def S _, occurs S T).
+
+pred sk-args i:term, o:list term.
+sk-args (app [_|As]) As :- !.
+sk-args _ [].
+
+% [subst-args D As R]: R is the body of [fun xs => ..] D for the values As.
+pred subst-args i:term, i:list term, o:term.
+subst-args (fun _ _ F) [A|As] R :- !, subst-args (F A) As R.
+subst-args D [] D.
+
+% [split-term Ds Ctx Os Ps G T]: T proves G from the instances Ps
+% (proofs and statements); Os: the Skolem terms of the instances, with the
+% formula [forall y, P y] they come from ([pr (s ts) Formula]).  For one
+% whose formula and arguments have no Skolem term, case split
+% ([meson_skolem], with the axiom [classic]): either the formula holds
+% (h : the formula), or [~ P y] for some y, and [s ts] is replaced by y
+% everywhere (also in the formulas).  In the first case [s ts] is replaced
+% by a variable of the context with the same type if there is one, else
+% the instances where it occurs are not used.
+pred split-term i:list skdef, i:list prop, i:list (pair term term), i:list (pair term term),
+  i:term, o:term.
+split-term Ds Ctx Os Ps G T :-
+  std.mem Os (pr O A), sk-args O As, not (std.exists [A|As] (has-sk Ds)),
+  (A = prod N Ty Q ; unfold-prod A (prod N Ty Q)), !,
+  std.filter Os (o\ sigma O1\ o = pr O1 _, not (O1 == O)) Os1,
+  F = fun N Ty Q, F1 = fun `h` A T1, F2 = fun N Ty T2,
+  T = {{ meson_skolem lp:Ty lp:F lp:G lp:F1 lp:F2 }},
+  (pi h\ decl h `h` A ==>
+     if (std.mem Ctx (decl V _ Ty1), Ty1 == Ty)
+        (split-replace Ds Ctx O V Os1 Ps G (T1 h))
+        (split-term Ds Ctx Os1 Ps G (T1 h))),
+  (pi y\ decl y N Ty ==> sigma NQ\ NQ = app [{{ not }}, Q y],
+     T2 y = fun `h` NQ (h\ T3 y h),
+     pi h\ decl h `h` NQ ==> split-replace Ds [decl y N Ty|Ctx] O y Os1 Ps G (T3 y h)).
+split-term Ds _ _ Ps G T :-
+  std.filter Ps (p\ sigma Pf F\ p = pr Pf F, not (has-sk Ds F), not (has-sk Ds Pf)) Ps1,
+  std.fold-right Ps1 G (p\ t\ r\ sigma Pf F\ p = pr Pf F, r = prod `_` F (_\ t)) FG,
+  std.map Ps1 (p\ pf\ sigma F\ p = pr pf F) Pfs,
+  coq.mk-app {{ (_ : lp:FG) }} Pfs T.
+
+% [split-replace .. O V ..]: split-term after the replacement of O by V.
+pred split-replace i:list skdef, i:list prop, i:term, i:term, i:list (pair term term),
+  i:list (pair term term), i:term, o:term.
+split-replace Ds Ctx O V Os Ps G T :-
+  ((copy O V :- !) => (std.map Os copy-pair Os1, std.map Ps copy-pair Ps1)),
+  split-term Ds Ctx Os1 Ps1 G T.
+
+pred copy-pair i:pair term term, o:pair term term.
+copy-pair (pr A B) (pr A1 B1) :- copy A A1, copy B B1.
 
 % [instance S P Vs Pf F] : Pf proves F, the body of the statement S of the
 % proof P for the values Vs of its variables, in the order of [quant].
@@ -282,12 +449,35 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
-unify-atom A B :- conv-unify, (ground_term A ; ground_term B), !, step,
+unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (sk-clash A B), !, step,
   (@ppall! => coq.term->string A SA), (@ppall! => coq.term->string B SB),
   K is SA ^ " =?= " ^ SB, unify-failures S, open_safe S Fs, not (std.mem! Fs K),
   if (coq.unify-eq A B ok, ground_term A, ground_term B) true (stash_in_safe S K, fail).
 
 pred unify-failures o:safe.
+
+% [sk-clash A B]: A and B are not convertible because a Skolem term is
+% against a different variable, a constructor or an inductive type, at
+% the same place under variables, constructors and inductive types (they
+% cannot be reduced away there).  Rocq's unification is not called then: it
+% may unfold the constants around before failing (7 s for each problem
+% [finv ?f (?f (sk ..)) = sk ..] against [finv f (f x) = x] on
+% fingraph.finv_f_cycle of the bench).
+pred is-skolem i:term.
+
+pred sk-clash i:term, i:term.
+sk-clash A B :- rigid-head A HA, rigid-head B HB, not (HA == HB),
+  (is-skolem HA ; is-skolem HB), !.
+sk-clash (app [H|As]) (app [H1|Bs]) :- rigid-head H H, H == H1, not (H = global (const _)),
+  std.length As N, std.length Bs N, std.exists2 As Bs sk-clash.
+
+% [rigid-head A H]: the head H of A is a variable of the context, a
+% constructor or an inductive type.
+pred rigid-head i:term, o:term.
+rigid-head (app [H|_]) R :- !, rigid-head H R.
+rigid-head H H :- name H, !.
+rigid-head (global (indc _) as H) H :- !.
+rigid-head (global (indt _) as H) H.
 
 % [unif A B]: first-order unification where [F a1 .. ak], F a variable of
 % a lemma, and [g b1 .. bn] (n > k) give F := g b1 .. b(n-k) (Elpi's
@@ -299,7 +489,7 @@ unif (app [app L|As]) B :- !, std.append L As C, unif (app C) B.
 unif A (app [app L|Bs]) :- !, std.append L Bs C, unif A (app C).
 unif (app [F|As]) (app Bs) :- var F, !, unif-spine F As Bs.
 unif (app Bs) (app [F|As]) :- var F, !, unif-spine F As Bs.
-unif (app As) (app Bs) :- !, std.forall2 As Bs unif.
+unif (app As) (app Bs) :- !, std.length As N, std.length Bs N, std.forall2 As Bs unif.
 unif (fun _ T F) (fun _ U G) :- !, unif T U, pi x\ unif (F x) (G x).
 unif (prod _ T F) (prod _ U G) :- !, unif T U, pi x\ unif (F x) (G x).
 unif A B :- A = B.
@@ -378,16 +568,22 @@ pred new-hyp i:list prop, i:list (pair term term), i:inst.
 new-hyp Ctx Hs (ins K Vs) :-
   not (Vs = [], std.nth K Hs (pr P _), std.mem! Ctx (decl P _ _)).
 
-% [check-instances Ctx Hs T Ps]: Ps are the proofs and statements of the
-% instances used by the tableau T, Hs the hypotheses (proofs and statements).
-% Rocq checks each proof against its statement (up to conversion).
-pred check-instances i:list prop, i:list (pair term term), i:tab, o:list (pair term term).
-check-instances Ctx Hs T Ps :-
+% [check-instances Ctx Hs SDs T Ps Os]: Ps are the proofs and statements
+% of the instances used by the tableau T, Hs the hypotheses (proofs and
+% statements), SDs their Skolem functions, Os the Skolem terms of the
+% instances used, with their formulas.  Rocq checks each proof against
+% its statement (up to conversion).
+pred check-instances i:list prop, i:list (pair term term), i:list (list skdef), i:tab,
+  o:list (pair term term), o:list (pair term term).
+check-instances Ctx Hs SDs T Ps Os :-
   std.rev {instances T []} Is0, undup Is0 [] Is1,
+  std.forall Is1 (i\ sigma K Vs S\ i = ins K Vs, std.nth K Hs (pr _ S), ground-vars Ctx S Vs),
+  std.flatten {std.map Is1 (i\ os\ sigma K Vs\ i = ins K Vs,
+    std.map {std.nth K SDs} (d\ o\ sigma S D\ d = sk-def S D,
+      o = pr {coq.mk-app S Vs} {subst-args D Vs}) os)} Os,
   std.filter Is1 (new-hyp Ctx Hs) Is,
   std.map Is (i\ p\ sigma K Vs P S Pf F\ i = ins K Vs, std.nth K Hs (pr P S),
-     ground-vars Ctx S Vs, instance S P Vs Pf F,
-     coq.typecheck Pf F ok, p = pr Pf F) Ps.
+     instance S P Vs Pf F, coq.typecheck Pf F ok, p = pr Pf F) Ps.
 
 % The hypotheses: the lemmas given and the hypotheses of the context,
 % each with its other readings.
@@ -400,29 +596,41 @@ ctx-hyps [_|Ctx] Hs :- ctx-hyps Ctx Hs.
 pred lemma i:argument, o:list (pair term term).
 lemma (trm P) Rs :- coq.typecheck P S ok, readings P S Rs.
 
-pred hyp-rules i:list (pair term term), i:int, o:list prop.
+pred hyp-rules i:list qform, i:int, o:list prop.
 hyp-rules [] _ [].
-hyp-rules [pr _ S|Hs] K Rs :-
-  quant S Q, qrules K Q [] R1, K1 is K + 1, hyp-rules Hs K1 R2,
-  std.append R1 R2 Rs.
+hyp-rules [Q|Qs] K Rs :-
+  qrules K Q [] R1, K1 is K + 1, hyp-rules Qs K1 R2, std.append R1 R2 Rs.
 
-% The goal G proved from the instances: [(? : F1 -> .. -> Fn -> G) Pf1 .. Pfn].
-pred add-hyps i:list (pair term term), i:goal, o:list sealed-goal.
-add-hyps Ps (goal _ _ G _ _ as Goal) GL :-
-  std.fold-right Ps G (p\ t\ r\ sigma Pf F\ p = pr Pf F, r = prod `_` F (_\ t)) FG,
-  std.map Ps (p\ pf\ sigma F\ p = pr pf F) Pfs,
-  refine (app [{{ (_ : lp:FG) }} | Pfs]) Goal GL.
+% [quant-def S Q]: the definition [forall ps, B -> A] read with its
+% variables ps and its conclusion A kept as an atom (A may be a product).
+pred quant-def i:term, o:qform.
+quant-def (prod _ A (_\ B)) (qbody (prod `_` A (_\ B))) :- is-prop A, !.
+quant-def (prod N T B) (qall T Q) :- @pi-decl N T x\ quant-def (B x) (Q x).
 
-solve (goal Ctx _ G _ Args as Goal) GL :-
-  std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Hs0, std.append Ls Hs0 Hs,
-  hyp-rules Hs 0 R1,
+% [search Ctx G Hs Ss Ds T]: T proves the goal G from the instances found
+% by the search (Ss: the Skolemized statements of the hypotheses Hs, Ds:
+% the Skolem functions): [(_ : F1 -> .. -> Fn -> G) Pf1 .. Pfn], after the
+% case splits of the Skolem terms.
+pred search i:list prop, i:term, i:list (pair term term), i:int, i:list (pair term (list skdef)), o:term.
+search Ctx G Hs N SSs T :-
+  std.unzip SSs Ss SDs, std.flatten SDs Ds, std.split-at N Ss Ss1 Ss2,
+  hyp-rules {std.append {std.map Ss1 quant} {std.map Ss2 quant-def} } 0 R1,
   ncnf G GCs, std.map GCs (c\ r\ sigma Rs\ clause-rules goal-clause c Rs,
                               r = Rs) GRs,
   std.flatten [R1|GRs] Rules,
   budget-init Lim, new_safe Failures,
-  if ([Lim, unify-failures Failures|Rules] => deepen 0 (t\ check-instances Ctx Hs t Ps) _) true
+  if ([Lim, unify-failures Failures|Rules] => deepen 0 (t\ check-instances Ctx Hs SDs t Ps Os) _) true
      (max-depth M, Lim => budget-fail "meson: no first-order proof found up to depth" M),
-  add-hyps Ps Goal GL.
+  split-term Ds Ctx Os Ps G T.
+
+solve (goal Ctx _ G _ Args as Goal) GL :-
+  std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Hs0, std.append Ls Hs0 Hs1,
+  std.fold Hs1 [] (h\ d0\ d\ sigma S\ h = pr _ S, defs-of [] S d0 d) Defs,
+  std.append Hs1 {std.rev Defs} Hs,
+  std.append {std.map Hs1 (h\ r\ sigma S\ h = pr _ S, r = sk-done S)}
+             {std.map {std.rev Defs} (h\ r\ sigma S\ h = pr _ S, sk-top S r)} Rs,
+  sk-open Rs [] [] (ss\ search Ctx G Hs {std.length Hs1} ss T),
+  refine T Goal GL.
 
 }}.
 
