@@ -360,3 +360,67 @@ lines of 333 (before: 324, 9 goals printed nothing); the 324 lines of
 before are unchanged, the 9 new ones are view (injm_autm, injm_conj,
 injm_sgval), conversion (memJ_class_support), equation (coef_map,
 lead_coef_map_eq, map_Poly, map_poly_comp) and bool (size_map_poly_id0).
+
+## Diagnosis of the hidden-forall failures (2026-12-16)
+
+The 68 problems that meson fails with all defaults (bench/_out2m_b3/all,
+commit 4a4d51a) and that MesonWhy classes as hidden forall. Each one was
+rerun alone, with the error message (`Fail meson [..]` in `rocq repl`, files
+made from the bench files), under three settings: the defaults,
+`Set Meson Unfold "none"` and `Set Meson Budget 50000` (10 times the
+default). Then the statements of the goal and of the cited lemmas were read
+by hand, with the mathcomp proof, and some cases were replayed by hand.
+
+Search. None is a timeout. With the defaults, 41 stop with "no
+first-order proof found up to depth 100" (the clauses seen by the search
+have no refutation) and 27 with "search budget exhausted"; with 10 times
+the budget, none is solved, and 60 stop with "no proof up to depth 100"
+(8 still exhaust the budget, the search space being larger). So the search
+does not blow up on these problems: what the search sees is not enough.
+
+Why. The class of MesonWhy is computed on the atoms only: a goal is
+"hidden forall" as soon as one unmatched atom unfolds to a product, even if
+another reason makes it fail. By hand:
+
+| reason | count | examples |
+|---|---|---|
+| a universal in a premise of a cited lemma (negative position), hidden (`{in P & &, transitive leT}`, `A =i B`, `{morph ..}`) or explicit (`forall i, P i -> 0 < F i`): not unfolded by the policy (only conclusions and the goal are), and a universal there needs Skolemization | 23 | path.path_filter from path_filter_in (premise `{in ?P & &, transitive ?leT}`, proved from the hypothesis `transitive leT`) and all_predT; finset.cardsE from eq_card (premise `A =i B`) and in_set |
+| equality reasoning: rewriting, or reflexivity of `=` modulo computation | 19 | fintype.cast_ord_id from val_inj (`val (cast_ord eq_n i) = val i` holds by computation); eqtype.invariant_inj (rewrite with inj_eq under `invariant`) |
+| missing facts: the mathcomp proof uses section `Let`s or hint lemmas that `exact:`/`done` find (leqnn, anti_leq, ltn_neqAle, ...), not cited | 22 | ssrnat.incn_inj from mono_inj (premises `reflexive leq`, `antisymmetric leq`); fingraph.f_finv_cycle from f_finv_in (the section's `Let f_inj`, `Let homo_f`) |
+| other: atom true by computation (`x \in T` for a finType), order of Rocq's unification, higher-order unification | 4 | fintype.enum_rankK from enum_rankK_in (premise `x \in T`); ssrnat.subSnn from addnK (`?x + n - n = ?x` against `n.+1 - n = 1`: Rocq unifies the left side first and fails, `?x := 1` from the right side would work); monoid.divg_eq from can2_eq, divgK, mulgK (`?f ?x` against `x / z`: the curried first-order unification takes `?f := mulg x`) |
+
+Lists:
+
+- premise universal (23): bigop.big_andbC, bigop.exchange_big_dep,
+  bigop.prodn_gt0, finset.cardsE, fintype.eq_existsb_in,
+  fintype.seq_sub_axiom (also needs `b1 = b2` from `b1` and `b2`: bool),
+  path.path_filter, path.path_mask, path.path_pairwise,
+  path.path_sortedE, path.sorted_filter, path.sorted_leq_nth,
+  path.sorted_ltn_nth, path.sorted_mask, path.sorted_pairwise,
+  prime.eq_partn, prime.eq_pnat, prime.primes_uniq, seq.eq_allrel,
+  seq.eq_pairwise, seq.mem_allpairs, seq.perm_allpairs, ssrnat.leq_pfact;
+- equality (19): bigop.eq_big_nat, bigop.expn_sum, eqtype.invariant_inj,
+  fingraph.eq_froot, fingraph.eq_froots, fintype.cast_ord_comp,
+  fintype.cast_ord_id, fintype.cast_ordK, fintype.cast_ordKV,
+  fintype.nth_ord_enum, path.merge_map, path.sort_map, seq.rcons_injl,
+  seq.rcons_injr (injectivity of pairs), tuple.bseq_tagged_tupleK,
+  tuple.widen_bseq_id, tuple.widen_bseq_in_bseq, tuple.widen_bseqK,
+  tuple.widen_bseq_trans;
+- missing facts (22): 8 fingraph problems (cycle_orbit_cycle,
+  f_finv_cycle, finv_f_cycle, finv_inj_cycle, fpath_f_finv_cycle,
+  fpath_finv_cycle, fpath_finv_f_cycle, iter_finv_cycle), the 12 ssrnat
+  problems decn_inj, decn_inj_in, incn_inj, incn_inj_in, leq_mono,
+  leq_mono_in, leq_nmono, leq_nmono_in, leqW_mono, leqW_mono_in,
+  leqW_nmono, leqW_nmono_in, prime.part_gt0, fintype.fintype0 (also
+  computation and equation); most
+  of their missing facts are premises like `reflexive leq`, so they would
+  also need the Skolemization of the first class;
+- other (4): fintype.enum_rankK, fintype.nth_enum_rank, ssrnat.subSnn,
+  monoid.divg_eq.
+
+So the unfolding policy (premises not unfolded) is the cause for the first
+class only: a universal in a premise, hidden or not, is an atom for the
+search. Example replayed by hand (path_filter): a case split on the premise
+`{in predT & &, transitive leT}` (`classic`), and in the branch where it
+fails three uses of `not_all_ex_not`, give two goals that `meson
+[@path_filter_in; @all_predT]` proves.
