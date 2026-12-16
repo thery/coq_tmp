@@ -424,3 +424,78 @@ search. Example replayed by hand (path_filter): a case split on the premise
 `{in predT & &, transitive leT}` (`classic`), and in the branch where it
 fails three uses of `not_all_ex_not`, give two goals that `meson
 [@path_filter_in; @all_predT]` proves.
+
+## Universals in premises: before / after (2026-12-16)
+
+Change (MesonFO.v only; the checker MesonCore.v and `meson_sound` are not
+changed, no new option). Rule, as in the README ("Universals in
+premises"): a premise A of a lemma or hypothesis that is a universal, or
+an atom that unfolds to one, gets the definition `forall ps, B -> A`
+(B: A unfolded), proved by `fun ps h => h`; only these definitions are
+Skolemized (universals in negative position of B become Skolem terms
+`sk ps`; Harrison, Handbook of Practical Logic and Automated Reasoning,
+section 3.6; HOL Light's MESON Skolemizes every statement, and gets the
+same clauses when the definition is given, `MESON[defn]`). No choice
+axiom: the instances found are ground, and each Skolem term is replaced by
+a variable from a case split, `meson_skolem : ((forall y, P y) -> G) ->
+(forall y, ~ P y -> G) -> G` (from `classic`). A Skolem term facing a
+different variable, constructor or inductive type is not given to Rocq's
+unification. Commits 9dd6250, 442930f (the new goal at the leaves is given
+through `@id`: with a cast, Rocq kept the β-redexes of the proofs' types,
+which lost 4 problems under `Meson Unfold`).
+
+Runs: `RUNS=1 sh bench/run2multi.sh` (5 configurations of
+bench/configs2.txt, timeout 5 s), before = 6ce7453, after = 442930f.
+"Timeouts" are attempts at 5 s (all failures). Median: time of the solved
+attempts. One run each, so times are noisy.
+
+The 392 problems of bench/LEVEL2.md (before: 3m39s, load 1.11 → 3.41;
+after: 4m25s, load 1.62 → 2.09):
+
+| configuration | solved | gained | lost | timeouts | median time (s) |
+|---|---|---|---|---|---|
+| base | 62 → 63 | 1 | 0 | 0 → 0 | 0.057 → 0.061 |
+| unfold | 75 → 98 | 23 | 0 | 0 → 0 | 0.049 → 0.072 |
+| views | 76 → 77 | 1 | 0 | 0 → 0 | 0.053 → 0.048 |
+| conv | 129 → 130 | 1 | 0 | 0 → 0 | 0.055 → 0.057 |
+| all (defaults) | 191 → 214 | 23 | 0 | 0 → 2 | 0.064 → 0.066 |
+
+Gained with the defaults: bigop.big_andbC, bigop.big_condT,
+bigop.prodn_gt0, finset.cardsE, finset.setC_inj, fintype.eq_existsb_in,
+fintype.leq_card, fintype.negb_exists, fintype.seq_sub_axiom,
+path.path_filter, path.path_mask, path.path_pairwise, path.path_sortedE,
+path.sorted_filter, path.sorted_mask, path.sorted_pairwise,
+prime.eq_partn, prime.eq_pnat, seq.eq_allrel, seq.eq_pairwise,
+seq.mem_allpairs, seq.perm_allpairs, seq.sub_allrel. Gained with unfold:
+bigop.prodn_gt0, eqtype.inv_eq, fingraph.same_connect,
+fingraph.same_connect_r, finset.can2_imset_pre, finset.setC_inj,
+fintype.card_image, the 7 path problems above, path.subseq_path,
+path.subseq_sorted, prime.eq_partn, prime.eq_pnat,
+prime.sub_pnat_coprime, seq.eq_allrel, seq.map_inj_uniq, seq.sub_allrel,
+seq.sub_pairwise. The 2 new timeouts (ssrnat.inj_homo_ltn_in,
+ssrnat.inj_nhomo_ltn_in) failed before in 1.1 s; the failures take longer
+on average (0.67 s → 1.09 s with the defaults): the definitions give the
+search more clauses.
+
+The 333 problems of bench/LEVEL2H.md (fingroup, algebra). They are no
+longer strictly held out: they were run (before/after) while this change
+was made, though the change was designed on the 392 only. Before: 12m40s,
+load 2.63 → 2.04; after: 12m44s, load 2.04 → 1.76.
+
+| configuration | solved | gained | lost | timeouts | median time (s) |
+|---|---|---|---|---|---|
+| base | 36 → 36 | 0 | 0 | 0 → 0 | 0.066 → 0.068 |
+| unfold | 36 → 37 | 1 (fingroup.lcoset_inj) | 0 | 0 → 0 | 0.066 → 0.076 |
+| views | 37 → 37 | 0 | 0 | 0 → 0 | 0.067 → 0.067 |
+| conv | 157 → 158 | 1 (poly.monic_prod_XsubC) | 0 | 0 → 0 | 0.058 → 0.059 |
+| all (defaults) | 197 → 199 | 2 (poly.lead_coef_prod, poly.monic_prod_XsubC) | 0 | 0 → 0 | 0.061 → 0.063 |
+
+PROOFSIZES
+
+What remains of the 68 hidden-forall failures of the diagnosis above: 18
+of its 23 "premise universal" problems are solved (also 5 problems outside
+the 68). Left: path.sorted_ltn_nth and ssrnat.leq_pfact (solved with
+`Set Meson Budget 50000`), bigop.exchange_big_dep, prime.primes_uniq,
+path.sorted_leq_nth (budget 50000 not enough); equality 19 and missing
+facts 22 (not addressed: equality reasoning is out of scope here, missing
+facts are not cited by the bench); other 4.
