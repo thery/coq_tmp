@@ -254,6 +254,9 @@ subst-args D [] D.
 % everywhere (also in the formulas).  In the first case [s ts] is replaced
 % by a variable of the context with the same type if there is one, else
 % the instances where it occurs are not used.
+% At a leaf the new goal is [F1 -> .. -> Fn -> G], given through [@id]: with
+% a cast [(_ : F1 -> .. -> G)] under the binders of the Skolem functions,
+% Rocq showed the types of the proofs instead (β-redexes left by unfolding).
 pred split-term i:list skdef, i:list prop, i:list (pair term term), i:list (pair term term),
   i:term, o:term.
 split-term Ds Ctx Os Ps G T :-
@@ -273,7 +276,7 @@ split-term Ds _ _ Ps G T :-
   std.filter Ps (p\ sigma Pf F\ p = pr Pf F, not (has-sk Ds F), not (has-sk Ds Pf)) Ps1,
   std.fold-right Ps1 G (p\ t\ r\ sigma Pf F\ p = pr Pf F, r = prod `_` F (_\ t)) FG,
   std.map Ps1 (p\ pf\ sigma F\ p = pr pf F) Pfs,
-  coq.mk-app {{ (_ : lp:FG) }} Pfs T.
+  coq.mk-app {{ @id lp:FG _ }} Pfs T.
 
 % [split-replace .. O V ..]: split-term after the replacement of O by V.
 pred split-replace i:list skdef, i:list prop, i:term, i:term, i:list (pair term term),
