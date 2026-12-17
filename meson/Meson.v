@@ -26,11 +26,10 @@ From Meson Require Export MesonCore.
      by unification during the first-order search, is not used (terms can
      grow exponentially; the budget alone bounds the number of steps, not
      the time of one step).
-   - [Meson Equality] (string, default "retry"): in [meson [..]], when [=]
-     occurs, the equality axioms (reflexivity, symmetry and transitivity,
-     congruence for the symbols that occur) are added as lemmas
-     (MesonFO.v): "on", always; "retry", only in a second search when
-     the first one, without them, fails; "off", never. *)
+   - [Meson Equality] (flag, on by default): in [meson [..]], when the
+     search fails and [=] occurs, a second search with the equality axioms
+     (reflexivity, symmetry and transitivity, congruence for the symbols
+     that occur) added as lemmas (MesonFO.v). *)
 Elpi Db meson.options lp:{{
 
 pred conv-unify.
@@ -77,7 +76,7 @@ Elpi Query lp:{{
   coq.option.add ["Meson", "Unfold"] (coq.option.string (some "all")) ff,
   coq.option.add ["Meson", "Conversion"] (coq.option.string (some "unification")) ff,
   coq.option.add ["Meson", "Views"] (coq.option.bool tt) ff,
-  coq.option.add ["Meson", "Equality"] (coq.option.string (some "retry")) ff,
+  coq.option.add ["Meson", "Equality"] (coq.option.bool tt) ff,
   coq.option.add ["Meson", "Budget"] (coq.option.int (some 5000)) ff,
   coq.option.add ["Meson", "Term", "Size"] (coq.option.int (some 2000)) ff.
 }}.

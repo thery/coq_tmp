@@ -121,25 +121,25 @@ End TermSize.
    unification, and meson used to stop with the Elpi error "Unification
    problem outside the pattern fragment" (held-out test: perm.cast_perm_sym,
    morphism.mem_morphpre).  The match is now kept only when it leaves no
-   unknown: e1 fails without the equality axioms (meson needs the symmetry
-   of [=]; with the default Meson Equality "retry" it is proved, q1 below),
-   e2 and e3 are proved; none of them stops with an error. *)
+   unknown: e1, e2 and e3 are proved (e1 needs the symmetry of [=]: it is
+   proved by the second search, with the equality axioms; Unset Meson
+   Equality and it fails); none of them stops with an error. *)
 Section Unknowns.
 Lemma e1 (A B : Type) (f : A -> B) (g : B -> A) :
   cancel f g -> forall (s : B) (t : A), s = f t -> t = g s.
-Proof. Local Set Meson Equality "off". Fail meson [@canLR]. Abort.
+Proof. meson [@canLR]. Qed.
 
 Lemma e2 (A B : Type) (f : A -> B) (g : B -> A) :
   cancel f g -> forall (s : B) (t : A), s = f t -> g s = t.
 Proof. meson [@canLR]. Qed.
 
-(* With the equality axioms (option Meson Equality, "on" or the default
-   "retry"), e1 is proved, from the hypothesis [cancel f g] alone. *)
+(* With the equality axioms, e1 is also proved from the hypothesis
+   [cancel f g] alone. *)
 Lemma q1 (A B : Type) (f : A -> B) (g : B -> A) :
   cancel f g -> forall (s : B) (t : A), s = f t -> t = g s.
-Proof. Local Set Meson Equality "on". meson []. Qed.
+Proof. meson []. Qed.
 Lemma q2 (f : nat -> nat) (a b c : nat) : a = b -> b = c -> f c = f a.
-Proof. Local Set Meson Equality "on". meson []. Qed.
+Proof. meson []. Qed.
 Print Assumptions q2.
 
 Lemma preP (T rT : finType) (D : {set T}) (f : T -> rT) (R : {set rT}) x :

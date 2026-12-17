@@ -53,7 +53,7 @@ Elpi Db meson.readings lp:{{
 % The options, read in the database meson.options (Meson.v).
 pred unfold-ok i:constant.
 pred views-on.
-pred eq-mode o:string.
+pred eq-on.
 
 pred is-prop i:term.
 is-prop A :- coq.typecheck A {{ Prop }} ok.
@@ -328,73 +328,12 @@ instance S P [] P S.
 
 % Clausal form of a proposition (the same as [cnf] in MesonCore.v, on
 % terms): [pcnf P Cs] for P, [ncnf P Cs] for ~ P.
-% A literal carries the rigid skeleton of its atom ([rskel] below).
 kind lit type.
-type pos, neg term -> rsk -> lit.
+type pos, neg term -> lit.
 
 pred compl i:lit, o:lit.
-compl (pos T S) (neg T S).
-compl (neg T S) (pos T S).
-
-% Rigid skeletons, an index for the candidate clauses: Rocq's unification
-% is tried between any two atoms (conversion), so the rules cannot be
-% indexed by predicate symbol as in HOL Light's meson.ml (where a rule
-% whose predicate differs is never tried).  The skeleton of an atom is its
-% weak head normal form (Rocq's [lazy.whd]) as far as the head is rigid:
-% a variable of the context (not a let), a Skolem function, an inductive
-% type or a constructor (not of a record with primitive projections, which
-% has η), with the skeletons of the arguments, to depth 3; a product; else
-% a hole.  Reduction commutes with substitution, so an instance of the
-% atom has a head normal form with the same rigid part, and two atoms
-% whose skeletons have different rigid heads at the same place are not
-% convertible: no unification is tried between them (the try still counts
-% one step of the budget: not counting it let the search go further in the
-% same budget, which made the failures slower and solved no new problem
-% on the bench).  The variables of the clauses are holes.  (On
-% path.sorted_ltn_nth of the bench, 67% of the steps were tries of
-% candidate clauses that fail, 24% calls to Rocq's unification, many of
-% them between [is_true b] and [{in D & &, R}], an equation and a product.)
-kind rsk type.
-type rnode term -> list rsk -> rsk.
-type rprod rsk.
-type rhole rsk.
-
-pred rskel i:list term, i:int, i:term, o:rsk.
-rskel Vs D T S :- coq.reduction.lazy.whd T T1, rskel-whd Vs D T1 S.
-
-pred rskel-whd i:list term, i:int, i:term, o:rsk.
-rskel-whd _ _ (prod _ _ _) rprod :- !.
-rskel-whd Vs D (app [H|As]) S :- !, rskel-app Vs D H As S.
-rskel-whd Vs D H S :- rskel-app Vs D H [] S.
-
-pred rskel-app i:list term, i:int, i:term, i:list term, o:rsk.
-rskel-app Vs D H As (rnode H1 Ss) :- rigid Vs H H1, !,
-  if (D > 0) (D1 is D - 1, std.map As (rskel Vs D1) Ss) (std.map As (_\ s\ s = rhole) Ss).
-rskel-app _ _ _ _ rhole.
-
-pred rigid i:list term, i:term, o:term.
-rigid Vs H H :- name H, !, not (std.exists Vs (v\ v == H)), not (def H _ _ _).
-rigid _ (pglobal G _) H :- !, rigid [] (global G) H.
-rigid _ (global (indt _) as H) H :- !.
-rigid _ (global (indc K) as H) H :- coq.env.indc->indt K I _, not (coq.env.record? I tt).
-
-% [rsk-clash S1 S2]: the atoms of skeletons S1 and S2 are not convertible.
-pred rsk-clash i:rsk, i:rsk.
-rsk-clash (rnode H1 _) (rnode H2 _) :- not (H1 == H2), !.
-rsk-clash (rnode _ As) (rnode _ Bs) :- !, std.length As N, std.length Bs N, std.exists2 As Bs rsk-clash.
-rsk-clash rprod (rnode _ _).
-rsk-clash (rnode _ _) rprod.
-
-pred lit-rsk i:lit, o:rsk.
-lit-rsk (pos _ S) S.
-lit-rsk (neg _ S) S.
-
-% [fill-rsk Vs L]: the skeleton of the literal L is computed (a literal may
-% be shared by several clauses of [pcnf]).
-pred fill-rsk i:list term, i:lit.
-fill-rsk Vs (pos A S) :- var S, !, rskel Vs 3 A S.
-fill-rsk Vs (neg A S) :- var S, !, rskel Vs 3 A S.
-fill-rsk _ _.
+compl (pos T) (neg T).
+compl (neg T) (pos T).
 
 pred cprod i:list (list lit), i:list (list lit), o:list (list lit).
 cprod Xs Ys Zs :- std.map Xs (x\ r\ std.map Ys (y\ std.append x y) r) L, std.flatten L Zs.
@@ -408,7 +347,7 @@ pcnf {{ lp:A \/ lp:B }} Cs :- !, pcnf A CA, pcnf B CB, cprod CA CB Cs.
 pcnf {{ ~ lp:A }} Cs :- !, ncnf A Cs.
 pcnf {{ lp:A <-> lp:B }} Cs :- !, pcnf {{ (lp:A -> lp:B) /\ (lp:B -> lp:A) }} Cs.
 pcnf (prod _ A (_\ B)) Cs :- is-prop A, !, ncnf A CA, pcnf B CB, cprod CA CB Cs.
-pcnf A [[pos A _]].
+pcnf A [[pos A]].
 ncnf {{ True }} [[]] :- !.
 ncnf {{ False }} [] :- !.
 ncnf {{ lp:A /\ lp:B }} Cs :- !, ncnf A CA, ncnf B CB, cprod CA CB Cs.
@@ -416,7 +355,7 @@ ncnf {{ lp:A \/ lp:B }} Cs :- !, ncnf A CA, ncnf B CB, std.append CA CB Cs.
 ncnf {{ ~ lp:A }} Cs :- !, pcnf A Cs.
 ncnf {{ lp:A <-> lp:B }} Cs :- !, ncnf {{ (lp:A -> lp:B) /\ (lp:B -> lp:A) }} Cs.
 ncnf (prod _ A (_\ B)) Cs :- is-prop A, !, pcnf A CA, ncnf B CB, std.append CA CB Cs.
-ncnf A [[neg A _]].
+ncnf A [[neg A]].
 
 % The clauses as rules (Harrison's contrapositives), asserted during the
 % search: [contra M I R] when the clause has the literal M and the other
@@ -435,7 +374,7 @@ pred start-rule o:inst, o:list lit.
 pred clause-rules i:inst, i:list lit, o:list prop.
 clause-rules I C Rs :-
   contras I [] C Ext,
-  if (std.forall C (l\ sigma T S\ l = neg T S)) (Rs = [start-rule I C|Ext]) (Rs = Ext).
+  if (std.forall C (l\ sigma T\ l = neg T)) (Rs = [start-rule I C|Ext]) (Rs = Ext).
 
 % [contras I Before After Rs]: the rules for the literals of After.
 pred contras i:inst, i:list lit, i:list lit, o:list prop.
@@ -447,7 +386,7 @@ pred qrules i:int, i:qform, i:list term, o:list prop.
 qrules K (qall T Q) Vs Rs :-
   (@pi-decl `x` T x\ qrules K (Q x) [x|Vs] (L x)), distribute L Rs.
 qrules K (qbody B) Vs Rs :-
-  std.rev Vs RVs, pcnf B Cs, std.forall {std.flatten Cs} (fill-rsk Vs),
+  std.rev Vs RVs, pcnf B Cs,
   std.flatten {std.map Cs (clause-rules (ins K RVs))} Rs.
 
 pred distribute i:(term -> list prop), o:list prop.
@@ -466,8 +405,8 @@ type red tab.
 type ext inst -> list tab -> tab.
 
 pred same i:lit, i:lit.
-same (pos A _) (pos B _) :- A == B.
-same (neg A _) (neg B _) :- A == B.
+same (pos A) (pos B) :- A == B.
+same (neg A) (neg B) :- A == B.
 
 % A literal larger than the bound of the option Meson Term Size is not
 % refuted: unification can make terms grow exponentially (on
@@ -478,7 +417,7 @@ refute L P Q N0 N T :- lit-fits L, refute-small L P Q N0 N T.
 
 pred refute-small i:lit, i:list lit, i:list lit, i:int, o:int, o:tab.
 refute-small L _ Q N N red :- step, compl L C, std.exists Q (same C), !.
-refute-small L _ Q N N red :- compl L C, std.mem Q C1, step, not (lit-clash C C1), unify-lit C C1.
+refute-small L _ Q N N red :- compl L C, std.mem Q C1, step, unify-lit C C1.
 refute-small L P Q N0 N (ext I Ts) :-
   compl L C, contra-unify C I R, step,
   N1 is N0 - {std.length R}, N1 >= 0,
@@ -489,8 +428,8 @@ refute-small L P Q N0 N (ext I Ts) :-
 % N M]: T has at most N nodes, M is what is left (the traversal stops as
 % soon as N is passed, so it costs at most N steps).
 pred lit-fits i:lit.
-lit-fits (pos A _) :- term-size-limit S, fits A S _.
-lit-fits (neg A _) :- term-size-limit S, fits A S _.
+lit-fits (pos A) :- term-size-limit S, fits A S _.
+lit-fits (neg A) :- term-size-limit S, fits A S _.
 
 pred term-size-limit o:int.
 term-size-limit S :- coq.option.get ["Meson", "Term", "Size"] (coq.option.int (some S)).
@@ -542,13 +481,9 @@ fits-list [X|Xs] N M :- fits X N N1, fits-list Xs N1 M.
 % With this check the atoms of the search never hold Rocq evars: the open
 % atom given to Rocq has only the variables of the clauses.
 pred unify-lit i:lit, i:lit.
-unify-lit (pos A _) (pos A _) :- !.
-unify-lit (neg A _) (neg A _) :- !.
-unify-lit (pos A _) (pos B _) :- unify-atom A B.
-unify-lit (neg A _) (neg B _) :- unify-atom A B.
-
-pred lit-clash i:lit, i:lit.
-lit-clash L1 L2 :- lit-rsk L1 S1, lit-rsk L2 S2, rsk-clash S1 S2.
+unify-lit C C :- !.
+unify-lit (pos A) (pos B) :- unify-atom A B.
+unify-lit (neg A) (neg B) :- unify-atom A B.
 
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
@@ -668,14 +603,8 @@ unif-spine F As Bs :-
 
 % [contra-unify C I R]: a rule [contra C1 I R] with C1 unifiable with C.
 pred contra-unify i:lit, o:inst, o:list lit.
-contra-unify C I R :- open-rsk C C0, contra C0 I R.
-contra-unify C I R :- open-rsk C C0, contra C1 I R, not (C1 = C0), step, not (lit-clash C C1),
-  unify-lit C C1.
-
-% [open-rsk L L0]: L with a fresh skeleton (unification compares the atoms).
-pred open-rsk i:lit, o:lit.
-open-rsk (pos A _) (pos A _).
-open-rsk (neg A _) (neg A _).
+contra-unify C I R :- contra C I R.
+contra-unify C I R :- contra C1 I R, not (C1 = C), step, unify-lit C C1.
 
 % [refute-list Ls P Q N0 N Ts], with Harrison's divide and conquer of the
 % budget between the two halves of Ls (mexpands).
@@ -756,7 +685,7 @@ check-instances Ctx Hs SDs T Ps Os :-
   std.map Is (i\ p\ sigma K Vs P S Pf F\ i = ins K Vs, std.nth K Hs (pr P S),
      instance S P Vs Pf F, coq.typecheck Pf F ok, p = pr Pf F) Ps.
 
-% Equality (option Meson Equality: "on", "retry" or "off"), as HOL Light's MESON
+% Equality (option Meson Equality), as HOL Light's MESON
 % ([create_equality_axioms] in meson.ml): when [=] occurs in the
 % statements, reflexivity, the axiom [x = y -> x = z -> y = z] (symmetry
 % and transitivity) and congruence axioms for the symbols that occur are
@@ -768,7 +697,7 @@ check-instances Ctx Hs SDs T Ps Os :-
 % -> H a1 .. y .. an]; positions whose type is a sort or a proposition
 % are left out, and an axiom that Rocq does not type-check (a dependent
 % position) too.  [=] itself has no congruence axiom.
-eq-mode M :- coq.option.get ["Meson", "Equality"] (coq.option.string (some M)).
+eq-on :- coq.option.get ["Meson", "Equality"] (coq.option.bool tt).
 
 pred eq-axioms i:list term, o:list (pair term term).
 eq-axioms Ss Ax :-
@@ -861,7 +790,7 @@ pred search i:list prop, i:term, i:list (pair term term), i:int, i:list (pair te
 search Ctx G Hs N SSs T :-
   std.unzip SSs Ss SDs, std.flatten SDs Ds, std.split-at N Ss Ss1 Ss2,
   hyp-rules {std.append {std.map Ss1 quant} {std.map Ss2 quant-def} } 0 R1,
-  ncnf G GCs, std.forall {std.flatten GCs} (fill-rsk []), std.map GCs (c\ r\ sigma Rs\ clause-rules goal-clause c Rs,
+  ncnf G GCs, std.map GCs (c\ r\ sigma Rs\ clause-rules goal-clause c Rs,
                               r = Rs) GRs,
   std.flatten [R1|GRs] Rules,
   budget-init Lim, new_safe Failures,
@@ -869,16 +798,19 @@ search Ctx G Hs N SSs T :-
      (max-depth M, Lim => search-fail "meson: no first-order proof found up to depth" M),
   split-term Ds Ctx Os Ps G T.
 
-solve (goal _ _ _ _ _ as Goal) GL :- eq-mode "retry", !,
-  if (retry-first => solve-pass ff Goal T) true (solve-pass tt Goal T),
-  refine T Goal GL.
+% A first search without the equality axioms; with the option Meson
+% Equality (on by default), a second one with them when the first one
+% fails (with them from the start, the budget runs out on 15 problems of
+% the bench solved without them).
 solve (goal _ _ _ _ _ as Goal) GL :-
-  if (eq-mode "on") (E = tt) (E = ff), solve-pass E Goal T, refine T Goal GL.
+  if (eq-on) (if (retry-first => solve-pass ff Goal T) true (solve-pass tt Goal T))
+             (solve-pass ff Goal T),
+  refine T Goal GL.
 
 % [solve-pass E Goal T]: T proves the goal; E: with the equality axioms.
-% In the first search of the mode "retry" ([retry-first]), a failure is a
-% failure of Elpi (not an error), and the choice points before the search
-% are cut, so that the search is not run again.
+% In the first of two searches ([retry-first]), a failure is a failure of
+% Elpi (not an error), and the choice points before the search are cut,
+% so that the search is not run again.
 pred retry-first.
 
 pred search-fail i:string, i:int.
