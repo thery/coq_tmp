@@ -454,14 +454,21 @@ fits-list [X|Xs] N M :- fits X N N1, fits-list Xs N1 M.
 % structures) when one of them is ground (it matches the other one):
 % Rocq's unification of two open atoms may run for very long (more than
 % 20 min on fintype.lshift_subproof of the bench, not stopped by [timeout]).
-% A failure of Rocq's unification is remembered for the rest of the search
-% (the same problem comes back at each depth of the iterative deepening:
-% 100 times 0.1 s on finset.bigcup_disjoint); the problem is kept as the
-% pair of atoms where the unification variables are replaced by numbered
-% marks, in order ([freeze]).  (The key used to be the printing of the two
-% atoms with all details, 5.6 ms per lookup on ssrnat.inj_homo_ltn_in of
-% the bench: 7 s of its 7.3 s.)  (An if-then-else, not a disjunction:
-% after a success, backtracking must not record the problem as a failure.)
+% A slow failure of Rocq's unification (more than 5 ms) is remembered for
+% the rest of the search (the same problem comes back at each depth of the
+% iterative deepening: 100 times 0.1 s on finset.bigcup_disjoint).  The
+% problem is kept as the pair of atoms where the unification variables are
+% replaced by numbered marks, in order ([freeze]), with the skeleton of
+% the two atoms ([skel]: head constants), which is compared first.  Only
+% slow failures are kept, and the key is computed only when a skeleton
+% matches: a key costs about 1 ms (Elpi traverses the atoms), more than
+% most calls to Rocq's unification (0.2 to 1 ms).  (The key used to be the
+% printing of the two atoms with all details, computed at each call, 5.6 ms:
+% 7 s of the 7.3 s of the failure of ssrnat.inj_homo_ltn_in of the bench.)
+% The choice of what is kept depends on the time, but not the result of
+% the search: a problem kept fails anyway, and the step is counted before.
+% (An if-then-else, not a disjunction: after a success, backtracking must
+% not record the problem as a failure.)
 % The match is kept only when it leaves both atoms ground: Rocq's
 % unification may leave in the atom unknowns of its own (Rocq evars, for
 % example the domain [?T] of a [fun x : ?T => ..]), and Elpi sees an evar
@@ -480,8 +487,30 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
 unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (sk-clash A B), !, step,
-  freeze [A, B] K, unify-failures S, open_safe S Fs, not (std.mem! Fs K),
-  if (coq.unify-eq A B ok, ground_term A, ground_term B) true (stash_in_safe S K, fail).
+  unify-failures S, open_safe S Fs, skel A SA, skel B SB,
+  not (known-failure Fs SA SB A B),
+  gettimeofday T0,
+  if (coq.unify-eq A B ok, ground_term A, ground_term B) true
+     (gettimeofday T1, D is T1 - T0,
+      if (D > 0.005) (freeze [A, B] K, stash_in_safe S (pr [SA, SB] K)) true, fail).
+
+pred known-failure i:list (pair (list term) (list term)), i:term, i:term, i:term, i:term.
+known-failure Fs SA SB A B :-
+  std.exists Fs (f\ sigma K\ f = pr [SA, SB] K), !,
+  freeze [A, B] K, std.mem! Fs (pr [SA, SB] K).
+
+% [skel A S]: S is the head of A and the heads of its arguments, when they
+% are constants (inductive types, constructors), [True] for the other
+% subterms: a closed term, cheap to compute.
+pred skel i:term, o:term.
+skel (app [H|As]) (app [H1|As1]) :- !, skel-head H H1, std.map As skel-head As1.
+skel A A1 :- skel-head A A1.
+
+pred skel-head i:term, o:term.
+skel-head (global _ as G) G :- !.
+skel-head (pglobal G _) (global G) :- !.
+skel-head (app [H|_]) H1 :- !, skel-head H H1.
+skel-head _ {{ True }}.
 
 pred unify-failures o:safe.
 
@@ -489,11 +518,24 @@ pred unify-failures o:safe.
 % mark (a primitive string, numbered by order of first occurrence), so
 % that two problems equal up to renaming have the same key.  An applied
 % variable [X a] is marked as a whole (compared with [==]; [var X Hd As]
-% is not used: it instantiates X when X is seen under more binders).
+% is not used: it instantiates X when X is seen under more binders).  The
+% names (variables of the context, bound variables) are marked too: the
+% key must be a closed term, to be kept in a safe.
 pred freeze i:list term, o:list term.
-freeze Ts Ks :- std.fold Ts [] uvars-of Vs, std.rev Vs RVs,
-  ((pi X M\ copy X M :- var X, !, uvar-mark RVs X 0 M) =>
-  (pi X M\ copy X M :- name X, !, name-mark X M) => std.map Ts copy Ks).
+freeze Ts Ks :- std.fold Ts [] uvars-of Vs, std.rev Vs RVs, std.map Ts (freeze-t RVs) Ks.
+
+pred freeze-t i:list term, i:term, o:term.
+freeze-t Vs X M :- var X, !, uvar-mark Vs X 0 M.
+freeze-t _ X M :- name X, !, name-mark X M.
+freeze-t Vs (app L) (app L1) :- !, std.map L (freeze-t Vs) L1.
+freeze-t Vs (fun N T F) (fun N T1 F1) :- !, freeze-t Vs T T1, pi x\ freeze-t Vs (F x) (F1 x).
+freeze-t Vs (prod N T F) (prod N T1 F1) :- !, freeze-t Vs T T1, pi x\ freeze-t Vs (F x) (F1 x).
+freeze-t Vs (let N T V F) (let N T1 V1 F1) :- !, freeze-t Vs T T1, freeze-t Vs V V1,
+  pi x\ freeze-t Vs (F x) (F1 x).
+freeze-t Vs (match A R Bs) (match A1 R1 Bs1) :- !, freeze-t Vs A A1, freeze-t Vs R R1,
+  std.map Bs (freeze-t Vs) Bs1.
+freeze-t Vs (fix N K T F) (fix N K T1 F1) :- !, freeze-t Vs T T1, pi x\ freeze-t Vs (F x) (F1 x).
+freeze-t _ X X.
 
 pred uvars-of i:term, i:list term, o:list term.
 uvars-of X Vs0 Vs :- var X, !, if (std.exists Vs0 (v\ v == X)) (Vs = Vs0) (Vs = [X|Vs0]).
@@ -505,9 +547,6 @@ uvars-of (match A R Bs) Vs0 Vs :- !, std.fold [A, R|Bs] Vs0 uvars-of Vs.
 uvars-of (fix _ _ T F) Vs0 Vs :- !, uvars-of T Vs0 Vs1, pi x\ uvars-of (F x) Vs1 Vs.
 uvars-of _ Vs Vs.
 
-% A variable of the context (they are the same during the search) is
-% replaced by a mark too: the key must be a closed term (to be kept in a
-% safe).
 func name-mark term -> term.
 name-mark X (primitive (pstring P)) :- S is "meson_name_" ^ {std.any->string X}, coq.string->pstring S P.
 
