@@ -53,6 +53,7 @@ Elpi Db meson.readings lp:{{
 % The options, read in the database meson.options (Meson.v).
 pred unfold-ok i:constant.
 pred views-on.
+pred eq-on.
 
 pred is-prop i:term.
 is-prop A :- coq.typecheck A {{ Prop }} ok.
@@ -755,6 +756,81 @@ check-instances Ctx Hs SDs T Ps Os :-
   std.map Is (i\ p\ sigma K Vs P S Pf F\ i = ins K Vs, std.nth K Hs (pr P S),
      instance S P Vs Pf F, coq.typecheck Pf F ok, p = pr Pf F) Ps.
 
+% Equality (option Meson Equality), as HOL Light's MESON
+% ([create_equality_axioms] in meson.ml): when [=] occurs in the
+% statements, reflexivity, the axiom [x = y -> x = z -> y = z] (symmetry
+% and transitivity) and congruence axioms for the symbols that occur are
+% added as ordinary lemmas, with their proofs.  A congruence axiom is
+% for one argument position of a symbol (a constant, constructor,
+% inductive type or variable of the context, applied to n arguments):
+% [forall a1 .. an y, aj = y -> H a1 .. an = H a1 .. y .. an], or, when
+% [H a1 .. an] is a proposition, [forall a1 .. an y, aj = y -> H a1 .. an
+% -> H a1 .. y .. an]; positions whose type is a sort or a proposition
+% are left out, and an axiom that Rocq does not type-check (a dependent
+% position) too.  [=] itself has no congruence axiom.
+eq-on :- coq.option.get ["Meson", "Equality"] (coq.option.bool tt).
+
+pred eq-axioms i:list term, o:list (pair term term).
+eq-axioms Ss Ax :-
+  std.fold Ss [] syms-of Syms,
+  std.exists Syms (s\ s = pr {{ @eq }} 3), !,
+  std.filter Syms (s\ not (s = pr {{ @eq }} _)) Syms1,
+  std.flatten {std.map Syms1 cong-axioms} Congs,
+  Ax0 = [pr {{ fun (A : Type) (x : A) => @eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }},
+        pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
+           {{ forall (A : Type) (x y z : A), @eq A x y -> @eq A x z -> @eq A y z }} | Congs],
+  std.filter Ax0 (a\ sigma P S\ a = pr P S, coq.typecheck P S ok) Ax.
+eq-axioms _ [].
+
+% [syms-of T S0 S]: the symbols of T, with their numbers of arguments.
+pred syms-of i:term, i:list (pair term int), o:list (pair term int).
+syms-of (app [H|As]) S0 S :- !, std.length As N,
+  if (sym-ok H, not (std.mem! S0 (pr H N))) (S1 = [pr H N|S0]) (S1 = S0),
+  std.fold As S1 syms-of S.
+syms-of (prod _ T F) S0 S :- !, syms-of T S0 S1, pi x\ syms-of (F x) S1 S.
+syms-of (fun _ T F) S0 S :- !, syms-of T S0 S1, pi x\ syms-of (F x) S1 S.
+syms-of _ S S.
+
+pred sym-ok i:term.
+sym-ok (global _).
+sym-ok (pglobal _ _).
+sym-ok X :- name X, decl X _ _.
+
+pred cong-axioms i:pair term int, o:list (pair term term).
+cong-axioms (pr H N) Ax :-
+  coq.typecheck H Ty ok,
+  std.map-filter {std.iota N} (j\ a\ sigma S P\ cong-build H Ty N j [] S P,
+    coq.typecheck P S ok, a = pr P S) Ax.
+cong-axioms _ [].
+
+% [cong-build H Ty K J ArgsRev S P]: the statement S and the proof P of the
+% congruence axiom of H (of type Ty after the arguments ArgsRev, K
+% arguments left) for the argument at position J.
+pred cong-build i:term, i:term, i:int, i:int, i:list term, o:term, o:term.
+cong-build H _ 0 J ArgsRev S P :- !,
+  std.rev ArgsRev Args, std.nth J Args X,
+  coq.typecheck X TJ ok, coq.typecheck TJ STJ ok,
+  coq.reduction.lazy.whd STJ (sort (typ _)), not (coq.reduction.lazy.whd TJ (sort _)),
+  coq.mk-app H Args L, coq.typecheck L R ok,
+  std.length Args NA,
+  (pi z\ sigma As\ replace-nth J z Args As, coq.mk-app H As (Lz z)),
+  F = fun `z` TJ Lz,
+  if (coq.reduction.lazy.whd R (sort prop))
+     (S = prod `y` TJ (y\ prod `_` {{ @eq lp:TJ lp:X lp:y }} (_\ prod `_` L (_\ Lz y))),
+      P = fun `y` TJ (y\ fun `e` {{ @eq lp:TJ lp:X lp:y }} (e\ fun `h` L (h\
+            {{ @eq_ind lp:TJ lp:X lp:F lp:h lp:y lp:e }}))))
+     (S = prod `y` TJ (y\ prod `_` {{ @eq lp:TJ lp:X lp:y }} (_\ app [{{ @eq }}, R, L, Lz y])),
+      P = fun `y` TJ (y\ fun `e` {{ @eq lp:TJ lp:X lp:y }} (e\
+            {{ @f_equal lp:TJ lp:R lp:F lp:X lp:y lp:e }}))),
+  NA >= 0.
+cong-build H Ty K J ArgsRev (prod N T S1) (fun N T P1) :-
+  coq.reduction.lazy.whd Ty (prod N T F), K1 is K - 1,
+  @pi-decl N T x\ cong-build H (F x) K1 J [x|ArgsRev] (S1 x) (P1 x).
+
+pred replace-nth i:int, i:term, i:list term, o:list term.
+replace-nth 0 Z [_|Xs] [Z|Xs] :- !.
+replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
+
 % The hypotheses: the lemmas given and the hypotheses of the context,
 % each with its other readings.
 pred ctx-hyps i:list prop, o:list (pair term term).
@@ -794,7 +870,9 @@ search Ctx G Hs N SSs T :-
   split-term Ds Ctx Os Ps G T.
 
 solve (goal Ctx _ G _ Args as Goal) GL :-
-  std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Hs0, std.append Ls Hs0 Hs1,
+  std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Hs0, std.append Ls Hs0 Hs2,
+  if (eq-on) (eq-axioms [G|{std.map Hs2 (h\ s\ h = pr _ s)}] EAx) (EAx = []),
+  std.append Hs2 EAx Hs1,
   std.fold Hs1 [] (h\ d0\ d\ sigma S\ h = pr _ S, defs-of [] S d0 d) Defs,
   std.append Hs1 {std.rev Defs} Hs,
   std.append {std.map Hs1 (h\ r\ sigma S\ h = pr _ S, r = sk-done S)}
