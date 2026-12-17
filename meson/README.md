@@ -308,7 +308,7 @@ library is named in the code.
   0.9 s); fast ones are not: looking one up costs about 1 ms in Elpi. Example (s1): t7
   fails with `Local Set Meson Term Size 5`.
 
-- **`Meson Equality`** (string, default `"retry"`): equality reasoning as
+- **`Meson Equality`** (flag, on by default): equality reasoning as
   in HOL Light's MESON (`create_equality_axioms` in meson.ml): when `=`
   occurs in the statements, reflexivity `x = x`, the axiom `x = y -> x =
   z -> y = z` (symmetry and transitivity in one clause) and congruence
@@ -320,13 +320,13 @@ library is named in the code.
   `forall a1 .. an y, aj = y -> f a1 .. an = f a1 .. y .. an`, or `.. ->
   P a1 .. an -> P a1 .. y .. an` for a predicate (`is_true` included);
   positions whose type is a sort or a proposition, and axioms that Rocq
-  does not type-check (dependent positions), are left out. `"on"`: always;
-  `"retry"`: only in a second search when the first one, without them,
-  fails; `"off"`: never. `"on"` is not the default: the axioms add
-  clauses whose atom `x = y` matches every equation, and the budget runs
-  out on problems solved without them (15 lost on the 392); `"retry"`
-  loses none, gains 30 on the 392 and 5 on the 333, and doubles the time
-  of the failures (two searches; BENCH2.md, Equality). Examples q1, q2.
+  does not type-check (dependent positions), are left out. They are added
+  only in a second search, when the first one, without them, fails: with
+  them from the start, their clauses (the atom `x = y` matches every
+  equation) use up the budget on problems solved without them (15 lost on
+  the 392). The second search loses nothing, gains 30 on the 392 and 5 on
+  the 333, and doubles the time of the failures (BENCH2.md, Equality).
+  Examples e1, q1, q2.
 
 `Print Assumptions` on these examples shows `Classical_Prop.classic` only.
 
@@ -359,11 +359,8 @@ lemmas, Harrison's divide and conquer of the budget, iterative deepening up
 to 100 subgoals. HOL Light's `cacheconts` is not used: it compares the
 remaining budget and the instantiations; level 1 compared the budget only,
 which is not enough with variables. HOL Light indexes the rules by
-predicate symbol; since atoms are compared up to conversion here, each
-literal carries instead a rigid skeleton of its atom (its weak head normal
-form as far as the head is a variable, a constructor, an inductive type or
-a product), and no unification is tried between two atoms whose
-skeletons clash (BENCH2.md, Budget cases).
+predicate symbol; atoms are compared up to conversion here, so every
+candidate clause is tried (BENCH2.md, Budget cases).
 
 Types may be empty in Rocq: a variable that the search leaves free gets
 the value of a variable of the context of the same type; without one, the
@@ -382,11 +379,63 @@ equality 7 of 19 (pairs, rewriting inside functions), missing facts 22
 cases), other 1.
 On 333 problems of fingroup and poly (BENCH2.md; first a held-out set, no
 longer strictly held out since they were run while universals in premises
-was made) the defaults solve 199 (197 before; 36 with every option off),
+was made) the defaults solve 204 (200 without the equality axioms, 197
+before universals in premises; 36 with every option off),
 firstorder 4 (8 with hints).
 Options: `MESON_OPTS`, `MD`, `MC_REQUIRE`, `PROOFS`, `FIRSTORDER` (header
 of `bench/run2.sh`).
 Several configurations in one run: `sh bench/run2multi.sh` (configurations
 in `bench/configs2.txt`; the libraries are loaded once per file instead of
-once per configuration: the 5 configurations on the held-out set in 13 min,
+once per configuration: the 5 configurations on the 333 in 13 min,
 with the same results as 5 separate runs).
+
+## Design and cleanliness (2026-12-17)
+
+Lines of code (with comments):
+
+| file | level 1 (before level 2) | before this pass | after |
+|---|---|---|---|
+| MesonCore.v (checker, `meson_sound`) | 169 | 169 | 169 |
+| Meson.v (level 1 search, options) | 211 | 295 | 294 |
+| MesonFO.v (level 2) | 0 | 915 | 847 |
+
+The checker and its soundness proof were not touched by level 2. The
+mechanisms of level 2, each with the general rule it implements, its
+source, its size in MesonFO.v (about, with comments) and what it gains on
+the bench (392 problems of mathcomp boot; "alone" = only this option on;
+from BENCH2.md):
+
+| mechanism | general rule | source | lines | gain |
+|---|---|---|---|---|
+| clauses with variables, unification, instances collected and checked by level 1 | Herbrand: a refutation uses finitely many ground instances | HOL Light meson.ml; Harrison's Handbook, chapter 3 | ~250 | the base: 63 |
+| higher-order spine in Elpi's unification (`unif`) | `?F a1 .. ak` against `g b1 .. bn` gives `?F := g b1 .. b(n-k)` (curried application) | none (first-order unification on curried terms) | 28 | not measured alone |
+| Skolemization of the statements and of definitions hiding a `forall` in premises, case split per Skolem term (`meson_skolem_in`, `meson_skolem`, `@id` hole for the leaf goal) | a ∀ in a negative position becomes a Skolem function; Rocq has no choice, so a case split (drinker's paradox, from `classic`) replaces each Skolem term by a variable | Handbook, chapter 3 (Skolemization); case split: none | ~230 | 191 → 214 |
+| unfolding of definitions (`Meson Unfold`) | a constant whose body is a formula is read as its body | none (HOL Light rewrites with definitions before) | ~75 (with views) | alone 63 → 98 |
+| views (`Meson Views`) | `reflect P b` is read as `P <-> b` | none (mathcomp convention) | (with unfolding) | alone 63 → 77 |
+| conversion (`Meson Conversion`) | two atoms match when Rocq's unification makes them convertible, only when one is ground | none | ~40 | alone 63 → 130 |
+| cache of slow failures of Rocq's unification | a failure > 5 ms is not tried again in the same search | memoization; HOL Light caches continuations instead | ~60 | time only: 2 timeouts → 0 |
+| Skolem clash (`sk-clash`) | a Skolem term against another rigid head is not convertible | none | 23 | time only (7 s per call on fingraph.finv_f_cycle) |
+| budget (`Meson Budget`), term size (`Meson Term Size`) | bound the number of steps and the size of an atom | HOL Light's inference limit | ~35 | bounds (eqtype.compareP: 13 s → 1.7 s failure) |
+| equality axioms in a second search (`Meson Equality`) | reflexivity, `x = y -> x = z -> y = z`, congruence per symbol and position, as lemmas with proofs | HOL Light meson.ml `create_equality_axioms` | ~110 | 214 → 244 (333: 200 → 205) |
+
+The `@id` at a leaf of the case split is not a workaround: it gives the
+hole for the rest of the proof its type `F1 -> .. -> Fn -> G`; a cast
+would do the same, but Rocq then showed the types of the proofs instead,
+with β-redexes left by unfolding.
+
+Removed in this pass:
+- rigid skeletons (an index of the clauses by the weak head normal forms
+  of their atoms, about 65 lines): they were made for the budget cases and
+  solved none of them; without them the 392 gives the same 244 problems,
+  the 333 loses one (morphism.eq_morphim, 205 → 204: budget exhausted),
+  failure time unchanged;
+- the mode "on" of `Meson Equality` (axioms from the first search): it
+  lost 15 problems on the 392 and 2 on the 333; the option is now a flag,
+  on by default (second search with the axioms), `Unset Meson Equality`
+  for no equality reasoning;
+- bench/configs2eq.txt (configurations of the three modes).
+
+Kept although they could be fewer: the options `Meson Unfold`, `Meson
+Views` and `Meson Conversion` are on in the default and turned off only
+to measure each mechanism alone (bench/configs2.txt); each costs one
+line of Elpi.

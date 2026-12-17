@@ -706,7 +706,9 @@ Default. "on" loses problems on both benches, so it is an option.
 first search, unchanged) and gains 30 and 5, at the price of the time of
 the failures, which run two searches: mean 0.50 → 1.08 s and 0.35 → 1.10 s,
 no attempt at the 5 s timeout. The default is "retry"; `Set Meson
-Equality "off"` gives back the previous behaviour.
+Equality "off"` gives back the previous behaviour. (Later the same day,
+in the cleanliness pass, the mode "on" was removed: the option is now a
+flag, set = "retry", unset = "off".)
 
 The 7 equality problems left fail with "on" even with a budget of 50000
 (6 to 11 s): rcons_injl, rcons_injr need the injectivity of pairs (a
@@ -716,6 +718,46 @@ given as arguments (`\big[op/x]_(i < n) F i`, `froot f`), which the
 first-order congruence axioms cannot do (it would need extensionality);
 eqtype.invariant_inj, fintype.nth_ord_enum: the search does not find the
 chain of rewrites within the budget.
+
+## Final measurement (2026-12-17)
+
+`RUNS=1 sh bench/run2multi.sh` with bench/configs2.txt (the four partial
+configurations now with `Meson Equality` unset, "all" = the defaults,
+second search with the equality axioms), timeout 5 s, commit 6c59d74 (after the cleanliness pass of README.md). The machine was
+shared: load average 2 to 6 (392: 3 min 50 s; 333: 13 min 20 s).
+
+| configuration | 392: solved (2026-12-16 → now) | 333: solved (2026-12-16 → now) |
+|---|---|---|
+| base | 63 → 63 | 36 → 36 |
+| unfold | 98 → 98 | 37 → 37 |
+| views | 77 → 77 | 37 → 37 |
+| conv | 130 → 130 | 158 → 158 |
+| all (defaults) | 214 → 244 | 199 → 204 |
+
+With the defaults: no attempt at the 5 s timeout (392: 2 → 0; 333:
+0), mean time of a failed attempt 1.04 s on the 392 and 0.94 s on the
+333 (two searches when the first fails), median time of a solved attempt
+0.068 s and 0.064 s. Before the cleanliness pass (rigid skeletons, same
+day, load about 11) the 333 gave 205: morphism.eq_morphim is lost without
+the skeletons (budget exhausted in the second search; solved in 0.7 s with
+them); the 392 gives the same 244 problems.
+
+Limits, in plain words:
+- missing facts (22 of the 68 hidden-forall failures): the mathcomp proof
+  uses facts that the bench does not give (it gives only the lemmas the
+  proof cites); meson cannot invent them;
+- equality (7 of 19 left): injectivity of constructors (pairs) is not
+  given by the equality axioms; rewriting inside a function given as an
+  argument (big operators, `froot f`) would need extensionality; some
+  rewriting chains are longer than the budget allows;
+- budget (2): path.sorted_ltn_nth and ssrnat.leq_pfact need about 12000
+  steps, more than the default 5000;
+- out of reach (3): path.sorted_leq_nth (search too large),
+  prime.primes_uniq (two open atoms that only Rocq's unification could
+  match), bigop.exchange_big_dep (missing fact `mul1m`);
+- other (1 of 4 left): monoid.divg_eq (the curried first-order unification
+  takes `?f := mulg x` for `?f ?x` against `x / z`);
+- failures take about twice as long as without the equality axioms.
 
 ## Log
 
@@ -731,3 +773,6 @@ chain of rewrites within the budget.
 - 2026-12-17, part 3 done (section Equality: results): Meson Equality "retry"
   (default) gains 30 on the 392 and 5 on the 333, loses none; mean failure
   about 1.1 s (two searches); "on" loses 15 and 2.
+- 2026-12-17, cleanliness pass and part 4: rigid skeletons removed (333:
+  205 → 204), Meson Equality a flag; final runs 244/392 and 204/333, no
+  timeout; README section "Design and cleanliness".
