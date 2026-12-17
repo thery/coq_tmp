@@ -337,7 +337,12 @@ on backtracking), repetition check (`checkan`, with identity),
 lemmas, Harrison's divide and conquer of the budget, iterative deepening up
 to 100 subgoals. HOL Light's `cacheconts` is not used: it compares the
 remaining budget and the instantiations; level 1 compared the budget only,
-which is not enough with variables.
+which is not enough with variables. HOL Light indexes the rules by
+predicate symbol; since atoms are compared up to conversion here, each
+literal carries instead a rigid skeleton of its atom (its weak head normal
+form as far as the head is a variable, a constructor, an inductive type or
+a product), and no unification is tried between two atoms whose
+skeletons clash (BENCH2.md, Budget cases).
 
 Types may be empty in Rocq: a variable that the search leaves free gets
 the value of a variable of the context of the same type; without one, the

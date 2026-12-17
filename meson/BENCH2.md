@@ -552,6 +552,60 @@ budget step is counted before. ssrnat.inj_homo_ltn_in and
 ssrnat.inj_nhomo_ltn_in now fail in about 1 s (5 s timeouts before),
 finset.bigcup_disjoint (the reason for the memory) in 0.8 s (1.2 s).
 
+## Budget cases (2026-12-17)
+
+The five problems of the "premise universal" class left after universals
+in premises. Steps counted with an instrumented copy of MesonFO.v.
+
+Where the budget goes, on path.sorted_ltn_nth (proof found at depth 12
+after 13031 steps with `Set Meson Budget 50000`): 8673 steps (67%) are
+tries of candidate clauses whose atom does not unify with Elpi's
+unification and goes to the conversion test, 3085 (24%) calls to Rocq's
+unification, 1254 (10%) the inferences themselves (484 extensions, 770
+reductions). HOL Light's meson.ml never tries such candidates: its rules
+are indexed by predicate symbol and only the rules of the right predicate
+are tried. Here any two atoms may be convertible, so the index has to be
+modulo conversion:
+
+- rigid skeletons (commit 2f89b21, MesonFO.v): each literal of a clause
+  carries the weak head normal form of its atom (Rocq's `lazy.whd`) as far
+  as the head is rigid (variable of the context, Skolem function,
+  inductive type, constructor, product), to depth 3, computed once when
+  the clauses are made. Reduction commutes with substitution, so two
+  atoms whose skeletons have different rigid heads at the same place are
+  not convertible, and no unification is tried between them. On
+  sorted_ltn_nth this removes the calls between `is_true b` (an equation
+  `b = true`) and `{in D & &, R}` (a product): 3085 → 1952 calls. The
+  boolean atoms of mathcomp all have the skeleton `eq bool _ true` with a
+  hole (their head constants, `leq`, `sorted`, `in_mem`, reduce to a
+  `match` on a variable), so most pairs cannot be told apart.
+- A pruned try still counts one step: with the step not counted, the
+  search goes further in the same budget, the failures got slower (mean
+  0.53 → 0.67 s on the 392) and no problem was gained. Counted, the search
+  is the same as before (214 solved, the same), with fewer calls to Rocq's
+  unification; mean failure 0.53 → 0.52 s (noise level).
+- Not counting the failed candidate tries at all (only inferences and
+  calls to Rocq's unification, as HOL Light counts inferences) solves
+  sorted_ltn_nth and leq_pfact with the default budget (2.1 s and 1.6 s)
+  but the failures take 2 to 3 times longer (fingraph.fpath_finv_f_cycle
+  1.6 → 3.1 s): not kept.
+- HOL Light's skew (`meson_skew = 3`: the first half of a list of
+  subgoals gets a third of the budget, not a half): no change on
+  sorted_ltn_nth (budget still exhausted), not kept.
+
+Result per problem (defaults, then what it would take):
+
+| problem | result | why |
+|---|---|---|
+| path.sorted_ltn_nth | budget exhausted | proof at depth 12 after 11899 steps (2.4 times the default budget, 2.1 s with `Set Meson Budget 12000`): the Skolemized `{in P & &, transitive leT}` needs 3 Skolem terms and the transitivity chain |
+| ssrnat.leq_pfact | budget exhausted | proof at depth 9 after about 10450 steps (2.1 times the budget, 1.5 s) |
+| path.sorted_leq_nth | out of reach | also `{in P, reflexive leT}`: one more definition and the reflexive literal `leT x x` that the transitivity clause matches; not found with a budget of 200000 (37 s) |
+| prime.primes_uniq | out of reach | no proof up to depth 100 even with a budget of 200000 (7.7 s): `sorted ?leT (primes n)` from `sorted_uniq` (type `Equality.sort ?T`) must meet `sorted ltn (primes ?n)` (type `nat`) while both atoms are open, and Rocq's unification is only called when one atom is ground (README, Meson Conversion); `?leT` is bound only by this very atom. Each part alone is proved by meson (`transitive ltn` from ltn_trans, `irreflexive ltn` from ltnn, the conclusion from the two as hypotheses) |
+| bigop.exchange_big_dep | out of reach | missing fact: the mathcomp proof is `exchange_big_dep_idem` applied to `mul1m` (idempotence of the unit), which the bench does not give |
+
+So the two first ones need a larger budget (about 12000), which we do not
+make the default: the failures would take 2.4 times longer.
+
 ## Equality: design (2026-12-17, before the implementation)
 
 Method: HOL Light's MESON (meson.ml, `create_equality_axioms`, used by
@@ -609,3 +663,6 @@ blow-ups.
 - 2026-12-17, part 3 design written (section Equality: design): HOL Light's
   equality axioms as ordinary lemmas, option Meson Equality, checker
   unchanged; estimate 1 to 2 sessions plus 20 min of bench.
+- 2026-12-17, part 2 done (section Budget cases): rigid skeletons index the
+  candidates (calls to Rocq's unification 3085 → 1952 on sorted_ltn_nth); no
+  new problem: 2 need about 12000 steps, 3 are out of reach (reasons listed).
