@@ -23,6 +23,17 @@ Qed.
 
 (* The case split that replaces a Skolem term by a variable: either the
    premise [forall y, P y] holds, or [~ P y] for some y. *)
+(* The same with a value x of T, in one case (the drinker's paradox): for
+   some y, [P y] implies [forall z, P z] (y := x when [forall z, P z]
+   holds, else a y with [~ P y]). *)
+Lemma meson_skolem_in (T : Type) (P : T -> Prop) (G : Prop) (x : T) :
+  (forall y, (P y -> forall z, P z) -> G) -> G.
+Proof.
+intros H; destruct (classic (exists y, ~ P y)) as [[y hy] | h].
+- apply (H y); intros p; contradiction.
+- apply (H x); intros _ z; apply NNPP; intros hz; exact (h (ex_intro _ z hz)).
+Qed.
+
 Lemma meson_skolem (T : Type) (P : T -> Prop) (G : Prop) :
   ((forall y, P y) -> G) -> (forall y, ~ P y -> G) -> G.
 Proof.
@@ -247,13 +258,24 @@ subst-args D [] D.
 
 % [split-term Ds Ctx Os Ps G T]: T proves G from the instances Ps
 % (proofs and statements); Os: the Skolem terms of the instances, with the
-% formula [forall y, P y] they come from ([pr (s ts) Formula]).  For one
-% whose formula and arguments have no Skolem term, case split
-% ([meson_skolem], with the axiom [classic]): either the formula holds
-% (h : the formula), or [~ P y] for some y, and [s ts] is replaced by y
-% everywhere (also in the formulas).  In the first case [s ts] is replaced
-% by a variable of the context with the same type if there is one, else
-% the instances where it occurs are not used.
+% formula [forall y, P y] they come from ([pr (s ts) Formula]).  They are
+% taken one at a time, one whose formula and arguments have no Skolem
+% term:
+% - with a variable x of the same type T in the context, [s ts] is
+%   replaced everywhere (also in the formulas) by a new variable y given by
+%   [meson_skolem_in] (one case, from the axiom [classic]) with the
+%   hypothesis [P y -> Formula]: the instance of the Skolemized definition
+%   that the search used;
+% - else (T may be empty) a case split ([meson_skolem], from [classic]):
+%   either the formula holds (h : the formula), and the instances where
+%   [s ts] occurs are not used, or [~ P y] for some y, which replaces
+%   [s ts] (and then the Skolem terms of type T that are left have a
+%   variable of their type).
+% The proof of the goal is copied in each case: with a case split for each
+% Skolem term, the 7 path problems of the bench had 8 to 15 thousand nodes
+% (2 to 4 cases), 3 to 4 thousand with [meson_skolem_in] (one case).  A
+% case split on the type ([T] empty or not, for all the Skolem terms of
+% type T at once) gave larger proofs on the bench.
 % At a leaf the new goal is [F1 -> .. -> Fn -> G], given through [@id]: with
 % a cast [(_ : F1 -> .. -> G)] under the binders of the Skolem functions,
 % Rocq showed the types of the proofs instead (β-redexes left by unfolding).
@@ -263,15 +285,18 @@ split-term Ds Ctx Os Ps G T :-
   std.mem Os (pr O A), sk-args O As, not (std.exists [A|As] (has-sk Ds)),
   (A = prod N Ty Q ; unfold-prod A (prod N Ty Q)), !,
   std.filter Os (o\ sigma O1\ o = pr O1 _, not (O1 == O)) Os1,
-  F = fun N Ty Q, F1 = fun `h` A T1, F2 = fun N Ty T2,
-  T = {{ meson_skolem lp:Ty lp:F lp:G lp:F1 lp:F2 }},
-  (pi h\ decl h `h` A ==>
-     if (std.mem Ctx (decl V _ Ty1), Ty1 == Ty)
-        (split-replace Ds Ctx O V Os1 Ps G (T1 h))
-        (split-term Ds Ctx Os1 Ps G (T1 h))),
-  (pi y\ decl y N Ty ==> sigma NQ\ NQ = app [{{ not }}, Q y],
-     T2 y = fun `h` NQ (h\ T3 y h),
-     pi h\ decl h `h` NQ ==> split-replace Ds [decl y N Ty|Ctx] O y Os1 Ps G (T3 y h)).
+  P = fun N Ty Q,
+  if (std.mem Ctx (decl V _ Ty1), Ty1 == Ty)
+     (F = fun N Ty T2, T = {{ meson_skolem_in lp:Ty lp:P lp:G lp:V lp:F }},
+      pi y\ decl y N Ty ==> sigma H\ H = prod `_` (Q y) (_\ A),
+        T2 y = fun `h` H (h\ T3 y h),
+        pi h\ decl h `h` H ==> split-replace Ds [decl y N Ty|Ctx] O y Os1 Ps G (T3 y h))
+     (F1 = fun `h` A T1, F2 = fun N Ty T2,
+      T = {{ meson_skolem lp:Ty lp:P lp:G lp:F1 lp:F2 }},
+      (pi h\ decl h `h` A ==> split-term Ds Ctx Os1 Ps G (T1 h)),
+      (pi y\ decl y N Ty ==> sigma NQ\ NQ = app [{{ not }}, Q y],
+         T2 y = fun `h` NQ (h\ T3 y h),
+         pi h\ decl h `h` NQ ==> split-replace Ds [decl y N Ty|Ctx] O y Os1 Ps G (T3 y h))).
 split-term Ds _ _ Ps G T :-
   std.filter Ps (p\ sigma Pf F\ p = pr Pf F, not (has-sk Ds F), not (has-sk Ds Pf)) Ps1,
   std.fold-right Ps1 G (p\ t\ r\ sigma Pf F\ p = pr Pf F, r = prod `_` F (_\ t)) FG,
@@ -431,9 +456,11 @@ fits-list [X|Xs] N M :- fits X N N1, fits-list Xs N1 M.
 % 20 min on fintype.lshift_subproof of the bench, not stopped by [timeout]).
 % A failure of Rocq's unification is remembered for the rest of the search
 % (the same problem comes back at each depth of the iterative deepening:
-% 100 times 0.1 s on finset.bigcup_disjoint); the problem is kept as its
-% printing with all details (Printing All), where the unification
-% variables are numbered in order.  (An if-then-else, not a disjunction:
+% 100 times 0.1 s on finset.bigcup_disjoint); the problem is kept as the
+% pair of atoms where the unification variables are replaced by numbered
+% marks, in order ([freeze]).  (The key used to be the printing of the two
+% atoms with all details, 5.6 ms per lookup on ssrnat.inj_homo_ltn_in of
+% the bench: 7 s of its 7.3 s.)  (An if-then-else, not a disjunction:
 % after a success, backtracking must not record the problem as a failure.)
 % The match is kept only when it leaves both atoms ground: Rocq's
 % unification may leave in the atom unknowns of its own (Rocq evars, for
@@ -453,11 +480,41 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
 unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (sk-clash A B), !, step,
-  (@ppall! => coq.term->string A SA), (@ppall! => coq.term->string B SB),
-  K is SA ^ " =?= " ^ SB, unify-failures S, open_safe S Fs, not (std.mem! Fs K),
+  freeze [A, B] K, unify-failures S, open_safe S Fs, not (std.mem! Fs K),
   if (coq.unify-eq A B ok, ground_term A, ground_term B) true (stash_in_safe S K, fail).
 
 pred unify-failures o:safe.
+
+% [freeze Ts Ks]: Ks is Ts with each unification variable replaced by a
+% mark (a primitive string, numbered by order of first occurrence), so
+% that two problems equal up to renaming have the same key.  An applied
+% variable [X a] is marked as a whole (compared with [==]; [var X Hd As]
+% is not used: it instantiates X when X is seen under more binders).
+pred freeze i:list term, o:list term.
+freeze Ts Ks :- std.fold Ts [] uvars-of Vs, std.rev Vs RVs,
+  ((pi X M\ copy X M :- var X, !, uvar-mark RVs X 0 M) =>
+  (pi X M\ copy X M :- name X, !, name-mark X M) => std.map Ts copy Ks).
+
+pred uvars-of i:term, i:list term, o:list term.
+uvars-of X Vs0 Vs :- var X, !, if (std.exists Vs0 (v\ v == X)) (Vs = Vs0) (Vs = [X|Vs0]).
+uvars-of (app L) Vs0 Vs :- !, std.fold L Vs0 uvars-of Vs.
+uvars-of (fun _ T F) Vs0 Vs :- !, uvars-of T Vs0 Vs1, pi x\ uvars-of (F x) Vs1 Vs.
+uvars-of (prod _ T F) Vs0 Vs :- !, uvars-of T Vs0 Vs1, pi x\ uvars-of (F x) Vs1 Vs.
+uvars-of (let _ T V F) Vs0 Vs :- !, uvars-of T Vs0 Vs1, uvars-of V Vs1 Vs2, pi x\ uvars-of (F x) Vs2 Vs.
+uvars-of (match A R Bs) Vs0 Vs :- !, std.fold [A, R|Bs] Vs0 uvars-of Vs.
+uvars-of (fix _ _ T F) Vs0 Vs :- !, uvars-of T Vs0 Vs1, pi x\ uvars-of (F x) Vs1 Vs.
+uvars-of _ Vs Vs.
+
+% A variable of the context (they are the same during the search) is
+% replaced by a mark too: the key must be a closed term (to be kept in a
+% safe).
+func name-mark term -> term.
+name-mark X (primitive (pstring P)) :- S is "meson_name_" ^ {std.any->string X}, coq.string->pstring S P.
+
+func uvar-mark list term, term, int -> term.
+uvar-mark [V|_] X N (primitive (pstring P)) :- V == X, !,
+  S is "meson_var_" ^ {std.any->string N}, coq.string->pstring S P.
+uvar-mark [_|Vs] X N M :- N1 is N + 1, uvar-mark Vs X N1 M.
 
 % [sk-clash A B]: A and B are not convertible because a Skolem term is
 % against a different variable, a constructor or an inductive type, at
