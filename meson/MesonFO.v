@@ -346,8 +346,10 @@ compl (neg T S) (pos T S).
 % a hole.  Reduction commutes with substitution, so an instance of the
 % atom has a head normal form with the same rigid part, and two atoms
 % whose skeletons have different rigid heads at the same place are not
-% convertible: no unification is tried between them, and the try costs no
-% step of the budget.  The variables of the clauses are holes.  (On
+% convertible: no unification is tried between them (the try still counts
+% one step of the budget: not counting it let the search go further in the
+% same budget, which made the failures slower and solved no new problem
+% on the bench).  The variables of the clauses are holes.  (On
 % path.sorted_ltn_nth of the bench, 67% of the steps were tries of
 % candidate clauses that fail, 24% calls to Rocq's unification, many of
 % them between [is_true b] and [{in D & &, R}], an equation and a product.)
@@ -475,7 +477,7 @@ refute L P Q N0 N T :- lit-fits L, refute-small L P Q N0 N T.
 
 pred refute-small i:lit, i:list lit, i:list lit, i:int, o:int, o:tab.
 refute-small L _ Q N N red :- step, compl L C, std.exists Q (same C), !.
-refute-small L _ Q N N red :- compl L C, std.mem Q C1, not (lit-clash C C1), step, unify-lit C C1.
+refute-small L _ Q N N red :- compl L C, std.mem Q C1, step, not (lit-clash C C1), unify-lit C C1.
 refute-small L P Q N0 N (ext I Ts) :-
   compl L C, contra-unify C I R, step,
   N1 is N0 - {std.length R}, N1 >= 0,
@@ -666,7 +668,7 @@ unif-spine F As Bs :-
 % [contra-unify C I R]: a rule [contra C1 I R] with C1 unifiable with C.
 pred contra-unify i:lit, o:inst, o:list lit.
 contra-unify C I R :- open-rsk C C0, contra C0 I R.
-contra-unify C I R :- open-rsk C C0, contra C1 I R, not (C1 = C0), not (lit-clash C C1), step,
+contra-unify C I R :- open-rsk C C0, contra C1 I R, not (C1 = C0), step, not (lit-clash C C1),
   unify-lit C C1.
 
 % [open-rsk L L0]: L with a fresh skeleton (unification compares the atoms).
