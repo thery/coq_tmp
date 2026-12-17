@@ -136,9 +136,9 @@ Proof. meson [@canLR]. Qed.
    hypothesis [cancel f g] alone. *)
 Lemma q1 (A B : Type) (f : A -> B) (g : B -> A) :
   cancel f g -> forall (s : B) (t : A), s = f t -> t = g s.
-Proof. Local Set Meson Equality. meson []. Qed.
+Proof. Local Set Meson Equality "on". meson []. Qed.
 Lemma q2 (f : nat -> nat) (a b c : nat) : a = b -> b = c -> f c = f a.
-Proof. Local Set Meson Equality. meson []. Qed.
+Proof. Local Set Meson Equality "on". meson []. Qed.
 Print Assumptions q2.
 
 Lemma preP (T rT : finType) (D : {set T}) (f : T -> rT) (R : {set rT}) x :

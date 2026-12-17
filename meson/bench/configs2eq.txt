@@ -1,0 +1,4 @@
+# Equality modes (option Meson Equality) with the other defaults, for bench/run2multi.sh.
+off	Set Meson Unfold "all". Set Meson Views. Set Meson Conversion "unification". Set Meson Equality "off".
+on	Set Meson Unfold "all". Set Meson Views. Set Meson Conversion "unification". Set Meson Equality "on".
+retry	Set Meson Unfold "all". Set Meson Views. Set Meson Conversion "unification". Set Meson Equality "retry".

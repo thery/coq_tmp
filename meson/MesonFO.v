@@ -53,7 +53,7 @@ Elpi Db meson.readings lp:{{
 % The options, read in the database meson.options (Meson.v).
 pred unfold-ok i:constant.
 pred views-on.
-pred eq-on.
+pred eq-mode o:string.
 
 pred is-prop i:term.
 is-prop A :- coq.typecheck A {{ Prop }} ok.
@@ -756,7 +756,7 @@ check-instances Ctx Hs SDs T Ps Os :-
   std.map Is (i\ p\ sigma K Vs P S Pf F\ i = ins K Vs, std.nth K Hs (pr P S),
      instance S P Vs Pf F, coq.typecheck Pf F ok, p = pr Pf F) Ps.
 
-% Equality (option Meson Equality), as HOL Light's MESON
+% Equality (option Meson Equality: "on", "retry" or "off"), as HOL Light's MESON
 % ([create_equality_axioms] in meson.ml): when [=] occurs in the
 % statements, reflexivity, the axiom [x = y -> x = z -> y = z] (symmetry
 % and transitivity) and congruence axioms for the symbols that occur are
@@ -768,7 +768,7 @@ check-instances Ctx Hs SDs T Ps Os :-
 % -> H a1 .. y .. an]; positions whose type is a sort or a proposition
 % are left out, and an axiom that Rocq does not type-check (a dependent
 % position) too.  [=] itself has no congruence axiom.
-eq-on :- coq.option.get ["Meson", "Equality"] (coq.option.bool tt).
+eq-mode M :- coq.option.get ["Meson", "Equality"] (coq.option.string (some M)).
 
 pred eq-axioms i:list term, o:list (pair term term).
 eq-axioms Ss Ax :-
@@ -866,19 +866,35 @@ search Ctx G Hs N SSs T :-
   std.flatten [R1|GRs] Rules,
   budget-init Lim, new_safe Failures,
   if ([Lim, unify-failures Failures|Rules] => deepen 0 (t\ check-instances Ctx Hs SDs t Ps Os) _) true
-     (max-depth M, Lim => budget-fail "meson: no first-order proof found up to depth" M),
+     (max-depth M, Lim => search-fail "meson: no first-order proof found up to depth" M),
   split-term Ds Ctx Os Ps G T.
 
-solve (goal Ctx _ G _ Args as Goal) GL :-
+solve (goal _ _ _ _ _ as Goal) GL :- eq-mode "retry", !,
+  if (retry-first => solve-pass ff Goal T) true (solve-pass tt Goal T),
+  refine T Goal GL.
+solve (goal _ _ _ _ _ as Goal) GL :-
+  if (eq-mode "on") (E = tt) (E = ff), solve-pass E Goal T, refine T Goal GL.
+
+% [solve-pass E Goal T]: T proves the goal; E: with the equality axioms.
+% In the first search of the mode "retry" ([retry-first]), a failure is a
+% failure of Elpi (not an error), and the choice points before the search
+% are cut, so that the search is not run again.
+pred retry-first.
+
+pred search-fail i:string, i:int.
+search-fail _ _ :- retry-first, !, fail.
+search-fail Msg M :- budget-fail Msg M.
+
+pred solve-pass i:bool, i:goal, o:term.
+solve-pass E (goal Ctx _ G _ Args) T :-
   std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Hs0, std.append Ls Hs0 Hs2,
-  if (eq-on) (eq-axioms [G|{std.map Hs2 (h\ s\ h = pr _ s)}] EAx) (EAx = []),
+  if (E = tt) (eq-axioms [G|{std.map Hs2 (h\ s\ h = pr _ s)}] EAx) (EAx = []),
   std.append Hs2 EAx Hs1,
   std.fold Hs1 [] (h\ d0\ d\ sigma S\ h = pr _ S, defs-of [] S d0 d) Defs,
   std.append Hs1 {std.rev Defs} Hs,
   std.append {std.map Hs1 (h\ r\ sigma S\ h = pr _ S, r = sk-done S)}
-             {std.map {std.rev Defs} (h\ r\ sigma S\ h = pr _ S, sk-top S r)} Rs,
-  sk-open Rs [] [] (ss\ search Ctx G Hs {std.length Hs1} ss T),
-  refine T Goal GL.
+             {std.map {std.rev Defs} (h\ r\ sigma S\ h = pr _ S, sk-top S r)} Rs, !,
+  sk-open Rs [] [] (ss\ search Ctx G Hs {std.length Hs1} ss T).
 
 }}.
 
