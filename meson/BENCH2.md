@@ -508,3 +508,46 @@ the 68). Left: path.sorted_ltn_nth and ssrnat.leq_pfact (solved with
 path.sorted_leq_nth (budget 50000 not enough); equality 19 and missing
 facts 22 (not addressed: equality reasoning is out of scope here, missing
 facts are not cited by the bench); other 4.
+
+## Regressions of universals in premises, fixed (2026-12-17)
+
+Runs: `RUNS=1 sh bench/run2.sh` with the defaults on the 392 (replay of
+the proofs), before = 442930f (bench/_out2_after), after = commits
+5657194 and 15e5b2a; the machine was shared (load average 2 at the start,
+about 10 during the runs), so times are noisy.
+
+| | before | after |
+|---|---|---|
+| solved | 214 | 214 (the same problems) |
+| proof term, median / max nodes | 525 / 14952 | 525 / 7400 |
+| attempts at the 5 s timeout | 2 | 0 |
+| mean time of the failed attempts (s) | 1.10 | 0.53 |
+
+Proof size. Each Skolem term was replaced by a variable from a case split
+(`meson_skolem`), and the propositional proof was copied in each case:
+2 to 4 copies on the 7 path problems. Now, when the type of the Skolem
+term has a variable in the context, there is one case
+(`meson_skolem_in`, the drinker's paradox, from `classic`): a new y with
+the hypothesis `P y -> Formula`, which is exactly the instance of the
+Skolemized definition that the search used. The 7 path problems go from
+8 to 15 thousand nodes to 3 to 4 thousand. The case split stays when the
+type has no variable (it may be empty): the largest proofs are now
+finset.can2_imset_pre (7400) and seq.mem_allpairs (7327), whose Skolem
+terms have types without variables (`aT : finType`, `S : eqType`); they
+were not solved before. A case split on the type (empty or not, for all
+its Skolem terms at once) was tried and gave larger proofs (8783 and 8221
+for these two). The checker and `meson_sound` are unchanged, `classic` is
+still the only axiom.
+
+Failure time. The failures of Rocq's unification were remembered with the
+printing of the two atoms (Printing All) as key, computed before each
+call: 5.6 ms per call, 7 s of the 7.3 s of ssrnat.inj_homo_ltn_in (the
+definitions give more candidate clauses, so more calls). An Elpi key (the
+atoms with numbered marks for the unification variables) still costs
+about 1 ms, more than most calls to Rocq's unification (0.2 to 1 ms). So
+only the slow failures (more than 5 ms) are kept, with a skeleton of the
+two atoms (head constants) compared before the key is computed. This
+changes the time only, not the result: a problem kept fails anyway and the
+budget step is counted before. ssrnat.inj_homo_ltn_in and
+ssrnat.inj_nhomo_ltn_in now fail in about 1 s (5 s timeouts before),
+finset.bigcup_disjoint (the reason for the memory) in 0.8 s (1.2 s).
