@@ -552,8 +552,60 @@ budget step is counted before. ssrnat.inj_homo_ltn_in and
 ssrnat.inj_nhomo_ltn_in now fail in about 1 s (5 s timeouts before),
 finset.bigcup_disjoint (the reason for the memory) in 0.8 s (1.2 s).
 
+## Equality: design (2026-12-17, before the implementation)
+
+Method: HOL Light's MESON (meson.ml, `create_equality_axioms`, used by
+`SIMPLE_MESON_REFUTE` unless `meson_brand` is set): when the predicate `=`
+occurs in the clauses, add as ordinary clauses
+- reflexivity `x = x` and the axiom `~(x = y) \/ ~(x = z) \/ (y = z)`
+  (symmetry and transitivity in one clause: symmetry with z := x and
+  reflexivity);
+- a congruence axiom for each function symbol and each predicate symbol
+  that occurs (`create_congruence_axiom`): `x1 = y1 -> .. -> xn = yn ->
+  f x1 .. xn = f y1 .. yn`, and `x1 = y1 -> .. -> P x1 .. xn -> P y1 ..
+  yn`.
+
+Here they are ordinary lemmas given to `meson [..]` (MesonFO.v only), each
+with a Rocq proof term (`eq_refl`, `eq_ind`), so their instances are
+type-checked like the others, and the checker (MesonCore.v),
+`meson_sound` and the axiom (`classic` only) are unchanged. Rocq's
+symbols have dependent arguments (types, structures: `@nth T x0 s i`,
+`@eq_op T x y`): only the arguments that can be abstracted (Rocq
+type-checks the statement) become variables, the others stay as they
+occur; one axiom per symbol, per instance of its dependent arguments, with
+one equation per argument position (HOL Light's form, all positions at
+once, would make clauses of n + 1 literals for n arguments; with one
+position at a time a rewrite inside a term is a chain of steps, as in
+Harrison's Handbook, section 4.3; we take one position per clause, 2 or 3
+literals, and compare on the bench if needed). The heads are the head
+constants and variables of the subterms of the atoms; `is_true` is a
+predicate like the others (a boolean atom `is_true b` gets
+`b1 = b2 -> is_true b1 -> is_true b2`).
+
+Not chosen: Brand's modification (HOL Light's `meson_brand`, off by
+default there) flattens the terms and needs only reflexivity, but changes
+all the clauses (the instances would no longer be instances of the
+lemmas, so the proof reconstruction would change); paramodulation is a
+different calculus, outside model elimination.
+
+Expected cost: 2 axioms plus one clause per argument position of each
+symbol (tens of clauses on a mathcomp goal); the variable atom `x = y` of
+the symmetry/transitivity axiom and of each congruence premise connects
+with every equation, the blow-up noted above (variable-headed literals).
+The budget bounds it. Option `Meson Equality` (bool); it is on by default
+only if it loses no problem on the two benches (losses and timeouts will
+be measured).
+
+Estimate: generation of the axioms and option, 1 session of work; bench
+runs on the 392 and the 333 (about 20 min); tuning (one position at a
+time or all, which symbols) 1 more session if the first measure shows
+blow-ups.
+
 ## Log
 
 - 2026-12-17, part 1 done: largest proof 14952 → 7400 nodes (path
   problems 3 to 4 thousand), timeouts 2 → 0, mean failure 1.10 → 0.53 s,
   214 solved as before (bench/_out2_p1b).
+- 2026-12-17, part 3 design written (section Equality: design): HOL Light's
+  equality axioms as ordinary lemmas, option Meson Equality, checker
+  unchanged; estimate 1 to 2 sessions plus 20 min of bench.
