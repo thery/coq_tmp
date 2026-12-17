@@ -132,6 +132,15 @@ Lemma e2 (A B : Type) (f : A -> B) (g : B -> A) :
   cancel f g -> forall (s : B) (t : A), s = f t -> g s = t.
 Proof. meson [@canLR]. Qed.
 
+(* With the equality axioms (option Meson Equality), e1 is proved, from the
+   hypothesis [cancel f g] alone. *)
+Lemma q1 (A B : Type) (f : A -> B) (g : B -> A) :
+  cancel f g -> forall (s : B) (t : A), s = f t -> t = g s.
+Proof. Local Set Meson Equality. meson []. Qed.
+Lemma q2 (f : nat -> nat) (a b c : nat) : a = b -> b = c -> f c = f a.
+Proof. Local Set Meson Equality. meson []. Qed.
+Print Assumptions q2.
+
 Lemma preP (T rT : finType) (D : {set T}) (f : T -> rT) (R : {set rT}) x :
   reflect (x \in D /\ f x \in R) (x \in D :&: f @^-1: R).
 Proof. by rewrite !inE; apply: andP. Qed.
