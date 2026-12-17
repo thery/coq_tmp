@@ -667,10 +667,11 @@ changed; FOExamples q1 (e1 of the conversion examples, which needs the
 symmetry of `=`) and q2 are proved, `Print Assumptions` shows `classic`
 only.
 
-Runs: `RUNS=1 sh bench/run2multi.sh` with bench/configs2eq.txt (the
+Runs: `RUNS=1 sh bench/run2multi.sh` with bench/configs2eq.txt (removed since; the
 defaults, with `Meson Equality` "off", "on", "retry"), timeout 5 s.
 The machine was shared (load average about 11 during both runs: 4 min for
-the 392, 14 min for the 333).
+the 392, 14 min for the 333; bench/_dbg/_out2m_eq392.time and
+_out2m_eqho.time, not in git, like all the run outputs).
 
 | bench | Meson Equality | solved | gained | lost | timeouts | mean failure (s) | median success (s) |
 |---|---|---|---|---|---|---|---|
@@ -759,6 +760,57 @@ Limits, in plain words:
   takes `?f := mulg x` for `?f ?x` against `x / z`);
 - failures take about twice as long as without the equality axioms.
 
+## Second cleaning pass: measurement (2026-12-17, evening)
+
+The second cleaning pass (README.md, Design and cleanliness) changed one
+thing that can be seen on the bench: with `Meson Equality` set, a failing
+goal where `=` does not occur is no longer searched twice. Same command
+and configurations as the final measurement above (`RUNS=1 sh
+bench/run2multi.sh`, bench/configs2.txt, timeout 5 s, one run), at
+commit aad3ca1; compared with the final measurement (commit 6c59d74,
+bench/_out2m_c392 and _out2m_cho) by bench/compare2.sh. Outputs in
+bench/_out2m_e392 and _out2m_eho (not in git). Machine shared, load
+average 2 to 4 (392: 3 min 30 s; 333: 13 min 10 s).
+
+| configuration | 392: solved (before → after) | 333: solved (before → after) |
+|---|---|---|
+| base | 63 → 63 | 36 → 36 |
+| unfold | 98 → 98 | 37 → 37 |
+| views | 77 → 77 | 37 → 37 |
+| conv | 130 → 130 | 158 → 158 |
+| all (defaults) | 244 → 244 | 204 → 204 |
+
+The same problems are solved in every configuration (no problem gained
+or lost), no attempt at the 5 s timeout, no file killed.
+
+Times with the defaults (one run each, so differences of 10 to 20 % are
+within the noise of a shared machine; the attempt that failed in 1.1 s
+before took 3.1 s once in this run, fintype.nth_ord_enum, and 1.55 s
+when run alone three times, against 1.48 s with the code before the
+pass):
+
+| bench | mean failure (s): before → after | median success (s): before → after |
+|---|---|---|
+| 392 | 1.03 → 0.96 | 0.068 → 0.074 |
+| 333 | 0.94 → 0.88 | 0.064 → 0.063 |
+
+Failures that took less than 0.7 times as long as before: 31 of 148 on
+the 392 and 29 of 129 on the 333, the cheap failures of goals without
+`=` (for example fingraph.fconnect1 0.35 → 0.13 s, seq.perm_refl 0.39 →
+0.16 s); the mean failure time drops by only 6 %, since the failures
+with `=` dominate it.
+
+A first version of the pass (commit 079d20c, bench/_out2m_d392 and
+_out2m_dho) built the equality axioms before the first search: same
+solved problems, but median success 0.068 → 0.081 s on the 392 and 0.064
+→ 0.085 s on the 333, while the configurations without equality did not
+move. Fixed in aad3ca1 (the axioms are built only for the second search),
+measured above.
+
+Not measured: the attempts with several runs (RUNS=3), the replay of
+the proofs (Qed time, term sizes) and MesonWhy (bench/run2.sh), which
+run2multi.sh does not do; the cleaning does not change the proofs found.
+
 ## Log
 
 - 2026-12-17, part 1 done: largest proof 14952 → 7400 nodes (path
@@ -776,3 +828,7 @@ Limits, in plain words:
 - 2026-12-17, cleanliness pass and part 4: rigid skeletons removed (333:
   205 → 204), Meson Equality a flag; final runs 244/392 and 204/333, no
   timeout; README section "Design and cleanliness".
+- 2026-12-17, second cleaning pass (079d20c, aad3ca1): no second search
+  when `=` does not occur, option readers in meson.options, dead code and
+  stale comments; reran: 244/392 and 204/333 as before, same problems,
+  no timeout (section Second cleaning pass).

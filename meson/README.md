@@ -325,7 +325,8 @@ library is named in the code.
   them from the start, their clauses (the atom `x = y` matches every
   equation) use up the budget on problems solved without them (15 lost on
   the 392). The second search loses nothing, gains 30 on the 392 and 5 on
-  the 333, and doubles the time of the failures (BENCH2.md, Equality).
+  the 333, and doubles the time of the failures where `=` occurs (no
+  second search when it does not; BENCH2.md, Equality).
   Examples e1, q1, q2.
 
 `Print Assumptions` on these examples shows `Classical_Prop.classic` only.
@@ -393,11 +394,11 @@ with the same results as 5 separate runs).
 
 Lines of code (with comments):
 
-| file | level 1 (before level 2) | before this pass | after |
-|---|---|---|---|
-| MesonCore.v (checker, `meson_sound`) | 169 | 169 | 169 |
-| Meson.v (level 1 search, options) | 211 | 295 | 294 |
-| MesonFO.v (level 2) | 0 | 915 | 847 |
+| file | level 1 (before level 2) | before the first pass | after the first pass | after the second pass |
+|---|---|---|---|---|
+| MesonCore.v (checker, `meson_sound`) | 169 | 169 | 169 | 169 |
+| Meson.v (level 1 search, options) | 211 | 295 | 294 | 301 |
+| MesonFO.v (level 2) | 0 | 915 | 847 | 844 |
 
 The checker and its soundness proof were not touched by level 2. The
 mechanisms of level 2, each with the general rule it implements, its
@@ -423,7 +424,7 @@ hole for the rest of the proof its type `F1 -> .. -> Fn -> G`; a cast
 would do the same, but Rocq then showed the types of the proofs instead,
 with β-redexes left by unfolding.
 
-Removed in this pass:
+Removed in the first pass:
 - rigid skeletons (an index of the clauses by the weak head normal forms
   of their atoms, about 65 lines): they were made for the budget cases and
   solved none of them; without them the 392 gives the same 244 problems,
@@ -439,3 +440,51 @@ Kept although they could be fewer: the options `Meson Unfold`, `Meson
 Views` and `Meson Conversion` are on in the default and turned off only
 to measure each mechanism alone (bench/configs2.txt); each costs one
 line of Elpi.
+
+Second pass (same day, commits 079d20c and aad3ca1), same problems
+solved (BENCH2.md, Second cleaning pass):
+- a defect found by reading: with `Meson Equality` set, a failing goal
+  where `=` does not occur was searched a second time with exactly the
+  same clauses (no equality axiom to add), so its failure took twice the
+  time. `solve` now computes the hypotheses once and runs the second
+  search only when `=` occurs (`has-eq`, a traversal without
+  type-checking); the axioms are built only for the second search
+  (building them before the first one, as 079d20c did, raised the median
+  time of a solved attempt on the 392 from 0.068 to 0.081 s; fixed in
+  aad3ca1). `solve-with` runs one search; it replaces `solve-pass`,
+  whose boolean argument is gone. Before:
+
+  ```
+  solve (goal _ _ _ _ _ as Goal) GL :-
+    if (eq-on) (if (retry-first => solve-pass ff Goal T) true (solve-pass tt Goal T))
+               (solve-pass ff Goal T),
+  ```
+
+  after:
+
+  ```
+  solve (goal Ctx _ G _ Args as Goal) GL :-
+    std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Cs, std.append Ls Cs Hs, !,
+    if (eq-on, std.unzip Hs _ Ss, has-eq [G|Ss])
+       (if (retry-first => solve-with Goal Hs T) true
+           (eq-axioms [G|Ss] EAx, solve-with Goal {std.append Hs EAx} T))
+       (solve-with Goal Hs T),
+  ```
+- the readers of the options `Meson Equality` and `Meson Term Size`
+  (`eq-on`, `term-size-limit`) moved from MesonFO.v to the database
+  `meson.options` of Meson.v, with the other option readers; a stale
+  declaration of `eq-on` in `meson.readings` removed;
+- dead code: a test `NA >= 0` (always true) in `cong-build`;
+- comments: `search` described arguments it no longer has (now its
+  actual arguments); the two Skolem lemmas each under their own comment
+  (the comment of `meson_skolem` was above `meson_skolem_in`); option
+  comments of Meson.v; a lambda replaced by a partial application
+  (`std.map GCs (clause-rules goal-clause) GRs`).
+
+Not changed: MesonCore.v; the bench scripts (only a comment of
+bench/limited.sh rewrapped); the level-1 Elpi predicates `nat`, `int`
+and `list` keep their names (they convert Rocq terms to Elpi values and
+back, although the names look like types). The outputs of the equality
+runs (bench/_out2m_eq392.{txt,time}, _out2m_eqho.{txt,time}), left
+untracked in bench/, moved to bench/_dbg/ with the other run outputs (not
+in git).
