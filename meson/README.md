@@ -177,13 +177,17 @@ reasoning (`=` is an atom).
   variable of the Elpi context, with type `forall ps, T`).
 
 No choice axiom is needed: the instances used by the proof are ground, so
-each Skolem term `sk ts` of an instance is replaced by a variable given by
-a case split (`meson_skolem : ((forall y, P y) -> G) -> (forall y, ~ P y
--> G) -> G`, proved from `classic`): either the premise holds, or
-`~ P y` for some `y`, which replaces `sk ts`. In the first case `sk ts` is
-replaced by a variable of the context of the same type if there is one,
-else the instances where it occurs are left out (types may be empty).
-The propositional meson then runs on each case. The checker
+each Skolem term `sk ts` of an instance is replaced by a new variable y.
+When the context has a variable x of its type, y comes from
+`meson_skolem_in : (forall y, (P y -> forall z, P z) -> G) -> G` (given
+x; the drinker's paradox, proved from `classic`): one case, with the
+hypothesis `P y -> forall z, P z`, the instance of the Skolemized
+definition used by the search. Otherwise (the type may be empty) a case
+split (`meson_skolem : ((forall y, P y) -> G) -> (forall y, ~ P y -> G)
+-> G`): either the premise holds, and the instances where `sk ts` occurs
+are left out, or `~ P y` for some `y`, which replaces `sk ts`. The
+propositional meson then runs on each case (the proof is copied in each
+case: the largest proofs of the bench are those with such splits). The checker
 (`MesonCore.v`) and `meson_sound` are unchanged; `Print Assumptions`
 still shows `classic` only. A Skolem term facing another variable, a
 constructor or an inductive type at the same place (under variables,
@@ -297,9 +301,10 @@ library is named in the code.
   unification can make terms grow exponentially. On `eqtype.compareP`
   (from `sumboolP : reflect Q decQ` with `Q : Prop` a variable) each depth
   of the iterative deepening doubled the time (13 s at depth 22) before
-  this bound; it now fails in 1.7 s. A Rocq unification failure is also
-  remembered for the rest of the search (the same problem comes back at
-  each depth: `finset.bigcup_disjoint`, 5 s to 0.9 s). Example (s1): t7
+  this bound; it now fails in 1.7 s. A slow failure of Rocq's unification
+  (more than 5 ms) is also remembered for the rest of the search (the
+  same problem comes back at each depth: `finset.bigcup_disjoint`, 5 s to
+  0.9 s); fast ones are not: looking one up costs about 1 ms in Elpi. Example (s1): t7
   fails with `Local Set Meson Term Size 5`.
 
 `Print Assumptions` on these examples shows `Classical_Prop.classic` only.

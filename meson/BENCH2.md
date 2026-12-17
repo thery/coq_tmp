@@ -513,7 +513,7 @@ facts are not cited by the bench); other 4.
 
 Runs: `RUNS=1 sh bench/run2.sh` with the defaults on the 392 (replay of
 the proofs), before = 442930f (bench/_out2_after), after = commits
-5657194 and 15e5b2a; the machine was shared (load average 2 at the start,
+5657194 and 1415366; the machine was shared (load average 2 at the start,
 about 10 during the runs), so times are noisy.
 
 | | before | after |
@@ -551,3 +551,9 @@ changes the time only, not the result: a problem kept fails anyway and the
 budget step is counted before. ssrnat.inj_homo_ltn_in and
 ssrnat.inj_nhomo_ltn_in now fail in about 1 s (5 s timeouts before),
 finset.bigcup_disjoint (the reason for the memory) in 0.8 s (1.2 s).
+
+## Log
+
+- 2026-12-17, part 1 done: largest proof 14952 → 7400 nodes (path
+  problems 3 to 4 thousand), timeouts 2 → 0, mean failure 1.10 → 0.53 s,
+  214 solved as before (bench/_out2_p1b).
