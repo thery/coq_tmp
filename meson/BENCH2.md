@@ -655,6 +655,68 @@ runs on the 392 and the 333 (about 20 min); tuning (one position at a
 time or all, which symbols) 1 more session if the first measure shows
 blow-ups.
 
+## Equality: results (2026-12-17)
+
+Implementation as in the design above (MesonFO.v: `eq-axioms`,
+`cong-axioms`, commits f68720f and 3ee373a, option in Meson.v). The option `Meson
+Equality` became a string with a third value, `"retry"`: a second search
+with the equality axioms, only when the first one, without them, fails
+(the first search's failure is then an Elpi failure, not an error, and the
+choice points before it are cut). The checker and `meson_sound` are not
+changed; FOExamples q1 (e1 of the conversion examples, which needs the
+symmetry of `=`) and q2 are proved, `Print Assumptions` shows `classic`
+only.
+
+Runs: `RUNS=1 sh bench/run2multi.sh` with bench/configs2eq.txt (the
+defaults, with `Meson Equality` "off", "on", "retry"), timeout 5 s.
+The machine was shared (load average about 11 during both runs: 4 min for
+the 392, 14 min for the 333).
+
+| bench | Meson Equality | solved | gained | lost | timeouts | mean failure (s) | median success (s) |
+|---|---|---|---|---|---|---|---|
+| 392 | off | 214 | | | 0 | 0.50 | 0.074 |
+| 392 | on | 229 | 30 | 15 | 0 | 0.68 | 0.109 |
+| 392 | retry | 244 | 30 | 0 | 0 | 1.08 | 0.084 |
+| 333 | off | 200 | | | 0 | 0.35 | 0.077 |
+| 333 | on | 203 | 5 | 2 | 0 | 0.81 | 0.117 |
+| 333 | retry | 205 | 5 | 0 | 0 | 1.10 | 0.084 |
+
+Lost with "on" (budget exhausted: the axioms add clauses whose atom
+`x = y` matches every equation; for example eqtype.contraTeq is proved
+with a budget of 50000 in 2.5 s): on the 392 eqtype.contraFeq,
+contraFneq, contraNeq, contra_not_neq, contraPneq, contraTeq,
+finset.pblock_inj, fintype.canF_sym, eq_existsb_in, leq_card,
+path.mem2lf, mem2rf, path_pairwise, path_sortedE, sorted_pairwise; on the
+333 morphism.eq_morphim, ker_rcoset.
+
+Gained (the same 30 with "on" and "retry" on the 392): of the 19
+equality problems of the diagnosis, bigop.expn_sum,
+fintype.cast_ord_comp, cast_ord_id, cast_ordK, cast_ordKV, path.merge_map,
+sort_map, tuple.bseq_tagged_tupleK, widen_bseq_id, widen_bseq_in_bseq,
+widen_bseqK, widen_bseq_trans (12); of the 4 "other",
+fintype.enum_rankK, nth_enum_rank, ssrnat.subSnn (3); and
+eqtype.contra_not_eq, eq_refl, fintype.eq_card0, eq_card1, eq_card_prod,
+eq_card_sub, eq_cardT, eq_codom, monoid.commgg, commgVg, commgXg,
+seq.mem_head, ssrnat.sqrn_gt0, sqrn_inj, subnSK. On the 333:
+action.acts_sum_card_orbit, fingroup.norm_joinEr, morphism.restr_isom,
+perm.cast_perm_sym, poly.size_map_polyC.
+
+Default. "on" loses problems on both benches, so it is an option.
+"retry" loses none (a problem solved without the axioms is solved by the
+first search, unchanged) and gains 30 and 5, at the price of the time of
+the failures, which run two searches: mean 0.50 → 1.08 s and 0.35 → 1.10 s,
+no attempt at the 5 s timeout. The default is "retry"; `Set Meson
+Equality "off"` gives back the previous behaviour.
+
+The 7 equality problems left fail with "on" even with a budget of 50000
+(6 to 11 s): rcons_injl, rcons_injr need the injectivity of pairs (a
+property of constructors, not given by the equality axioms);
+bigop.eq_big_nat, fingraph.eq_froot, eq_froots rewrite inside functions
+given as arguments (`\big[op/x]_(i < n) F i`, `froot f`), which the
+first-order congruence axioms cannot do (it would need extensionality);
+eqtype.invariant_inj, fintype.nth_ord_enum: the search does not find the
+chain of rewrites within the budget.
+
 ## Log
 
 - 2026-12-17, part 1 done: largest proof 14952 → 7400 nodes (path
@@ -666,3 +728,6 @@ blow-ups.
 - 2026-12-17, part 2 done (section Budget cases): rigid skeletons index the
   candidates (calls to Rocq's unification 3085 → 1952 on sorted_ltn_nth); no
   new problem: 2 need about 12000 steps, 3 are out of reach (reasons listed).
+- 2026-12-17, part 3 done (section Equality: results): Meson Equality "retry"
+  (default) gains 30 on the 392 and 5 on the 333, loses none; mean failure
+  about 1.1 s (two searches); "on" loses 15 and 2.

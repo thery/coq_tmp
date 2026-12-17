@@ -156,8 +156,9 @@ to one (option `Meson Unfold` below: `{in D &, P}`, `A =i B`,
 `transitive R`), is handled by Skolemization (next paragraph). Not
 supported: existentials under a universal in a hypothesis
 (`forall x, exists y, ..`, Skolemization would need choice), quantifiers
-elsewhere (they are atoms, except for the unfolding below), equality
-reasoning (`=` is an atom).
+elsewhere (they are atoms, except for the unfolding below). Equality is
+an atom in the first search; the equality axioms are added in a second
+search when it fails (option `Meson Equality`, below).
 
 **Universals in premises.** The clausal form of a premise
 `forall y, P y` needs a Skolem function (Harrison's Handbook, section
@@ -196,9 +197,9 @@ unification is not called then (on `fingraph.finv_f_cycle` it took 7 s
 per call to fail, unfolding `finv`). Examples k1, k2 in
 `bench/FOExamples.v`.
 
-### Options: unfolding, conversion, views, budget
+### Options: unfolding, conversion, views, budget, equality
 
-Three generic mechanisms and two bounds, each controlled by an ordinary Rocq option
+Four generic mechanisms and two bounds, each controlled by an ordinary Rocq option
 declared in [Meson.v](Meson.v) (they can be `Local`, set in a section or
 inside a proof), as `firstorder` is controlled by `Set Firstorder Depth`
 and `Set Firstorder Solver`. None of them is trusted: they only change
@@ -306,6 +307,26 @@ library is named in the code.
   same problem comes back at each depth: `finset.bigcup_disjoint`, 5 s to
   0.9 s); fast ones are not: looking one up costs about 1 ms in Elpi. Example (s1): t7
   fails with `Local Set Meson Term Size 5`.
+
+- **`Meson Equality`** (string, default `"retry"`): equality reasoning as
+  in HOL Light's MESON (`create_equality_axioms` in meson.ml): when `=`
+  occurs in the statements, reflexivity `x = x`, the axiom `x = y -> x =
+  z -> y = z` (symmetry and transitivity in one clause) and congruence
+  axioms for the symbols that occur are added as ordinary lemmas, with
+  their proof terms (`eq_refl`, `eq_ind`, `f_equal`), so the checker and
+  `meson_sound` are unchanged. A congruence axiom is for one argument
+  position of a symbol (constant, constructor, inductive type or variable
+  of the context, with the number of arguments it has in the atoms):
+  `forall a1 .. an y, aj = y -> f a1 .. an = f a1 .. y .. an`, or `.. ->
+  P a1 .. an -> P a1 .. y .. an` for a predicate (`is_true` included);
+  positions whose type is a sort or a proposition, and axioms that Rocq
+  does not type-check (dependent positions), are left out. `"on"`: always;
+  `"retry"`: only in a second search when the first one, without them,
+  fails; `"off"`: never. `"on"` is not the default: the axioms add
+  clauses whose atom `x = y` matches every equation, and the budget runs
+  out on problems solved without them (15 lost on the 392); `"retry"`
+  loses none, gains 30 on the 392 and 5 on the 333, and doubles the time
+  of the failures (two searches; BENCH2.md, Equality). Examples q1, q2.
 
 `Print Assumptions` on these examples shows `Classical_Prop.classic` only.
 

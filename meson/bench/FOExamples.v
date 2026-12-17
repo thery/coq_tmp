@@ -121,19 +121,20 @@ End TermSize.
    unification, and meson used to stop with the Elpi error "Unification
    problem outside the pattern fragment" (held-out test: perm.cast_perm_sym,
    morphism.mem_morphpre).  The match is now kept only when it leaves no
-   unknown: e1 fails (meson needs the symmetry of [=]), e2 and e3 are
-   proved; none of them stops with an error. *)
+   unknown: e1 fails without the equality axioms (meson needs the symmetry
+   of [=]; with the default Meson Equality "retry" it is proved, q1 below),
+   e2 and e3 are proved; none of them stops with an error. *)
 Section Unknowns.
 Lemma e1 (A B : Type) (f : A -> B) (g : B -> A) :
   cancel f g -> forall (s : B) (t : A), s = f t -> t = g s.
-Proof. Fail meson [@canLR]. Abort.
+Proof. Local Set Meson Equality "off". Fail meson [@canLR]. Abort.
 
 Lemma e2 (A B : Type) (f : A -> B) (g : B -> A) :
   cancel f g -> forall (s : B) (t : A), s = f t -> g s = t.
 Proof. meson [@canLR]. Qed.
 
-(* With the equality axioms (option Meson Equality), e1 is proved, from the
-   hypothesis [cancel f g] alone. *)
+(* With the equality axioms (option Meson Equality, "on" or the default
+   "retry"), e1 is proved, from the hypothesis [cancel f g] alone. *)
 Lemma q1 (A B : Type) (f : A -> B) (g : B -> A) :
   cancel f g -> forall (s : B) (t : A), s = f t -> t = g s.
 Proof. Local Set Meson Equality "on". meson []. Qed.
