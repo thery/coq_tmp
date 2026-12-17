@@ -15,18 +15,18 @@ From Meson Require Export MesonCore.
      compared: "syntactic" (up to α), or "unification" (Rocq's
      unification: conversion and canonical structures);
    - [Meson Views] (bool, default on): a statement whose conclusion is
-     [reflect P b] is also read as [P <-> b].
+     [reflect P b] is also read as [P <-> b];
    - [Meson Budget] (int, default 5000): the number of inference steps
      (attempts to close a literal, calls to Rocq's unification) of one
      search; past it the search stops and meson fails.  Rocq's [timeout]
      is not enough: its interrupt can be lost in Rocq's unification
      (evarconv.ml catches every exception in its canonical structure
-     lookup), and the search then goes on.
-   - [Meson Term Size] (int, default 2000): an atom with more nodes, made
-     by unification during the first-order search, is not used (terms can
-     grow exponentially; the budget alone bounds the number of steps, not
-     the time of one step).
-   - [Meson Equality] (flag, on by default): in [meson [..]], when the
+     lookup), and the search then goes on;
+   - [Meson Term Size] (int, default 2000): in [meson [..]], an atom with
+     more nodes, made by unification, is not used (terms can grow
+     exponentially; the budget alone bounds the number of steps, not the
+     time of one step);
+   - [Meson Equality] (bool, default on): in [meson [..]], when the
      search fails and [=] occurs, a second search with the equality axioms
      (reflexivity, symmetry and transitivity, congruence for the symbols
      that occur) added as lemmas (MesonFO.v). *)
@@ -37,6 +37,12 @@ conv-unify :- coq.option.get ["Meson", "Conversion"] (coq.option.string (some "u
 
 pred views-on.
 views-on :- coq.option.get ["Meson", "Views"] (coq.option.bool tt).
+
+pred eq-on.
+eq-on :- coq.option.get ["Meson", "Equality"] (coq.option.bool tt).
+
+pred term-size-limit o:int.
+term-size-limit S :- coq.option.get ["Meson", "Term", "Size"] (coq.option.int (some S)).
 
 % The budget of inference steps (option Meson Budget): [budget-init Lim]
 % gives the clause [budget-limit L] to assume during a search; [step]
@@ -196,8 +202,9 @@ refute L P Q N0 N {{ Ext lp:K lp:Ts }} :-
 % covered by the first one.  On backtracking, a new solution is only kept if
 % it leaves more budget than all the previous ones: the rest of the search
 % depends only on the budget, and it failed with as much (HOL Light's
-% cacheconts, with no instantiations to compare).  The second half of the
-% second try is not filtered so, as its test needs less budget left.
+% cacheconts, with no instantiations to compare).  In the second try, the
+% half refuted last (Ls1) is not filtered so: its test asks for solutions
+% that leave less budget (they use more than N1).
 pred refute-all i:list lit, i:list lit, i:list lit, i:int, o:int, o:list term.
 refute-all Ls P Q N0 N Ts :- new_safe S, refute-list Ls P Q N0 N Ts, better S N.
 

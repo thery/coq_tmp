@@ -23,6 +23,13 @@ Qed.
 
 (* The case split that replaces a Skolem term by a variable: either the
    premise [forall y, P y] holds, or [~ P y] for some y. *)
+Lemma meson_skolem (T : Type) (P : T -> Prop) (G : Prop) :
+  ((forall y, P y) -> G) -> (forall y, ~ P y -> G) -> G.
+Proof.
+intros H1 H2; destruct (classic (exists y, ~ P y)) as [[y hy] | h]; [exact (H2 y hy) |].
+apply H1; intros y; apply NNPP; intros hy; exact (h (ex_intro _ y hy)).
+Qed.
+
 (* The same with a value x of T, in one case (the drinker's paradox): for
    some y, [P y] implies [forall z, P z] (y := x when [forall z, P z]
    holds, else a y with [~ P y]). *)
@@ -32,13 +39,6 @@ Proof.
 intros H; destruct (classic (exists y, ~ P y)) as [[y hy] | h].
 - apply (H y); intros p; contradiction.
 - apply (H x); intros _ z; apply NNPP; intros hz; exact (h (ex_intro _ z hz)).
-Qed.
-
-Lemma meson_skolem (T : Type) (P : T -> Prop) (G : Prop) :
-  ((forall y, P y) -> G) -> (forall y, ~ P y -> G) -> G.
-Proof.
-intros H1 H2; destruct (classic (exists y, ~ P y)) as [[y hy] | h]; [exact (H2 y hy) |].
-apply H1; intros y; apply NNPP; intros hy; exact (h (ex_intro _ y hy)).
 Qed.
 
 (* The other readings of a statement (options of Meson.v):
@@ -53,7 +53,6 @@ Elpi Db meson.readings lp:{{
 % The options, read in the database meson.options (Meson.v).
 pred unfold-ok i:constant.
 pred views-on.
-pred eq-on.
 
 pred is-prop i:term.
 is-prop A :- coq.typecheck A {{ Prop }} ok.
@@ -431,9 +430,6 @@ pred lit-fits i:lit.
 lit-fits (pos A) :- term-size-limit S, fits A S _.
 lit-fits (neg A) :- term-size-limit S, fits A S _.
 
-pred term-size-limit o:int.
-term-size-limit S :- coq.option.get ["Meson", "Term", "Size"] (coq.option.int (some S)).
-
 pred fits i:term, i:int, o:int.
 fits _ N _ :- N =< 0, !, fail.
 fits (app L) N M :- !, N1 is N - 1, fits-list L N1 M.
@@ -696,9 +692,8 @@ check-instances Ctx Hs SDs T Ps Os :-
 % [H a1 .. an] is a proposition, [forall a1 .. an y, aj = y -> H a1 .. an
 % -> H a1 .. y .. an]; positions whose type is a sort or a proposition
 % are left out, and an axiom that Rocq does not type-check (a dependent
-% position) too.  [=] itself has no congruence axiom.
-eq-on :- coq.option.get ["Meson", "Equality"] (coq.option.bool tt).
-
+% position) too.  [=] itself has no congruence axiom.  No axiom when [=]
+% does not occur.
 pred eq-axioms i:list term, o:list (pair term term).
 eq-axioms Ss Ax :-
   std.fold Ss [] syms-of Syms,
@@ -741,7 +736,6 @@ cong-build H _ 0 J ArgsRev S P :- !,
   coq.typecheck X TJ ok, coq.typecheck TJ STJ ok,
   coq.reduction.lazy.whd STJ (sort (typ _)), not (coq.reduction.lazy.whd TJ (sort _)),
   coq.mk-app H Args L, coq.typecheck L R ok,
-  std.length Args NA,
   (pi z\ sigma As\ replace-nth J z Args As, coq.mk-app H As (Lz z)),
   F = fun `z` TJ Lz,
   if (coq.reduction.lazy.whd R (sort prop))
@@ -750,8 +744,7 @@ cong-build H _ 0 J ArgsRev S P :- !,
             {{ @eq_ind lp:TJ lp:X lp:F lp:h lp:y lp:e }}))))
      (S = prod `y` TJ (y\ prod `_` {{ @eq lp:TJ lp:X lp:y }} (_\ app [{{ @eq }}, R, L, Lz y])),
       P = fun `y` TJ (y\ fun `e` {{ @eq lp:TJ lp:X lp:y }} (e\
-            {{ @f_equal lp:TJ lp:R lp:F lp:X lp:y lp:e }}))),
-  NA >= 0.
+            {{ @f_equal lp:TJ lp:R lp:F lp:X lp:y lp:e }}))).
 cong-build H Ty K J ArgsRev (prod N T S1) (fun N T P1) :-
   coq.reduction.lazy.whd Ty (prod N T F), K1 is K - 1,
   @pi-decl N T x\ cong-build H (F x) K1 J [x|ArgsRev] (S1 x) (P1 x).
@@ -782,16 +775,16 @@ pred quant-def i:term, o:qform.
 quant-def (prod _ A (_\ B)) (qbody (prod `_` A (_\ B))) :- is-prop A, !.
 quant-def (prod N T B) (qall T Q) :- @pi-decl N T x\ quant-def (B x) (Q x).
 
-% [search Ctx G Hs Ss Ds T]: T proves the goal G from the instances found
-% by the search (Ss: the Skolemized statements of the hypotheses Hs, Ds:
-% the Skolem functions): [(_ : F1 -> .. -> Fn -> G) Pf1 .. Pfn], after the
-% case splits of the Skolem terms.
+% [search Ctx G Hs N SSs T]: T proves the goal G from the instances found
+% by the search, after the case splits of the Skolem terms ([split-term]).
+% Hs: the hypotheses (proofs and statements), the first N of them read
+% with [quant], the others definitions read with [quant-def]; SSs: their
+% Skolemized statements, each with its Skolem functions.
 pred search i:list prop, i:term, i:list (pair term term), i:int, i:list (pair term (list skdef)), o:term.
 search Ctx G Hs N SSs T :-
   std.unzip SSs Ss SDs, std.flatten SDs Ds, std.split-at N Ss Ss1 Ss2,
   hyp-rules {std.append {std.map Ss1 quant} {std.map Ss2 quant-def} } 0 R1,
-  ncnf G GCs, std.map GCs (c\ r\ sigma Rs\ clause-rules goal-clause c Rs,
-                              r = Rs) GRs,
+  ncnf G GCs, std.map GCs (clause-rules goal-clause) GRs,
   std.flatten [R1|GRs] Rules,
   budget-init Lim, new_safe Failures,
   if ([Lim, unify-failures Failures|Rules] => deepen 0 (t\ check-instances Ctx Hs SDs t Ps Os) _) true
@@ -799,34 +792,34 @@ search Ctx G Hs N SSs T :-
   split-term Ds Ctx Os Ps G T.
 
 % A first search without the equality axioms; with the option Meson
-% Equality (on by default), a second one with them when the first one
-% fails (with them from the start, the budget runs out on 15 problems of
-% the bench solved without them).
-solve (goal _ _ _ _ _ as Goal) GL :-
-  if (eq-on) (if (retry-first => solve-pass ff Goal T) true (solve-pass tt Goal T))
-             (solve-pass ff Goal T),
+% Equality (on by default), when [=] occurs, a second one with them if the
+% first one fails (with them from the start, the budget runs out on 15
+% problems of the bench solved without them).
+solve (goal Ctx _ G _ Args as Goal) GL :-
+  std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Cs, std.append Ls Cs Hs, !,
+  if (eq-on, std.unzip Hs _ Ss, eq-axioms [G|Ss] EAx, not (EAx = []))
+     (if (retry-first => solve-with Goal Hs T) true (solve-with Goal {std.append Hs EAx} T))
+     (solve-with Goal Hs T),
   refine T Goal GL.
 
-% [solve-pass E Goal T]: T proves the goal; E: with the equality axioms.
-% In the first of two searches ([retry-first]), a failure is a failure of
-% Elpi (not an error), and the choice points before the search are cut,
-% so that the search is not run again.
+% [solve-with Goal Hs T]: T proves the goal from the hypotheses Hs (proofs
+% and statements) and the definitions hidden in their premises
+% ([defs-of]).  In the first of two searches ([retry-first]), a failure is
+% a failure of Elpi (not an error), and the choice points before the
+% search are cut, so that the search is not run again.
 pred retry-first.
 
 pred search-fail i:string, i:int.
 search-fail _ _ :- retry-first, !, fail.
 search-fail Msg M :- budget-fail Msg M.
 
-pred solve-pass i:bool, i:goal, o:term.
-solve-pass E (goal Ctx _ G _ Args) T :-
-  std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Hs0, std.append Ls Hs0 Hs2,
-  if (E = tt) (eq-axioms [G|{std.map Hs2 (h\ s\ h = pr _ s)}] EAx) (EAx = []),
-  std.append Hs2 EAx Hs1,
-  std.fold Hs1 [] (h\ d0\ d\ sigma S\ h = pr _ S, defs-of [] S d0 d) Defs,
-  std.append Hs1 {std.rev Defs} Hs,
-  std.append {std.map Hs1 (h\ r\ sigma S\ h = pr _ S, r = sk-done S)}
-             {std.map {std.rev Defs} (h\ r\ sigma S\ h = pr _ S, sk-top S r)} Rs, !,
-  sk-open Rs [] [] (ss\ search Ctx G Hs {std.length Hs1} ss T).
+pred solve-with i:goal, i:list (pair term term), o:term.
+solve-with (goal Ctx _ G _ _) Hs T :-
+  std.fold Hs [] (h\ d0\ d\ sigma S\ h = pr _ S, defs-of [] S d0 d) RDefs,
+  std.rev RDefs Defs, std.append Hs Defs HDs,
+  std.append {std.map Hs (h\ r\ sigma S\ h = pr _ S, r = sk-done S)}
+             {std.map Defs (h\ r\ sigma S\ h = pr _ S, sk-top S r)} Rs, !,
+  sk-open Rs [] [] (ss\ search Ctx G HDs {std.length Hs} ss T).
 
 }}.
 
