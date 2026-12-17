@@ -693,7 +693,10 @@ check-instances Ctx Hs SDs T Ps Os :-
 % -> H a1 .. y .. an]; positions whose type is a sort or a proposition
 % are left out, and an axiom that Rocq does not type-check (a dependent
 % position) too.  [=] itself has no congruence axiom.  No axiom when [=]
-% does not occur.
+% does not occur.  [has-eq Ss]: [=] occurs in Ss (cheap: no type-checking).
+pred has-eq i:list term.
+has-eq Ss :- std.fold Ss [] syms-of Syms, std.exists Syms (s\ s = pr {{ @eq }} 3).
+
 pred eq-axioms i:list term, o:list (pair term term).
 eq-axioms Ss Ax :-
   std.fold Ss [] syms-of Syms,
@@ -797,8 +800,9 @@ search Ctx G Hs N SSs T :-
 % problems of the bench solved without them).
 solve (goal Ctx _ G _ Args as Goal) GL :-
   std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Cs, std.append Ls Cs Hs, !,
-  if (eq-on, std.unzip Hs _ Ss, eq-axioms [G|Ss] EAx, not (EAx = []))
-     (if (retry-first => solve-with Goal Hs T) true (solve-with Goal {std.append Hs EAx} T))
+  if (eq-on, std.unzip Hs _ Ss, has-eq [G|Ss])
+     (if (retry-first => solve-with Goal Hs T) true
+         (eq-axioms [G|Ss] EAx, solve-with Goal {std.append Hs EAx} T))
      (solve-with Goal Hs T),
   refine T Goal GL.
 
