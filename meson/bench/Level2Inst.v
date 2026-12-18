@@ -77,9 +77,11 @@ unfolded _ (prod _ _ _) :- !.
 unfolded _ B :- std.mem! [{{ and }}, {{ or }}, {{ iff }}, {{ not }}, {{ ex }}] H,
   (B = app [H|_] ; B = H), !.
 
-% [atom-head A X]: X is the head of the atom A, under [is_true].
+% [atom-head A X]: X is the head of the atom A, under [is_true] and after
+% β-reduction of the head.
 pred atom-head i:term, o:term.
 atom-head {{ is_true lp:B }} X :- !, atom-head B X.
+atom-head (app [fun _ _ F, A|As]) X :- !, coq.mk-app (F A) As B, atom-head B X.
 atom-head (app [X|_]) X.
 
 % [uses C Ps Gs Bs T R0 R]: R is R0 with the values at the positions Ps
@@ -124,14 +126,40 @@ same-use gvar gvar.
 same-use bound bound.
 same-use part part.
 
-% [inst-text N Ps Vs S]: S is [(@N a0 .. ak)], ak the last head variable,
-% ai the value of Vs for the positions Ps, [_] elsewhere.
-pred inst-text i:string, i:list int, i:list term, o:string.
-inst-text N Ps Vs S :-
+% [inst-text N Ps Ds Vs S]: S is the instance of the lemma N for the
+% values Vs of its head variables at the positions Ps: [(@N a0 .. ak)], ak
+% the last head variable, ai the value for a head variable, [_] for a
+% variable of Ds (it occurs in the type of a head variable: its value
+% follows from the value of the head variable), else a variable xi
+% abstracted in front, [(fun x2 => @N _ _ x2 v)], so that no argument is
+% left to guess.
+pred inst-text i:string, i:list int, i:list int, i:list term, o:string.
+inst-text N Ps Ds Vs S :-
   max-list Ps M, M1 is M + 1, std.iota M1 Is,
-  std.map Is (i\ a\ if (nth-pos Ps i J) (std.nth J Vs V, (@ppwidth! 100000 => coq.term->string V T),
-                    a is "(" ^ T ^ ")") (a = "_")) As,
-  P is "(@" ^ N, std.string.concat " " [P|As] S0, S is S0 ^ ")".
+  std.map Is (i\ a\ sigma J V T\
+    if (nth-pos Ps i J)
+       (std.nth J Vs V, (@ppwidth! 100000 => coq.term->string V T), a is "(" ^ T ^ ")")
+       (if (std.mem! Ds i) (a = "_") (a is "meson_x" ^ {std.any->string i}))) As,
+  std.filter Is (i\ not (std.mem! Ps i), not (std.mem! Ds i)) Fs,
+  std.map Fs (i\ x\ x is "meson_x" ^ {std.any->string i}) Xs,
+  P is "@" ^ N, std.string.concat " " [P|As] S0,
+  if (Xs = []) (S is "(" ^ S0 ^ ")")
+     (std.string.concat " " Xs X, S is "(fun " ^ X ^ " => " ^ S0 ^ ")").
+
+% [deps Vs H D]: D, the positions of the variables Vs that occur in the
+% type of a variable of H or of D.
+pred deps i:list (pair int term), i:list int, o:list int.
+deps Vs H D :-
+  std.filter Vs (v\ sigma I X J Y T\ v = pr I X, std.mem Vs (pr J Y), std.mem! H J,
+                    decl Y _ T, occurs X T) D1,
+  std.map D1 (v\ i\ sigma X\ v = pr i X) D2,
+  std.filter D2 (i\ not (std.mem! H i)) D3,
+  if (D3 = []) (D = []) (std.append H D3 H1, deps Vs H1 D4, std.append D3 D4 D5, undup D5 D).
+
+pred undup i:list int, o:list int.
+undup [] [].
+undup [X|L] R :- std.mem! L X, !, undup L R.
+undup [X|L] [X|R] :- undup L R.
 
 pred nth-pos i:list int, i:int, o:int.
 nth-pos L X J :- nth-pos-aux L X 0 J.
@@ -150,7 +178,7 @@ main _.
 pred cited-in i:string, i:term, i:string.
 cited-in K Bo N :-
   coq.locate N (const C), coq.env.typeof (const C) S,
-  binders S 0 [] [] (vs\ ps\ c\ sigma H\ heads c vs [] H, out K N C ps H Bo), !.
+  binders S 0 [] [] (vs\ ps\ c\ sigma H\ heads c vs [] H, deps vs H D, out K N C ps H D Bo), !.
 cited-in _ _ _.
 
 % [why R W]: the reason W why no value is read from the uses R.
@@ -160,16 +188,17 @@ why R "goalvar" :- std.mem! R gvar, !.
 why R "bound" :- std.mem! R bound, !.
 why _ "partial".
 
-% [out K N C Ps H Bo]: prints the lines for the lemma N (constant C) with
-% head variables at the positions H, premises at Ps, used in Bo.
-pred out i:string, i:string, i:constant, i:list int, i:list int, i:term.
-out _ _ _ _ [] _ :- !.
-out K N C Ps H Bo :-
+% [out K N C Ps H D Bo]: prints the lines for the lemma N (constant C)
+% with head variables at the positions H, premises at Ps, D the variables
+% in the types of the head variables, used in Bo.
+pred out i:string, i:string, i:constant, i:list int, i:list int, i:list int, i:term.
+out _ _ _ _ [] _ _ :- !.
+out K N C Ps H D Bo :-
   S0 is "HEADV " ^ K ^ " " ^ N, coq.say S0,
   std.rev H H1, goal-uses C H1 [] Bo R,
   max-list H1 M,
   if (std.exists Ps (p\ p < M)) (Vss = [], Why = "premise")
      (std.map-filter R (o\ vs\ o = val vs) Vss, why R Why),
   if (Vss = []) (S1 is "NOINST " ^ K ^ " " ^ N ^ " " ^ Why, coq.say S1)
-     (std.forall Vss (vs\ sigma S S2\ inst-text N H1 vs S, S2 is "INST " ^ K ^ " " ^ N ^ " " ^ S, coq.say S2)).
+     (std.forall Vss (vs\ sigma S S2\ inst-text N H1 D vs S, S2 is "INST " ^ K ^ " " ^ N ^ " " ^ S, coq.say S2)).
 }}.
