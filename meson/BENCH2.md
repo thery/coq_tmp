@@ -811,6 +811,38 @@ Not measured: the attempts with several runs (RUNS=3), the replay of
 the proofs (Qed time, term sizes) and MesonWhy (bench/run2.sh), which
 run2multi.sh does not do; the cleaning does not change the proofs found.
 
+## Head variables given instantiated (2026-12-18)
+
+Rule of the generator (bench/level2bench.ml, phase `insts`, Elpi query of
+bench/Level2Inst.v): a cited lemma with a head variable (a universally
+quantified variable that is the head of an atom after unfolding, `leT` in
+`path.sorted_uniq`: `transitive leT`, `sorted leT s`) is given with the
+values of its head variables read in the proof term of the problem, one
+instance per distinct value; the variables that occur in the types of
+the head variables are left `_`, the others are abstracted
+(`fun meson_x2 => @homoW _ _ meson_x2 leq ..`), so that nothing is left
+to guess. Example: prime.primes_uniq is now `meson
+[(@sorted_uniq _ (fun m : nat => [eta leq m.+1])); ltn_trans; ltnn;
+sorted_primes]` (the value is `ltn` unfolded, as in the proof term).
+When no value can be read the lemma is given as before. Function
+variables inside terms (`f` in `injective f`) are not head variables.
+
+| bench | problems with a head variable | instantiated | not read: goal variable / other | solved before → after |
+|---|---|---|---|---|
+| 392 | 76 | 21 | 52 / 3 | 244 → 245 |
+| 333 | 8 | 0 | 8 / 0 | 204 (files unchanged, not rerun) |
+
+"Goal variable": the value is a variable of the problem itself (for
+example path.eq_in_path gives `leT := e`, its own relation). On the 392
+(`RUNS=1 sh bench/run2multi.sh`, outputs in bench/_out2m_j392, compared
+with bench/_out2m_e392): gained prime.primes_uniq (0.50 s), nothing
+lost, the other configurations unchanged; the 20 ssrnat problems
+instantiated (`homoW`, `mono_inj`, `total_homo_mono`, ...) still fail.
+With the defaults: median success 0.074 → 0.079 s, mean failure 0.96 →
+1.05 s (one run, a counting job ran at the same time). The generated
+files of the 333 are byte-identical to those of the reference run, so it
+was not rerun.
+
 ## Log
 
 - 2026-12-17, part 1 done: largest proof 14952 → 7400 nodes (path
