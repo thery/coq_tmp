@@ -28,7 +28,9 @@ mkdir -p $OUT
 rm -f $OUT/*.v $OUT/*.log $OUT/killed.txt
 ocaml bench/level2bench.ml resolve $MD > $OUT/Resolve.v
 $ROCQ $OUT/Resolve.v > $OUT/Resolve.log 2>&1
-ocaml bench/level2bench.ml gen $MD $OUT/Resolve.log $T $OUT
+ocaml bench/level2bench.ml insts $MD $OUT/Resolve.log > $OUT/Inst.v
+$ROCQ $OUT/Inst.v > $OUT/Inst.log 2>&1
+ocaml bench/level2bench.ml gen $MD $OUT/Resolve.log $OUT/Inst.log $T $OUT
 if [ -n "$MESON_OPTS" ]; then
   for f in $OUT/L2_*.v; do sed -i "2a $MESON_OPTS" $f; done
 fi
