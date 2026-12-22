@@ -1,0 +1,33 @@
+WHY mathcomp.boot.tuple.size_tuple view
+WHY mathcomp.boot.tuple.tnth_nth equation
+WHY mathcomp.boot.tuple.tnth_onth hidden forall
+WHY mathcomp.boot.tuple.map_tnth_enum hidden forall
+WHY mathcomp.boot.tuple.eq_from_tnth hidden forall
+WHY mathcomp.boot.tuple.tupleE equation
+WHY mathcomp.boot.tuple.tcastE connected
+WHY mathcomp.boot.tuple.tcast_id hidden forall
+WHY mathcomp.boot.tuple.tcastK hidden forall
+WHY mathcomp.boot.tuple.tcastKV hidden forall
+WHY mathcomp.boot.tuple.tcast_trans connected
+WHY mathcomp.boot.tuple.tvalK hidden forall
+WHY mathcomp.boot.tuple.val_tcast equation
+WHY mathcomp.boot.tuple.tuple0 hidden forall
+WHY mathcomp.boot.tuple.tnth_map equation
+WHY mathcomp.boot.tuple.tnth_nseq equation
+WHY mathcomp.boot.tuple.tnth_behead bool
+WHY mathcomp.boot.tuple.tuple_eta hidden forall
+WHY mathcomp.boot.tuple.tnth_lshift equation
+WHY mathcomp.boot.tuple.tnth_rshift hidden forall
+WHY mathcomp.boot.tuple.forallb_tnth view
+WHY mathcomp.boot.tuple.existsb_tnth hidden forall
+WHY mathcomp.boot.tuple.eqEtuple view
+WHY mathcomp.boot.tuple.mem_tnth equation
+WHY mathcomp.boot.tuple.memt_nth equation
+WHY mathcomp.boot.tuple.FinTuple.enumP hidden forall
+WHY mathcomp.boot.tuple.FinTuple.size_enum equation
+WHY mathcomp.boot.tuple.card_tuple equation
+WHY mathcomp.boot.tuple.tnth_mktuple equation
+WHY mathcomp.boot.tuple.eq_mktuple hidden forall
+WHY mathcomp.boot.tuple.size_bseq other(is_true)
+WHY mathcomp.boot.tuple.bseqE equation
+WHY mathcomp.boot.tuple.size_insub_bseq other(is_true)

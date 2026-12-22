@@ -8,7 +8,7 @@
 # of alone when no lemma is cited); cause: of a failure (header of
 # BOOT-COVERAGE.md).
 cd "$(dirname "$0")"
-cat lemmas.txt log/C_*.log log/P_*.log log/W_*.log 2>/dev/null | awk -v T=5 '
+cat lemmas.txt shapes.txt log/C_*.log log/P_*.log log/W_*.log 2>/dev/null | awk -v T=5 '
   function median(s,   a, n, i, j, t) {
     n = split(s, a, " "); if (n == 0) return "-"
     for (i = 2; i <= n; i++) for (j = i; j > 1 && a[j-1] + 0 > a[j] + 0; j--) {
@@ -17,6 +17,8 @@ cat lemmas.txt log/C_*.log log/P_*.log log/W_*.log 2>/dev/null | awk -v T=5 '
   /^BC / { mod[$3] = $2; ind[$3] = $4; fe[$3] = $5; nc[$3] = $6; order[++nl] = $3
     if (!($2 in seenm)) { seenm[$2] = 1; mods[++nm] = $2 }; next }
   /^BR / { views[$2]++; next }
+  /^SH / { shp[$2] = $3; next }
+  /^P2 / { next }
   /^Tactic call/ { k = $3 " " $4; ok[k] = ($NF == "(success)"); tm[k] = $7; ran[$3] = 1; next }
   /^AXFOR / { cur = $2 " " $3; ax[cur] = ""; next }
   /^Closed under the global context/ { if (cur != "") ax[cur] = "none"; cur = ""; next }
@@ -39,12 +41,15 @@ cat lemmas.txt log/C_*.log log/P_*.log log/W_*.log 2>/dev/null | awk -v T=5 '
         else if (nc[p] == 0) c = "no_lemma_cited"
         else if (t + 0 >= T - 0.1) c = "timeout"
         else if (fe[p] == 1) c = "forall_exists"
+        else if (nc[p] > 8) c = "many_lemmas"
         else { w = why[p]; if (w == "" || w == "why-timeout") w = "unclassified"; c = w } }
       printf "%s %s %s %s %s %s\n", m, p, st, t, a, c > "results.txt"
       N[m]++; if (insc) S[m]++
       if (st == "l1" || st == "alone") { A[m]++; if (insc) AS[m]++ }
       if (st != "FAIL") { W[m]++; if (insc) WS[m]++; TT[m] = TT[m] " " t; if (a == "none") AN[m]++; else if (a == "classic") AC[m]++; else AO[m]++ }
-      if (st == "FAIL") { C[c]++; CM[m " " c]++; if (!(c in ex)) ex[c] = p } }
+      if (insc) { SHN[shp[p]]++; if (st != "FAIL") SHS[shp[p]]++ }
+      cg = c; sub(/^other\(.*/, "other", cg)
+      if (st == "FAIL") { C[cg]++; CM[m " " c]++; if (!(cg in ex)) ex[cg] = p } }
     print "| file | lemmas | views | in scope | solved alone | solved, lemmas given | solved in scope | axioms none / classic | median time |"
     print "|---|---|---|---|---|---|---|---|---|"
     for (j = 1; j <= nm; j++) { m = mods[j]; if (!(m in N)) continue
@@ -56,4 +61,7 @@ cat lemmas.txt log/C_*.log log/P_*.log log/W_*.log 2>/dev/null | awk -v T=5 '
     print "| cause | failures | example |"; print "|---|---|---|"
     for (c in C) printf "| %s | %d | %s |\n", c, C[c], ex[c] | "sort -t\"|\" -k3 -nr"
     close("sort -t\"|\" -k3 -nr")
+    print "\nIn scope, by the conclusion of the statement (bench/boot/Shape.v):\n"
+    print "| conclusion | in scope | solved |"; print "|---|---|---|"
+    for (s in SHN) printf "| %s | %d | %d |\n", s, SHN[s], SHS[s]
   }'

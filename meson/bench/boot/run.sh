@@ -76,6 +76,25 @@ run)
     limited $D/log/$b.v $D/log/$b.log
   done
   rm -f $D/*.vo* $D/*.glob $D/log/*.vo* $D/log/*.glob $D/.*.aux $D/log/.*.aux ;;
+pass2)
+  # bench/boot/Pass2.v on the lemmas in scope (no induction, at least one
+  # cited lemma) that no attempt proves
+  m=$2
+  ok=$(cat $D/log/C_${m}_*.log | awk '/^Tactic call/ && $NF == "(success)" { print $3 }' | sort -u)
+  { echo "From Meson.bench.boot Require Import Pass2."
+    awk -v m=$m '$1 == "BC" && $2 == m && $4 == 0 && $6 > 0' $D/lemmas.txt | while read _ _ p _ _ _ cs; do
+      echo "$ok" | grep -qxF "$p" && continue
+      printf "Elpi boot_pass2 \"%s\"" $p; for c in $cs; do printf " \"%s\"" $c; done; echo .
+    done; } > $D/log/G2_$m.v
+  $ROCQ $D/Pass2.v > /dev/null
+  $ROCQ $D/log/G2_$m.v > $D/log/G2_$m.log 2>&1
+  rm -f $D/log/P2_${m}_*.v
+  grep '^P2 ' $D/log/G2_$m.log | sed 's/^P2 //' | split -l $((2 * N)) -d - $D/log/P2_${m}_
+  for f in $D/log/P2_${m}_*; do
+    { printf "From Meson Require Import MesonFO.\nFrom mathcomp Require Import all_boot.\n"; cat $f; } > $f.v; rm $f
+    limited $f.v ${f}.log
+  done
+  rm -f $D/*.vo* $D/*.glob $D/log/*.vo* $D/log/*.glob $D/.*.aux $D/log/.*.aux ;;
 report)
   sh $D/report.sh ;;
 *) echo "usage: see the header of $0"; exit 2 ;;
