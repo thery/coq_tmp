@@ -1,0 +1,80 @@
+(* nanorun: runs nano (../nano/nano.elpi) on a TPTP (or ILTP) fof/cnf
+   problem without a λProlog problem file.  The problem is read by the
+   parser of tptp.ml and handed to Elpi as a term, so Elpi parses,
+   compiles and type checks only nano.elpi and bench.elpi.
+
+   Usage: nanorun [-root DIR] [-noeq] [-I DIR]... FILE.p
+
+   The query is [tptp-problem Name F, run-problem Name F] (bench.elpi):
+   the builtin [tptp-problem] gives the problem's formula.  The symbols of
+   the problem (t-f, ...) are global constants declared before Elpi is
+   initialized; the connectives and tptp-eq are the program's constants.
+   Quantifiers become λ-terms: bound variables are de Bruijn levels, x\ at
+   depth d binds level d.  The loading times go to stderr. *)
+
+open Elpi.API
+open Tptp
+
+let time = Unix.gettimeofday
+
+let () =
+  let t0 = time () in
+  let root = ref None and noeq = ref false and file = ref None and dirs = ref [] in
+  Arg.parse
+    [ "-root", Arg.String (fun d -> root := Some d), "DIR  TPTP root for includes";
+      "-noeq", Arg.Set noeq, " no equality axioms";
+      "-I", Arg.String (fun d -> dirs := d :: !dirs), "DIR  where the .elpi files are" ]
+    (fun f -> file := Some f) "nanorun [-root DIR] [-noeq] [-I DIR]... FILE.p";
+  let file = match !file with Some f -> f | None -> prerr_endline "no file"; exit 2 in
+  let root = Option.value !root ~default:(default_root file) in
+  let pname = Filename.remove_extension (Filename.basename file) in
+  let pb = try problem ~root ~noeq:!noeq file
+    with Error e -> Printf.eprintf "nanorun: %s: %s\n" file e; exit 2 in
+  let t1 = time () in
+  let sym = Hashtbl.create 1024 and name = namer pb.syms in
+  List.iter (fun s ->
+      Hashtbl.replace sym s (RawData.Constants.declare_global_symbol (name s))) pb.syms;
+  (* A formula as an Elpi term of type form, at depth [depth]. *)
+  let embed ~depth st f =
+    let c = RawQuery.global_name_to_constant st in
+    let app k = function
+      | [] -> RawData.mkGlobal k
+      | x :: xs -> RawData.mkAppGlobal k x xs in
+    let rec tm env = function
+      | Var v -> RawData.mkBound (List.assoc v env)
+      | Fun (f, ts) -> app (Hashtbl.find sym (f, false, List.length ts)) (List.map (tm env) ts) in
+    let rec fm d env = function
+      | Pred (p, ts) -> app (Hashtbl.find sym (p, true, List.length ts)) (List.map (tm env) ts)
+      | Eq (a, b) -> app (c "tptp-eq") [ tm env a; tm env b ]
+      | True -> app (c "top") []
+      | False -> app (c "bot") []
+      | Not a -> app (c "neg") [ fm d env a ]
+      | Bin (op, a, b) ->
+        let k = List.assoc op [ "&", "and"; "|", "or"; "=>", "imp"; "<=>", "iff" ] in
+        app (c k) [ fm d env a; fm d env b ]
+      | Quant (_, [], a) -> fm d env a
+      | Quant (q, v :: vs, a) ->
+        app (c (if q then "all" else "ex"))
+          [ RawData.mkLam (fm (d + 1) ((v, d) :: env) (Quant (q, vs, a))) ] in
+    let t = fm depth [] f in
+    let t3 = time () in
+    Printf.eprintf "LOAD %s tptp %.2f total %.2f\n%!" pname (t1 -. t0) (t3 -. t0);
+    st, t, [] in
+  let form = { Conversion.ty = TyName "form"; pp_doc = (fun _ () -> ());
+               pp = (fun fmt _ -> Format.pp_print_string fmt "<form>");
+               embed; readback = (fun ~depth:_ _ _ -> assert false) } in
+  let builtin = BuiltIn.declare ~file_name:"nanorun.elpi" [
+      LPCode "kind form type.";        (* also declared by nano.elpi *)
+      MLCode (Pred ("tptp-problem",
+                    Out (BuiltInData.string, "Name",
+                         Out (form, "F", Easy "the problem given to nanorun")),
+                    fun _ _ ~depth:_ -> BuiltInPredicate.Notation.(!: pname +! pb.goal)),
+              DocAbove) ] in
+  let elpi = Setup.init ~builtins:[ Elpi.Builtin.std_builtins; builtin ]
+      ~file_resolver:(Parse.std_resolver ~paths:(List.rev !dirs) ()) () in
+  let prog = Compile.program ~elpi (Parse.program ~elpi ~file:"bench.elpi") in
+  let goal = Parse.goal ~elpi ~loc:(Ast.Loc.initial "nanorun")
+      ~text:"tptp-problem Name F, run-problem Name F." in
+  match Execute.once (Compile.optimize (Compile.query prog goal)) with
+  | Success _ -> ()
+  | Failure | NoMoreSteps -> exit 1
