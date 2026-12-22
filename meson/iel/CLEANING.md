@@ -144,11 +144,11 @@ Totals (spec+proof):
 
 | total                                  | before | after |
 |----------------------------------------|--------|-------|
-| sc + decide + gk3c + perm, iel_forms growth included | 1549 | 1526 |
+| sc + decide + gk3c + perm, iel_forms growth included, without iel_rules.v | 1549 | 1338 |
 | the same, generic iel_rules.v included | 1549 | 1526 |
 | proof lines only, same set (with iel_rules.v) | 1028 | 906 |
 
-The generic file is counted in both "after" totals: it is paid once.
+The generic file (188 lines) is paid once.
 It is shared by iel_sc and iel_gk3c, and later by iel_lk.
 
 Per lemma in iel_gk3c (lines from `Lemma` to `Qed`):
