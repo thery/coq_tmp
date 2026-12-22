@@ -53,21 +53,20 @@ Definition Contraction := forall A A' B B' h,
 
 End ClassicalProperties.
 
-Section UsableContraction.
-
-Variable ent : nat -> seq form -> seq form -> Prop.
-Hypotheses (srW : structRightWeakening ent) (slW : structLeftWeakening ent)
-  (slC : structLeftContraction ent) (srC : structRightContraction ent)
-  (pe : PermutationExchange ent).
-
 (* Moving an element of a context to the front. *)
-Lemma perm_front C A a : a \in A ->
+Lemma perm_front (C A : seq form) a : a \in A ->
   perm_eq (C ++ A) (a :: C ++ rem a A).
 Proof.
 move=> aA; apply: perm_trans (_ : perm_eq _ (C ++ a :: rem a A)) _.
   by rewrite perm_cat2l perm_to_rem.
 by rewrite -cat1s perm_catCA.
 Qed.
+
+Section LeftProperties.
+
+Variable ent : nat -> seq form -> seq form -> Prop.
+Hypotheses (slW : structLeftWeakening ent) (slC : structLeftContraction ent)
+  (pe : PermutationExchange ent).
 
 (* Duplicates on the left can be removed and added. *)
 Lemma undupL h C A B : ent h (C ++ A) B <-> ent h (C ++ undup A) B.
@@ -83,19 +82,34 @@ split=> [H|/IH H].
 exact: pe (slW a H) p3 (perm_refl _).
 Qed.
 
+(* Weakening by a list on the left. *)
+Lemma appendWeakeningLeft n A1 A2 B : ent n A1 B -> ent n (A1 ++ A2) B.
+Proof.
+elim: A2 => [|a A2 IH H]; first by rewrite cats0.
+apply: pe (slW a (IH H)) _ (perm_refl _).
+by rewrite -cat1s perm_catCA.
+Qed.
+
+End LeftProperties.
+
+Section UsableContraction.
+
+Variable ent : nat -> seq form -> seq form -> Prop.
+Hypotheses (srW : structRightWeakening ent) (slW : structLeftWeakening ent)
+  (slC : structLeftContraction ent) (srC : structRightContraction ent)
+  (pe : PermutationExchange ent).
+
+(* The calculus with the two sides exchanged. *)
+Let ent' h A B := ent h B A.
+
+Let slW' : structLeftWeakening ent'. Proof. by move=> h A B a; apply: srW. Qed.
+Let slC' : structLeftContraction ent'. Proof. by move=> h A B a; apply: srC. Qed.
+Let pe' : PermutationExchange ent'.
+Proof. by move=> h A A' B B' H pA pB; apply: pe H pB pA. Qed.
+
 (* Duplicates on the right can be removed and added. *)
 Lemma undupR h A C B : ent h A (C ++ B) <-> ent h A (C ++ undup B).
-Proof.
-elim: B C => [//|a B IH] C /=; case: ifP => aB; last first.
-  by rewrite -!cat_rcons; apply: IH.
-have p1 : perm_eq (C ++ a :: B) [:: a, a & C ++ rem a B].
-  by rewrite -cat1s perm_catCA /= perm_cons perm_front.
-have p2 : perm_eq (a :: C ++ rem a B) (C ++ B) by rewrite perm_sym perm_front.
-have p3 : perm_eq (a :: C ++ B) (C ++ a :: B) by rewrite -cat1s perm_catCA.
-split=> [H|/IH H].
-  by apply/IH; apply: pe (srC (pe H (perm_refl _) p1)) (perm_refl _) p2.
-exact: pe (srW a H) (perm_refl _) p3.
-Qed.
+Proof. exact: (undupL slW' slC' pe' h C B A). Qed.
 
 (* Removing duplicates on the right. *)
 Lemma provToUndupRight h A B : ent h A B -> ent h A (undup B).
@@ -103,11 +117,11 @@ Proof. exact: (undupR h A [::] B).1. Qed.
 
 (* Removing duplicates on the left. *)
 Lemma ProvToUndupL h A B : ent h A B -> ent h (undup A) B.
-Proof. exact: (undupL h [::] A B).1. Qed.
+Proof. exact: (undupL slW slC pe h [::] A B).1. Qed.
 
 (* Adding duplicates on the left. *)
 Lemma UndupToProvL h A B : ent h (undup A) B -> ent h A B.
-Proof. exact: (undupL h [::] A B).2. Qed.
+Proof. exact: (undupL slW slC pe h [::] A B).2. Qed.
 
 (* Adding duplicates on the right. *)
 Lemma UndupToProvR h A B : ent h A (undup B) -> ent h A B.
@@ -119,21 +133,9 @@ Proof.
 split=> [/ProvToUndupL/provToUndupRight|/UndupToProvL/UndupToProvR] //.
 Qed.
 
-(* Weakening by a list on the left. *)
-Lemma appendWeakeningLeft n A1 A2 B : ent n A1 B -> ent n (A1 ++ A2) B.
-Proof.
-elim: A2 => [|a A2 IH H]; first by rewrite cats0.
-apply: pe (slW a (IH H)) _ (perm_refl _).
-by rewrite -cat1s perm_catCA.
-Qed.
-
 (* Weakening by a list on the right. *)
 Lemma appendWeakeningRight n A B1 B2 : ent n A B1 -> ent n A (B1 ++ B2).
-Proof.
-elim: B2 => [|b B2 IH H]; first by rewrite cats0.
-apply: pe (srW b (IH H)) (perm_refl _) _.
-by rewrite -cat1s perm_catCA.
-Qed.
+Proof. exact: (@appendWeakeningLeft ent' slW' pe' n B1 B2 A). Qed.
 
 (* A duplicate-free part of a duplicate-free list is a prefix up to
    permutation. *)
@@ -154,7 +156,7 @@ have pA := undupIncl (A := undup A) (A' := undup A') _ (undup_uniq _)
   (undup_uniq _).
 have pB := undupIncl (A := undup B) (A' := undup B') _ (undup_uniq _)
   (undup_uniq _).
-apply: pe (appendWeakeningRight _ (appendWeakeningLeft _ H)) _ _.
+apply: pe (appendWeakeningRight _ (appendWeakeningLeft slW pe _ H)) _ _.
 - by rewrite perm_sym; apply: pA => v; rewrite !mem_undup => /AA.
 by rewrite perm_sym; apply: pB => v; rewrite !mem_undup => /BB.
 Qed.
