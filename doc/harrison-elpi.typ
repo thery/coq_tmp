@@ -79,14 +79,19 @@ of sets with `allpairs union`.
 
 *Elpi.*
 
-- *Local hypotheses (`=>`) replace valuation functions.* A valuation is the
-  set of hypotheses `true-atom A` in force; every other atom is false:
+- *Unification variables replace valuation functions.* A formula is
+  translated once into an Elpi goal with one unification variable per atom:
+  `p /\ ~q` becomes `(P = tt, not (Q = tt))`, the connectives being Elpi's
+  conjunction, disjunction and negation. A valuation is a binding of the
+  variables, evaluating the formula is running the goal, and trying all
+  valuations is backtracking over the bindings:
   ```
-  eval (atom R As) :- true-atom (atom R As), !.
-  falsifiable [] F :- not (eval F).
-  falsifiable [A|As] F :- true-atom A => falsifiable As F.
-  falsifiable [_|As] F :- falsifiable As F.
-  tautology F :- not (falsifiable {atoms F} F).
+  eval-goal (atom R As) (V = tt) :- atom-var (atom R As) V, !.
+  eval-goal (P && Q) (G, H) :- eval-goal P G, eval-goal Q H.
+  falsifiable [] G :- not G.
+  falsifiable [V|Vs] G :- V = tt, falsifiable Vs G.
+  falsifiable [V|Vs] G :- V = ff, falsifiable Vs G.
+  tautology F :- valuation-goal {atoms F} F Vs G, not (falsifiable Vs G).
   ```
 - *Search replaces enumeration.* `falsifiable` enumerates valuations by
   backtracking and stops at the first counter-model. The truth-table DNF
@@ -103,6 +108,16 @@ of sets with `allpairs union`.
   relation walking the immediate subformulas `sub`).
 - Simplification and negation normal form are plain rewriting by clauses with
   cuts, as in OCaml.
+
+*Third pass.* The second pass kept a valuation as hypotheses `true-atom A`
+and evaluated with a predicate `eval` walking the formula: at each of the
+2#super[k] valuations, a clause selection per connective and a search of
+the hypotheses per atom (`tautology (prime 7)`: 129 418 Elpi goals, 40 137
+of them `eval`). The goal is now built once and only run per valuation.
+CPU time of the procedure (`tools/bench.sh`, median of 3): `tautology
+(prime 7)` 0.036 → 0.011 s, `tautology (ramsey 3 3 6)` 1.22 → 0.28 s, now
+faster than OCaml's 0.39 s, whose valuation is a chain of closures looked
+up atom by atom. `eval` takes the list of the true atoms. 173 → 185 lines.
 
 Sets are sorted lists without duplicates, ordered by Elpi's `cmp_term`
 (`lib.elpi`); membership uses `==` so that it never instantiates variables.

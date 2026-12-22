@@ -19,13 +19,13 @@ example "tautologies" (std.forall [
 example "non-tautologies" (std.forall [
   "p \\/ q ==> p", "p \\/ q ==> q \\/ (p <=> q)", "(p ==> q) <=> (q ==> p)", "p /\\ ~p"]
   (s\ not (taut s))).
-% Run G under the valuation making exactly the atoms Ss true.
-pred under i:list string, i:prop.
-under [] G :- G.
-under [S|Ss] G :- parse S A, true-atom A => under Ss G.
 
-example "eval true" (under ["p", "r"] (eval {parse "p /\\ q ==> q /\\ r"})).
-example "eval false" (under ["p", "q"] (not (eval {parse "p /\\ q ==> q /\\ r"}))).
+% F is true when exactly the atoms Ss are true.
+pred true-for i:string, i:list string.
+true-for F Ss :- eval {parse F} {std.map Ss parse}.
+
+example "eval true" (true-for "p /\\ q ==> q /\\ r" ["p", "r"]).
+example "eval false" (not (true-for "p /\\ q ==> q /\\ r" ["p", "q"])).
 example "psubst" (gives (psubst {parse "p"} {parse "p /\\ q"}) "p /\\ q /\\ p /\\ q" "(p /\\ q) /\\ q /\\ (p /\\ q) /\\ q").
 example "dual" (gives dual "p \\/ ~p" "p /\\ ~p").
 example "psimplify 1" (gives psimplify "(true ==> (x <=> false)) ==> ~(y \\/ false /\\ z)" "~x ==> ~y").
