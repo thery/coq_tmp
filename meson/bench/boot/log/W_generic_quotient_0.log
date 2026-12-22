@@ -1,0 +1,33 @@
+WHY mathcomp.boot.generic_quotient.isQuotient.repr_ofK_subproof hidden forall
+WHY mathcomp.boot.generic_quotient.pi.unlock equation
+WHY mathcomp.boot.generic_quotient.mpi.unlock equation
+WHY mathcomp.boot.generic_quotient.repr.unlock equation
+WHY mathcomp.boot.generic_quotient.reprK hidden forall
+WHY mathcomp.boot.generic_quotient.mpiE hidden forall
+WHY mathcomp.boot.generic_quotient.equal_toE equation
+WHY mathcomp.boot.generic_quotient.pi_morph1 equation
+WHY mathcomp.boot.generic_quotient.pi_morph2 equation
+WHY mathcomp.boot.generic_quotient.pi_mono2 equation
+WHY mathcomp.boot.generic_quotient.pi_morph11 equation
+WHY mathcomp.boot.generic_quotient.eq_lock connected
+WHY mathcomp.boot.generic_quotient.isEqQuotient.pi_eq_quot hidden forall
+WHY mathcomp.boot.generic_quotient.pi_eq_quot connected
+WHY mathcomp.boot.generic_quotient.left_trans view
+WHY mathcomp.boot.generic_quotient.right_trans hidden forall
+WHY mathcomp.boot.generic_quotient.equiv_class other(equiv_class_of)
+WHY mathcomp.boot.generic_quotient.equiv_refl other(is_true)
+WHY mathcomp.boot.generic_quotient.equiv_sym hidden forall
+WHY mathcomp.boot.generic_quotient.equiv_trans hidden forall
+WHY mathcomp.boot.generic_quotient.eq_op_trans view
+WHY mathcomp.boot.generic_quotient.encModRelClass other(encModRel_class_of)
+WHY mathcomp.boot.generic_quotient.encModRelP other(is_true)
+WHY mathcomp.boot.generic_quotient.encModRelE hidden forall
+WHY mathcomp.boot.generic_quotient.enc_mod_rel_is_equiv hidden forall
+WHY mathcomp.boot.generic_quotient.encModEquivP hidden forall
+WHY mathcomp.boot.generic_quotient.encoded_equiv_is_equiv hidden forall
+WHY mathcomp.boot.generic_quotient.EquivQuot.canon_id hidden forall
+WHY mathcomp.boot.generic_quotient.EquivQuot.ereprK view
+WHY mathcomp.boot.generic_quotient.EquivQuot.equivQTP view
+WHY mathcomp.boot.generic_quotient.EquivQuot.eqmodE view
+WHY mathcomp.boot.generic_quotient.defaultEncModRelClass 
+other(encModRel_class_of)
