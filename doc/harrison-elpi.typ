@@ -174,9 +174,9 @@ formulas to atoms, threaded through the recursion with the counter.
 - *The clauses of a definition are written directly.* A defined formula is
   an operation on two literals, so the clauses of `v <=> p /\ q` are
   `~v \/ p`, `~v \/ q` and `v \/ ~p \/ ~q` (and likewise for `\/` and
-  `<=>`); they are only setified and filtered (tautologies, subsumed
-  clauses) as `simpcnf` does, for the cases where `p` and `q` are equal or
-  opposite. `dp.ml` runs the general `simpcnf` on each definition (NNF,
+  `<=>`); they are sorted as sets, and filtered (tautologies, subsumed
+  clauses) as `simpcnf` does only when `p` and `q` are on the same atom:
+  otherwise there is nothing to filter. `dp.ml` runs the general `simpcnf` on each definition (NNF,
   distribution, sorting, subsumption); the tests check, for each operation
   and each pair of literals among `p`, `~p`, `q`, `~q`, that both give the
   same clauses.
@@ -201,6 +201,12 @@ took 0.3 ms for `v <=> p /\ q` and 1.5 ms for `v <=> (p <=> q)`: the 51
 definitions of `prime 11` cost more than OCaml's whole `dplltaut (prime 11)`.
 With the direct clauses, the definitional CNF of `prime 11` takes about a
 third of its former time.
+
+*Third pass.* The filtering of the clauses of each definition (a search for
+tautologies and for subsumed clauses among three or four clauses) took
+15 ms of the 60 ms of `dplltaut (prime 11)`; it is now only done when the
+two literals are on the same atom. CPU time of the procedure, best of 5
+alternated runs: 0.059 → 0.035 s (OCaml 0.012 s). 46 → 47 lines.
 
 *Tests.* The book's example gives 10 clauses with `defcnf` and 5 with
 `defcnfs`, as in OCaml (the clauses themselves differ only by the names of

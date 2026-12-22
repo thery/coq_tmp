@@ -69,14 +69,17 @@ definition Cls :- defined F V, definition-cnf V F Cls.
 % simpcnf gives, written directly (compared with simpcnf in the tests).
 func definition-cnf form, form -> clauses.
 definition-cnf V (P && Q) Cls :- !,
-  simplify-clauses [[neg V, P], [neg V, Q], [V, {negate P}, {negate Q}]] Cls.
+  definition-sets P Q [[neg V, P], [neg V, Q], [V, {negate P}, {negate Q}]] Cls.
 definition-cnf V (P || Q) Cls :- !,
-  simplify-clauses [[neg V, P, Q], [V, {negate P}], [V, {negate Q}]] Cls.
+  definition-sets P Q [[neg V, P, Q], [V, {negate P}], [V, {negate Q}]] Cls.
 definition-cnf V (P <--> Q) Cls :- negate P NP, negate Q NQ,
-  simplify-clauses [[neg V, NP, Q], [neg V, P, NQ], [V, P, Q], [V, NP, NQ]] Cls.
+  definition-sets P Q [[neg V, NP, Q], [neg V, P, NQ], [V, P, Q], [V, NP, NQ]] Cls.
 
-func simplify-clauses clauses -> clauses.
-simplify-clauses Cs Cls :- simplify-sets {setify {std.map Cs setify}} Cls.
+% The clauses Cs as sets, simplified as by simpcnf. When P and Q are on
+% different atoms, no clause is trivial or subsumed: only the sorting is left.
+func definition-sets form, form, clauses -> clauses.
+definition-sets P Q Cs Cls :- setify {std.map Cs setify} Cs1,
+  if (P == Q ; negate Q NQ, P == NQ) (simplify-sets Cs1 Cls) (Cls = Cs1).
 
 % Definitional CNF of F given to K, with the naming strategy Def
 % (maincnf for defcnf, andcnf for defcnfs).
