@@ -8,6 +8,7 @@ bench/Problems.v
 bench/TermSize.v
 bench/MesonInfo.v
 bench/Metis.v
+bench/MetisFO.v
 bench/Boot.v
 bench/FOExamples.v
 bench/MesonFOInfo.v
