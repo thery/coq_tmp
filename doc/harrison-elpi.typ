@@ -568,15 +568,24 @@ separate algorithm.
     split L2 [N|S2] Rest2, complementary P N, std.forall S2 (q\ q = N),
     close {nub {std.append Rest1 Rest2}} R.
   ```
-- *`pi` replaces matching.* `C` subsumes `D` when a fresh instance of `C`
-  unifies into `D` taken with fresh constants for its variables (`pi`): the
-  unification can only instantiate `C`, so it is matching.
+- *Clause selection replaces the subsumption scan.* Each unused clause gets
+  a number `N` and three kinds of hypotheses, added with `=>` when it is
+  kept: as a subsumer, a program clause
+  `pi x1 ... xn\ subsumer L1 N :- in-new L2, ..., in-new Lk, not (dead N)`;
+  as a subsumee, its rigid instance (variables replaced by distinct
+  constants `fvar "0"`, `fvar "1"`, …) with each literal indexed
+  (`rlit L N`). A clause that leaves the unused list is marked `dead`.
+  Forward subsumption of a new clause `D` asks `subsumer L _` for each
+  literal `L` of its rigid instance, with its literals as `in-new` facts:
+  the discrimination tree on the first argument selects the clauses whose
+  first literal matches `L`, Elpi renames them and matches the others
+  against `in-new` (one-way, since `D` is rigid). Backward subsumption
+  asks, with a fresh instance of `D`, `rlit L1 N` and then the other
+  literals in the rigid instance of `N`; the clause replaced is the first
+  of the unused list among those found.
 - The given-clause loop keeps the order of the OCaml one (new clauses
-  incorporated from the right).
-- *A signature filter before subsumption.* Each unused clause carries the
-  sorted set of its signed predicate names; `C` can only subsume `D` if its
-  set is included in the one of `D`, a merge test that instantiates nothing,
-  and only then is the unification tried.
+  incorporated from the right); the given clause stays alive as a
+  subsumer while its resolvents are incorporated (OCaml's `gcl::unused`).
 
 *Third pass: the OCaml reference.* Harrison's set-of-support `resolution`
 is defined at the end of `resolution.ml` inside an example section
@@ -595,6 +604,14 @@ subsumption against the given clause and the 200 to 230 unused clauses
 instance of a closure is now made in one walk (`fresh-instance`), where
 it counted the binders, built a tuple of unknowns with an `is` per
 binder, and applied the closure to it.
+
+*Fourth pass: subsumption by clause selection.* Same given clauses as the
+third pass (the lengths of the used and unused lists are the same at each
+of the 88 steps of p46, the 126 of p34, and on the other tests). Procedure
+times (`tools/bench.sh`, median of 5): subsumption by clause selection, p46
+2.31 → 1.45 s (21 → 13 times OCaml), p34 unchanged (0.15 s). After it, of
+the 1.45 s of p46: computing the resolvents 0.53 s, forward subsumption
+0.22 s, backward 0.21 s (instrumented run).
 
 *Before the cleaning* (55 lines) every subsumption test against the
 unused clauses ran the unification, closing a clause took a search and a
