@@ -733,76 +733,107 @@ provers) and `paramodulation.ml` are not translated.
 
 = Timings and line counts
 
-Times in seconds, medians on the same machine (5 runs for OCaml and the
-cleaned Elpi, 3 for the Elpi before the cleaning). OCaml is Harrison's code
-compiled by `ocamlopt`; "before" is the port as it was before the cleaning
-(the propositional files and the first-order chapters as the porting agent
-left them). The machine was shared with other jobs (load 5 to 14 on 14
-cores), so differences under about 30 % are noise.
+Times in seconds, wall-clock medians of 5 runs on the same machine. OCaml
+is Harrison's code compiled by `ocamlopt`. "Port" is the Elpi code as the
+porting agent left it (3 runs, from the first cleaning's measurements);
+"first" is the first cleaning (commit `a950132`) and "second" the second
+pass, measured in the same run, alternating, under load 13 to 17 on 14
+cores. OCaml was measured in that run for the first-order and completion
+rows; the propositional rows keep the OCaml times of the first cleaning's
+run (load 5 to 14), so their ratios are pessimistic. Under this load the
+first cleaning's times are 1 to 1.9 times those measured in its own run
+(`davisputnam p29` 4.3 → 8.5 s): only the columns of one run compare, and
+differences under about 30 % are noise.
 
 #table(
-  columns: 5,
-  [*Example*], [*OCaml*], [*Elpi before*], [*Elpi after*], [*after / OCaml*],
-  [`tautology (prime 7)`], [0.005], [0.046], [0.045], [9],
-  [`tautology (ramsey 3 3 6)`], [0.35], [0.98], [1.02], [2.9],
-  [`dptaut (prime 11)`], [0.047], [5.8], [0.49], [10],
-  [`dplltaut (prime 11)`], [0.013], [0.25], [0.088], [6.7],
-  [`dplltaut (prime 9)` (false)], [0.015], [0.23], [0.090], [6],
-  [`dplltaut (prime 13)`], [0.015], [0.24], [0.086], [5.7],
-  [`dplltaut (prime 17)`], [0.126], [2.3], [0.24], [1.9],
-  [`dptaut (ramsey 3 3 6)`], [0.33], [27.9], [0.69], [2.1],
-  [`dplltaut (ramsey 3 3 6)`], [0.012], [0.064], [0.087], [7],
-  [`gilmore p45`], [0.23], [19.1], [0.31], [1.4],
-  [`davisputnam p29`], [1.56], [20.1], [4.3], [2.8],
-  [`davisputnam p36`], [0.078], [1.9], [0.13], [1.7],
-  [`tab p34`], [0.091], [1.05], [0.82], [9],
-  [`tab p45`], [0.087], [0.58], [0.37], [4.3],
-  [`tab p55`], [0.37], [3.9], [2.05], [5.5],
-  [`resolution p34`], [0.009], [0.21], [0.12], [13],
-  [`resolution p46`], [1.30], [6.0], [2.5], [2.0],
-  [`meson p38`], [0.074], [0.102], [0.098], [1.3],
-  [`meson p42`], [0.066], [0.114], [0.116], [1.8],
-  [`meson p43`], [0.091], [0.101], [0.098], [1.1],
-  [`meson p45`], [0.143], [0.121], [0.119], [0.8],
-  [`meson p46`], [0.072], [0.105], [0.100], [1.4],
-  [`complete` (group theory)], [0.20], [1.74], [0.74], [3.7],
-  [`complete_and_simplify` (group theory)], [0.20], [1.81], [0.71], [3.5],
+  columns: 6,
+  [*Example*], [*OCaml*], [*port*], [*first*], [*second*], [*second / OCaml*],
+  [`tautology (prime 7)`], [0.005], [0.046], [0.061], [0.035], [7],
+  [`tautology (ramsey 3 3 6)`], [0.35], [0.98], [1.47], [1.58], [4.5],
+  [`dptaut (prime 11)`], [0.047], [5.8], [0.50], [0.23], [4.8],
+  [`dplltaut (prime 11)`], [0.013], [0.25], [0.091], [0.106], [8],
+  [`dplltaut (prime 9)` (false)], [0.015], [0.23], [0.123], [0.054], [3.6],
+  [`dplltaut (prime 13)`], [0.015], [0.24], [0.106], [0.087], [5.8],
+  [`dplltaut (prime 17)`], [0.126], [2.3], [0.19], [0.145], [1.2],
+  [`dptaut (ramsey 3 3 6)`], [0.33], [27.9], [1.34], [1.09], [3.3],
+  [`dplltaut (ramsey 3 3 6)`], [0.012], [0.064], [0.116], [0.093], [7.8],
+  [`gilmore p45`], [0.27], [19.1], [0.46], [0.45], [1.6],
+  [`davisputnam p29`], [2.19], [20.1], [8.5], [7.3], [3.3],
+  [`davisputnam p36`], [0.108], [1.9], [0.18], [0.24], [2.2],
+  [`tab p34`], [0.120], [1.05], [0.93], [0.99], [8.2],
+  [`tab p45`], [0.123], [0.58], [0.67], [0.57], [4.6],
+  [`tab p55`], [0.74], [3.9], [3.30], [2.75], [3.7],
+  [`resolution p34`], [0.008], [0.21], [0.22], [0.21], [26],
+  [`resolution p46`], [2.14], [6.0], [4.19], [4.42], [2.1],
+  [`meson p38`], [0.094], [0.102], [0.117], [0.113], [1.2],
+  [`meson p42`], [0.090], [0.114], [0.181], [0.150], [1.7],
+  [`meson p43`], [0.123], [0.101], [0.150], [0.191], [1.6],
+  [`meson p45`], [0.176], [0.121], [0.227], [0.142], [0.8],
+  [`meson p46`], [0.083], [0.105], [0.144], [0.149], [1.8],
+  [`complete` (group theory)], [0.26], [1.74], [0.99], [0.70], [2.7],
+  [`complete_and_simplify` (group theory)], [0.23], [1.81], [0.77], [0.58], [2.5],
 )
 
-`dplltaut (ramsey 3 3 6)` is slower than before the cleaning (0.064 →
-0.087): the old DPLL split on the first open literal, the new one computes
-`dp.ml`'s occurrence table at each node to choose the atom (0.035 s of its
-0.07 s of search).
+The wall-clock medians above are too noisy to show changes under 30 %.
+The second pass was also measured by CPU time, repeating a run `R` times
+in one process (user time, minus the time of a run with `R = 0`, divided
+by `R`), alternating the two versions, under the same load:
+
+#table(
+  columns: 3,
+  [*Example*], [*first → second (s per run)*], [*change*],
+  [`dptaut (prime 11)`], [0.7–1.2 → 0.36], [2 to 3 × faster],
+  [`dplltaut (ramsey 3 3 6)`], [0.13–0.14 → 0.05–0.07], [about 2 × faster],
+  [`dplltaut (prime 17)`], [0.23–0.39 → 0.18–0.23], [about 1.4 × faster],
+  [`dplltaut (prime 11)`], [about equal], [defcnf faster, DPLL 1.5 × slower],
+  [`davisputnam p29`], [7–10 → 6–7.4], [1.2 to 1.3 × faster],
+  [`davisputnam p36`], [0.18 → 0.24], [1.3 × slower],
+  [`tab p34`], [0.67–1.21 → 0.60–0.98], [about 1.2 × faster],
+  [`complete`, numbering only (wall)], [0.95–1.14 → 0.70–0.80], [1.3 × faster],
+  [`complete`, with `rewrite` (wall)], [0.79–0.90 → 0.48–0.51], [1.7 × faster],
+  [`complete_and_simplify` (wall)], [0.69–0.72 → 0.39–0.46], [1.7 × faster],
+)
+
+`davisputnam p36` is slower: it does the same 893 assumptions as the first
+cleaning, but keeping the table costs about 80 µs per assumption (a
+`findall` and the map operations for the removed clauses), more than the
+counting it saves on this problem, where unit propagation does most of the
+work; it also makes 63 pure-literal and splitting steps instead of 39, as
+the pure-literal rule now covers negative-only atoms.
 
 == Where the time goes
 
 *The cost of one step.* An Elpi predicate call costs about 1 µs: a loop of
 one million iterations (`loop N :- M is N - 1, loop M`) takes 1.1 to 1.6 s.
-Compiled OCaml does such a step in nanoseconds. A procedure that performs
-the same steps as Harrison's code is therefore far slower in Elpi; it gets
-close to OCaml only where Elpi's built-in machinery (unification, clause
-indexing, `findall`, `cmp_term`, all in OCaml inside Elpi) does work that
-Harrison's code does in its own functions, as in MESON, Gilmore,
-Davis–Putnam on p36 and resolution on p46.
+A builtin call costs more: `std.int.map.add` 4 to 6 µs, `find` 2 to 3 µs,
+`is` 2 to 4 µs, measured under load, against about 0.5 µs for a call of
+an Elpi predicate with one clause. Compiled OCaml does such a step in
+nanoseconds. A procedure that performs the same steps as Harrison's code is
+therefore far slower in Elpi; it gets close to OCaml only where Elpi's
+built-in machinery (unification, clause indexing, `findall`, `cmp_term`,
+all in OCaml inside Elpi) does work that Harrison's code does in its own
+functions, as in MESON, Gilmore and resolution on p46.
 
 *The examples still above 2×* are of two kinds.
 
 - *Short runs* (OCaml under 0.02 s: `tautology (prime 7)`, `dplltaut` on
   prime 9 to 13 and ramsey, `resolution p34`) pay fixed costs that are
-  small in OCaml. The definitional CNF builds the clauses of each definition
-  by the generic `simpcnf` (NNF, clause enumeration by backtracking, sorting,
-  subsumption filter): 0.3 ms for `v <=> p /\ q`, 1.5 ms for
-  `v <=> (p <=> q)`; `prime 11` has 51 definitions, 0.03 s, more than OCaml's
-  whole `dplltaut (prime 11)` (0.013 s).
-- *Tight search loops.* `tab p34` makes 251 769 calls of `tableau`, the same
-  search as OCaml, at about 3 µs each. The first-order Davis–Putnam on p29
-  computes the occurrence table at 735 DPLL nodes over about 650 clauses
-  (43 % of the time in an instrumented run, 3.2 s of 7.5 s): each count checks every clause containing the literal
-  for a removed literal, where `dp.ml` counts in a list that its rules have
-  already shrunk. Completion spends about 0.4 s in critical pairs (1 607 pairs:
-  instantiation, overlap, unification, closing) and about 0.25 s in orienting
-  them; a walk over a term costs about 2.5 µs per node (copying a 7-node
-  term takes 17 µs).
+  small in OCaml: parsing, the definitional CNF (now built clause by clause,
+  about 0.025 to 0.05 s for `prime 11`'s 51 definitions, measured by CPU
+  repetition) and the numbering of the literals.
+- *Tight search loops.* `tab p34` makes 251 769 calls of `tableau`, the
+  same search as OCaml, at about 3 µs each; the unary bound removed two
+  builtin calls per universal formula, not the cost of the call, the
+  `std.append` and the hypothetical clause of each step. The first-order
+  Davis–Putnam on p29 visits 157 841 clauses and makes 219 000 decrements
+  of the table, each a builtin map operation of 2 to 5 µs. Resolution on
+  p46 makes 163 290 signature tests between unused clauses and 63 808
+  subsumption tests (instrumented run); a signature made of booleans
+  instead of sorted names was tried and was not faster. Completion still
+  spends about 0.28 s in its 1 030 critical-pair computations and about
+  0.44 s orienting 1 607 pairs (instrumented run, load 13): each orientation
+  normalises both sides with the rules as clauses, then compares them with
+  the path order, a walk of about 2.5 µs per node.
 
 *Three Elpi costs found by the profiling*, each measured on a small
 program, and the rule followed in the code:
@@ -825,7 +856,7 @@ program, and the rule followed in the code:
   output in the head took 96 s, binding it after the cut 4 s. Outputs are
   bound after the test.
 
-`tableaux.elpi` and `rewrite.elpi` only gained index declarations and a
+In the first cleaning, `tableaux.elpi` and `rewrite.elpi` only gained index declarations and a
 closing clause written as an indexed query; neither changed their times
 measurably.
 
