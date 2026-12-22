@@ -158,8 +158,8 @@ Variables (D : dtype) (A0 : seq form) (s0 : form).
 
 Local Notation U := (U A0 s0).
 Local Notation S := (seq_sub U).
-Local Notation rep := (rep A0 s0).
-Local Notation ctx := (ctx (A0 := A0) (s0 := s0)).
+Local Notation rep := (rep U).
+Local Notation ctx := (ctx (U := U)).
 
 Implicit Types X Y : {set S}.
 

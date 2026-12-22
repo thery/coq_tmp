@@ -103,6 +103,44 @@ elim: G => [u //|a G IH]; rewrite /scl /=.
 by apply: sf_closed_app; [apply: scl1_closed|apply: IH].
 Qed.
 
+Section Rep.
+
+(* Sets of elements of a list of formulas, as contexts. *)
+Variable U : seq form.
+
+Local Notation T := (seq_sub U).
+
+Implicit Types (A : {set T}).
+
+Definition rep G : {set T} := [set x : T | val x \in G].
+Definition ctx A : seq form := [seq val x | x in A].
+
+(* Membership in the context of a set. *)
+Lemma mem_ctx A x : (val x \in ctx A) = (x \in A).
+Proof. by rewrite mem_map ?mem_enum //; apply: val_inj. Qed.
+
+(* The context of the representation of a context is included in it. *)
+Lemma ctx_rep G : {subset ctx (rep G) <= G}.
+Proof. by move=> v /mapP[x]; rewrite mem_enum inE => + ->. Qed.
+
+(* The context of the representation of a context of [U] is the context. *)
+Lemma ctx_repE G : {subset G <= U} -> ctx (rep G) =i G.
+Proof.
+move=> GU v; apply/idP/idP => [/ctx_rep//|vG].
+by rewrite -[v]/(val (SeqSub (GU _ vG))) mem_ctx inE.
+Qed.
+
+(* Representations of contexts with the same elements are equal. *)
+Lemma rep_eq G O : G =i O -> rep G = rep O.
+Proof. by move=> GO; apply/setP => y; rewrite !inE GO. Qed.
+
+(* Extending the context of the representation of a context of [U]. *)
+Lemma rep_cat_ctx G (L : seq form) :
+  {subset G <= U} -> rep (L ++ ctx (rep G)) = rep (L ++ G).
+Proof. by move=> GU; apply: rep_eq => v; rewrite !mem_cat ctx_repE. Qed.
+
+End Rep.
+
 Section Decidability.
 
 Variables (D : dtype) (A0 : seq form) (s0 : form).
@@ -119,8 +157,7 @@ Definition goal := ({set T} * T)%type.
 
 Implicit Types (A : {set T}) (X : {set goal}).
 
-Definition rep G : {set T} := [set x : T | val x \in G].
-Definition ctx A : seq form := [seq val x | x in A].
+Local Notation rep := (rep U).
 
 (* The goal of a context and a formula, if the formula is in [U]. *)
 Definition ing A s X := if insub s is Some x then (A, x) \in X else false.
@@ -164,21 +201,6 @@ by case: (val v) H => //= [a b /andP[/ingXY-> /XY->]|a b /XY|
   a b /andP[/XY-> /XY->]].
 Qed.
 
-(* Membership in the context of a set. *)
-Lemma mem_ctx A x : (val x \in ctx A) = (x \in A).
-Proof. by rewrite mem_map ?mem_enum //; apply: val_inj. Qed.
-
-(* The context of the representation of a context is included in it. *)
-Lemma ctx_rep G : {subset ctx (rep G) <= G}.
-Proof. by move=> v /mapP[x]; rewrite mem_enum inE => + ->. Qed.
-
-(* The context of the representation of a context of [U] is the context. *)
-Lemma ctx_repE G : {subset G <= U} -> ctx (rep G) =i G.
-Proof.
-move=> GU v; apply/idP/idP => [/ctx_rep//|vG].
-by rewrite -[v]/(val (SeqSub (GU _ vG))) mem_ctx inE.
-Qed.
-
 (* A goal is in a set if it is the goal of an element. *)
 Lemma ingE A x X : ing A (val x) X = ((A, x) \in X).
 Proof. by rewrite /ing valK. Qed.
@@ -209,15 +231,6 @@ case/or3P=> [|/existsP[v /andP[vA]]|].
 move=> H; have ED : D = normal by move: H; case: (D).
 by rewrite ED in H; apply: (genKB _ ED (IHi _ _ H)).
 Qed.
-
-(* Representations of contexts with the same elements are equal. *)
-Lemma rep_eq G O : G =i O -> rep G = rep O.
-Proof. by move=> GO; apply/setP => y; rewrite !inE GO. Qed.
-
-(* Extending the context of the representation of a context of [U]. *)
-Lemma rep_cat_ctx G L :
-  {subset G <= U} -> rep (L ++ ctx (rep G)) = rep (L ++ G).
-Proof. by move=> GU; apply: rep_eq => v; rewrite !mem_cat ctx_repE. Qed.
 
 (* A formula of [U] all of whose elements give goals is a goal. *)
 Lemma ingI A s X : s \in U -> (forall y, val y = s -> (A, y) \in X) ->
@@ -295,7 +308,7 @@ Qed.
 
 End Decidability.
 
-Definition genb D G s := ing (rep G s G) s (Lambda D G s).
+Definition genb D G s := ing (rep (U G s) G) s (Lambda D G s).
 Definition ndb := genb.
 
 (* The sequent calculus is decidable. *)
