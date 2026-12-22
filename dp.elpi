@@ -54,7 +54,12 @@ in-current L R :- not (deletes L), in-clause L C, remaining C R.
 % Number of current clauses containing L.
 func count form -> int.
 count L 0 :- (removes L ; deletes L), !.
-count L N :- std.findall (in-clause L C_, live C_) Cs, std.length Cs N.
+count L N :- std.findall (live-occurrence L) Os, std.length Os N.
+
+% An occurrence of L in a clause that is not removed (the clause is left out
+% of the goal, so findall does not copy it).
+pred live-occurrence i:form.
+live-occurrence L :- in-clause L C, live C.
 
 % The clause C is not removed.
 func live list form.
