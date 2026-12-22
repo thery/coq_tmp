@@ -811,6 +811,39 @@ Not measured: the attempts with several runs (RUNS=3), the replay of
 the proofs (Qed time, term sizes) and MesonWhy (bench/run2.sh), which
 run2multi.sh does not do; the cleaning does not change the proofs found.
 
+## Third cleaning pass: measurement (2026-12-22)
+
+The third cleaning pass (branch meson-clean) shares the search between
+the two levels: one Elpi database `meson.db` (Meson.v) with the options,
+the reification, the clausal form and model elimination; level 2 adds
+unification to it by clauses grafted with `:before`, and takes its
+clauses from `cnf` of MesonCore.v instead of its own copy in Elpi (so the
+boolean connectives under `is_true` are now read by the first-order
+search too). The Skolem clash became the general clash rule (any rigid
+heads). Command: `sh bench/run2.sh` (3 runs, timeout 5 s, replay of the
+proofs and MesonWhy), before at 158dddd (bench/_out2_base3) and after at
+the end of the pass (bench/_out2_final; not in git). Machine shared, load
+average 2 to 4.
+
+| | before (158dddd) | after |
+|---|---|---|
+| solved (of 392) | 239 + 1 mixed | 245 + 1 mixed |
+| lost | | none |
+| gained | | eqtype.contra_eq, contra_eqN, contra_eq_neq, contra_eqT, contraNneq, contraTneq |
+| mean time of a success (s) | 0.201 | 0.193 |
+| mean time of a failure (s) | 1.10 | 1.14 |
+| attempts at the 5 s timeout | 0 | 0 |
+| median / max proof term (nodes) | 554 / 7276 | 535 / 7276 |
+
+The mixed one is monoid.val1 (solved in 2 runs of 3) in both. The 6
+problems gained need the boolean connectives in the first-order search
+(for example `contra_eq : (c -> x == y) -> x != y -> ~~ c`, where
+`x != y` is `~~ (x == y)`); this comes from using the clausal form of
+level 1, not from a new mechanism. Each intermediate step was also run
+once (`RUNS=1`): the solved problems changed only at that step. The 244
+of the README (run2multi.sh, one run) were not reproduced by run2.sh
+before the pass (239 + 1): the difference is older than this pass.
+
 ## Log
 
 - 2026-12-17, part 1 done: largest proof 14952 → 7400 nodes (path
@@ -832,3 +865,6 @@ run2multi.sh does not do; the cleaning does not change the proofs found.
   when `=` does not occur, option readers in meson.options, dead code and
   stale comments; reran: 244/392 and 204/333 as before, same problems,
   no timeout (section Second cleaning pass).
+- 2026-12-22, third cleaning pass (branch meson-clean): one search for both
+  levels, level-2 clauses from cnf, general clash rule; 245 + 1 mixed
+  against 239 + 1 (6 gained, none lost; section Third cleaning pass).

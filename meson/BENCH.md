@@ -864,3 +864,15 @@ slower search (p12: about 10.7 s; BENCH.md of commit 4e66b7e).
 | prob_extra_22 | hol | quantifiers |
 | root2_2 | hol | equality |
 | TermRewriting_13 | hol | quantifiers |
+
+## Third cleaning pass (2026-12-22)
+
+The level-1 search now runs in the database `meson.db` shared with level
+2, its literals carry the atoms (terms) instead of numbers, and it
+returns a tableau turned into the certificate afterwards. `sh bench/run.sh`
+(3 runs, all tactics) before (158dddd) and after the pass, load average
+2 to 4: `meson` still solves the 82 problems, with the same certificates
+(nodes, clauses), proof term sizes and axioms. Total time of the meson
+attempts per family, before → after: Pelletier 0.55 → 0.59 s, mathcomp
+0.23 → 0.24 s, Metis 1.08 → 1.12 s, boot 0.04 → 0.04 s, bool 0.51 →
+0.58 s; p12 alone (5 runs each) 0.20-0.33 s before, 0.25-0.47 s after.

@@ -48,10 +48,12 @@ lemmas, and level 1 proves the goal from them.
   all the atoms are booleans.
 - `meson [..]` (level 2): no existential under a universal in a
   hypothesis (`forall x, exists y, ..`: Skolemization would need choice);
-  quantifiers elsewhere are atoms, except for the unfolding below. The
-  first-order search does not read the boolean connectives: there
-  `is_true (a && b)` is one atom (the propositional step reads it).
-  The failures of the bench are analysed in BENCH2.md (equality inside
+  quantifiers elsewhere are atoms, except for the unfolding below.
+  An existential section hypothesis (`Hypothesis H : exists x, p x`) is
+  destructed and cleared, but meson then fails when a later hypothesis
+  gets the name `H` again (even level 1: `clear H; intro H; meson` fails
+  in such a section; not investigated, probably the naming of section
+  variables in Rocq-Elpi). The failures of the bench are analysed in BENCH2.md (equality inside
   functions, facts not given, budget).
 
 ## Usage
@@ -273,8 +275,11 @@ hints) and `firstorder` with the core hints on the 392 lemmas of
 mathcomp boot of `bench/LEVEL2.md` that are found, each from the lemmas
 its proof cites; results in [BENCH2.md](BENCH2.md): with the default
 options meson solves 244 (214 without the equality axioms; 63 with
-unfolding, views, conversion and equality off), firstorder 34 (49 with
-hints); no attempt reaches the 5 s timeout. On 333 problems of fingroup
+unfolding, views, conversion and equality off; these counts are from
+`bench/run2multi.sh`, one run), firstorder 34 (49 with hints); after the
+third cleaning pass, `sh bench/run2.sh` (3 runs) gives 245 plus one
+solved in 2 runs of 3, against 239 plus the same one before the pass
+(BENCH2.md, Third cleaning pass); no attempt reaches the 5 s timeout. On 333 problems of fingroup
 and poly (BENCH2.md; first a held-out set, not strictly held out since
 they were run while universals in premises were developed) the defaults
 solve 204 (200 without the equality axioms; 36 with every option off),
@@ -340,10 +345,12 @@ that holds, under a path of literals that hold, gives `False`
 on the decided refuted literal). The start clause holds, so one of its
 literals holds, hence `False`.
 
-**Untrusted part** ([Meson.v](Meson.v), in Elpi). Reification of the goal
-and the hypotheses into a formula and two lists of atoms (propositions,
-booleans; an atom is compared with those met before as set by `Meson
-Conversion`); the clauses are computed by evaluating `cnf false false f`
+**Untrusted part** ([Meson.v](Meson.v), in Elpi). The Elpi database
+`meson.db` holds what both levels share: the options, the reification
+(one table of connectives, for `Prop` and for `bool`), the clausal form,
+and the search. Reification of the goal and the hypotheses into a
+formula and two lists of atoms (propositions, booleans; an atom is
+compared with those met before as set by `Meson Conversion`); the clauses are computed by evaluating `cnf false false f`
 with `vm_compute`, so the search works on exactly the clauses the checker
 uses. Tautologies, repeated and subsumed clauses are left out of the
 search (as `simpcnf` does in Harrison's book); they stay in the clause
@@ -360,7 +367,9 @@ refuted at the left of a subgoal, in the order of the checker, closes it
 by reduction), on backtracking a new solution of a list of subgoals is
 kept only if it leaves more budget than the previous ones (`cacheconts`
 in `meson.ml`), and iterative deepening goes up to 100, within the
-inference steps of `Meson Budget`. The tactic then applies `meson_bool`
+inference steps of `Meson Budget`. The search returns a tableau (the same
+type at both levels), turned into the certificate `cert`. The tactic
+then applies `meson_bool`
 (no atom in `Prop`) or `meson_sound` and closes `mcheck f k ts = true` by
 `vm_compute; reflexivity`; the kernel checks it again at `Qed` (VM cast).
 
@@ -368,7 +377,12 @@ inference steps of `Meson Budget`. The tactic then applies `meson_bool`
 
 By Herbrand's theorem a first-order refutation only uses finitely many
 instances of the clauses. The search (Elpi, [MesonFO.v](MesonFO.v)) is
-the model elimination of level 1 with unification: the variables of a
+the model elimination of level 1 (the same code, from `meson.db`)
+extended with unification by a few clauses added in front of its rules
+(Elpi `:before`): a reduction or an extension by unification, and the
+bound `Meson Term Size`. The clauses of each lemma are those of level 1
+(`cnf`, computed by Rocq on the reified statement, so the boolean
+connectives are read here too); the variables of a
 lemma are Elpi unification variables, renamed at each use of one of its
 clauses (each clause is asserted as `pi x1 .. xn\ contra ...`). From the
 tableau found it collects the instances used, `lem t1 .. tn`, and adds
@@ -394,7 +408,7 @@ on backtracking), repetition check (`checkan`, with identity), lemmas,
 Harrison's divide and conquer of the budget, iterative deepening up to
 100 subgoals. HOL Light's `cacheconts` is not used: it compares the
 remaining budget and the instantiations; level 1 compares the budget
-only, which is not enough with variables. HOL Light indexes the rules by
+only (its clauses are ground), which is not enough with variables. HOL Light indexes the rules by
 predicate symbol; atoms are compared up to conversion here, so every
 candidate clause is tried (BENCH2.md, Budget cases).
 
@@ -434,10 +448,12 @@ leaf of the case split, `@id` gives the hole for the rest of the proof
 its type `F1 -> .. -> Fn -> G` (a cast would do the same, but Rocq then
 shows the types of the proofs, with β-redexes left by unfolding). The
 checker (`MesonCore.v`) and `meson_sound` are unchanged; `Print
-Assumptions` still shows `classic` only. A Skolem term facing another
-variable, a constructor or an inductive type at the same place (under
-variables, constructors and inductive types) cannot be converted to it:
-Rocq's unification is not called then (on `fingraph.finv_f_cycle` it took
+Assumptions` still shows `classic` only. Two atoms with different
+rigid heads (variables of the context that are not local definitions,
+constructors, inductive types, Skolem functions included) at the same
+place under equal rigid heads cannot be converted (the clash rule of
+Martelli and Montanari's unification): Rocq's unification is not called
+then (on `fingraph.finv_f_cycle` it took
 7 s per call to fail, unfolding `finv`). Examples k1, k2 in
 `bench/FOExamples.v`.
 
@@ -455,9 +471,13 @@ BENCH2.md):
 | views (`Meson Views`) | `reflect P b` is read as `P <-> b` | none (mathcomp convention) | (with unfolding) | alone 63 → 77 |
 | conversion (`Meson Conversion`) | two atoms match when Rocq's unification makes them convertible, only when one is ground | none | ~40 | alone 63 → 130 |
 | cache of slow failures of Rocq's unification | a failure > 5 ms is not tried again in the same search | memoization; HOL Light caches continuations instead | ~60 | time only: 2 timeouts → 0 |
-| Skolem clash (`sk-clash`) | a Skolem term against another rigid head is not convertible | none | 23 | time only (7 s per call on fingraph.finv_f_cycle) |
+| clash (`clash`; was the Skolem clash, Skolem terms only) | different rigid heads at the same place under equal rigid heads are not convertible | Martelli and Montanari, clash rule | 15 | time only (7 s per call on fingraph.finv_f_cycle) |
 | budget (`Meson Budget`), term size (`Meson Term Size`) | bound the number of steps and the size of an atom | HOL Light's inference limit | ~35 | bounds (eqtype.compareP: 13 s → 1.7 s failure) |
 | equality axioms in a second search (`Meson Equality`) | reflexivity, `x = y -> x = z -> y = z`, congruence per symbol and position, as lemmas with proofs | HOL Light meson.ml `create_equality_axioms` | ~110 | 214 → 244 (333: 200 → 204) |
+
+The sizes are those before the third cleaning pass (2026-12-22): level 2
+now reuses the search, the clausal form and the reification of level 1
+(BENCH2.md, Third cleaning pass).
 
 ## Next steps
 
