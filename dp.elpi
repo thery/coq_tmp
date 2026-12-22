@@ -9,6 +9,10 @@
 % The rules never rewrite clauses, they add hypotheses that hide parts of the
 % set: `removes L` (clauses containing L are gone) and `deletes L` (L is gone
 % from its clauses). Backtracking takes them back.
+%
+% The predicates of the procedure are in the namespace dp.
+
+namespace dp {
 
 :index (20) "DTree"
 pred clause o:list form.
@@ -32,9 +36,11 @@ remaining [L|_] _ :- removes L, !, fail.
 remaining [L|Ls] R :- deletes L, !, remaining Ls R.
 remaining [L|Ls] [L|R] :- remaining Ls R.
 
-% A clause of the current set, as its remaining literals.
-pred current o:list form.
-current R :- clause C, remaining C R.
+% The clause C is not removed and has at most one literal left: R.
+pred short i:list form, o:list form.
+short [] [].
+short [L|Ls] R :- deletes L, !, short Ls R.
+short [L|Ls] [L] :- not (removes L), std.forall Ls deletes.
 
 % A current clause containing the literal L.
 pred in-current i:form, o:list form.
@@ -63,10 +69,10 @@ type resolution, splitting strategy.
 pred holds i:form, i:prop.
 holds L G :- negate L NL, (removes L, deletes NL) => G.
 
-% The current clause set is satisfiable.
+% The current clause set is satisfiable. A clause with no literal left fails, a
+% clause with one makes it true.
 pred sat i:strategy.
-sat _ :- current [], !, fail.
-sat S :- current [U], !, holds U (sat S).
+sat S :- clause C, short C R, !, R = [U], holds U (sat S).
 sat S :- std.findall (occurrences P_ M_ N_) Os, next S Os.
 
 % Remove the pure literals of the occurrence table Os, or else apply S to
@@ -128,17 +134,19 @@ add [R|Rs] :- record R Hs, Hs => add Rs.
 func record list form -> list prop.
 record C [clause C | Occ] :- std.map C (l\ o\ o = in-clause l C) Occ.
 
-% Clause set Cls is satisfiable by Davis-Putnam (dp) or DPLL (dpll).
-pred dp i:clauses.
-dp Cls :- start Cls (sat resolution).
-
-pred dpll i:clauses.
-dpll Cls :- start Cls (sat splitting).
-
 % Run G with the clauses Cls and their atoms recorded.
 pred start i:clauses, i:prop.
 start Cls G :- std.flatten {std.map Cls record} Hs, setify {std.flatten Cls} Ls,
   std.map {std.filter Ls positive} (p\ h\ h = variable p) Vs, Hs => Vs => G.
+
+}
+
+% Clause set Cls is satisfiable by Davis-Putnam (dp) or DPLL (dpll).
+pred dp i:clauses.
+dp Cls :- dp.start Cls (dp.sat dp.resolution).
+
+pred dpll i:clauses.
+dpll Cls :- dp.start Cls (dp.sat dp.splitting).
 
 % Satisfiability and tautology through definitional CNF.
 func dpsat form.
