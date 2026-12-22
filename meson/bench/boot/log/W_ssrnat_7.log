@@ -1,0 +1,34 @@
+WHY mathcomp.boot.ssrnat.homo_leq_in hidden forall
+WHY mathcomp.boot.ssrnat.homo_leq hidden forall
+WHY mathcomp.boot.ssrnat.inj_homo_ltn bool
+WHY mathcomp.boot.ssrnat.ltnW_nhomo other(is_true)
+WHY mathcomp.boot.ssrnat.inj_nhomo_ltn conversion
+WHY mathcomp.boot.ssrnat.leqW_mono hidden forall
+WHY mathcomp.boot.ssrnat.leqW_nmono hidden forall
+WHY mathcomp.boot.ssrnat.leq_mono hidden forall
+WHY mathcomp.boot.ssrnat.leq_nmono hidden forall
+WHY mathcomp.boot.ssrnat.ltnW_homo_in bool
+WHY mathcomp.boot.ssrnat.ltnW_nhomo_in other(phantom)
+WHY mathcomp.boot.ssrnat.inj_homo_ltn_in bool
+WHY mathcomp.boot.ssrnat.inj_nhomo_ltn_in other(phantom)
+WHY mathcomp.boot.ssrnat.incn_inj_in hidden forall
+WHY mathcomp.boot.ssrnat.decn_inj_in hidden forall
+WHY mathcomp.boot.ssrnat.leqW_mono_in hidden forall
+WHY mathcomp.boot.ssrnat.leqW_nmono_in hidden forall
+WHY mathcomp.boot.ssrnat.leq_mono_in hidden forall
+WHY mathcomp.boot.ssrnat.leq_nmono_in hidden forall
+WHY mathcomp.boot.ssrnat.leq_pfact hidden forall
+WHY mathcomp.boot.ssrnat.leq_fact hidden forall
+WHY mathcomp.boot.ssrnat.NatTrec.addE hidden forall
+WHY mathcomp.boot.ssrnat.NatTrec.doubleE hidden forall
+WHY mathcomp.boot.ssrnat.NatTrec.add_mulE hidden forall
+WHY mathcomp.boot.ssrnat.NatTrec.mulE hidden forall
+WHY mathcomp.boot.ssrnat.NatTrec.mul_expE hidden forall
+WHY mathcomp.boot.ssrnat.NatTrec.expE hidden forall
+WHY mathcomp.boot.ssrnat.NatTrec.oddE hidden forall
+WHY mathcomp.boot.ssrnat.NatTrec.trecE hidden forall
+WHY mathcomp.boot.ssrnat.bin_of_natK hidden forall
+WHY mathcomp.boot.ssrnat.nat_of_binK hidden forall
+WHY mathcomp.boot.ssrnat.nat_of_succ_pos hidden forall
+WHY mathcomp.boot.ssrnat.nat_of_add_pos hidden forall
+WHY mathcomp.boot.ssrnat.nat_of_mul_pos hidden forall

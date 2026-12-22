@@ -1,0 +1,38 @@
+WHY mathcomp.boot.ssrnat.minnC hidden forall
+WHY mathcomp.boot.ssrnat.addn_min_max hidden forall
+WHY mathcomp.boot.ssrnat.minnE hidden forall
+WHY mathcomp.boot.ssrnat.minnAC hidden forall
+WHY mathcomp.boot.ssrnat.leq_min view
+WHY mathcomp.boot.ssrnat.gtn_min bool
+WHY mathcomp.boot.ssrnat.geq_minl bool
+WHY mathcomp.boot.ssrnat.addn_minr hidden forall
+WHY mathcomp.boot.ssrnat.addn_minl hidden forall
+WHY mathcomp.boot.ssrnat.subn_minl view
+WHY mathcomp.boot.ssrnat.minnSS hidden forall
+WHY mathcomp.boot.ssrnat.maxn_minl view
+WHY mathcomp.boot.ssrnat.maxn_minr hidden forall
+WHY mathcomp.boot.ssrnat.minn_maxl hidden forall
+WHY mathcomp.boot.ssrnat.minn_maxr hidden forall
+WHY mathcomp.boot.ssrnat.subn_if_gt view
+WHY mathcomp.boot.ssrnat.acc_nat_ind connected
+WHY mathcomp.boot.ssrnat.ex_minn_spec_ind other
+WHY mathcomp.boot.ssrnat.ex_maxn_subproof equation
+WHY mathcomp.boot.ssrnat.eq_ex_minn view
+WHY mathcomp.boot.ssrnat.eq_ex_maxn view
+WHY mathcomp.boot.ssrnat.iterSr equation
+WHY mathcomp.boot.ssrnat.iterD equation
+WHY mathcomp.boot.ssrnat.iteropS equation
+WHY mathcomp.boot.ssrnat.eq_iter hidden forall
+WHY mathcomp.boot.ssrnat.iter_fix equation
+WHY mathcomp.boot.ssrnat.eq_iteri hidden forall
+WHY mathcomp.boot.ssrnat.eq_iterop hidden forall
+WHY mathcomp.boot.ssrnat.iter_in hidden forall
+WHY mathcomp.boot.ssrnat.iter_succn hidden forall
+WHY mathcomp.boot.ssrnat.iter_predn hidden forall
+WHY mathcomp.boot.ssrnat.muln0 hidden forall
+WHY mathcomp.boot.ssrnat.mulnS hidden forall
+WHY mathcomp.boot.ssrnat.iter_addn hidden forall
+WHY mathcomp.boot.ssrnat.muln1 hidden forall
+WHY mathcomp.boot.ssrnat.mulnC hidden forall
+WHY mathcomp.boot.ssrnat.mulnDl hidden forall
+WHY mathcomp.boot.ssrnat.mulnDr hidden forall
