@@ -64,13 +64,19 @@ trivial-eq (atom "=" [S, T]) :- S == T.
 % Completion of the rules Eqs with the deferred equations Def and the
 % critical pairs Cs; the precedence is in context.
 pred complete i:list form, i:list form, i:list form, o:list form.
-complete Eqs Def [E|Cs] R :- rules-of Eqs Rs, (Rs => orient E E1), !,
-  if (trivial-eq E1) (complete Eqs Def Cs R)
-     (std.map [E1|Eqs] (critical-pairs E1) Pss, std.flatten [Cs|Pss] Cs1, complete [E1|Eqs] Def Cs1 R).
-complete Eqs Def [E|Cs] R :- !, complete Eqs [E|Def] Cs R.
-complete Eqs [] [] Eqs :- !.
-complete Eqs Def [] R :- rules-of Eqs Rs, std.mem Def E, (Rs => orient E _), !,
-  std.filter Def (d\ not (d == E)) Def1, complete Eqs Def1 [E] R.
+complete Eqs Def Cs R :- rules-of Eqs Rs, Rs => completing Eqs Def Cs R.
+
+% complete, with the rules of Eqs in context: a new rule is added to the
+% program for the rest of the completion.
+pred completing i:list form, i:list form, i:list form, o:list form.
+completing Eqs Def [E|Cs] R :- orient E E1, !,
+  if (trivial-eq E1) (completing Eqs Def Cs R)
+     (std.map [E1|Eqs] (critical-pairs E1) Pss, std.flatten [Cs|Pss] Cs1,
+      rule-of E1 R1, R1 => completing [E1|Eqs] Def Cs1 R).
+completing Eqs Def [E|Cs] R :- !, completing Eqs [E|Def] Cs R.
+completing Eqs [] [] Eqs :- !.
+completing Eqs Def [] R :- std.mem Def E, orient E _, !,
+  std.filter Def (d\ not (d == E)) Def1, completing Eqs Def1 [E] R.
 
 % The rewrite rules of closed equations.
 pred rules-of i:list form, o:list prop.
