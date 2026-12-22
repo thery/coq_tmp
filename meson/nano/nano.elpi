@@ -102,7 +102,7 @@ tree-of-shape [K|Ss] Xs (s-delta P B) T Ss' :-
   tree-of Ss Xs P (B (K Xs)) T Ss'.
 tree-of-shape Ss _ (s-leaf T) T Ss.
 
-% ------------------------------------------------------------------ search
+% ------------------------------------------------ positions and certificates
 
 % Positions: the directions from the root to a node, innermost first.
 % A copy of a γ node is named by a fresh constant, scoped to the subproof
@@ -129,13 +129,53 @@ type c-beta cert -> cert -> cert.     % both elements of a clause
 type c-alpha dir -> cert -> cert.     % one clause of a matrix (decomposition)
 type c-gamma ind -> cert -> cert.     % one copy of a γ node (decomposition)
 type c-red pol -> form -> cert.       % reduction with this path literal
+type c-bound cert.                    % the path bound was hit (probe only)
 type c-ext list step -> pol -> form -> list cert -> cert.
                                       % extension: route to the literal,
                                       % proofs of its β-clause
 
+% ------------------------------------------------------------ literal index
+
+% The way from the root to a literal, root first.
+kind way type.
+type w-alpha dir -> way.             % the child taken at an α node
+type w-beta dir -> tree -> way.      % the child taken at a β node, the other
+type w-gamma ind -> way.             % the instance taken at a γ node
+
+% A term under the γ variables above a literal.
+kind abs type -> type.
+type ab (ind -> abs A) -> abs A.
+type done A -> abs A.
+
+% [inst T Xs A]: A is T applied to the variables Xs.
+pred inst i:abs A, o:list ind, o:A.
+inst (done A) [] A.
+inst (ab T) [X|Xs] A :- inst (T X) Xs A.
+
+% [leaf T Ws0 P A Ws]: A^P is a literal of T, reached by Ws0 (reversed)
+% then the ways Ws; both abstracted over the γ variables met.
+pred leaf i:tree, i:list way, o:pol, o:abs form, o:abs (list way).
+leaf (lit P A) Ws0 P (done A) (done Ws) :- std.rev Ws0 Ws.
+leaf (alpha T _) Ws0 P A Ws :- leaf T [w-alpha left|Ws0] P A Ws.
+leaf (alpha _ T) Ws0 P A Ws :- leaf T [w-alpha right|Ws0] P A Ws.
+leaf (beta T U) Ws0 P A Ws :- leaf T [w-beta left U|Ws0] P A Ws.
+leaf (beta U T) Ws0 P A Ws :- leaf T [w-beta right U|Ws0] P A Ws.
+leaf (gamma B) Ws0 P (ab A) (ab Ws) :-
+  pi x\ leaf (B x) [w-gamma x|Ws0] P (A x) (Ws x).
+
+% [index T Ls]: Ls are the facts [literal P A Ws] for the literals of T.
+pred index i:tree, o:list prop.
+index T Ls :- std.findall (leaf T [] _ _ _) Ss, std.map Ss as-literal Ls.
+
+pred as-literal i:prop, o:prop.
+as-literal (leaf _ _ P A Ws) (literal P A Ws).
+
+% ------------------------------------------------------------------ search
+
 % The search context, extended with [=>] and so undone on backtracking.
-pred root o:tree.                     % the matrix
+pred literal o:pol, o:abs form, o:abs (list way). % the index of the matrix
 pred limit o:int.                     % bound on the path length
+pred probe.                           % hitting the bound counts as success
 pred on-path o:list dir, o:pol, o:form. % a literal of the active path
 pred copy-of o:list dir, o:copy, o:ind. % a copy of the γ node at a position
 
@@ -151,8 +191,9 @@ prove D (at Q (gamma B)) (c-gamma X C) :-
   pi k\ copy-of Q k X => prove D (at [inst k X|Q] (B X)) C.
 prove _ (at _ (lit P A)) (c-red P' A) :- flip P P', on-path _ P' A.
 prove D (at Q (lit P A)) C :-
-  limit N, D < N, regular P A, flip P P', root T, E is D + 1,
-  on-path Q P A => reach E [] T P' A [] C.
+  limit N, D < N, regular P A, flip P P', literal P' B Ws0, inst B Xs A,
+  inst Ws0 Xs Ws, E is D + 1, on-path Q P A => place E [] Ws P' A [] C.
+prove D (at _ (lit _ _)) c-bound :- probe, limit D.
 
 % [prove-all D Ns Cs]: Cs proves each element of Ns.
 pred prove-all i:int, i:list node, o:list cert.
@@ -168,21 +209,25 @@ regular P A :- not (on-path _ P B, B == A).
 kind fork type.
 type fork list dir -> dir -> node -> fork.
 
-% [reach D Q T P A Fs C]: C extends to a literal A^P below the node T at Q;
-% Fs are the β nodes met on the way.
-pred reach i:int, i:list dir, i:tree, i:pol, i:form, i:list fork, o:cert.
-reach D Q (lit P B) P A Fs (c-ext R P A Cs) :-
-  A = B, beta-clause Fs Ns, route Q [] R, prove-all D Ns Cs.
-reach D Q (alpha T _) P A Fs C :- reach D [left|Q] T P A Fs C.
-reach D Q (alpha _ T) P A Fs C :- reach D [right|Q] T P A Fs C.
-reach D Q (beta T S) P A Fs C :-
-  reach D [left|Q] T P A [fork Q left (at [right|Q] S)|Fs] C.
-reach D Q (beta S T) P A Fs C :-
-  reach D [right|Q] T P A [fork Q right (at [left|Q] S)|Fs] C.
-reach D Q (gamma B) P A Fs C :-
-  copy-of Q K X, reach D [inst K X|Q] (B X) P A Fs C.
-reach D Q (gamma B) P A Fs C :-
-  pi k\ copy-of Q k X => reach D [inst k X|Q] (B X) P A Fs C.
+% [place D Q Ws P A Fs C]: C extends to the literal A^P at the end of Ws,
+% from the node at Q; each γ node takes a copy in use or a new one; Fs are
+% the β nodes met before.
+pred place i:int, i:list dir, i:list way, i:pol, i:form, i:list fork,
+  o:cert.
+place D Q [] P A Fs (c-ext R P A Cs) :-
+  beta-clause Fs Ns, route Q [] R, prove-all D Ns Cs.
+place D Q [w-alpha I|Ws] P A Fs C :- place D [I|Q] Ws P A Fs C.
+place D Q [w-beta I U|Ws] P A Fs C :-
+  other I J, place D [I|Q] Ws P A [fork Q I (at [J|Q] U)|Fs] C.
+place D Q [w-gamma X|Ws] P A Fs C :-
+  copy-of Q K X, place D [inst K X|Q] Ws P A Fs C.
+place D Q [w-gamma X|Ws] P A Fs C :-
+  pi k\ copy-of Q k X => place D [inst k X|Q] Ws P A Fs C.
+
+% [other I J]: J is the other child.
+pred other i:dir, o:dir.
+other left right.
+other right left.
 
 % [beta-clause Fs Ns]: Ns are the other children of the forks Fs where the
 % path has not chosen; fails if it chose the other side.
@@ -213,14 +258,22 @@ route [inst _ X|Q] R0 R :- route Q [go-inst X|R0] R.
 pred max-limit o:int.
 max-limit 20.
 
-% [deepen N T C]: C proves T, path lengths N, N+1, ... (iterative deepening).
+% [deepen N T C]: C proves T, path lengths N, N+1, ... (iterative
+% deepening); a larger bound is tried only if the bound N was hit.
 pred deepen i:int, i:tree, o:cert.
-deepen N T C :- limit N => root T => prove 0 (at [] T) C.
-deepen N T C :- max-limit M, N < M, N1 is N + 1, deepen N1 T C.
+deepen N T C :- limit N => prove 0 (at [] T) C.
+deepen N T C :-
+  max-limit M, N < M, hit N T, N1 is N + 1, deepen N1 T C.
+
+% [hit N T]: some search of T, where hitting the bound N counts as
+% success, succeeds.
+pred hit i:int, i:tree.
+hit N T :- limit N => probe => prove 0 (at [] T) _, !.
 
 % [skolemize N Ss F C]: C proves F, with N more Skolem symbols than Ss.
 pred skolemize i:int, i:list sk, i:form, o:cert.
-skolemize 0 Ss F C :- tree-of Ss [] p0 F T [], deepen 1 T C.
+skolemize 0 Ss F C :-
+  tree-of Ss [] p0 F T [], index T Ls, Ls => deepen 1 T C.
 skolemize N Ss F (c-sko C) :-
   N > 0, M is N - 1, pi s\ skolemize M [s|Ss] F (C s).
 

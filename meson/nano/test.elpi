@@ -13,6 +13,7 @@ verdict valid invalid "MISSED".
 verdict invalid valid "UNSOUND".
 
 pred one i:list string.
+one [Name] :- not (problem Name _ _), print Name "unknown problem".
 one [Name] :-
   problem Name E F,
   std.time (if (nano F _) (R = valid) (R = invalid)) T,

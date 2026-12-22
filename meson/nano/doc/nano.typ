@@ -95,30 +95,71 @@ prove D (at Q (beta A B)) (c-beta CA CB) :-
 prove D (at Q (alpha A _)) (c-alpha left C) :- prove D (at [left|Q] A) C.
 prove _ (at _ (lit P A)) (c-red P' A) :- flip P P', on-path _ P' A.
 prove D (at Q (lit P A)) C :-
-  limit N, D < N, regular P A, flip P P', root T, E is D + 1,
-  on-path Q P A => reach E [] T P' A [] C.
+  limit N, D < N, regular P A, flip P P', literal P' B Ws0, inst B Xs A,
+  inst Ws0 Xs Ws, E is D + 1, on-path Q P A => place E [] Ws P' A [] C.
 ```
 
-`reach` walks down the tree to a literal, recording the β nodes it
-passes (`fork`); at the literal it unifies the atoms, computes the
-β-clause from the forks and proves it:
+*The literal index.* Like nanoCoP's database of literals, the facts
+`literal P A Ws` list every literal of the matrix once, computed before
+the search: its polarity, its atom and its *ways*, the nodes from the
+root down to it (for a β node, the child taken and the other child).
+They are added to the context with `=>`, so an extension tries the
+literals of the right polarity without walking the tree. `place`
+follows the ways, collects the β nodes met (`fork`), then computes the
+β-clause and proves it:
 
 ```
-reach D Q (lit P B) P A Fs (c-ext R P A Cs) :-
-  A = B, beta-clause Fs Ns, route Q [] R, prove-all D Ns Cs.
-reach D Q (beta T S) P A Fs C :-
-  reach D [left|Q] T P A [fork Q left (at [right|Q] S)|Fs] C.
+place D Q [] P A Fs (c-ext R P A Cs) :-
+  beta-clause Fs Ns, route Q [] R, prove-all D Ns Cs.
+place D Q [w-beta I U|Ws] P A Fs C :-
+  other I J, place D [I|Q] Ws P A [fork Q I (at [J|Q] U)|Fs] C.
 
 beta-clause [fork Q D _|Fs] Ns :- chosen Q D, beta-clause Fs Ns.
 beta-clause [fork Q _ S|Fs] [S|Ns] :- not (chosen Q _), beta-clause Fs Ns.
 chosen Q D :- on-path P _ _, below P [D|Q], !.
 ```
 
-So the β-clauses are not precomputed as in nanoCoP: they are read off
-the tree at each extension, from the positions of the path literals.
-When the path took the other side of a β node, no clause of
-`beta-clause` applies and the extension fails ($y$ is β-related to the
-path).
+The β-clause itself depends on the path, so it is computed at each
+extension from the positions of the path literals. When the path took
+the other side of a β node, no clause of `beta-clause` applies and the
+extension fails ($y$ is β-related to the path).
+
+*Iterative deepening.* nanoCoP raises the bound only when a flag,
+asserted when an extension was refused by the bound, is set. Without
+`assert`, the same question is asked by a second search, `hit`, in which
+reaching the bound counts as success (the hypothetical fact `probe`):
+
+```
+deepen N T C :- limit N => prove 0 (at [] T) C.
+deepen N T C :-
+  max-limit M, N < M, hit N T, N1 is N + 1, deepen N1 T C.
+hit N T :- limit N => probe => prove 0 (at [] T) _, !.
+prove D (at _ (lit _ _)) c-bound :- probe, limit D.
+```
+
+If `hit` fails, no proof exists at any bound: a proof with a longer path,
+cut at length $N$, would be a successful probe. This test is stronger
+than nanoCoP's flag, at the price of the second search.
+
+*Relation to nanoCoP.* nanoCoP 2.0 (`nanocop20_swi.pl`) asserts every
+literal of the matrix as a fact `lit(Lit,ClaB,Cla,Grnd)` with its
+β-clause and its clause (`assert_matrix`, lines 159-165), so that
+Prolog's first-argument indexing on the literal finds the complementary
+literals (line 67); it asserts `pathlim` when the bound cuts an
+extension (line 69) and deepens only if `pathlim` was set (line 42).
+Here the facts `literal P A Ws` play the part of `lit/4`, added with `=>`
+rather than `assert`. Elpi indexes them on their first argument, the
+polarity only: the atom is under the binders of the γ variables, so the
+predicate symbol is not used for indexing, and each extension tries
+every literal of the right polarity (the unification of the atom, done
+first, rejects the others cheaply). The β-clause is not stored: it
+depends on the path (which β nodes it already chose), so `place`
+computes it, where nanoCoP stores the β-clause relative to the clause
+and adjusts it in `prove_ec`. The flag has no counterpart, as a
+hypothetical fact disappears on backtracking; the probe search replaces
+it. nanoCoP also never bounds extensions into ground clauses; on
+propositional problems this was tried here and was slower (§5).
+
 
 = First-order part
 
@@ -146,14 +187,26 @@ prove D (at Q (gamma B)) (c-gamma X C) :-
 
 *`pi` for copy names.* A copy is named by a fresh constant `k`; its
 scope is exactly the subproof that may use it, and the fact
-`copy-of Q k X` records it there. An extension through a γ node either
-reuses a copy in scope or makes a new one:
+`copy-of Q k X` records it there.
+
+*The index under binders.* In the index, the atom and the ways of a
+literal are abstracted over the γ variables above it (`ab (x\ ..)`, built
+with `pi` while the tree is read). An extension first applies the atom
+alone to new variables and unifies it, then applies the ways to the same
+variables; so a failing connection costs one small substitution, where
+nanoCoP calls `copy_term`. At each γ node on the way, the literal is in
+a copy in scope (its instance is unified with the variable) or in a new
+one:
 
 ```
-reach D Q (gamma B) P A Fs C :-
-  copy-of Q K X, reach D [inst K X|Q] (B X) P A Fs C.
-reach D Q (gamma B) P A Fs C :-
-  pi k\ copy-of Q k X => reach D [inst k X|Q] (B X) P A Fs C.
+inst (done A) [] A.
+inst (ab T) [X|Xs] A :- inst (T X) Xs A.
+leaf (gamma B) Ws0 P (ab A) (ab Ws) :-
+  pi x\ leaf (B x) [w-gamma x|Ws0] P (A x) (Ws x).
+place D Q [w-gamma X|Ws] P A Fs C :-
+  copy-of Q K X, place D [inst K X|Q] Ws P A Fs C.
+place D Q [w-gamma X|Ws] P A Fs C :-
+  pi k\ copy-of Q k X => place D [inst k X|Q] Ws P A Fs C.
 ```
 
 Elpi checks that no copy name leaves its scope: certificates name copies
@@ -220,6 +273,7 @@ type c-beta cert -> cert -> cert.     % both elements of a clause
 type c-alpha dir -> cert -> cert.     % one clause of a matrix
 type c-gamma ind -> cert -> cert.     % one copy of a γ node
 type c-red pol -> form -> cert.       % reduction with this path literal
+type c-bound cert.                    % the bound was hit (probe only)
 type c-ext list step -> pol -> form -> list cert -> cert.  % extension
 ```
 
@@ -236,26 +290,29 @@ instance of a second copy, reached by the extension. Nothing checks
 certificates yet.
 
 *Cost of the certificate.* Measured on Pelletier 1-46 without 43
-(45 problems), 5 runs each, interleaved, median per problem, then summed
-(load about 3 to 4): (1) the prover as it is, certificate kept; (2) the
-same, called with `_` for the certificate; (3) a throwaway copy with the
-certificate argument removed (not committed).
+(45 problems), 5 runs each, interleaved, median per problem, then summed:
+(1) the prover as it is, certificate kept; (2) the same, called with `_`
+for the certificate; (3) a throwaway copy with the certificate argument
+removed (not committed). Version with the literal index (d0aa582), load
+8 to 15 on 14 cores:
 
 #table(
   columns: 5,
   [*problems*], [*(1) kept*], [*(2) `_`*], [*(3) none*], [*(1) vs (3)*],
-  [Pelletier 1-17], [0.054 s], [0.054 s], [0.050 s], [+8 %],
-  [Pelletier 18-46], [53.70 s], [53.87 s], [48.26 s], [+11 %],
-  [of which p38], [42.8 s], [42.3 s], [37.5 s], [+14 %],
-  [of which p34], [10.24 s], [11.00 s], [10.20 s], [+0 %],
-  [total], [53.76 s], [53.92 s], [48.31 s], [+11 %],
+  [Pelletier 1-17], [0.049 s], [0.061 s], [0.047 s], [+6 %],
+  [Pelletier 18-46], [58.00 s], [58.40 s], [56.29 s], [+3 %],
+  [of which p38], [43.6 s], [43.4 s], [42.3 s], [+3 %],
+  [of which p34], [13.98 s], [14.61 s], [13.62 s], [+3 %],
+  [total], [58.05 s], [58.46 s], [56.34 s], [+3 %],
 )
 
-Passing `_` saves nothing: Elpi builds the term anyway. Without the
-argument the search is about 11 % faster in total; on p38 the five runs
-range over 41-47 s with the certificate and 33-39 s without. Problems
-under 0.1 s are within noise. One version, with the certificate, is
-kept.
+Passing `_` saves nothing: Elpi builds the term anyway. The overhead is
+now within the spread of the runs (p38: 39-51 s with the certificate,
+36-44 s without). Before the index (ef38c01, load 3 to 4) it was 11 %
+(53.8 s against 48.3 s; p38 41-47 s against 33-39 s). Why the share
+fell with the index was not measured; the two runs also differ in load. One
+version, with the certificate, is kept.
+
 
 
 = Tests and results
@@ -263,21 +320,28 @@ kept.
 `problems.elpi` holds Pelletier's problems 1-46 (JAR 1986) and 12
 invalid formulas (5 propositional, 7 first-order); `test.sh` runs each
 one in its own Elpi process (`nice`, 8 GB, 60 s by default). Times are
-for the search alone, on a machine with load about 4.
+for the search alone, on a machine with load 10 to 15 (14 cores), so they
+are inflated.
 
 #table(
   columns: 3,
   [*problems*], [*result*], [*time*],
-  [Pelletier 1-17], [17/17], [0.04 s together],
-  [Pelletier 18-46], [28/29 (all but 43)], [48 s together; p38 37 s, p34 10 s, others < 0.5 s],
-  [invalid (12)], [all rejected within the bound 20], [x11 0.7 s, others < 0.02 s],
+  [Pelletier 1-17], [17/17], [0.05 s together],
+  [Pelletier 18-46], [28/29 (all but 43)], [61 s together; p38 46 s, p34 15 s, others < 0.3 s],
+  [invalid (12)], [all rejected within the bound 20], [x11 0.34 s, others < 0.02 s],
 )
 
-No wrong answer. Pelletier 43 is not solved within 10 minutes; the search is still at
-path length 2 after 60 s. Its hypothesis
-$forall x y. Q x y <-> forall z. (F z x <-> F z y)$ gives many
-unifiable $F$ literals under three γ nodes, each reachable through a
-reused or a new copy.
+No wrong answer. Pelletier 43 is not solved within 10 minutes. With the
+index, the bounds 1 and 2 are exhausted in about 2 minutes (before, the
+search was still at 2 after 60 s); the search at bound 3 does not end in
+the remaining 8 minutes. Its hypothesis
+$forall x y. Q x y <-> forall z. (F z x <-> F z y)$, read with
+`iff` as two implications, holds eight $F$ literals under two or three
+γ nodes; most pairs of them unify, and at each γ node an extension may
+take a copy in use or a new one. No proof has a path of length 2 or
+less, and a proof needs several copies of the hypothesis, so the
+complete search (no restricted backtracking, no lemmata) is too large
+at bound 3.
 
 Comparison with the `meson` tactic (`../README.md`, `../BENCH.md`):
 `meson` proves Pelletier 1-17 with a checked proof (about 0.4 s for the
@@ -285,17 +349,35 @@ family, Rocq included); its level 2 lists Pelletier 18-46 as out of
 scope (quantifier reasoning). `nano` only searches: its certificates are
 not checked.
 
-The TPTP runs of the branch `meson-nanobench` are not available yet.
+*Propositional TPTP problems.* Run with the harness of the branch
+`meson-nanobench` (TPTP v10.0.1, 10 s per problem, 4 jobs, machine
+loaded), against nanoCoP 2.0 (SWI-Prolog, same lists and limit, CNF
+problems given to nanoCoP as FOF):
+
+#table(
+  columns: 4,
+  [*problems*], [*nano, ef38c01*], [*nano, now*], [*nanoCoP 2.0*],
+  [CNF, 37 unsatisfiable], [29 proved], [29 proved], [31 proved],
+  [CNF, 8 satisfiable], [1 rejected], [5 rejected], [6 rejected],
+  [FOF, 24 theorems], [23 proved], [23 proved], [23 proved],
+  [FOF, 2 countersatisfiable], [2 rejected], [2 rejected], [2 rejected],
+)
+
+The gain on satisfiable problems comes from the probe (§2.2): before
+it, the bound was raised up to 20 whatever happened. nanoCoP never
+bounds extensions into ground clauses, so on a propositional problem a
+single search ends by regularity. Doing the same here (one unbounded
+search when the matrix has no γ node) was tried and is worse: 3
+satisfiable problems rejected and 26 unsatisfiable ones proved, as the
+search goes deep before it goes wide.
+
 
 = What is left
 
-- Speed: nanoCoP indexes the literals by predicate and stores their
-  β-clauses; here every extension walks the whole tree, and each copy is
-  a substitution in the body. The literal database could be kept in
-  λProlog form: one entry per literal, abstracted over the γ variables
-  above it, applied to new variables at each use.
-- Lemmata, restricted backtracking (incomplete), raising the bound only
-  when it was reached, equality.
+- Speed: the index is not split by predicate symbol (Elpi indexes the
+  facts on the polarity only), and the β-clause is recomputed from the
+  path at each extension.
+- Lemmata, restricted backtracking (incomplete), equality.
 - A checker of the certificates.
 
 = Intuitionistic logic (nanoCoP-i) <intuitionistic>
