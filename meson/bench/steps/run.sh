@@ -7,10 +7,13 @@
 #                                     (chunks C of about N=120 goals) and
 #                                     probes_MOD.txt (steps.ml gen)
 #   sh bench/steps/run.sh run MOD C   compile P_MOD_C.v (log log/MOD_C.txt)
+#   sh bench/steps/run.sh why MOD IDS meson_why on the goals listed in IDS
+#                                     (log log/why_MOD.txt)
+#   sh bench/steps/run.sh probes MOD  probes_MOD.txt again only
 #   sh bench/steps/run.sh long MOD    the long proofs of MOD
 # MOD: a module of mathcomp boot (eqtype, seq, ...) or corelib_ssrbool,
 # corelib_ssrfun.  Every run is under nice -n 19, ulimit -v 8000000 and a
-# wall-clock limit (fcc: 30 min; probes: 16 s per goal tried + 300 s,
+# wall-clock limit (fcc: 30 min; probes: 20 s per goal tried + 300 s,
 # at most 3300 s).  When meson stops the file with an anomaly (an error
 # that Fail does not catch), the probe of that line is removed and the
 # file run again (ANOMALY-SKIP in the log).
@@ -53,7 +56,8 @@ prep)
   echo "$m: $(ocaml $D/steps.ml long $W/S_$m.v.json.goaldump | wc -l) long proofs, $(wc -l < $D/probes_$m.txt) goals, $(ls $W/P_${m}_*.v | wc -l) chunks" ;;
 run)
   m=$2; c=$3; f=$W/P_${m}_$c.v; log=$D/log/${m}_$c.txt; mkdir -p $D/log; : > $log
-  n=$(awk -F'\t' -v c=$c '$11 == c' $D/probes_$m.txt | wc -l); t=$((16 * n + 300)); [ $t -gt 3300 ] && t=3300
+  n=$(awk -F'\t' -v c=$c '$11 == c' $D/probes_$m.txt | wc -l)
+  case $c in r*) n=$(wc -l < $W/rerun_${m}_${c#r}.txt) ;; esac; t=$((20 * n + 300)); [ $t -gt 3300 ] && t=3300
   while :; do
     lim $t rocq c -R . Meson -w -notation-overridden $f > $W/run_${m}_$c.part 2>&1 || echo "EXIT $?" >> $W/run_${m}_$c.part
     grep -E '^Tactic call|Anomaly|^Error|^EXIT' $W/run_${m}_$c.part >> $log || true
@@ -69,6 +73,27 @@ run)
 probes)
   # probes_MOD.txt again, without the probed copies
   m=$2; ocaml $D/steps.ml gen $m $W/S_$m.v.json.goaldump $W/S_$m.v $W/facts_$m.txt - $D/probes_$m.txt ${N:-120} ;;
+why)
+  # meson_why on the goals of MOD whose ids are in the file $3 (one run;
+  # an anomaly or a timeout ends the run)
+  m=$2; f=$W/W_${m}_0.v
+  STEPS_WHY=$3 ocaml $D/steps.ml gen $m $W/S_$m.v.json.goaldump $W/S_$m.v $W/facts_$m.txt $W/W_$m /dev/null 100000
+  sed -i -e "s/\bS_$m\./W_${m}_0./g" -e '1s/^/From Meson Require Import MesonWhy. /' $f
+  mkdir -p $D/log; n=$(grep -c "^$m\." $3 || true); t=$((8 * n + 300)); [ $t -gt 3300 ] && t=3300
+  lim $t rocq c -R . Meson -w -notation-overridden $f > $W/why_$m.part 2>&1 || echo "EXIT $?" >> $W/why_$m.part
+  grep -E '^WHY|Anomaly|^Error|^EXIT' $W/why_$m.part > $D/log/why_$m.txt || true
+  rm -f $W/W_${m}_0.vo $W/W_${m}_0.vos $W/W_${m}_0.vok $W/W_${m}_0.glob $W/.W_${m}_0.aux ;;
+rerun)
+  # the goals of MOD that no log has run (a killed run): P_MOD_rK.v with
+  # at most 100 of them, run as chunk rK
+  m=$2; k=$3; ids=$W/rerun_${m}_$k.txt
+  cat $D/log/${m}_*.txt | awk '/^Tactic call/ && $4 == "alone" { print $3 }' | sort -u > $W/done_$m.txt
+  cut -f1 $D/probes_$m.txt | grep -vxF -f $W/done_$m.txt | head -100 > $ids || true
+  echo "$m: $(wc -l < $ids) goals to run again"
+  [ -s $ids ] || exit 0
+  STEPS_ONLY=$ids ocaml $D/steps.ml gen $m $W/S_$m.v.json.goaldump $W/S_$m.v $W/facts_$m.txt $W/P_${m}_tmp /dev/null 100000
+  sed "s/\bS_$m\./P_${m}_r$k./g" $W/P_${m}_tmp_0.v > $W/P_${m}_r$k.v; rm -f $W/P_${m}_tmp_0.v
+  exec sh $0 run $m r$k ;;
 long)
   ocaml $D/steps.ml long $W/S_$2.v.json.goaldump ;;
 *) echo "usage: see the header of $0"; exit 2 ;;

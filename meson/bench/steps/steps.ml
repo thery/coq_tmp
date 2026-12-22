@@ -177,6 +177,17 @@ let () =
     let text = really_input_string ic (in_channel_length ic) in
     close_in ic;
     (* chunks of whole proofs, about csize goals each *)
+    (* STEPS_WHY=FILE: only the goals whose ids are in FILE, with
+       meson_why (bench/MesonWhy.v) in place of the three attempts *)
+    let idset v = match Sys.getenv_opt v with
+      | None -> None
+      | Some f -> let w = Hashtbl.create 97 in
+        let ic = open_in f in
+        (try while true do Hashtbl.replace w (input_line ic) () done with End_of_file -> close_in ic);
+        Some w in
+    let why = idset "STEPS_WHY" in
+    (* STEPS_ONLY=FILE: the three attempts only on the goals listed in FILE *)
+    let only = idset "STEPS_ONLY" in
     let chunks = Hashtbl.create 7 in
     let chunk = ref 0 and inchunk = ref 0 in
     let po = open_out probes in
@@ -189,11 +200,18 @@ let () =
               let id = Printf.sprintf "%s.%s.%d" m nm k in
               let script = String.concat " " (List.map (fun x -> trim a.(x).raw) bks) in
               let fs = uniq (List.filter (Hashtbl.mem fh) (List.concat_map (fun x -> idents a.(x).raw) bks)) in
-              let tacs = attempt id "l1" "meson" ^ attempt id "alone" "meson []" ^
+              let tacs = match why with
+                | Some w when not (Hashtbl.mem w id) -> ""
+                | Some _ ->
+                  Printf.sprintf "Fail (intros; first [timeout 5 (elpi meson_why \"%s\"%s) | idtac \"WHY %s why-timeout\"]; fail). "
+                    id (String.concat "" (List.map (fun f -> " (@" ^ f ^ ")") fs)) id
+                | None when (match only with Some o -> not (Hashtbl.mem o id) | None -> false) -> ""
+                | None ->
+                  attempt id "l1" "meson" ^ attempt id "alone" "meson []" ^
                          (if fs = [] then "" else
                             attempt id "lemmas" ("meson [" ^ String.concat "; " (List.map (fun f -> "@" ^ f) fs) ^ "]")) in
               let l = try Hashtbl.find chunks !chunk with Not_found -> [] in
-              Hashtbl.replace chunks !chunk ((a.(k).bp, tacs) :: l); incr inchunk;
+              if tacs <> "" then Hashtbl.replace chunks !chunk ((a.(k).bp, tacs) :: l); incr inchunk;
               Printf.fprintf po "%s\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%s\t%s\t%d\t%d\n" id nm k (List.length bks)
                 (nlines a bks) (if k = first then 1 else 0) (List.length fs)
                 (String.concat " " fs) (goal_text g) (one_line script) !chunk j
