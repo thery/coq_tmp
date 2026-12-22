@@ -1,7 +1,9 @@
 # Transcription of Hagemeier & Kirst, IEL meta-theory (branch extension)
 
 Note: the files were later moved to `meson/iel/` without the `iel_` prefix
-(`iel_sc.v` is now `iel/sc.v`); this log keeps the old names.
+(`iel_sc.v` became `iel/sc.v`), then to the top-level directory
+`epistemic-logic/` (logical name `EpistemicLogic`, `iel_sc.v` is now
+`epistemic-logic/sc.v`).  This log keeps the old names.
 
 Files are developed as `meson/iel_*.v` (the rocq-mcp server only sees
 directories that existed when it started) and moved to `meson/iel/` at the

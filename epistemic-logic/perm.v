@@ -10,9 +10,9 @@
    original.  Relies on forms.v, rules.v, nd.v and sc.v (the calculus it
    is proved equivalent to).
 
-   Follows permutationScIEL.v and structuralProperties.v (first half) of
-   Hagemeier and Kirst, see README.md (private comparison copy, not to be
-   published).
+   Transcription in mathcomp style of permutationScIEL.v and
+   structuralProperties.v (first half) of Hagemeier and Kirst (see
+   README.md).
 
    Definitions:
       IELGM G a == the multiset calculus

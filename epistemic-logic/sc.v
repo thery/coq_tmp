@@ -13,8 +13,8 @@
    on the two derivations ([gen_ind], [cut_right]).  Relies on forms.v,
    rules.v and nd.v (the calculus it is proved equivalent to).
 
-   Follows the first half of decidability.v of Hagemeier and Kirst, see
-   README.md (private comparison copy, not to be published).
+   Transcription in mathcomp style of the first half of decidability.v of
+   Hagemeier and Kirst (see README.md).
 
    Definitions:
       capp box (L, b) G == L ++ G if b, L ++ box G otherwise

@@ -10,8 +10,8 @@
    that formula: a finite type.  Relies on forms.v, rules.v, nd.v,
    models.v, sc.v (the calculus and its rules) and decide.v.
 
-   Follows semanticCutElimination.v of Hagemeier and Kirst, see README.md
-   (private comparison copy, not to be published).
+   Transcription in mathcomp style of semanticCutElimination.v of Hagemeier
+   and Kirst (see README.md).
 
    Definitions:
          wf D p == the pair p is a world

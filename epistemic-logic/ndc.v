@@ -10,8 +10,8 @@
    on forms.v, rules.v and gk3c.v (the calculus it is proved equivalent
    to).
 
-   Follows completenessK.v of Hagemeier and Kirst, see README.md (private
-   comparison copy, not to be published).
+   Transcription in mathcomp style of completenessK.v of Hagemeier and
+   Kirst (see README.md).
 
    Definitions:
         ndc A s == natural deduction for K

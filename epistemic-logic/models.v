@@ -6,9 +6,8 @@
    canonical models of fmp.v and semcut.v.  Relies on forms.v, rules.v
    ([ctx]) and nd.v.
 
-   Follows models.v and the soundness part of
-   modelsClassicalCompleteness.v of Hagemeier and Kirst, see README.md
-   (private comparison copy, not to be published).
+   Transcription in mathcomp style of models.v and the soundness part of
+   modelsClassicalCompleteness.v of Hagemeier and Kirst (see README.md).
 
    Definitions:
           model == a Kripke model: worlds, a preorder [cogn], a relation

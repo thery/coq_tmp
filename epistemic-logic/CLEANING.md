@@ -1,7 +1,9 @@
 # Cleaning of the IEL transcription: induction principles
 
 Note: the files were later moved to `meson/iel/` without the `iel_` prefix
-(`iel_sc.v` is now `iel/sc.v`); this log keeps the old names.
+(`iel_sc.v` became `iel/sc.v`), then to the top-level directory
+`epistemic-logic/` (logical name `EpistemicLogic`, `iel_sc.v` is now
+`epistemic-logic/sc.v`).  This log keeps the old names.
 
 Branch meson-iel-clean.  Counts are `coqwc` spec/proof lines.
 "before" is c62011a, "theirs" is Hagemeier & Kirst.

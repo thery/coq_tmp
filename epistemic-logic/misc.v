@@ -7,9 +7,8 @@
    [pc1] .. [pc3].  The premises of the paradoxes are section hypotheses,
    so nothing is assumed globally.  Relies on forms.v and nd.v.
 
-   Follows embeddingCoq.v, embeddingIPC.v, finiteness.v and percival.v of
-   Hagemeier and Kirst, see README.md (private comparison copy, not to be
-   published).
+   Transcription in mathcomp style of embeddingCoq.v, embeddingIPC.v,
+   finiteness.v and percival.v of Hagemeier and Kirst (see README.md).
 
    Definitions:
    ndt G s == type-valued natural deduction for IEL

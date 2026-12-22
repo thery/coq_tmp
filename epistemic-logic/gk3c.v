@@ -12,8 +12,8 @@
    the least fixed point of rules.v on pairs of sets of subformulas.
    Relies on forms.v and rules.v only.
 
-   Follows decidabilityK.v of Hagemeier and Kirst, see README.md (private
-   comparison copy, not to be published).
+   Transcription in mathcomp style of decidabilityK.v of Hagemeier and
+   Kirst (see README.md).
 
    Definitions:
           kleft B a == the left rules of a (and the axioms)

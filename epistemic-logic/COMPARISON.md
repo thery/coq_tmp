@@ -3,8 +3,7 @@
 Original: C. Hagemeier and D. Kirst, "Constructive and Mechanised
 Meta-Theory of IEL and Similar Modal Logics", Coq development
 (github uds-psl/intuitionistic-epistemic-logic, branch `extension`,
-Coq 8.13).  Their repository has no licence: this is a private, local
-comparison, not to be published.
+Coq 8.13).  Their code is described here, not copied.
 
 Ours: `epistemic-logic/*.v` (15 files, the generic `rules.v` included), Rocq
 9.1 and mathcomp, ssreflect style.  All lemmas are closed under the

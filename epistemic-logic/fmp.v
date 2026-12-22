@@ -12,8 +12,8 @@
    analyses on derivability use the decision procedure of decide.v.
    Relies on forms.v, rules.v, nd.v, models.v, sc.v and decide.v.
 
-   Follows constructiveCompleteness.v of Hagemeier and Kirst, see
-   README.md (private comparison copy, not to be published).
+   Transcription in mathcomp style of constructiveCompleteness.v of
+   Hagemeier and Kirst (see README.md).
 
    Definitions:
                   wf D X == X is a consistent, prime, deductively closed

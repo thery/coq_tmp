@@ -13,9 +13,8 @@
    Relies on forms.v, rules.v and gk3c.v (the calculus it is proved
    equivalent to).
 
-   Follows permutationSCforK.v and the second half of
-   structuralProperties.v of Hagemeier and Kirst, see README.md (private
-   comparison copy, not to be published).
+   Transcription in mathcomp style of permutationSCforK.v and the second
+   half of structuralProperties.v of Hagemeier and Kirst (see README.md).
 
    Definitions:
            focus g == the formulas of the sequent g, tagged by their side

@@ -6,9 +6,8 @@
    theorems, never an axiom.  Relies on forms.v, nd.v (Lindenbaum
    construction for theories) and models.v.
 
-   Follows modelsClassicalCompleteness.v and modelsMPCompleteness.v of
-   Hagemeier and Kirst, see README.md (private comparison copy, not to be
-   published).
+   Transcription in mathcomp style of modelsClassicalCompleteness.v and
+   modelsMPCompleteness.v of Hagemeier and Kirst (see README.md).
 
    Definitions:
          mcTheory D == the worlds of the canonical model: deductively

@@ -12,8 +12,8 @@
    rules.v, through the classical calculus [hil_lcalc].  Relies on
    rules.v only.
 
-   Follows kt.v and kd.v of Hagemeier and Kirst, see README.md (private
-   comparison copy, not to be published).
+   Transcription in mathcomp style of kt.v and kd.v of Hagemeier and Kirst
+   (see README.md).
 
    Definitions:
       hform == the formulas: implication, falsity, variables, box

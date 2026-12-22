@@ -7,8 +7,8 @@
    negation ([Lindenbaum]), and sample derivations of IEL ([t6] ..
    [t9]).  Relies on forms.v and rules.v ([sub_cons], [bound_seq]).
 
-   Follows nd.v of Hagemeier and Kirst, see README.md (private comparison
-   copy, not to be published).
+   Transcription in mathcomp style of nd.v of Hagemeier and Kirst (see
+   README.md).
 
    Definitions:
           dtype == minus (IEL^-) or normal (IEL, with intuitionistic

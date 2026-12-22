@@ -9,8 +9,8 @@
    used by fmp.v and semcut.v.  Relies on forms.v, rules.v, nd.v and
    sc.v (the decision of [nd] goes through [ndgen_iff]).
 
-   Follows the second half of decidability.v of Hagemeier and Kirst, see
-   README.md (private comparison copy, not to be published).
+   Transcription in mathcomp style of the second half of decidability.v of
+   Hagemeier and Kirst (see README.md).
 
    Definitions:
           U A0 s0 == the subformulas of s0, K ⊥ and A0

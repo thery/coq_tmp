@@ -8,8 +8,8 @@
    subformula closure ([scl]) and the properties of an entailment relation
    ([Properties] section).  Relies on mathcomp only.
 
-   Follows forms.v (and part of toolbox.v) of Hagemeier and Kirst, see
-   README.md (private comparison copy, not to be published).
+   Transcription in mathcomp style of forms.v (and part of toolbox.v) of
+   Hagemeier and Kirst (see README.md).
 
    Definitions:
         remNotK G == the formulas s such that K s is in G
