@@ -40,9 +40,12 @@ pred crit1 i:form, i:form, o:list form.
 crit1 E1 E2 Ps :- solutions (p\ sigma L1 R1 L2 R2 S C P\ instance-eq E1 L1 R1, instance-eq E2 L2 R2,
   overlap L2 S C, L1 = S, close-eq (atom "=" [C R1, R2]) p) Ps.
 
+% The two lists are merged in the order of their pairs (not setified first, as
+% Harrison's union does): this order of the critical pairs gives OCaml's 32
+% equations for group theory, sorted lists give 31.
 pred critical-pairs i:form, i:form, o:list form.
 critical-pairs E E Ps :- !, crit1 E E Ps.
-critical-pairs E1 E2 Ps :- union {setify {crit1 E1 E2}} {setify {crit1 E2 E1}} Ps.
+critical-pairs E1 E2 Ps :- union {crit1 E1 E2} {crit1 E2 E1} Ps.
 
 % Normalise both sides of an equation by the rules in context and orient it.
 pred orient i:form, o:form.
