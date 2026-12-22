@@ -324,7 +324,7 @@ $not not forall x. A or not A$, $forall x not not A -> not not forall x A$, ...)
 
 *ILTP v1.1.2 propositional* (274 problems, `benchi/run.sh`, 10 s CPU
 each, `nice -n 19`, 8 GB, 4 jobs on a 14-core machine with load 10 to
-15; translator copied from branch `meson-nanobench`):
+15, so times are inflated; translator copied from branch `meson-nanobench`):
 
 #table(
   columns: 6,
@@ -340,11 +340,30 @@ SYJ204 (n ≤ 6), SYJ205 (n ≤ 10), SYJ206 (n ≤ 2), SYN041, 044, 045, 390,
 391, 915, 978. Not proved: SYJ201 (de Bruijn) from $n = 1$, SYJ207-212,
 the larger instances of the other families.
 
+*ILTP v1.1.2 first order, a sample.* 200 problems drawn from the 681 with
+status Theorem or Non-Theorem (not "Problem negated"): the first 200 by
+md5 of the path (`benchi/lists/iltp-fo-sample.list`), same setup, 4 jobs
+under load about 18 on 14 cores (timings unreliable, proofs near 10 s may
+be lost):
+
+#table(
+  columns: 5,
+  [*status*], [*problems*], [*proved*], [*no proof (bound 20)*], [*timeout*],
+  [Theorem], [171], [108], [0], [63],
+  [Non-Theorem], [29], [0], [20], [9],
+)
+
+No Non-Theorem proved. Proved by domain: SYN 40, SYJ 26, GEJ 20, KRS 8,
+SET 6, ALG 2, PUZ 2, AGT, MGT, NLP, NUM 1 each. First-order
+certificates are not checked (no checker).
+
 *Comparison with nanoCoP-i.* Otten publishes first-order figures only:
 on the 2550 first-order problems of ILTP v1.1.2, nanoCoP-i 1.0 proves 605
 (complete search) and 700 (`[cut,comp(6)]`) in 10 s (ARQNL 2016, Table 2,
 3.4 GHz Xeon, ECLiPSe Prolog 5.10), nanoCoP-i 2.0 proves 839 in 100 s
-(TABLEAUX 2021, Table 4). No propositional figures are given. Running
+(TABLEAUX 2021, Table 4). No propositional figures are given; the sample above has only
+Theorem and Non-Theorem problems while Otten counts all 2550 (most are
+Open), so the proportions are not comparable. Running
 nanoCoP-i 2.0 here was not done (the run was refused by the session's
 permission rules), so no measured comparison on the same machine exists.
 
