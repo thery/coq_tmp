@@ -458,6 +458,117 @@ implement the search.
 OCaml solves within 20 s give the OCaml depths (compared up to the order of
 the disjuncts).
 
+= Congruence closure
+
+*What it computes.* Validity of universal formulas built from equations, by
+congruence closure on the ground terms of each disjunct of the Skolemised
+negation (`cong.ml`).
+
+*OCaml.* A union-find structure (`equate`, `canonize`) in finite partial
+functions, with a map from each class to the applications that use it
+(predecessors); merging two classes re-examines the pairs of predecessors.
+
+*Elpi.*
+
+- *Unification replaces union-find.* Each subterm gets an Elpi unification
+  variable for its class (a hypothesis `class-of T C`); merging two classes
+  is unifying their variables, two terms are equivalent when their class
+  variables are identical (`==`).
+- *The signatures update themselves.* The signature of an application,
+  `fn F [C1, ..., Cn]` with the classes of its arguments, contains the class
+  variables, so a merge changes every signature using the merged classes;
+  congruence is a three-line fixpoint:
+  ```
+  congruence Sigs :- std.mem Sigs (pr C S), std.mem Sigs (pr D S1), S == S1,
+    not (C == D), !, C = D, congruence Sigs.
+  congruence _.
+  ```
+- *Tried and not kept: a CHR rule.* The congruence rule
+  `rule (same-sig C S) \ (same-sig D S1) | (S == S1) <=> (C = D)` works on
+  terms built outside any `pi`, but here the Skolem constants are
+  eigenvariables (`pi`-bound names, see Skolemisation), and Elpi's CHR
+  places the constraints it compares in disjoint name contexts, so two
+  signatures mentioning the same Skolem constant never compare equal. The
+  fixpoint above is as short and has no such restriction.
+
+*Tests* (`tests/cong-examples.elpi`): the two examples of `cong.ml` (valid
+and not valid) and two small ones.
+
+= Rewriting and orderings
+
+*What it computes.* Normal forms by top-down rewriting with a list of
+equations (`rewrite.ml`), and the lexicographic path order used to orient
+equations (`order.ml`).
+
+*OCaml.* `term_match` computes a matching substitution, applied with
+`tsubst`; the precedence is a function computed from a list of symbols.
+
+*Elpi.*
+
+- *Equations are program clauses.* `l = r` with variables `x1 ... xn`
+  becomes the clause `pi x1 ... xn\ rw l r`, added with `=>`. The first
+  argument of `rw` has input mode, and an input argument is matched, not
+  unified: a call `rw T R` is one-way matching of `l` against `T`, the
+  renaming of the clause variables is Elpi's, and the clauses are tried in
+  the order of the equations, as in OCaml:
+  ```
+  rewrite T R :- rw T T1, !, rewrite T1 R.
+  rewrite (fn F As) R :- std.map As rewrite As1, not (As1 == As), !,
+    rewrite (fn F As1) R.
+  rewrite T T.
+  ```
+- *The precedence is clauses* `bigger F G` built from the weight list, and
+  the variables of the terms compared are eigenvariables marked by `var-c`
+  hypotheses; "x occurs in s" is Elpi's `occurs`.
+
+*Tests* (`tests/rewrite-examples.elpi`, `tests/completion-examples.elpi`):
+3 × 2 + 4 in successor notation rewrites to 10; the book's checks that the
+path order refuses `f(x,x,x) > g(x,y)` and orients associativity.
+
+= Knuth–Bendix completion
+
+*What it computes.* Completion of a set of equations into a confluent,
+terminating rewrite system, with deferral of the equations that cannot be
+oriented, then interreduction (`completion.ml`).
+
+*OCaml.* Equations carry named variables, renamed apart by numbering
+(`renamepair`); critical pairs come from an explicit unification
+(`fullunify`) at each non-variable position (`overlaps`, `listcases`).
+
+*Elpi.*
+
+- *Closures replace renaming.* Equations are kept closed by their
+  quantifiers (`all x\ ...`). An instance by fresh unknowns renames apart;
+  normalising and orienting work under `pi`, the variables being
+  eigenvariables; a computed critical pair is closed again over its
+  remaining unknowns. Vacuous quantifiers are dropped with a matching
+  pattern: `all (_\ F)` only matches a body that does not use the variable.
+- *Unification and search replace `overlaps`.* A non-variable subterm and
+  its context (a λ-term `x\ C[x]`) are the solutions of a relation, and the
+  critical pairs are all its solutions where the subterm unifies with the
+  other left-hand side:
+  ```
+  overlap (fn F As) S (x\ fn F (C x)) :- overlap-args As S C.
+  overlap (fn F As) (fn F As) (x\ x).
+  crit1 E1 E2 Ps :- solutions (p\ sigma L1 R1 L2 R2 S C P\
+    instance-eq E1 L1 R1, instance-eq E2 L2 R2,
+    overlap L2 S C, L1 = S, close-eq (atom "=" [C R1, R2]) p) Ps.
+  ```
+  The input mode of `overlap` makes it fail on unknowns, which excludes the
+  variable positions.
+- The rules of the current system are the program clauses of the
+  equations, added with `=>` for each normalisation.
+
+*Tests* (`tests/completion-examples.elpi`): the critical pairs of
+`f(f(x)) = g(x)` (2, as OCaml); group theory completed without
+interreduction (32 equations, as OCaml) rewrites the book's test term to
+`z`; `complete_and_simplify` gives the same systems as OCaml, equation for
+equation, on group theory (10 equations), the inverse property (3), central
+groupoids (3), K&B example 9 (8) and example 7 (3).
+
+*Left.* The equality chapter's `equal.ml` (equality axioms for the other
+provers) and `paramodulation.ml` are not translated.
+
 = Timings and line counts
 
 Times in seconds; OCaml with Harrison's code compiled by `ocamlopt`.
@@ -487,6 +598,8 @@ Times in seconds; OCaml with Harrison's code compiled by `ocamlopt`.
   [`meson p43`], [0.154], [0.112],
   [`meson p45`], [0.212], [0.142],
   [`meson p46`], [0.109], [0.124],
+  [`complete` (group theory)], [0.17], [2.0],
+  [`complete_and_simplify` (group theory)], [0.16], [1.8],
 )
 
 MESON, whose search is Elpi's own resolution on program clauses, runs at the speed of the OCaml code (0.6 to 1.4 times its time). The other first-order procedures are 2 to 120 times slower; Gilmore and Davis–Putnam spend their time in set operations on ground clause lists.
@@ -506,11 +619,15 @@ Lines without blank lines and comments (OCaml without its example sections):
   [`propexamples.ml`], [73], [81], [6/6],
   [`defcnf.ml`], [46], [25], [defcnf part of `dp`],
   [`dp.ml`], [103 (with `dpli`, `dplb`)], [49], [12/12],
-  [`fol.ml`], [164 (with parser, printer, semantics)], [45], [—],
+  [`fol.ml`], [164 (with parser, printer, semantics)], [50], [—],
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50], [9/9],
   [`unif.ml`], [22], [2], [4/4],
   [`tableaux.ml`], [51], [34], [125/125],
-  [`resolution.ml`], [103], [60], [11/11],
+  [`resolution.ml`], [103], [55], [11/11],
   [`meson.ml`], [57], [35], [59/59],
+  [`cong.ml`], [34], [21], [4/4],
+  [`rewrite.ml`], [12], [10], [1/1],
+  [`order.ml`], [21], [19], [completion tests],
+  [`completion.ml`], [81], [58], [9/9],
 )

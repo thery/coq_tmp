@@ -1,0 +1,29 @@
+% Term rewriting (Harrison's rewrite.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Each equation l = r becomes a program clause  pi x1 .. xn\ rw l r.
+% Since the first argument of rw has input mode, a call rw T R matches the
+% clause head against T (one-way, without instantiating T): this is
+% Harrison's term_match, and Elpi renames the clause variables at each use.
+
+% One rewriting step at the root, with the first equation whose left-hand
+% side matches.
+pred rw i:term, o:term.
+
+% The rule of an equation closed by its universal quantifiers.
+pred rule-of i:form, o:prop.
+rule-of (all F) (pi x\ R x) :- !, pi x\ rule-of (F x) (R x).
+rule-of (atom "=" [L, R]) (rw L R).
+
+% The rules of a list of equations (with free variables).
+pred rules i:list form, o:list prop.
+rules Eqs Rs :- std.map Eqs (e\ rule-of {generalize e}) Rs.
+
+% The normal form, rewriting top-down and repeatedly, under the rules in context.
+func rewrite term -> term.
+rewrite T R :- rw T T1, !, rewrite T1 R.
+rewrite (fn F As) R :- std.map As rewrite As1, not (As1 == As), !, rewrite (fn F As1) R.
+rewrite T T.

@@ -75,3 +75,11 @@ function-in (fn _ As) S :- std.mem As T, function-in T S.
 pred unknowns-term i:term, o:term.
 unknowns-term T U :- setify {solutions (fvar-in T)} Ns,
   std.fold Ns T (n\ t\ u\ sigma X\ (copy (fvar n) X :- !) => copy t u) U.
+
+% An unknown (Elpi unification variable) in the terms of a list of literals.
+pred unknown-in i:list form, o:term.
+unknown-in C V :- std.mem C L, (L = neg (atom _ As) ; L = atom _ As), std.mem As T, unknown-of T V.
+
+pred unknown-of i:term, o:term.
+unknown-of T T :- var T, !.
+unknown-of (fn _ As) V :- std.mem As T, unknown-of T V.

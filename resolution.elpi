@@ -21,14 +21,6 @@ close C (bind R) :- unknown-in C V, !,
   pi x\ (pi Y\ copy Y x :- Y == V, !) => (std.map C copyf (C1 x), close (C1 x) (R x)).
 close C (body C).
 
-% An unknown occurring in a list of literals.
-pred unknown-in i:list form, o:term.
-unknown-in C V :- std.mem C L, (L = neg (atom _ As) ; L = atom _ As), std.mem As T, unknown-of T V.
-
-pred unknown-of i:term, o:term.
-unknown-of T T :- var T, !.
-unknown-of (fn _ As) V :- std.mem As T, unknown-of T V.
-
 % A list with the literals that are identical (==) to a previous one removed.
 func nub list form -> list form.
 nub [] [].
