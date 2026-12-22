@@ -95,52 +95,75 @@ subsumed Ls :- std.map Ls (l\ h\ h = in-new l) Hs, Hs => std.exists Ls subsumed-
 pred subsumed-at i:form.
 subsumed-at L :- subsumer L _.
 
-% The numbers of the clauses (alive or not) that the closure Cl subsumes.
+% The numbers of the unused clauses that the closure Cl subsumes.
 func subsumed-by inst (list form) -> list int.
 subsumed-by Cl Ns :- fresh-instance Cl Ls, solutions (subsumed-by.one Ls) Ns.
 
 pred subsumed-by.one i:list form, o:int.
-subsumed-by.one [L|Ls] N :- rlit L N, rigid N R, std.forall Ls (std.mem R).
+subsumed-by.one [L|Ls] N :- rlit L N, rigid N R, std.forall Ls (std.mem R), not (gone N).
 
-% Add the new clause Cl, numbered N, to the numbers Unused of the unused clauses unless it is tautological or
-% subsumed; it replaces the first unused clause it subsumes. Hs are the
-% hypotheses to add.
-pred incorporate i:inst (list form), i:int, i:list int, o:list int, o:list prop.
-incorporate Cl N Unused Unused1 Hs :- rigid-instance Cl 0 Ls,
-  if (trivial Ls ; subsumed Ls) (Unused1 = Unused, Hs = [])
-     (unused-hyps N Cl Ls Hs0, replace {subsumed-by Cl} N Unused Unused1 Hs0 Hs).
+% The order of the unused clauses is kept by ranks: a clause added at the
+% end has its own number as rank, a clause that replaces another one takes
+% its rank (slot R N: the clause of rank R is N). The queue of the ranks is
+% a list and the ranks added after it, last first; replacing changes no
+% rank, so the queue is only popped and pushed. A clause that is given or
+% replaced is gone from the queue.
+pred rank i:int, o:int.
+pred slot i:int, o:int.
+pred gone i:int.
 
-pred replace i:list int, i:int, i:list int, o:list int, i:list prop, o:list prop.
-replace [] Cl Unused Unused1 Hs Hs :- !, std.append Unused [Cl] Unused1.
-replace _ Cl [] [Cl] Hs Hs.
-replace Ns Cl [M|Cs] R Hs Hs1 :- if (std.mem! Ns M) (R = [Cl|Cs], Hs1 = [dead M|Hs])
-  (R = [M|R1], replace Ns Cl Cs R1 Hs Hs1).
+kind queue type.
+type queue list int -> list int -> queue.
 
-% Given-clause loop: resolve the first unused clause with the used ones
-% (itself included) using the resolution rule Res, until the empty clause;
-% Next is the number of the next new clause.
+% Add the new clause Cl, numbered N, to the unused clauses unless it is
+% tautological or subsumed; it replaces the unused clause of least rank
+% that it subsumes. Hs are the hypotheses to add, Push the rank to add at
+% the end of the queue ([] or [N]).
+pred incorporate i:inst (list form), i:int, o:list prop, o:list int.
+incorporate Cl N Hs Push :- rigid-instance Cl 0 Ls,
+  if (trivial Ls ; subsumed Ls) (Hs = [], Push = [])
+     (unused-hyps N Cl Ls Hs0, replace {subsumed-by Cl} N Hs0 Hs Push).
+
+pred replace i:list int, i:int, i:list prop, o:list prop, o:list int.
+replace [] N Hs [rank N N, slot N N|Hs] [N] :- !.
+replace Ns N Hs [rank N R, slot R N, dead M, gone M|Hs] [] :-
+  std.map Ns (m\ p\ sigma R\ rank m R, p = pr R m) Ps, least Ps (pr R M).
+
+func least list (pair int int) -> pair int int.
+least [P] P :- !.
+least [pr R M|Ps] P :- least Ps (pr R1 M1), if (R < R1) (P = pr R M) (P = pr R1 M1).
+
+% Given-clause loop: resolve the unused clause of least rank with the used
+% ones (itself included) using the resolution rule Res, until the empty
+% clause; Next is the number of the next new clause.
 pred resloop i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
-  i:list (inst (list form)), i:list int, i:int.
-resloop Res Used [G|Unused] Next :- closure G Cl,
+  i:list (inst (list form)), i:queue, i:int.
+resloop Res Used (queue [R|F] B) Next :- !, slot R G, !, closure G Cl,
   solutions (r\ sigma D\ std.mem [Cl|Used] D, Res Cl D r) News,
-  if (std.mem! News (body [])) true (resloop.add Res [Cl|Used] G {std.rev News} Unused Next).
+  if (std.mem! News (body [])) true (gone G => resloop.add Res [Cl|Used] G {std.rev News} F B Next).
+resloop Res Used (queue [] B) Next :- std.rev B F, resloop Res Used (queue F []) Next.
 
 % Incorporate the new clauses (last first, as Harrison's itlist), then go on
-% without the given clause G.
+% without the given clause G; F and B are the queue.
 pred resloop.add i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
-  i:list (inst (list form)), i:int, i:list (inst (list form)), i:list int, i:int.
-resloop.add Res Used G [] Unused Next :- dead G => resloop Res Used Unused Next.
-resloop.add Res Used G [C|Cs] Unused Next :- incorporate C Next Unused Unused1 Hs,
-  Next1 is Next + 1, Hs => resloop.add Res Used G Cs Unused1 Next1.
+  i:list (inst (list form)), i:int, i:list (inst (list form)), i:list int, i:list int, i:int.
+resloop.add Res Used G [] F B Next :- dead G => resloop Res Used (queue F B) Next.
+resloop.add Res Used G [C|Cs] F B Next :- incorporate C Next Hs Push,
+  Next1 is Next + 1, Hs => resloop.push Push Res Used G Cs F B Next1.
+
+pred resloop.push i:list int, i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
+  i:list (inst (list form)), i:int, i:list (inst (list form)), i:list int, i:list int, i:int.
+resloop.push [] Res Used G Cs F B Next :- resloop.add Res Used G Cs F B Next.
+resloop.push [N] Res Used G Cs F B Next :- resloop.add Res Used G Cs F [N|B] Next.
 
 % The given-clause loop from the clauses Cls, all unused.
 pred resloop.start i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
   i:list (inst (list form)), i:list (inst (list form)).
-resloop.start Res Used Cls :- std.length Cls K, std.iota K Unused,
-  std.flatten {std.map2 Cls Unused unused-of.hyps} Hs, Hs => resloop Res Used Unused K.
+resloop.start Res Used Cls :- std.length Cls K, std.iota K Ns,
+  std.flatten {std.map2 Cls Ns unused-of.hyps} Hs, Hs => resloop Res Used (queue Ns []) K.
 
 func unused-of.hyps inst (list form), int -> list prop.
-unused-of.hyps Cl N Hs :- unused-hyps N Cl {rigid-instance Cl 0} Hs.
+unused-of.hyps Cl N [rank N N, slot N N|Hs] :- unused-hyps N Cl {rigid-instance Cl 0} Hs.
 
 % Positive resolution: one of the two clauses has only positive literals.
 pred presolvent i:inst (list form), i:inst (list form), o:inst (list form).

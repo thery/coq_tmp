@@ -583,8 +583,11 @@ separate algorithm.
   first literal matches `L`, Elpi renames them and matches the others
   against `in-new` (one-way, since `D` is rigid). Backward subsumption
   asks, with a fresh instance of `D`, `rlit L1 N` and then the other
-  literals in the rigid instance of `N`; the clause replaced is the first
-  of the unused list among those found.
+  literals in the rigid instance of `N`; the clause replaced is the one of
+  least rank among those found. The order of the unused clauses is kept by
+  ranks: a clause added at the end has its own number as rank, one that
+  replaces another takes its rank, so the queue of ranks is only popped
+  and pushed.
 - The given-clause loop keeps the order of the OCaml one (new clauses
   incorporated from the right); the given clause stays alive as a
   subsumer while its resolvents are incorporated (OCaml's `gcl::unused`).
@@ -633,10 +636,13 @@ are printed at each step and compared on all the tests):
   `closure N Cl`: p46 1.20 → 0.68 s;
 - the used list passed as an argument instead of bound (`Used1 =
   [Cl|Used]`): p46 0.68 → 0.58 s, p34 0.14 → 0.12 s.
+- ranks instead of rebuilding the unused list in `replace` (253 of the 555
+  kept clauses of p46 replace one, each rebuilding about 150 cells, and
+  the others were appended): p46 0.58 → 0.39 s, p34 unchanged.
 
-Tried and dropped (no measurable gain): a two-list queue for the unused
-clauses (to avoid `std.append`, 0.68 s either way), and excluding dead
-clauses from the backward candidates before the scan of `replace`.
+Tried and dropped (no measurable gain): a two-list queue alone, with
+`replace` still rebuilding the list (0.68 s either way), and excluding
+dead clauses from the backward candidates before the scan of `replace`.
 
 *Before the cleaning* (55 lines) every subsumption test against the
 unused clauses ran the unification, closing a clause took a search and a
