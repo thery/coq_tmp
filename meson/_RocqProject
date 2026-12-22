@@ -14,3 +14,4 @@ bench/MesonFOInfo.v
 bench/MesonWhy.v
 bench/Anomalies.v
 bench/BootFixes.v
+bench/RwMeson.v

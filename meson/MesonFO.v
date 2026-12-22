@@ -906,3 +906,64 @@ Tactic Notation "meson" ident_list(t) integer(n) ident_list(t2) integer(n2) iden
       ltac_int:(n2) ltac_string_list:(t3) ltac_term_list:(ls))
     ltac:(elpi meson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
       ltac_int:(n2) ltac_string_list:(t3)).
+
+(* [rw_meson [l1; ..; ln]]: HOL Light's REWRITE then MESON.  The given
+   lemmas whose conclusion (after their variables and premises) is an
+   equation [a = b], not permutative, rewrite the goal left to right
+   ([rw_meson_rewrite]); [meson [l1; ..; ln]] is then called on the goal
+   and on the side goals of the conditional equations (with all the
+   lemmas).  If this fails, [meson [l1; ..; ln]] is called on the goal
+   as it was (a boolean equation is then read as an equivalence). *)
+Ltac rw_meson_rw1 l := rewrite l.
+
+Elpi Tactic rw_meson_rewrite.
+Elpi Accumulate Db meson.db.
+Elpi Accumulate lp:{{
+
+% At most 5 rounds; a round rewrites once with each equation, in order
+% (the default settings for the unfolding of the statements).
+solve (goal _ _ _ _ Args as G) GL :- with-tags [] _ (
+  std.map-filter Args (a\ l\ sigma T S\ a = trm T, coq.typecheck T S ok, rewrite-rule S, l = T) Eqs,
+  rw-rounds 5 Eqs (seal G) GL).
+
+% [rewrite-rule S]: the conclusion of S (unfolded by [unfold-head]) is an
+% equation [a = b] where a is not a variable of S and b is not a with its
+% variables permuted (as [addnC]: such an equation rewrites forever).
+pred rewrite-rule i:term.
+rewrite-rule (prod N T F) :- !, @pi-decl N T x\ rewrite-rule (F x).
+rewrite-rule {{ @eq _ lp:A lp:B }} :- !, not (name A),
+  shape A SA, shape B SB, not (SA == SB).
+rewrite-rule T :- unfold-head T T1, rewrite-rule T1.
+
+% [shape A S]: A with its variables replaced by one mark.
+pred shape i:term, o:term.
+shape A S :- (pi x\ copy x {{ tt }} :- name x, !) => copy A S.
+
+% [rw-rounds N Eqs G GL]: GL is the goal G rewritten in at most N rounds
+% (until a round changes nothing), then the side goals.
+pred rw-rounds i:int, i:list term, i:sealed-goal, o:list sealed-goal.
+rw-rounds 0 _ G [G] :- !.
+rw-rounds N Eqs G GL :-
+  goal-string G S0, rw-round Eqs G G1 Sides, goal-string G1 S1,
+  if (S0 = S1) (GL = [G1|Sides])
+     (N1 is N - 1, rw-rounds N1 Eqs G1 GL1, std.append GL1 Sides GL).
+
+pred rw-round i:list term, i:sealed-goal, o:sealed-goal, o:list sealed-goal.
+rw-round [] G G [].
+rw-round [L|Ls] G G2 Sides :-
+  if (coq.ltac.open (coq.ltac.call "rw_meson_rw1" [trm L]) G [G1|S1]) true (G1 = G, S1 = []),
+  rw-round Ls G1 G2 S2, std.append S1 S2 Sides.
+
+% [goal-string G S]: S prints the statement of the goal G.
+pred goal-string i:sealed-goal, o:string.
+goal-string G S :- coq.ltac.open (g\ gl\ sigma T\ g = goal _ _ T _ _, coq.term->string T S, gl = []) G _.
+
+}}.
+
+Ltac rw_meson_go f :=
+  meson_go ltac:(elpi meson_unfold_goal) f ltac:(elpi meson).
+Tactic Notation "rw_meson" "[" constr_list_sep(ls, ";") "]" :=
+  intros;
+  tryif (elpi rw_meson_rewrite ltac_term_list:(ls);
+         solve [done | rw_meson_go ltac:(elpi meson_fo ltac_term_list:(ls))])
+  then idtac else rw_meson_go ltac:(elpi meson_fo ltac_term_list:(ls)).

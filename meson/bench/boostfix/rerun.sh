@@ -14,7 +14,9 @@
 # one line per lemma "name status time" (status l1, alone, lemmas or FAIL,
 # as in the scan), and ax.txt, the axioms of the proofs found.  JOBS files
 # (default 3) at a time, each under nice -n 19, ulimit -v 8000000 and
-# bench/limited.sh.
+# bench/limited.sh.  ONLY=STRING keeps the attempts that contain STRING
+# (ONLY=lemmas: the attempts with the lemmas of the proof); TAC=rw_meson
+# runs them with rw_meson instead of meson.
 D=bench/boostfix
 SCAN=${SCAN:-$(cd ../.. && pwd)/coq_tmp-meson-boot/meson/bench/boot}
 case "$1" in
@@ -23,7 +25,7 @@ solved) awk '$3 != "FAIL" { print $2 }' $SCAN/results.txt | awk -v n="$2" -v t=$
 esac
 T=$1; L=$2; O=$D/out/$T
 rm -rf $O; mkdir -p $O
-cat $SCAN/C_*.v | grep '^Goal' > $O/attempts.txt
+cat $SCAN/C_*.v | grep '^Goal' | grep -F "${ONLY:-(time}" | sed "s/solve \[meson \[/solve [${TAC:-meson} [/" > $O/attempts.txt
 N=${N:-40}
 split -l $N -d -a 3 "$L" $O/part_
 for p in $O/part_*; do
@@ -40,7 +42,7 @@ f=$O/P.v
 { printf "From Meson Require Import MesonFO.\nFrom mathcomp Require Import all_boot.\n"
   awk '$2 != "FAIL" { print $1, $2 }' $O/res.txt | while read l t; do
     case $t in l1) tac="meson";; alone) tac="meson []";;
-      lemmas) tac=$(grep -F "(time \"$l lemmas\"" $O/attempts.txt | sed 's/.*solve \[\(meson \[.*\]\)\]))) | \]; fail). Abort\./\1/');; esac
+      lemmas) tac=$(grep -F "(time \"$l lemmas\"" $O/attempts.txt | sed 's/.*solve \[\([a-z_]* \[.*\]\)\]))) | \]; fail). Abort\./\1/');; esac
     n=$(echo "${l}_$t" | tr '.' '_')
     echo "Lemma $n : ltac:(let t := type of @$l in exact t). Proof. $tac. Qed."
     echo "Goal True. idtac \"AXFOR $l $t\". Abort."
