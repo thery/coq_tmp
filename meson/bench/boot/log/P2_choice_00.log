@@ -1,2 +1,3 @@
-Tactic call mathcomp.boot.choice.CodeSeq.gtn_decode noschema ran for 0.432 secs (0.423u,0.003s) (failure)
-Tactic call mathcomp.boot.choice.chooseP noschema ran for 0.261 secs (0.257u,0.s) (failure)
+Tactic call mathcomp.boot.choice.CodeSeq.gtn_decode noschema ran for 0.447 secs (0.437u,0.003s) (failure)
+Tactic call mathcomp.boot.choice.eq_xchoose beqiff ran for 0. secs (0.u,0.s) (failure)
+Tactic call mathcomp.boot.choice.chooseP noschema ran for 0.359 secs (0.349u,0.003s) (failure)

@@ -1,2 +1,2 @@
-Tactic call mathcomp.boot.finfun.card_dep_ffun noschema ran for 1.924 secs (1.891u,0.008s) (failure)
-Tactic call mathcomp.boot.finfun.card_ffun noschema ran for 1.521 secs (1.509u,0.s) (failure)
+Tactic call mathcomp.boot.finfun.card_dep_ffun noschema ran for 3.231 secs (3.087u,0.013s) (failure)
+Tactic call mathcomp.boot.finfun.card_ffun noschema ran for 2.42 secs (2.362u,0.002s) (failure)

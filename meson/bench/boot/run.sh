@@ -3,7 +3,8 @@
 # Usage (from meson/):
 #   sh bench/boot/run.sh gen             generate bench/boot/lemmas.txt and
 #                                        the test files C_<mod>_<k>.v, W_..
-#   sh bench/boot/run.sh run MOD         run the test files of module MOD,
+#   sh bench/boot/run.sh run MOD [K]     run the test files of module MOD
+#                                        (only the K-th with K),
 #                                        one at a time, then the proofs of
 #                                        the solved attempts (axioms) and
 #                                        meson_why on the failures
@@ -24,6 +25,22 @@ MODS="Corelib.ssr.ssrbool Corelib.ssr.ssrfun mathcomp.boot.ssrbool
   mathcomp.boot.nmodule mathcomp.boot.finset mathcomp.boot.prime
   mathcomp.boot.binomial mathcomp.boot.generic_quotient mathcomp.boot.ssrAC"
 limited () { (ulimit -v 8000000; nice -n 19 sh bench/limited.sh "$1" "$2" $D/killed.txt) }
+# [runcs FILE LOG]: as limited, but when meson stops the file with an anomaly
+# (an error that Fail does not catch), the line is skipped (ANOMALY-SKIP in
+# LOG) and the rest of the file is run.
+runcs () {
+  src=$1; log=$2; cur=$src; : > $log; k=0
+  while :; do
+    limited $cur $log.part; cat $log.part >> $log
+    grep -q Anomaly $log.part || break
+    n=$(sed -n 's/^File "[^"]*", line \([0-9]*\),.*/\1/p' $log.part | tail -1)
+    [ -n "$n" ] || break
+    echo "ANOMALY-SKIP $(sed -n "${n}p" $cur | sed 's/.*time "\([^"]*\)".*/\1/')" >> $log
+    k=$((k + 1)); nxt=$D/log/$(basename $src .v)_r$k.v
+    { head -3 $src; tail -n +$((n + 1)) $cur; } > $nxt.tmp; mv $nxt.tmp $nxt; cur=$nxt
+  done
+  rm -f $log.part
+}
 case "$1" in
 gen)
   make -s -f Makefile.rocq MesonFO.vo bench/MesonWhy.vo >/dev/null
@@ -49,9 +66,11 @@ gen)
   ls $D/C_*.v | wc -l ;;
 run)
   m=$2
-  for f in $(ls $D/C_${m}_*.v | sort -t_ -k3 -n); do
+  # RUN MOD K: only the K-th test file of MOD, then the proofs and meson_why
+  files=$(ls $D/C_${m}_*.v | sort -t_ -k3 -n); [ -n "$3" ] && files=$D/C_${m}_$3.v
+  for f in $files; do
     b=$(basename $f .v)
-    limited $f $D/log/$b.log
+    runcs $f $D/log/$b.log
   done
   # the proofs of the solved attempts: Qed, axioms
   p=$D/P_$m.v

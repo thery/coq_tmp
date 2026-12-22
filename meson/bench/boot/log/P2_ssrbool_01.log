@@ -1,0 +1,3 @@
+Tactic call Corelib.ssr.ssrbool.can_mono_in noschema ran for 1.225 secs (1.192u,0.013s) (failure)
+Tactic call Corelib.ssr.ssrbool.in_onS_can noschema ran for 1.521 secs (1.501u,0.001s) (failure)
+Tactic call Corelib.ssr.ssrbool.inj_can_sym_in_on noschema ran for 1.847 secs (1.822u,0.002s) (failure)
