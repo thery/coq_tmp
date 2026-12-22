@@ -26,7 +26,7 @@ setify L S :-
 
 % Union of a list of sets.
 func unions list (list A) -> list A.
-unions LS S :- std.fold LS [] union S.
+unions LS S :- setify {std.flatten LS} S.
 
 % Membership, up to syntactic identity (never instantiates variables).
 func mem A, list A.
@@ -57,4 +57,14 @@ insert X S R :- union [X] S R.
 
 % All the values X for which the relation P X holds, in search order.
 func solutions (pred o:A) -> list A.
-solutions P L :- std.findall (P X_) Sols, std.map Sols (s\ x\ s = P x) L.
+solutions P L :- solution-depth D, !, K is D + 1,
+  (solution-depth K, (pi x\ solution K x :- P x)) =>
+  (std.findall (solution K X_) Sols, std.map Sols (s\ x\ s = solution K x) L).
+
+% The solutions of the K-th nested call of solutions. std.findall copies its
+% goal for each solution: solution K X is small whatever data P holds.
+pred solution i:int, o:A.
+
+% Number of calls of solutions in progress.
+pred solution-depth o:int.
+solution-depth 0.
