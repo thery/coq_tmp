@@ -12,7 +12,7 @@
 #   sh bench/steps/run.sh probes MOD  probes_MOD.txt again only
 #   sh bench/steps/run.sh long MOD    the long proofs of MOD
 # MOD: a module of mathcomp boot (eqtype, seq, ...) or corelib_ssrbool,
-# corelib_ssrfun.  Every run is under nice -n 19, ulimit -v 8000000 and a
+# corelib_ssrfun.  Every run is under nice -n 19, ulimit -v 4000000 and a
 # wall-clock limit (fcc: 30 min; probes: 20 s per goal tried + 300 s,
 # at most 3300 s).  When meson stops the file with an anomaly (an error
 # that Fail does not catch), the probe of that line is removed and the
@@ -28,7 +28,7 @@ src () {
   *) echo $LIB/user-contrib/mathcomp/boot/$1.v ;;
   esac
 }
-lim () { (ulimit -v 8000000; nice -n 19 timeout -s KILL "$@") }
+lim () { (ulimit -v ${VMEM:-4000000}; nice -n 19 timeout -s KILL "$@") }
 case "$1" in
 prep)
   m=$2; s=$(src $m); b=$(basename $s .v)
