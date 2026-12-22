@@ -1,0 +1,54 @@
+WHY mathcomp.boot.div.modn2 equation
+WHY mathcomp.boot.div.divn2 hidden forall
+WHY mathcomp.boot.div.odd_mod hidden forall
+WHY mathcomp.boot.div.modnXm equation
+WHY mathcomp.boot.div.modnMDXl equation
+WHY mathcomp.boot.div.dvdn0 other(is_true)
+WHY mathcomp.boot.div.dvdn1 bool
+WHY mathcomp.boot.div.dvd1n equation
+WHY mathcomp.boot.div.dvdn_gt0 equation
+WHY mathcomp.boot.div.dvdnn equation
+WHY mathcomp.boot.div.dvdn_mull view
+WHY mathcomp.boot.div.dvdn_mul view
+WHY mathcomp.boot.div.dvdn_trans view
+WHY mathcomp.boot.div.dvdn_eq view
+WHY mathcomp.boot.div.dvdn2 bool
+WHY mathcomp.boot.div.dvdn_odd bool
+WHY mathcomp.boot.div.leq_divLR bool
+WHY mathcomp.boot.div.ltn_divRL bool
+WHY mathcomp.boot.div.eqn_div bool
+WHY mathcomp.boot.div.eqn_mul connected
+WHY mathcomp.boot.div.divn_mulAC view
+WHY mathcomp.boot.div.muln_divA hidden forall
+WHY mathcomp.boot.div.muln_divCA hidden forall
+WHY mathcomp.boot.div.divnA equation
+WHY mathcomp.boot.div.modn_dvdm view
+WHY mathcomp.boot.div.dvdn_leq view
+WHY mathcomp.boot.div.gtnNdvd bool
+WHY mathcomp.boot.div.eqn_dvd view
+WHY mathcomp.boot.div.dvdn_pmul2l bool
+WHY mathcomp.boot.div.dvdn_pmul2r hidden forall
+WHY mathcomp.boot.div.dvdn_divLR bool
+WHY mathcomp.boot.div.dvdn_divRL hidden forall
+WHY mathcomp.boot.div.dvdn_exp2l equation
+WHY mathcomp.boot.div.dvdn_Pexp2l bool
+WHY mathcomp.boot.div.dvdn_exp2r view
+WHY mathcomp.boot.div.divn_modl equation
+WHY mathcomp.boot.div.dvdn_addr view
+WHY mathcomp.boot.div.dvdn_add_eq view
+WHY mathcomp.boot.div.dvdn_subr equation
+WHY mathcomp.boot.div.dvdn_subl bool
+WHY mathcomp.boot.div.dvdn_sub view
+WHY mathcomp.boot.div.dvdn_exp equation
+WHY mathcomp.boot.div.dvdn_fact bool
+WHY mathcomp.boot.div.eqn_mod_dvd hidden forall
+WHY mathcomp.boot.div.divnDMl hidden forall
+WHY mathcomp.boot.div.divnMBl bool
+WHY mathcomp.boot.div.divnBMl hidden forall
+WHY mathcomp.boot.div.divnDl equation
+WHY mathcomp.boot.div.divnDr hidden forall
+WHY mathcomp.boot.div.divnBl equation
+WHY mathcomp.boot.div.divnBr equation
+WHY mathcomp.boot.div.edivnS hidden forall
+WHY mathcomp.boot.div.modnS equation
+WHY mathcomp.boot.div.divnS equation
