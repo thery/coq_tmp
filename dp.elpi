@@ -3,81 +3,142 @@
 % Elpi translation of John Harrison, "Handbook of Practical Logic and
 % Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
 % BSD licence, see LICENSE-Harrison.txt.
+%
+% The clause set lives in the program: a clause C is a hypothesis `clause C`
+% with one hypothesis `in-clause L C` per literal L, found by indexing on L.
+% The rules never rewrite clauses, they add hypotheses that hide parts of the
+% set: `removes L` (clauses containing L are gone) and `deletes L` (L is gone
+% from its clauses). Backtracking takes them back.
 
-% ---------------------------------------------------------------------------
-% Davis-Putnam: transform the clause set until it is empty (satisfiable) or
-% contains the empty clause; each rule is a clause of dp-step, tried in order.
+:index (20) "DTree"
+pred clause o:list form.
 
-% The clause set is satisfiable.
+:index (3) "DTree"
+pred in-clause o:form, o:list form.
+
+:index (3) "DTree"
+pred removes o:form.
+
+:index (3) "DTree"
+pred deletes o:form.
+
+% An atom of the clause set.
+pred variable o:form.
+
+% The literals of C that are left, if C is not removed.
+func remaining list form -> list form.
+remaining [] [].
+remaining [L|_] _ :- removes L, !, fail.
+remaining [L|Ls] R :- deletes L, !, remaining Ls R.
+remaining [L|Ls] [L|R] :- remaining Ls R.
+
+% A clause of the current set, as its remaining literals.
+pred current o:list form.
+current R :- clause C, remaining C R.
+
+% A current clause containing the literal L.
+pred in-current i:form, o:list form.
+in-current L R :- not (deletes L), in-clause L C, remaining C R.
+
+% Number of current clauses containing L.
+func count form -> int.
+count L 0 :- (removes L ; deletes L), !.
+count L N :- std.findall (in-clause L C_, live C_) Cs, std.length Cs N.
+
+% The clause C is not removed.
+func live list form.
+live [].
+live [L|Ls] :- not (removes L), live Ls.
+
+% Atom P occurs in M current clauses and its negation in N.
+pred occurrences o:form, o:int, o:int.
+occurrences P M N :- variable P, count P M, count (neg P) N, M + N > 0.
+
+% The rule applied when the one-literal and pure-literal rules do not:
+% resolution (Davis-Putnam) or case split (DPLL).
+kind strategy type.
+type resolution, splitting strategy.
+
+% Prove G with the literal L made true.
+pred holds i:form, i:prop.
+holds L G :- negate L NL, (removes L, deletes NL) => G.
+
+% The current clause set is satisfiable.
+pred sat i:strategy.
+sat _ :- current [], !, fail.
+sat S :- current [U], !, holds U (sat S).
+sat S :- std.findall (occurrences P_ M_ N_) Os, next S Os.
+
+% Remove the pure literals of the occurrence table Os, or else apply S to
+% its best atom; an empty table means an empty clause set.
+pred next i:strategy, i:list prop.
+next S Os :- std.map-filter Os pure [H|Hs], !, [H|Hs] => sat S.
+next S [O|Os] :- !, std.fold Os O (better S) (occurrences P _ _), apply S P.
+next _ [].
+
+% Removal of the clauses of a pure literal (whose negation occurs nowhere).
+func pure prop -> prop.
+pure (occurrences P _ 0) (removes P) :- !.
+pure (occurrences P 0 _) (removes (neg P)).
+
+% The entry of lower score (the later one on ties, as in OCaml), where the
+% score is the number of clauses resolution adds, or minus the number of occurrences.
+func better strategy, prop, prop -> prop.
+better S (occurrences P M N) (occurrences Q M' N') B :- score S M N X, score S M' N' Y,
+  if (X =< Y) (B = occurrences P M N) (B = occurrences Q M' N').
+
+func score strategy, int, int -> int.
+score resolution M N X :- X is M * N - M - N.
+score splitting M N X :- X is 0 - M - N.
+
+% Apply the strategy to the atom P.
+pred apply i:strategy, i:form.
+apply resolution P :-
+  std.map {solutions (in-current (neg P))} (d\ h\ sigma D\ std.filter d (l\ not (l = neg P)) D, h = partner D) Hs,
+  (Hs => solutions (resolvent P) Rs), (removes P, removes (neg P)) => add Rs.
+apply splitting P :- holds P (sat splitting) ; holds (neg P) (sat splitting).
+
+% A clause containing the negation of the atom being eliminated, without it.
+pred partner o:list form.
+
+% A non-trivial resolvent on P of a current clause and a partner: while the
+% clause is chosen, the negations of its other literals are hypotheses `clashes`.
+pred resolvent i:form, o:list form.
+resolvent P R :- in-current P C, std.filter C (l\ not (l = P)) C1,
+  std.map C1 (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
+  Hs => (partner D, clash-free D, union C1 D R).
+
+% A literal whose negation is in the clause being resolved.
+:index (3) "DTree"
+pred clashes o:form.
+
+% No literal of the clause clashes.
+func clash-free list form.
+clash-free [].
+clash-free [L|Ls] :- not (clashes L), clash-free Ls.
+
+% Record the clauses Rs that are new, then go on with Davis-Putnam.
+pred add i:clauses.
+add [] :- sat resolution.
+add [[]|_] :- !, fail.
+add [R|Rs] :- clause R, remaining R R, !, add Rs.
+add [R|Rs] :- record R Hs, Hs => add Rs.
+
+% The facts recording the clause C.
+func record list form -> list prop.
+record C [clause C | Occ] :- std.map C (l\ o\ o = in-clause l C) Occ.
+
+% Clause set Cls is satisfiable by Davis-Putnam (dp) or DPLL (dpll).
 pred dp i:clauses.
-dp [] :- !.
-dp Cls :- mem [] Cls, !, fail.
-dp Cls :- dp-step Cls Cls1, !, dp Cls1.
+dp Cls :- start Cls (sat resolution).
 
-% One-literal rule, affirmative-negative rule, then resolution.
-pred dp-step i:clauses, o:clauses.
-dp-step Cls Cls1 :- std.mem Cls [U], !, unit-simplify U Cls Cls1.
-dp-step Cls Cls1 :- pure-literals Cls [P|Ps], !,
-  std.filter Cls (c\ not (std.exists [P|Ps] (l\ mem l c))) Cls1.
-dp-step Cls Cls1 :- resolution-rule Cls Cls1.
-
-% Make the literal U true: drop the clauses containing it, remove its negation.
-func unit-simplify form, clauses -> clauses.
-unit-simplify U Cls Cls1 :- negate U U',
-  std.filter Cls (c\ not (mem U c)) Cls2, image (c\ d\ subtract c [U'] d) Cls2 Cls1.
-
-% Literals whose negation occurs nowhere.
-func pure-literals clauses -> list form.
-pure-literals Cls Ps :- unions Cls Lits, std.filter Lits (l\ not (mem {negate l} Lits)) Ps.
-
-% Eliminate the atom whose resolution adds the fewest clauses.
-func resolution-rule clauses -> clauses.
-resolution-rule Cls Cls1 :- std.filter {unions Cls} positive Ps,
-  std.map Ps (p\ b\ sigma M N\ occurrences Cls p M, occurrences Cls {negate p} N, b = pr {calc (M * N - M - N)} p) Bs,
-  best Bs P, resolve-on P Cls Cls1.
-
-% Number of clauses containing a literal.
-func occurrences clauses, form -> int.
-occurrences Cls L N :- std.filter Cls (mem L) C, std.length C N.
-
-% The literal with the least score.
-func best list (pair int form) -> form.
-best [B|Bs] P :- std.fold Bs B (b\ m\ r\ sigma X Y\ b = pr X _, m = pr Y _, if (X < Y) (r = b) (r = m)) (pr _ P).
-
-% Replace the clauses containing P or its negation by their non-trivial resolvents.
-func resolve-on form, clauses -> clauses.
-resolve-on P Cls Cls1 :- negate P P',
-  std.filter Cls (c\ not (mem P c), not (mem P' c)) Other,
-  solutions (resolvent P P' Cls) Rs,
-  union Other {setify {std.filter Rs (r\ not (trivial r))}} Cls1.
-
-% A resolvent on P of two clauses of Cls.
-pred resolvent i:form, i:form, i:clauses, o:list form.
-resolvent P P' Cls R :- std.mem Cls C, mem P C, std.mem Cls D, mem P' D,
-  union {subtract C [P]} {subtract D [P']} R.
-
-% ---------------------------------------------------------------------------
-% DPLL: the current partial assignment is the set of local hypotheses
-% `assigned L` (literal L is true); Elpi's backtracking undoes them, so no
-% trail and no clause copying are needed.
-
-pred assigned o:form.
-
-% A literal made false by the assignment.
-func falsified form.
-falsified L :- negate L N, assigned N, !.
-
-% Clause neither satisfied nor falsified: its literals that are still open.
-pred open-lits i:list form, o:list form.
-open-lits C Open :- not (std.exists C assigned), std.filter C (l\ not (falsified l)) Open.
-
-% The clause set is satisfiable, extending the current assignment.
 pred dpll i:clauses.
-dpll Cls :- std.exists Cls (c\ open-lits c []), !, fail.
-dpll Cls :- std.exists Cls (c\ open-lits c [U]), !, assigned U => dpll Cls.
-dpll Cls :- std.exists Cls (c\ open-lits c [L|_]), !, negate L NL,
-  (assigned L => dpll Cls ; assigned NL => dpll Cls).
-dpll _.
+dpll Cls :- start Cls (sat splitting).
+
+% Run G with the clauses Cls and their atoms recorded.
+pred start i:clauses, i:prop.
+start Cls G :- std.flatten {std.map Cls record} Hs, setify {std.flatten Cls} Ls,
+  std.map {std.filter Ls positive} (p\ h\ h = variable p) Vs, Hs => Vs => G.
 
 % Satisfiability and tautology through definitional CNF.
 func dpsat form.
