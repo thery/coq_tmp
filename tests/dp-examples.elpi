@@ -1,0 +1,28 @@
+% Examples of defcnf.ml and dp.ml; expected results from Harrison's OCaml code.
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate propexamples.
+accumulate defcnf.
+accumulate dp.
+accumulate check.
+
+% The clause set has N clauses.
+pred size-is i:int, i:clauses.
+size-is N Cls :- std.length Cls N.
+
+example "defcnf: 10 clauses" (defcnf {parse "(p \\/ (q /\\ ~r)) /\\ s"} (size-is 10)).
+example "defcnfs: 5 clauses" (defcnfs {parse "(p \\/ (q /\\ ~r)) /\\ s"} (size-is 5)).
+example "defcnf is equisatisfiable" (std.forall ["p /\\ ~p", "(p ==> q) /\\ p /\\ ~q", "p \\/ (q <=> ~p)"]
+  (s\ sigma F\ parse s F, (satisfiable F, dpllsat F, dpsat F ; not (satisfiable F), not (dpllsat F), not (dpsat F)))).
+example "tautologies" (std.forall ["p \\/ ~p", "(p ==> q) \\/ (q ==> p)", "((p ==> q) ==> p) ==> p"]
+  (s\ sigma F\ parse s F, dptaut F, dplltaut F)).
+example "non-tautologies" (std.forall ["p \\/ q ==> p", "p /\\ ~p"]
+  (s\ sigma F\ parse s F, not (dptaut F), not (dplltaut F))).
+example "dptaut (prime 11)" (dptaut {prime 11}).
+example "dplltaut (prime 11)" (dplltaut {prime 11}).
+example "not dplltaut (prime 9)" (not (dplltaut {prime 9})).
+example "dplltaut (prime 13)" (dplltaut {prime 13}).
+example "dplltaut (prime 17)" (dplltaut {prime 17}).
+example "dptaut (ramsey 3 3 6)" (dptaut {ramsey 3 3 6}).
+example "dplltaut (ramsey 3 3 6)" (dplltaut {ramsey 3 3 6}).

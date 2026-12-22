@@ -1,0 +1,14 @@
+% Examples of propexamples.ml: the generated formulas are those printed by
+% Harrison's OCaml code; the tautologies are the book's timing examples.
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate propexamples.
+accumulate check.
+
+example "ramsey 3 3 4" ({ramsey 3 3 4} == {parse "(p_1_2 /\\ p_1_3 /\\ p_2_3 \\/ p_1_2 /\\ p_1_4 /\\ p_2_4 \\/ p_1_3 /\\ p_1_4 /\\ p_3_4 \\/ p_2_3 /\\ p_2_4 /\\ p_3_4) \\/ ~p_1_2 /\\ ~p_1_3 /\\ ~p_2_3 \\/ ~p_1_2 /\\ ~p_1_4 /\\ ~p_2_4 \\/ ~p_1_3 /\\ ~p_1_4 /\\ ~p_3_4 \\/ ~p_2_3 /\\ ~p_2_4 /\\ ~p_3_4"}).
+example "ripplecarry 2" ({ripplecarry (index "X") (index "Y") (index "C") (index "OUT") 2} == {parse "((OUT_0 <=> (X_0 <=> ~Y_0) <=> ~C_0) /\\ (C_1 <=> X_0 /\\ Y_0 \\/ (X_0 \\/ Y_0) /\\ C_0)) /\\ (OUT_1 <=> (X_1 <=> ~Y_1) <=> ~C_1) /\\ (C_2 <=> X_1 /\\ Y_1 \\/ (X_1 \\/ Y_1) /\\ C_1)"}).
+example "prime 7" ({prime 7} == {parse "~(((out_0 <=> x_0 /\\ y_0) /\\ (((out_1 <=> x_0 /\\ y_1 <=> ~(x_1 /\\ y_0)) /\\ (v_2_2 <=> (x_0 /\\ y_1) /\\ x_1 /\\ y_0)) /\\ (u_2_0 <=> x_1 /\\ y_1 <=> ~v_2_2) /\\ (u_2_1 <=> (x_1 /\\ y_1) /\\ v_2_2)) /\\ (out_2 <=> u_2_0) /\\ (out_3 <=> u_2_1)) /\\ out_0 /\\ out_1 /\\ out_2 /\\ ~out_3)"}).
+example "not tautology (ramsey 3 3 5)" (not (tautology {ramsey 3 3 5})).
+example "tautology (prime 7)" (tautology {prime 7}).
+example "tautology (ramsey 3 3 6)" (tautology {ramsey 3 3 6}).

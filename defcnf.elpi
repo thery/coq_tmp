@@ -1,0 +1,54 @@
+% Definitional CNF (Harrison's defcnf.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A new atom naming a subformula is a fresh Elpi constant (pi v\), not a
+% numbered p_n, and the definitions met so far are local hypotheses
+% `defined F v`. The clauses therefore only exist inside the scope of these
+% constants: the procedures are written in continuation-passing style and the
+% continuation K receives the clauses.
+
+% The literal v stands for the formula F.
+pred defined i:form, o:form.
+
+typeabbrev clauses (list (list form)).
+
+% Name the non-literal subformulas of F (in NNF with equivalences); K gets the
+% literal standing for F and the definition clauses Ds extended.
+pred maincnf i:form, i:clauses, i:(pred i:form, i:clauses).
+maincnf (P && Q) Ds K :- !, defstep (&&) P Q Ds K.
+maincnf (P || Q) Ds K :- !, defstep (||) P Q Ds K.
+maincnf (P <--> Q) Ds K :- !, defstep (<-->) P Q Ds K.
+maincnf L Ds K :- K L Ds.
+
+% Name Op P Q, reusing the name of an identical formula met before.
+pred defstep i:(form -> form -> form), i:form, i:form, i:clauses, i:(pred i:form, i:clauses).
+defstep Op P Q Ds K :-
+  maincnf P Ds (p\ ds1\ maincnf Q ds1 (q\ ds2\ define (Op p q) ds2 K)).
+
+pred define i:form, i:clauses, i:(pred i:form, i:clauses).
+define F Ds K :- defined F V, !, K V Ds.
+define F Ds K :- pi v\ defined F v => K v {std.append {simpcnf (v <--> F)} Ds}.
+
+% As maincnf, but keeping the top conjunctions (andcnf) and the
+% disjunctions below them (orcnf) as they are.
+pred andcnf i:form, i:clauses, i:(pred i:form, i:clauses).
+andcnf (P && Q) Ds K :- !, andcnf P Ds (p\ ds1\ andcnf Q ds1 (q\ ds2\ K (p && q) ds2)).
+andcnf F Ds K :- orcnf F Ds K.
+
+pred orcnf i:form, i:clauses, i:(pred i:form, i:clauses).
+orcnf (P || Q) Ds K :- !, orcnf P Ds (p\ ds1\ orcnf Q ds1 (q\ ds2\ K (p || q) ds2)).
+orcnf F Ds K :- maincnf F Ds K.
+
+% Definitional CNF of F given to K, with the naming strategy Def
+% (maincnf for defcnf, andcnf for defcnfs).
+pred mk_defcnf i:(pred i:form, i:clauses, i:(pred i:form, i:clauses)), i:form, i:(pred i:clauses).
+mk_defcnf Def F K :- Def {nenf F} [] (g\ ds\ K {union {simpcnf g} {setify ds}}).
+
+pred defcnf i:form, i:(pred i:clauses).
+defcnf F K :- mk_defcnf maincnf F K.
+
+pred defcnfs i:form, i:(pred i:clauses).
+defcnfs F K :- mk_defcnf andcnf F K.

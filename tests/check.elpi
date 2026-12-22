@@ -31,4 +31,4 @@ main :-
 func run prop -> bool.
 run (example Name G) R :- std.time (G, !, R = tt ; R = ff) T, !,
   if (R = ff) (print "FAILED:" Name) true,
-  if (T > 0.5) (print "  time" Name T) true.
+  if (T > 0.01) (print "  time " Name T) true.

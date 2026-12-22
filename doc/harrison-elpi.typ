@@ -128,11 +128,108 @@ The generated formulas are identical to the OCaml ones (checked on
 *Tests* (`tests/propexamples-examples.elpi`): see the timing table in the
 last section.
 
-= Summary
+= Definitional CNF
+
+*What it computes.* A CNF equisatisfiable with a formula, linear in its size,
+obtained by naming subformulas with new atoms (`defcnf.ml`); `defcnfs` keeps
+the top conjunctions and disjunctions unnamed.
+
+*OCaml.* New atoms are `p_1`, `p_2`, … from a counter, started above the
+largest index already used; definitions are kept in a finite map from
+formulas to atoms, threaded through the recursion with the counter.
+
+*Elpi.*
+
+- *Fresh constants (`pi`) replace the counter.* A new atom is an Elpi
+  constant `v` of type `form`, so no clash with existing atoms is possible
+  and no index has to be computed.
+- *Local hypotheses (`=>`) replace the finite map.* The definition is
+  assumed as `defined F v`; a later identical subformula finds it by a plain
+  query:
+  ```
+  define F Ds K :- defined F V, !, K V Ds.
+  define F Ds K :- pi v\ defined F v => K v {std.append {simpcnf (v <--> F)} Ds}.
+  ```
+- *Continuations.* The new constants exist only inside the scope of their
+  `pi`, so the clauses cannot be returned as a result: every procedure takes
+  a continuation `K` that receives them (`defcnfs F dpll` runs DPLL on the
+  definitional CNF of `F`).
+
+*Tests.* The book's example gives 10 clauses with `defcnf` and 5 with
+`defcnfs`, as in OCaml (the clauses themselves differ only by the names of
+the new atoms); equisatisfiability is checked on three formulas.
+
+*Left.* `defcnf3` (3-CNF variant) is not translated.
+
+= Davis–Putnam and DPLL
+
+*What it computes.* Satisfiability of a set of clauses by the Davis–Putnam
+procedure (one-literal rule, pure-literal rule, resolution elimination of an
+atom) and by DPLL (one-literal rule and case splits) (`dp.ml`).
+
+*OCaml.* The clause set is transformed and copied at each step; rules signal
+that they do not apply by raising exceptions caught with `try ... with`.
+`dpli` makes the DPLL backtracking explicit with a trail of guessed and
+deduced literals, `dplb` adds backjumping and clause learning.
+
+*Elpi.*
+
+- *Clause order replaces exceptions.* Davis–Putnam is one predicate whose
+  clauses are the rules in order, each committing with a cut when it applies.
+  Resolvents are all the solutions of a relation (`resolvent`).
+- *Local hypotheses and backtracking replace the trail.* In DPLL the
+  partial assignment is the set of hypotheses `assigned L`; a case split is
+  a disjunction, and Elpi's backtracking discards the assumptions of a
+  failed branch. The clause set is never copied or simplified:
+  ```
+  dpll Cls :- std.exists Cls (c\ open-lits c []), !, fail.
+  dpll Cls :- std.exists Cls (c\ open-lits c [U]), !, assigned U => dpll Cls.
+  dpll Cls :- std.exists Cls (c\ open-lits c [L|_]), !, negate L NL,
+    (assigned L => dpll Cls ; assigned NL => dpll Cls).
+  dpll _.
+  ```
+  This is what `dpli` computes with its explicit trail, so `dpli` needs no
+  separate version.
+- The split literal is the first open literal of the first open clause, not
+  the most frequent literal as in OCaml, and DPLL has no pure-literal rule.
+
+*Tests* (`tests/dp-examples.elpi`): 12 examples, all pass.
+
+*Left.* `dplb` (backjumping and learning) is not translated: Elpi's
+backtracking is chronological, and a non-chronological version would need the
+explicit trail again.
+
+= Timings and line counts
+
+Times in seconds; OCaml with Harrison's code compiled by `ocamlopt`.
 
 #table(
-  columns: 5,
-  [*Procedure*], [*OCaml lines*], [*Elpi lines*], [*Examples*], [*Status*],
-  [formulas, parser, printer], [], [], [], [done],
-  [prop], [], [], [19/19], [done],
+  columns: 3,
+  [*Example*], [*OCaml*], [*Elpi*],
+  [`tautology (prime 7)`], [0.003], [0.04],
+  [`tautology (ramsey 3 3 6)`], [0.39], [1.27],
+  [`dptaut (prime 11)`], [0.055], [5.7],
+  [`dplltaut (prime 11)`], [0.015], [0.24],
+  [`dplltaut (prime 9)` (false)], [0.015], [0.17],
+  [`dplltaut (prime 13)`], [0.015], [0.20],
+  [`dplltaut (prime 17)`], [0.12], [2.0],
+  [`dptaut (ramsey 3 3 6)`], [0.31], [27.1],
+  [`dplltaut (ramsey 3 3 6)`], [0.012], [0.05],
+)
+
+The Davis–Putnam procedure is about 100 times slower in Elpi: it spends its
+time in set operations on clause lists (sorting with `cmp_term`, membership),
+which are built-in and compiled in OCaml. DPLL, which works by assumptions
+instead of rebuilding clause sets, is 4 to 16 times slower.
+
+Lines without blank lines and comments (OCaml without its example sections):
+
+#table(
+  columns: 4,
+  [*File*], [*OCaml*], [*Elpi*], [*Examples passing*],
+  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [162 (+32 `lib.elpi`)], [—],
+  [`prop.ml`], [152], [153], [19/19],
+  [`propexamples.ml`], [73], [81], [6/6],
+  [`defcnf.ml`], [46], [25], [defcnf part of `dp`],
+  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49], [12/12],
 )

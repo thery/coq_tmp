@@ -1,0 +1,93 @@
+% Davis-Putnam and DPLL satisfiability (Harrison's dp.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+
+% ---------------------------------------------------------------------------
+% Davis-Putnam: transform the clause set until it is empty (satisfiable) or
+% contains the empty clause; each rule is a clause of dp-step, tried in order.
+
+% The clause set is satisfiable.
+pred dp i:clauses.
+dp [] :- !.
+dp Cls :- mem [] Cls, !, fail.
+dp Cls :- dp-step Cls Cls1, !, dp Cls1.
+
+% One-literal rule, affirmative-negative rule, then resolution.
+pred dp-step i:clauses, o:clauses.
+dp-step Cls Cls1 :- std.mem Cls [U], !, unit-simplify U Cls Cls1.
+dp-step Cls Cls1 :- pure-literals Cls [P|Ps], !,
+  std.filter Cls (c\ not (std.exists [P|Ps] (l\ mem l c))) Cls1.
+dp-step Cls Cls1 :- resolution-rule Cls Cls1.
+
+% Make the literal U true: drop the clauses containing it, remove its negation.
+func unit-simplify form, clauses -> clauses.
+unit-simplify U Cls Cls1 :- negate U U',
+  std.filter Cls (c\ not (mem U c)) Cls2, image (c\ d\ subtract c [U'] d) Cls2 Cls1.
+
+% Literals whose negation occurs nowhere.
+func pure-literals clauses -> list form.
+pure-literals Cls Ps :- unions Cls Lits, std.filter Lits (l\ not (mem {negate l} Lits)) Ps.
+
+% Eliminate the atom whose resolution adds the fewest clauses.
+func resolution-rule clauses -> clauses.
+resolution-rule Cls Cls1 :- std.filter {unions Cls} positive Ps,
+  std.map Ps (p\ b\ sigma M N\ occurrences Cls p M, occurrences Cls {negate p} N, b = pr {calc (M * N - M - N)} p) Bs,
+  best Bs P, resolve-on P Cls Cls1.
+
+% Number of clauses containing a literal.
+func occurrences clauses, form -> int.
+occurrences Cls L N :- std.filter Cls (mem L) C, std.length C N.
+
+% The literal with the least score.
+func best list (pair int form) -> form.
+best [B|Bs] P :- std.fold Bs B (b\ m\ r\ sigma X Y\ b = pr X _, m = pr Y _, if (X < Y) (r = b) (r = m)) (pr _ P).
+
+% Replace the clauses containing P or its negation by their non-trivial resolvents.
+func resolve-on form, clauses -> clauses.
+resolve-on P Cls Cls1 :- negate P P',
+  std.filter Cls (c\ not (mem P c), not (mem P' c)) Other,
+  solutions (resolvent P P' Cls) Rs,
+  union Other {setify {std.filter Rs (r\ not (trivial r))}} Cls1.
+
+% A resolvent on P of two clauses of Cls.
+pred resolvent i:form, i:form, i:clauses, o:list form.
+resolvent P P' Cls R :- std.mem Cls C, mem P C, std.mem Cls D, mem P' D,
+  union {subtract C [P]} {subtract D [P']} R.
+
+% ---------------------------------------------------------------------------
+% DPLL: the current partial assignment is the set of local hypotheses
+% `assigned L` (literal L is true); Elpi's backtracking undoes them, so no
+% trail and no clause copying are needed.
+
+pred assigned o:form.
+
+% A literal made false by the assignment.
+func falsified form.
+falsified L :- negate L N, assigned N, !.
+
+% Clause neither satisfied nor falsified: its literals that are still open.
+pred open-lits i:list form, o:list form.
+open-lits C Open :- not (std.exists C assigned), std.filter C (l\ not (falsified l)) Open.
+
+% The clause set is satisfiable, extending the current assignment.
+pred dpll i:clauses.
+dpll Cls :- std.exists Cls (c\ open-lits c []), !, fail.
+dpll Cls :- std.exists Cls (c\ open-lits c [U]), !, assigned U => dpll Cls.
+dpll Cls :- std.exists Cls (c\ open-lits c [L|_]), !, negate L NL,
+  (assigned L => dpll Cls ; assigned NL => dpll Cls).
+dpll _.
+
+% Satisfiability and tautology through definitional CNF.
+func dpsat form.
+dpsat F :- defcnfs F dp, !.
+
+func dptaut form.
+dptaut F :- not (dpsat (neg F)).
+
+func dpllsat form.
+dpllsat F :- defcnfs F dpll, !.
+
+func dplltaut form.
+dplltaut F :- not (dpllsat (neg F)).
