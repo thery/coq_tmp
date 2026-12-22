@@ -19,20 +19,22 @@ Sizes are `coqwc` spec/proof lines (comments excluded), ours vs theirs.
 | permutation calculus, syntactic cut | permutationScIEL.v, structuralProperties.v, Permutations.v | iel_perm.v | [x] | 0h07 | 89/162 | 301/1358 |
 | K: sequent calculus, cut, decidability | decidabilityK.v | iel_gk3c.v | [x] | 0h20 | 141/376 | 116/362 |
 | K: ND, models, completeness | completenessK.v, modelsK.v | iel_ndc.v | [x] | 0h12 | 161/337 | 255/593 |
-| K: multiset calculus lk | permutationSCforK.v | | [ ] | | | 123/644 |
-| KT, KD (Hilbert systems) | kt.v, kd.v | | [ ] | | | 296/629 |
+| K: multiset calculus lk | permutationSCforK.v, structuralProperties.v (generic half) | iel_lk.v | [x] | 0h15 | 122/246 | 123/644 + part of 23/177 |
+| KT, KD (Hilbert systems) | kt.v, kd.v | iel_hilbert.v (one file, parametrised by the logic; their 3 admitted lemmas proved) | [x] | 0h07 | 185/253 | 296/629 |
 | embeddings, misc | embeddingCoq.v, embeddingIPC.v, percival.v, finiteness.v, toolbox.v, summary.v | | [ ] | | | 169/171 |
 
-Total so far: ours 1107/2105, theirs for the same components about
-1860/4750 (forms+gentree, nd, models, classical, decidability,
+Total so far: ours 1414/2604, theirs for the same components about
+2280/6020 (forms+gentree, nd, models, classical, decidability,
 constructiveCompleteness, semcut, perm, decidabilityK, completenessK,
-modelsK).
+modelsK, permutationSCforK, kt, kd).
 
 Time spent before the first component: 0h40 (reading their 8600 lines and
-the paper, server set-up).  Start 18:06, last commit 19:24.
+the paper, server set-up).  Start 18:06, last commit 19:38.
+
+Since 19:30 the finished files iel_models .. iel_ndc are cleaned by a
+separate agent (branch meson-iel-clean); they are not edited here.
 
 Remaining (estimate from the measured 5-20 min per component):
-permutationSCforK 0h20, kt+kd 0h40 (Hilbert systems, their admitted
-deduction theorem to prove), embeddings/misc 0h15, line-length clean-up,
-move to `meson/iel/`, full make 0h20, COMPARISON.md and Print Assumptions
-0h25.  About 2h in total.
+embeddings/misc 0h20, COMPARISON.md and Print Assumptions 0h25; move to
+`meson/iel/` and full make after the cleaner merges (0h15).  About 1h in
+total.
