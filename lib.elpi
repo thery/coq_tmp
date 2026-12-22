@@ -4,6 +4,13 @@
 % Elpi translation of John Harrison, "Handbook of Practical Logic and
 % Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
 % BSD licence, see LICENSE-Harrison.txt.
+%
+% Performance rule followed in all the files: a higher-order argument that
+% is applied many times is a partial application of a named predicate, not a
+% lambda capturing data. Elpi beta-reduces a lambda by copying its body, data
+% included, at each application (measured: 1000 times std.length of a
+% captured list of 32 terms of 4096 nodes, 14 s through a lambda, 0.12 s as
+% a partial application).
 
 % Merge two sets.
 func union list A, list A -> list A.
@@ -30,22 +37,39 @@ unions LS S :- setify {std.flatten LS} S.
 
 % Membership, up to syntactic identity (never instantiates variables).
 func mem A, list A.
-mem X S :- std.exists S (y\ y == X), !.
+mem X [Y|_] :- X == Y, !.
+mem X [_|S] :- mem X S.
+
+% X is in S, and X is not in S (to be applied partially to S).
+func mem-of list A, A.
+mem-of S X :- mem X S.
+
+func not-mem-of list A, A.
+not-mem-of S X :- not (mem X S).
 
 % Elements of the first set that are not in the second.
 func subtract list A, list A -> list A.
-subtract A B R :- std.filter A (x\ not (mem x B)) R.
+subtract A B R :- std.filter A (not-mem-of B) R.
 
 % Elements common to both sets.
 func intersect list A, list A -> list A.
-intersect A B R :- std.filter A (x\ mem x B) R.
+intersect A B R :- std.filter A (mem-of B) R.
 
 % Inclusion and strict inclusion of sets.
 func subset list A, list A.
-subset A B :- std.forall A (x\ mem x B).
+subset A B :- std.forall A (mem-of B).
 
 func psubset list A, list A.
 psubset A B :- subset A B, not (subset B A).
+
+% Inclusion of sets sorted by cmp_term, by a merge.
+func ord-subset list A, list A.
+ord-subset [] _.
+ord-subset [X|Xs] [Y|Ys] :- cmp_term X Y C, ord-subset.aux C X Xs Ys.
+
+func ord-subset.aux cmp, A, list A, list A.
+ord-subset.aux eq _ Xs Ys :- ord-subset Xs Ys.
+ord-subset.aux gt X Xs Ys :- ord-subset [X|Xs] Ys.
 
 % Image of a set under a function.
 func image (func A -> B), list A -> list B.
