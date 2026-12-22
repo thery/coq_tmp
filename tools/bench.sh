@@ -13,41 +13,41 @@ reps=${1:-5}; pat=${2:-.}
 [ -f ocaml-build/atp.cmx ] || tools/build-ocaml.sh
 cp tools/ocaml/bench.ml ocaml-build/drv_bench.ml
 (cd ocaml-build && ocamlfind ocamlopt -package num,unix -linkpkg -w -a atp.cmx drv_bench.ml -o drv_bench 2>&1 | grep -v WARNING >&2)
-# prover | argument | Elpi file | R for Elpi | R for OCaml
-examples='tautology|prime 7|fo|30|200
-tautology|ramsey 3 3 6|fo|2|3
-dptaut|prime 11|fo|5|20
-dplltaut|prime 11|fo|10|50
-dplltaut|prime 9|fo|20|50
-dplltaut|prime 13|fo|10|50
-dplltaut|prime 17|fo|8|8
-dptaut|ramsey 3 3 6|fo|2|3
-dplltaut|ramsey 3 3 6|fo|10|50
-gilmore|p45|fo|3|3
-davisputnam|p29|fo|1|1
-davisputnam|p36|fo|5|10
-tab|p34|fo|2|8
-tab|p45|fo|3|8
-tab|p55|fo|1|1
-resolution|p34|fo|5|100
-resolution|p46|fo|1|1
-meson|p38|fo|10|10
-meson|p42|fo|10|10
-meson|p43|fo|10|10
-meson|p45|fo|10|10
-meson|p46|fo|10|10
-complete|group|eq|2|5
-complete_and_simplify|group|eq|2|5'
+# prover | argument | R for Elpi | R for OCaml
+examples='tautology|prime 7|30|200
+tautology|ramsey 3 3 6|2|3
+dptaut|prime 11|5|20
+dplltaut|prime 11|10|50
+dplltaut|prime 9|20|50
+dplltaut|prime 13|10|50
+dplltaut|prime 17|8|8
+dptaut|ramsey 3 3 6|2|3
+dplltaut|ramsey 3 3 6|10|50
+gilmore|p45|3|3
+davisputnam|p29|1|1
+davisputnam|p36|5|10
+tab|p34|2|8
+tab|p45|3|8
+tab|p55|1|1
+resolution|p34|5|100
+resolution|p46|1|1
+meson|p38|10|10
+meson|p42|10|10
+meson|p43|10|10
+meson|p45|10|10
+meson|p46|10|10
+complete|group|2|5
+complete_and_simplify|group|2|5'
 cpu() { /usr/bin/time -f '%U %S' "$@" 2>&1 >/dev/null | tail -1 | awk '{print $1 + $2}'; }
-echo "$examples" | grep -- "$pat" | while IFS='|' read p a f re ro; do
+echo "$examples" | grep -- "$pat" | while IFS='|' read p a re ro; do
   if [ $p = meson ]; then key=meson-problem; else key=problem; fi
   formula=$(grep -h "^$key \"$a\" " tests/problems.elpi tests/meson-problems.elpi | sed 's/^[a-z-]*problem "[^"]*" "//; s/"\.$//; s/\\\\/\\/g')
   i=0
   while [ $i -lt $reps ]; do
     fo0=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" 0 "$formula")
     foR=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" $ro "$formula")
-    fe0=$(cpu nice -n 19 elpi -I . -I tests -exec bench tools/bench-$f.elpi -- $p "$a" 0)
-    feR=$(cpu nice -n 19 timeout 1800 elpi -I . -I tests -exec bench tools/bench-$f.elpi -- $p "$a" $re)
+    fe0=$(cpu nice -n 19 elpi -I . -I tests -exec bench tools/bench.elpi -- $p "$a" 0)
+    feR=$(cpu nice -n 19 timeout 1800 elpi -I . -I tests -exec bench tools/bench.elpi -- $p "$a" $re)
     echo "$fo0 $foR $ro $fe0 $feR $re"
     i=$((i + 1))
   done | awk -v name="$p $a" '

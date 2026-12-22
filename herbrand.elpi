@@ -6,35 +6,7 @@
 %
 % The DNF (or CNF) of the matrix is computed once under the binders of the
 % universal prefix, giving a closure: a ground instance is the application of
-% the closure to a tuple of ground terms, so no substitution is ever built.
-
-kind inst type -> type.
-type body A -> inst A.
-type bind (term -> inst A) -> inst A.
-
-% P applied to the matrix of a universally quantified formula, under its binders.
-pred under i:form, i:(pred i:form, o:A), o:inst A.
-under (all F) P (bind C) :- !, pi x\ under (F x) P (C x).
-under M P (body R) :- P M R.
-
-% Number of binders and instance of a closure.
-func arity inst A -> int.
-arity (bind C) N :- !, (pi x\ arity (C x) M), N is M + 1.
-arity (body _) 0.
-
-func instance inst A, list term -> A.
-instance (bind C) [T|Ts] R :- instance (C T) Ts R.
-instance (body R) [] R.
-
-% The instance of a closure by fresh unknowns.
-func fresh-instance inst A -> A.
-fresh-instance (bind C) R :- fresh-instance (C X_) R.
-fresh-instance (body R) R.
-
-% P applied under the binders of a closure.
-pred under-inst i:inst A, i:(pred i:A, o:B), o:inst B.
-under-inst (bind C) P (bind D) :- pi x\ under-inst (C x) P (D x).
-under-inst (body A) P (body B) :- P A B.
+% the closure (fol.elpi) to a tuple of ground terms.
 
 % Ground terms with N function symbols, from the constants Cs and functions Fs.
 pred ground-term i:list term, i:list (pair string int), i:int, o:term.
@@ -89,8 +61,25 @@ herbrand.run "davisputnam" G N :- herbfuns G Cs Fs, under G simpcnf Cl,
 
 % Conjoin a DNF instance to the DNF S: all unions of two disjuncts, non trivial.
 func gilmore.add list (list form), list (list form) -> list (list form).
-gilmore.add I S R :- std.filter {image setify I} (d\ not (trivial d)) I1,
+gilmore.add I S R :- std.filter {image setify I} non-trivial I1,
   setify {solutions (consistent-union I1 S)} R.
+
+% The union of a set of As and a set of Bs (sets of ground literals, not
+% trivial) when it is not trivial: while A is chosen, the negations of its
+% literals are hypotheses `clashes`, found by indexing.
+pred consistent-union i:list (list form), i:list (list form), o:list form.
+consistent-union As Bs R :- std.mem As A,
+  std.map A (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
+  (Hs => (std.mem Bs B, clash-free B)), union A B R.
+
+% A literal whose negation is in the set being joined.
+:index (12) "DTree"
+pred clashes o:form.
+
+% No literal of the set clashes.
+func clash-free list form.
+clash-free [].
+clash-free [L|Ls] :- not (clashes L), clash-free Ls.
 
 func gilmore form -> int.
 gilmore F N :- herbrand "gilmore" F N, !.

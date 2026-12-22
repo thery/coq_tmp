@@ -16,7 +16,7 @@ tests and timings, is in `doc/harrison-elpi.typ`
 - `tools/`: building Harrison's OCaml code from a preprocessed copy
   (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,
   run with `ocaml-run.sh NAME`), line counts (`count.sh`) and timings of
-  Elpi against the compiled OCaml (`bench.sh`, with `bench*.elpi` and
+  Elpi against the compiled OCaml (`bench.sh`, with `bench.elpi` and
   `ocaml/bench.ml`).
   The OCaml sources are downloaded into `ocaml-src/` (not versioned).
 

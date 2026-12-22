@@ -5,10 +5,6 @@ accumulate formulas.
 accumulate prop.
 accumulate fol.
 accumulate skolem.
-accumulate defcnf.
-accumulate dp.
-accumulate herbrand.
-accumulate tableaux.
 accumulate meson.
 accumulate meson-problems.
 accumulate check.

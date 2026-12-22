@@ -785,6 +785,21 @@ groupoids (3), K&B example 9 (8) and example 7 (3).
 *Left.* The equality chapter's `equal.ml` (equality axioms for the other
 provers) and `paramodulation.ml` are not translated.
 
+= Third-pass cleaning
+
+*Shared pieces moved to the file of their level.* Closures (`inst`,
+`under`, `instance`, `fresh-instance`, `under-inst`) were in
+`herbrand.elpi` but are used by the tableaux, resolution and MESON too;
+they are now at the end of `fol.elpi`. Iterative deepening and the unary
+numbers (`deepen`, `nat`) were in `tableaux.elpi`, used by MESON: now in
+`lib.elpi`. `complementary` (two literals unifying as complements) joined
+`negate` in `prop.elpi`; `consistent-union`, used by Gilmore only, went
+from `prop.elpi` to `herbrand.elpi`. MESON's `rules` clashed with the
+`rules` of `rewrite.elpi`, so the two files could not be loaded together:
+it is now `contra-rules` (and its `count`, `inst-length`). The tests of
+resolution and MESON no longer load the Davis–Putnam, Herbrand and tableaux
+files, and one driver, `tools/bench.elpi`, loads everything.
+
 = Timings and line counts
 
 Times in seconds, wall-clock medians of 5 runs on the same machine. OCaml

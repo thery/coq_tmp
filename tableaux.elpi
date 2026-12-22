@@ -9,31 +9,6 @@
 % The literals of a tableau branch are local hypotheses (pos-on-branch,
 % neg-on-branch).
 
-% Bounds are unary numbers, so that the search loops do no arithmetic.
-kind nat type.
-type z nat.
-type s nat -> nat.
-
-func nat-int nat -> int.
-nat-int z 0.
-nat-int (s M) N :- nat-int M N1, N is N1 + 1.
-
-% The least bound from M on, by Next, for which G succeeds.
-pred deepen i:A, i:(func A -> A), i:(pred i:A), o:A.
-deepen M _ G M :- G M, !.
-deepen M Next G N :- deepen {Next M} Next G N.
-
-func next-int int -> int.
-next-int N M :- M is N + 1.
-
-func next-nat nat -> nat.
-next-nat N (s N).
-
-% Two literals unify as complements (output modes: unification, not matching).
-pred complementary o:form, o:form.
-complementary (neg P) Q :- !, P = Q.
-complementary P (neg P).
-
 % ---------------------------------------------------------------------------
 % Prawitz: the DNF of N copies of the matrix is built under the binders of
 % all the copies (on fresh constants, so as sets), then instantiated by fresh

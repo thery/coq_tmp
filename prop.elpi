@@ -139,6 +139,11 @@ func negate form -> form.
 negate (neg P) P :- !.
 negate P (neg P).
 
+% Two literals unify as complements (output modes: unification, not matching).
+pred complementary o:form, o:form.
+complementary (neg P) Q :- !, P = Q.
+complementary P (neg P).
+
 % Negation normal form, after simplification.
 func nnf form -> form.
 nnf F G :- nnf.raw {psimplify F} G.
@@ -227,23 +232,6 @@ purecnf F S :- setify {solutions (clause {nnf F})} S.
 % A conjunction (or disjunction) containing a literal and its negation.
 func trivial list form.
 trivial Lits :- std.mem Lits (neg A), mem A Lits, !.
-
-% The union of a set of As and a set of Bs (sets of ground literals, not
-% trivial) when it is not trivial: while A is chosen, the negations of its
-% literals are hypotheses `clashes`, found by indexing.
-pred consistent-union i:list (list form), i:list (list form), o:list form.
-consistent-union As Bs R :- std.mem As A,
-  std.map A (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
-  (Hs => (std.mem Bs B, clash-free B)), union A B R.
-
-% A literal whose negation is in the set being joined.
-:index (12) "DTree"
-pred clashes o:form.
-
-% No literal of the set clashes.
-func clash-free list form.
-clash-free [].
-clash-free [L|Ls] :- not (clashes L), clash-free Ls.
 
 % A set without complementary literals.
 func non-trivial list form.
