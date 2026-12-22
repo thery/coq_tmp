@@ -34,6 +34,7 @@ Section Semantics.
 
 Variables (env : seq Prop) (benv : seq bool).
 
+(* [bsem f]: the boolean value of [f], its atoms in [benv]. *)
 Fixpoint bsem f : bool :=
   match f with
   | FAtom i => nth true benv i
@@ -45,6 +46,8 @@ Fixpoint bsem f : bool :=
   | FBool a => bsem a
   end.
 
+(* [fsem f]: the proposition of [f], its atoms in [env], its [FBool] parts
+   read by [bsem]; it is the reified goal, up to computation. *)
 Fixpoint fsem f : Prop :=
   match f with
   | FAtom i => nth True env i
@@ -56,8 +59,10 @@ Fixpoint fsem f : Prop :=
   | FBool a => bsem a
   end.
 
+(* The atom of index [k] (see [lit]). *)
 Definition atom k := if odd k then is_true (nth true benv k./2) else nth True env k./2.
 
+(* A literal holds when its atom holds (positive) or does not (negative). *)
 Definition lsem (l : lit) : Prop := if l.1 then atom l.2 else ~ atom l.2.
 
 (* A clause holds when one of its literals holds,
@@ -98,6 +103,8 @@ Scheme cert_ind2 := Induction for cert Sort Prop
   with certs_ind2 := Induction for certs Sort Prop.
 Combined Scheme cert_certs_ind from cert_ind2, certs_ind2.
 
+(* [check cls path l t]: [t] refutes [l] under [path] with the clauses [cls];
+   [check_all] refutes the literals of a clause, from left to right. *)
 Fixpoint check cls (path : seq lit) (l : lit) (t : cert) : bool :=
   match t with
   | Red => compl l \in path
@@ -111,8 +118,8 @@ with check_all cls path (c : seq lit) (ts : certs) : bool :=
   | _, _ => false
   end.
 
-(* A certificate: a start clause [k] and the refutation of its literals. *)
-(* A certificate: a start clause [k] and the refutation of its literals. *)
+(* [mcheck f k ts]: [ts] refutes the literals of clause [k] of [~ f]; a
+   certificate is a start clause [k] and these refutations. *)
 Definition mcheck f (k : nat) (ts : certs) : bool :=
   let cls := cnf false false f in
   (k < size cls) && check_all cls [::] (nth [::] cls k) ts.
@@ -140,6 +147,7 @@ Fixpoint sem (b : bool) f : Prop :=
   | FBool x => sem true x
   end.
 
+(* Every formula is decided, since its atoms are. *)
 Lemma sem_dec b f : sem b f \/ ~ sem b f.
 Proof.
 elim: f b => [i b||| x IHx y IHy b | x IHx y IHy b | x IHx y IHy b | x IHx b] /=;
@@ -147,6 +155,7 @@ elim: f b => [i b||| x IHx y IHy b | x IHx y IHy b | x IHx y IHy b | x IHx b] /=
   by case: (IHx b); case: (IHy b); tauto.
 Qed.
 
+(* [bsem] reflects [sem true]. *)
 Lemma bsemP f : reflect (sem true f) (bsem benv f).
 Proof.
 elim: f => [i|||x IHx y IHy|x IHx y IHy|x IHx y IHy|//] /=.
@@ -158,6 +167,7 @@ elim: f => [i|||x IHx y IHy|x IHx y IHy|x IHx y IHy|//] /=.
 - by apply: (iffP implyP) => H /IHx /H /IHy.
 Qed.
 
+(* [fsem] is [sem false]. *)
 Lemma fsem_sem f : fsem env benv f <-> sem false f.
 Proof.
 elim: f => [i|||x IHx y IHy|x IHx y IHy|x IHx y IHy|x _] /=; try tauto.
@@ -165,9 +175,11 @@ elim: f => [i|||x IHx y IHy|x IHx y IHy|x IHx y IHy|x _] /=; try tauto.
 - by split=> /bsemP.
 Qed.
 
+(* If two clause sets hold, so does their concatenation. *)
 Lemma ssem_cat xs ys : ssem xs -> ssem ys -> ssem (xs ++ ys).
 Proof. by move=> Hx Hy c; rewrite mem_cat => /orP[/Hx|/Hy]. Qed.
 
+(* If one of two clause sets holds, so does their disjunction. *)
 Lemma ssem_cprod xs ys : ssem xs \/ ssem ys -> ssem (cprod xs ys).
 Proof.
 move=> H _ /allpairsP[[x y] /= [xin yin ->]].
@@ -176,6 +188,7 @@ case: H => [/(_ x xin)|/(_ y yin)] [l lin Hl]; exists l => //.
 by rewrite mem_undup mem_cat lin orbT.
 Qed.
 
+(* The clauses of [f] with polarity [p] hold when [f] has the truth value [p]. *)
 Lemma cnf_sound b f p : (if p then sem b f else ~ sem b f) -> ssem (cnf b p f).
 Proof.
 elim: f b p => [i b p H c|b []|b []| x IHx y IHy b [] /= H | x IHx y IHy b [] /= H
@@ -195,12 +208,16 @@ elim: f b p => [i b p H c|b []|b []| x IHx y IHy b [] /= H | x IHx y IHy b [] /=
   by apply: ssem_cat; [apply: (IHx b true) | apply: (IHy b false) => Hy; apply: H].
 Qed.
 
+(* A literal and its complement do not both hold. *)
 Lemma lsem_compl l : lsem l -> lsem (compl l) -> False.
 Proof. by case: l => [[] i] /= H1 H2; [apply: H2 | apply: H1]. Qed.
 
+(* A literal or its complement holds. *)
 Lemma lsem_dec l : lsem l \/ lsem (compl l).
 Proof. by case: l => [[] i] /=; case: (atom_dec i); tauto. Qed.
 
+(* With clauses that hold, a checked refutation of a literal (of a clause)
+   that holds, under a path that holds, is a contradiction. *)
 Lemma check_sound cls : ssem cls ->
   (forall t path l, check cls path l t ->
      {in path, forall m, lsem m} -> lsem l -> False) /\
@@ -222,6 +239,7 @@ move=> Hcls; apply: cert_certs_ind => [|k ts IH|| t IHt ts IHts] path.
   by move=> x; rewrite inE => /orP[/eqP->|/Hpath].
 Qed.
 
+(* A checked certificate proves the formula. *)
 Lemma meson_sound_dec f k ts : mcheck f k ts = true -> fsem env benv f.
 Proof.
 move=> /andP[kin Hts]; apply/fsem_sem; have [//|Hf] := sem_dec false f.
@@ -233,11 +251,11 @@ Qed.
 
 End Soundness.
 
-(* Any environments, with the axiom of excluded middle. *)
+(* A checked certificate proves the formula, with the axiom [classic]. *)
 Theorem meson_sound env benv f k ts : mcheck f k ts = true -> fsem env benv f.
 Proof. by apply: meson_sound_dec => i; apply: classic. Qed.
 
-(* Booleans only: no axiom. *)
+(* A checked certificate proves the formula of boolean atoms, with no axiom. *)
 Theorem meson_bool benv f k ts : mcheck f k ts = true -> fsem [::] benv f.
 Proof.
 apply: meson_sound_dec => i; rewrite /atom nth_nil.
