@@ -57,7 +57,7 @@ herbfuns F Cs Fs :- functions F All, std.partition All (p\ p = pr _ 0) Cs0 Fs,
 % the Tuples, then for the tuples of size L, L+1, ...; stop at the first
 % state S that is not Sat; N is the number of instances used. Add gives the
 % new state to a continuation, so that it can be kept in the program.
-pred herbloop i:(pred i:A, i:A, i:(pred i:A)), i:(pred i:A), i:A, i:inst A,
+pred herbloop i:(pred i:A, i:B, i:(pred i:B)), i:(pred i:B), i:B, i:inst A,
   i:list term, i:list (pair string int), i:int, i:list (list term), i:int, o:int.
 herbloop Add Sat S Cl Cs Fs L [] Tried N :- !, L1 is L + 1,
   herbloop Add Sat S Cl Cs Fs L1 {solutions (ground-tuple Cs Fs L {arity Cl})} Tried N.
@@ -66,8 +66,8 @@ herbloop Add Sat S Cl Cs Fs L [T|Ts] Tried N :- Tried1 is Tried + 1,
 
 % The continuation of herbloop, given the new state S: a partial application,
 % not a lambda, so that the tuples Ts are not copied at each step (lib.elpi).
-pred herbloop.next i:(pred i:A, i:A, i:(pred i:A)), i:(pred i:A), i:inst A,
-  i:list term, i:list (pair string int), i:int, i:list (list term), i:int, o:int, i:A.
+pred herbloop.next i:(pred i:A, i:B, i:(pred i:B)), i:(pred i:B), i:inst A,
+  i:list term, i:list (pair string int), i:int, i:list (list term), i:int, o:int, i:B.
 herbloop.next Add Sat Cl Cs Fs L Ts Tried N S :-
   if (Sat S) (herbloop Add Sat S Cl Cs Fs L Ts Tried N) (N = Tried).
 
@@ -80,7 +80,7 @@ pred herbrand.run i:string, i:form, o:int.
 herbrand.run "gilmore" G N :- herbfuns G Cs Fs, under G simpdnf Cl,
   herbloop (i\ s\ k\ k {gilmore.add i s}) (s\ not (s = [])) [[]] Cl Cs Fs 0 [] 0 N.
 herbrand.run "davisputnam" G N :- herbfuns G Cs Fs, under G simpcnf Cl,
-  herbloop (i\ _\ k\ dp.add-clauses {std.map i setify} (k [])) (_\ dp.satisfiable dp.splitting) [] Cl Cs Fs 0 [] 0 N.
+  herbloop dp.add-clauses (dp.satisfiable dp.splitting) {std.int.map.empty} Cl Cs Fs 0 [] 0 N.
 
 % Conjoin a DNF instance to the DNF S: all unions of two disjuncts, non trivial.
 func gilmore.add list (list form), list (list form) -> list (list form).

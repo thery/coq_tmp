@@ -185,20 +185,26 @@ atom) and by DPLL (one-literal rule and case splits) (`dp.ml`).
 
 *OCaml.* The clause set is transformed and copied at each step; rules signal
 that they do not apply by raising exceptions caught with `try ... with`.
-`dpli` makes the DPLL backtracking explicit with a trail of guessed and
-deduced literals, `dplb` adds backjumping and clause learning.
+The occurrence counts that choose the next atom are computed from the whole
+clause list at each step. `dpli` makes the DPLL backtracking explicit with
+a trail of guessed and deduced literals, `dplb` adds backjumping and clause
+learning.
 
 *Elpi.* The clause set is not a data structure that the rules rewrite: it
 lives in the program, and the rules only add hypotheses.
 
+- *Literals are numbers.* When clauses are added, each atom gets a code
+  (2, 4, 6, … in the order met) and its negation the next odd number; a
+  clause is the sorted list of its codes. The atoms are looked up once, in a
+  discrimination tree on formulas; afterwards every lookup is on an integer
+  (first-argument indexing). The opposite of a literal is a fact given with
+  the code, so the hot loops do no arithmetic for it.
 - *Clauses are program facts, occurrences are found by indexing.* A clause
-  `C` (its sorted literals) is a hypothesis `clause C`, with one hypothesis
-  `in-clause L C` for each of its literals. `in-clause` is indexed on the
-  literal by a discrimination tree (`:index (12) "DTree"`, deep enough to
-  tell first-order atoms apart), so "the clauses containing `L`" is a query,
-  not a scan of the clause list. Clauses are added once, with
-  `add-clauses Cls G` (`G` runs in their scope); a caller that grows the set,
-  as the first-order Davis–Putnam loop does, adds only the new clauses.
+  `C` is a hypothesis `clause C`, with one hypothesis `in-clause L C` for
+  each of its literals, so "the clauses containing `L`" is a query, not a
+  scan of the clause list. Clauses are added once, with `add-clauses`; a
+  caller that grows the set, as the first-order Davis–Putnam loop does, adds
+  only the new clauses.
 - *Hypotheses hide instead of rewriting.* Making `L` true adds two
   hypotheses: `removes L` (the clauses containing `L` are gone) and
   `deletes NL` (the negation of `L` is gone from its clauses). The
@@ -208,60 +214,61 @@ lives in the program, and the rules only add hypotheses.
   and backtracking undoes everything.
 - *The one-literal rule propagates from the literal just falsified.* Only
   the clauses containing `NL` can become unit when `L` is made true, so
-  `assume` looks at those (one indexed query) instead of scanning the set:
-  ```
-  assume L G :- negate L NL, (removes L, deletes NL) => units {solutions (in-clause NL)} G.
-  units [] G :- G.
-  units [C|Cs] G :- short C R, !, R = [U], assume U (units Cs G).
-  units [_|Cs] G :- units Cs G.
-  ```
+  `assume` looks at those (one indexed query) instead of scanning the set.
   A clause with nothing left makes `R = [U]` fail, which is the
   empty-clause rule.
-- *One procedure, two strategies.* The pure-literal rule and the choice of
-  the next atom are shared; the last rule is resolution for Davis–Putnam and
-  a case split for DPLL. Atoms are scored from an occurrence table, as in
-  `dp.ml` (Davis–Putnam: least `m n - m - n`, DPLL: most occurrences
-  `m + n`):
+- *An occurrence table passed along the search.* The number of current
+  clauses containing each literal is kept in a map from codes to counts
+  (Elpi's `std.int.map`), passed to the continuations. A rule changes it for
+  the clauses it touches: making `L` true takes out the clauses of `L`, and
+  the entry of `NL`; a resolvent adds its literals. The table is scanned at
+  each step, in the order of the codes, for pure literals (a code without
+  its opposite) and for the best atom, scored as in `dp.ml` (Davis–Putnam:
+  least `m n - m - n`, DPLL: most occurrences `m + n`):
   ```
-  sat S :- std.findall (occurrences P_ M_ N_) Os, next S Os.
-  next S Os :- std.map-filter Os pure [H|Hs], !, [H|Hs] => sat S.
-  next S [O|Os] :- !, std.fold Os O (better S) (occurrences P _ _), apply S P.
-  next _ [].
-  apply splitting P :- assume P (sat splitting) ; assume (neg P) (sat splitting).
+  assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T2,
+    (removes L, deletes NL) => units {std.findall (in-clause NL C_)} K T2.
+  sat S T :- choose S {std.int.map.bindings T} none C, sat.next S C T.
+  apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
   ```
   The case split is a disjunction: the backtracking that `dpli` makes
   explicit with its trail is Elpi's own, so `dpli` needs no separate
   version.
-- *Resolvents by hypotheses.* `consistent-union` (in `prop.elpi`, shared
-  with Gilmore) gives the non-tautological unions of a clause of one side
-  with a clause of the other. While a clause `A` is chosen, the negations of
-  its literals are hypotheses `clashes`, so a tautological union is rejected
-  by indexed lookups before it is built:
-  ```
-  consistent-union As Bs R :- std.mem As A,
-    std.map A (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
-    (Hs => (std.mem Bs B, clash-free B)), union A B R.
-  ```
-  A resolvent already in the set is detected by one lookup of `clause R`
-  (discrimination tree on the whole literal list).
-- The internal predicates are in `namespace dp`, as names like `count` or
+- *Resolvents by merging.* With literals ordered by code, a literal and its
+  negation are next to each other, so the union of two sorted clauses
+  detects a tautology while merging them.
+- The internal predicates are in `namespace dp`, as names like `clause` or
   `resolvent` are also used by the first-order chapters.
 
-*Before the cleaning* (49 lines) Davis–Putnam rebuilt the clause list at
-each step with the sorted-list set operations of `lib.elpi` (`union`,
-`subtract`, `setify` and `mem` interpreted over `cmp_term`), and found pure
+*First cleaning* (49 → 92 lines). Davis–Putnam rebuilt the clause list at
+each step with the sorted-list set operations of `lib.elpi`, and found pure
 literals and occurrence counts by scanning all clauses for each literal.
 Its resolvents were collected by `solutions (resolvent P P' Cls)`: Elpi's
 `findall` copies its whole goal for every solution, so every resolvent
 copied the entire clause set; this alone made the old version quadratic.
 DPLL scanned the clause list at each node, split on the first open literal
-and had no pure-literal rule. Now (92 lines) both follow `dp.ml`'s rules
-and heuristics; the extra lines are the pure-literal rule and the
-occurrence table that the old DPLL skipped, the index declarations and the
-hypothesis machinery. One difference with `dp.ml` remains: when the
-one-literal rule shortens two clauses to the same literals, they stay two
-facts (`dp.ml`'s `setify` would merge them); this only changes the counts
-used to choose the next atom.
+and had no pure-literal rule. The first cleaning kept formulas as literals
+and computed the occurrence table at each step, by counting for every atom
+the current clauses containing it.
+
+*Second pass* (92 → 135 lines, mostly the coding of the literals and the table operations). That count was 43 % of the time of
+`davisputnam p29`: each count walked every clause containing the literal,
+removed or not. The table is now kept up to date by the rules, and the
+literals are codes so that it can be an integer map (its values must be
+closed terms, which the atoms of the definitional CNF, Elpi constants, are
+not). The pure-literal rule now also covers the atoms that occur only
+negatively, as `dp.ml`'s `affirmative_negative_rule` does. One difference
+with `dp.ml` remains: when the one-literal rule shortens two clauses to the
+same literals, they stay two facts (`dp.ml`'s `setify` would merge them);
+this only changes the counts used to choose the next atom.
+
+The gain depends on the problem (timings below): keeping the table costs a
+few map operations for each literal of each removed clause, about 2 to 5 µs
+each in Elpi 3.7.1 (one `std.int.map.add`, `find` or `is` is a builtin
+call), while counting at each step costs a walk over the clauses of every
+atom. Problems with many steps and little unit propagation gain
+(`dptaut (prime 11)`, `dplltaut (ramsey 3 3 6)`, `davisputnam p29`); those
+where most of the work is unit propagation lose (`davisputnam p36`).
 
 *Tests* (`tests/dp-examples.elpi`): 12 examples, all pass.
 
@@ -792,7 +799,7 @@ Elpi before → after the cleaning):
   [`prop.ml`], [152], [156 → 173], [19/19],
   [`propexamples.ml`], [73], [81 → 81], [6/6],
   [`defcnf.ml`], [46], [25 → 37], [defcnf part of `dp`],
-  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92], [12/12],
+  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 135], [12/12],
   [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64], [—],
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50 → 54], [9/9],

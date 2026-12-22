@@ -4,164 +4,233 @@
 % Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
 % BSD licence, see LICENSE-Harrison.txt.
 %
+% Literals are numbered when their clauses are added: the atoms get the
+% codes 2, 4, 6, ... in the order met, their negations the next odd number, and a
+% clause is the sorted list of its codes.
+%
 % The clause set lives in the program: a clause C is a hypothesis `clause C`
 % with one hypothesis `in-clause L C` per literal L, found by indexing on L.
 % The rules never rewrite clauses, they add hypotheses that hide parts of the
 % set: `removes L` (clauses containing L are gone) and `deletes L` (L is gone
 % from its clauses). Backtracking takes them back.
 %
+% The occurrence counts that choose the next rule are a table passed along
+% the search, changed by each rule for the clauses it adds or removes.
+%
 % The predicates of the procedure are in the namespace dp.
 
 namespace dp {
 
-% A clause of the set, as its sorted literals.
+% A clause of the set.
 :index (20) "DTree"
-pred clause o:list form.
+pred clause o:list int.
 
 % The literal L occurs in the clause C.
-:index (12) "DTree"
-pred in-clause o:form, o:list form.
+pred in-clause o:int, o:list int.
 
 % The clauses containing L are gone (L is true, pure or eliminated).
-:index (12) "DTree"
-pred removes o:form.
+pred removes o:int.
 
 % The literal L is gone from its clauses (L is false).
-:index (12) "DTree"
-pred deletes o:form.
+pred deletes o:int.
 
-% An atom of the clause set.
+% The code of a literal, and the last code given to an atom.
 :index (12) "DTree"
-pred variable o:form.
+pred code o:form, o:int.
+pred last-code o:int.
+last-code 0.
+
+% The opposite of a literal (a fact for each code given).
+func opposite int -> int.
+
+% The occurrence table: the number of current clauses containing each
+% literal (no entry for 0).
+typeabbrev table (std.int.map int).
 
 % The literals of C that are left, if C is not removed.
-func remaining list form -> list form.
+func remaining list int -> list int.
 remaining [] [].
 remaining [L|_] _ :- removes L, !, fail.
 remaining [L|Ls] R :- deletes L, !, remaining Ls R.
 remaining [L|Ls] [L|R] :- remaining Ls R.
 
 % The clause C is not removed and has at most one literal left: R.
-pred short i:list form, o:list form.
+pred short i:list int, o:list int.
 short [] [].
 short [L|Ls] R :- deletes L, !, short Ls R.
 short [L|Ls] [L] :- not (removes L), std.forall Ls deletes.
 
-% A current clause containing the literal L.
-pred in-current i:form, o:list form.
+% A current clause containing the literal L, as its literals that are left.
+pred in-current i:int, o:list int.
 in-current L R :- not (deletes L), in-clause L C, remaining C R.
 
-% Number of current clauses containing L.
-func count form -> int.
-count L 0 :- (removes L ; deletes L), !.
-count L N :- std.findall (live-occurrence L) Os, std.length Os N.
+% T1 is T with one more occurrence of each literal of C.
+func add-occurrences list int, table -> table.
+add-occurrences [] T T.
+add-occurrences [L|Ls] T T2 :- std.int.map.find L T N, !, N1 is N + 1,
+  std.int.map.add L N1 T T1, add-occurrences Ls T1 T2.
+add-occurrences [L|Ls] T T2 :- std.int.map.add L 1 T T1, add-occurrences Ls T1 T2.
 
-% An occurrence of L in a clause that is not removed (the clause is left out
-% of the goal, so findall does not copy it).
-pred live-occurrence i:form.
-live-occurrence L :- in-clause L C, live C.
+% T1 is T without the current clauses containing L. The goal of findall is
+% small (L is a number), so it can be used directly (see solutions in lib.elpi).
+func remove-clauses int, table -> table.
+remove-clauses L T T1 :- std.findall (in-clause L C_) Cs, remove-current Cs T T1.
 
-% The clause C is not removed.
-func live list form.
-live [].
-live [L|Ls] :- not (removes L), live Ls.
+func remove-current list prop, table -> table.
+remove-current [] T T.
+remove-current [in-clause _ C|Cs] T T2 :- remove-occurrences C T T1, !, remove-current Cs T1 T2.
+remove-current [_|Cs] T T1 :- remove-current Cs T T1.
 
-% Atom P occurs in M current clauses and its negation in N.
-pred occurrences o:form, o:int, o:int.
-occurrences P M N :- variable P, count P M, count (neg P) N, M + N > 0.
+% T1 is T with one occurrence less of each literal of C that is not
+% deleted; fails if C is removed.
+func remove-occurrences list int, table -> table.
+remove-occurrences [] T T.
+remove-occurrences [L|_] _ _ :- removes L, !, fail.
+remove-occurrences [L|Ls] T T1 :- deletes L, !, remove-occurrences Ls T T1.
+remove-occurrences [L|Ls] T T2 :- std.int.map.find L T N, remove-occurrence L N T T1,
+  remove-occurrences Ls T1 T2.
+
+func remove-occurrence int, int, table -> table.
+remove-occurrence L 1 T T1 :- !, std.int.map.remove L T T1.
+remove-occurrence L N T T1 :- N1 is N - 1, std.int.map.add L N1 T T1.
 
 % The rule applied when the one-literal and pure-literal rules do not:
 % resolution (Davis-Putnam) or case split (DPLL).
 kind strategy type.
 type resolution, splitting strategy.
 
-% Prove G with the literal L made true, and then the clauses containing its
+% Prove K with the literal L made true, and then the clauses containing its
 % negation that are left with one literal (one-literal rule); fails on a
-% clause left with none.
-pred assume i:form, i:prop.
-assume L G :- negate L NL, (removes L, deletes NL) => units {solutions (in-clause NL)} G.
+% clause left with none. K gets the occurrence table.
+pred assume i:int, i:(pred i:table), i:table.
+assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T2,
+  (removes L, deletes NL) => units {std.findall (in-clause NL C_)} K T2.
 
-% Prove G with the unit clauses of Cs made true.
-pred units i:clauses, i:prop.
-units [] G :- G.
-units [C|Cs] G :- short C R, !, R = [U], assume U (units Cs G).
-units [_|Cs] G :- units Cs G.
+% Prove K with the unit clauses of Cs (facts in-clause _ C) made true.
+pred units i:list prop, i:(pred i:table), i:table.
+units [] K T :- K T.
+units [in-clause _ C|Cs] K T :- short C R, !, R = [U], assume U (units Cs K) T.
+units [_|Cs] K T :- units Cs K T.
 
-% The current clause set, closed under the one-literal rule, is satisfiable.
-pred sat i:strategy.
-sat S :- std.findall (occurrences P_ M_ N_) Os, next S Os.
+% The current clause set, closed under the one-literal rule and with table
+% T, is satisfiable: remove the pure literals, or else apply S to the best
+% atom; an empty table means an empty clause set.
+pred sat i:strategy, i:table.
+sat S T :- choose S {std.int.map.bindings T} none C, sat.next S C T.
 
-% Remove the pure literals of the occurrence table Os, or else apply S to
-% its best atom; an empty table means an empty clause set.
-pred next i:strategy, i:list prop.
-next S Os :- std.map-filter Os pure [H|Hs], !, [H|Hs] => sat S.
-next S [O|Os] :- !, std.fold Os O (better S) (occurrences P _ _), apply S P.
-next _ [].
+kind choice type.
+type none choice.
+type pure list int -> choice.        % the pure literals so far
+type best int -> int -> choice.      % the atom (as its positive literal) of lowest score so far, its score
 
-% Removal of the clauses of a pure literal (whose negation occurs nowhere).
-func pure prop -> prop.
-pure (occurrences P _ 0) (removes P) :- !.
-pure (occurrences P 0 _) (removes (neg P)).
+% Scan the table, by increasing literals: the pure literals if any, else the
+% atom of lowest score (the later one on ties, as OCaml's minimize), where the score
+% is the number of clauses resolution adds, or minus the number of occurrences.
+func choose strategy, list (pair int int), choice -> choice.
+choose _ [] C C.
+choose S [pr L M, pr L1 N | Es] C C2 :- opposite L L1, !,
+  if (C = pure _) (C1 = C) (better S L M N C C1), choose S Es C1 C2.
+choose S [pr L _ | Es] (pure Ls) C :- !, choose S Es (pure [L|Ls]) C.
+choose S [pr L _ | Es] _ C :- choose S Es (pure [L]) C.
 
-% The entry of lower score (the later one on ties, as in OCaml), where the
-% score is the number of clauses resolution adds, or minus the number of occurrences.
-func better strategy, prop, prop -> prop.
-better S (occurrences P M N) (occurrences Q M' N') B :- score S M N X, score S M' N' Y,
-  if (X =< Y) (B = occurrences P M N) (B = occurrences Q M' N').
+func better strategy, int, int, int, choice -> choice.
+better S P M N none (best P X) :- !, score S M N X.
+better S P M N (best Q Y) C :- score S M N X, if (X =< Y) (C = best P X) (C = best Q Y).
 
 func score strategy, int, int -> int.
 score resolution M N X :- X is M * N - M - N.
 score splitting M N X :- X is 0 - M - N.
 
-% Apply the strategy to the atom P.
-pred apply i:strategy, i:form.
-apply resolution P :- sides P Cs, sides (neg P) Ds,
-  (removes P, removes (neg P)) => add {solutions (consistent-union Cs Ds)} [].
-apply splitting P :- assume P (sat splitting) ; assume (neg P) (sat splitting).
+pred sat.next i:strategy, i:choice, i:table.
+sat.next _ none _.
+sat.next S (pure Ls) T :- remove-pure Ls (sat S) T.
+sat.next S (best P _) T :- apply S P T.
+
+% Prove K with the clauses of the pure literals Ls removed.
+pred remove-pure i:list int, i:(pred i:table), i:table.
+remove-pure [] K T :- K T.
+remove-pure [L|Ls] K T :- remove-clauses L T T1, removes L => remove-pure Ls K T1.
+
+% Apply the strategy to the atom P (its positive literal).
+pred apply i:strategy, i:int, i:table.
+apply resolution P T :- opposite P NP, sides P Cs, sides NP Ds,
+  remove-clauses P T T1, remove-clauses NP T1 T2,
+  (removes P, removes NP) => add {solutions (resolvent Cs Ds)} [] T2.
+apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
 
 % The current clauses containing L, without L.
-func sides form -> clauses.
-sides L Cs :- std.map {solutions (in-current L)} (c\ d\ std.filter c (l\ not (l = L)) d) Cs.
+func sides int -> list (list int).
+sides L Cs :- std.map {solutions (in-current L)} (without L) Cs.
+
+func without A, list A -> list A.
+without _ [] [].
+without X [X|Ls] Ls :- !.
+without X [L|Ls] [L|R] :- without X Ls R.
+
+% A resolvent of a clause of Cs and a clause of Ds that is not a tautology.
+pred resolvent i:list (list int), i:list (list int), o:list int.
+resolvent Cs Ds R :- std.mem Cs C, std.mem Ds D, merge C D R.
+
+% The union of the clauses C and D, if they have no opposite literals
+% (opposite literals are next to each other in the order of codes).
+func merge list int, list int -> list int.
+merge [] D D :- !.
+merge C [] C :- !.
+merge [L|C] [L|D] [L|R] :- !, merge C D R.
+merge [L|C] [M|D] R :- L < M, !, not (opposite L M), R = [L|R1], merge C [M|D] R1.
+merge [L|C] [M|D] R :- not (opposite M L), R = [M|R1], merge [L|C] D R1.
 
 % Record the resolvents Rs that are new (New so far), then go on with Davis-Putnam.
-pred add i:clauses, i:clauses.
-add [] New :- units New (sat resolution).
-add [R|Rs] New :- clause R, remaining R R, !, add Rs New.
-add [R|Rs] New :- record R Hs, Hs => add Rs [R|New].
+pred add i:list (list int), i:list prop, i:table.
+add [] New T :- units New (sat resolution) T.
+add [R|Rs] New T :- clause R, remaining R R, !, add Rs New T.
+add [R|Rs] New T :- record R Hs, Hs => add Rs [in-clause 0 R|New] {add-occurrences R T}.
 
-% The facts recording the clause C.
-func record list form -> list prop.
+% The facts recording the clause C. A clause with at most one literal is
+% also recorded under the code 0, which is no literal: before any
+% assumption, the one-literal rule starts from these.
+func record list int -> list prop.
 record C [clause C | Hs] :- std.map C (l\ o\ o = in-clause l C) Occ,
-  if (C = [_, _|_]) (Hs = Occ) (Hs = [initial C | Occ]).
+  if (C = [_, _|_]) (Hs = Occ) (Hs = [in-clause 0 C | Occ]).
 
-% Run G with the clauses of Cls that are new added to the program.
-pred add-clauses i:clauses, i:prop.
-add-clauses [] G :- G.
-add-clauses [C|Cs] G :- clause C, !, add-clauses Cs G.
-add-clauses [C|Cs] G :- record C Hs, Hs => with-variables C (add-clauses Cs G).
+% Run K with the clauses of Cls that are new added to the program, with
+% the table T of the clauses already there changed accordingly.
+pred add-clauses i:clauses, i:table, i:(pred i:table).
+add-clauses [] T K :- K T.
+add-clauses [C|Cs] T K :- codes C [] (add-clause Cs T K).
 
-% A clause of the program with at most one literal: before any assumption,
-% the one-literal rule starts from these.
-pred initial o:list form.
+pred add-clause i:clauses, i:table, i:(pred i:table), i:list int.
+add-clause Cs T K C :- clause C, !, add-clauses Cs T K.
+add-clause Cs T K C :- record C Hs, Hs => add-clauses Cs {add-occurrences C T} K.
 
-% The clause set of the program is satisfiable with strategy S.
-pred satisfiable i:strategy.
-satisfiable S :- units {solutions initial} (sat S).
+% K applied to the clause of the literals Ls: their codes inserted in the
+% clause Acc, codes being given to the atoms met for the first time.
+pred codes i:list form, i:list int, i:(pred i:list int).
+codes [] C K :- K C.
+codes [L|Ls] Acc K :- code L N, !, codes Ls {insert N Acc} K.
+codes [L|Ls] Acc K :- (L = neg P ; P = L), !, last-code N0, !, N is N0 + 2, N1 is N + 1,
+  (code P N, code (neg P) N1, (opposite N N1 :- !), (opposite N1 N :- !), last-code N) =>
+    codes [L|Ls] Acc K.
 
-% Run G with one fact `variable P` for each atom P occurring positively in Ls.
-pred with-variables i:list form, i:prop.
-with-variables [] G :- G.
-with-variables [P|Ls] G :- (negative P ; variable P), !, with-variables Ls G.
-with-variables [P|Ls] G :- variable P => with-variables Ls G.
+func insert int, list int -> list int.
+insert X [] [X].
+insert X [Y|Ys] R :- X < Y, !, R = [X, Y|Ys].
+insert X [X|Ys] [X|Ys] :- !.
+insert X [Y|Ys] [Y|R] :- insert X Ys R.
+
+% The clause set of the program, with occurrence table T, is satisfiable
+% with strategy S.
+pred satisfiable i:strategy, i:table.
+satisfiable S T :- units {std.findall (in-clause 0 C_)} (sat S) T.
 
 }
 
 % Clause set Cls is satisfiable by Davis-Putnam (dp) or DPLL (dpll).
 pred dp i:clauses.
-dp Cls :- dp.add-clauses Cls (dp.satisfiable dp.resolution).
+dp Cls :- dp.add-clauses Cls {std.int.map.empty} (dp.satisfiable dp.resolution).
 
 pred dpll i:clauses.
-dpll Cls :- dp.add-clauses Cls (dp.satisfiable dp.splitting).
+dpll Cls :- dp.add-clauses Cls {std.int.map.empty} (dp.satisfiable dp.splitting).
 
 % Satisfiability and tautology through definitional CNF.
 func dpsat form.
