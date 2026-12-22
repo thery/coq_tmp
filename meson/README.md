@@ -127,7 +127,10 @@ left side is a variable. Then `meson [lem1; ...; lemn]` (all the lemmas)
 proves the goal and the side goals of conditional equations. If this
 fails, `meson [lem1; ...; lemn]` is called on the goal as it was (a
 boolean equation is then read as an equivalence). Only the goal is
-rewritten, not the hypotheses. Examples in `bench/RwMeson.v`.
+rewritten, not the hypotheses. Examples in `bench/RwMeson.v`. On the
+boot scan's failures of the classes equation (304) and bool (324),
+with the lemmas of the proof and 5 s, it proves 91 and 107 where
+`meson` proves 45 and 52 (52 of the 290 that ran, bench/BOOSTFIX.md).
 
 Build with `make` (it uses `rocq makefile` and `_RocqProject`).
 

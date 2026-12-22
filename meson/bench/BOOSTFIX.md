@@ -70,4 +70,27 @@ by Elpi's unification; clause variables are now typed by Elpi constraints,
 
 See the README (Usage). Measured on the scan's failures of the classes
 equation and bool, with the attempts that cite lemmas only (`ONLY=' lemmas"'`,
-`TAC=rw_meson` in rerun.sh): see below.
+`TAC=rw_meson` in rerun.sh), commit 57d84a4 (meson with Brand's method), one
+run at a time, `ulimit -v 4000000`:
+
+| class | lemmas | meson | rw_meson | gained | lost |
+|---|---|---|---|---|---|
+| equation | 304 | 45 | 91 | 51 | 5 |
+| bool | 324 (290 for meson) | 52 | 107 (95 of the 290) | 46 | 3 |
+
+The proofs of rw_meson use no axiom (134) or `classic` only (64).
+Lists `list-rweq.txt`, `list-rwbool.txt`; results `results/rw-*`.
+
+- Examples gained: binomial.bin_sub, finset.cards1, finset.setIDA,
+  fintype.eq_card (`cardE`, `eq_enum`), path.sorted_filter_in
+  (`filter_mask`, `sorted_mask_in`), div.leq_div2l, seq.eq_in_has.
+- Lost (meson 0.2 s to 4.5 s, rw_meson over 5 s): bigop.big_mkcondr,
+  big_nat, big_seq, fintype.enum_val_nth, leq_image_card, div.leq_divRL,
+  ssrnat.leq_exp2r, leq_Sdouble. rw_meson calls meson on the rewritten
+  goal first; when that fails it uses up the time before meson is tried
+  on the original goal.
+- For meson, two files of the bool class (34 lemmas) were killed by the
+  wall-clock limit (430 s for 40 lemmas of 5 s), so `timeout 5` was not
+  obeyed somewhere. Rerun alone, the same file ends in 172 s, and the
+  lemma that was running when the file was killed stops at 5 s when run
+  alone: the hang is not reproduced. It was seen twice, in batches, in the bool class only.
