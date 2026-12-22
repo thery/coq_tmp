@@ -40,9 +40,11 @@ ramsey S T N (Red || Blue) :- range 1 N Vs,
 
 % Conjunction of Col applied to the edges of a K-subset of Vs.
 pred clique i:int, i:list int, i:(func form -> form), o:form.
-clique K Vs Col C :- choose K Vs G,
-  std.map {solutions (choose 2 G)} (e\ f\ sigma A\ index2 "p" {std.nth 0 e} {std.nth 1 e} A, Col A f) Ls,
-  list-conj Ls C.
+clique K Vs Col C :- choose K Vs G, list-conj {std.map {solutions (edge G)} Col} C.
+
+% The atom p_i_j of an edge of the vertex set G.
+pred edge i:list int, o:form.
+edge G A :- choose 2 G [I, J], index2 "p" I J A.
 
 % Half and full adders.
 func halfsum form, form -> form.
