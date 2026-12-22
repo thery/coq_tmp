@@ -91,7 +91,8 @@ pass2)
   rm -f $D/log/P2_${m}_*
   grep '^P2 ' $D/log/G2_$m.log | sed 's/^P2 //' | split -l $((2 * N)) -d - $D/log/P2_${m}_
   for f in $D/log/P2_${m}_*; do
-    { printf "From Meson Require Import MesonFO.\nFrom mathcomp Require Import all_boot.\n"; cat $f; } > $f.v; rm $f
+    [ -e "$f" ] || continue
+    { printf "From Meson Require Import MesonFO.\nFrom mathcomp Require Import all_boot.\nSet Printing Width 1000.\n"; cat $f; } > $f.v; rm $f
     limited $f.v ${f}.log
   done
   rm -f $D/*.vo* $D/*.glob $D/log/*.vo* $D/log/*.glob $D/.*.aux $D/log/.*.aux ;;

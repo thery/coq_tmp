@@ -1,0 +1,54 @@
+WHY mathcomp.boot.nmodule.Algebra.BaseAddMagma_isAddMagma.addrC hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addrC connected
+WHY mathcomp.boot.nmodule.Algebra.isAddMagma.addrC hidden forall
+WHY mathcomp.boot.nmodule.Algebra.AddMagma_isAddSemigroup.addrA hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addrA connected
+WHY mathcomp.boot.nmodule.Algebra.isAddSemigroup.addrC hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isAddSemigroup.addrA hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addrCA hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addrAC hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addrACA hidden forall
+WHY mathcomp.boot.nmodule.Algebra.mulrb equation
+WHY mathcomp.boot.nmodule.Algebra.BaseAddUMagma_isAddUMagma.add0r 
+hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isAddUMagma.addrC hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isAddUMagma.add0r hidden forall
+WHY mathcomp.boot.nmodule.Algebra.add0r connected
+WHY mathcomp.boot.nmodule.Algebra.addr0 hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isNmodule.addrA hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isNmodule.addrC hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isNmodule.add0r hidden forall
+WHY mathcomp.boot.nmodule.Algebra.mulrS equation
+WHY mathcomp.boot.nmodule.Algebra.mulrSr equation
+WHY mathcomp.boot.nmodule.Algebra.mul0rn equation
+WHY mathcomp.boot.nmodule.Algebra.mulrnDl hidden forall
+WHY mathcomp.boot.nmodule.Algebra.mulrnDr equation
+WHY mathcomp.boot.nmodule.Algebra.mulrnA equation
+WHY mathcomp.boot.nmodule.Algebra.mulrnAC equation
+WHY mathcomp.boot.nmodule.Algebra.iter_addr equation
+WHY mathcomp.boot.nmodule.Algebra.iter_addr_0 equation
+WHY mathcomp.boot.nmodule.Algebra.sumrMnl equation
+WHY mathcomp.boot.nmodule.Algebra.sumrMnr hidden forall
+WHY mathcomp.boot.nmodule.Algebra.sumr_const equation
+WHY mathcomp.boot.nmodule.Algebra.sumr_const_nat equation
+WHY mathcomp.boot.nmodule.Algebra.BaseZmoduleNmodule_isZmodule.addNr 
+hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addNr connected
+WHY mathcomp.boot.nmodule.Algebra.Nmodule_isZmodule.addNr hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isZmodule.addrA hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isZmodule.addrC hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isZmodule.add0r hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isZmodule.addNr hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addrN hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addKr hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addNKr hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addrK hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addrNK hidden forall
+WHY mathcomp.boot.nmodule.Algebra.subKr hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addrI hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addIr hidden forall
+WHY mathcomp.boot.nmodule.Algebra.subrI hidden forall
+WHY mathcomp.boot.nmodule.Algebra.subIr hidden forall
+WHY mathcomp.boot.nmodule.Algebra.opprK hidden forall
+WHY mathcomp.boot.nmodule.Algebra.oppr_inj hidden forall
+WHY mathcomp.boot.nmodule.Algebra.oppr0 equation

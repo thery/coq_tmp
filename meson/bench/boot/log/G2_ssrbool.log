@@ -1,0 +1,162 @@
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.negbT in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.negbT noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.negbTE in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.negbTE idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.negbF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.negbF idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.negbFE in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.negbFE noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.not_false_is_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.contraFnot in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.contraFnot noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.isT
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.contraPF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.contraPF noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.contraPF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.contraPF idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.isT
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.contra_notF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.contra_notF noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.contra_notF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.contra_notF idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introNTF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introNTF idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introNTF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introNTF hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introTF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introTF idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introTF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introTF hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.elimNTF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.elimNTF hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.elimTF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.elimTF hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.equivPif in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.equivPif hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.xorPif in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.xorPif hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introTFn in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introTFn idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introTFn in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introTFn hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.elimTFn in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.elimTFn hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.equivPifn in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.equivPifn hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson [@Corelib.ssr.ssrbool.if_neg]]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.xorPifn in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.xorPifn hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson [@Corelib.ssr.ssrbool.if_neg]]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introT in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introT hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introF idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introF hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introN in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introN hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introNf in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introNf idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introNf in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introNf hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introTn in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introTn hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introFn in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introFn idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.introFn in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.introFn hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.elimT in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.elimT hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.elimF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.elimF hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.elimN in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.elimN hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.elimNf in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.elimNf hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.elimTn in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.elimTn hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.elimFn in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.elimFn hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.appP in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.appP hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.sameP in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.sameP idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.sameP in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.sameP hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.decPcases in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.decPcases hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.rwP in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.rwP hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.rwP2 in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.rwP2 noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.rwP2 in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.rwP2 hypview" (timeout 5 (solve [intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.classicP in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.classicP noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+SCHEMA Corelib.ssr.ssrbool.notF
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.classic_EM in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.classic_EM noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+SCHEMA Corelib.ssr.ssrbool.notF
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.classic_pick in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.classic_pick noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+SCHEMA Corelib.ssr.ssrbool.notF
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.classic_imply in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.classic_imply noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andbN in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andbN idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andNb in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andNb idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orbN in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orbN idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orNb in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orNb idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andb_idl in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andb_idl noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andb_idl in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andb_idl idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andb_idr in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andb_idr noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andb_idr in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andb_idr idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andb_id2l in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andb_id2l noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andb_id2l in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andb_id2l idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andb_id2r in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andb_id2r noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andb_id2r in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andb_id2r idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orb_idl in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orb_idl noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orb_idl in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orb_idl idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orb_idr in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orb_idr noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orb_idr in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orb_idr idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orb_id2l in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orb_id2l noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orb_id2l in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orb_id2l idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orb_id2r in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orb_id2r noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orb_id2r in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orb_id2r idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.negb_and in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.negb_and idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.negb_or in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.negb_or idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andbK in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andbK idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.andKb in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.andKb idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orbK in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orbK idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.orKb in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.orKb idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.negb_imply in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.negb_imply idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.implybE in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.implybE idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.implyNb in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.implyNb idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.implybN in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.implybN idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.implybNN in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.implybNN idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.implyb_idl in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.implyb_idl noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.implyb_idl in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.implyb_idl idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.implyb_idr in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.implyb_idr noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.implyb_idr in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.implyb_idr idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.implyb_id2l in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.implyb_id2l noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.implyb_id2l in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.implyb_id2l idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.addbT in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.addbT idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.addbN in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.addbN idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.addNb in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.addNb idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.app_predE in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.app_predE idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.in_applicative in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.in_applicative idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.in_collective in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.in_collective idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.in_simpl in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.in_simpl idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.equivalence_relP in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.equivalence_relP noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.in1T in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.in1T noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.in2T in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.in2T noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.in3T in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.in3T noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.on1T in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.on1T noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.on1lT in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.on1lT noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.on2T in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.on2T noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.inT_bij in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.inT_bij noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.onT_bij in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.onT_bij noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.in_on1S in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.in_on1S noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.in_on1lS in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.in_on1lS noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.in_on2S in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.in_on2S noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.can_in_comp in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.can_in_comp noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.pcan_in_comp in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.pcan_in_comp noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.equivalence_relP_in in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.equivalence_relP_in noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.homoRL_in in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.homoRL_in noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.homoLR_in in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.homoLR_in noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.homo_mono_in in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.homo_mono_in noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.contraNF; @Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.monoLR_in in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.monoLR_in noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.monoRL_in in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.monoRL_in noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.can_mono_in in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.can_mono_in noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.in_onS_can in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.in_onS_can noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.inj_can_sym_in_on in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.inj_can_sym_in_on noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.onPhantom]]))) | ]; fail). Abort.

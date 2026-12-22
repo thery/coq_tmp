@@ -1,0 +1,30 @@
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.eq_sym in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.eq_sym idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.eqP]]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.contra_eqF in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.contra_eqF idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@Corelib.ssr.ssrbool.contraTF; @mathcomp.boot.eqtype.eqP]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.contraNN
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.contra_neqN in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.contra_neqN noschema" (timeout 5 (solve [meson [@mathcomp.boot.eqtype.eq_refl]]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.contra_neqF in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.contra_neqF idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@Corelib.ssr.ssrbool.contraNF; @mathcomp.boot.eqtype.eq_refl]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.contraNT
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.contra_neqT in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.contra_neqT noschema" (timeout 5 (solve [meson [@mathcomp.boot.eqtype.eq_refl]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.contraNnot
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.contra_neq_not in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.contra_neq_not noschema" (timeout 5 (solve [meson [@mathcomp.boot.eqtype.eq_refl]]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.eqb_negLR in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.eqb_negLR idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.eq_sym]]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.inj_eq in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.inj_eq idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.eqP]]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.val_eqE in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.val_eqE idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.eqP; @mathcomp.boot.eqtype.val_eqP]]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.eq_Tagged in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.eq_Tagged idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.eq_refl; @mathcomp.boot.eqtype.tag_eqE; @mathcomp.boot.eqtype.tagged_asE]]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.aRE_subproof in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.aRE_subproof idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.rRE_subproof in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.rRE_subproof idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.homoW_in in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.homoW_in noschema" (timeout 5 (solve [meson [@mathcomp.boot.eqtype.aRE_subproof; @mathcomp.boot.eqtype.eqP; @mathcomp.boot.eqtype.eq_refl; @Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.orP; @Corelib.ssr.ssrbool.orbC; @mathcomp.boot.eqtype.rRE_subproof]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.mono_inj_in in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.mono_inj_in noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.inPhantom]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+SCHEMA Corelib.ssr.ssrbool.orbT
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.total_homo_mono_in in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.total_homo_mono_in noschema" (timeout 5 (solve [meson [@mathcomp.boot.eqtype.aRE_subproof; @Corelib.ssr.ssrbool.andP; @mathcomp.boot.eqtype.contra_neqF; @mathcomp.boot.eqtype.eq_sym; @Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.negPf; @Corelib.ssr.ssrbool.orP; @mathcomp.boot.eqtype.rRE_subproof]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.homoW in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.homoW noschema" (timeout 5 (solve [meson [@mathcomp.boot.eqtype.aRE_subproof; @mathcomp.boot.eqtype.homoW_in; @mathcomp.boot.eqtype.rRE_subproof]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.inj_homo in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.inj_homo noschema" (timeout 5 (solve [meson [@mathcomp.boot.eqtype.inj_homo_in]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.mono_inj in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.mono_inj noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @mathcomp.boot.eqtype.total_homo_mono in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.total_homo_mono noschema" (timeout 5 (solve [meson [@mathcomp.boot.eqtype.aRE_subproof; @Corelib.ssr.ssrbool.inPhantom; @mathcomp.boot.eqtype.rRE_subproof; @mathcomp.boot.eqtype.total_homo_mono_in]]))) | ]; fail). Abort.

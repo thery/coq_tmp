@@ -1,0 +1,51 @@
+WHY mathcomp.boot.nmodule.Algebra.subr0 equation
+WHY mathcomp.boot.nmodule.Algebra.sub0r equation
+WHY mathcomp.boot.nmodule.Algebra.opprB equation
+WHY mathcomp.boot.nmodule.Algebra.opprD hidden forall
+WHY mathcomp.boot.nmodule.Algebra.addrKA hidden forall
+WHY mathcomp.boot.nmodule.Algebra.subrKA equation
+WHY mathcomp.boot.nmodule.Algebra.addr0_eq equation
+WHY mathcomp.boot.nmodule.Algebra.subr0_eq equation
+WHY mathcomp.boot.nmodule.Algebra.mulNrn equation
+WHY mathcomp.boot.nmodule.Algebra.mulrnBl hidden forall
+WHY mathcomp.boot.nmodule.Algebra.mulrnBr equation
+WHY mathcomp.boot.nmodule.Algebra.sumrB equation
+WHY mathcomp.boot.nmodule.Algebra.telescope_sumr view
+WHY mathcomp.boot.nmodule.Algebra.zmod_closed0D hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isNmodMorphism.nmod_morphism_subproof 
+other(nmod_morphism)
+WHY mathcomp.boot.nmodule.Algebra.nmod_morphism_subproof connected
+WHY mathcomp.boot.nmodule.Algebra.isZmodMorphism.zmod_morphism_subproof 
+hidden forall
+WHY mathcomp.boot.nmodule.Algebra.Builders_102.raddf0 hidden forall
+WHY mathcomp.boot.nmodule.Algebra.Builders_102.raddfD hidden forall
+WHY mathcomp.boot.nmodule.Algebra.raddf0 equation
+WHY mathcomp.boot.nmodule.Algebra.raddfD hidden forall
+WHY mathcomp.boot.nmodule.Algebra.raddf_eq0 hidden forall
+WHY mathcomp.boot.nmodule.Algebra.raddfMn hidden forall
+WHY mathcomp.boot.nmodule.Algebra.raddf_sum equation
+WHY mathcomp.boot.nmodule.Algebra.can2_nmod_morphism hidden forall
+WHY mathcomp.boot.nmodule.Algebra.raddfN hidden forall
+WHY mathcomp.boot.nmodule.Algebra.raddfB hidden forall
+WHY mathcomp.boot.nmodule.Algebra.raddf_inj hidden forall
+WHY mathcomp.boot.nmodule.Algebra.raddfMNn hidden forall
+WHY mathcomp.boot.nmodule.Algebra.can2_zmod_morphism hidden forall
+WHY mathcomp.boot.nmodule.Algebra.add_fun_nmod_morphism hidden forall
+WHY mathcomp.boot.nmodule.Algebra.idfun_is_nmod_morphism other(nmod_morphism)
+WHY mathcomp.boot.nmodule.Algebra.comp_is_nmod_morphism hidden forall
+WHY mathcomp.boot.nmodule.Algebra.null_fun_is_nmod_morphism hidden forall
+WHY mathcomp.boot.nmodule.Algebra.opp_fun_is_zmod_morphism hidden forall
+WHY mathcomp.boot.nmodule.Algebra.sub_fun_is_zmod_morphism hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isAddClosed.nmod_closed_subproof 
+other(addumagma_closed)
+WHY mathcomp.boot.nmodule.Algebra.isOppClosed.oppr_closed_subproof 
+hidden forall
+WHY mathcomp.boot.nmodule.Algebra.nmod_closed_subproof connected
+WHY mathcomp.boot.nmodule.Algebra.oppr_closed_subproof connected
+WHY mathcomp.boot.nmodule.Algebra.isZmodClosed.zmod_closed_subproof 
+other(zmod_closed)
+WHY mathcomp.boot.nmodule.Algebra.rpred0 other(is_true)
+WHY mathcomp.boot.nmodule.Algebra.rpredD hidden forall
+WHY mathcomp.boot.nmodule.Algebra.rpredMn hidden forall
+WHY mathcomp.boot.nmodule.Algebra.rpred_sum hidden forall
+WHY mathcomp.boot.nmodule.Algebra.rpredN hidden forall
