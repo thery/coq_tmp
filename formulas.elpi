@@ -1,0 +1,247 @@
+% Formulas, terms, parser and printer (Harrison's formulas.ml, fol.ml, intro.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Bound variables are Elpi binders (HOAS): forall x. P(x) is all x\ atom "P" [x].
+% A propositional variable p is the atom atom "p" [].
+
+kind term type.
+type fn   string -> list term -> term.   % function application f(t1,...,tn)
+type fvar string -> term.                % free variable as written in a source text
+
+kind form type.
+type bot, top form.
+type atom  string -> list term -> form.  % relation R(t1,...,tn)
+type neg   form -> form.
+type (&&)  form -> form -> form.
+type (||)  form -> form -> form.
+type (-->) form -> form -> form.
+type (<-->) form -> form -> form.
+type all, ex (term -> form) -> form.
+
+% ---------------------------------------------------------------------------
+% Lexer: maximal runs of alphanumeric or of symbolic characters, single
+% punctuation characters, spaces dropped.
+
+% Character class: a(lphanumeric), s(ymbolic), p(unctuation) or w(hite space).
+func char-class string -> string.
+char-class C "a" :- rex.match "[a-zA-Z0-9_']" C, !.
+char-class C "s" :- rex.match "[-~`!@#$%^&*+=|\\:;<>.?/]" C, !.
+char-class C "w" :- rex.match "[ \t\n\r]" C, !.
+char-class _ "p".
+
+% Split a string into the list of its characters.
+func explode string -> list string.
+explode S L :- N is size S, std.map {std.iota N} (i\ c\ c is substring S i 1) L.
+
+% Tokens of a list of characters.
+func lex list string -> list string.
+lex [] [].
+lex [C|CS] TS :- char-class C K, lex.tok K C CS TS.
+
+func lex.tok string, string, list string -> list string.
+lex.tok "w" _ CS TS :- !, lex CS TS.
+lex.tok "p" C CS [C|TS] :- !, lex CS TS.
+lex.tok K C CS [T|TS] :- lex.run K CS Run Rest, std.string.concat "" [C|Run] T, lex Rest TS.
+
+% Longest prefix of characters of class K.
+func lex.run string, list string -> list string, list string.
+lex.run K [C|CS] [C|R] Rest :- char-class C K, !, lex.run K CS R Rest.
+lex.run _ CS [] CS.
+
+% ---------------------------------------------------------------------------
+% Parser: recursive descent on token lists, with an environment E mapping the
+% names of bound variables to Elpi variables.
+
+kind binding type.
+type bnd string -> term -> binding.
+
+% Parse a formula or a term written in Harrison's concrete syntax.
+func parse string -> form.
+parse S F :- lex {explode S} TS, form 0 [] TS [] F, !.
+parse S _ :- halt "parse error:" S.
+
+func parset string -> term.
+parset S T :- lex {explode S} TS, term 0 [] TS [] T, !.
+parset S _ :- halt "parse error:" S.
+
+% Binary connectives by increasing precedence, all right associative.
+func form-op int -> string, (form -> form -> form).
+form-op 0 "<=>" (<-->).
+form-op 1 "==>" (-->).
+form-op 2 "\\/" (||).
+form-op 3 "/\\" (&&).
+
+% Formula at precedence level L.
+pred form i:int, i:list binding, i:list string, o:list string, o:form.
+form 4 E I O F :- !, form.atomic E I O F.
+form L E I O F :- L1 is L + 1, form L1 E I I1 A, form-op L Op C,
+  if (I1 = [Op|I2]) (form L E I2 O B, F = C A B) (O = I1, F = A).
+
+pred form.atomic i:list binding, i:list string, o:list string, o:form.
+form.atomic _ ["false"|I] I bot :- !.
+form.atomic _ ["true"|I] I top :- !.
+form.atomic E ["("|I] O F :- infix-atom E ["("|I] O F, !.
+form.atomic E ["("|I] O F :- !, form 0 E I [")"|O] F.
+form.atomic E ["~"|I] O (neg F) :- !, form.atomic E I O F.
+form.atomic E ["forall"|I] O F :- !, quant all E I O F.
+form.atomic E ["exists"|I] O F :- !, quant ex E I O F.
+form.atomic E I O F :- infix-atom E I O F, !.
+form.atomic _ [P, "(", ")"|O] O (atom P []) :- !.
+form.atomic E [P, "("|I] O (atom P Args) :- !, terms E I [")"|O] Args.
+form.atomic _ [P|O] O (atom P []) :- not (P = "(").
+
+% Body of a quantifier binding the variables up to ".".
+pred quant i:((term -> form) -> form), i:list binding, i:list string, o:list string, o:form.
+quant _ E ["."|I] O F :- !, form 0 E I O F.
+quant Q E [X|I] O (Q G) :- pi x\ quant Q [bnd X x|E] I O (G x).
+
+% Infix relation between two terms.
+pred infix-atom i:list binding, i:list string, o:list string, o:form.
+infix-atom E I O (atom R [A, B]) :-
+  term 0 E I [R|I1] A, std.mem! ["=", "<", "<=", ">", ">="] R, term 0 E I1 O B.
+
+% Term operators by increasing precedence, with their associativity.
+func term-op int -> string, string.
+term-op 0 "::" "r".
+term-op 1 "+" "r".
+term-op 2 "-" "l".
+term-op 3 "*" "r".
+term-op 4 "/" "l".
+term-op 5 "^" "l".
+
+% Term at precedence level L.
+pred term i:int, i:list binding, i:list string, o:list string, o:term.
+term 6 E I O T :- !, term.atomic E I O T.
+term L E I O T :- L1 is L + 1, term L1 E I I1 A, term-op L Op As, term.infix As L Op E A I1 O T.
+
+% Rest of an infix expression with left operand A.
+pred term.infix i:string, i:int, i:string, i:list binding, i:term, i:list string, o:list string, o:term.
+term.infix "r" L Op E A [Op|I] O (fn Op [A, B]) :- !, term L E I O B.
+term.infix "l" L Op E A [Op|I] O T :- !, L1 is L + 1, term L1 E I I1 B,
+  term.infix "l" L Op E (fn Op [A, B]) I1 O T.
+term.infix _ _ _ _ A I I A.
+
+pred term.atomic i:list binding, i:list string, o:list string, o:term.
+term.atomic E ["("|I] O T :- !, term 0 E I [")"|O] T.
+term.atomic E ["-"|I] O (fn "-" [T]) :- !, term.atomic E I O T.
+term.atomic _ [F, "(", ")"|O] O (fn F []) :- !.
+term.atomic E [F, "("|I] O (fn F Args) :- !, terms E I [")"|O] Args.
+term.atomic E [X|O] O T :- std.mem E (bnd X T), !.
+term.atomic _ [C|O] O (fn C []) :- const-name C, !.
+term.atomic _ [X|O] O (fvar X) :- char-class {calc (substring X 0 1)} "a".
+
+% Numerals and nil are constants, other names are variables.
+func const-name string.
+const-name "nil" :- !.
+const-name S :- rex.match "^[0-9]+$" S.
+
+% Comma separated list of terms.
+pred terms i:list binding, i:list string, o:list string, o:list term.
+terms E I O [T|TS] :- term 0 E I I1 T, if (I1 = [","|I2]) (terms E I2 O TS) (O = I1, TS = []).
+
+% ---------------------------------------------------------------------------
+% Printer, with Harrison's precedences; bound variables are named x1, x2, ...
+
+% Name given to a bound variable by the printer.
+pred name-of o:term, o:string.
+
+% String of a formula.
+func pp form -> string.
+pp F S :- pp.form 0 0 F S.
+
+% pp.form P D F S: F printed in a context of precedence P under D binders.
+func pp.form int, int, form -> string.
+pp.form _ _ bot "false" :- !.
+pp.form _ _ top "true" :- !.
+pp.form _ _ (atom R [A, B]) S :- std.mem! ["=", "<", "<=", ">", ">="] R, !,
+  pp.term 13 A SA, pp.term 13 B SB, S is SA ^ " " ^ R ^ " " ^ SB.
+pp.form _ _ (atom R Args) S :- !, pp.app R Args S.
+pp.form P D (neg F) S :- !, pp.form 11 D F S1, paren P 10 {calc ("~" ^ S1)} S.
+pp.form P D (A && B) S :- !, pp.infix P D 8 "/\\" A B S.
+pp.form P D (A || B) S :- !, pp.infix P D 6 "\\/" A B S.
+pp.form P D (A --> B) S :- !, pp.infix P D 4 "==>" A B S.
+pp.form P D (A <--> B) S :- !, pp.infix P D 2 "<=>" A B S.
+pp.form P D (all F) S :- !, pp.quant "forall" all D F "" S0, paren P 0 S0 S.
+pp.form P D (ex F) S :- !, pp.quant "exists" ex D F "" S0, paren P 0 S0 S.
+
+func pp.infix int, int, int, string, form, form -> string.
+pp.infix P D N Op A B S :- N1 is N + 1, pp.form N1 D A SA, pp.form N D B SB,
+  paren P N {calc (SA ^ " " ^ Op ^ " " ^ SB)} S.
+
+% Quantifier block Q with the variables already named in Vs.
+func pp.quant string, ((term -> form) -> form), int, (term -> form), string -> string.
+pp.quant Q K D F Vs S :- D1 is D + 1, X is "x" ^ int_to_string D1, Vs1 is Vs ^ " " ^ X,
+  pi x\ name-of x X => pp.quant.body Q K D1 (F x) Vs1 S.
+
+% Body of a quantifier block: the block goes on while the quantifier is K.
+func pp.quant.body string, ((term -> form) -> form), int, form, string -> string.
+pp.quant.body Q all D (all G) Vs S :- !, pp.quant Q all D G Vs S.
+pp.quant.body Q ex D (ex G) Vs S :- !, pp.quant Q ex D G Vs S.
+pp.quant.body Q _ D F Vs S :- pp.form 0 D F SB, S is Q ^ Vs ^ ". " ^ SB.
+
+% Wrap S in parentheses when the context precedence P exceeds N.
+func paren int, int, string -> string.
+paren P N S R :- if (P > N) (R is "(" ^ S ^ ")") (R = S).
+
+% String of a term.
+func ppt term -> string.
+ppt T S :- pp.term 0 T S.
+
+func pp.term int, term -> string.
+pp.term _ X S :- var X, !, S is "_" ^ {std.any->string X}.
+pp.term _ X S :- name-of X S, !.
+pp.term _ (fvar X) X :- !.
+pp.term P (fn Op [A, B]) S :- term-prec Op N Left, !, N1 is N + 1,
+  if (Left = "l") (PA = N, PB = N1) (PA = N1, PB = N),
+  pp.term PA A SA, pp.term PB B SB,
+  if (Op = "::") (Sp = "") (Sp = " "),
+  paren P N {calc (SA ^ Sp ^ Op ^ Sp ^ SB)} S.
+pp.term _ (fn F Args) S :- pp.app F Args S.
+
+% Printing precedence and associativity of an infix function symbol.
+func term-prec string -> int, string.
+term-prec "^" 24 "l".
+term-prec "/" 22 "l".
+term-prec "*" 20 "r".
+term-prec "-" 18 "l".
+term-prec "+" 16 "r".
+term-prec "::" 14 "r".
+
+% f(t1,...,tn), or f alone when n = 0.
+func pp.app string, list term -> string.
+pp.app F [] F :- !.
+pp.app F Args S :- std.map Args ppt SS, std.string.concat "," SS SA, S is F ^ "(" ^ SA ^ ")".
+
+% ---------------------------------------------------------------------------
+% Basic operations.
+
+% Conjuncts and disjuncts of a formula.
+func conjuncts form -> list form.
+conjuncts (A && B) L :- !, std.append {conjuncts A} {conjuncts B} L.
+conjuncts F [F].
+
+func disjuncts form -> list form.
+disjuncts (A || B) L :- !, std.append {disjuncts A} {disjuncts B} L.
+disjuncts F [F].
+
+% Right-nested conjunction and disjunction of a list.
+func list-conj list form -> form.
+list-conj [] top :- !.
+list-conj [F] F :- !.
+list-conj [F|FS] (F && G) :- list-conj FS G.
+
+func list-disj list form -> form.
+list-disj [] bot :- !.
+list-disj [F] F :- !.
+list-disj [F|FS] (F || G) :- list-disj FS G.
+
+% Immediate subformulas of a propositional connective.
+pred sub i:form, o:form.
+sub (neg P) P.
+sub (P && Q) X :- X = P ; X = Q.
+sub (P || Q) X :- X = P ; X = Q.
+sub (P --> Q) X :- X = P ; X = Q.
+sub (P <--> Q) X :- X = P ; X = Q.

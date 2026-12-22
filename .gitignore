@@ -1,0 +1,3 @@
+ocaml-src/
+ocaml-build/
+doc/*.pdf

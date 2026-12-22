@@ -1,0 +1,21 @@
+# Harrison's automated reasoning in Elpi
+
+An Elpi (λProlog) version of the procedures of John Harrison's *Handbook of
+Practical Logic and Automated Reasoning* (Cambridge University Press, 2009).
+Harrison's OCaml code (https://www.cl.cam.ac.uk/~jrh13/atp/, © 2003–2007
+John Harrison, BSD licence, see `LICENSE-Harrison.txt`) is the specification;
+the Elpi files use Elpi's own means (binders, unification variables, `=>`,
+search, constraints) rather than following the OCaml line by line.
+
+The full description, procedure by procedure, with the Elpi features used,
+tests and timings, is in `doc/harrison-elpi.typ`
+(`typst compile doc/harrison-elpi.typ`).
+
+- `*.elpi`: one file per chapter section (`formulas`, `prop`, ...), `lib.elpi` for finite sets.
+- `tests/*-examples.elpi`: the book's examples with the results of the OCaml code; run `./test.sh`.
+- `tools/`: building Harrison's OCaml code from a preprocessed copy
+  (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,
+  run with `ocaml-run.sh NAME`) and line counts (`count.sh`).
+  The OCaml sources are downloaded into `ocaml-src/` (not versioned).
+
+Requires Elpi 3.7.1 (`opam env --root=/home/thery/opam-rocq.9.1.0 --switch=native`).

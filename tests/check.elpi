@@ -1,0 +1,34 @@
+% Test driver: runs every `example Name Goal` and prints a summary.
+
+% A named test goal.
+pred example o:string, o:prop.
+
+% Proc maps the parsed formula In to (the parsed formula) Out.
+func gives (func form -> form), string, string.
+gives Proc In Out :- Proc {parse In} R, R == {parse Out}, !.
+gives Proc In Out :- Proc {parse In} R, print "  got:" {pp R}, print "  expected:" Out, fail.
+
+% Like gives, for a procedure returning a list of lists of formulas
+% (clauses, disjuncts), compared as sets of sets.
+func gives-sets (func form -> list (list form)), string, list (list string).
+gives-sets Proc In Out :-
+  Proc {parse In} R, std.map Out (l\ r\ std.map l parse r) E, same-sets R E, !.
+gives-sets Proc In Out :- Proc {parse In} R, print "  got:" {std.map R (c\ s\ std.map c pp s)},
+  print "  expected:" Out, fail.
+
+func same-sets list (list A), list (list A).
+same-sets A B :- image setify A A1, image setify B B1, A1 == B1.
+
+% Run all examples, report failures and the time of the slow ones.
+pred main.
+main :-
+  std.findall (example _ _) Es,
+  std.map Es run Rs,
+  std.length Es N, std.filter Rs (x\ x = ff) Fs, std.length Fs NF,
+  print N "examples," NF "failed",
+  NF = 0.
+
+func run prop -> bool.
+run (example Name G) R :- std.time (G, !, R = tt ; R = ff) T, !,
+  if (R = ff) (print "FAILED:" Name) true,
+  if (T > 0.5) (print "  time" Name T) true.
