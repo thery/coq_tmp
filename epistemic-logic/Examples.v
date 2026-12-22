@@ -1,9 +1,10 @@
 (* Examples for README.md: small uses of the main definitions and
-   theorems of the development, in reading order. *)
+   theorems of the development, one block per file, in the order of the
+   README. *)
 
 From mathcomp Require Import all_boot.
 From EpistemicLogic Require Import forms rules nd models sc decide fmp gk3c ndc.
-From EpistemicLogic Require hilbert.
+From EpistemicLogic Require hilbert classical perm semcut lk misc.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -12,7 +13,15 @@ Unset Printing Implicit Defensive.
 Definition p := Var 0.
 Definition q := Var 1.
 
-(* 1. rules.v: a calculus is a rule table.  In this toy calculus on
+(* forms.v: formulas have a decidable equality, and [unK G] is [G]
+   followed by the formulas [s] such that [K s] is in [G]. *)
+Example form_neq : (p ⊃ q) != (q ⊃ p).
+Proof. by []. Qed.
+
+Example unK_example : unK [:: K p; q] = [:: K p; q; p].
+Proof. by []. Qed.
+
+(* rules.v: a calculus is a rule table.  In this toy calculus on
    natural numbers, 0 is an axiom and n.+1 follows from n. *)
 Definition toy (n : nat) : seq (seq nat) :=
   if n is m.+1 then [:: [:: m]] else [:: [::]].
@@ -32,7 +41,7 @@ exists [:: n]; first exact: mem_head.
 by move=> m; rewrite inE => /eqP->.
 Qed.
 
-(* 2. nd.v: co-reflection, a true formula is known (in IEL^- already). *)
+(* nd.v: co-reflection, a true formula is known (in IEL^- already). *)
 Example co_reflection D : nd D [::] (p ⊃ K p).
 Proof. by apply/ndII/ndKpos/ndA/mem_head. Qed.
 
@@ -44,7 +53,7 @@ Proof. by apply/ndII/ndIntRefl/ndA/mem_head. Qed.
 Example not_K_bot : nd normal [::] (¬ K ⊥).
 Proof. exact/ndT_empty/IELKBot. Qed.
 
-(* 3. models.v: soundness turns a countermodel into a non-derivability
+(* models.v: soundness turns a countermodel into a non-derivability
    proof.  In the one-world model where [verif] is empty, [K ⊥] holds
    (no world is seen), so [¬ K ⊥] fails and IEL^- does not derive it. *)
 Definition blind : model.
@@ -59,7 +68,13 @@ move=> /soundness /(_ blind I tt) /= H.
 by apply: (H _ tt I).
 Qed.
 
-(* 4. sc.v: the sequent calculus derives the same formulas, and its rules
+(* classical.v: strong completeness for all theories gives excluded
+   middle. *)
+Example completeness_needs_lem :
+  classical.strongCompleteness normal -> classical.LEM.
+Proof. exact: classical.st2lem. Qed.
+
+(* sc.v: the sequent calculus derives the same formulas, and its rules
    build derivations bottom-up. *)
 Example int_reflection_sc : gen normal [::] (K p ⊃ ¬ ¬ p).
 Proof. exact/ndgen_iff/int_reflection. Qed.
@@ -79,11 +94,15 @@ Proof. exact: gen_cut. Qed.
 Example disj D : nd D [::] (p ∨ q) -> nd D [::] p \/ nd D [::] q.
 Proof. exact: disjunction_ND. Qed.
 
-(* 5. decide.v: derivability is decided by a boolean. *)
+(* decide.v: derivability is decided by a boolean. *)
 Example decide_use D G s : nd D G s \/ ~ nd D G s.
 Proof. by case: (ndP D G s); [left|right]. Qed.
 
-(* 6. fmp.v: completeness, without excluded middle. *)
+(* perm.v: the multiset calculus derives intuitionistic reflection. *)
+Example int_reflection_ms : perm.IELGM [::] (K p ⊃ ¬ ¬ p).
+Proof. exact/perm.ielgm_nd/int_reflection. Qed.
+
+(* fmp.v: completeness, without excluded middle. *)
 Example completeness_use D G s : entails D G s -> nd D G s.
 Proof. exact: fmp.completeness. Qed.
 
@@ -91,7 +110,11 @@ Proof. exact: fmp.completeness. Qed.
 Example reflection_use D s : nd D [::] (K s) -> nd D [::] s.
 Proof. exact: reflectionAdmissible. Qed.
 
-(* 7. gk3c.v: the classical modal logic K, two-sided sequents.  The
+(* semcut.v: a cut-free derivation obtained from the semantics. *)
+Example int_reflection_cutfree : gen normal [::] (K p ⊃ ¬ ¬ p).
+Proof. exact/semcut.semaCut/int_reflection. Qed.
+
+(* gk3c.v: the classical modal logic K, two-sided sequents.  The
    distribution axiom, bottom-up: the right rule of [K] keeps the unboxed
    antecedent [p ⊃ q; p]. *)
 Example K_distr : gk3c [:: K (p ⊃ q); K p] [:: K q].
@@ -102,7 +125,7 @@ apply: (gk3cIL (s := p) (t := q)) (mem_head _ _) _ _.
 by apply: (gk3cA (s := q)); rewrite !inE eqxx.
 Qed.
 
-(* 8. ndc.v: excluded middle holds in classical natural deduction,
+(* ndc.v: excluded middle holds in classical natural deduction,
    obtained here from a one-succedent sequent derivation. *)
 Example excluded_middle : ndc [::] (p ∨ ¬ p).
 Proof.
@@ -112,7 +135,11 @@ apply: (gk3cIR (s := p) (t := ⊥)); first by rewrite !inE eqxx ?orbT.
 by apply: (gk3cA (s := p)); rewrite !inE eqxx ?orbT.
 Qed.
 
-(* 9. hilbert.v: the Hilbert system of KT has the axiom T.  The file has
+(* lk.v: the distribution axiom in the multiset calculus of K. *)
+Example K_distr_lk : lk.lk [:: K (p ⊃ q); K p] [:: K q].
+Proof. exact/lk.gk3c_equi_lk/K_distr. Qed.
+
+(* hilbert.v: the Hilbert system of KT has the axiom T.  The file has
    its own formulas, so it is imported in a module of its own. *)
 Module KTExample.
 Import hilbert.
@@ -121,3 +148,7 @@ Example axiom_T : prf KT [::] (Box (Var 0) ⊃ Var 0).
 Proof. exact: (lax (L := KT) (Var 0)). Qed.
 
 End KTExample.
+
+(* misc.v: co-reflection becomes a derivation of IPC. *)
+Example co_reflection_ipc : misc.ndI [::] (misc.emb (p ⊃ K p)).
+Proof. exact: (misc.embedding (co_reflection minus)). Qed.
