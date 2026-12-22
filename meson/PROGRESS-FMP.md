@@ -7,12 +7,16 @@ no cut); a countermodel is the finite type of saturated unprovable sequents.
 
 - [x] M1 syntax: `form` as a countType, subformulas, universe
 - [x] M2 calculus: rule table, one-step operator, monotonicity, `prv := fixset`
-- [ ] M3 soundness of `prv` in Prop (`asem`)
-- [ ] M4 saturation: every unprovable sequent extends to a saturated one
-- [ ] M5 canonical finite model and truth lemma
-- [ ] M6 decision (proof or countermodel) and `fmp_complete`, no axiom
-- [ ] M7 combined theorem with `icheck_sound`, file cleaning, line counts
+- [x] M3 soundness of `prv` in Prop (`asem`)
+- [x] M4 saturation: every unprovable sequent extends to a saturated one
+- [x] M5 canonical finite model and truth lemma
+- [x] M6 decision (proof or countermodel) and `fmp_complete`, no axiom
+- [x] M7 combined theorem with `icheck_sound`, file cleaning, line counts
 
-Estimate: M1+M2 took about 1 hour (design included). M3-M7 are of similar
-size each but simpler to prove; remaining estimate 2 to 4 hours (not
-measured beyond M1-M2).
+Done in [IPCFmp.v](IPCFmp.v) (381 lines with comments, 148 of them
+between `Proof.` and `Qed.`), about 3 hours in all. `fmp_complete`,
+`icheck_fsem`, `countermodel`: `Print Assumptions` closed. Hagemeier &
+Kirst, for comparison (their Fig. 5, IEL, on top of their natural
+deduction and sequent calculus): completeness 75 + 325, cut-elimination +
+decidability 193 + 399 lines. Here no cut elimination is needed: the
+countermodel comes from the cut-free calculus directly.

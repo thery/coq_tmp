@@ -10,6 +10,7 @@ MesonFO.v
 MesonLJ.v
 MesonNC.v
 MesonIConn.v
+IPCFmp.v
 IMeson.v
 bench/Problems.v
 bench/TermSize.v

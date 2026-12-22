@@ -1,6 +1,7 @@
 # Soundness of connection calculi in Rocq: feasibility study (22 December 2026)
 
-Status: phases A, B0, B1 done (see "Results" at the end); B2 not started.
+Status: phases A, B0, B1 done (see "Results" at the end); B2 done in
+IPCFmp.v (see PROGRESS-FMP.md).
 Question: can meson check a
 connection proof itself (no conversion to a sequent proof), with a soundness
 theorem proved in Rocq, constructively for the intuitionistic version?
