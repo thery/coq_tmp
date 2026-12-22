@@ -7,9 +7,8 @@
 % A clause is stored closed over its variables, as a closure inst (list form)
 % of fol.elpi. Renaming a clause apart is applying it to fresh unknowns;
 % the most general unifier of a resolution step is Elpi's unification (with
-% occurs check); the resolvent is closed again by abstracting its remaining
-% unknowns (close). Matching for subsumption is unification against a clause
-% whose variables are fresh constants (pi).
+% occurs check); the resolvent is made rigid (its unknowns bound to
+% constants) and closed only if it is kept.
 
 % The closure of a list of literals over its unknowns.
 pred close i:list form, o:inst (list form).
@@ -45,10 +44,42 @@ pick-complementary [X|Xs] P [X|Rest] :- pick-complementary Xs P Rest.
 
 % A resolvent of C1 and C2: some literals of C1 unify with P, some literals of
 % C2 with its complement (factoring included), and the others remain.
-pred resolvent i:inst (list form), i:inst (list form), o:inst (list form).
+% The resolvent is returned rigid: closing it waits until it is kept.
+pred resolvent i:inst (list form), i:inst (list form), o:list form.
 resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
   pick L1 P Rest1, pick-complementary L2 P Rest2,
-  close {nub {std.append Rest1 Rest2}} R.
+  nub {std.append Rest1 Rest2} R, bind-rigid {unknowns-of R} 0.
+
+% Bind the unknowns to the rigid variables fvar "N", fvar "N+1", ... (the
+% instance of the closure of the clause by them, see rigid-instance).
+pred bind-rigid i:list term, i:int.
+bind-rigid [] _.
+bind-rigid [V|Vs] N :- S is int_to_string N, V = fvar S, M is N + 1, bind-rigid Vs M.
+
+% The closure of a rigid clause over its rigid variables.
+func close-rigid list form -> inst (list form).
+close-rigid C R :- std.fold C [] rigid-vars-literal Rev, close-rigid.over {std.rev Rev} [] C R.
+
+func close-rigid.over list string, list (pair string term), list form -> inst (list form).
+close-rigid.over [] Sub C (body D) :- std.map C (subst-rigid-literal Sub) D.
+close-rigid.over [V|Vs] Sub C (bind R) :- pi x\ close-rigid.over Vs [pr V x|Sub] C (R x).
+
+% The names of the rigid variables, last met first.
+func rigid-vars-literal form, list string -> list string.
+rigid-vars-literal (neg A) Vs R :- !, rigid-vars-literal A Vs R.
+rigid-vars-literal (atom _ As) Vs R :- std.fold As Vs rigid-vars-term R.
+
+func rigid-vars-term term, list string -> list string.
+rigid-vars-term (fvar S) Vs R :- !, if (std.mem! Vs S) (R = Vs) (R = [S|Vs]).
+rigid-vars-term (fn _ As) Vs R :- std.fold As Vs rigid-vars-term R.
+
+func subst-rigid-literal list (pair string term), form -> form.
+subst-rigid-literal Sub (neg A) (neg B) :- !, subst-rigid-literal Sub A B.
+subst-rigid-literal Sub (atom P As) (atom P Bs) :- std.map As (subst-rigid Sub) Bs.
+
+func subst-rigid list (pair string term), term -> term.
+subst-rigid Sub (fvar S) X :- !, std.lookup! Sub S X.
+subst-rigid Sub (fn F As) (fn F Bs) :- std.map As (subst-rigid Sub) Bs.
 
 % Subsumption is one-way matching done by Elpi's clause selection. An unused
 % clause gets a number N and, while it is in the program, three kinds of
@@ -113,14 +144,14 @@ pred gone i:int.
 kind queue type.
 type queue list int -> list int -> queue.
 
-% Add the new clause Cl, numbered N, to the unused clauses unless it is
+% Add the new rigid clause Ls, numbered N, to the unused clauses unless it is
 % tautological or subsumed; it replaces the unused clause of least rank
 % that it subsumes. Hs are the hypotheses to add, Push the rank to add at
 % the end of the queue ([] or [N]).
-pred incorporate i:inst (list form), i:int, o:list prop, o:list int.
-incorporate Cl N Hs Push :- rigid-instance Cl 0 Ls,
+pred incorporate i:list form, i:int, o:list prop, o:list int.
+incorporate Ls N Hs Push :-
   if (trivial Ls ; subsumed Ls) (Hs = [], Push = [])
-     (unused-hyps N Cl Ls Hs0, replace {subsumed-by Cl} N Hs0 Hs Push).
+     (close-rigid Ls Cl, unused-hyps N Cl Ls Hs0, replace {subsumed-by Cl} N Hs0 Hs Push).
 
 pred replace i:list int, i:int, i:list prop, o:list prop, o:list int.
 replace [] N Hs [rank N N, slot N N|Hs] [N] :- !.
@@ -134,35 +165,35 @@ least [pr R M|Ps] P :- least Ps (pr R1 M1), if (R < R1) (P = pr R M) (P = pr R1 
 % Given-clause loop: resolve the unused clause of least rank with the used
 % ones (itself included) using the resolution rule Res, until the empty
 % clause; Next is the number of the next new clause.
-pred resloop i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
+pred resloop i:(pred i:inst (list form), i:inst (list form), o:list form),
   i:list (inst (list form)), i:queue, i:int.
 resloop Res Used (queue [R|F] B) Next :- !, slot R G, !, closure G Cl,
   solutions (resolvent-with Res Cl [Cl|Used]) News,
-  if (std.mem! News (body [])) true (gone G => resloop.add Res [Cl|Used] G {std.rev News} F B Next).
+  if (std.mem! News []) true (gone G => resloop.add Res [Cl|Used] G {std.rev News} F B Next).
 resloop Res Used (queue [] B) Next :- std.rev B F, resloop Res Used (queue F []) Next.
 
 % A resolvent of C with one of the clauses Ds (each passed, not bound: binding
 % walks the closure).
-pred resolvent-with i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
-  i:inst (list form), i:list (inst (list form)), o:inst (list form).
+pred resolvent-with i:(pred i:inst (list form), i:inst (list form), o:list form),
+  i:inst (list form), i:list (inst (list form)), o:list form.
 resolvent-with Res C [D|_] R :- Res C D R.
 resolvent-with Res C [_|Ds] R :- resolvent-with Res C Ds R.
 
 % Incorporate the new clauses (last first, as Harrison's itlist), then go on
 % without the given clause G; F and B are the queue.
-pred resloop.add i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
-  i:list (inst (list form)), i:int, i:list (inst (list form)), i:list int, i:list int, i:int.
+pred resloop.add i:(pred i:inst (list form), i:inst (list form), o:list form),
+  i:list (inst (list form)), i:int, i:list (list form), i:list int, i:list int, i:int.
 resloop.add Res Used G [] F B Next :- dead G => resloop Res Used (queue F B) Next.
 resloop.add Res Used G [C|Cs] F B Next :- incorporate C Next Hs Push,
   Next1 is Next + 1, Hs => resloop.push Push Res Used G Cs F B Next1.
 
-pred resloop.push i:list int, i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
-  i:list (inst (list form)), i:int, i:list (inst (list form)), i:list int, i:list int, i:int.
+pred resloop.push i:list int, i:(pred i:inst (list form), i:inst (list form), o:list form),
+  i:list (inst (list form)), i:int, i:list (list form), i:list int, i:list int, i:int.
 resloop.push [] Res Used G Cs F B Next :- resloop.add Res Used G Cs F B Next.
 resloop.push [N] Res Used G Cs F B Next :- resloop.add Res Used G Cs F [N|B] Next.
 
 % The given-clause loop from the clauses Cls, all unused.
-pred resloop.start i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
+pred resloop.start i:(pred i:inst (list form), i:inst (list form), o:list form),
   i:list (inst (list form)), i:list (inst (list form)).
 resloop.start Res Used Cls :- std.length Cls K, std.iota K Ns,
   std.flatten {std.map2 Cls Ns unused-of.hyps} Hs, Hs => resloop Res Used (queue Ns []) K.
@@ -171,7 +202,7 @@ func unused-of.hyps inst (list form), int -> list prop.
 unused-of.hyps Cl N [rank N N, slot N N|Hs] :- unused-hyps N Cl {rigid-instance Cl 0} Hs.
 
 % Positive resolution: one of the two clauses has only positive literals.
-pred presolvent i:inst (list form), i:inst (list form), o:inst (list form).
+pred presolvent i:inst (list form), i:inst (list form), o:list form.
 presolvent C1 C2 R :- (all-positive C1 ; all-positive C2), !, resolvent C1 C2 R.
 
 pred all-positive i:inst (list form).

@@ -646,6 +646,10 @@ are printed at each step and compared on all the tests):
 - the used clauses passed to the resolvent search by head matching
   instead of bound by `std.mem`: p46 0.55 → 0.49 s and 0.46 → 0.43 s in two
   series of 9 alternated rounds.
+- resolvents returned rigid (unknowns bound to `fvar "0"`, `fvar "1"`, …)
+  and closed only when kept (`close-rigid`), the forward test working on
+  the rigid form directly: p34 0.123 → 0.103 s, p46 unchanged (0.435 against
+  0.438 s, 11 alternated rounds).
 
 Tried and dropped (no measurable gain): a two-list queue alone, with
 `replace` still rebuilding the list (0.68 s either way), and excluding
