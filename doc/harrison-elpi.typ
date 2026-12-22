@@ -950,6 +950,26 @@ pass stopped at the first failure, so it has no second-pass figure.
 `complete_and_simplify` did not change: 0.38 against 0.425 s is noise, as
 alternated runs of the two versions of `rewrite.elpi` show.)
 
+*Fourth pass* (resolution and tableaux only; the code at the start of the
+pass, `aabd40e`, and at its end measured one after the other with
+`tools/bench.sh`, median of 5, load about 8 on 14 cores; procedure times in
+seconds, ratios against the OCaml of the same run):
+
+#table(
+  columns: 5,
+  [*Example*], [*Elpi before*], [*Elpi after*], [*procedure*], [*total*],
+  [`tab p34`], [0.37], [0.315], [5.6 → 3.9], [8.9 → 7.4],
+  [`tab p45`], [0.197], [0.127], [2.6 → 1.8], [5.7 → 5.9],
+  [`tab p55`], [0.82], [0.72], [1.8 → 1.6], [2.3 → 2.2],
+  [`resolution p34`], [0.176], [0.108], [21.7 → 18.9], [55 → 49],
+  [`resolution p46`], [2.67], [0.43], [22.2 → 3.9], [24.3 → 6.3],
+)
+
+The OCaml times move by up to 20 % between the two runs (`tab p34` 0.066
+and 0.080 s, `resolution p34` 0.0081 and 0.0057 s), so the ratios are
+known to about that much; the alternated runs given with each change
+(Resolution, Tableaux) measure the changes better.
+
 *Under 2 times OCaml* (procedure): `tautology (ramsey 3 3 6)`, `dplltaut
 (prime 17)`, `gilmore p45`, `tab p55` (2.0), the five MESON problems
 (p42 at 2.0). *Not under 2 times*: the short propositional runs (2.3 to
@@ -1012,6 +1032,16 @@ own functions: MESON, Gilmore, the truth tables since this pass.
   subsumption test was a misreading: a test takes 5.5 µs, and two thirds
   of `incorporate` went to walking closures when rebuilding lists (see
   Resolution, fourth pass, and "Binding a variable" in Elpi costs).
+  After the fourth pass (p46, instrumented run, about 0.45 s): computing
+  the resolvents about 0.2 s for 4 177 pairs and 983 resolvents, forward
+  subsumption 0.1 s (979 tests, 13 candidate clauses selected per test,
+  about 7 µs per candidate: renaming the clause and matching its other
+  literals), backward 0.06 s. On p34 the 32 disjuncts of the Skolemised
+  negation each start a loop of about 4 steps: turning each disjunct into
+  clauses takes 30 ms (`simpcnf`: `setify` and `simplify-sets` on 12
+  clauses, 0.6 ms a disjunct), the loops 56 ms, where OCaml takes 7 ms in
+  all. The 127 lines against 69 are the price: numbered clauses, three
+  kinds of hypotheses per clause, ranks and the queue.
 - *Startup*: 0.17 to 0.26 s to parse, compile and check the program, which
   dominates every total ratio.
 
@@ -1086,7 +1116,7 @@ after the tests.
 == Line counts
 
 Lines without blank lines and comments (OCaml without its example sections;
-Elpi: port → first cleaning → second pass → third pass; the third pass moved
+Elpi: port → first cleaning → second pass → third pass (→ fourth pass for resolution and tableaux); the third pass moved
 the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
 
 #table(
@@ -1101,8 +1131,8 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50 → 54 → 49], [9/9],
   [`unif.ml`], [22], [2], [4/4],
-  [`tableaux.ml`], [51], [34 → 35 → 46 → 32], [125/125],
-  [`resolution.ml`], [103], [55 → 71 → 69], [11/11],
+  [`tableaux.ml`], [51], [34 → 35 → 46 → 32 → 35], [125/125],
+  [`resolution.ml`], [103], [55 → 71 → 69 → 127], [11/11],
   [`meson.ml`], [57], [35], [59/59],
   [`cong.ml`], [34], [21], [4/4],
   [`rewrite.ml`], [12], [10 → 11 → 16 → 14], [1/1],
