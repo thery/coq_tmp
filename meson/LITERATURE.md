@@ -178,3 +178,25 @@ conversion to a sequent proof (Schmitt-Kreitz), a reflective G3ip checker in
 the style of rtauto for propositional logic, Elpi-built proof terms in first
 order (JProver, fpc-elpi), and decidable atoms through a type class (itauto).
 See DESIGN-INT.md.
+
+### Used in level 1-int (22 December 2026)
+
+- Checked calculus, multiple-conclusion LJ (`MesonLJ.v`): S. Schmitt,
+  C. Kreitz, "Deleting Redundancy in Proof Reconstruction", TABLEAUX 1998,
+  LNAI 1397, pp. 262-276,
+  https://www.cs.cornell.edu/info/people/kreitz/PDF/98tableaux-transform-redundancy.pdf
+  (text read, section 2.2): "We focus on conversion into multiple conclusion
+  sequent calculi (cf. [Fitting 1983])"; even there the reduction ordering
+  "is not complete wrt. rule non-permutabilities" and needs wait-labels
+  (their [17], Schmitt-Kreitz TABLEAUX 1995 for single-conclusion LJ). The
+  Information and Computation 2000 paper could not be fetched (site not
+  answering). M. C. Fitting, Proof Methods for Modal and Intuitionistic
+  Logic, Reidel 1983 (cited, not read); Troelstra & Schwichtenberg (above),
+  the multiple-conclusion G3im (Dragalin), not read here.
+- Temporary search: Dyckhoff 1992 (above), G4ip, with the invertible rules
+  applied first.
+- `tauto` and `intuition` become classical as soon as `Classical_Prop` is
+  loaded (measured: they prove the ILTP non-theorem LCL181+1, Pelletier 4,
+  when it is); the ILTP bench and `imeson` therefore never load it.
+- Benchmark: ILTP v1.1.2 propositional, 274 problems,
+  https://www.iltp.de/download/ILTP-v1.1.2-propositional.tar.gz (fetched).
