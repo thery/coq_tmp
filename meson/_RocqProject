@@ -5,6 +5,8 @@ MesonCore.v
 MesonDec.v
 Meson.v
 MesonFO.v
+MesonLJ.v
+IMeson.v
 bench/Problems.v
 bench/TermSize.v
 bench/MesonInfo.v
@@ -14,3 +16,4 @@ bench/FOExamples.v
 bench/MesonFOInfo.v
 bench/MesonWhy.v
 tests/Step0.v
+tests/Int.v

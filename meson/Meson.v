@@ -88,9 +88,10 @@ Elpi Query lp:{{
   coq.option.add ["Meson", "Term", "Size"] (coq.option.int (some 2000)) ff.
 }}.
 
-Elpi Tactic meson.
-Elpi Accumulate Db meson.options.
-Elpi Accumulate lp:{{
+(* Reification, shared by [meson] and [imeson] (IMeson.v). *)
+Elpi Db meson.reify lp:{{
+
+pred conv-unify.
 
 % [reify P F A0 A] : F is the formula of the proposition P; A0 is the pair
 % of the lists of atoms met so far (propositions, booleans), A extends it
@@ -143,6 +144,34 @@ nat N {{ S lp:T }} :- M is N - 1, nat M T.
 pred int i:term, o:int.
 int {{ O }} 0.
 int {{ S lp:T }} N :- int T M, N is M + 1.
+
+% [dec-witness P W] : W is a proof of [P \/ ~ P] given by an instance of
+% [MesonDec P] (type class resolution); fails when there is none.
+pred dec-witness i:term, o:term.
+dec-witness P W :-
+  coq.elaborate-skeleton {{ @mdec lp:P _ }} _ W ok, ground_term W.
+
+% [all-dec Ps W] : W proves [all_dec Ps].
+pred all-dec i:list term, o:term.
+all-dec [] {{ I }}.
+all-dec [P|Ps] {{ conj lp:W lp:Ws }} :- dec-witness P W, all-dec Ps Ws.
+
+pred rocq-seq i:term, i:list term, o:term.
+rocq-seq T L S :- std.fold-right L {{ @nil lp:T }} (a\ l\ r\ r = {{ @cons lp:T lp:a lp:l }}) S.
+
+% The goal with its hypotheses in Prop as premises.
+pred close-hyps i:list prop, i:term, o:term, o:list term.
+close-hyps [] G G [].
+close-hyps [decl X _ T|Ctx] G (prod `_` T (_\ G1)) [X|Xs] :-
+  coq.typecheck T {{ Prop }} ok, !, close-hyps Ctx G G1 Xs.
+close-hyps [_|Ctx] G G1 Xs :- close-hyps Ctx G G1 Xs.
+
+}}.
+
+Elpi Tactic meson.
+Elpi Accumulate Db meson.options.
+Elpi Accumulate Db meson.reify.
+Elpi Accumulate lp:{{
 
 % Literals and clauses, read back from the clauses computed in Rocq.
 kind lit type.
@@ -265,26 +294,6 @@ reify-goal P F Thm :-
   if (all-dec Ps W) (Thm = {{ meson_dec lp:Env lp:Benv lp:W }})
      (Thm = {{ meson_sound lp:Env lp:Benv }}).
 
-% [dec-witness P W] : W is a proof of [P \/ ~ P] given by an instance of
-% [MesonDec P] (type class resolution); fails when there is none.
-pred dec-witness i:term, o:term.
-dec-witness P W :-
-  coq.elaborate-skeleton {{ @mdec lp:P _ }} _ W ok, ground_term W.
-
-% [all-dec Ps W] : W proves [all_dec Ps].
-pred all-dec i:list term, o:term.
-all-dec [] {{ I }}.
-all-dec [P|Ps] {{ conj lp:W lp:Ws }} :- dec-witness P W, all-dec Ps Ws.
-
-pred rocq-seq i:term, i:list term, o:term.
-rocq-seq T L S :- std.fold-right L {{ @nil lp:T }} (a\ l\ r\ r = {{ @cons lp:T lp:a lp:l }}) S.
-
-% The goal with its hypotheses in Prop as premises.
-pred close-hyps i:list prop, i:term, o:term, o:list term.
-close-hyps [] G G [].
-close-hyps [decl X _ T|Ctx] G (prod `_` T (_\ G1)) [X|Xs] :-
-  coq.typecheck T {{ Prop }} ok, !, close-hyps Ctx G G1 Xs.
-close-hyps [_|Ctx] G G1 Xs :- close-hyps Ctx G G1 Xs.
 
 solve (goal Ctx _ G _ _ as Goal) GL :-
   std.rev Ctx RCtx, close-hyps RCtx G P Xs,
