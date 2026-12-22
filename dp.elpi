@@ -11,8 +11,8 @@
 % The clause set lives in the program: a clause C is a hypothesis `clause C`
 % with one hypothesis `in-clause L C` per literal L, found by indexing on L.
 % The rules never rewrite clauses, they add hypotheses that hide parts of the
-% set: `removes L` (clauses containing L are gone) and `deletes L` (L is gone
-% from its clauses). Backtracking takes them back.
+% set: `status L removed` (the clauses containing L are gone) and `status L
+% deleted` (L is gone from its clauses). Backtracking takes them back.
 %
 % The occurrence counts that choose the next rule are a table passed along
 % the search, changed by each rule for the clauses it adds or removes.
@@ -28,11 +28,15 @@ pred clause o:list int.
 % The literal L occurs in the clause C.
 pred in-clause o:int, o:list int.
 
-% The clauses containing L are gone (L is true, pure or eliminated).
-pred removes o:int.
+% The clauses containing L are gone (removed: L is true, pure or
+% eliminated), or L is gone from its clauses (deleted: L is false); one
+% indexed query tells both.
+kind status type.
+type removed, deleted status.
+pred status o:int, o:status.
 
-% The literal L is gone from its clauses (L is false).
-pred deletes o:int.
+pred deleted i:int.
+deleted L :- status L deleted.
 
 % The code of a literal, and the last code given to an atom.
 :index (12) "DTree"
@@ -50,19 +54,18 @@ typeabbrev table (std.int.map int).
 % The literals of C that are left, if C is not removed.
 func remaining list int -> list int.
 remaining [] [].
-remaining [L|_] _ :- removes L, !, fail.
-remaining [L|Ls] R :- deletes L, !, remaining Ls R.
+remaining [L|Ls] R :- status L S, !, S = deleted, remaining Ls R.
 remaining [L|Ls] [L|R] :- remaining Ls R.
 
 % The clause C is not removed and has at most one literal left: R.
 pred short i:list int, o:list int.
 short [] [].
-short [L|Ls] R :- deletes L, !, short Ls R.
-short [L|Ls] [L] :- not (removes L), std.forall Ls deletes.
+short [L|Ls] R :- status L S, !, S = deleted, short Ls R.
+short [L|Ls] [L] :- std.forall Ls deleted.
 
 % A current clause containing the literal L, as its literals that are left.
 pred in-current i:int, o:list int.
-in-current L R :- not (deletes L), in-clause L C, remaining C R.
+in-current L R :- not (deleted L), in-clause L C, remaining C R.
 
 % T1 is T with one more occurrence of each literal of C.
 func add-occurrences list int, table -> table.
@@ -85,8 +88,7 @@ remove-current [_|Cs] T T1 :- remove-current Cs T T1.
 % deleted; fails if C is removed.
 func remove-occurrences list int, table -> table.
 remove-occurrences [] T T.
-remove-occurrences [L|_] _ _ :- removes L, !, fail.
-remove-occurrences [L|Ls] T T1 :- deletes L, !, remove-occurrences Ls T T1.
+remove-occurrences [L|Ls] T T1 :- status L S, !, S = deleted, remove-occurrences Ls T T1.
 remove-occurrences [L|Ls] T T2 :- std.int.map.find L T N, remove-occurrence L N T T1,
   remove-occurrences Ls T1 T2.
 
@@ -104,7 +106,7 @@ type resolution, splitting strategy.
 % clause left with none. K gets the occurrence table.
 pred assume i:int, i:(pred i:table), i:table.
 assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T2,
-  (removes L, deletes NL) => units {std.findall (in-clause NL C_)} K T2.
+  (status L removed, status NL deleted) => units {std.findall (in-clause NL C_)} K T2.
 
 % Prove K with the unit clauses of Cs (facts in-clause _ C) made true.
 pred units i:list prop, i:(pred i:table), i:table.
@@ -149,13 +151,13 @@ sat.next S (best P _) T :- apply S P T.
 % Prove K with the clauses of the pure literals Ls removed.
 pred remove-pure i:list int, i:(pred i:table), i:table.
 remove-pure [] K T :- K T.
-remove-pure [L|Ls] K T :- remove-clauses L T T1, removes L => remove-pure Ls K T1.
+remove-pure [L|Ls] K T :- remove-clauses L T T1, status L removed => remove-pure Ls K T1.
 
 % Apply the strategy to the atom P (its positive literal).
 pred apply i:strategy, i:int, i:table.
 apply resolution P T :- opposite P NP, sides P Cs, sides NP Ds,
   remove-clauses P T T1, remove-clauses NP T1 T2,
-  (removes P, removes NP) => add {solutions (resolvent Cs Ds)} [] T2.
+  (status P removed, status NP removed) => add {solutions (resolvent Cs Ds)} [] T2.
 apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
 
 % The current clauses containing L, without L.

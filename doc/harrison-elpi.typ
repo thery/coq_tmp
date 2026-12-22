@@ -238,12 +238,15 @@ lives in the program, and the rules only add hypotheses.
   caller that grows the set, as the first-order Davis–Putnam loop does, adds
   only the new clauses.
 - *Hypotheses hide instead of rewriting.* Making `L` true adds two
-  hypotheses: `removes L` (the clauses containing `L` are gone) and
-  `deletes NL` (the negation of `L` is gone from its clauses). The
-  pure-literal rule adds `removes L`, eliminating the atom `P` by resolution
-  adds `removes P` and `removes (neg P)` plus the new clauses. A clause is
-  seen through these hypotheses (`remaining`, `short`); nothing is copied
-  and backtracking undoes everything.
+  hypotheses: `status L removed` (the clauses containing `L` are gone) and
+  `status NL deleted` (the negation of `L` is gone from its clauses). The
+  pure-literal rule adds `status L removed`, eliminating the atom `P` by
+  resolution marks both its literals removed and adds the new clauses. A
+  clause is seen through these hypotheses (`remaining`, `short`), one
+  indexed query per literal; nothing is copied and backtracking undoes
+  everything. (The second pass had two predicates, `removes` and
+  `deletes`, so a literal of neither kind cost two failing queries; with
+  one, `davisputnam p29` takes 3.1 s instead of 3.55 s.)
 - *The one-literal rule propagates from the literal just falsified.* Only
   the clauses containing `NL` can become unit when `L` is made true, so
   `assume` looks at those (one indexed query) instead of scanning the set.
@@ -259,7 +262,7 @@ lives in the program, and the rules only add hypotheses.
   least `m n - m - n`, DPLL: most occurrences `m + n`):
   ```
   assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T2,
-    (removes L, deletes NL) => units {std.findall (in-clause NL C_)} K T2.
+    (status L removed, status NL deleted) => units {std.findall (in-clause NL C_)} K T2.
   sat S T :- choose S {std.int.map.bindings T} none C, sat.next S C T.
   apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
   ```
