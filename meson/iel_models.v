@@ -82,7 +82,8 @@ elim: s w w' => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] w w' ww' /=.
 Qed.
 
 (* Forcing of a context is monotone. *)
-Lemma monotone_ctx M G (w w' : world M) : cogn w w' -> evalK' G w -> evalK' G w'.
+Lemma monotone_ctx M G (w w' : world M) :
+  cogn w w' -> evalK' G w -> evalK' G w'.
 Proof. by move=> ww' H s /H; apply: eval_monotone. Qed.
 
 (* Forcing of a theory is monotone. *)

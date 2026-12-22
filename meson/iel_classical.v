@@ -14,7 +14,8 @@
    Definitions:
          mcTheory D == the worlds of the canonical model: deductively
                        closed, consistent, prime theories
-     canonical_model D DN == the canonical model, DN: double negation elimination *)
+     canonical_model D DN == the canonical model, under double negation
+                             elimination DN *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import iel_forms iel_nd iel_models.
@@ -46,9 +47,11 @@ Coercion mcT : mcTheory >-> Funclass.
 
 Implicit Types (A B : mcTheory) (G : theory).
 
+(* The Lindenbaum extension is consistent. *)
 Lemma max_consistent G phi : ~ ndT D G phi -> ~ maxT D G phi ⊥.
 Proof. by move=> H /ndtA/ndtE/(does_not_derive H). Qed.
 
+(* The Lindenbaum extension is prime, under DN. *)
 Lemma max_prime G phi : ~ ndT D G phi -> is_prime D (maxT D G phi).
 Proof.
 move=> H s t Hst; apply: dn => nP.
@@ -76,6 +79,7 @@ split=> [/deductionGamma/prime//|[]]; first by move/(ndtDIL t)/Ttheory.
 by move/(ndtDIR s)/Ttheory.
 Qed.
 
+(* Verification is included in the order of worlds. *)
 Lemma verif_cogn A B : (forall s, A (K s) -> B s) -> subset A B.
 Proof. by move=> AB s /ndtA/ndtKpos/Ttheory/AB. Qed.
 
@@ -149,11 +153,13 @@ by apply: (does_not_derive nT); apply: ndtA.
 Qed.
 
 (* Implication elimination in a model. *)
-Lemma evalKimp M s t (w : world M) : evalK s w -> evalK (s ⊃ t) w -> evalK t w.
+Lemma evalKimp M s t (w : world M) :
+  evalK s w -> evalK (s ⊃ t) w -> evalK t w.
 Proof. by move=> Hs /(_ w (cogn_refl _) Hs). Qed.
 
 (* Knowledge elimination along [verif]. *)
-Lemma evalKdistr M s (w w' : world M) : evalK (K s) w -> verif w w' -> evalK s w'.
+Lemma evalKdistr M s (w w' : world M) :
+  evalK (K s) w -> verif w w' -> evalK s w'.
 Proof. by move=> H /H. Qed.
 
 (* Soundness for the theory of a context. *)
