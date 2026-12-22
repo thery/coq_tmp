@@ -137,17 +137,7 @@ have /and3P[_ _ /forallP H] := valP w; move=> aU /ndP.
 rewrite -[a]/(\val (SeqSub aU)) mem_ctx; apply: implyP; exact: H.
 Qed.
 
-Definition canonical_model : model.
-Proof.
-apply: (@Model cworld (fun w1 w2 => \val w1 \subset \val w2)
-  (fun w1 w2 => {subset unK (thy w1) <= thy w2})
-  (fun w k => Var k \in thy w)).
-- by move=> w; apply: subxx.
-- by move=> w1 w2 w3; apply: subset_trans.
-- by move=> k w1 w2 /ctx_sub; apply.
-- by move=> w1 w2 H; apply: sub_ctx => v Hv; apply/H/unK_sub.
-- by move=> w1 w2 w3 /ctx_sub/unK_incl H1 H2 v /H1/H2.
-Defined.
+Definition canonical_model := set_model (fun w : cworld => \val w).
 
 Local Notation extend := (extend (ndb D)).
 
@@ -163,13 +153,10 @@ apply/and3P; split.
   by rewrite E.
 - apply/forallP => x; apply/implyP; rewrite inE => xE.
   case Ex: (\val x) => [|||a b||] //; rewrite !E.
-  have /subfU sub := valP x; rewrite Ex in sub.
-  have aU : a \in U by apply/sub/mem_head.
-  have bU : b \in U by apply: sub; rewrite !inE eqxx orbT.
+  have /subfU_all := valP x; rewrite Ex /= => /and3P[aU bU _].
   rewrite Ex in xE.
   by case: (extend_locally_prime nA (ndA _ xE) aU bU) => ->; rewrite ?orbT.
-apply/forallP
- => x; apply/implyP => /ndP H; rewrite inE.
+apply/forallP => x; apply/implyP => /ndP H; rewrite inE.
 apply: extend_locally_dclosed nA _ (valP x).
 by apply: (ndW H) => v; rewrite E.
 Qed.
@@ -201,10 +188,7 @@ Arguments Lindenbaum_nd {G A} H H'.
 
 (* The unboxed formulas of a world are subformulas. *)
 Lemma unK_sub_U (w : cworld) : {subset unK (thy w) <= U}.
-Proof.
-move=> v; rewrite unK_in_iff => /orP[/Tsubs //|/Tsubs/subfU]; apply.
-exact: mem_head.
-Qed.
+Proof. exact/unK_U/Tsubs. Qed.
 
 (* The canonical models of IEL have [verif]-successors. *)
 Lemma are_iel_models : D = normal -> isIEL canonical_model.
@@ -220,16 +204,15 @@ Lemma truth_lemma x : x \in U ->
   forall t : world canonical_model, evalK x t <-> x \in thy t.
 Proof.
 elim: x => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] xU w /=;
-  have /subfU sub := xU.
-- have aU : a \in U by apply/sub/mem_head.
+  move: (xU) => /subfU_all /=.
+- case/andP=> aU _.
   split=> [H|Ka w' ww']; last by apply/(IHa aU)/ww'; rewrite unK_in_iff Ka orbT.
   case: (boolP (K a \in thy w)) => // nKa; exfalso.
   have na : ~ nd D (unK (thy w)) a.
     move=> /nd2gen/genKI/gen2nd /(Tdedclos xU); exact/negP.
   apply: (Lindenbaum_nd (@unK_sub_U w) na); apply/ndA/IHa => //.
   by apply: H; apply: Lindenbaum_sub.
-- have aU : a \in U by apply/sub/mem_head.
-  have bU : b \in U by apply: sub; rewrite !inE eqxx orbT.
+- case/and3P=> aU bU _.
   split=> [H|ab w' ww' /(IHa aU) Ha]; last first.
     apply/(IHb bU)/(Tdedclos bU)/(ndIE (s := a)); apply: ndA => //.
     by apply: ctx_sub ab.
@@ -241,15 +224,13 @@ elim: x => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] xU w /=;
   apply: (Lindenbaum_nd aGU nb); apply/ndA/IHb => //.
   apply: H; first by apply: sub_ctx => v Hv; apply/Lindenbaum_sub/sub_cons.
   by apply/IHa => //; apply/Lindenbaum_sub/mem_head.
-- have aU : a \in U by apply/sub/mem_head.
-  have bU : b \in U by apply: sub; rewrite !inE eqxx orbT.
+- case/and3P=> aU bU _.
   split=> [[/(IHa aU) Ha /(IHb bU) Hb]|H].
     by apply: (Tdedclos xU); apply: ndCI; apply: ndA.
   split; [apply/(IHa aU)/(Tdedclos aU)|apply/(IHb bU)/(Tdedclos bU)].
     exact: ndCEL (ndA _ H).
   exact: ndCER (ndA _ H).
-- have aU : a \in U by apply/sub/mem_head.
-  have bU : b \in U by apply: sub; rewrite !inE eqxx orbT.
+- case/and3P=> aU bU _.
   split=> [[/(IHa aU)|/(IHb bU)] H|/TUPrime[/(IHa aU)|/(IHb bU)]];
     [|by apply: (Tdedclos xU); apply/ndDIR/ndA|by left|by right].
   by apply: (Tdedclos xU); apply/ndDIL/ndA.
@@ -274,8 +255,7 @@ End Canonical.
 (* Strong completeness, constructively. *)
 Lemma completeness D O A : entails D O A -> nd D O A.
 Proof.
-apply: (@completeness' D O A); first by apply: scl_incl'; rewrite mem_head.
-by move=> v vO; apply: scl_incl'; rewrite !inE vO !orbT.
+exact: completeness' (s0U _ _) (@A0U _ _).
 Qed.
 
 Definition finiteModel M := exists n (f : 'I_n -> world M),
@@ -308,9 +288,7 @@ Qed.
 Lemma ielHasFmp D : finiteModelProperty D.
 Proof.
 move=> G A nA; exists (canonical_model D G A).
-have GU : {subset G <= U G A}.
-  by move=> v vG; apply: scl_incl'; rewrite !inE vG !orbT.
-have AU : A \in U G A by apply: scl_incl'; rewrite mem_head.
+have [GU AU] := (@A0U G A, s0U G A).
 split; [|exact: canonicalFinite|by case ED: D => //; apply: are_iel_models].
 exists (Lindenbaum GU nA); split.
   by move=> v vG; apply/truth_lemma; [apply: GU|apply: Lindenbaum_sub].
@@ -373,7 +351,7 @@ Lemma reflectionAdmissible D A : nd D [::] (K A) -> nd D [::] A.
 Proof.
 move=> /soundness HK; apply: nd_stable => nA.
 have GU : {subset [::] <= U [::] A} by [].
-have AU : A \in U [::] A by apply: scl_incl'; rewrite mem_head.
+have AU := s0U [::] A.
 have MC : model_constraint D (reflectionModel (canonical_model D [::] A)).
   by case ED: D => //; apply/reflectionPreservesIEL/are_iel_models.
 apply: (derivRefl (M := canonical_model D [::] A)).

@@ -17,8 +17,8 @@
      entails D G s, entailsT D T s == semantic consequence over the
                    models of IEL^- (D = minus) or IEL (D = normal) *)
 
-From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
-From Meson Require Import iel_forms iel_nd.
+From mathcomp Require Import all_boot.
+From Meson Require Import iel_forms iel_rules iel_nd.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -135,3 +135,19 @@ Proof. by case: D => //= w; exists tt. Qed.
 (* Natural deduction is consistent. *)
 Lemma ndConsistent D : ~ nd D [::] ⊥.
 Proof. by move=> /soundness/(_ unoModel (hasConstraint D) tt); apply. Qed.
+
+(* The model whose worlds are sets [th w] of elements of a list [V],
+   ordered by inclusion, a world seeing the worlds that contain its
+   unboxed formulas. *)
+Definition set_model (V : seq form) (W : Type) (th : W -> {set seq_sub V}) :
+  model.
+Proof.
+apply: (@Model W (fun w1 w2 => th w1 \subset th w2)
+  (fun w1 w2 => {subset unK (ctx (th w1)) <= ctx (th w2)})
+  (fun w k => Var k \in ctx (th w))).
+- by move=> w; apply: subxx.
+- by move=> w1 w2 w3; apply: subset_trans.
+- by move=> k w1 w2 /ctx_sub; apply.
+- by move=> w1 w2 H; apply: sub_ctx => v Hv; apply/H/unK_sub.
+- by move=> w1 w2 w3 /ctx_sub/unK_incl H1 H2 v /H1/H2.
+Defined.

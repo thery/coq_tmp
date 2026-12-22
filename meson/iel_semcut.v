@@ -99,17 +99,7 @@ move=> AU; have /andP[_ /forallP/(_ (SeqSub AU))] := valP w.
 by rewrite -[A]/(\val (SeqSub AU)) -mem_ctx => /orP[|/genP]; [left|right].
 Qed.
 
-Definition canonical_model : model.
-Proof.
-apply: (@Model sworld (fun w1 w2 => (\val w1).1 \subset (\val w2).1)
-  (fun w1 w2 => {subset unK (thy w1) <= thy w2})
-  (fun w k => Var k \in thy w)).
-- by move=> w; apply: subxx.
-- by move=> w1 w2 w3; apply: subset_trans.
-- by move=> k w1 w2 /ctx_sub; apply.
-- by move=> w1 w2 H; apply: sub_ctx => v Hv; apply/H/unK_sub.
-- by move=> w1 w2 w3 /ctx_sub/unK_incl H1 H2 v /H1/H2.
-Defined.
+Definition canonical_model := set_model (fun w : sworld => (\val w).1).
 
 (* The extension of a context of subformulas is a world. *)
 Lemma Lindenbaum_wf G A (AU : A \in U) : {subset G <= U} -> ~ gen D G A ->
@@ -146,18 +136,13 @@ Proof. exact: (@Tgood (Lindenbaum H AU H')). Qed.
 
 (* The unboxed formulas of a world are subformulas. *)
 Lemma unK_sub_U (w : sworld) : {subset unK (thy w) <= U}.
-Proof.
-move=> v; rewrite unK_in_iff => /orP[/Tsubs //|/Tsubs/subfU]; apply.
-exact: mem_head.
-Qed.
+Proof. exact/unK_U/Tsubs. Qed.
 
 (* The conjuncts of a conjunction of a world are in the world. *)
 Lemma mctheory_conjucntion (w : sworld) A B :
   A ∧ B \in thy w -> A \in thy w /\ B \in thy w.
 Proof.
-move=> AB; have /subfU sub := Tsubs AB.
-have aU : A \in U by apply/sub/mem_head.
-have bU : B \in U by apply: sub; rewrite !inE eqxx orbT.
+move=> AB; have /subfU_all/and3P[aU bU _] := Tsubs AB.
 split; [case: (@Tlcons w _ aU) => // H|case: (@Tlcons w _ bU) => // H];
   case: (@Tgood w); apply: genAL AB _; apply: (genW H) => v;
   by rewrite !inE => /orP[->|->]; rewrite ?orbT.
@@ -167,9 +152,7 @@ Qed.
 Lemma mctheory_disjunction (w : sworld) A B :
   A ∨ B \in thy w -> A \in thy w \/ B \in thy w.
 Proof.
-move=> AB; have /subfU sub := Tsubs AB.
-have aU : A \in U by apply/sub/mem_head.
-have bU : B \in U by apply: sub; rewrite !inE eqxx orbT.
+move=> AB; have /subfU_all/and3P[aU bU _] := Tsubs AB.
 case: (@Tlcons w _ aU) => [|HA]; first by left.
 case: (@Tlcons w _ bU) => [|HB]; first by right.
 by case: (@Tgood w); apply: genOL AB HA HB.
@@ -181,16 +164,15 @@ Lemma truth_lemma x : x \in U -> forall t : world canonical_model,
   (x \in thy t -> evalK x t) /\ (~ gen D (thy t) x -> ~ evalK x t).
 Proof.
 elim: x => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] xU w /=;
-  have /subfU sub := xU.
-- have aU : a \in U by apply/sub/mem_head.
+  move: (xU) => /subfU_all /=.
+- case/andP=> aU _.
   split=> [Ka w' ww'|nK H].
     by apply: (proj1 (IHa aU w')); apply/ww'; rewrite unK_in_iff Ka orbT.
   have na : ~ gen D (unK (thy w)) a by move=> /genKI.
   apply: (proj2 (IHa aU (Lindenbaum (@unK_sub_U w) aU na))).
     exact: Lindenbaum_gen.
   by apply: H; apply: Lindenbaum_sub.
-- have aU : a \in U by apply/sub/mem_head.
-  have bU : b \in U by apply: sub; rewrite !inE eqxx orbT.
+- case/and3P=> aU bU _.
   split=> [ab w' /ctx_sub ww' Ha|nab H].
     case: (@Tlcons w' _ bU) => [/(proj1 (IHb bU w'))//|HB].
     exfalso; apply: (proj2 (IHa aU w') _ Ha) => Hb; apply: (@Tgood w').
@@ -201,15 +183,13 @@ elim: x => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] xU w /=;
   apply: (proj2 (IHb bU (Lindenbaum aGU bU nb))); first exact: Lindenbaum_gen.
   apply: H; first by apply: sub_ctx => v Hv; apply/Lindenbaum_sub/sub_cons.
   by apply: (proj1 (IHa aU _)); apply/Lindenbaum_sub/mem_head.
-- have aU : a \in U by apply/sub/mem_head.
-  have bU : b \in U by apply: sub; rewrite !inE eqxx orbT.
+- case/and3P=> aU bU _.
   split=> [/mctheory_conjucntion[/(proj1 (IHa aU w)) Ha /(proj1 (IHb bU w))]|
            nab [Ha Hb]] //.
   case: (genP D (thy w) a) => [Ga|/(proj2 (IHa aU w))//].
   case: (genP D (thy w) b) => [Gb|/(proj2 (IHb bU w))//].
   exact/nab/genAR.
-- have aU : a \in U by apply/sub/mem_head.
-  have bU : b \in U by apply: sub; rewrite !inE eqxx orbT.
+- case/and3P=> aU bU _.
   split=> [/mctheory_disjunction[/(proj1 (IHa aU w))|/(proj1 (IHb bU w))]|
            nab [Ha|Hb]]; [by left|by right| |].
     case: (genP D (thy w) a) => [Ga|/(proj2 (IHa aU w))//].
@@ -225,10 +205,7 @@ Lemma are_iel_models : D = normal -> isIEL canonical_model.
 Proof.
 move=> ED w; have nB : ~ gen D (unK (thy w)) ⊥.
   by move=> /genKI/(genKB (wB w) ED); apply: Tgood.
-have bU : ⊥ \in U.
-  apply: (@subfU A0 s0 (K ⊥)); last exact: mem_head.
-  by apply: scl_incl'; rewrite !inE eqxx orbT.
-by exists (Lindenbaum (@unK_sub_U w) bU nB); apply: Lindenbaum_sub.
+by exists (Lindenbaum (@unK_sub_U w) (botU _ _) nB); apply: Lindenbaum_sub.
 Qed.
 
 (* Completeness of the sequent calculus for subformulas of the input. *)
@@ -249,8 +226,7 @@ End Canonical.
 (* The cut-free sequent calculus is complete. *)
 Lemma completeness D O A : entails D O A -> gen D O A.
 Proof.
-apply: (@completeness' D O A); first by apply: scl_incl'; rewrite mem_head.
-by move=> v vO; apply: scl_incl'; rewrite !inE vO !orbT.
+exact: completeness' (s0U _ _) (@A0U _ _).
 Qed.
 
 (* The sequent calculus is sound. *)

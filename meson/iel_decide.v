@@ -62,9 +62,34 @@ Definition U := scl [:: s0, K ⊥ & A0].
 Lemma subfU s : s \in U -> {subset subf s <= U}.
 Proof. exact: scl_closed. Qed.
 
+(* The immediate subformulas of an element of [U] are in [U]. *)
+Lemma subfU_all s : s \in U -> all (mem U) (subf s).
+Proof. by move=> /subfU sub; apply/allP. Qed.
+
+(* The input formulas are in [U]. *)
+Lemma s0U : s0 \in U.
+Proof. exact/scl_incl'/mem_head. Qed.
+
+Lemma A0U : {subset A0 <= U}.
+Proof. by move=> v vA; apply: scl_incl'; rewrite !inE vA !orbT. Qed.
+
+(* [K ⊥] and [⊥] are in [U]. *)
+Lemma KbU : K ⊥ \in U.
+Proof. by apply: scl_incl'; rewrite !inE eqxx orbT. Qed.
+
+Lemma botU : ⊥ \in U.
+Proof. exact: subfU KbU _ (mem_head _ _). Qed.
+
+(* The unboxed formulas of a context of [U] are in [U]. *)
+Lemma unK_U G : {subset G <= U} -> {subset unK G <= U}.
+Proof.
+move=> GU v; rewrite unK_in_iff => /orP[/GU //|/GU/subfU]; apply.
+exact: mem_head.
+Qed.
+
 Local Notation T := (seq_sub U).
 
-Definition x0 : T := SeqSub (scl_incl' (mem_head s0 _)).
+Definition x0 : T := SeqSub s0U.
 
 Definition f (g : {set T} * T) := (ctx g.1, val g.2).
 Definition code (g : seq form * form) := (rep U g.1, insubd x0 g.2).
@@ -73,7 +98,6 @@ Definition inU (g : seq form * form) := all (mem U) g.1 && (g.2 \in U).
 (* The premises of a rule on formulas of [U] are on formulas of [U]. *)
 Lemma closedU g ps p : inU g -> ps \in prems D g -> p \in ps -> inU p.
 Proof.
-have KbU : K ⊥ \in U by apply: scl_incl'; rewrite !inE eqxx orbT.
 case: g => G u /andP[/allP /= GU uU] /mapP[sh Hsh ->] /mapP[[[L b] v] Hp ->].
 suff /= LvU : {subset pforms (L, b, v) <= U}.
   clear Hp; apply/andP; split.
@@ -85,7 +109,7 @@ suff /= LvU : {subset pforms (L, b, v) <= U}.
 move: Hsh; rewrite mem_cat => /orP[Hr|/flatten_mapP[a /GU/subfU aU] Hl] w.
   have /rshapes_subf sub : (L, b, v) \in flatten (rshapes D u).
     by apply/flattenP; exists sh.
-  by move=> /sub; rewrite inE => /predU1P[->//|/(subfU uU)].
+  by move=> /sub; rewrite inE => /predU1P[->|/(subfU uU)//]; apply: KbU.
 have /lshapes_subf sub : (L, b, v) \in flatten (lshapes u a).
   by apply/flattenP; exists sh.
 by move=> /sub/aU.
@@ -112,8 +136,7 @@ have Rsub_trans g1 g2 g3 : Rsub g1 g2 -> Rsub g2 g3 -> Rsub g1 g3.
   by move=> [E12 H12] [E23 H23]; split=> [|w /H12/H23 //]; rewrite E12.
 apply: (Lfix_code _ Rsub_trans (@liftable_sub D) codeP inU_f closedU).
   by move=> g; split.
-rewrite /inU /= scl_incl' ?mem_head // andbT; apply/allP => w wA.
-by apply: scl_incl'; rewrite !inE wA !orbT.
+by rewrite /inU /= s0U andbT; apply/allP/A0U.
 Qed.
 
 End Decidability.
