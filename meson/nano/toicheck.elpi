@@ -129,18 +129,21 @@ look [] _ [].
 % [gpre S X G]: the ground prefix of the node at X (icheck's gpre): the
 % symbols that the nodes above X give their children.
 func gpre subst, rpos -> gstr.
-gpre S X G :- gpw S [] X G.
+gpre S X G :- gpw S [] p0 {tree} X G.
 
-func gpw subst, rpos, rpos -> gstr.
-gpw _ _ [] [].
-gpw S Pre [D|X] G :-
-  std.append {seg S Pre} {gpw S {std.append Pre [D]} X} G.
+% [gpw S Q P R X G]: as gpre, from the node R^P at Q.
+func gpw subst, rpos, pol, rform, rpos -> gstr.
+gpw _ _ _ _ [] [].
+gpw S Q P R [D|X] G :-
+  child P R D P1 R1, gpw S {std.append Q [D]} P1 R1 X G1,
+  std.append {seg S Q P R} G1 G.
 
-% [seg S Q G]: the prefix symbol the node at Q gives its children.
-func seg subst, rpos -> gstr.
-seg _ Q [Q] :- at Q p0 (fimp _ _), !.
-seg S Q G :- at Q p1 (fimp _ _), !, look S Q G.
-seg _ _ [].
+% [seg S Q P R G]: the prefix symbol the node R^P at Q gives its children.
+func seg subst, rpos, pol, rform -> gstr.
+seg _ Q p0 (fimp _ _) [Q] :- !.
+seg S Q p1 (fimp _ _) G :- !, look S Q G.
+seg _ _ _ _ [].
+
 
 % ------------------------------------------------------- certificates
 
@@ -236,11 +239,11 @@ cert X S Path (c-lem _ Pre) T :-
 cert X S Path (c-red _ Q E) (iconn V Y SY []) :-
   at X P _, sides P E Pre Pre', at {rpos Q} PY AY,
   std.mem Path (step Y SP PreP), PreP == Pre', at Y PY AY, !,
-  own P X Y E SP V SY, isibs [step X [pr X V|S] Pre|Path] SY [] Y [].
+  own P X Y E SP V SY, isibs [step X [pr X V|S] Pre|Path] SY Y [].
 cert X S Path (c-ext _ Q (cc _ _ _ Cs) E Way) (iconn V Y SY Ts) :-
   rpos Q Y, at X P _, sides P E Pre _,
   own P X Y E {subst-of Way} V SY, Path1 = [step X [pr X V|S] Pre|Path],
-  nodes {isibs Path1 SY [] Y} SY {groups Y Cs} Path1 Ts.
+  nodes {isibs Path1 SY Y} SY {groups Y Cs} Path1 Ts.
 
 % [nodes Xs S Gs Path Ts]: Ts prove the nodes Xs.
 pred nodes i:list rpos, i:subst, i:list (list cert), i:list step,
@@ -256,15 +259,19 @@ func own pol, rpos, rpos, eqn, subst -> gstr, subst.
 own p1 _ Y (eqn _ W _) Base V Base :- std.append {ground [W]} [Y] V.
 own p0 X Y (eqn _ W _) Base [] [pr Y V|Base] :- std.append {ground [W]} [X] V.
 
-% [isibs Path SY Pre Y Xs]: the extension clause of a connection to the
-% instance SY of the literal at Pre·Y (icheck's isibs): at each β node, the
+% [isibs Path SY Y Xs]: the extension clause of a connection to the
+% instance SY of the literal at Y (icheck's isibs): at each β node, the
 % other child, unless a literal of Path lies below the child taken with
 % the same ground prefix there.
-func isibs list step, subst, rpos, rpos -> list rpos.
-isibs _ _ _ [] [].
-isibs Path SY Pre [D|Y] Xs :-
-  std.append Pre [D] X1, isibs Path SY X1 Y Rest,
-  if (kind-at Pre k-beta, not (covered Path SY X1))
+func isibs list step, subst, rpos -> list rpos.
+isibs Path SY Y Xs :- isw Path SY [] p0 {tree} Y Xs.
+
+% [isw Path SY Pre P R Y Xs]: as isibs, from the node R^P at Pre.
+func isw list step, subst, rpos, pol, rform, rpos -> list rpos.
+isw _ _ _ _ _ [] [].
+isw Path SY Pre P R [D|Y] Xs :-
+  std.append Pre [D] X1, child P R D P1 R1, isw Path SY X1 P1 R1 Y Rest,
+  if (kind-of P R k-beta, not (covered Path SY X1))
      (neg-bit D E, std.append Pre [E] X2, Xs = [X2|Rest])
      (Xs = Rest).
 
