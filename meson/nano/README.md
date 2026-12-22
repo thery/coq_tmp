@@ -11,7 +11,7 @@ described in [doc/nano.typ](doc/nano.typ) (`typst compile doc/nano.typ`).
 
 | file | content |
 |---|---|
-| [nano.elpi](nano.elpi) | the prover (229 lines) |
+| [nano.elpi](nano.elpi) | the prover (282 lines) |
 | [problems.elpi](problems.elpi) | Pelletier 1-46, 12 invalid formulas |
 | [test.elpi](test.elpi), [test.sh](test.sh) | test driver |
 
@@ -40,7 +40,7 @@ individuals of type `ind`; an atom is any other term of type `form`.
 ## Results
 
 Pelletier 1-17 and 18-46 except 43, 12 invalid formulas rejected, no wrong
-answer. Search times: 1-17 in 0.04 s together, 18-46 (28 problems) in
-48 s together, of which p38 37 s and p34 10 s; p43 not solved in 10 min.
+answer. Search times (load 10-15): 1-17 in 0.05 s together, 18-46 (28
+problems) in 61 s together, of which p38 46 s and p34 15 s; p43 not solved.
 Building the certificate costs about 11 % of the search time (see the
 document).
