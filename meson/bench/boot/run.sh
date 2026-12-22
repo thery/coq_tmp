@@ -1,0 +1,82 @@
+#!/bin/sh
+# Coverage of mathcomp boot by meson (bench/boot/BOOT-COVERAGE.md).
+# Usage (from meson/):
+#   sh bench/boot/run.sh gen             generate bench/boot/lemmas.txt and
+#                                        the test files C_<mod>_<k>.v, W_..
+#   sh bench/boot/run.sh run MOD         run the test files of module MOD,
+#                                        one at a time, then the proofs of
+#                                        the solved attempts (axioms) and
+#                                        meson_why on the failures
+#   sh bench/boot/run.sh report          tables, from the logs
+# Every run is under nice -n 19, ulimit -v 8000000 and the wall-clock limit
+# of bench/limited.sh (10 s per goal; a file has at most 3 * N goals, N
+# lemmas per file, default 60).
+set -e
+cd "$(dirname "$0")/../.."
+D=bench/boot; mkdir -p $D/log
+N=${N:-60}
+ROCQ="rocq c -R . Meson -w -notation-overridden"
+MODS="Corelib.ssr.ssrbool Corelib.ssr.ssrfun mathcomp.boot.ssrbool
+  mathcomp.boot.ssrfun mathcomp.boot.eqtype mathcomp.boot.ssrnat
+  mathcomp.boot.seq mathcomp.boot.choice mathcomp.boot.path mathcomp.boot.div
+  mathcomp.boot.fintype mathcomp.boot.fingraph mathcomp.boot.tuple
+  mathcomp.boot.finfun mathcomp.boot.bigop mathcomp.boot.monoid
+  mathcomp.boot.nmodule mathcomp.boot.finset mathcomp.boot.prime
+  mathcomp.boot.binomial mathcomp.boot.generic_quotient mathcomp.boot.ssrAC"
+limited () { (ulimit -v 8000000; nice -n 19 sh bench/limited.sh "$1" "$2" $D/killed.txt) }
+case "$1" in
+gen)
+  make -s -f Makefile.rocq MesonFO.vo bench/MesonWhy.vo >/dev/null
+  $ROCQ $D/BootCov.v > /dev/null
+  { echo "From Meson.bench.boot Require Import BootCov."
+    for m in $MODS; do echo "Elpi boot_cov \"$m\" $N."; done; } > $D/Gen.v
+  $ROCQ $D/Gen.v > $D/gen.log 2>&1
+  grep '^B[CR] ' $D/gen.log > $D/lemmas.txt
+  rm -f $D/C_*.v $D/W_*.v
+  # the module of a line: BC/BR M ..; the test lines CVk/WVk follow the BC
+  # line of their lemma
+  awk -v D=$D '
+    /^BC / { m = $2 ; next }
+    /^CV[0-9]+ / { k = substr($1, 3); f = D "/C_" m "_" k ".v"
+      if (!(f in seen)) { seen[f] = 1
+        print "From Meson Require Import MesonFO.\nFrom mathcomp Require Import all_boot.\nSet Printing Width 1000." > f }
+      sub(/^CV[0-9]+ /, ""); print >> f; next }
+    /^WV[0-9]+ / { k = substr($1, 3); f = D "/W_" m "_" k ".v"
+      if (!(f in seen)) { seen[f] = 1
+        print "From Meson Require Import MesonWhy.\nFrom mathcomp Require Import all_boot.\nFrom elpi Require Import elpi." > f }
+      sub(/^WV[0-9]+ /, ""); print >> f; next }
+  ' $D/gen.log
+  ls $D/C_*.v | wc -l ;;
+run)
+  m=$2
+  for f in $(ls $D/C_${m}_*.v | sort -t_ -k3 -n); do
+    b=$(basename $f .v)
+    limited $f $D/log/$b.log
+  done
+  # the proofs of the solved attempts: Qed, axioms
+  p=$D/P_$m.v
+  { printf "From Meson Require Import MesonFO.\nFrom mathcomp Require Import all_boot.\n"
+    cat $D/log/C_${m}_*.log | awk '/^Tactic call/ && $NF == "(success)" { print $3, $4 }' |
+    while read l t; do
+      case $t in l1) tac="meson";; alone) tac="meson []";;
+        lemmas) tac=$(grep -h "time \"$l lemmas\"" $D/C_${m}_*.v | sed 's/.*solve \[\(meson \[.*\]\)\]))) | \]; fail). Abort\./\1/');; esac
+      n=$(echo "${l}_$t" | tr '.' '_')
+      echo "Lemma $n : ltac:(let t := type of @$l in exact t). Proof. $tac. Qed."
+      echo "Goal True. idtac \"AXFOR $l $t\". Abort."
+      echo "Print Assumptions $n."
+    done; } > $p
+  limited $p $D/log/P_$m.log
+  # meson_why on the lemmas that no attempt proves
+  ok=$(cat $D/log/C_${m}_*.log | awk '/^Tactic call/ && $NF == "(success)" { print $3 }' | sort -u)
+  for f in $(ls $D/W_${m}_*.v 2>/dev/null); do
+    b=$(basename $f .v)
+    { head -3 $f; tail -n +4 $f | while IFS= read -r line; do
+        l=$(echo "$line" | sed 's/.*meson_why "\([^"]*\)".*/\1/')
+        echo "$ok" | grep -qxF "$l" || echo "$line"; done; } > $D/log/$b.v
+    limited $D/log/$b.v $D/log/$b.log
+  done
+  rm -f $D/*.vo* $D/*.glob $D/log/*.vo* $D/log/*.glob $D/.*.aux $D/log/.*.aux ;;
+report)
+  sh $D/report.sh ;;
+*) echo "usage: see the header of $0"; exit 2 ;;
+esac

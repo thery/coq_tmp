@@ -1,0 +1,32 @@
+WHY mathcomp.boot.eqtype.insubK hidden forall
+WHY mathcomp.boot.eqtype.valP equation
+WHY mathcomp.boot.eqtype.valK hidden forall
+WHY mathcomp.boot.eqtype.valKd hidden forall
+WHY mathcomp.boot.eqtype.val_insubd view
+WHY mathcomp.boot.eqtype.insubdK hidden forall
+WHY mathcomp.boot.eqtype.insub_eqE hidden forall
+WHY mathcomp.boot.eqtype.val_eqE view
+WHY mathcomp.boot.eqtype.pair_eq1 view
+WHY mathcomp.boot.eqtype.pair_eq2 view
+WHY mathcomp.boot.eqtype.tagged_asE view
+WHY mathcomp.boot.eqtype.eq_from_Tagged connected
+WHY mathcomp.boot.eqtype.etaggedK equation
+WHY mathcomp.boot.eqtype.tag_withK view
+WHY mathcomp.boot.eqtype.tag_with_bij hidden forall
+WHY mathcomp.boot.eqtype.untag_with_bij hidden forall
+WHY mathcomp.boot.eqtype.untagE view
+WHY mathcomp.boot.eqtype.untag_dflt view
+WHY mathcomp.boot.eqtype.untag_cst view
+WHY mathcomp.boot.eqtype.eq_Tagged bool
+WHY mathcomp.boot.eqtype.aRE_subproof bool
+WHY mathcomp.boot.eqtype.rRE_subproof bool
+WHY mathcomp.boot.eqtype.homoW_in view
+WHY mathcomp.boot.eqtype.inj_homo_in view
+WHY mathcomp.boot.eqtype.mono_inj_in hidden forall
+WHY mathcomp.boot.eqtype.anti_mono_in other(phantom)
+WHY mathcomp.boot.eqtype.total_homo_mono_in view
+WHY mathcomp.boot.eqtype.homoW hidden forall
+WHY mathcomp.boot.eqtype.inj_homo hidden forall
+WHY mathcomp.boot.eqtype.mono_inj hidden forall
+WHY mathcomp.boot.eqtype.anti_mono bool
+WHY mathcomp.boot.eqtype.total_homo_mono hidden forall
