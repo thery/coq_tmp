@@ -26,7 +26,15 @@ maincnf L K :- K L.
 
 % Name Op P Q, after naming P and Q.
 pred defstep i:(form -> form -> form), i:form, i:form, i:(pred i:form).
-defstep Op P Q K :- maincnf P (p\ maincnf Q (q\ define (Op p q) K)).
+defstep Op P Q K :- maincnf P (defstep.right Op Q K).
+
+% The continuations are partial applications of named predicates: applying a
+% lambda copies its body with the formulas it captures (see lib.elpi).
+pred defstep.right i:(form -> form -> form), i:form, i:(pred i:form), i:form.
+defstep.right Op Q K P :- maincnf Q (define-op Op P K).
+
+pred define-op i:(form -> form -> form), i:form, i:(pred i:form), i:form.
+define-op Op P K Q :- define (Op P Q) K.
 
 % The name of F: the one of an identical formula met before, or a fresh one.
 pred define i:form, i:(pred i:form).
@@ -36,12 +44,22 @@ define F K :- pi v\ defined F v => K v.
 % As maincnf, but keeping the top conjunctions (andcnf) and the
 % disjunctions below them (orcnf) as they are.
 pred andcnf i:form, i:(pred i:form).
-andcnf (P && Q) K :- !, andcnf P (p\ andcnf Q (q\ K (p && q))).
+andcnf (P && Q) K :- !, andcnf P (andcnf.right Q K).
 andcnf F K :- orcnf F K.
 
+pred andcnf.right i:form, i:(pred i:form), i:form.
+andcnf.right Q K P :- andcnf Q (join (&&) P K).
+
 pred orcnf i:form, i:(pred i:form).
-orcnf (P || Q) K :- !, orcnf P (p\ orcnf Q (q\ K (p || q))).
+orcnf (P || Q) K :- !, orcnf P (orcnf.right Q K).
 orcnf F K :- maincnf F K.
+
+pred orcnf.right i:form, i:(pred i:form), i:form.
+orcnf.right Q K P :- orcnf Q (join (||) P K).
+
+% K applied to Op P Q.
+pred join i:(form -> form -> form), i:form, i:(pred i:form), i:form.
+join Op P K Q :- K (Op P Q).
 
 % The clauses of a definition in scope.
 pred definition o:clauses.
