@@ -212,6 +212,7 @@ term-prec "::" 14 "r".
 
 % f(t1,...,tn), or f alone when n = 0.
 func pp.app string, list term -> string.
+pp.app F Args S :- not (is_cdata F _), !, pp.app {std.any->string F} Args S.
 pp.app F [] F :- !.
 pp.app F Args S :- std.map Args ppt SS, std.string.concat "," SS SA, S is F ^ "(" ^ SA ^ ")".
 

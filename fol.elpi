@@ -1,0 +1,77 @@
+% First-order terms and formulas: copying, free variables, unknowns (Harrison's fol.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Substitution needs no code: a bound variable is replaced by applying the
+% body, and a free variable fvar N is replaced by the λProlog idiom
+% `copy (fvar N) T => copy F G` (a local hypothesis overriding the default).
+
+% Structural copy of terms and formulas, the base of all substitutions.
+pred copy i:term, o:term.
+copy X Y :- var X, !, Y = X.
+copy (fn F As) (fn F Bs) :- !, std.map As copy Bs.
+copy X X.
+
+pred copyf i:form, o:form.
+copyf (atom R As) (atom R Bs) :- !, std.map As copy Bs.
+copyf (all F) (all G) :- !, pi x\ copy x x => copyf (F x) (G x).
+copyf (ex F) (ex G) :- !, pi x\ copy x x => copyf (F x) (G x).
+copyf F (C A1 B1) :- conn F C A B, !, copyf A A1, copyf B B1.
+copyf (neg A) (neg B) :- !, copyf A B.
+copyf F F.
+
+% Binary connectives: F is C A B.
+pred conn o:form, o:(form -> form -> form), o:form, o:form.
+conn (A && B) (&&) A B.
+conn (A || B) (||) A B.
+conn (A --> B) (-->) A B.
+conn (A <--> B) (<-->) A B.
+
+% Names of the free variables of a formula (fvar N), as a set.
+func fvars form -> list string.
+fvars F Ns :- setify {solutions (fvar-of F)} Ns.
+
+pred fvar-of i:form, o:string.
+fvar-of F N :- on-args F fvar-in N.
+
+pred fvar-in i:term, o:string.
+fvar-in (fvar N) N.
+fvar-in (fn _ As) N :- std.mem As T, fvar-in T N.
+
+% Universal closure: forall x1 ... xn. F with the free variables of F bound.
+pred generalize i:form, o:form.
+generalize F G :- fvars F Ns,
+  std.fold-right Ns F (n\ f\ g\ sigma B\ (pi x\ bind-fvar n x f (B x)), g = all B) G.
+
+% Replace the free variable N by the term X.
+pred bind-fvar i:string, i:term, i:form, o:form.
+bind-fvar N X F G :- (copy (fvar N) X :- !) => copyf F G.
+
+% Replace every free variable by an Elpi unification variable (one per name).
+pred unknowns i:form, o:form.
+unknowns F G :- std.fold {fvars F} F (n\ f\ g\ sigma X\ bind-fvar n X f g) G.
+
+% Function symbols of a formula with their arities, as a set.
+func functions form -> list (pair string int).
+functions F S :- setify {solutions (function-of F)} S.
+
+pred function-of i:form, o:pair string int.
+function-of F S :- on-args F function-in S.
+
+% R is an answer of P on an argument of an atom of F (under its binders).
+pred on-args i:form, i:(pred i:term, o:A), o:A.
+on-args (atom _ As) P R :- std.mem As T, P T R.
+on-args (all F) P R :- pi x\ on-args (F x) P R.
+on-args (ex F) P R :- pi x\ on-args (F x) P R.
+on-args F P R :- sub F G, on-args G P R.
+
+pred function-in i:term, o:pair string int.
+function-in (fn F As) (pr F N) :- std.length As N.
+function-in (fn _ As) S :- std.mem As T, function-in T S.
+
+% Unknowns for the free variables of a term.
+pred unknowns-term i:term, o:term.
+unknowns-term T U :- setify {solutions (fvar-in T)} Ns,
+  std.fold Ns T (n\ t\ u\ sigma X\ (copy (fvar n) X :- !) => copy t u) U.

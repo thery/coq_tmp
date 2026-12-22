@@ -199,6 +199,75 @@ deduced literals, `dplb` adds backjumping and clause learning.
 backtracking is chronological, and a non-chronological version would need the
 explicit trail again.
 
+= First-order terms and substitution
+
+*What it computes.* Free variables, substitution, universal closure and the
+function symbols of a formula (`fol.ml`).
+
+*OCaml.* Finite maps from variable names to terms, a `variant` function to
+rename bound variables away from free ones, and the computation of free
+variables at every step.
+
+*Elpi.*
+
+- *HOAS replaces substitution and renaming.* Instantiating `all F` with a
+  term `T` is the application `F T`; capture cannot happen, so `variant`
+  and the free-variable checks of the OCaml substitution have no counterpart.
+- *Local hypotheses (`=>`) give the remaining substitutions.* A generic
+  `copy` relation rebuilds a term; replacing the free variable `x` by `T` is
+  `copy` under the hypothesis `copy (fvar "x") T`, the usual λProlog idiom:
+  ```
+  bind-fvar N X F G :- (copy (fvar N) X :- !) => copyf F G.
+  ```
+  The universal closure (`generalize`) binds each free variable with a `pi`
+  and abstracts it: `(pi x\ bind-fvar n x f (B x)), g = all B`.
+- *Unification variables replace explicit variables.* `unknowns` turns the
+  free variables of a formula into Elpi unification variables; the provers
+  below then never manipulate substitutions.
+- *Relations collect.* Free variables and function symbols are all the
+  solutions of relations walking the formula (`on-args`), with `pi` to go
+  under binders.
+
+*Left.* The semantics of first-order formulas in finite interpretations
+(`holds`) is not translated.
+
+= Prenex form and Skolemisation
+
+*What it computes.* Simplification with quantifiers, negation normal form,
+prenex normal form and Skolem normal form (`skolem.ml`).
+
+*OCaml.* Quantifier clauses added to separate copies of `psimplify` and
+`nnf`; `pullquants` renames bound variables with `variant` to avoid capture;
+Skolem functions get names `f_y`, `c_y` made distinct from existing symbols.
+
+*Elpi.*
+
+- *Extensible predicates replace copies.* The quantifier clauses are
+  added to the propositional `psimplify`, `psimplify1` and `nnf.raw` of
+  `prop.elpi` with `:before "...default"`, instead of writing new versions.
+- *Higher-order patterns detect vacuous quantifiers.* The head
+  `psimplify1 (all (x\ P)) P` only matches when `x` does not occur in the
+  body, which replaces the free-variable test.
+- *Moving binders replaces renaming.* Pulling a quantifier out shares or
+  moves the Elpi binder, so no variable is ever renamed:
+  ```
+  pullquants (all P && all Q) (all R) :- !, pi x\ pullquants (P x && Q x) (R x).
+  ```
+- *Fresh constants (`pi`) replace fresh names.* Skolem functions are Elpi
+  constants introduced by `pi` (as many as there are existentials), so they
+  cannot clash with the symbols of the formula. Since they only exist inside
+  their `pi`, `askolemize` and `skolemize` pass the result to a
+  continuation; all the provers below run inside it. The arguments of a
+  Skolem function are the universal variables in scope that occur in the
+  existential body (builtin `occurs`).
+- `skolemize` keeps the universal prefix (`forall x1 ... xn. M`) instead of
+  removing it: the provers instantiate it by application.
+
+*Tests* (`tests/skolem-examples.elpi`): the five examples of `skolem.ml`
+pass; formulas are compared up to alpha-equivalence, Skolemised formulas up
+to the names of Skolem functions and free variables (by unification with the
+OCaml result in which these names become unknowns).
+
 = Timings and line counts
 
 Times in seconds; OCaml with Harrison's code compiled by `ocamlopt`.
@@ -232,4 +301,6 @@ Lines without blank lines and comments (OCaml without its example sections):
   [`propexamples.ml`], [73], [81], [6/6],
   [`defcnf.ml`], [46], [25], [defcnf part of `dp`],
   [`dp.ml`], [103 (with `dpli`, `dplb`)], [49], [12/12],
+  [`fol.ml`], [164 (with parser, printer, semantics)], [45], [—],
+  [`skolem.ml`], [87], [54], [5/5],
 )
