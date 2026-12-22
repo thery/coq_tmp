@@ -1,37 +1,27 @@
 (* The [meson] tactic: reification and proof search in Elpi, checking in
    Rocq by [MesonCore.meson_bool] or [MesonCore.meson_sound].  Nothing in
-   this file is trusted. *)
+   this file is trusted.  The database [meson.db] (options, reification,
+   clausal form, model elimination) is shared with [meson [..]] (MesonFO.v). *)
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrbool seq.
 From Stdlib Require Import Classical_Prop.
 From Meson Require Export MesonCore.
 
-(* The options of meson, ordinary Rocq options (they can be [Local],
-   and set inside a proof):
+(* Options, ordinary Rocq options (they can be [Local]):
    - [Meson Unfold] (string, default "all"): the constants that may be
-     unfolded when their δβ-head-normal form is a product: "all" (every
-     transparent constant), "none", or names separated by spaces;
-   - [Meson Conversion] (string, default "unification"): how two atoms are
-     compared: "syntactic" (up to α), or "unification" (Rocq's
-     unification: conversion and canonical structures);
-   - [Meson Views] (bool, default on): a statement whose conclusion is
-     [reflect P b] is also read as [P <-> b];
-   - [Meson Budget] (int, default 5000): the number of inference steps
-     (attempts to close a literal, calls to Rocq's unification) of one
-     search; past it the search stops and meson fails.  Rocq's [timeout]
-     is not enough: its interrupt can be lost in Rocq's unification
-     (evarconv.ml catches every exception in its canonical structure
-     lookup), and the search then goes on;
+     unfolded to expose a product: "all", "none", or names;
+   - [Meson Conversion] (string, default "unification"): atoms are compared
+     up to α ("syntactic") or by Rocq's unification ("unification");
+   - [Meson Views] (bool, default on): [reflect P b] is also read as
+     [P <-> b];
+   - [Meson Budget] (int, default 5000): the inference steps of a search
+     (Rocq's [timeout] can be lost inside Rocq's unification);
    - [Meson Term Size] (int, default 2000): in [meson [..]], an atom with
-     more nodes, made by unification, is not used (terms can grow
-     exponentially; the budget alone bounds the number of steps, not the
-     time of one step);
-   - [Meson Equality] (bool, default on): in [meson [..]], when the
-     search fails and [=] occurs, a second search with the equality axioms
-     (reflexivity, symmetry and transitivity, congruence for the symbols
-     that occur) added as lemmas (MesonFO.v). *)
-Elpi Db meson.options lp:{{
+     more nodes is not refuted;
+   - [Meson Equality] (bool, default on): in [meson [..]], a second search
+     with the equality axioms when [=] occurs. *)
+Elpi Db meson.db lp:{{
 
 pred conv-unify.
 conv-unify :- coq.option.get ["Meson", "Conversion"] (coq.option.string (some "unification")).
@@ -45,27 +35,6 @@ eq-on :- coq.option.get ["Meson", "Equality"] (coq.option.bool tt).
 pred term-size-limit o:int.
 term-size-limit S :- coq.option.get ["Meson", "Term", "Size"] (coq.option.int (some S)).
 
-% The budget of inference steps (option Meson Budget): [budget-init Lim]
-% gives the clause [budget-limit L] to assume during a search; [step]
-% counts one step and fails past the limit (new_int is increasing and is
-% not undone on backtracking).
-pred budget-limit o:int.
-
-pred budget-init o:prop.
-budget-init (budget-limit L) :-
-  coq.option.get ["Meson", "Budget"] (coq.option.int (some B)), new_int N, L is N + B.
-
-pred step.
-step :- new_int N, budget-limit L, N =< L.
-
-% [budget-fail Msg Depth]: the failure message of a search.
-pred budget-fail i:string, i:int.
-budget-fail _ _ :- new_int N, budget-limit L, N > L, !,
-  coq.option.get ["Meson", "Budget"] (coq.option.int (some B)),
-  coq.ltac.fail _ "meson: search budget exhausted (Meson Budget =" B ")".
-budget-fail Msg D :- coq.ltac.fail _ Msg D.
-
-% [unfold-ok C]: the constant C may be unfolded.
 pred unfold-ok i:constant.
 unfold-ok C :-
   coq.option.get ["Meson", "Unfold"] (coq.option.string (some S)),
@@ -76,6 +45,212 @@ unfold-allowed "all" _ :- !.
 unfold-allowed "none" _ :- !, fail.
 unfold-allowed S C :-
   std.exists {rex.split " +" S} (n\ not (n = ""), coq.locate n (const C)).
+
+% The budget: [budget-init Lim] gives the clause [budget-limit L] to assume
+% during a search; [step] counts one step, it fails past the limit
+% (new_int is not undone on backtracking).
+pred budget-limit o:int.
+
+pred budget-init o:prop.
+budget-init (budget-limit L) :-
+  coq.option.get ["Meson", "Budget"] (coq.option.int (some B)), new_int N, L is N + B.
+
+pred step.
+step :- new_int N, budget-limit L, N =< L.
+
+pred is-prop i:term.
+is-prop A :- coq.typecheck A {{ Prop }} ok.
+
+pred nat i:int, o:term.
+nat 0 {{ O }} :- !.
+nat N {{ S lp:T }} :- M is N - 1, nat M T.
+
+pred int i:term, o:int.
+int {{ O }} 0.
+int {{ S lp:T }} N :- int T M, N is M + 1.
+
+pred list i:term, o:list term.
+list {{ [::] }} [].
+list {{ lp:X :: lp:Xs }} [X|L] :- list Xs L.
+
+% Reification into [form] (MesonCore.v).  [connective B T F Ss]: T is a
+% connective of Prop (B = ff) or of bool (B = tt, inside [is_true]), read
+% as F; the holes of F are the readings of the subterms Ss.  [~ A] and
+% [A <-> B] are read through their definitions.
+kind sub type.
+type sub bool -> term -> term -> sub.
+
+pred connective i:bool, i:term, o:term, o:list sub.
+connective ff {{ True }} {{ FTop }} [].
+connective ff {{ False }} {{ FBot }} [].
+connective ff {{ lp:P /\ lp:Q }} {{ FAnd lp:FP lp:FQ }} [sub ff P FP, sub ff Q FQ].
+connective ff {{ lp:P \/ lp:Q }} {{ FOr lp:FP lp:FQ }} [sub ff P FP, sub ff Q FQ].
+connective ff {{ ~ lp:P }} {{ FImp lp:FP FBot }} [sub ff P FP].
+connective ff {{ lp:P <-> lp:Q }} {{ FAnd (FImp lp:FP lp:FQ) (FImp lp:FQ lp:FP) }}
+  [sub ff P FP, sub ff Q FQ].
+connective ff (prod _ P (_\ Q)) {{ FImp lp:FP lp:FQ }} [sub ff P FP, sub ff Q FQ] :- is-prop P.
+connective ff {{ is_true lp:E }} {{ FBool lp:F }} [sub tt E F].
+connective tt {{ true }} {{ FTop }} [].
+connective tt {{ false }} {{ FBot }} [].
+connective tt {{ lp:P && lp:Q }} {{ FAnd lp:FP lp:FQ }} [sub tt P FP, sub tt Q FQ].
+connective tt {{ lp:P || lp:Q }} {{ FOr lp:FP lp:FQ }} [sub tt P FP, sub tt Q FQ].
+connective tt {{ lp:P ==> lp:Q }} {{ FImp lp:FP lp:FQ }} [sub tt P FP, sub tt Q FQ].
+connective tt {{ ~~ lp:P }} {{ FImp lp:FP FBot }} [sub tt P FP].
+
+% [reify B T F A0 A]: F is the formula of T at level B; A0 holds the atoms
+% met so far (propositions, booleans), A adds those of T.
+pred reify i:bool, i:term, o:term, i:pair (list term) (list term), o:pair (list term) (list term).
+reify B T F A0 A :- connective B T F Ss, !, std.fold Ss A0 reify-sub A.
+reify ff P {{ FAtom lp:I }} (pr Ps Bs) (pr Ps1 Bs) :- atom P Ps 0 N Ps1, nat N I.
+reify tt E {{ FAtom lp:I }} (pr Ps Bs) (pr Ps Bs1) :- atom E Bs 0 N Bs1, nat N I.
+
+pred reify-sub i:sub, i:pair (list term) (list term), o:pair (list term) (list term).
+reify-sub (sub B T F) A0 A :- reify B T F A0 A.
+
+% [atom P A0 K N A]: N is K plus the position of P in A0, A is A0 with P
+% added at the end if it is not there (Rocq checks the conversion).
+pred atom i:term, i:list term, i:int, o:int, o:list term.
+atom P [] N N [P].
+atom P [Q|A] N N [Q|A] :- same-atom P Q, !.
+atom P [Q|A0] K N [Q|A] :- K1 is K + 1, atom P A0 K1 N A.
+
+pred same-atom i:term, i:term.
+same-atom P Q :- P == Q, !.
+same-atom P Q :- conv-unify, coq.unify-eq P Q ok.
+
+% Literals of the search: a sign and an atom (a term).
+kind lit type.
+type pos, neg term -> lit.
+
+pred compl i:lit, o:lit.
+compl (pos A) (neg A).
+compl (neg A) (pos A).
+
+pred same i:lit, i:lit.
+same (pos A) (pos B) :- A == B.
+same (neg A) (neg B) :- A == B.
+
+% [clausal-form P Pol F Atoms Cs]: F is the formula of P, Cs the clauses
+% [cnf false Pol F] (of P when Pol is true, of ~ P else), computed by Rocq,
+% so that the search uses the clauses of the checker.
+pred clausal-form i:term, i:term, o:term, o:pair (list term) (list term), o:list (list lit).
+clausal-form P Pol F (pr Ps Bs) Cs :-
+  reify ff P F (pr [] []) (pr Ps Bs),
+  coq.reduction.vm.norm {{ cnf false lp:Pol lp:F }} _ Cls,
+  std.map {list Cls} (c\ r\ std.map {list c} (read-lit Ps Bs) r) Cs.
+
+% The literal [(s, k)] of MesonCore.v: atom k./2 of Ps (k even) or Bs (k odd).
+pred read-lit i:list term, i:list term, i:term, o:lit.
+read-lit Ps Bs {{ (lp:S, lp:N) }} L :-
+  int N K, I is K div 2,
+  if (0 is K mod 2) (std.nth I Ps A) (std.nth I Bs A),
+  if (S = {{ true }}) (L = pos A) (L = neg A).
+
+% Model elimination, after Harrison, Handbook of Practical Logic and
+% Automated Reasoning, section 3.15 (mexpand, mexpands, puremeson) and HOL
+% Light's meson.ml, as a connection tableau.  The clauses are rules
+% (contrapositives): [contra M I R] for a clause with the literal M and
+% the other literals R, [start-rule I C] for a clause C with negative
+% literals only; I says where the clause comes from (each level has its
+% own [inst]).
+kind inst type.
+kind tab type.
+type red tab.
+type ext inst -> list tab -> tab.
+
+:index(2)
+pred contra o:lit, o:inst, o:list lit.
+pred start-rule o:inst, o:list lit.
+
+pred clause-rules i:inst, i:list lit, o:list prop.
+clause-rules I C Rs :-
+  contras I [] C Ext,
+  if (std.forall C (l\ sigma A\ l = neg A)) (Rs = [start-rule I C|Ext]) (Rs = Ext).
+
+% [contras I Before After Rs]: the rules for the literals of After.
+pred contras i:inst, i:list lit, i:list lit, o:list prop.
+contras _ _ [] [].
+contras I B [M|A] [contra M I R|Rs] :- std.append {std.rev B} A R, contras I [M|B] A Rs.
+
+% [refute L P Q N0 N T]: T refutes the literal L under the path P (the
+% ancestors); Q is P with the complements of the lemmas, the literals
+% refuted at the left of L (as in leanCoP); N0 is the number of subgoals
+% that may still be created, N what is left.  Reduction is tried first;
+% a rule is not used when one of its new subgoals is on the path
+% (repetition check, checkan in meson.ml).
+pred refute i:lit, i:list lit, i:list lit, i:int, o:int, o:tab.
+:name "refute:reduction"
+refute L _ Q N N red :- step, compl L C, std.exists Q (same C), !.
+:name "refute:extension"
+refute L P Q N0 N (ext I Ts) :-
+  compl L C, extension C I R, step,
+  N1 is N0 - {std.length R}, N1 >= 0,
+  not (std.exists R (r\ std.exists [L|P] (same r))),
+  refute-all R [L|P] [L|Q] N1 N Ts.
+
+pred extension i:lit, o:inst, o:list lit.
+extension C I R :- contra C I R.
+
+% [refute-all Ls P Q N0 N Ts]: Ts refute the literals Ls.  With
+% [cache-by-budget] (ground clauses), on backtracking a new solution is
+% kept only if it leaves more budget than the previous ones: the rest of
+% the search depends only on the budget (cacheconts in meson.ml, which
+% also compares the instantiations).
+pred cache-by-budget.
+
+pred refute-all i:list lit, i:list lit, i:list lit, i:int, o:int, o:list tab.
+refute-all Ls P Q N0 N Ts :- cache-by-budget, !,
+  new_safe S, refute-list Ls P Q N0 N Ts, better S N.
+refute-all Ls P Q N0 N Ts :- refute-list Ls P Q N0 N Ts.
+
+pred better i:safe, i:int.
+better S N :- open_safe S Ns, std.forall Ns (m\ m < N), stash_in_safe S N.
+
+% [refute-list]: the budget is split between the two halves of Ls
+% (Harrison's divide and conquer, mexpands); the second try skips the
+% cases covered by the first one.
+pred refute-list i:list lit, i:list lit, i:list lit, i:int, o:int, o:list tab.
+refute-list [] _ _ N N [] :- !.
+refute-list [L] P Q N0 N [T] :- !, refute L P Q N0 N T.
+refute-list Ls P Q N0 N Ts :-
+  M is {std.length Ls} div 2, std.split-at M Ls Ls1 Ls2,
+  N1 is N0 div 2, N2 is N0 - N1,
+  ((refute-all Ls1 P Q N1 R T1, B is N2 + R,
+    refute-all Ls2 P {std.append {std.map Ls1 compl} Q} B N T2);
+   (refute-all Ls2 P Q N1 R T2, B is N2 + R, refute-list Ls1 P Q B N T1, B - N > N1)),
+  std.append T1 T2 Ts.
+
+% Start from a clause with negative literals only (Harrison's goal False).
+pred start i:int, o:tab.
+start N (ext I Ts) :-
+  start-rule I C, N1 is N - {std.length C}, N1 >= 0,
+  refute-all C [] [] N1 _ Ts.
+
+% Iterative deepening on the number of subgoals; [Ok T] accepts the
+% tableau T (else the search goes on).
+pred max-depth o:int.
+max-depth 100.
+
+pred deepen i:int, i:(tab -> prop), o:tab.
+deepen N Ok T :- start N T, Ok T, !.
+deepen N Ok T :- max-depth M, N < M, N1 is N + 1, deepen N1 Ok T.
+
+% [search Rules Ok T]: T is a tableau accepted by Ok, with the clauses
+% given as Rules.  On failure the tactic fails with a message, or the
+% predicate fails under [quiet-failure].
+pred quiet-failure.
+
+pred search i:list prop, i:(tab -> prop), o:tab.
+search Rules Ok T :-
+  budget-init Lim,
+  if ([Lim|Rules] => deepen 0 Ok T) true (Lim => search-failed).
+
+pred search-failed.
+search-failed :- quiet-failure, !, fail.
+search-failed :- new_int N, budget-limit L, N > L, !,
+  coq.option.get ["Meson", "Budget"] (coq.option.int (some B)),
+  coq.ltac.fail _ "meson: search budget exhausted (Meson Budget =" B ")".
+search-failed :- max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M.
 
 }}.
 Elpi Command meson_options.
@@ -89,89 +264,17 @@ Elpi Query lp:{{
 }}.
 
 Elpi Tactic meson.
-Elpi Accumulate Db meson.options.
+Elpi Accumulate Db meson.db.
 Elpi Accumulate lp:{{
 
-% [reify P F A0 A] : F is the formula of the proposition P; A0 is the pair
-% of the lists of atoms met so far (propositions, booleans), A extends it
-% with the atoms of P.  Inside [is_true], the boolean connectives are read.
-pred reify i:term, o:term, i:pair (list term) (list term), o:pair (list term) (list term).
-reify {{ True }} {{ FTop }} A A :- !.
-reify {{ False }} {{ FBot }} A A :- !.
-reify {{ lp:P /\ lp:Q }} {{ FAnd lp:FP lp:FQ }} A0 A :- !,
-  reify P FP A0 A1, reify Q FQ A1 A.
-reify {{ lp:P \/ lp:Q }} {{ FOr lp:FP lp:FQ }} A0 A :- !,
-  reify P FP A0 A1, reify Q FQ A1 A.
-reify {{ ~ lp:P }} {{ FImp lp:FP FBot }} A0 A :- !, reify P FP A0 A.
-reify {{ lp:P <-> lp:Q }} {{ FAnd (FImp lp:FP lp:FQ) (FImp lp:FQ lp:FP) }} A0 A :- !,
-  reify P FP A0 A1, reify Q FQ A1 A.
-reify (prod _ P (_\ Q)) {{ FImp lp:FP lp:FQ }} A0 A :-
-  coq.typecheck P {{ Prop }} ok, !,
-  reify P FP A0 A1, reify Q FQ A1 A.
-reify {{ is_true lp:E }} {{ FBool lp:G }} (pr Ps B0) (pr Ps B) :- !, breify E G B0 B.
-reify P {{ FAtom lp:I }} (pr P0 Bs) (pr P1 Bs) :- atom P P0 0 N P1, nat N I.
+% A clause is known by its number K (a nat) in [cnf false false f].
+type clause term -> inst.
 
-pred breify i:term, o:term, i:list term, o:list term.
-breify {{ true }} {{ FTop }} A A :- !.
-breify {{ false }} {{ FBot }} A A :- !.
-breify {{ lp:P && lp:Q }} {{ FAnd lp:FP lp:FQ }} A0 A :- !,
-  breify P FP A0 A1, breify Q FQ A1 A.
-breify {{ lp:P || lp:Q }} {{ FOr lp:FP lp:FQ }} A0 A :- !,
-  breify P FP A0 A1, breify Q FQ A1 A.
-breify {{ lp:P ==> lp:Q }} {{ FImp lp:FP lp:FQ }} A0 A :- !,
-  breify P FP A0 A1, breify Q FQ A1 A.
-breify {{ ~~ lp:P }} {{ FImp lp:FP FBot }} A0 A :- !, breify P FP A0 A.
-breify P {{ FAtom lp:I }} A0 A :- atom P A0 0 N A, nat N I.
+% The clauses are ground: comparing budgets is enough to cache solutions.
+cache-by-budget.
 
-% [atom P A0 K N A] : N is K plus the position of P in A0, A is A0 with P
-% added at the end if it is not there (syntactic equality or, with
-% Meson Conversion "unification", convertibility: the conversion is
-% checked by Rocq when the proof is type-checked).
-pred atom i:term, i:list term, i:int, o:int, o:list term.
-atom P [] N N [P].
-atom P [Q|A] N N [Q|A] :- same-atom P Q, !.
-atom P [Q|A0] K N [Q|A] :- K1 is K + 1, atom P A0 K1 N A.
-
-pred same-atom i:term, i:term.
-same-atom P Q :- P == Q, !.
-same-atom P Q :- conv-unify, coq.unify-eq P Q ok.
-
-pred nat i:int, o:term.
-nat 0 {{ O }} :- !.
-nat N {{ S lp:T }} :- M is N - 1, nat M T.
-
-pred int i:term, o:int.
-int {{ O }} 0.
-int {{ S lp:T }} N :- int T M, N is M + 1.
-
-% Literals and clauses, read back from the clauses computed in Rocq.
-kind lit type.
-type pos, neg int -> lit.
-
-pred compl i:lit, o:lit.
-compl (pos I) (neg I).
-compl (neg I) (pos I).
-
-pred read-lit i:term, o:lit.
-read-lit {{ (true, lp:N) }} (pos I) :- int N I.
-read-lit {{ (false, lp:N) }} (neg I) :- int N I.
-
-% [clauses Cs K L] : L numbers the clauses Cs from K on.
-pred clauses i:term, i:int, o:list (pair int (list lit)).
-clauses {{ [::] }} _ [].
-clauses {{ lp:C :: lp:Cs }} K [pr K L|R] :-
-  std.map {list C} read-lit L, K1 is K + 1, clauses Cs K1 R.
-
-pred list i:term, o:list term.
-list {{ [::] }} [].
-list {{ lp:X :: lp:Xs }} [X|L] :- list Xs L.
-
-pred subset i:list lit, i:list lit.
-subset D C :- std.forall D (std.mem! C).
-
-% Clauses not used in the search (Harrison's simpcnf): tautologies, then,
-% among the others, clauses subsumed by another one and repeated clauses
-% (the first is kept).
+% Clauses not used in the search (Harrison's simpcnf): tautologies, then
+% clauses subsumed by another one, and repeated clauses (the first is kept).
 pred tautology i:pair int (list lit).
 tautology (pr _ C) :- std.mem C L, compl L M, std.mem! C M.
 
@@ -179,88 +282,30 @@ pred useless i:list (pair int (list lit)), i:pair int (list lit).
 useless Cs (pr K C) :- std.mem Cs (pr J D), not (J = K), subset D C,
   (J < K ; not (subset C D)).
 
-% The clauses as rules (Harrison's contrapositives), asserted during the
-% search: [contra M K R] when clause number K is M and the literals R;
-% [start-rule K C] when clause number K is C, with negative literals only.
-:index(2)
-pred contra o:lit, o:term, o:list lit.
-pred start-rule o:term, o:list lit.
+pred subset i:list lit, i:list lit.
+subset D C :- std.forall D (std.mem! C).
+
+pred number i:int, i:list A, o:list (pair int A).
+number _ [] [].
+number K [X|Xs] [pr K X|R] :- K1 is K + 1, number K1 Xs R.
 
 pred rules i:pair int (list lit), o:list prop.
-rules (pr K C) Rs :-
-  nat K KT,
-  std.map C (m\ r\ sigma R\ std.filter C (x\ not (x = m)) R,
-                            r = contra m KT R) Ext,
-  if (std.forall C (l\ sigma I\ l = neg I)) (Rs = [start-rule KT C|Ext]) (Rs = Ext).
+rules (pr K C) Rs :- nat K KT, clause-rules (clause KT) C Rs.
 
-% Model elimination, after Harrison, Handbook of Practical Logic and
-% Automated Reasoning, section 3.15 (mexpand, mexpands, puremeson) and HOL Light's
-% meson.ml, written as a connection tableau.  [refute L P Q N0 N T] refutes
-% the literal L under the path P (the ancestors); Q is the path of the
-% checker: P and the complements of the lemmas, the literals refuted
-% before L at its left in the tableau (lemmas as in leanCoP); T is the
-% certificate; N0 is the number of subgoals that may still be created, N
-% what is left.  Reduction (with an ancestor or a lemma) is tried first;
-% a contrapositive is not used when one of its new subgoals is already
-% on the path P (repetition check, done when the rule is chosen as
-% checkan in HOL Light's meson.ml).
-pred refute i:lit, i:list lit, i:list lit, i:int, o:int, o:term.
-refute L _ Q N N {{ Red }} :- step, compl L C, std.mem! Q C, !.
-refute L P Q N0 N {{ Ext lp:K lp:Ts }} :-
-  compl L C, contra C K R, step,
-  N1 is N0 - {std.length R}, N1 >= 0, not (std.exists R (std.mem! [L|P])),
-  refute-all R [L|P] [L|Q] N1 N Cs, certs Cs Ts.
+% The certificate of MesonCore.v for a tableau.
+pred cert i:tab, o:term.
+cert red {{ Red }}.
+cert (ext (clause K) Ts) {{ Ext lp:K lp:Cs }} :- certs Ts Cs.
 
-% [refute-all Ls P Q N0 N Ts] refutes the literals Ls.  With two literals or
-% more the budget is split between the two halves of Ls (Harrison's
-% divide and conquer, mexpands); the second try skips the cases already
-% covered by the first one.  On backtracking, a new solution is only kept if
-% it leaves more budget than all the previous ones: the rest of the search
-% depends only on the budget, and it failed with as much (HOL Light's
-% cacheconts, with no instantiations to compare).  In the second try, the
-% half refuted last (Ls1) is not filtered so: its test asks for solutions
-% that leave less budget (they use more than N1).
-pred refute-all i:list lit, i:list lit, i:list lit, i:int, o:int, o:list term.
-refute-all Ls P Q N0 N Ts :- new_safe S, refute-list Ls P Q N0 N Ts, better S N.
-
-pred better i:safe, i:int.
-better S N :- open_safe S Ns, std.forall Ns (m\ m < N), stash_in_safe S N.
-
-pred refute-list i:list lit, i:list lit, i:list lit, i:int, o:int, o:list term.
-refute-list [] _ _ N N [] :- !.
-refute-list [L] P Q N0 N [T] :- !, refute L P Q N0 N T.
-refute-list Ls P Q N0 N Ts :-
-  M is {std.length Ls} div 2, std.split-at M Ls Ls1 Ls2,
-  N1 is N0 div 2, N2 is N0 - N1,
-  ((refute-all Ls1 P Q N1 R T1, B is N2 + R,
-    refute-all Ls2 P {std.append {std.map Ls1 compl} Q} B N T2);
-   (refute-all Ls2 P Q N1 R T2, B is N2 + R, refute-list Ls1 P Q B N T1, B - N > N1)),
-  std.append T1 T2 Ts.
-
-pred certs i:list term, o:term.
+pred certs i:list tab, o:term.
 certs [] {{ Done }}.
-certs [T|Ts] {{ Next lp:T lp:R }} :- certs Ts R.
+certs [T|Ts] {{ Next lp:C lp:Cs }} :- cert T C, certs Ts Cs.
 
-% Start from a clause with negative literals only (Harrison's goal False).
-pred start i:int, o:term, o:term.
-start N K Ts :-
-  start-rule K C, N1 is N - {std.length C}, N1 >= 0,
-  refute-all C [] [] N1 _ Cs, certs Cs Ts.
-
-% Iterative deepening on the number of subgoals, up to [max-depth].
-pred max-depth o:int.
-max-depth 100.
-
-pred deepen i:int, o:term, o:term.
-deepen N K Ts :- start N K Ts, !.
-deepen N K Ts :- max-depth M, N < M, N1 is N + 1, deepen N1 K Ts.
-
-% [reify-goal P F Thm] : F is the formula of P, Thm the soundness theorem
-% applied to the environments: [meson_bool] (no axiom) when all the atoms
-% are booleans, [meson_sound] otherwise.
-pred reify-goal i:term, o:term, o:term.
-reify-goal P F Thm :-
-  reify P F (pr [] []) (pr Ps Bs), rocq-seq {{ bool }} Bs Benv,
+% [sound-theorem Atoms Thm]: [meson_bool] (no axiom) when all the atoms
+% are booleans, [meson_sound] otherwise, applied to the environments.
+pred sound-theorem i:pair (list term) (list term), o:term.
+sound-theorem (pr Ps Bs) Thm :-
+  rocq-seq {{ bool }} Bs Benv,
   if (Ps = []) (Thm = {{ meson_bool lp:Benv }})
      (rocq-seq {{ Prop }} Ps Env, Thm = {{ meson_sound lp:Env lp:Benv }}).
 
@@ -270,33 +315,29 @@ rocq-seq T L S :- std.fold-right L {{ @nil lp:T }} (a\ l\ r\ r = {{ @cons lp:T l
 % The goal with its hypotheses in Prop as premises.
 pred close-hyps i:list prop, i:term, o:term, o:list term.
 close-hyps [] G G [].
-close-hyps [decl X _ T|Ctx] G (prod `_` T (_\ G1)) [X|Xs] :-
-  coq.typecheck T {{ Prop }} ok, !, close-hyps Ctx G G1 Xs.
+close-hyps [decl X _ T|Ctx] G (prod `_` T (_\ G1)) [X|Xs] :- is-prop T, !,
+  close-hyps Ctx G G1 Xs.
 close-hyps [_|Ctx] G G1 Xs :- close-hyps Ctx G G1 Xs.
 
 solve (goal Ctx _ G _ _ as Goal) GL :-
   std.rev Ctx RCtx, close-hyps RCtx G P Xs,
-  reify-goal P F Thm,
-  coq.reduction.vm.norm {{ cnf false false lp:F }} _ Cls,
-  clauses Cls 0 Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
+  clausal-form P {{ false }} F Atoms Cls, sound-theorem Atoms Thm,
+  number 0 Cls Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
   std.filter Cs (c\ not (useless Cs c)) Kept,
-  std.flatten {std.map Kept rules} Facts,
-  budget-init Lim,
-  if ([Lim|Facts] => deepen 0 K Ts) true
-     (max-depth M, Lim => budget-fail "meson: no proof found up to depth" M),
-  coq.mk-app {{ lp:Thm lp:F lp:K lp:Ts _ }} Xs Proof,
+  std.flatten {std.map Kept rules} Rules,
+  search Rules (_\ true) (ext (clause K) Ts), certs Ts Cs1,
+  coq.mk-app {{ lp:Thm lp:F lp:K lp:Cs1 _ }} Xs Proof,
   refine Proof Goal GL.
 
 }}.
 
 Tactic Notation "meson" := intros; elpi meson; vm_compute; reflexivity.
 
-(* [meson_split n]: HOL Light's SPLIT_TAC before MESON, by ordinary case
-   analysis.  The goal is refuted ([NNPP]), the hypotheses are put in
-   negation normal form at the top (conjunctions split, the others turned
-   into disjunctions with the lemmas of Classical_Prop), then the first
-   disjunction is split, at most n times on a branch (HOL Light's
-   meson_split_limit is 8; our default is 2), and [meson] proves each case. *)
+(* [meson_split n]: HOL Light's SPLIT_TAC before MESON, by case analysis.
+   The goal is refuted ([NNPP]), the hypotheses are put in negation normal
+   form at the top, then the first disjunction is split, at most n times on
+   a branch (HOL Light's meson_split_limit is 8; ours is 2), and [meson]
+   proves each case. *)
 Ltac meson_nnf :=
   repeat match goal with
   | H : _ /\ _ |- _ => destruct H

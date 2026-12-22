@@ -50,12 +50,9 @@ Qed.
      Meson Views, the proof is [meson_view]). *)
 Elpi Db meson.readings lp:{{
 
-% The options, read in the database meson.options (Meson.v).
+% Options, from meson.db (Meson.v).
 pred unfold-ok i:constant.
 pred views-on.
-
-pred is-prop i:term.
-is-prop A :- coq.typecheck A {{ Prop }} ok.
 
 % [unfold-prod A B]: B is the δβ-head-normal form of the atom A, a
 % product, by unfolding constants allowed by the option Meson Unfold.
@@ -106,7 +103,7 @@ readings P S [pr P S|Rs] :-
 (* [meson_unfold_goal] fails, or unfolds the goal when it is an atom whose
    δβ-head-normal form is a product, so that [intros] can go on. *)
 Elpi Tactic meson_unfold_goal.
-Elpi Accumulate Db meson.options.
+Elpi Accumulate Db meson.db.
 Elpi Accumulate Db meson.readings.
 Elpi Accumulate lp:{{
 solve (goal _ _ G _ _ as Goal) GL :- unfold-prod G G1, !, refine {{ (_ : lp:G1) }} Goal GL.
@@ -114,7 +111,7 @@ solve _ _ :- coq.ltac.fail _ "meson: nothing to unfold".
 }}.
 
 Elpi Tactic meson_fo.
-Elpi Accumulate Db meson.options.
+Elpi Accumulate Db meson.db.
 Elpi Accumulate Db meson.readings.
 Elpi Accumulate lp:{{
 
@@ -313,27 +310,27 @@ split-replace Ds Ctx O V Os Ps G T :-
 pred copy-pair i:pair term term, o:pair term term.
 copy-pair (pr A B) (pr A1 B1) :- copy A A1, copy B B1.
 
-% [instance S P Vs Pf F] : Pf proves F, the body of the statement S of the
-% proof P for the values Vs of its variables, in the order of [quant].
-pred instance i:term, i:term, i:list term, o:term, o:term.
-instance {{ ~ lp:A }} P Vs Pf F :- !, instance (prod `_` A (_\ {{ False }})) P Vs Pf F.
-instance (prod _ A (_\ B)) P Vs Pf F :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ G, !,
-  Vs = [V|Vs1], Pf = fun `h` (G V) (h\ Pf1 h), F = prod `_` (G V) (_\ F1),
-  pi h\ instance B {coq.mk-app P [{{ @ex_intro lp:T lp:C lp:V lp:h }}]} Vs1 (Pf1 h) F1.
-instance (prod _ A (_\ B)) P Vs (fun `h` A Pf) (prod `_` A (_\ F)) :- is-prop A, !,
-  pi h\ instance B {coq.mk-app P [h]} Vs (Pf h) F.
-instance (prod _ _ B) P [V|Vs] Pf F :- !, instance (B V) {coq.mk-app P [V]} Vs Pf F.
-instance S P [] P S.
+% [instance Ctx S P Vs Pf F]: Pf proves F, the body of the statement S of
+% the proof P for the values Vs of its variables, in the order of [quant].
+% A value left free by the search is a variable of Ctx of the same type
+% (types may be empty: without one, Rocq rejects the instance).
+pred instance i:list prop, i:term, i:term, i:list term, o:term, o:term.
+instance Ctx {{ ~ lp:A }} P Vs Pf F :- !, instance Ctx (prod `_` A (_\ {{ False }})) P Vs Pf F.
+instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ G, !,
+  ground-var Ctx T V, Pf = fun `h` (G V) (h\ Pf1 h), F = prod `_` (G V) (_\ F1),
+  pi h\ instance Ctx B {coq.mk-app P [{{ @ex_intro lp:T lp:C lp:V lp:h }}]} Vs (Pf1 h) F1.
+instance Ctx (prod _ A (_\ B)) P Vs (fun `h` A Pf) (prod `_` A (_\ F)) :- is-prop A, !,
+  pi h\ instance Ctx B {coq.mk-app P [h]} Vs (Pf h) F.
+instance Ctx (prod _ T B) P [V|Vs] Pf F :- !,
+  ground-var Ctx T V, instance Ctx (B V) {coq.mk-app P [V]} Vs Pf F.
+instance _ S P [] P S.
+
+pred ground-var i:list prop, i:term, i:term.
+ground-var Ctx T V :- var V, !, std.mem Ctx (decl V _ T1), T1 == T, !.
+ground-var _ _ _.
 
 % Clausal form of a proposition (the same as [cnf] in MesonCore.v, on
 % terms): [pcnf P Cs] for P, [ncnf P Cs] for ~ P.
-kind lit type.
-type pos, neg term -> lit.
-
-pred compl i:lit, o:lit.
-compl (pos T) (neg T).
-compl (neg T) (pos T).
-
 pred cprod i:list (list lit), i:list (list lit), o:list (list lit).
 cprod Xs Ys Zs :- std.map Xs (x\ r\ std.map Ys (y\ std.append x y) r) L, std.flatten L Zs.
 
@@ -356,30 +353,11 @@ ncnf {{ lp:A <-> lp:B }} Cs :- !, ncnf {{ (lp:A -> lp:B) /\ (lp:B -> lp:A) }} Cs
 ncnf (prod _ A (_\ B)) Cs :- is-prop A, !, pcnf A CA, ncnf B CB, std.append CA CB Cs.
 ncnf A [[neg A]].
 
-% The clauses as rules (Harrison's contrapositives), asserted during the
-% search: [contra M I R] when the clause has the literal M and the other
-% literals R, [start-rule I C] for a clause C with negative literals only.
-% I = [ins K Vs] records the hypothesis K the clause comes from and its
-% variables Vs; the variables are universally quantified in the rule, so
-% each use of the rule renames them.
-kind inst type.
+% A clause comes from the hypothesis K with the variables Vs ([ins K Vs]),
+% or from the negated goal.  The variables are universally quantified in
+% the rules, so each use of a rule renames them.
 type ins int -> list term -> inst.
 type goal-clause inst.
-
-:index(2)
-pred contra o:lit, o:inst, o:list lit.
-pred start-rule o:inst, o:list lit.
-
-pred clause-rules i:inst, i:list lit, o:list prop.
-clause-rules I C Rs :-
-  contras I [] C Ext,
-  if (std.forall C (l\ sigma T\ l = neg T)) (Rs = [start-rule I C|Ext]) (Rs = Ext).
-
-% [contras I Before After Rs]: the rules for the literals of After.
-pred contras i:inst, i:list lit, i:list lit, o:list prop.
-contras _ _ [] [].
-contras I B [M|A] [contra M I R|Rs] :-
-  std.append {std.rev B} A R, contras I [M|B] A Rs.
 
 pred qrules i:int, i:qform, i:list term, o:list prop.
 qrules K (qall T Q) Vs Rs :-
@@ -392,36 +370,15 @@ pred distribute i:(term -> list prop), o:list prop.
 distribute (_\ []) [].
 distribute (x\ [A x|L x]) [(pi x\ A x)|R] :- distribute L R.
 
-% Model elimination with unification, after Harrison's Handbook, section
-% 3.15 and HOL Light's meson.ml, as in Meson.v: [refute L P Q N0 N T]
-% refutes the literal L under the path P (ancestors) and Q (ancestors and
-% complements of the lemmas, literals refuted at the left of L), with N0
-% subgoals that may still be created, N what is left; T is the tableau.
-% Reduction with an identical literal is final; reduction by
-% unification and extension are tried in turn on backtracking.
-kind tab type.
-type red tab.
-type ext inst -> list tab -> tab.
-
-pred same i:lit, i:lit.
-same (pos A) (pos B) :- A == B.
-same (neg A) (neg B) :- A == B.
-
-% A literal larger than the bound of the option Meson Term Size is not
-% refuted: unification can make terms grow exponentially (on
-% eqtype.compareP, a lemma on a variable Q : Prop gets instances where Q is
-% an atom whose type mentions Q again, and each depth doubled the time).
-pred refute i:lit, i:list lit, i:list lit, i:int, o:int, o:tab.
-refute L P Q N0 N T :- lit-fits L, refute-small L P Q N0 N T.
-
-pred refute-small i:lit, i:list lit, i:list lit, i:int, o:int, o:tab.
-refute-small L _ Q N N red :- step, compl L C, std.exists Q (same C), !.
-refute-small L _ Q N N red :- compl L C, std.mem Q C1, step, unify-lit C C1.
-refute-small L P Q N0 N (ext I Ts) :-
-  compl L C, contra-unify C I R, step,
-  N1 is N0 - {std.length R}, N1 >= 0,
-  not (std.exists R (r\ std.exists [L|P] (same r))),
-  refute-list R [L|P] [L|Q] N1 N Ts.
+% The search of Meson.v with unification: a literal larger than Meson Term
+% Size is not refuted (unification can make terms grow exponentially), and
+% reduction and extension also unify ([unify-lit]) after the identical
+% matches.
+:before "refute:reduction"
+refute L _ _ _ _ _ :- not (lit-fits L), !, fail.
+:before "refute:extension"
+refute L _ Q N N red :- compl L C, std.mem Q C1, step, unify-lit C C1.
+extension C I R :- contra C1 I R, not (C1 = C), step, unify-lit C C1.
 
 % [lit-fits L]: the atom of L has at most Meson Term Size nodes; [fits T
 % N M]: T has at most N nodes, M is what is left (the traversal stops as
@@ -597,38 +554,6 @@ unif-spine F As Bs :-
   if (Hd = [H]) (F = H) (F = app Hd),
   std.forall2 As Tl unif.
 
-% [contra-unify C I R]: a rule [contra C1 I R] with C1 unifiable with C.
-pred contra-unify i:lit, o:inst, o:list lit.
-contra-unify C I R :- contra C I R.
-contra-unify C I R :- contra C1 I R, not (C1 = C), step, unify-lit C C1.
-
-% [refute-list Ls P Q N0 N Ts], with Harrison's divide and conquer of the
-% budget between the two halves of Ls (mexpands).
-pred refute-list i:list lit, i:list lit, i:list lit, i:int, o:int, o:list tab.
-refute-list [] _ _ N N [] :- !.
-refute-list [L] P Q N0 N [T] :- !, refute L P Q N0 N T.
-refute-list Ls P Q N0 N Ts :-
-  M is {std.length Ls} div 2, std.split-at M Ls Ls1 Ls2,
-  N1 is N0 div 2, N2 is N0 - N1,
-  ((refute-list Ls1 P Q N1 R T1, B is N2 + R,
-    refute-list Ls2 P {std.append {std.map Ls1 compl} Q} B N T2);
-   (refute-list Ls2 P Q N1 R T2, B is N2 + R, refute-list Ls1 P Q B N T1, B - N > N1)),
-  std.append T1 T2 Ts.
-
-pred start i:int, o:tab.
-start N (ext I Ts) :-
-  start-rule I C, N1 is N - {std.length C}, N1 >= 0,
-  refute-list C [] [] N1 _ Ts.
-
-pred max-depth o:int.
-max-depth 100.
-
-% Iterative deepening; [Ok T] checks the instances of the tableau T
-% (on failure the search goes on).
-pred deepen i:int, i:(tab -> prop), o:tab.
-deepen N Ok T :- start N T, step, Ok T, !.
-deepen N Ok T :- max-depth M, N < M, N1 is N + 1, deepen N1 Ok T.
-
 % The instances used by a tableau.
 pred instances i:tab, i:list inst, o:list inst.
 instances red Is Is.
@@ -642,22 +567,6 @@ undup [] _ [].
 undup [goal-clause|Is] Seen R :- !, undup Is Seen R.
 undup [I|Is] Seen R :- std.exists Seen (same-inst I), !, undup Is Seen R.
 undup [I|Is] Seen [I|R] :- undup Is [I|Seen] R.
-
-% A variable left free by the search is given the value of a variable of
-% the context with the same type (types may be empty: without one, the
-% instance is rejected).
-pred ground-vars i:list prop, i:term, i:list term.
-ground-vars Ctx {{ ~ lp:A }} Vs :- !, ground-vars Ctx (prod `_` A (_\ {{ False }})) Vs.
-ground-vars Ctx (prod _ A (_\ B)) Vs :- is-prop A, A = {{ @ex lp:T _ }}, !,
-  Vs = [V|Vs1], ground-var Ctx T V,
-  pi h\ ground-vars Ctx B Vs1.
-ground-vars Ctx (prod _ A (_\ B)) Vs :- is-prop A, !, pi h\ ground-vars Ctx B Vs.
-ground-vars Ctx (prod _ T B) [V|Vs] :- !, ground-var Ctx T V, ground-vars Ctx (B V) Vs.
-ground-vars _ _ [].
-
-pred ground-var i:list prop, i:term, i:term.
-ground-var Ctx T V :- var V, !, std.mem Ctx (decl V _ T1), T1 == T, !.
-ground-var _ _ _.
 
 % A hypothesis of the context without variables is not added again.
 pred new-hyp i:list prop, i:list (pair term term), i:inst.
@@ -673,41 +582,27 @@ pred check-instances i:list prop, i:list (pair term term), i:list (list skdef), 
   o:list (pair term term), o:list (pair term term).
 check-instances Ctx Hs SDs T Ps Os :-
   std.rev {instances T []} Is0, undup Is0 [] Is1,
-  std.forall Is1 (i\ sigma K Vs S\ i = ins K Vs, std.nth K Hs (pr _ S), ground-vars Ctx S Vs),
-  std.flatten {std.map Is1 (i\ os\ sigma K Vs\ i = ins K Vs,
-    std.map {std.nth K SDs} (d\ o\ sigma S D\ d = sk-def S D,
-      o = pr {coq.mk-app S Vs} {subst-args D Vs}) os)} Os,
   std.filter Is1 (new-hyp Ctx Hs) Is,
   std.map Is (i\ p\ sigma K Vs P S Pf F\ i = ins K Vs, std.nth K Hs (pr P S),
-     instance S P Vs Pf F, coq.typecheck Pf F ok, p = pr Pf F) Ps.
+     instance Ctx S P Vs Pf F, coq.typecheck Pf F ok, p = pr Pf F) Ps,
+  std.flatten {std.map Is1 (i\ os\ sigma K Vs\ i = ins K Vs,
+    std.map {std.nth K SDs} (d\ o\ sigma S D\ d = sk-def S D,
+      o = pr {coq.mk-app S Vs} {subst-args D Vs}) os)} Os.
 
 % Equality (option Meson Equality), as HOL Light's MESON
-% ([create_equality_axioms] in meson.ml): when [=] occurs in the
-% statements, reflexivity, the axiom [x = y -> x = z -> y = z] (symmetry
-% and transitivity) and congruence axioms for the symbols that occur are
-% added as ordinary lemmas, with their proofs.  A congruence axiom is
-% for one argument position of a symbol (a constant, constructor,
-% inductive type or variable of the context, applied to n arguments):
-% [forall a1 .. an y, aj = y -> H a1 .. an = H a1 .. y .. an], or, when
-% [H a1 .. an] is a proposition, [forall a1 .. an y, aj = y -> H a1 .. an
-% -> H a1 .. y .. an]; positions whose type is a sort or a proposition
-% are left out, and an axiom that Rocq does not type-check (a dependent
-% position) too.  [=] itself has no congruence axiom.  No axiom when [=]
-% does not occur.  [has-eq Ss]: [=] occurs in Ss (cheap: no type-checking).
-pred has-eq i:list term.
-has-eq Ss :- std.fold Ss [] syms-of Syms, std.exists Syms (s\ s = pr {{ @eq }} 3).
-
-pred eq-axioms i:list term, o:list (pair term term).
-eq-axioms Ss Ax :-
-  std.fold Ss [] syms-of Syms,
-  std.exists Syms (s\ s = pr {{ @eq }} 3), !,
+% (create_equality_axioms in meson.ml): reflexivity, [x = y -> x = z ->
+% y = z] (symmetry and transitivity) and, for each symbol H applied to n
+% arguments and each position j, the congruence axiom [aj = y ->
+% H a1 .. an = H a1 .. y .. an] ([.. -> H a1 .. an -> H a1 .. y .. an]
+% for a predicate), as lemmas with their proofs.  [Syms]: the symbols of
+% the statements ([syms-of]).
+pred eq-axioms i:list (pair term int), o:list (pair term term).
+eq-axioms Syms [Refl, Trans|Congs] :-
+  Refl = pr {{ fun (A : Type) (x : A) => @eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }},
+  Trans = pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
+             {{ forall (A : Type) (x y z : A), @eq A x y -> @eq A x z -> @eq A y z }},
   std.filter Syms (s\ not (s = pr {{ @eq }} _)) Syms1,
-  std.flatten {std.map Syms1 cong-axioms} Congs,
-  Ax0 = [pr {{ fun (A : Type) (x : A) => @eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }},
-        pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
-           {{ forall (A : Type) (x y z : A), @eq A x y -> @eq A x z -> @eq A y z }} | Congs],
-  std.filter Ax0 (a\ sigma P S\ a = pr P S, coq.typecheck P S ok) Ax.
-eq-axioms _ [].
+  std.flatten {std.map Syms1 cong-axioms} Congs.
 
 % [syms-of T S0 S]: the symbols of T, with their numbers of arguments.
 pred syms-of i:term, i:list (pair term int), o:list (pair term int).
@@ -732,7 +627,8 @@ cong-axioms _ [].
 
 % [cong-build H Ty K J ArgsRev S P]: the statement S and the proof P of the
 % congruence axiom of H (of type Ty after the arguments ArgsRev, K
-% arguments left) for the argument at position J.
+% arguments left) for the argument at position J, whose type is neither a
+% sort nor a proposition.
 pred cong-build i:term, i:term, i:int, i:int, i:list term, o:term, o:term.
 cong-build H _ 0 J ArgsRev S P :- !,
   std.rev ArgsRev Args, std.nth J Args X,
@@ -778,52 +674,41 @@ pred quant-def i:term, o:qform.
 quant-def (prod _ A (_\ B)) (qbody (prod `_` A (_\ B))) :- is-prop A, !.
 quant-def (prod N T B) (qall T Q) :- @pi-decl N T x\ quant-def (B x) (Q x).
 
-% [search Ctx G Hs N SSs T]: T proves the goal G from the instances found
+% [prove Ctx G Hs N SSs T]: T proves the goal G from the instances found
 % by the search, after the case splits of the Skolem terms ([split-term]).
 % Hs: the hypotheses (proofs and statements), the first N of them read
 % with [quant], the others definitions read with [quant-def]; SSs: their
 % Skolemized statements, each with its Skolem functions.
-pred search i:list prop, i:term, i:list (pair term term), i:int, i:list (pair term (list skdef)), o:term.
-search Ctx G Hs N SSs T :-
+pred prove i:list prop, i:term, i:list (pair term term), i:int, i:list (pair term (list skdef)), o:term.
+prove Ctx G Hs N SSs T :-
   std.unzip SSs Ss SDs, std.flatten SDs Ds, std.split-at N Ss Ss1 Ss2,
   hyp-rules {std.append {std.map Ss1 quant} {std.map Ss2 quant-def} } 0 R1,
   ncnf G GCs, std.map GCs (clause-rules goal-clause) GRs,
-  std.flatten [R1|GRs] Rules,
-  budget-init Lim, new_safe Failures,
-  if ([Lim, unify-failures Failures|Rules] => deepen 0 (t\ check-instances Ctx Hs SDs t Ps Os) _) true
-     (max-depth M, Lim => search-fail "meson: no first-order proof found up to depth" M),
+  std.flatten [R1|GRs] Rules, new_safe Failures,
+  search [unify-failures Failures|Rules] (t\ step, check-instances Ctx Hs SDs t Ps Os) _,
   split-term Ds Ctx Os Ps G T.
 
 % A first search without the equality axioms; with the option Meson
-% Equality (on by default), when [=] occurs, a second one with them if the
-% first one fails (with them from the start, the budget runs out on 15
-% problems of the bench solved without them).
+% Equality, when [=] occurs, a second one with them if the first one fails
+% (from the start, their clauses use up the budget).  The first search
+% fails quietly, and the choice points before it are cut.
 solve (goal Ctx _ G _ Args as Goal) GL :-
   std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Cs, std.append Ls Cs Hs, !,
-  if (eq-on, std.unzip Hs _ Ss, has-eq [G|Ss])
-     (if (retry-first => solve-with Goal Hs T) true
-         (eq-axioms [G|Ss] EAx, solve-with Goal {std.append Hs EAx} T))
+  if (eq-on, std.unzip Hs _ Ss, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
+     (if (quiet-failure => solve-with Goal Hs T) true
+         (eq-axioms Syms EAx, solve-with Goal {std.append Hs EAx} T))
      (solve-with Goal Hs T),
   refine T Goal GL.
 
 % [solve-with Goal Hs T]: T proves the goal from the hypotheses Hs (proofs
-% and statements) and the definitions hidden in their premises
-% ([defs-of]).  In the first of two searches ([retry-first]), a failure is
-% a failure of Elpi (not an error), and the choice points before the
-% search are cut, so that the search is not run again.
-pred retry-first.
-
-pred search-fail i:string, i:int.
-search-fail _ _ :- retry-first, !, fail.
-search-fail Msg M :- budget-fail Msg M.
-
+% and statements) and the definitions hidden in their premises ([defs-of]).
 pred solve-with i:goal, i:list (pair term term), o:term.
 solve-with (goal Ctx _ G _ _) Hs T :-
   std.fold Hs [] (h\ d0\ d\ sigma S\ h = pr _ S, defs-of [] S d0 d) RDefs,
   std.rev RDefs Defs, std.append Hs Defs HDs,
   std.append {std.map Hs (h\ r\ sigma S\ h = pr _ S, r = sk-done S)}
              {std.map Defs (h\ r\ sigma S\ h = pr _ S, sk-top S r)} Rs, !,
-  sk-open Rs [] [] (ss\ search Ctx G HDs {std.length Hs} ss T).
+  sk-open Rs [] [] (ss\ prove Ctx G HDs {std.length Hs} ss T).
 
 }}.
 
