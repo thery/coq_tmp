@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.fingraph.connect_trans in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.fingraph.connect_trans beqiff" (timeout 5 (solve [meson [@mathcomp.boot.path.cat_path; @mathcomp.boot.fingraph.connectP; @mathcomp.boot.seq.last_cat; (fun x0 x1 x2 x3 x4 => meson_beq_iff (@mathcomp.boot.path.cat_path x0 x1 x2 x3 x4))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.fingraph.connect0 in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.fingraph.connect0 noschema" (timeout 5 (solve [meson [@mathcomp.boot.fingraph.connectP]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.fingraph.connect1 in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.fingraph.connect1 noschema" (timeout 5 (solve [meson [@mathcomp.boot.fingraph.connectP]]))) | ]; fail). Abort.

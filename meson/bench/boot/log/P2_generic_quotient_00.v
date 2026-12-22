@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.generic_quotient.encModEquivP in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.generic_quotient.encModEquivP noschema" (timeout 5 (solve [meson [@mathcomp.boot.generic_quotient.encModRelE; @mathcomp.boot.generic_quotient.encModRelP; @mathcomp.boot.generic_quotient.equiv_refl]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.generic_quotient.EquivQuot.canon_id in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.generic_quotient.EquivQuot.canon_id noschema" (timeout 5 (solve [meson [@mathcomp.boot.choice.chooseP; @mathcomp.boot.choice.choose_id; @mathcomp.boot.choice.eq_choose; @mathcomp.boot.eqtype.eq_refl; @mathcomp.boot.generic_quotient.equiv_ltrans; @mathcomp.boot.generic_quotient.equiv_refl; @mathcomp.boot.generic_quotient.equiv_sym]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.generic_quotient.EquivQuot.equivQTP in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.generic_quotient.EquivQuot.equivQTP noschema" (timeout 5 (solve [meson [@mathcomp.boot.generic_quotient.encModEquivP; @mathcomp.boot.generic_quotient.EquivQuot.ereprK; @mathcomp.boot.generic_quotient.EquivQuot.pi_CD]]))) | ]; fail). Abort.

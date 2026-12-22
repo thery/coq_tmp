@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.path.homo_sort_map in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.path.homo_sort_map noschema" (timeout 5 (solve [meson [@mathcomp.boot.seq.allss; @mathcomp.boot.path.homo_sorted; @mathcomp.boot.seq.mapP; @mathcomp.boot.seq.map_comp; @mathcomp.boot.path.mem_sort; @mathcomp.boot.seq.mkseq_nth; @Corelib.ssr.ssrbool.orP; @mathcomp.boot.seq.perm_map; @mathcomp.boot.seq.perm_refl; @mathcomp.boot.path.perm_sort; @mathcomp.boot.seq.perm_sym; @mathcomp.boot.path.sort_map; @mathcomp.boot.path.sort_sorted; @mathcomp.boot.path.sort_sorted_in; @mathcomp.boot.path.sorted_eq_in]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.path.mem_fcycle in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.path.mem_fcycle beqiff" (timeout 5 (solve [meson [@mathcomp.boot.path.mem_next; @mathcomp.boot.path.nextE; (fun x0 x1 x2 => meson_beq_iff (@mathcomp.boot.path.mem_next x0 x1 x2))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.path.inj_cycle in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.path.inj_cycle noschema" (timeout 5 (solve [meson [@Corelib.ssr.ssrbool.can_in_inj; @mathcomp.boot.path.fpathE; @Corelib.ssr.ssrbool.inPhantom; @mathcomp.boot.ssrnat.iterSr; @mathcomp.boot.seq.last_rcons; @mathcomp.boot.path.last_traject; @mathcomp.boot.ssrnat.prednK; @mathcomp.boot.path.rot_cycle; @mathcomp.boot.seq.size_rcons; @mathcomp.boot.seq.size_rot]]))) | ]; fail). Abort.

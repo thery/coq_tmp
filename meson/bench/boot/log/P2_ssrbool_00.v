@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.negbT in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.negbT noschema" (timeout 5 (solve [meson []]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.negbTE in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.negbTE idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @Corelib.ssr.ssrbool.negbF in exact t). Proof. Fail (cut True; [intros _; once (time "Corelib.ssr.ssrbool.negbF idP" (timeout 5 (solve [intros; apply/idP/idP; meson []]))) | ]; fail). Abort.

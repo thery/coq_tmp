@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.monoid.eqg_inv in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.monoid.eqg_inv idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.can_eq; @mathcomp.boot.monoid.invgK]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.monoid.eqg_inv in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.monoid.eqg_inv beqiff" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.can_eq; @mathcomp.boot.monoid.invgK; (fun x0 x1 x2 x3 x4 x5 x6 => meson_beq_iff (@mathcomp.boot.eqtype.can_eq x0 x1 x2 x3 x4 x5 x6))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.monoid.invg_eq1 in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.monoid.invg_eq1 idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.monoid.eqg_invLR; @mathcomp.boot.monoid.invg1]]))) | ]; fail). Abort.

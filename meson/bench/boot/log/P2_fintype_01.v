@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.fintype.leq_bump in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.fintype.leq_bump noschema" (timeout 5 (solve [meson [@mathcomp.boot.ssrnat.leqNgt; @mathcomp.boot.ssrnat.leqW; @mathcomp.boot.ssrnat.leq_subLR; @mathcomp.boot.ssrnat.leq_trans; @mathcomp.boot.ssrnat.ltnW]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.fintype.leq_bump in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.fintype.leq_bump idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.ssrnat.leqNgt; @mathcomp.boot.ssrnat.leqW; @mathcomp.boot.ssrnat.leq_subLR; @mathcomp.boot.ssrnat.leq_trans; @mathcomp.boot.ssrnat.ltnW]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.fintype.leq_bump in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.fintype.leq_bump beqiff" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.ssrnat.leqNgt; @mathcomp.boot.ssrnat.leqW; @mathcomp.boot.ssrnat.leq_subLR; @mathcomp.boot.ssrnat.leq_trans; @mathcomp.boot.ssrnat.ltnW; (fun x0 x1 => meson_beq_iff (@mathcomp.boot.ssrnat.leqNgt x0 x1)); (fun x0 x1 x2 => meson_beq_iff (@mathcomp.boot.ssrnat.leq_subLR x0 x1 x2))]]))) | ]; fail). Abort.

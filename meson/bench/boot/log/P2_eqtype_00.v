@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.eqtype.eq_sym in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.eq_sym idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.eqP]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.eqtype.contra_eqF in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.contra_eqF idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@Corelib.ssr.ssrbool.contraTF; @mathcomp.boot.eqtype.eqP]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.eqtype.contra_eqF in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.eqtype.contra_eqF beqiff" (timeout 5 (solve [intros; apply/idP/idP; meson [@Corelib.ssr.ssrbool.contraTF; @mathcomp.boot.eqtype.eqP; (fun x0 x1 x2 x3 => meson_beq_iff (@Corelib.ssr.ssrbool.contraTF x0 x1 x2 x3))]]))) | ]; fail). Abort.

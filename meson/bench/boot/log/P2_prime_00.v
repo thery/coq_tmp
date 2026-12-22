@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.prime.even_prime in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.prime.even_prime noschema" (timeout 5 (solve [meson [@mathcomp.boot.div.dvdn2; @mathcomp.boot.eqtype.eqP; @mathcomp.boot.prime.primeP]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.prime.even_prime in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.prime.even_prime beqiff" (timeout 5 (solve [meson [@mathcomp.boot.div.dvdn2; @mathcomp.boot.eqtype.eqP; @mathcomp.boot.prime.primeP; (fun x0 => meson_beq_iff (@mathcomp.boot.div.dvdn2 x0))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.prime.mem_prime_decomp in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.prime.mem_prime_decomp noschema" (timeout 5 (solve [meson [@mathcomp.boot.seq.allP; @Corelib.ssr.ssrbool.andP; @Corelib.ssr.ssrbool.andbC; @mathcomp.boot.bigop.big_cat; @mathcomp.boot.bigop.big_cons; @mathcomp.boot.div.dvdn_gt0; @mathcomp.boot.div.dvdn_leq; @mathcomp.boot.div.dvdn_mulr; @mathcomp.boot.div.dvdnn; @mathcomp.boot.eqtype.eq_sym; @mathcomp.boot.seq.hasP; @Corelib.ssr.ssrbool.inPhantom; @mathcomp.boot.ssrnat.ltnW; @mathcomp.boot.ssrnat.ltn_neqAle; @mathcomp.boot.ssrnat.ltn_trans; @mathcomp.boot.seq.mapP; @mathcomp.boot.bigop.mem_index_iota; @mathcomp.boot.ssrnat.mulnCA; @Corelib.ssr.ssrbool.norP; @mathcomp.boot.path.order_path_min; @mathcomp.boot.prime.primeP; @mathcomp.boot.prime.prime_decomp_correct]]))) | ]; fail). Abort.

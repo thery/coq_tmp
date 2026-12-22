@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.finset.in_set in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.finset.in_set idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.finfun.ffunE]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.finset.in_setT in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.finset.in_setT noschema" (timeout 5 (solve [meson [@mathcomp.boot.finset.in_set]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.finset.in_setT in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.finset.in_setT beqiff" (timeout 5 (solve [meson [@mathcomp.boot.finset.in_set; (fun x0 x1 x2 => meson_beq_iff (@mathcomp.boot.finset.in_set x0 x1 x2))]]))) | ]; fail). Abort.

@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.bigop.mem_index_iota in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.bigop.mem_index_iota idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.ssrnat.leq_subLR; @mathcomp.boot.seq.mem_iota; @mathcomp.boot.ssrnat.subSn; @mathcomp.boot.ssrnat.subnDA; @mathcomp.boot.ssrnat.subnKC; @mathcomp.boot.ssrnat.subn_gt0]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.bigop.mem_index_iota in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.bigop.mem_index_iota beqiff" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.ssrnat.leq_subLR; @mathcomp.boot.seq.mem_iota; @mathcomp.boot.ssrnat.subSn; @mathcomp.boot.ssrnat.subnDA; @mathcomp.boot.ssrnat.subnKC; @mathcomp.boot.ssrnat.subn_gt0; (fun x0 x1 x2 => meson_beq_iff (@mathcomp.boot.ssrnat.leq_subLR x0 x1 x2)); (fun x0 x1 x2 => meson_beq_iff (@mathcomp.boot.seq.mem_iota x0 x1 x2)); (fun x0 x1 => meson_beq_iff (@mathcomp.boot.ssrnat.subn_gt0 x0 x1))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.bigop.mem_index_enum in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.bigop.mem_index_enum noschema" (timeout 5 (solve [meson [@mathcomp.boot.fintype.enumT; @mathcomp.boot.fintype.mem_enum]]))) | ]; fail). Abort.

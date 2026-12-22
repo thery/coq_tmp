@@ -49,7 +49,7 @@ cat lemmas.txt shapes.txt log/C_*.log log/P_*.log log/W_*.log log/P2_*.log 2>/de
       N[m]++; if (insc) S[m]++
       if (st == "l1" || st == "alone") { A[m]++; if (insc) AS[m]++ }
       if (st != "FAIL") { W[m]++; if (insc) WS[m]++; TT[m] = TT[m] " " t; if (a == "none") AN[m]++; else if (a == "classic") AC[m]++; else AO[m]++ }
-      if (st == "FAIL" && ind[p] == 0) { g1 = ok[p " noschema"]; g2 = ok[p " idP"]; g3 = ok[p " hypview"]; if (g1) G1[m]++; if (g2) G2[m]++; if (g3) G3[m]++; if (g1 || g2 || g3) { G[m]++; GC[c]++ } }
+      if (st == "FAIL" && ind[p] == 0) { g1 = ok[p " noschema"]; g2 = ok[p " idP"]; g3 = ok[p " hypview"]; g4 = ok[p " beqiff"]; if (g1) G1[m]++; if (g2) G2[m]++; if (g3) G3[m]++; if (g4) G4[m]++; if (g1 || g2 || g3 || g4) { G[m]++; GC[c]++ } }
       if (insc) { SHN[shp[p]]++; if (st != "FAIL") SHS[shp[p]]++ }
       cg = c; sub(/^other\(.*/, "other", cg)
       if (st == "FAIL") { C[cg]++; CM[m " " c]++; if (!(cg in ex)) ex[cg] = p } }
@@ -65,10 +65,10 @@ cat lemmas.txt shapes.txt log/C_*.log log/P_*.log log/W_*.log log/P2_*.log 2>/de
     for (c in C) printf "| %s | %d | %s |\n", c, C[c], ex[c] | "sort -t\"|\" -k3 -nr"
     close("sort -t\"|\" -k3 -nr")
     print "\nSecond pass (bench/boot/Pass2.v) on the failures without induction: lemmas gained\n"
-    print "| file | noschema | idP | hypview | any |"; print "|---|---|---|---|---|"
+    print "| file | noschema | idP | hypview | beqiff | any |"; print "|---|---|---|---|---|---|"
     for (j = 1; j <= nm; j++) { m = mods[j]; if (!(m in N)) continue
-      printf "| %s | %d | %d | %d | %d |\n", m, G1[m], G2[m], G3[m], G[m]; t1 += G1[m]; t2 += G2[m]; t4 += G3[m]; t3 += G[m] }
-    printf "| total | %d | %d | %d | %d |\n", t1, t2, t4, t3
+      printf "| %s | %d | %d | %d | %d | %d |\n", m, G1[m], G2[m], G3[m], G4[m], G[m]; t1 += G1[m]; t2 += G2[m]; t4 += G3[m]; t5 += G4[m]; t3 += G[m] }
+    printf "| total | %d | %d | %d | %d | %d |\n", t1, t2, t4, t5, t3
     print "\nGained, by cause of the failure:"; for (c in GC) printf " %s %d;", c, GC[c]; print ""
     print "\nIn scope, by the conclusion of the statement (bench/boot/Shape.v):\n"
     print "| conclusion | in scope | solved |"; print "|---|---|---|"

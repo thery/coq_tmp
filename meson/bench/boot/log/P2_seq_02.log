@@ -1,2 +1,2 @@
-Tactic call mathcomp.boot.seq.permutations_all_uniq beqiff ran for 0. secs (0.u,0.s) (failure)
-Tactic call mathcomp.boot.seq.perm_permutations beqiff ran for 0. secs (0.u,0.s) (failure)
+Tactic call mathcomp.boot.seq.permutations_all_uniq beqiff ran for 1.098 secs (1.086u,0.003s) (failure)
+Tactic call mathcomp.boot.seq.perm_permutations beqiff ran for 1.655 secs (1.632u,0.004s) (failure)

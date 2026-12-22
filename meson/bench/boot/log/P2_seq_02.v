@@ -1,5 +1,5 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.seq.permutations_all_uniq in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.seq.permutations_all_uniq beqiff" (timeout 5 (solve [meson [@mathcomp.boot.seq.allP; @mathcomp.boot.seq.cons_permsE_subproof; @Corelib.ssr.ssrbool.inPhantom; @mathcomp.boot.seq.mem_permutations; @mathcomp.boot.seq.perm_uniq; @mathcomp.boot.seq.permsP_subproof; (fun x0 x1 x2 => meson_beq_iff (@mathcomp.boot.seq.mem_permutations x0 x1 x2)); (fun x0 x1 x2 x3 => meson_beq_iff (@mathcomp.boot.seq.perm_uniq x0 x1 x2 x3))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.seq.perm_permutations in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.seq.perm_permutations beqiff" (timeout 5 (solve [meson [@mathcomp.boot.seq.cons_permsE_subproof; @mathcomp.boot.seq.mem_permutations; @mathcomp.boot.seq.permPr; @mathcomp.boot.seq.permsP_subproof; @mathcomp.boot.seq.permutations_uniq; @mathcomp.boot.seq.uniq_perm; (fun x0 x1 x2 => meson_beq_iff (@mathcomp.boot.seq.mem_permutations x0 x1 x2))]]))) | ]; fail). Abort.

@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.tuple.tnth_behead in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.tuple.tnth_behead beqiff" (timeout 5 (solve [meson [@mathcomp.boot.fintype.inordK; @mathcomp.boot.ssrnat.ltnS; @mathcomp.boot.fintype.ltn_ord; @mathcomp.boot.tuple.tnth_nth; (fun x0 x1 => meson_beq_iff (@mathcomp.boot.ssrnat.ltnS x0 x1))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.tuple.tnth_rshift in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.tuple.tnth_rshift beqiff" (timeout 5 (solve [meson [@mathcomp.boot.ssrnat.addKn; @mathcomp.boot.ssrnat.leq_addr; @mathcomp.boot.ssrnat.ltnNge; @mathcomp.boot.seq.nth_cat; @mathcomp.boot.tuple.size_tuple; @mathcomp.boot.tuple.tnth_nth; (fun x0 x1 => meson_beq_iff (@mathcomp.boot.ssrnat.ltnNge x0 x1))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.tuple.forallb_tnth in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.tuple.forallb_tnth idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.fintype.existsP; @mathcomp.boot.seq.has_map; @mathcomp.boot.seq.has_nthP; @mathcomp.boot.seq.has_predC; @mathcomp.boot.fintype.ltn_ord; @mathcomp.boot.fintype.negb_forall; @Corelib.ssr.ssrbool.negb_inj; @mathcomp.boot.tuple.size_tuple; @mathcomp.boot.tuple.tnth_map; @mathcomp.boot.tuple.tnth_nth]]))) | ]; fail). Abort.

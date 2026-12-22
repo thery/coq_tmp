@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.seq.uniq_min_size in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.seq.uniq_min_size noschema" (timeout 5 (solve [meson [@mathcomp.boot.seq.allP; @mathcomp.boot.eqtype.eqP; @Corelib.ssr.ssrbool.idP; @Corelib.ssr.ssrbool.inPhantom; @mathcomp.boot.seq.leq_size_uniq; @mathcomp.boot.ssrnat.ltnNge; @mathcomp.boot.seq.uniq_leq_size; @mathcomp.boot.seq.uniq_size_uniq]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.seq.uniq_min_size in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.seq.uniq_min_size beqiff" (timeout 5 (solve [meson [@mathcomp.boot.seq.allP; @mathcomp.boot.eqtype.eqP; @Corelib.ssr.ssrbool.idP; @Corelib.ssr.ssrbool.inPhantom; @mathcomp.boot.seq.leq_size_uniq; @mathcomp.boot.ssrnat.ltnNge; @mathcomp.boot.seq.uniq_leq_size; @mathcomp.boot.seq.uniq_size_uniq; (fun x0 x1 => meson_beq_iff (@mathcomp.boot.ssrnat.ltnNge x0 x1)); (fun x0 x1 x2 x3 x4 => meson_beq_iff (@mathcomp.boot.seq.uniq_size_uniq x0 x1 x2 x3 x4))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.seq.eq_uniq in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.seq.eq_uniq noschema" (timeout 5 (solve [meson [@mathcomp.boot.eqtype.eq_refl; @Corelib.ssr.ssrbool.idP; @mathcomp.boot.seq.uniq_size_uniq]]))) | ]; fail). Abort.

@@ -31,7 +31,7 @@ From elpi Require Import elpi.
 From mathcomp Require Import all_boot.
 
 (* An equation between booleans read as an equivalence (variant beqiff). *)
-Lemma meson_beq_iff (b1 b2 : bool) : b1 = b2 -> (b1 <-> b2).
+Lemma meson_beq_iff {b1 b2 : bool} : b1 = b2 -> (b1 <-> b2).
 Proof. by move=> ->. Qed.
 
 Elpi Command boot_pass2.

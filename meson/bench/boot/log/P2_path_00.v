@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.path.rcons_path in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.path.rcons_path idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@Corelib.ssr.ssrbool.andbT; @mathcomp.boot.path.cat_path; @mathcomp.boot.seq.cats1]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.path.rcons_path in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.path.rcons_path beqiff" (timeout 5 (solve [intros; apply/idP/idP; meson [@Corelib.ssr.ssrbool.andbT; @mathcomp.boot.path.cat_path; @mathcomp.boot.seq.cats1; (fun x0 x1 x2 x3 x4 => meson_beq_iff (@mathcomp.boot.path.cat_path x0 x1 x2 x3 x4))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.path.cycle_path in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.path.cycle_path idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@Corelib.ssr.ssrbool.andbC; @mathcomp.boot.path.rcons_path]]))) | ]; fail). Abort.

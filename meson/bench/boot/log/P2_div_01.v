@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.div.gcdn_def in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.div.gcdn_def beqiff" (timeout 5 (solve [meson [@mathcomp.boot.div.dvdn_gcd; @mathcomp.boot.div.dvdn_gcdl; @mathcomp.boot.div.dvdn_gcdr; @mathcomp.boot.eqtype.eqP; @mathcomp.boot.div.eqn_dvd; (fun x0 x1 x2 => meson_beq_iff (@mathcomp.boot.div.dvdn_gcd x0 x1 x2)); (fun x0 x1 => meson_beq_iff (@mathcomp.boot.div.eqn_dvd x0 x1))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.div.lcmn_gt0 in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.div.lcmn_gt0 noschema" (timeout 5 (solve [meson [@mathcomp.boot.div.dvdn_gcdr; @mathcomp.boot.div.dvdn_mull; @mathcomp.boot.div.ltn_divRL; @mathcomp.boot.ssrnat.muln_gt0]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.div.lcmn_gt0 in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.div.lcmn_gt0 idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.div.dvdn_gcdr; @mathcomp.boot.div.dvdn_mull; @mathcomp.boot.div.ltn_divRL; @mathcomp.boot.ssrnat.muln_gt0]]))) | ]; fail). Abort.

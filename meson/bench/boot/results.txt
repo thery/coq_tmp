@@ -2891,23 +2891,66 @@ bigop mathcomp.boot.bigop.eq_big_idem FAIL 1.119 - other(is_true)
 bigop mathcomp.boot.bigop.big_undup_iterop_count FAIL 1.855 - hidden_forall
 bigop mathcomp.boot.bigop.big_split lemmas 0.054 classic -
 bigop mathcomp.boot.bigop.bigID lemmas 0.054 classic -
-bigop mathcomp.boot.bigop.big_if FAIL 1.096 - view
-bigop mathcomp.boot.bigop.bigU lemmas 0.076 classic -
-bigop mathcomp.boot.bigop.partition_big FAIL 1.357 - induction
-bigop mathcomp.boot.bigop.big_enum_val FAIL 1.125 - equation
-bigop mathcomp.boot.bigop.big_enum_rank FAIL 0.746 - equation
+bigop mathcomp.boot.bigop.big_if FAIL 1.807 - view
+bigop mathcomp.boot.bigop.bigU lemmas 0.124 classic -
+bigop mathcomp.boot.bigop.partition_big FAIL 2.3 - induction
+bigop mathcomp.boot.bigop.big_enum_val FAIL 1.95 - equation
+bigop mathcomp.boot.bigop.big_enum_rank FAIL 1.299 - equation
 bigop mathcomp.boot.bigop.big_sub_cond FAIL 5. - timeout
-bigop mathcomp.boot.bigop.big_sub FAIL 3.632 - equation
-bigop mathcomp.boot.bigop.sig_big_dep lemmas 0.095 classic -
-bigop mathcomp.boot.bigop.pair_big_dep lemmas 0.088 classic -
+bigop mathcomp.boot.bigop.big_sub FAIL 3.038 - equation
+bigop mathcomp.boot.bigop.sig_big_dep lemmas 0.101 classic -
+bigop mathcomp.boot.bigop.pair_big_dep lemmas 0.096 classic -
 bigop mathcomp.boot.bigop.pair_big lemmas 0.097 classic -
-bigop mathcomp.boot.bigop.pair_bigA lemmas 0.093 classic -
-bigop mathcomp.boot.bigop.exchange_big_dep lemmas 0.388 classic -
-bigop mathcomp.boot.bigop.exchange_big lemmas 0.085 classic -
-bigop mathcomp.boot.bigop.exchange_big_dep_nat FAIL 2.064 - hidden_forall
-bigop mathcomp.boot.bigop.exchange_big_nat lemmas 0.086 classic -
-bigop mathcomp.boot.bigop.sub_le_big FAIL 1.125 - many_lemmas
-bigop mathcomp.boot.bigop.sub_le_big_seq FAIL  - many_lemmas
+bigop mathcomp.boot.bigop.pair_bigA lemmas 0.091 classic -
+bigop mathcomp.boot.bigop.exchange_big_dep lemmas 0.386 classic -
+bigop mathcomp.boot.bigop.exchange_big lemmas 0.082 classic -
+bigop mathcomp.boot.bigop.exchange_big_dep_nat FAIL 2.041 - hidden_forall
+bigop mathcomp.boot.bigop.exchange_big_nat lemmas 0.095 classic -
+bigop mathcomp.boot.bigop.sub_le_big FAIL 1.088 - many_lemmas
+bigop mathcomp.boot.bigop.sub_le_big_seq FAIL  - anomaly
+bigop mathcomp.boot.bigop.sub_le_big_seq_cond FAIL 1.723 - unclassified
+bigop mathcomp.boot.bigop.uniq_sub_le_big FAIL 1.216 - unclassified
+bigop mathcomp.boot.bigop.uniq_sub_le_big_cond FAIL 1.632 - unclassified
+bigop mathcomp.boot.bigop.idem_sub_le_big FAIL 1.912 - unclassified
+bigop mathcomp.boot.bigop.idem_sub_le_big_cond FAIL 1.309 - unclassified
+bigop mathcomp.boot.bigop.sub_in_le_big FAIL 1.218 - many_lemmas
+bigop mathcomp.boot.bigop.le_big_ord FAIL 1.218 - unclassified
+bigop mathcomp.boot.bigop.subset_le_big FAIL 0.678 - unclassified
+bigop mathcomp.boot.bigop.le_big_nat_cond FAIL 1.056 - unclassified
+bigop mathcomp.boot.bigop.le_big_nat lemmas 0.581 classic -
+bigop mathcomp.boot.bigop.le_big_ord_cond FAIL 2.565 - unclassified
+bigop mathcomp.boot.bigop.eq_bigl_supp FAIL 1.522 - unclassified
+bigop mathcomp.boot.bigop.perm_big_supp_cond FAIL 2.061 - unclassified
+bigop mathcomp.boot.bigop.perm_big_supp FAIL 1.566 - unclassified
+bigop mathcomp.boot.bigop.big_distrl FAIL 1.526 - unclassified
+bigop mathcomp.boot.bigop.big_distrr lemmas 0.133 classic -
+bigop mathcomp.boot.bigop.big_distrlr FAIL 1.542 - unclassified
+bigop mathcomp.boot.bigop.big_distr_big_dep FAIL 2.715 - induction
+bigop mathcomp.boot.bigop.big_distr_big lemmas 0.116 classic -
+bigop mathcomp.boot.bigop.bigA_distr_big_dep FAIL 4.473 - many_lemmas
+bigop mathcomp.boot.bigop.bigA_distr_big lemmas 0.096 classic -
+bigop mathcomp.boot.bigop.bigA_distr_bigA FAIL 2.502 - unclassified
+bigop mathcomp.boot.bigop.big_has FAIL 0.621 - no_lemma_cited
+bigop mathcomp.boot.bigop.big_all FAIL 0.619 - no_lemma_cited
+bigop mathcomp.boot.bigop.big_has_cond FAIL 0.889 - unclassified
+bigop mathcomp.boot.bigop.big_all_cond FAIL 0.799 - unclassified
+bigop mathcomp.boot.bigop.big_bool FAIL 0.768 - unclassified
+bigop mathcomp.boot.bigop.big_orE FAIL 1.091 - forall_exists
+bigop mathcomp.boot.bigop.big_andE FAIL 1.02 - unclassified
+bigop mathcomp.boot.bigop.sum_nat_const FAIL 1.001 - unclassified
+bigop mathcomp.boot.bigop.sum1_card lemmas 0.598 classic -
+bigop mathcomp.boot.bigop.sum1_count FAIL 0.966 - unclassified
+bigop mathcomp.boot.bigop.sum1_size lemmas 0.069 classic -
+bigop mathcomp.boot.bigop.prod_nat_const FAIL 1.16 - unclassified
+bigop mathcomp.boot.bigop.sum_nat_const_nat FAIL 0.926 - unclassified
+bigop mathcomp.boot.bigop.prod_nat_const_nat FAIL 1.155 - unclassified
+bigop mathcomp.boot.bigop.telescope_sumn_in FAIL 1.176 - induction
+bigop mathcomp.boot.bigop.telescope_sumn FAIL 1.42 - unclassified
+bigop mathcomp.boot.bigop.sumnE lemmas 0.063 classic -
+bigop mathcomp.boot.bigop.card_bseq FAIL 1.593 - many_lemmas
+bigop mathcomp.boot.bigop.leqif_sum FAIL 1.087 - unclassified
+bigop mathcomp.boot.bigop.leq_sum FAIL 0.404 - unclassified
+bigop mathcomp.boot.bigop.sumnB FAIL 1.485 - unclassified
 bigop mathcomp.boot.bigop.sum_nat_eq0 FAIL 1.63 - hidden_forall
 bigop mathcomp.boot.bigop.sum_nat_seq_eq0 FAIL 1.997 - hidden_forall
 bigop mathcomp.boot.bigop.sum_nat_seq_neq0 FAIL 1.057 - hidden_forall
@@ -3539,32 +3582,66 @@ finset mathcomp.boot.finset.eq_in_imset2 FAIL 2.153 - view
 finset mathcomp.boot.finset.imset2_pair FAIL 0.763 - view
 finset mathcomp.boot.finset.setXS FAIL 0.879 - equation
 finset mathcomp.boot.finset.pick_set1 FAIL 0.888 - view
-finset mathcomp.boot.finset.set1K FAIL 0.417 - hidden_forall
-finset mathcomp.boot.finset.omap_unset1K FAIL 1.4 - forall_exists
-finset mathcomp.boot.finset.unset10 FAIL 0.538 - equation
-finset mathcomp.boot.finset.unset1N1 lemmas 0.078 classic -
-finset mathcomp.boot.finset.unset1K FAIL 0.461 - forall_exists
-finset mathcomp.boot.finset.setXnS FAIL 0.361 - view
-finset mathcomp.boot.finset.eq_setXn FAIL 1.414 - view
-finset mathcomp.boot.finset.big_set0 lemmas 0.08 classic -
-finset mathcomp.boot.finset.big_set1E FAIL 0.707 - hidden_forall
-finset mathcomp.boot.finset.big_set lemmas 0.104 classic -
-finset mathcomp.boot.finset.subset_le_big_cond FAIL  - unclassified
-finset mathcomp.boot.finset.big_setU1 FAIL  - unclassified
-finset mathcomp.boot.finset.big_setU_cond FAIL  - many_lemmas
-finset mathcomp.boot.finset.imset2_set1l FAIL  - unclassified
-finset mathcomp.boot.finset.imset2_set1r FAIL  - unclassified
-finset mathcomp.boot.finset.leq_imset_card FAIL  - unclassified
-finset mathcomp.boot.finset.can_imset_pre FAIL  - unclassified
-finset mathcomp.boot.finset.card_preimset FAIL  - unclassified
-finset mathcomp.boot.finset.bigcup_sup FAIL  - unclassified
-finset mathcomp.boot.finset.bigcup_setU FAIL  - unclassified
-finset mathcomp.boot.finset.bigcap_inf FAIL  - unclassified
-finset mathcomp.boot.finset.curry_imset2l FAIL  - unclassified
-finset mathcomp.boot.finset.curry_imset2r FAIL  - unclassified
-finset mathcomp.boot.finset.leq_card_setU FAIL  - unclassified
-finset mathcomp.boot.finset.leq_card_cover FAIL  - unclassified
-finset mathcomp.boot.finset.imset_cover FAIL  - unclassified
+finset mathcomp.boot.finset.set1K FAIL 0.627 - hidden_forall
+finset mathcomp.boot.finset.omap_unset1K FAIL 1.329 - forall_exists
+finset mathcomp.boot.finset.unset10 FAIL 0.495 - equation
+finset mathcomp.boot.finset.unset1N1 lemmas 0.05 classic -
+finset mathcomp.boot.finset.unset1K FAIL 0.382 - forall_exists
+finset mathcomp.boot.finset.setXnS FAIL 0.358 - view
+finset mathcomp.boot.finset.eq_setXn FAIL 1.348 - view
+finset mathcomp.boot.finset.big_set0 lemmas 0.111 classic -
+finset mathcomp.boot.finset.big_set1E FAIL 0.797 - hidden_forall
+finset mathcomp.boot.finset.big_set lemmas 0.135 classic -
+finset mathcomp.boot.finset.subset_le_big_cond FAIL  - anomaly
+finset mathcomp.boot.finset.big_imset_idem FAIL 2.328 - unclassified
+finset mathcomp.boot.finset.big_set1 lemmas 0.135 classic -
+finset mathcomp.boot.finset.big_setID FAIL 1.647 - unclassified
+finset mathcomp.boot.finset.big_setIDcond FAIL 1.34 - unclassified
+finset mathcomp.boot.finset.big_setD1 FAIL 0.976 - unclassified
+finset mathcomp.boot.finset.big_setU1 FAIL 0.898 - unclassified
+finset mathcomp.boot.finset.big_subset_idem_cond FAIL 1.264 - unclassified
+finset mathcomp.boot.finset.big_subset_idem FAIL 1.708 - unclassified
+finset mathcomp.boot.finset.big_setU_cond FAIL 2.4 - many_lemmas
+finset mathcomp.boot.finset.big_setU FAIL 1.777 - unclassified
+finset mathcomp.boot.finset.big_imset FAIL 1.805 - many_lemmas
+finset mathcomp.boot.finset.big_imset_cond FAIL 1.688 - unclassified
+finset mathcomp.boot.finset.partition_big_imset FAIL 1.936 - unclassified
+finset mathcomp.boot.finset.big_cards1 FAIL 1.039 - forall_exists
+finset mathcomp.boot.finset.bigA_distr FAIL 1.965 - many_lemmas
+finset mathcomp.boot.finset.imset2_set1l FAIL 1.085 - unclassified
+finset mathcomp.boot.finset.imset2_set1r FAIL 1.192 - unclassified
+finset mathcomp.boot.finset.imset_card FAIL 0.546 - unclassified
+finset mathcomp.boot.finset.leq_imset_card FAIL 0.497 - unclassified
+finset mathcomp.boot.finset.card_in_imset FAIL 0.958 - unclassified
+finset mathcomp.boot.finset.card_imset lemmas 0.671 classic -
+finset mathcomp.boot.finset.can2_in_imset_pre FAIL 0.886 - unclassified
+finset mathcomp.boot.finset.can2_imset_pre lemmas 0.236 classic -
+finset mathcomp.boot.finset.on_card_preimset FAIL 1.61 - unclassified
+finset mathcomp.boot.finset.can_imset_pre FAIL 0.984 - unclassified
+finset mathcomp.boot.finset.imset_id FAIL 0.68 - unclassified
+finset mathcomp.boot.finset.card_preimset FAIL 1.265 - unclassified
+finset mathcomp.boot.finset.card_powerset FAIL 2.029 - many_lemmas
+finset mathcomp.boot.finset.imset_comp FAIL 1.32 - unclassified
+finset mathcomp.boot.finset.bigcup_sup FAIL 0.886 - unclassified
+finset mathcomp.boot.finset.bigcup_max lemmas 0.099 none -
+finset mathcomp.boot.finset.bigcup_disjoint FAIL 0.558 - unclassified
+finset mathcomp.boot.finset.bigcup_setU FAIL 2.916 - unclassified
+finset mathcomp.boot.finset.bigcup_seq FAIL 2.625 - induction
+finset mathcomp.boot.finset.bigcap_inf FAIL 0.9 - unclassified
+finset mathcomp.boot.finset.bigcap_min lemmas 0.108 none -
+finset mathcomp.boot.finset.setC_bigcup lemmas 0.157 classic -
+finset mathcomp.boot.finset.setC_bigcap lemmas 0.147 classic -
+finset mathcomp.boot.finset.bigcap_setU FAIL 4.284 - unclassified
+finset mathcomp.boot.finset.bigcap_seq FAIL 2.091 - unclassified
+finset mathcomp.boot.finset.curry_imset2X FAIL 2.412 - unclassified
+finset mathcomp.boot.finset.curry_imset2l FAIL 1.826 - unclassified
+finset mathcomp.boot.finset.curry_imset2r FAIL 1.774 - unclassified
+finset mathcomp.boot.finset.imset2Ul FAIL 1.786 - unclassified
+finset mathcomp.boot.finset.imset2Ur FAIL 1.498 - unclassified
+finset mathcomp.boot.finset.leq_card_setU FAIL 1.172 - unclassified
+finset mathcomp.boot.finset.leq_card_cover FAIL 1.385 - unclassified
+finset mathcomp.boot.finset.imset_cover FAIL 1.832 - unclassified
+finset mathcomp.boot.finset.cover1 lemmas 0.081 classic -
 finset mathcomp.boot.finset.trivIset1 FAIL 0.485 - other(is_true)
 finset mathcomp.boot.finset.trivIsetS lemmas 0.344 classic -
 finset mathcomp.boot.finset.trivIsetD FAIL 0.685 - view

@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.nmodule.Algebra.raddf_eq0 in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.nmodule.Algebra.raddf_eq0 idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.monoid.gmulf_eq1]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.nmodule.Algebra.raddf_eq0 in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.nmodule.Algebra.raddf_eq0 beqiff" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.monoid.gmulf_eq1; (fun x0 x1 x2 x3 x4 => meson_beq_iff (@mathcomp.boot.monoid.gmulf_eq1 x0 x1 x2 x3 x4))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.nmodule.Algebra.rpredBC in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.nmodule.Algebra.rpredBC idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.monoid.gpredFC]]))) | ]; fail). Abort.

@@ -1,6 +1,6 @@
 From Meson Require Import MesonFO.
-From mathcomp Require Import all_boot.
-Set Printing Width 1000.
+From Meson.bench.boot Require Import Pass2.
+From mathcomp Require Import all_boot. Set Printing Width 1000.
 Goal ltac:(let t := type of @mathcomp.boot.ssrnat.addn_eq0 in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.ssrnat.addn_eq0 idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.eq_sym]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.ssrnat.addn_eq0 in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.ssrnat.addn_eq0 beqiff" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.eq_sym; (fun x0 x1 x2 => meson_beq_iff (@mathcomp.boot.eqtype.eq_sym x0 x1 x2))]]))) | ]; fail). Abort.
 Goal ltac:(let t := type of @mathcomp.boot.ssrnat.addn_eq1 in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.ssrnat.addn_eq1 idP" (timeout 5 (solve [intros; apply/idP/idP; meson [@mathcomp.boot.eqtype.eq_sym]]))) | ]; fail). Abort.
