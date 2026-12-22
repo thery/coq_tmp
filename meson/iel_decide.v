@@ -23,7 +23,7 @@
         ndb D G s == the decision procedure for nd D G s *)
 
 From mathcomp Require Import all_boot.
-From Meson Require Import iel_forms iel_nd iel_sc.
+From Meson Require Import iel_forms iel_nd iel_rules iel_sc.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -31,153 +31,8 @@ Unset Printing Implicit Defensive.
 
 Implicit Types (D : dtype) (G O : seq form) (s t u : form).
 
-Definition sf_closed G := forall u, u \in G -> {subset subf u <= G}.
 
-(* Subformula closure is preserved by concatenation. *)
-Lemma sf_closed_app G O : sf_closed G -> sf_closed O -> sf_closed (G ++ O).
-Proof.
-move=> cG cO u; rewrite mem_cat => /orP[/cG|/cO] H v /H;
-  by rewrite mem_cat => ->; rewrite ?orbT.
-Qed.
 
-(* Adding a formula whose immediate subformulas are present preserves
-   subformula closure. *)
-Lemma sf_closed_cons u G :
-  {subset subf u <= G} -> sf_closed G -> sf_closed (u :: G).
-Proof.
-move=> uG cG v; rewrite inE => /predU1P[->|/cG H] w; first by move/uG/sub_cons.
-by move/H/sub_cons.
-Qed.
-
-Fixpoint scl1 s : seq form :=
-  s :: match s with
-       | Imp a b | And a b | Or a b => scl1 a ++ scl1 b
-       | K a => scl1 a
-       | _ => [::]
-       end.
-
-(* A formula is among its subformulas. *)
-Lemma scl1_in s : s \in scl1 s.
-Proof. by case: s => *; apply: mem_head. Qed.
-
-(* The subformulas of a formula are closed under subformulas. *)
-Lemma scl1_closed s : sf_closed (scl1 s).
-Proof.
-elim: s => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] /=.
-- apply: sf_closed_cons IHa => v; rewrite inE => /eqP->.
-  by rewrite scl1_in.
-- apply: sf_closed_cons (sf_closed_app IHa IHb) => v.
-  by rewrite !inE mem_cat => /orP[] /eqP->; rewrite scl1_in ?orbT.
-- apply: sf_closed_cons (sf_closed_app IHa IHb) => v.
-  by rewrite !inE mem_cat => /orP[] /eqP->; rewrite scl1_in ?orbT.
-- apply: sf_closed_cons (sf_closed_app IHa IHb) => v.
-  by rewrite !inE mem_cat => /orP[] /eqP->; rewrite scl1_in ?orbT.
-- by move=> u; rewrite inE => /eqP->.
-- by move=> u; rewrite inE => /eqP->.
-Qed.
-
-Definition scl G := flatten (map scl1 G).
-
-(* A context is among its subformulas. *)
-Lemma scl_incl' G : {subset G <= scl G}.
-Proof.
-elim: G => // a G IH v; rewrite inE /scl /= mem_cat.
-by case/predU1P=> [->|/IH ->]; rewrite ?scl1_in ?orbT.
-Qed.
-
-(* A context included in another is among the subformulas of the other. *)
-Lemma scl_incl G O : {subset G <= O} -> {subset G <= scl O}.
-Proof. by move=> GO v /GO/scl_incl'. Qed.
-
-(* The subformulas of a context are closed under subformulas. *)
-Lemma scl_closed G : sf_closed (scl G).
-Proof.
-elim: G => [u //|a G IH]; rewrite /scl /=.
-by apply: sf_closed_app; [apply: scl1_closed|apply: IH].
-Qed.
-
-Section Rep.
-
-(* Sets of elements of a list of formulas, as contexts. *)
-Variable U : seq form.
-
-Local Notation T := (seq_sub U).
-
-Implicit Types (A : {set T}).
-
-Definition rep G : {set T} := [set x : T | val x \in G].
-Definition ctx A : seq form := [seq val x | x in A].
-
-(* Membership in the context of a set. *)
-Lemma mem_ctx A x : (val x \in ctx A) = (x \in A).
-Proof. by rewrite mem_map ?mem_enum //; apply: val_inj. Qed.
-
-(* The context of the representation of a context is included in it. *)
-Lemma ctx_rep G : {subset ctx (rep G) <= G}.
-Proof. by move=> v /mapP[x]; rewrite mem_enum inE => + ->. Qed.
-
-(* The context of the representation of a context of [U] is the context. *)
-Lemma ctx_repE G : {subset G <= U} -> ctx (rep G) =i G.
-Proof.
-move=> GU v; apply/idP/idP => [/ctx_rep//|vG].
-by rewrite -[v]/(val (SeqSub (GU _ vG))) mem_ctx inE.
-Qed.
-
-(* Representations of contexts with the same elements are equal. *)
-Lemma rep_eq G O : G =i O -> rep G = rep O.
-Proof. by move=> GO; apply/setP => y; rewrite !inE GO. Qed.
-
-(* Extending the context of the representation of a context of [U]. *)
-Lemma rep_cat_ctx G (L : seq form) :
-  {subset G <= U} -> rep (L ++ ctx (rep G)) = rep (L ++ G).
-Proof. by move=> GU; apply: rep_eq => v; rewrite !mem_cat ctx_repE. Qed.
-
-End Rep.
-
-Section FixDecide.
-
-(* Decision of a calculus by a least fixed point on a finite type [T] of
-   codes for the sequents of a closed universe [inU]. *)
-Variables (S : eqType) (prems : S -> seq (seq S)) (le : S -> S -> Prop).
-Variables (T : finType) (f : T -> S) (code : S -> T) (inU : pred S).
-
-Hypotheses (le_refl : forall x, le x x)
-  (le_trans : forall x y z, le x y -> le y z -> le x z)
-  (mono : liftable prems le)
-  (codeP : forall x, inU x -> le x (f (code x)) /\ le (f (code x)) x)
-  (inU_f : forall y : T, inU (f y))
-  (closed : forall x ps p, inU x -> ps \in prems x -> p \in ps -> inU p).
-
-Definition fstep (X : {set T}) :=
-  [set t : T | has (all (fun p => code p \in X)) (prems (f t))].
-
-Definition Lfix := fixset fstep.
-
-(* The step function is monotone. *)
-Lemma fstep_mono : {homo fstep : X Y / X \subset Y}.
-Proof.
-move=> X Y /subsetP XY; apply/subsetP => t; rewrite !inE.
-by apply: sub_has => ps; apply: sub_all => p /XY.
-Qed.
-
-(* The fixed point is the set of the codes of derivable sequents. *)
-Lemma LfixP (t : T) : reflect (derivable prems (f t)) (t \in Lfix).
-Proof.
-apply: (iffP idP) => [|H].
-  case/fix_order_proof => n; elim: n t => [|n IH] t; first by rewrite inE.
-  rewrite /= inE => /hasP[ps Hps /allP H]; apply: (Derivable Hps) => p Hp.
-  have [_ le2] := codeP (closed (inU_f t) Hps Hp).
-  exact: derivable_lift mono le2 (IH _ (H _ Hp)).
-move: H; suff /[apply] /(_ t (le_refl _)) : forall x, derivable prems x ->
-  forall t : T, le x (f t) -> t \in Lfix by [].
-move=> {t} x; elim=> {}x ps Hps _ IH t le_st.
-case: (mono le_st Hps) => [[p Hp lep]|[ps' Hps' H']]; first exact: IH Hp _ lep.
-rewrite /Lfix -(fixsetK fstep_mono) inE -/Lfix; apply/hasP; exists ps' => //.
-apply/allP => p' Hp'; have [p Hp lepp'] := H' _ Hp'.
-exact: IH Hp _ (le_trans lepp' (codeP (closed (inU_f t) Hps' Hp')).1).
-Qed.
-
-End FixDecide.
 
 Definition pforms (p : premise) := p.1.1 ++ oapp (fun w => [:: w]) [::] p.2.
 

@@ -1,0 +1,277 @@
+(* Calculi as rule tables: the part of the sequent calculi of IEL and K
+   that does not depend on the calculus.
+
+   A calculus is a function [prems] giving, for each sequent, the list of
+   the premise lists of the rules that conclude it.  Derivability,
+   heights, induction, case analysis, the transport of derivations along
+   a relation ([liftable]) and decision by a least fixed point are
+   defined once for all calculi.
+
+   Definitions:
+         derivable prems s == s has a derivation with the rules prems
+          derivh prems n s == the same, with a derivation of height <= n
+         liftable prems R == derivations can be transported along R
+   rprems shapes inst == the rules of a table of shapes
+     Lfix prems f code == the codes of the derivable sequents, as a
+                          least fixed point *)
+
+From mathcomp Require Import all_boot.
+
+Set Implicit Arguments.
+Unset Strict Implicit.
+Unset Printing Implicit Defensive.
+
+Fixpoint allp (T : Type) (P : T -> Prop) s :=
+  if s is x :: s' then P x /\ allp P s' else True.
+
+(* A property of all the elements of a list is a conjunction. *)
+Lemma allpP (T : eqType) (P : T -> Prop) s :
+  allp P s <-> forall x, x \in s -> P x.
+Proof.
+elim: s => //= x s IH; split=> [[Px /IH H] y /predU1P[->|/H]//|H].
+by split; [apply/H/mem_head|apply/IH => y /predU1r/H].
+Qed.
+
+Section Derivations.
+
+Variables (S : eqType) (prems : S -> seq (seq S)).
+
+Implicit Types (s : S) (ps : seq S) (R : S -> S -> Prop).
+
+Inductive derivable s : Prop :=
+  Derivable ps of ps \in prems s & (forall p, p \in ps -> derivable p).
+
+Fixpoint derivh n s : Prop :=
+  exists2 ps, ps \in prems s &
+    forall p, p \in ps -> if n is m.+1 then derivh m p else False.
+
+(* Increasing the height by one preserves derivability. *)
+Lemma derivhS n s : derivh n s -> derivh n.+1 s.
+Proof.
+by elim: n s => [|n IH] s [ps Hps H]; exists ps => // p /H // /IH.
+Qed.
+
+(* Increasing the height preserves derivability. *)
+Lemma derivh_leq n m s : n <= m -> derivh n s -> derivh m s.
+Proof. by move=> /subnK <-; elim: (m - n) => // k IH /IH /derivhS. Qed.
+
+(* A sequent is derivable if and only if it has a derivation of some
+   height. *)
+Lemma derivableP s : derivable s <-> exists n, derivh n s.
+Proof.
+split=> [|[n]]; last first.
+  by elim: n s => [|n IH] s [ps Hps H]; apply: Derivable Hps _ => p /H // /IH.
+elim=> {}s ps Hps _ IH.
+suff [n Hn] : exists n, forall p, p \in ps -> derivh n p.
+  by exists n.+1, ps.
+elim: ps {Hps} IH => [|p ps IHps] IH; first by exists 0.
+have [n1 H1] := IH p (mem_head _ _).
+have [n2 H2] : exists n, forall q, q \in ps -> derivh n q.
+  by apply: IHps => q Hq; apply: IH; rewrite inE Hq orbT.
+exists (maxn n1 n2) => q /predU1P[->|/H2];
+  [apply: derivh_leq H1|apply: derivh_leq]; by rewrite ?leq_maxl ?leq_maxr.
+Qed.
+
+Definition liftable R := forall s s' ps, R s s' -> ps \in prems s ->
+  (exists2 p, p \in ps & R p s') \/
+  exists2 ps', ps' \in prems s' &
+    forall p', p' \in ps' -> exists2 p, p \in ps & R p p'.
+
+(* Derivations of a given height are transported along a liftable
+   relation. *)
+Lemma derivh_lift R n s s' : liftable R -> R s s' -> derivh n s -> derivh n s'.
+Proof.
+move=> HR; elim: n s s' => [|n IH] s s' Rs [ps Hps H];
+  case: (HR _ _ _ Rs Hps) => [[p /H Hp Rp]|[ps' Hps' H']] //.
+- by exists ps' => // p' /H' [p /H].
+- exact/derivhS/(IH _ _ Rp).
+by exists ps' => // p' /H' [p /H Hp Rp]; apply: IH Rp Hp.
+Qed.
+
+(* Derivations are transported along a liftable relation. *)
+Lemma derivable_lift R s s' : liftable R -> R s s' -> derivable s ->
+  derivable s'.
+Proof.
+move=> HR Rs /derivableP[n /(derivh_lift HR Rs) H].
+by apply/derivableP; exists n.
+Qed.
+
+End Derivations.
+
+Section Rules.
+
+(* A calculus given by a rule table: [shapes s] lists the rules that
+   conclude [s], each as a list of premise operations [inst s p]. *)
+Variables (S P : eqType) (shapes : S -> seq (seq P)) (inst : S -> P -> S).
+
+Definition rprems s := [seq map (inst s) sh | sh <- shapes s].
+
+Local Notation der := (derivable rprems).
+Local Notation derh := (derivh rprems).
+
+(* A rule whose premises are derivable. *)
+Lemma rule s sh : sh \in shapes s -> allp (fun p => der (inst s p)) sh ->
+  der s.
+Proof.
+move=> Hsh /allpP H; apply: (Derivable (ps := map (inst s) sh)).
+  exact: map_f.
+by move=> _ /mapP[p /H Hp ->].
+Qed.
+
+(* A rule whose premises are derivable with height [n]. *)
+Lemma ruleh n s sh : sh \in shapes s ->
+  allp (fun p => derh n (inst s p)) sh -> derh n.+1 s.
+Proof.
+move=> Hsh /allpP H; exists (map (inst s) sh); first exact: map_f.
+by move=> _ /mapP[p /H Hp ->].
+Qed.
+
+(* An axiom, a rule without premise, has height 0. *)
+Lemma ruleh0 s : [::] \in shapes s -> derh 0 s.
+Proof. by move=> H; exists [::] => //; apply: (map_f (map (inst s)) H). Qed.
+
+(* Induction on derivations: a property preserved by every rule holds for
+   every derivable sequent. *)
+Lemma rule_ind (Q : S -> Prop) :
+  (forall s sh, sh \in shapes s -> allp (fun p => der (inst s p)) sh ->
+     allp (fun p => Q (inst s p)) sh -> Q s) ->
+  forall s, der s -> Q s.
+Proof.
+move=> HQ s; elim=> {}s _ /mapP[sh Hsh ->] H IH.
+by apply: HQ Hsh _ _; apply/allpP => p /(map_f (inst s)); [apply: H|apply: IH].
+Qed.
+
+(* Case analysis on a derivation of bounded height: the last rule is an
+   axiom at height 0, otherwise its premises have smaller height. *)
+Lemma ruleE n s : derh n s -> exists2 sh, sh \in shapes s &
+  if n is m.+1 then allp (fun p => derh m (inst s p)) sh else sh = [::].
+Proof.
+case: n => [|m] [_ /mapP[sh Hsh ->] H]; exists sh => //.
+  by case: sh {Hsh} H => // p sh /(_ _ (mem_head _ _)).
+by apply/allpP => p /(map_f (inst s)) /H.
+Qed.
+
+(* A relation is liftable when each rule either has a premise related to
+   the target, or is matched by a rule of the target with related
+   premises. *)
+Lemma rule_lift (R : S -> S -> Prop) :
+  (forall s s' sh, R s s' -> sh \in shapes s ->
+    (exists2 p, p \in sh & R (inst s p) s') \/
+    exists2 sh', sh' \in shapes s' &
+      forall p', p' \in sh' -> exists2 p, p \in sh & R (inst s p) (inst s' p'))
+  -> liftable rprems R.
+Proof.
+move=> H s s' _ Rs /mapP[sh /(H _ _ _ Rs) [[p Hp Rp]|[sh' Hsh' H']] ->].
+  by left; exists (inst s p) => //; apply: map_f.
+right; exists (map (inst s') sh'); first exact: map_f.
+by move=> _ /mapP[p' /H' [p Hp Rp] ->]; exists (inst s p) => //; apply: map_f.
+Qed.
+
+End Rules.
+
+Section FixDecide.
+
+(* Decision of a calculus by a least fixed point on a finite type [T] of
+   codes for the sequents of a closed universe [inU]. *)
+Variables (S : eqType) (prems : S -> seq (seq S)) (le : S -> S -> Prop).
+Variables (T : finType) (f : T -> S) (code : S -> T) (inU : pred S).
+
+Hypotheses (le_refl : forall x, le x x)
+  (le_trans : forall x y z, le x y -> le y z -> le x z)
+  (mono : liftable prems le)
+  (codeP : forall x, inU x -> le x (f (code x)) /\ le (f (code x)) x)
+  (inU_f : forall y : T, inU (f y))
+  (closed : forall x ps p, inU x -> ps \in prems x -> p \in ps -> inU p).
+
+Definition fstep (X : {set T}) :=
+  [set t : T | has (all (fun p => code p \in X)) (prems (f t))].
+
+Definition Lfix := fixset fstep.
+
+(* The step function is monotone. *)
+Lemma fstep_mono : {homo fstep : X Y / X \subset Y}.
+Proof.
+move=> X Y /subsetP XY; apply/subsetP => t; rewrite !inE.
+by apply: sub_has => ps; apply: sub_all => p /XY.
+Qed.
+
+(* The fixed point is the set of the codes of derivable sequents. *)
+Lemma LfixP (t : T) : reflect (derivable prems (f t)) (t \in Lfix).
+Proof.
+apply: (iffP idP) => [|H].
+  case/fix_order_proof => n; elim: n t => [|n IH] t; first by rewrite inE.
+  rewrite /= inE => /hasP[ps Hps /allP H]; apply: (Derivable Hps) => p Hp.
+  have [_ le2] := codeP (closed (inU_f t) Hps Hp).
+  exact: derivable_lift mono le2 (IH _ (H _ Hp)).
+move: H; suff /[apply] /(_ t (le_refl _)) : forall x, derivable prems x ->
+  forall t : T, le x (f t) -> t \in Lfix by [].
+move=> {t} x; elim=> {}x ps Hps _ IH t le_st.
+case: (mono le_st Hps) => [[p Hp lep]|[ps' Hps' H']]; first exact: IH Hp _ lep.
+rewrite /Lfix -(fixsetK fstep_mono) inE -/Lfix; apply/hasP; exists ps' => //.
+apply/allP => p' Hp'; have [p Hp lepp'] := H' _ Hp'.
+exact: IH Hp _ (le_trans lepp' (codeP (closed (inU_f t) Hps' Hp')).1).
+Qed.
+
+End FixDecide.
+
+Section Contexts.
+
+Variable X : eqType.
+Implicit Types (G O : seq X) (x B : X).
+
+(* Inclusion in an extended context. *)
+Lemma sub_cons x G : {subset G <= x :: G}.
+Proof. by move=> v Hv; rewrite inE Hv orbT. Qed.
+
+(* Inclusion in an extended context. *)
+Lemma sub_cons2 G O x : {subset G <= O} -> {subset x :: G <= x :: O}.
+Proof.
+by move=> GO u; rewrite !inE => /predU1P[->|/GO->]; rewrite ?eqxx ?orbT.
+Qed.
+
+(* Inclusion in a context extended with the cut formula. *)
+Lemma sub_cut B G O x : {subset G <= B :: O} -> {subset x :: G <= B :: x :: O}.
+Proof.
+move=> GO u; rewrite !inE => /predU1P[->|/GO]; first by rewrite eqxx orbT.
+by rewrite inE => /orP[->|->]; rewrite ?orbT.
+Qed.
+
+End Contexts.
+
+Section Rep.
+
+(* Sets of elements of a list, as lists. *)
+Variables (X : countType) (U : seq X).
+
+Local Notation T := (seq_sub U).
+
+Implicit Types (A : {set T}) (G O : seq X).
+
+Definition rep G : {set T} := [set x : T | val x \in G].
+Definition ctx A : seq X := [seq val x | x in A].
+
+(* Membership in the context of a set. *)
+Lemma mem_ctx A x : (val x \in ctx A) = (x \in A).
+Proof. by rewrite mem_map ?mem_enum //; apply: val_inj. Qed.
+
+(* The context of the representation of a context is included in it. *)
+Lemma ctx_rep G : {subset ctx (rep G) <= G}.
+Proof. by move=> v /mapP[x]; rewrite mem_enum inE => + ->. Qed.
+
+(* The context of the representation of a context of [U] is the context. *)
+Lemma ctx_repE G : {subset G <= U} -> ctx (rep G) =i G.
+Proof.
+move=> GU v; apply/idP/idP => [/ctx_rep//|vG].
+by rewrite -[v]/(val (SeqSub (GU _ vG))) mem_ctx inE.
+Qed.
+
+(* Representations of contexts with the same elements are equal. *)
+Lemma rep_eq G O : G =i O -> rep G = rep O.
+Proof. by move=> GO; apply/setP => y; rewrite !inE GO. Qed.
+
+(* Extending the context of the representation of a context of [U]. *)
+Lemma rep_cat_ctx G (L : seq X) :
+  {subset G <= U} -> rep (L ++ ctx (rep G)) = rep (L ++ G).
+Proof. by move=> GU; apply: rep_eq => v; rewrite !mem_cat ctx_repE. Qed.
+
+End Rep.

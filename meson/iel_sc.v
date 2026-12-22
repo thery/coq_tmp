@@ -31,100 +31,18 @@
       genh D n G s == the same, with derivations of height at most n *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
-From Meson Require Import iel_forms iel_nd.
+From Meson Require Import iel_forms iel_nd iel_rules.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
-Fixpoint allp (T : Type) (P : T -> Prop) s :=
-  if s is x :: s' then P x /\ allp P s' else True.
-
-(* A property of all the elements of a list is a conjunction. *)
-Lemma allpP (T : eqType) (P : T -> Prop) s :
-  allp P s <-> forall x, x \in s -> P x.
-Proof.
-elim: s => //= x s IH; split=> [[Px /IH H] y /predU1P[->|/H]//|H].
-by split; [apply/H/mem_head|apply/IH => y /predU1r/H].
-Qed.
-
-Section Derivations.
-
-Variables (S : eqType) (prems : S -> seq (seq S)).
-
-Implicit Types (s : S) (ps : seq S) (R : S -> S -> Prop).
-
-Inductive derivable s : Prop :=
-  Derivable ps of ps \in prems s & (forall p, p \in ps -> derivable p).
-
-Fixpoint derivh n s : Prop :=
-  exists2 ps, ps \in prems s &
-    forall p, p \in ps -> if n is m.+1 then derivh m p else False.
-
-(* Increasing the height by one preserves derivability. *)
-Lemma derivhS n s : derivh n s -> derivh n.+1 s.
-Proof.
-by elim: n s => [|n IH] s [ps Hps H]; exists ps => // p /H // /IH.
-Qed.
-
-(* Increasing the height preserves derivability. *)
-Lemma derivh_leq n m s : n <= m -> derivh n s -> derivh m s.
-Proof. by move=> /subnK <-; elim: (m - n) => // k IH /IH /derivhS. Qed.
-
-(* A sequent is derivable if and only if it has a derivation of some
-   height. *)
-Lemma derivableP s : derivable s <-> exists n, derivh n s.
-Proof.
-split=> [|[n]]; last first.
-  by elim: n s => [|n IH] s [ps Hps H]; apply: Derivable Hps _ => p /H // /IH.
-elim=> {}s ps Hps _ IH.
-suff [n Hn] : exists n, forall p, p \in ps -> derivh n p.
-  by exists n.+1, ps.
-elim: ps {Hps} IH => [|p ps IHps] IH; first by exists 0.
-have [n1 H1] := IH p (mem_head _ _).
-have [n2 H2] : exists n, forall q, q \in ps -> derivh n q.
-  by apply: IHps => q Hq; apply: IH; rewrite inE Hq orbT.
-exists (maxn n1 n2) => q /predU1P[->|/H2];
-  [apply: derivh_leq H1|apply: derivh_leq]; by rewrite ?leq_maxl ?leq_maxr.
-Qed.
-
-Definition liftable R := forall s s' ps, R s s' -> ps \in prems s ->
-  (exists2 p, p \in ps & R p s') \/
-  exists2 ps', ps' \in prems s' &
-    forall p', p' \in ps' -> exists2 p, p \in ps & R p p'.
-
-(* Derivations of a given height are transported along a liftable
-   relation. *)
-Lemma derivh_lift R n s s' : liftable R -> R s s' -> derivh n s -> derivh n s'.
-Proof.
-move=> HR; elim: n s s' => [|n IH] s s' Rs [ps Hps H];
-  case: (HR _ _ _ Rs Hps) => [[p /H Hp Rp]|[ps' Hps' H']] //.
-- by exists ps' => // p' /H' [p /H].
-- exact/derivhS/(IH _ _ Rp).
-by exists ps' => // p' /H' [p /H Hp Rp]; apply: IH Rp Hp.
-Qed.
-
-(* Derivations are transported along a liftable relation. *)
-Lemma derivable_lift R s s' : liftable R -> R s s' -> derivable s ->
-  derivable s'.
-Proof.
-move=> HR Rs /derivableP[n /(derivh_lift HR Rs) H].
-by apply/derivableP; exists n.
-Qed.
-
-End Derivations.
 
 Implicit Types (D : dtype) (G O : seq form) (s t u : form).
 
-Definition remNotK G := pmap (fun f => if f is K s then Some s else None) G.
 Definition unK G := G ++ remNotK G.
 
-(* The unboxed formulas of a context. *)
-Lemma remNotK_in_iff G s : (s \in remNotK G) = (K s \in G).
-Proof.
-rewrite mem_pmap; apply/mapP/idP => [[[] // x Hx [->]] //|Hs].
-by exists (K s).
-Qed.
+
 
 (* The formulas of [unK G]. *)
 Lemma unK_in_iff G s : (s \in unK G) = (s \in G) || (K s \in G).
@@ -142,9 +60,6 @@ Proof. by move=> s; rewrite unK_in_iff => ->. Qed.
 
 Definition notK G := [seq f <- G | if f is K _ then false else true].
 
-(* [remNotK] is monotone. *)
-Lemma remNotK_subset G O : {subset G <= O} -> {subset remNotK G <= remNotK O}.
-Proof. by move=> GO s; rewrite !remNotK_in_iff => /GO. Qed.
 
 (* A context splits into its unboxed part and its boxed part. *)
 Lemma unK_justKNoK G : perm_eq G (notK G ++ map K (remNotK G)).
@@ -153,22 +68,8 @@ elim: G => // -[a|a b|a b|a b||k] G IH //=; rewrite ?perm_cons //.
 by rewrite perm_sym -cat1s perm_catCA /= perm_cons perm_sym.
 Qed.
 
-(* Inclusion in an extended context. *)
-Lemma sub_cons2 G O x : {subset G <= O} -> {subset x :: G <= x :: O}.
-Proof.
-by move=> GO u; rewrite !inE => /predU1P[->|/GO->]; rewrite ?eqxx ?orbT.
-Qed.
 
-(* Inclusion in an extended context. *)
-Lemma sub_cons x G : {subset G <= x :: G}.
-Proof. by move=> v Hv; rewrite inE Hv orbT. Qed.
 
-(* Inclusion in a context extended with the cut formula. *)
-Lemma sub_cut B G O x : {subset G <= B :: O} -> {subset x :: G <= B :: x :: O}.
-Proof.
-move=> GO u; rewrite !inE => /predU1P[->|/GO]; first by rewrite eqxx orbT.
-by rewrite inE => /orP[->|->]; rewrite ?orbT.
-Qed.
 
 Section Properties.
 
@@ -223,11 +124,10 @@ Definition lshapes u a : seq (seq premise) :=
 
 Definition shapes D G u := rshapes D u ++ flatten [seq lshapes u a | a <- G].
 
-Definition inst G u (sh : seq premise) :=
-  [seq (capp unK p.1 G, odflt u p.2) | p <- sh].
+Definition iinst (g : seq form * form) (p : premise) :=
+  (capp unK p.1 g.1, odflt g.2 p.2).
 
-Definition prems D (g : seq form * form) :=
-  [seq inst g.1 g.2 sh | sh <- shapes D g.1 g.2].
+Definition prems D := rprems (fun g => shapes D g.1 g.2) iinst.
 
 Definition gen D G u := derivable (prems D) (G, u).
 Definition genh D n G u := derivh (prems D) n (G, u).
@@ -246,19 +146,12 @@ Definition genhs n G u (sh : seq premise) :=
 
 (* A rule whose premises are derivable. *)
 Lemma gen_rule G u sh : sh \in shapes D G u -> gens G u sh -> gen G u.
-Proof.
-move=> Hsh /allpP H; apply: (Derivable (ps := inst G u sh)).
-  exact: map_f.
-by move=> _ /mapP[p /H Hp ->].
-Qed.
+Proof. exact: (rule (s := (G, u))). Qed.
 
 (* A rule whose premises are derivable with height [n]. *)
 Lemma genh_rule n G u sh : sh \in shapes D G u -> genhs n G u sh ->
   genh n.+1 G u.
-Proof.
-move=> Hsh /allpP H; exists (inst G u sh); first exact: map_f.
-by move=> _ /mapP[p /H Hp ->].
-Qed.
+Proof. exact: (ruleh (s := (G, u))). Qed.
 
 (* Induction on derivations: a property preserved by every rule holds for
    every derivable sequent. *)
@@ -267,10 +160,8 @@ Lemma gen_ind (P : seq form -> form -> Prop) :
      allp (fun p => P (capp unK p.1 G) (odflt u p.2)) sh -> P G u) ->
   forall G u, gen G u -> P G u.
 Proof.
-move=> HP; suff H g : derivable (prems D) g -> P g.1 g.2 by move=> G u /H.
-elim=> -[G u] _ /mapP[sh Hsh ->] H IH; apply: HP Hsh _ _; apply/allpP => p.
-  by move=> /(map_f (fun p => (capp unK p.1 G, odflt u p.2))) /H.
-by move=> /(map_f (fun p => (capp unK p.1 G, odflt u p.2))) /IH.
+move=> HP G u; apply: (rule_ind (Q := fun g => P g.1 g.2)) => -[G' u'].
+exact: HP.
 Qed.
 
 (* A derivable sequent is the conclusion of a rule with derivable
@@ -357,10 +248,8 @@ Qed.
 (* Derivations are transported to larger contexts. *)
 Lemma liftable_sub : liftable (prems D) Rsub.
 Proof.
-move=> [G u] [O _] _ [/= <- GO] /mapP[sh /(shapes_sub GO) Hsh ->]; right.
-exists (inst O u sh); first exact: map_f.
-move=> _ /mapP[p Hp ->]; exists (capp unK p.1 G, odflt u p.2) => //.
-  exact: map_f.
+apply: rule_lift => -[G u] [O _] sh [/= <- GO] /(shapes_sub GO) Hsh; right.
+exists sh => // p Hp; exists p => //.
 by split=> //; apply: capp_sub GO; apply: unK_incl.
 Qed.
 
@@ -399,24 +288,6 @@ End Gen.
 Arguments shapesL {D G u a sh}.
 
 Arguments genW {D G O s}.
-
-Definition subf s :=
-  match s with
-  | Imp a b | And a b | Or a b => [:: a; b]
-  | K a => [:: a]
-  | _ => [::]
-  end.
-
-(* Induction on formulas through their immediate subformulas: the
-   outer induction of the cut-elimination proofs. *)
-Lemma subf_ind (P : form -> Prop) :
-  (forall s, (forall u, u \in subf s -> P u) -> P s) -> forall s, P s.
-Proof.
-move=> H; elim=> [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k];
-  apply: H => //=.
-  by move=> u /[!inE] /eqP->.
-all: by move=> u /[!inE] /orP[]/eqP->.
-Qed.
 
 Section CutElimination.
 
@@ -552,7 +423,7 @@ Qed.
 Lemma gen_imp : CharImp gen.
 Proof.
 move=> G s t; split=> [H|]; last exact: genIR.
-apply: gen_cut (genW H (@sub_cons _ _)) _.
+apply: gen_cut (genW H (@sub_cons _ _ _)) _.
 by apply: (genIL (s := s) (t := t)); rewrite ?mem_head //; apply: genA;
   rewrite !inE eqxx ?orbT.
 Qed.
@@ -621,7 +492,7 @@ elim=> {G s} [G s Hs|G s _ /gen_fal IH|G s t _ IH|G s t _ IH1 _ IH2|
 - exact: IH.
 - exact: genIR.
 - exact/(gen_cut IH2)/gen_imp.
-- apply/genIR/(gen_cut (genW IH (@sub_cons _ _)))/genKI.
+- apply/genIR/(gen_cut (genW IH (@sub_cons _ _ _)))/genKI.
   apply: (genIL (s := s) (t := t)); last by apply/genA/mem_head.
     by rewrite unK_in_iff !inE eqxx !orbT.
   by apply: genA; rewrite unK_in_iff !inE eqxx !orbT.
@@ -632,15 +503,15 @@ elim=> {G s} [G s Hs|G s _ /gen_fal IH|G s t _ IH|G s t _ IH1 _ IH2|
 - exact: genOR1.
 - exact: genOR2.
 - apply: (proj1 (gen_or _ _ _) IH1).
-    apply: gen_cut (genW IH2 (@sub_cons _ _)) _.
+    apply: gen_cut (genW IH2 (@sub_cons _ _ _)) _.
     apply: (genIL (s := s) (t := u)); first by rewrite mem_head.
       by apply: genA; rewrite !inE eqxx ?orbT.
     by apply/genA/mem_head.
-  apply: gen_cut (genW IH3 (@sub_cons _ _)) _.
+  apply: gen_cut (genW IH3 (@sub_cons _ _ _)) _.
   apply: (genIL (s := t) (t := u)); first by rewrite mem_head.
     by apply: genA; rewrite !inE eqxx ?orbT.
   by apply/genA/mem_head.
-- apply/genIR/(gen_cut (genW IH (@sub_cons _ _))).
+- apply/genIR/(gen_cut (genW IH (@sub_cons _ _ _))).
   apply: (genKB _ E); apply: genKI.
   apply: (genIL (s := s) (t := ⊥)); first by rewrite unK_in_iff !inE eqxx !orbT.
     by apply: genA; rewrite unK_in_iff !inE eqxx !orbT.
@@ -690,14 +561,12 @@ Proof. exact: derivableP. Qed.
 Lemma genhE n G u : genh n G u -> exists2 sh, sh \in shapes D G u &
   if n is m.+1 then genhs D m G u sh else sh = [::].
 Proof.
-case: n => [|m] [_ /mapP[sh Hsh ->] H]; exists sh => //.
-  by case: sh {Hsh} H => // p sh /(_ _ (mem_head _ _)).
-by apply/allpP => p /(map_f (fun p => (capp unK p.1 G, odflt u p.2))) /H.
+exact: (ruleE (s := (G, u))).
 Qed.
 
 (* An axiom has height 0. *)
 Lemma genh_ax G u : [::] \in shapes D G u -> genh 0 G u.
-Proof. by move=> H; exists [::] => //; apply: (map_f (inst G u) H). Qed.
+Proof. exact: (@ruleh0 _ _ _ _ (G, u)). Qed.
 
 Lemma genhV G k : Var k \in G -> genh 0 G (Var k).
 Proof. by move=> Hk; apply/genh_ax/(shapesL Hk); rewrite /= eqxx. Qed.
@@ -747,15 +616,13 @@ Lemma genh_inv B (L : seq form) n G O u : remNotK [:: B] = [::] ->
   genh n G u -> {subset G <= B :: O} -> {subset L <= O} -> genh n O u.
 Proof.
 move=> nK pB H GO LO; apply: (derivh_lift (R := Rrem B L)) H => //.
-move=> [G' v] [O' _] _ [/= <- GO' LO'] /mapP[sh Hsh ->].
+apply: rule_lift => -[G' v] [O' _] sh [/= <- GO' LO'] Hsh.
 case: (shapes_cons GO' Hsh) => [HO|/pB[L' HL' L'L]]; last first.
-  left; exists (L' ++ G', v); first exact: (map_f _ HL').
+  left; exists (L', true, None) => //.
   split=> // w; rewrite mem_cat => /orP[/L'L/LO'|/GO'//]; exact: sub_cons.
-right; exists (inst O' v sh); first exact: map_f.
-move=> _ /mapP[p Hp ->]; exists (capp unK p.1 G', odflt v p.2).
-  exact: (map_f _ Hp).
+right; exists sh => // p Hp; exists p => //.
 split=> // [|w /LO']; last exact: capp_sup.
-case: p.1 => L2 [] /=; first exact: sub_cat_cut.
+rewrite /iinst /=; case: p.1 => L2 [] /=; first exact: sub_cat_cut.
 by apply: sub_cat_cut; move: (unK_cut GO'); rewrite nK.
 Qed.
 

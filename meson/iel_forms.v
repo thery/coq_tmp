@@ -114,3 +114,103 @@ Definition decode n := odflt Bot (unpickle n).
 (* Every formula is enumerated. *)
 Lemma decode_surj f : exists n, decode n = f.
 Proof. by exists (pickle f); rewrite /decode pickleK. Qed.
+
+Definition subf s :=
+  match s with
+  | Imp a b | And a b | Or a b => [:: a; b]
+  | K a => [:: a]
+  | _ => [::]
+  end.
+
+(* Induction on formulas through their immediate subformulas: the
+   outer induction of the cut-elimination proofs. *)
+Lemma subf_ind (P : form -> Prop) :
+  (forall s, (forall u, u \in subf s -> P u) -> P s) -> forall s, P s.
+Proof.
+move=> H; elim=> [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k];
+  apply: H => //=.
+  by move=> u /[!inE] /eqP->.
+all: by move=> u /[!inE] /orP[]/eqP->.
+Qed.
+
+Implicit Types (G O : seq form).
+
+(* The formulas [s] such that [K s] is in a context. *)
+Definition remNotK G := pmap (fun f => if f is K s then Some s else None) G.
+
+(* The unboxed formulas of a context. *)
+Lemma remNotK_in_iff G s : (s \in remNotK G) = (K s \in G).
+Proof.
+rewrite mem_pmap; apply/mapP/idP => [[[] // x Hx [->]] //|Hs].
+by exists (K s).
+Qed.
+
+(* [remNotK] is monotone. *)
+Lemma remNotK_subset G O : {subset G <= O} -> {subset remNotK G <= remNotK O}.
+Proof. by move=> GO s; rewrite !remNotK_in_iff => /GO. Qed.
+
+Definition sf_closed G := forall u, u \in G -> {subset subf u <= G}.
+
+(* Subformula closure is preserved by concatenation. *)
+Lemma sf_closed_app G O : sf_closed G -> sf_closed O -> sf_closed (G ++ O).
+Proof.
+move=> cG cO u; rewrite mem_cat => /orP[/cG|/cO] H v /H;
+  by rewrite mem_cat => ->; rewrite ?orbT.
+Qed.
+
+(* Adding a formula whose immediate subformulas are present preserves
+   subformula closure. *)
+Lemma sf_closed_cons u G :
+  {subset subf u <= G} -> sf_closed G -> sf_closed (u :: G).
+Proof.
+move=> uG cG v; rewrite inE => /predU1P[->|/cG H] w; rewrite inE.
+  by move=> /uG ->; rewrite orbT.
+by move=> /H ->; rewrite orbT.
+Qed.
+
+Fixpoint scl1 s : seq form :=
+  s :: match s with
+       | Imp a b | And a b | Or a b => scl1 a ++ scl1 b
+       | K a => scl1 a
+       | _ => [::]
+       end.
+
+(* A formula is among its subformulas. *)
+Lemma scl1_in s : s \in scl1 s.
+Proof. by case: s => *; apply: mem_head. Qed.
+
+(* The subformulas of a formula are closed under subformulas. *)
+Lemma scl1_closed s : sf_closed (scl1 s).
+Proof.
+elim: s => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] /=.
+- apply: sf_closed_cons IHa => v; rewrite inE => /eqP->.
+  by rewrite scl1_in.
+- apply: sf_closed_cons (sf_closed_app IHa IHb) => v.
+  by rewrite !inE mem_cat => /orP[] /eqP->; rewrite scl1_in ?orbT.
+- apply: sf_closed_cons (sf_closed_app IHa IHb) => v.
+  by rewrite !inE mem_cat => /orP[] /eqP->; rewrite scl1_in ?orbT.
+- apply: sf_closed_cons (sf_closed_app IHa IHb) => v.
+  by rewrite !inE mem_cat => /orP[] /eqP->; rewrite scl1_in ?orbT.
+- by move=> u; rewrite inE => /eqP->.
+- by move=> u; rewrite inE => /eqP->.
+Qed.
+
+Definition scl G := flatten (map scl1 G).
+
+(* A context is among its subformulas. *)
+Lemma scl_incl' G : {subset G <= scl G}.
+Proof.
+elim: G => // a G IH v; rewrite inE /scl /= mem_cat.
+by case/predU1P=> [->|/IH ->]; rewrite ?scl1_in ?orbT.
+Qed.
+
+(* A context included in another is among the subformulas of the other. *)
+Lemma scl_incl G O : {subset G <= O} -> {subset G <= scl O}.
+Proof. by move=> GO v /GO/scl_incl'. Qed.
+
+(* The subformulas of a context are closed under subformulas. *)
+Lemma scl_closed G : sf_closed (scl G).
+Proof.
+elim: G => [u //|a G IH]; rewrite /scl /=.
+by apply: sf_closed_app; [apply: scl1_closed|apply: IH].
+Qed.

@@ -19,7 +19,7 @@
    negateAll L == the formulas of L and their negations *)
 
 From mathcomp Require Import all_boot.
-From Meson Require Import iel_forms iel_nd iel_sc iel_decide iel_gk3c.
+From Meson Require Import iel_forms iel_rules iel_nd iel_sc iel_decide iel_gk3c.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

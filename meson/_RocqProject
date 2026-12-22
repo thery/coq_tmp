@@ -15,6 +15,7 @@ iel_forms.v
 iel_nd.v
 iel_models.v
 iel_classical.v
+iel_rules.v
 iel_sc.v
 iel_decide.v
 iel_fmp.v
