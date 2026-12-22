@@ -12,5 +12,5 @@ if [ "$1" = show ]; then
 fi
 names=${*:-$(elpi_run 60 problems "" | grep '^name ' | cut -d' ' -f2)}
 for n in $names; do
-  elpi_run ${TIMEOUT:-60} one "$n" | grep -E ' (ok|MISSED|UNSOUND) |rror' || echo "$n TIMEOUT 60"
+  elpi_run ${TIMEOUT:-60} one "$n" | grep -E ' (ok|MISSED|UNSOUND) |rror' || echo "$n TIMEOUT ${TIMEOUT:-60}"
 done

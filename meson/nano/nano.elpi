@@ -98,8 +98,8 @@ tree-of-shape Ss Xs (s-two C P A Q B) (C TA TB) Ss'' :-
 tree-of-shape Ss Xs (s-one P A) T Ss' :- tree-of Ss Xs P A T Ss'.
 tree-of-shape Ss Xs (s-gamma P B) (gamma T) Ss' :-
   pi x\ tree-of Ss [x|Xs] P (B x) (T x) Ss'.
-tree-of-shape [S|Ss] Xs (s-delta P B) T Ss' :-
-  tree-of Ss Xs P (B (S Xs)) T Ss'.
+tree-of-shape [K|Ss] Xs (s-delta P B) T Ss' :-
+  tree-of Ss Xs P (B (K Xs)) T Ss'.
 tree-of-shape Ss _ (s-leaf T) T Ss.
 
 % ------------------------------------------------------------------ search
@@ -163,27 +163,33 @@ prove-all D [N|Ns] [C|Cs] :- prove D N C, prove-all D Ns Cs.
 pred regular i:pol, i:form.
 regular P A :- not (on-path _ P B, B == A).
 
-% [reach D Q T P A Ns C]: C extends to a literal A^P below the node T at Q;
-% its β-clause is Ns and the siblings met on the way.
-pred reach i:int, i:list dir, i:tree, i:pol, i:form, i:list node, o:cert.
-reach D Q (lit P B) P A Ns (c-ext R P A Cs) :-
-  A = B, route Q [] R, prove-all D Ns Cs.
-reach D Q (alpha T _) P A Ns C :- reach D [left|Q] T P A Ns C.
-reach D Q (alpha _ T) P A Ns C :- reach D [right|Q] T P A Ns C.
-reach D Q (beta T S) P A Ns C :-
-  sibling Q left (at [right|Q] S) Ns Ns', reach D [left|Q] T P A Ns' C.
-reach D Q (beta S T) P A Ns C :-
-  sibling Q right (at [left|Q] S) Ns Ns', reach D [right|Q] T P A Ns' C.
-reach D Q (gamma B) P A Ns C :-
-  copy-of Q K X, reach D [inst K X|Q] (B X) P A Ns C.
-reach D Q (gamma B) P A Ns C :-
-  pi k\ copy-of Q k X => reach D [inst k X|Q] (B X) P A Ns C.
+% A β node met on the way to a literal: its position, the child taken, the
+% other child.
+kind fork type.
+type fork list dir -> dir -> node -> fork.
 
-% [sibling Q D S Ns Ns']: going to the child D of the β node at Q, the
-% other child S joins the β-clause, unless the path already took D.
-pred sibling i:list dir, i:dir, i:node, i:list node, o:list node.
-sibling Q D _ Ns Ns :- chosen Q D.
-sibling Q _ S Ns [S|Ns] :- not (chosen Q _).
+% [reach D Q T P A Fs C]: C extends to a literal A^P below the node T at Q;
+% Fs are the β nodes met on the way.
+pred reach i:int, i:list dir, i:tree, i:pol, i:form, i:list fork, o:cert.
+reach D Q (lit P B) P A Fs (c-ext R P A Cs) :-
+  A = B, beta-clause Fs Ns, route Q [] R, prove-all D Ns Cs.
+reach D Q (alpha T _) P A Fs C :- reach D [left|Q] T P A Fs C.
+reach D Q (alpha _ T) P A Fs C :- reach D [right|Q] T P A Fs C.
+reach D Q (beta T S) P A Fs C :-
+  reach D [left|Q] T P A [fork Q left (at [right|Q] S)|Fs] C.
+reach D Q (beta S T) P A Fs C :-
+  reach D [right|Q] T P A [fork Q right (at [left|Q] S)|Fs] C.
+reach D Q (gamma B) P A Fs C :-
+  copy-of Q K X, reach D [inst K X|Q] (B X) P A Fs C.
+reach D Q (gamma B) P A Fs C :-
+  pi k\ copy-of Q k X => reach D [inst k X|Q] (B X) P A Fs C.
+
+% [beta-clause Fs Ns]: Ns are the other children of the forks Fs where the
+% path has not chosen; fails if it chose the other side.
+pred beta-clause i:list fork, o:list node.
+beta-clause [] [].
+beta-clause [fork Q D _|Fs] Ns :- chosen Q D, beta-clause Fs Ns.
+beta-clause [fork Q _ S|Fs] [S|Ns] :- not (chosen Q _), beta-clause Fs Ns.
 
 % [chosen Q D]: the path goes through the child D of the β node at Q.
 pred chosen i:list dir, o:dir.
