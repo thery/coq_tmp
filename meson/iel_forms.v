@@ -101,10 +101,10 @@ Lemma formI_eq_dec (x y : formIPC) : {x = y} + {x <> y}.
 Proof. by case: (eqVneq x y) => [->|/eqP]; [left|right]. Qed.
 
 (* The number of connectives of a formula. *)
-Fixpoint size f :=
+Fixpoint fsize f :=
   match f with
-  | K a => (size a).+1
-  | Imp a b | And a b | Or a b => (size a + size b).+1
+  | K a => (fsize a).+1
+  | Imp a b | And a b | Or a b => (fsize a + fsize b).+1
   | _ => 0
   end.
 
