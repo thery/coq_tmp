@@ -79,9 +79,27 @@ Their code is described below, not copied.
 
 ## 2. Results
 
-Paper numbers refer to the extended version.
-All theorems are closed under the global context (no axiom).
-`D` is `minus` (IEL⁻) or `normal` (IEL).
+The table lists the main results, one per line:
+
+- **theorem**: its Rocq name, a link to the line where it is proved;
+- **file**: where it is;
+- **statement**: what it says, in words;
+- **paper**: the number of the same result in Hagemeier and Kirst's
+  paper (extended version); "–" when the paper has no numbered statement
+  for it.
+
+The statements use three judgements, all for a context `G` (a list of
+hypotheses) and a formula `s`:
+
+- [nd D G s](nd.v#L34): `s` is derivable from `G` in natural deduction;
+- [gen D G s](sc.v#L80): `s` is derivable from `G` in the sequent
+  calculus;
+- [entails D G s](models.v#L66): `s` is true in every world of every
+  Kripke model where all of `G` is true.
+
+`D` chooses the logic: `normal` for IEL, `minus` for the weaker IEL⁻.
+No theorem uses an axiom: for each, `Print Assumptions` answers
+"Closed under the global context".
 
 | theorem | file | statement | paper |
 |---|---|---|---|
