@@ -19,6 +19,10 @@ From Meson Require Export Meson.
 Lemma meson_view (P : Prop) (b : bool) : reflect P b -> (P <-> is_true b).
 Proof. by case=> H; split. Qed.
 
+(* An equation between booleans is the equivalence [a <-> b]. *)
+Lemma meson_eqb (a b : bool) : a = b -> (is_true a <-> is_true b).
+Proof. by move=> ->. Qed.
+
 (* A case split that replaces a Skolem term by a variable: either
    [forall y, P y] holds, or [~ P y] for some y. *)
 Lemma meson_skolem (T : Type) (P : T -> Prop) (G : Prop) :
@@ -62,20 +66,46 @@ unfold-prod A B :- unfold-head A B, B = prod _ _ _.
 
 % [reading S P S1 P1]: P1 is a proof of S1, another reading of the
 % statement S proved by P: its conclusion (after the variables and
-% premises) unfolded or read as an equivalence.
+% premises) unfolded, read as an equivalence, or, for [exists x, Q x], read
+% as [(forall x, Q x -> False) -> False] (its universal is then a premise,
+% Skolemized as the others).
 pred reading i:term, i:term, o:term, o:term.
 reading (prod N T B) P (prod N T B1) (fun N T P1) :- !,
   @pi-decl N T x\ reading (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
 reading A P B P :- unfold-prod A B, !.
+reading {{ @ex lp:T lp:Q }} P {{ lp:H -> False }} (fun `h` H (h\ {{ @ex_ind lp:T lp:Q False lp:h lp:P }})) :-
+  Q = fun N _ F, !, H = prod N T (x\ prod `_` (F x) (_\ {{ False }})).
+reading {{ @ex2 lp:T lp:Q lp:R }} P {{ lp:H -> False }}
+    (fun `h` H (h\ {{ @ex2_ind lp:T lp:Q lp:R False lp:h lp:P }})) :-
+  Q = fun N _ F, R = fun _ _ G, !,
+  H = prod N T (x\ prod `_` (F x) (_\ prod `_` (G x) (_\ {{ False }}))).
 reading {{ reflect lp:X lp:Bo }} P {{ lp:X <-> is_true lp:Bo }} {{ meson_view lp:X lp:Bo lp:P }} :-
   views-on.
-
-% [readings P S Rs]: S proved by P and its other readings.
+reading {{ @eq bool lp:A lp:B }} P {{ is_true lp:A <-> is_true lp:B }} {{ meson_eqb lp:A lp:B lp:P }} :-
+  views-on.
+% [readings P S Rs]: S proved by P and its other readings; a statement
+% whose conclusion is a conjunction or an equivalence is replaced by its
+% two parts ([concl-part]).
 pred readings i:term, i:term, o:list (pair term term).
+readings P S Rs :- concl-part 1 S P S1 P1, !, concl-part 2 S P S2 P2,
+  std.append {readings P1 S1} {readings P2 S2} Rs.
 readings P S [pr P S|Rs] :-
   if (reading S P S1 P1)
      (readings P1 S1 Rs)
      (Rs = []).
+
+% [concl-part I S P S1 P1]: S1, proved by P1, is S with its conclusion
+% (after the variables and premises) [A /\ B] replaced by A (I = 1) or B
+% (I = 2), [A <-> B] by [A -> B] or [B -> A]: the universals hidden in
+% A and B are then reached as premises or conclusions (views [reflect P
+% b] with a quantified P, read as [P <-> b]).
+pred concl-part i:int, i:term, i:term, o:term, o:term.
+concl-part I (prod N T B) P (prod N T B1) (fun N T P1) :- !,
+  @pi-decl N T x\ concl-part I (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
+concl-part 1 {{ lp:A /\ lp:B }} P A {{ @proj1 lp:A lp:B lp:P }}.
+concl-part 2 {{ lp:A /\ lp:B }} P B {{ @proj2 lp:A lp:B lp:P }}.
+concl-part 1 {{ lp:A <-> lp:B }} P {{ lp:A -> lp:B }} {{ @proj1 (lp:A -> lp:B) (lp:B -> lp:A) lp:P }}.
+concl-part 2 {{ lp:A <-> lp:B }} P {{ lp:B -> lp:A }} {{ @proj2 (lp:A -> lp:B) (lp:B -> lp:A) lp:P }}.
 
 }}.
 
@@ -97,7 +127,8 @@ Elpi Accumulate lp:{{
 % A statement [forall x1 .. xn, A1 -> .. -> Am -> B] (variables and
 % premises in any order) is read as [qall T1 (x1\ .. qbody (A1 -> .. -> B))]:
 % the variables in front, the premises kept in order.  A premise
-% [exists z, C z] gives a variable z and the premise C z.
+% [exists z, C z] gives a variable z and the premise C z ([exists2 z, C z
+% & D z]: the premises C z and D z).
 kind qform type.
 type qall term -> (term -> qform) -> qform.
 type qbody term -> qform.
@@ -106,6 +137,9 @@ pred quant i:term, o:qform.
 quant {{ ~ lp:A }} Q :- !, quant (prod `_` A (_\ {{ False }})) Q.
 quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ F, !,
   @pi-decl `z` T z\ quant (prod `_` (F z) (_\ B)) (Q z).
+quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, A = {{ @ex2 lp:T lp:C lp:D }},
+  C = fun _ _ F, D = fun _ _ G, !,
+  @pi-decl `z` T z\ quant (prod `_` (F z) (_\ prod `_` (G z) (_\ B))) (Q z).
 quant (prod _ A (_\ B)) Q :- is-prop A, !, quant B QB, push A QB Q.
 quant (prod N T B) (qall T Q) :- !, @pi-decl N T x\ quant (B x) (Q x).
 quant B (qbody B).
@@ -267,6 +301,11 @@ instance Ctx {{ ~ lp:A }} P Vs Pf F :- !, instance Ctx (prod `_` A (_\ {{ False 
 instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ G, !,
   ground-var Ctx T V, Pf = fun `h` (G V) (h\ Pf1 h), F = prod `_` (G V) (_\ F1),
   pi h\ instance Ctx B {coq.mk-app P [{{ @ex_intro lp:T lp:C lp:V lp:h }}]} Vs (Pf1 h) F1.
+instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, A = {{ @ex2 lp:T lp:C lp:D }},
+  C = fun _ _ G1, D = fun _ _ G2, !, ground-var Ctx T V,
+  Pf = fun `h` (G1 V) (h\ fun `k` (G2 V) (k\ Pf1 h k)),
+  F = prod `_` (G1 V) (_\ prod `_` (G2 V) (_\ F1)),
+  pi h k\ instance Ctx B {coq.mk-app P [{{ @ex_intro2 lp:T lp:C lp:D lp:V lp:h lp:k }}]} Vs (Pf1 h k) F1.
 instance Ctx (prod _ A (_\ B)) P Vs (fun `h` A Pf) (prod `_` A (_\ F)) :- is-prop A, !,
   pi h\ instance Ctx B {coq.mk-app P [h]} Vs (Pf h) F.
 instance Ctx (prod _ T B) P [V|Vs] Pf F :- !,
@@ -596,9 +635,14 @@ solve-with (goal Ctx _ G _ _) Hs T :-
    destructing a section hypothesis keeps it), an existential goal
    is refuted: [~ exists x, P x] is the hypothesis [forall x, ~ P x]. *)
 Ltac meson_ex_goal :=
-  repeat match goal with H : ex _ |- _ => assert_succeeds (clear H);
-      let x := fresh "x" in let Hx := fresh "H" in destruct H as [x Hx]; try clear H end;
-  lazymatch goal with |- ex _ => apply NNPP; intro | _ => idtac end.
+  repeat match goal with
+  | H : ex _ |- _ => assert_succeeds (clear H);
+      let x := fresh "x" in let Hx := fresh "H" in destruct H as [x Hx]; try clear H
+  | H : ex2 _ _ |- _ => assert_succeeds (clear H);
+      let x := fresh "x" in let Hx := fresh "H" in let Hy := fresh "H" in
+      destruct H as [x Hx Hy]; try clear H
+  end;
+  lazymatch goal with |- ex _ => apply NNPP; intro | |- ex2 _ _ => apply NNPP; intro | _ => idtac end.
 
 (* [meson tags [..]]: [u], [f] and [m] are the Elpi tactics, given the tags,
    that unfold the goal, search with the lemmas and close the propositional
