@@ -1,0 +1,20 @@
+% Timing driver, shared by bench-fo.elpi and bench-eq.elpi:
+% elpi -exec bench FILE -- PROVER ARG R builds the problem once (generation
+% or parsing), then runs the procedure R times, whether it succeeds or
+% fails (tools/bench.sh; the tests check the results).
+
+pred bench i:list string.
+bench [P, A, R] :- job P A G, bench.repeat {calc (string_to_int R)} G.
+
+% The procedure P on the problem named A, as a goal; the problem is built
+% when the job is made.
+pred job i:string, i:string, o:prop.
+
+pred bench.repeat i:int, i:prop.
+bench.repeat 0 _ :- !.
+bench.repeat N G :- (not (not G) ; true), !, bench.repeat {calc (N - 1)} G.
+
+% The formulas of the generators of propexamples.
+pred generate i:string, o:form.
+generate A F :- rex.split " " A ["prime", N], !, prime {calc (string_to_int N)} F.
+generate A F :- rex.split " " A ["ramsey", S, T, N], ramsey {calc (string_to_int S)} {calc (string_to_int T)} {calc (string_to_int N)} F.

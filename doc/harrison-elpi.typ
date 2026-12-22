@@ -23,7 +23,8 @@ and what is left.
 All Elpi code runs with Elpi 3.7.1. Line counts exclude blank lines and
 comments. OCaml timings come from Harrison's code compiled with `ocamlopt`
 (OCaml 4.14.2) from a preprocessed copy (`tools/build-ocaml.sh`), Elpi timings
-from `elpi -test`; both on the same machine, under `nice -n 19`.
+from `elpi -test`; both on the same machine, under `nice -n 19`. The
+last section compares CPU times measured by `tools/bench.sh`.
 
 = Formulas, parser and printer
 
@@ -454,16 +455,25 @@ failure of a depth.
   literals; backtracking undoes the bindings. The unification has the occurs
   check, so the procedure is sound.
 - *Local hypotheses replace the list of literals of the branch.* A literal
-  is added to the branch with `on-branch L =>`, so it disappears when the
-  branch is left:
+  `P(t)` is added to the branch with `pos-on-branch "P" [t] =>` (and `~P(t)`
+  with `neg-on-branch`), so it disappears when the branch is left. The
+  complement of a literal is the facts of the other sign for the same
+  relation, found by first-argument indexing on its name, and closing the
+  branch is unifying their arguments:
   ```
-  tableau [A && B|Fs] N :- !, tableau [A, B|Fs] N.
-  tableau [A || B|Fs] N :- !, tableau [A|Fs] N, tableau [B|Fs] N.
-  tableau [all P|Fs] N :- !, N = s N1,
-    std.append Fs [all P] Fs1, tableau [P X_|Fs1] N1.
-  tableau [L|_] _ :- negate L NL, on-branch NL.
-  tableau [L|Fs] N :- on-branch L => tableau Fs N.
+  expand (A && B) Fs Bs N :- expand A [B|Fs] Bs N.
+  expand (A || B) Fs Bs N :- expand A Fs Bs N, expand B Fs Bs N.
+  expand (all P) Fs Bs (s N) :- expand (P X_) Fs [all P|Bs] N.
+  expand (atom R As) _ _ _ :- neg-on-branch R As.
+  expand (atom R As) Fs Bs N :- pos-on-branch R As => expand-next Fs Bs N.
   ```
+  The clauses of `expand` are selected by indexing on the connective of the
+  formula expanded, with no cuts.
+- *A queue for the formulas of the branch.* The formulas still to expand
+  are `Fs` followed by `Bs` reversed: a universal formula goes to the end
+  of the queue by being put in front of `Bs`, where OCaml appends it to
+  the list (`unexp @ [Forall(x,p)]`, a copy of the list at each
+  instantiation). The order of expansion is OCaml's.
 - *Search replaces continuations.* The second branch of a disjunction is just
   the next goal of the conjunction; if it fails, Elpi backtracks into the
   choices of the first branch, which is what OCaml's continuations do.
@@ -472,18 +482,26 @@ failure of a depth.
   deepen M _ G M :- G M, !.
   deepen M Next G N :- deepen {Next M} Next G N.
   ```
-- *Unary bounds.* The bound of `tableau` (and the number of copies of
-  Prawitz) is a unary number `s (s z)`: using an instantiation is the
-  pattern `N = s N1`, where `N > 0, N1 is N - 1` were two builtin calls
+- *Unary bounds.* The bound of `expand` (and the number of copies of
+  Prawitz) is a unary number `s (s z)`: using an instantiation is matching
+  `s N` in the head, where `N > 0, N1 is N - 1` were two builtin calls
   (about 2 µs each in Elpi 3.7.1) at each universal formula expanded.
-  Indexing `tableau` on the head of its list (`:index (2)`) was tried and
-  made `tab p34` about 1.5 times slower; it is not used.
 - *Prawitz with closures.* The DNF of `n` copies of the matrix is built under
   the binders of all the copies (combining the closures of the copies), then
   instantiated with fresh unknowns; `refute` picks, by backtracking, a
   complementary pair in every disjunct with one common instantiation.
 - Elpi detail: input modes (`i:`) match without instantiating the caller's
   variables, so `complementary` is declared with output modes to unify.
+
+*Third pass* (46 → 51 lines). The second pass's `tableau` tried three
+clause heads before reaching a literal (each with a cut), then called
+`negate` and looked the complement up in a discrimination tree on the whole
+literal, and appended each instantiated universal formula to the list of
+formulas. On `tab p34` it made 1 057 125 Elpi goals for 354 805 calls; the
+version above makes 796 446 goals, then 680 000 with the queue (call counts
+from Elpi's trace). CPU time of the procedure (`tools/bench.sh`, median of
+3): `tab p34` 0.56 → 0.30 s, `tab p45` 0.35 → 0.23 s, `tab p55` 1.95 →
+0.78 s.
 
 *Tests* (`tests/tableaux-examples.elpi`). `tab` gives the OCaml bound on all
 59 problems that OCaml solves within 10 s; `prawitz` gives the OCaml number

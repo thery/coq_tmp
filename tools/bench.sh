@@ -1,0 +1,60 @@
+#!/bin/sh
+# CPU times of Elpi and of Harrison's compiled OCaml on the timing examples,
+# measured in the same run, alternating: tools/bench.sh [REPS] [PATTERN].
+# For each side, F is the user+sys time of a process that only builds the
+# problem (startup, Elpi compilation, generation or parsing) and P the time
+# of one run of the procedure, (T(R) - F) / R for a process running it R
+# times. Prints the medians over REPS rounds, P_elpi / P_ocaml ("procedure")
+# and (F + P)_elpi / (F + P)_ocaml ("total").
+eval $(opam env --root=/home/thery/opam-rocq.9.1.0 --switch=native 2>/dev/null)
+cd "$(dirname "$0")/.."
+ulimit -v 4000000
+reps=${1:-5}; pat=${2:-.}
+[ -f ocaml-build/atp.cmx ] || tools/build-ocaml.sh
+cp tools/ocaml/bench.ml ocaml-build/drv_bench.ml
+(cd ocaml-build && ocamlfind ocamlopt -package num,unix -linkpkg -w -a atp.cmx drv_bench.ml -o drv_bench 2>&1 | grep -v WARNING >&2)
+# prover | argument | Elpi file | R for Elpi | R for OCaml
+examples='tautology|prime 7|fo|30|200
+tautology|ramsey 3 3 6|fo|2|3
+dptaut|prime 11|fo|5|20
+dplltaut|prime 11|fo|10|50
+dplltaut|prime 9|fo|20|50
+dplltaut|prime 13|fo|10|50
+dplltaut|prime 17|fo|8|8
+dptaut|ramsey 3 3 6|fo|2|3
+dplltaut|ramsey 3 3 6|fo|10|50
+gilmore|p45|fo|3|3
+davisputnam|p29|fo|1|1
+davisputnam|p36|fo|5|10
+tab|p34|fo|2|8
+tab|p45|fo|3|8
+tab|p55|fo|1|1
+resolution|p34|fo|5|100
+resolution|p46|fo|1|1
+meson|p38|fo|10|10
+meson|p42|fo|10|10
+meson|p43|fo|10|10
+meson|p45|fo|10|10
+meson|p46|fo|10|10
+complete|group|eq|2|5
+complete_and_simplify|group|eq|2|5'
+cpu() { /usr/bin/time -f '%U %S' "$@" 2>&1 >/dev/null | tail -1 | awk '{print $1 + $2}'; }
+echo "$examples" | grep -- "$pat" | while IFS='|' read p a f re ro; do
+  if [ $p = meson ]; then key=meson-problem; else key=problem; fi
+  formula=$(grep -h "^$key \"$a\" " tests/problems.elpi tests/meson-problems.elpi | sed 's/^[a-z-]*problem "[^"]*" "//; s/"\.$//; s/\\\\/\\/g')
+  i=0
+  while [ $i -lt $reps ]; do
+    fo0=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" 0 "$formula")
+    foR=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" $ro "$formula")
+    fe0=$(cpu nice -n 19 elpi -I . -I tests -exec bench tools/bench-$f.elpi -- $p "$a" 0)
+    feR=$(cpu nice -n 19 timeout 1800 elpi -I . -I tests -exec bench tools/bench-$f.elpi -- $p "$a" $re)
+    echo "$fo0 $foR $ro $fe0 $feR $re"
+    i=$((i + 1))
+  done | awk -v name="$p $a" '
+    function med(a, n,  i, j, t) { for (i = 1; i <= n; i++) for (j = i + 1; j <= n; j++) if (a[j] < a[i]) { t = a[i]; a[i] = a[j]; a[j] = t }
+      return n % 2 ? a[(n + 1) / 2] : (a[n / 2] + a[n / 2 + 1]) / 2 }
+    { n++; fo[n] = $1; po[n] = ($2 - $1) / $3; fe[n] = $4; pe[n] = ($5 - $4) / $6 }
+    END { FO = med(fo, n); PO = med(po, n); FE = med(fe, n); PE = med(pe, n)
+      if (PO < 0.0005) PO = 0.0005
+      printf "%-30s ocaml F %.3f P %.4f | elpi F %.3f P %.4f | procedure %.1f total %.1f\n", name, FO, PO, FE, PE, PE / PO, (FE + PE) / (FO + PO) }'
+done

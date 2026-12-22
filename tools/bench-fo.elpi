@@ -1,0 +1,25 @@
+% Timing jobs of the propositional and first-order provers (see bench.elpi).
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate propexamples.
+accumulate fol.
+accumulate skolem.
+accumulate defcnf.
+accumulate dp.
+accumulate herbrand.
+accumulate tableaux.
+accumulate resolution.
+accumulate meson.
+accumulate problems.
+accumulate meson-problems.
+accumulate tools/bench.
+
+job "tautology" A (tautology F) :- generate A F.
+job "dptaut" A (dptaut F) :- generate A F.
+job "dplltaut" A (dplltaut F) :- generate A F.
+job "gilmore" A (gilmore F _) :- problem A S, parse S F.
+job "davisputnam" A (davisputnam F _) :- problem A S, parse S F.
+job "tab" A (tab F _) :- problem A S, parse S F.
+job "resolution" A (resolution F) :- problem A S, parse S F.
+job "meson" A (meson F _) :- meson-problem A S, parse S F.
