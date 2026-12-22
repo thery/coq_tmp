@@ -527,6 +527,13 @@ from Elpi's trace). CPU time of the procedure (`tools/bench.sh`, median of
 3): `tab p34` 0.56 → 0.30 s, `tab p45` 0.35 → 0.23 s, `tab p55` 1.95 →
 0.78 s.
 
+*Fourth pass.* When the formulas to expand run out, the delayed universal
+formulas are expanded in reverse order: `std.rev` bound its output, which
+walks every formula of the list (see Elpi costs, binding); `expand-rev`
+passes the reversed list as an argument instead. Same search (same bounds
+on the 125 tests); alternated runs, 9 and 7 rounds: `tab p34` 0.34 →
+0.30 s, `tab p45` 0.25 → 0.18 s.
+
 *Tests* (`tests/tableaux-examples.elpi`). `tab` gives the OCaml bound on all
 59 problems that OCaml solves within 10 s; `prawitz` gives the OCaml number
 of copies on its 8 examples; `splittab` succeeds on the 59 problems, with

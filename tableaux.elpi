@@ -62,7 +62,13 @@ expand (neg (atom R As)) Fs Bs N :- neg-on-branch R As => expand-next Fs Bs N.
 % Expand the formulas Fs, then Bs (in reverse order).
 pred expand-next i:list form, i:list form, i:nat.
 expand-next [F|Fs] Bs N :- expand F Fs Bs N.
-expand-next [] [B|Bs] N :- std.rev [B|Bs] [F|Fs], expand F Fs [] N.
+expand-next [] [B|Bs] N :- expand-rev Bs [B] N.
+
+% Expand the reverse of a list (passed, not bound: binding the reversed list
+% would walk all its formulas).
+pred expand-rev i:list form, i:list form, i:nat.
+expand-rev [B|Bs] Acc N :- expand-rev Bs [B|Acc] N.
+expand-rev [] [F|Fs] N :- expand F Fs [] N.
 
 % Least instantiation bound refuting the formulas Fs.
 pred tabrefute i:list form, o:int.
