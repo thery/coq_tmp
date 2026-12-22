@@ -91,6 +91,31 @@ decidable atom is split only when the invertible rules are exhausted.
 disjunctions. Tests: [tests/Int.v](tests/Int.v) (classically valid only
 formulas such as `A \/ ~ A` fail when `A` is not decidable).
 
+### imeson_conn: the same goals through the connection checker
+
+`imeson_conn` ([IMesonConn.v](IMesonConn.v),
+`From Meson Require Import IMesonConn.`) has the same front end
+(reification, decidable atoms) but checks a non-clausal intuitionistic
+connection proof (nanoCoP-i) with `MesonIConn.icheck`. The decidable atoms
+become one hypothesis, the conjunction of their `P \/ ~ P` (`dec_goal`).
+Soundness, with no axiom, through finite Kripke models
+([MesonIConn.v](MesonIConn.v)) and the constructive completeness of
+intuitionistic propositional logic for them ([IPCFmp.v](IPCFmp.v)):
+
+```
+Theorem iconn_sound env benv ds (W : all_dec [seq atom env benv k | k <- ds]) f t :
+  icheck (dec_goal ds f) t = true -> fsem env benv f.
+```
+
+The search, in Elpi in the same file and not trusted, is a small
+nanoCoP-i: iterative deepening on the number of connections along a
+branch, prefix variables as Elpi variables bound by prefix unification
+(those still free at the end are set to the empty string). Any other
+search can be plugged in: it only has to produce an `icert` (the format
+is described at the top of IMesonConn.v). `Meson Budget` counts the
+connection steps and the deepening steps. Tests:
+[tests/IntConn.v](tests/IntConn.v) (tests/Int.v with `imeson_conn`).
+
 ## Usage
 
 ```

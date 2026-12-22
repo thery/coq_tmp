@@ -156,17 +156,27 @@ gpre.aux F S Pre [D|X] L :-
 pred lpre i:fm, i:list (pair (list int) (list it)), i:list int, o:list it.
 lpre F S X L :- gpre F S X L1, own F S X L2, std.append L1 L2 L.
 
-% Prefix unification of two strings, at most N steps.
-pred unif i:int, i:list it, i:list it.
-unif N A B :- N > 0, N1 is N - 1, norm A NA, norm B NB, unif.aux N1 NA NB.
-pred unif.aux i:int, i:list it, i:list it.
-unif.aux _ [] [].
-unif.aux N [pc Q|A] [pc Q|B] :- unif N A B.
-unif.aux N [pv X|A] [pv Y|B] :- same_var X Y, !, unif N A B.
-unif.aux N [pv X|A] B :- X = [], unif N A B.
-unif.aux N A [pv Y|B] :- Y = [], unif N A B.
-unif.aux N [pv X|A] [I|B] :- X = [I|X1], unif N [pv X1|A] B.
-unif.aux N [I|A] [pv Y|B] :- Y = [I|Y1], unif N A [pv Y1|B].
+% Prefix unification of two strings.  Only the variable at the head of
+% the first string is split (empty, or takes the head of the other
+% string); a variable facing a constant is moved to the first string.
+pred unif i:list it, i:list it.
+unif A0 B0 :- norm A0 A, norm B0 B, unif.aux A B.
+
+pred unif.aux i:list it, i:list it.
+unif.aux [] [].
+unif.aux [I|A] [J|B] :- same-item I J, !, unif A B.
+unif.aux [pc _|_] [pc _|_] :- !, fail.
+unif.aux [pc C|A] [pv Y|B] :- !, unif.aux [pv Y|B] [pc C|A].
+unif.aux [pv X|A] B :- X = [], unif A B.
+unif.aux [pv X|A] [I|B] :- X = [I|X1], unif [pv X1|A] B.
+unif.aux [pv X|A] [pv Y|B] :- A = [J|A1], not (occurs-in Y J), Y = [pv X, J|Y1], unif A1 [pv Y1|B].
+
+pred occurs-in i:list it, i:it.
+occurs-in X (pv Y) :- same_var X Y.
+
+pred same-item i:it, i:it.
+same-item (pc Q) (pc Q).
+same-item (pv X) (pv Y) :- same_var X Y.
 
 pred ident i:list it, i:list it.
 ident [] [].
@@ -216,12 +226,18 @@ prove-k kbeta F Ls D Path X S (cbeta V C0 C1) Q0 Q :-
   S1 = [pr X V|S], std.append X [0] X0, std.append X [1] X1,
   prove F Ls D Path X0 S1 C0 Q0 Q1, prove F Ls D Path X1 S1 C1 Q1 Q.
 prove-k (klit P K) F Ls D Path X S (cconn V Y SY Cs) Q0 Q :-
-  D > 0, D1 is D - 1, step,
+  D > 0, D1 is D - 1,
   SX = [pr X V|S], Path1 = [inst X SX|Path], lpre F SX X LX,
-  NP is 1 - P,
-  target F Ls Path NP K Y SY, lpre F SY Y LY, unif 200 LX LY,
+  not (regular-fail F Path P K LX), NP is 1 - P,
+  target F Ls Path NP K Y SY, lpre F SY Y LY, unif LX LY, step,
   isibs F Path1 SY [] Y Es Q0 Q1,
   prove-all F Ls D1 Path1 Es Cs Q1 Q.
+
+% Regularity: no literal twice on the path with the same prefix.
+pred regular-fail i:fm, i:list inst, i:int, i:int, i:list it.
+regular-fail F Path P K LX :-
+  member (inst E SE) Path, kind-at F E (klit P K), lpre F SE E LE,
+  norm LE NE, norm LX NX, ident NE NX.
 
 % The literal connected to: an instance on the path, or a fresh one.
 pred target i:fm, i:list (list int), i:list inst, i:int, i:int, o:list int,
@@ -260,7 +276,7 @@ covers F [inst E SE|Path] Pre Gs :-
 
 pred cover i:list it, i:list (list it), i:inst, o:list inst, i:list inst, i:list dq, o:list dq.
 cover G Gs _ Es Es Q Q :- norm G NG, member H Gs, norm H NH, ident NG NH, !.
-cover G Gs _ Es Es Q Q :- member H Gs, unif 200 G H.
+cover G Gs _ Es Es Q Q :- member H Gs, unif G H.
 cover G Gs I [I|Es] Es Q0 Q :-
   std.fold Gs Q0 (h\ q0\ q\ q = [dq G h|q0]) Q.
 
