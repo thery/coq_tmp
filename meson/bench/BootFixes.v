@@ -25,3 +25,11 @@ Proof. meson []. Qed.
 (* Given lemmas whose atoms are all variables are dropped. *)
 Goal forall (T : eqType) (x y : T), x == y -> y == x.
 Proof. meson [@eqP; @contraNN; @isT]. Qed.
+
+(* Equality by Brand's modification method (second search). *)
+Lemma t_canLR_in : ltac:(let t := type of @canLR_in in exact t).
+Proof. meson []. Qed.
+
+Lemma t_inj (T1 T2 : Type) (f : T1 -> T2) (g : T2 -> T1) (P : T1 -> Prop) x1 x2 :
+  (forall x, P x -> g (f x) = x) -> P x1 -> P x2 -> f x1 = f x2 -> x1 = x2.
+Proof. meson []. Qed.

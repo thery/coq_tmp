@@ -555,7 +555,7 @@ check-instances Ctx Hs SDs T Ps Os :-
     std.map {std.nth K SDs} (d\ o\ sigma S D\ d = sk-def S D,
       o = pr {coq.mk-app S Vs} {subst-args D Vs}) os)} Os.
 
-% Equality (tag noeq), as HOL Light's MESON
+% Equality, third search, as HOL Light's MESON
 % (create_equality_axioms in meson.ml): reflexivity, [x = y -> x = z ->
 % y = z] (symmetry and transitivity) and, for each symbol H applied to n
 % arguments and each position j, the congruence axiom [aj = y ->
@@ -618,6 +618,148 @@ pred replace-nth i:int, i:term, i:list term, o:list term.
 replace-nth 0 Z [_|Xs] [Z|Xs] :- !.
 replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
 
+% Equality, second search: Brand's modification method (D. Brand, Proving
+% theorems with the modification method, SIAM J. Comput. 4, 1975; the
+% E-, S- and T-modifications of Harrison's Handbook, section 4.8,
+% eqelim.ml), done on the statements with their proofs.
+% - E ([flatten]): an argument s of a function or of a predicate inside
+%   an atom (not a side of an equation), which is not a variable of the
+%   statement, is replaced by a new variable w with the premise [s = w],
+%   until there is none left; only the arguments whose type is the type
+%   of an equation of the statements are replaced (no other equation can
+%   be derived).  Proof: [eq_ind] ([B s] is [forall w, s = w -> B w]).
+% - S and T ([tmodify]): a statement whose conclusion is an equation
+%   [s = t] is replaced by [.. -> t = w -> s = w] and [.. -> s = w -> t = w]
+%   (proofs: [eq_trans], [eq_sym]).
+% Then reflexivity is the only equality axiom needed, no congruence;
+% [x = y -> x = z -> y = z] (symmetry and transitivity) is added only when
+% an equation is left in a positive position that is not a conclusion.
+pred brand-axioms i:list (pair term term), o:list (pair term term).
+brand-axioms Hs [Refl|Trans] :-
+  Refl = pr {{ fun (A : Type) (x : A) => @eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }},
+  if (std.exists Hs (h\ sigma S\ h = pr _ S, pos-eq-spine S))
+     (Trans = [pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
+                  {{ forall (A : Type) (x y z : A), @eq A x y -> @eq A x z -> @eq A y z }}])
+     (Trans = []).
+
+% [tmodify H Hs]: the S- and T-modifications of the statement and proof H.
+pred tmodify i:pair term term, o:list (pair term term).
+tmodify (pr P S) [pr P1 S1, pr P2 S2] :- tmod 1 S P S1 P1, !, tmod 2 S P S2 P2.
+tmodify H [H].
+
+pred tmod i:int, i:term, i:term, o:term, o:term.
+tmod I (prod N T B) P (prod N T B1) (fun N T P1) :- !,
+  @pi-decl N T x\ tmod I (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
+tmod 1 {{ @eq lp:Ty lp:S lp:T }} P (prod `w` Ty S1) (fun `w` Ty P1) :-
+  pi w\ S1 w = {{ @eq lp:Ty lp:T lp:w -> @eq lp:Ty lp:S lp:w }},
+    P1 w = {{ fun e : @eq lp:Ty lp:T lp:w => @eq_trans lp:Ty lp:S lp:T lp:w lp:P e }}.
+tmod 2 {{ @eq lp:Ty lp:S lp:T }} P (prod `w` Ty S1) (fun `w` Ty P1) :-
+  pi w\ S1 w = {{ @eq lp:Ty lp:S lp:w -> @eq lp:Ty lp:T lp:w }},
+    P1 w = {{ fun e : @eq lp:Ty lp:S lp:w => @eq_trans lp:Ty lp:T lp:S lp:w (@eq_sym lp:Ty lp:S lp:T lp:P) e }}.
+
+% [pos-eq-spine S]: an equation occurs in a positive position of S that is
+% not its conclusion; [pos-eq Pol A]: an equation occurs in A with the
+% polarity Pol (tt: positive).
+pred pos-eq-spine i:term.
+pos-eq-spine (prod N T F) :- is-prop T, !, (pos-eq ff T ; pi x\ pos-eq-spine (F x)).
+pos-eq-spine (prod N T F) :- !, @pi-decl N T x\ pos-eq-spine (F x).
+pos-eq-spine {{ @eq _ _ _ }} :- !, fail.
+pos-eq-spine A :- pos-eq tt A.
+
+pred pos-eq i:bool, i:term.
+pos-eq tt {{ @eq _ _ _ }} :- !.
+pos-eq P {{ ~ lp:A }} :- !, neg P Q, pos-eq Q A.
+pos-eq P {{ lp:A /\ lp:B }} :- !, (pos-eq P A ; pos-eq P B).
+pos-eq P {{ lp:A \/ lp:B }} :- !, (pos-eq P A ; pos-eq P B).
+pos-eq _ {{ lp:A <-> lp:B }} :- !, (pos-eq tt A ; pos-eq ff A ; pos-eq tt B ; pos-eq ff B).
+pos-eq P (prod N T F) :- is-prop T, !, ((neg P Q, pos-eq Q T) ; pi x\ pos-eq P (F x)).
+
+pred neg i:bool, o:bool.
+neg tt ff.
+neg ff tt.
+
+% [eq-types T Tys0 Tys]: Tys is Tys0 with the types of the equations in T;
+% [any] when such a type depends on a variable of the statement.
+kind eqty type.
+type ty term -> eqty.
+type any eqty.
+
+pred bound o:term.
+
+pred eq-types i:term, i:list eqty, o:list eqty.
+eq-types {{ @eq lp:T lp:X lp:Y }} L0 L :- !,
+  if (bound V, occurs V T) (E = any) (E = ty T),
+  if (std.mem! L0 E) (L1 = L0) (L1 = [E|L0]),
+  eq-types X L1 L2, eq-types Y L2 L.
+eq-types (app As) L0 L :- !, std.fold As L0 eq-types L.
+eq-types (prod _ T F) L0 L :- !, eq-types T L0 L1, pi x\ bound x => eq-types (F x) L1 L.
+eq-types (fun _ T F) L0 L :- !, eq-types T L0 L1, pi x\ bound x => eq-types (F x) L1 L.
+eq-types _ L L.
+
+% [flatten Tys H H1]: H1 is the statement and proof H after the
+% E-modification, for the types of equations Tys.
+pred flatten i:list eqty, i:pair term term, o:pair term term.
+flatten Tys (pr P S) (pr P1 S1) :- flat-spine Tys [] S P S1 P1.
+
+% [flat-spine Tys Vs S P S1 P1]: under the variables Vs of the statement.
+pred flat-spine i:list eqty, i:list term, i:term, i:term, o:term, o:term.
+flat-spine Tys Vs (prod N T F) P (prod N T F1) (fun N T P1) :- not (is-prop T), !,
+  @pi-decl N T x\ flat-spine Tys [x|Vs] (F x) {coq.mk-app P [x]} (F1 x) (P1 x).
+flat-spine Tys Vs B P (prod `w` Ty S1) (fun `w` Ty P1) :-
+  flat-arg Vs ff B S, coq.typecheck S Ty ok, eq-type Tys Ty,
+  (pi w\ abstract S w B (Bw w)),
+  M = fun `w` Ty Bw,
+  (@pi-decl `w` Ty w\ sigma Eq\ Eq = {{ @eq lp:Ty lp:S lp:w }},
+     occurs w (Bw w),
+     Q w = fun `e` Eq (e\ {{ @eq_ind lp:Ty lp:S lp:M lp:P lp:w lp:e }}),
+     coq.typecheck (Q w) (prod `_` Eq (_\ Bw w)) ok), !,
+  @pi-decl `w` Ty w\ flat-spine Tys [w|Vs] (prod `_` {{ @eq lp:Ty lp:S lp:w }} (_\ Bw w)) (Q w) (S1 w) (P1 w).
+flat-spine _ _ B P B P.
+
+% [abstract S W T T1]: T1 is T with S replaced by W where the type of the
+% context does not depend on it: an argument of a function whose type is
+% not dependent in it, the premise of an implication.  So T1 is well typed
+% when W has the type of S, and the type check of the proof of the
+% E-modification only meets syntactic equalities (a failed check of
+% [S = W -> T] could make Rocq unfold large terms: finset.pblock_inj).
+pred abstract i:term, i:term, i:term, o:term.
+abstract S W T W :- T == S, !.
+abstract S W (app [H|As]) (app [H|As1]) :- !,
+  coq.typecheck H TH ok, abstract-args S W TH As As1.
+abstract S W (prod N T F) (prod N T1 F1) :- !,
+  if (pi x\ F x = F0) (abstract S W T T1) (T1 = T),
+  @pi-decl N T x\ abstract S W (F x) (F1 x).
+abstract S W (fun N T F) (fun N T F1) :- !, @pi-decl N T x\ abstract S W (F x) (F1 x).
+abstract _ _ T T.
+
+pred abstract-args i:term, i:term, i:term, i:list term, o:list term.
+abstract-args _ _ _ [] [] :- !.
+abstract-args S W TH [A|As] [A1|As1] :-
+  coq.reduction.lazy.whd TH (prod _ _ F), !,
+  if (pi x\ F x = F0) (abstract S W A A1, TH1 = F0) (A1 = A, TH1 = F A),
+  abstract-args S W TH1 As As1.
+abstract-args _ _ _ As As.
+
+% [flat-arg Vs L A S]: S is an argument to replace in the formula A of
+% level L (as in [reify]); the sides of an equation are not replaced,
+% their arguments are.
+pred flat-arg i:list term, i:bool, i:term, o:term.
+flat-arg Vs L A S :- connective L A _ Ss, !, std.mem Ss (sub L1 A1 _), flat-arg Vs L1 A1 S.
+flat-arg Vs L A S :- unfold-connective L A A1, !, flat-arg Vs L A1 S.
+flat-arg Vs ff {{ @eq _ lp:X lp:Y }} S :- !, std.mem [X, Y] (app [_|As]), std.mem As S, flat-ok Vs S.
+flat-arg Vs _ (app [_|As]) S :- std.mem As S, flat-ok Vs S.
+
+% [flat-ok Vs S]: S is not a variable of the statement, not a type, a
+% proof or a function.
+pred flat-ok i:list term, i:term.
+flat-ok Vs S :- not (std.exists Vs (v\ v == S)),
+  coq.typecheck S Ty ok, coq.typecheck Ty Sort ok, coq.reduction.lazy.whd Sort (sort (typ _)),
+  coq.reduction.lazy.whd Ty Ty1, not (Ty1 = sort _), not (Ty1 = prod _ _ _).
+
+pred eq-type i:list eqty, i:term.
+eq-type Tys _ :- std.mem! Tys any, !.
+eq-type Tys Ty :- std.exists Tys (e\ sigma T\ e = ty T, (T == Ty ; coq.unify-eq T Ty ok)).
+
 % A lemma given, with its statement.
 pred lemma i:argument, o:pair term term.
 lemma (trm P) (pr P S) :- coq.typecheck P S ok.
@@ -647,9 +789,11 @@ prove Ctx G Hs N SSs T :-
   search [unify-failures Failures|Rules] (t\ step, check-instances Ctx Hs SDs t Ps Os) _,
   split-term Ds Ctx Os Ps G T.
 
-% A first search without the equality axioms; unless the tag
-% noeq is given, when [=] occurs, a second one with them if the first one fails
-% (from the start, their clauses use up the budget).  The first search
+% A first search without equality; unless the tag noeq is given, when
+% [=] occurs, a second one with Brand's method ([solve-eq]) if it fails,
+% and a third one with the equality axioms if this fails too: each method
+% proves problems that the other does not (bench/BOOSTFIX.md; with the
+% equality axioms from the start, their clauses use up the budget).  The first search
 % fails quietly, and the choice points before it are cut.
 solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args Lemmas (solve-goal Goal Lemmas GL).
 
@@ -693,8 +837,22 @@ solve-hs (goal _ _ G _ _ as Goal) LCs Hs T :-
   std.unzip LCs _ Ss0, with-shared [G|Ss0] (
   if (eq-on, std.unzip Hs _ Ss, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
      (if (quiet-failure => solve-with Goal Hs T) true
-         (eq-axioms Syms EAx, solve-with Goal {std.append Hs EAx} T))
+     (if (std.fold [G|Ss] [] eq-types Tys, not (Tys = []))
+         (if (quiet-failure => solve-eq Goal Tys Hs T) true
+             (solve-with Goal {std.append Hs {eq-axioms Syms} } T))
+         (solve-with Goal {std.append Hs {eq-axioms Syms} } T)))
      (solve-with Goal Hs T)).
+
+% [solve-eq Goal Tys Hs T]: the second search, with Brand's method: the goal G
+% is refuted (its negation is a hypothesis h, the goal is False), the
+% statements are modified by Brand's method ([flatten], [tmodify]) and
+% reflexivity is added ([brand-axioms]).
+pred solve-eq i:goal, i:list eqty, i:list (pair term term), o:term.
+solve-eq (goal Ctx _ G _ _) Tys Hs {{ NNPP lp:G lp:F }} :-
+  NG = {{ ~ lp:G }}, F = fun `h` NG Th, std.map Hs (flatten Tys) Hs1, brand-axioms Hs1 EAx,
+  std.flatten {std.map Hs1 tmodify} Hs2,
+  @pi-decl `h` NG h\ sigma H\ flatten Tys (pr h NG) H,
+    solve-with (goal [decl h `h` NG|Ctx] _ {{ False }} _ []) [H|{std.append Hs2 EAx}] (Th h).
 
 % [solve-with Goal Hs T]: T proves the goal from the hypotheses Hs (proofs
 % and statements) and the definitions hidden in their premises ([defs-of]).
