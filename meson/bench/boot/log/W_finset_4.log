@@ -9,3 +9,48 @@ File "./bench/boot/log/W_finset_4.v", line 11, characters 97-351:
 Error: Anomaly "in retyping: Not a sort."
 Please report at http://rocq-prover.org/bugs/.
 
+ANOMALY-SKIP mathcomp.boot.finset.subset_le_big_cond why
+WHY mathcomp.boot.finset.big_imset_idem view
+WHY mathcomp.boot.finset.big_setID hidden forall
+WHY mathcomp.boot.finset.big_setIDcond equation
+WHY mathcomp.boot.finset.big_setD1 hidden forall
+WHY mathcomp.boot.finset.big_setU1 equation
+WHY mathcomp.boot.finset.big_subset_idem_cond view
+WHY mathcomp.boot.finset.big_subset_idem equation
+WHY mathcomp.boot.finset.big_setU_cond hidden forall
+WHY mathcomp.boot.finset.big_setU equation
+File "./bench/boot/log/W_finset_4_r1.v", line 13, characters 88-597:
+Error: Anomaly "in retyping: Not an arity."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.finset.big_imset why
+WHY mathcomp.boot.finset.big_imset_cond equation
+WHY mathcomp.boot.finset.partition_big_imset view
+WHY mathcomp.boot.finset.big_cards1 view
+WHY mathcomp.boot.finset.imset2_set1l view
+WHY mathcomp.boot.finset.imset2_set1r view
+WHY mathcomp.boot.finset.imset_card equation
+WHY mathcomp.boot.finset.leq_imset_card equation
+WHY mathcomp.boot.finset.card_in_imset equation
+WHY mathcomp.boot.finset.can2_in_imset_pre view
+WHY mathcomp.boot.finset.on_card_preimset equation
+WHY mathcomp.boot.finset.can_imset_pre view
+WHY mathcomp.boot.finset.imset_id hidden forall
+WHY mathcomp.boot.finset.card_preimset view
+WHY mathcomp.boot.finset.card_powerset view
+WHY mathcomp.boot.finset.imset_comp view
+WHY mathcomp.boot.finset.bigcup_sup equation
+WHY mathcomp.boot.finset.bigcup_disjoint view
+WHY mathcomp.boot.finset.bigcup_setU view
+WHY mathcomp.boot.finset.bigcup_seq view
+WHY mathcomp.boot.finset.bigcap_inf equation
+WHY mathcomp.boot.finset.bigcap_setU hidden forall
+WHY mathcomp.boot.finset.bigcap_seq hidden forall
+WHY mathcomp.boot.finset.curry_imset2X bool
+WHY mathcomp.boot.finset.curry_imset2l view
+WHY mathcomp.boot.finset.curry_imset2r view
+WHY mathcomp.boot.finset.imset2Ul equation
+WHY mathcomp.boot.finset.imset2Ur equation
+WHY mathcomp.boot.finset.leq_card_setU hidden forall
+WHY mathcomp.boot.finset.leq_card_cover bool
+WHY mathcomp.boot.finset.imset_cover view

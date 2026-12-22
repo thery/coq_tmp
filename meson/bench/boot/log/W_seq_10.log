@@ -13,3 +13,26 @@ Anomaly
 "File "pretyping/evarconv.ml", line 162, characters 33-39: Assertion failed."
 Please report at http://rocq-prover.org/bugs/.
 
+ANOMALY-SKIP mathcomp.boot.seq.infix_index_le why
+WHY mathcomp.boot.seq.infixTindex bool
+WHY mathcomp.boot.seq.infix_index0s equation
+WHY mathcomp.boot.seq.infix_indexs0 equation
+WHY mathcomp.boot.seq.infixE view
+WHY mathcomp.boot.seq.infix_refl bool
+WHY mathcomp.boot.seq.prefixW other(is_true)
+WHY mathcomp.boot.seq.infix_infix bool
+WHY mathcomp.boot.seq.infix_rev view
+WHY mathcomp.boot.seq.infix_trans view
+WHY mathcomp.boot.seq.infix_rconsl bool
+WHY mathcomp.boot.seq.infixs1 hidden forall
+WHY mathcomp.boot.seq.catr_infix bool
+WHY mathcomp.boot.seq.cons2_infix view
+WHY mathcomp.boot.seq.rcons2_infix bool
+WHY mathcomp.boot.seq.catr2_infix connected
+WHY mathcomp.boot.seq.catl2_infix bool
+WHY mathcomp.boot.seq.infix_catr view
+WHY mathcomp.boot.seq.infixW view
+WHY mathcomp.boot.seq.infix1s hidden forall
+WHY mathcomp.boot.seq.prefix_drop_gt0 bool
+WHY mathcomp.boot.seq.consl_infix equation
+WHY mathcomp.boot.seq.prefix_index equation

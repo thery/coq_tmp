@@ -9,3 +9,20 @@ Anomaly
 "File "pretyping/evarconv.ml", line 162, characters 33-39: Assertion failed."
 Please report at http://rocq-prover.org/bugs/.
 
+ANOMALY-SKIP mathcomp.boot.path.prev_next why
+WHY mathcomp.boot.path.next_prev view
+WHY mathcomp.boot.path.cycle_next view
+WHY mathcomp.boot.path.cycle_prev hidden forall
+WHY mathcomp.boot.path.cycle_from_next view
+WHY mathcomp.boot.path.cycle_from_prev hidden forall
+WHY mathcomp.boot.path.next_rot view
+WHY mathcomp.boot.path.prev_rot view
+WHY mathcomp.boot.path.prev_rev hidden forall
+WHY mathcomp.boot.path.next_rev hidden forall
+WHY mathcomp.boot.path.map_path view
+WHY mathcomp.boot.path.mem2_map bool
+WHY mathcomp.boot.path.next_map hidden forall
+WHY mathcomp.boot.path.prev_map hidden forall
+WHY mathcomp.boot.path.arc_rot view
+WHY mathcomp.boot.path.left_arc view
+WHY mathcomp.boot.path.right_arc hidden forall

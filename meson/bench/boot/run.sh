@@ -35,13 +35,28 @@ runcs () {
     grep -q Anomaly $log.part || break
     n=$(sed -n 's/^File "[^"]*", line \([0-9]*\),.*/\1/p' $log.part | tail -1)
     [ -n "$n" ] || break
-    echo "ANOMALY-SKIP $(sed -n "${n}p" $cur | sed 's/.*time "\([^"]*\)".*/\1/')" >> $log
+    echo "ANOMALY-SKIP $(sed -n "${n}p" $cur | sed -e 's/.*time "\([^"]*\)".*/\1/' -e 's/.*meson_why "\([^"]*\)".*/\1 why/')" >> $log
     k=$((k + 1)); nxt=$D/log/$(basename $src .v)_r$k.v
     { head -3 $src; tail -n +$((n + 1)) $cur; } > $nxt.tmp; mv $nxt.tmp $nxt; cur=$nxt
   done
   rm -f $log.part
 }
+# [whys MOD]: meson_why on the lemmas of MOD that no attempt proves
+whys () {
+  m=$1
+  ok=$(cat $D/log/C_${m}_*.log | awk '/^Tactic call/ && $NF == "(success)" { print $3 }' | sort -u)
+  for f in $(ls $D/W_${m}_*.v 2>/dev/null); do
+    b=$(basename $f .v)
+    { head -3 $f; tail -n +4 $f | while IFS= read -r line; do
+        l=$(echo "$line" | sed 's/.*meson_why "\([^"]*\)".*/\1/')
+        echo "$ok" | grep -qxF "$l" || echo "$line"; done; } > $D/log/$b.v
+    runcs $D/log/$b.v $D/log/$b.log
+  done
+}
 case "$1" in
+why)
+  whys $2
+  rm -f $D/*.vo* $D/*.glob $D/log/*.vo* $D/log/*.glob $D/.*.aux $D/log/.*.aux ;;
 gen)
   make -s -f Makefile.rocq MesonFO.vo bench/MesonWhy.vo >/dev/null
   $ROCQ $D/BootCov.v > /dev/null
@@ -85,15 +100,7 @@ run)
       echo "Print Assumptions $n."
     done; } > $p
   limited $p $D/log/P_$m.log
-  # meson_why on the lemmas that no attempt proves
-  ok=$(cat $D/log/C_${m}_*.log | awk '/^Tactic call/ && $NF == "(success)" { print $3 }' | sort -u)
-  for f in $(ls $D/W_${m}_*.v 2>/dev/null); do
-    b=$(basename $f .v)
-    { head -3 $f; tail -n +4 $f | while IFS= read -r line; do
-        l=$(echo "$line" | sed 's/.*meson_why "\([^"]*\)".*/\1/')
-        echo "$ok" | grep -qxF "$l" || echo "$line"; done; } > $D/log/$b.v
-    limited $D/log/$b.v $D/log/$b.log
-  done
+  whys $m
   rm -f $D/*.vo* $D/*.glob $D/log/*.vo* $D/log/*.glob $D/.*.aux $D/log/.*.aux ;;
 pass2)
   # bench/boot/Pass2.v on the lemmas without induction that no attempt

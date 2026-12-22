@@ -15,3 +15,58 @@ File "./bench/boot/log/W_path_2.v", line 17, characters 91-397:
 Error: Anomaly "in retyping: Not a sort."
 Please report at http://rocq-prover.org/bugs/.
 
+ANOMALY-SKIP mathcomp.boot.path.sorted_sort_in why
+WHY mathcomp.boot.path.perm_merge view
+WHY mathcomp.boot.path.mem_merge hidden forall
+WHY mathcomp.boot.path.merge_uniq hidden forall
+WHY mathcomp.boot.path.perm_sort view
+WHY mathcomp.boot.path.eq_count_merge equation
+WHY mathcomp.boot.path.all_merge hidden forall
+WHY mathcomp.boot.path.all_sort view
+WHY mathcomp.boot.path.size_sort equation
+WHY mathcomp.boot.path.ltn_sorted_uniq_leq hidden forall
+WHY mathcomp.boot.path.gtn_sorted_uniq_geq bool
+WHY mathcomp.boot.path.iota_sorted other(is_true)
+WHY mathcomp.boot.path.iota_ltn_sorted bool
+WHY mathcomp.boot.path.push_stable_subproof view
+WHY mathcomp.boot.path.pop_stable_subproof view
+WHY mathcomp.boot.path.sort_iota_stable view
+WHY mathcomp.boot.path.sort_pairwise_stable view
+WHY mathcomp.boot.path.sort_stable bool
+File "./bench/boot/log/W_path_2_r1.v", line 21, characters 91-428:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.path.sort_stable_in why
+WHY mathcomp.boot.path.filter_sort view
+File "./bench/boot/log/W_path_2_r2.v", line 5, characters 91-427:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.path.filter_sort_in why
+WHY mathcomp.boot.path.subseq_sort view
+WHY mathcomp.boot.path.sorted_subseq_sort hidden forall
+WHY mathcomp.boot.path.mem2_sort view
+WHY mathcomp.boot.path.subseq_sort_in view
+WHY mathcomp.boot.path.sorted_subseq_sort_in view
+WHY mathcomp.boot.path.mem2_sort_in bool
+WHY mathcomp.boot.path.sort_sorted view
+File "./bench/boot/log/W_path_2_r3.v", line 11, characters 91-433:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.path.sort_sorted_in why
+WHY mathcomp.boot.path.homo_sort_map view
+File "./bench/boot/log/W_path_2_r4.v", line 5, characters 93-465:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.path.homo_sort_map_in why
+WHY mathcomp.boot.path.trajectSr equation
+WHY mathcomp.boot.path.last_traject equation
+WHY mathcomp.boot.path.traject_iteri equation
+WHY mathcomp.boot.path.size_traject equation
+WHY mathcomp.boot.path.nth_traject bool
+WHY mathcomp.boot.path.trajectD equation
+WHY mathcomp.boot.path.take_traject equation
+WHY mathcomp.boot.path.fpathE view
