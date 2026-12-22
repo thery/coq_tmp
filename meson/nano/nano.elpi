@@ -7,10 +7,12 @@
 
 % ------------------------------------------------------------------ formulas
 
+kind ind type.                       % individuals
 kind form type.
 type and, or, imp, iff form -> form -> form.
 type neg form -> form.
 type top, bot form.
+type all, ex (ind -> form) -> form.
 
 % [connective F]: F is not an atom.
 pred connective i:form.
@@ -21,6 +23,8 @@ connective (iff _ _).
 connective (neg _).
 connective top.
 connective bot.
+connective (all _).
+connective (ex _).
 
 % ------------------------------------------------------------- formula tree
 
@@ -33,17 +37,22 @@ pred flip i:pol, o:pol.
 flip p0 p1.
 flip p1 p0.
 
-% The matrix, positive representation.
+% The matrix, positive representation; δ nodes are Skolemized away.
 kind tree type.
 type lit pol -> form -> tree.        % a literal
 type alpha, beta tree -> tree -> tree. % α: both children on a path; β: one
+type gamma (ind -> tree) -> tree.    % a γ node: its copies are its instances
 type axiom tree.                     % empty clause (True^0, False^1)
 type none tree.                      % empty matrix (False^0, True^1)
+
+% Skolem symbols, applied to the γ variables above their δ node.
+typeabbrev sk (list ind -> ind).
 
 % Shapes of signed formulas (Smullyan's uniform notation).
 kind shape type.
 type s-two (tree -> tree -> tree) -> pol -> form -> pol -> form -> shape.
 type s-one pol -> form -> shape.     % negation: the same tree, other polarity
+type s-gamma, s-delta pol -> (ind -> form) -> shape.
 type s-leaf tree -> shape.
 
 % [shape P F S]: the signed formula F^P has shape S.
@@ -56,38 +65,71 @@ shape p0 (imp A B) (s-two alpha p1 A p0 B).
 shape p1 (imp A B) (s-two beta p0 A p1 B).
 shape P (iff A B) S :- shape P (and (imp A B) (imp B A)) S.
 shape P (neg A) (s-one Q A) :- flip P Q.
+shape p1 (all B) (s-gamma p1 B).
+shape p0 (ex B) (s-gamma p0 B).
+shape p0 (all B) (s-delta p0 B).
+shape p1 (ex B) (s-delta p1 B).
 shape p0 top (s-leaf axiom).
 shape p1 bot (s-leaf axiom).
 shape p0 bot (s-leaf none).
 shape p1 top (s-leaf none).
 shape P A (s-leaf (lit P A)) :- not (connective A).
 
-% [tree-of P F T]: T is the matrix of F^P.
-pred tree-of i:pol, i:form, o:tree.
-tree-of P F T :- shape P F S, tree-of-shape S T.
+% [deltas P F N]: F^P has N δ nodes.
+pred deltas i:pol, i:form, o:int.
+deltas P F N :- shape P F S, deltas-shape S N.
 
-pred tree-of-shape i:shape, o:tree.
-tree-of-shape (s-two C P A Q B) (C TA TB) :- tree-of P A TA, tree-of Q B TB.
-tree-of-shape (s-one P A) T :- tree-of P A T.
-tree-of-shape (s-leaf T) T.
+pred deltas-shape i:shape, o:int.
+deltas-shape (s-two _ P A Q B) N :-
+  deltas P A NA, deltas Q B NB, N is NA + NB.
+deltas-shape (s-one P A) N :- deltas P A N.
+deltas-shape (s-gamma P B) N :- pi x\ deltas P (B x) N.
+deltas-shape (s-delta P B) N :- pi x\ deltas P (B x) M, N is M + 1.
+deltas-shape (s-leaf _) 0.
+
+% [tree-of Ss Xs P F T Ss']: T is the matrix of F^P, under the γ
+% variables Xs; its δ nodes take their Skolem symbols from Ss, Ss' is left.
+pred tree-of i:list sk, i:list ind, i:pol, i:form, o:tree, o:list sk.
+tree-of Ss Xs P F T Ss' :- shape P F S, tree-of-shape Ss Xs S T Ss'.
+
+pred tree-of-shape i:list sk, i:list ind, i:shape, o:tree, o:list sk.
+tree-of-shape Ss Xs (s-two C P A Q B) (C TA TB) Ss'' :-
+  tree-of Ss Xs P A TA Ss', tree-of Ss' Xs Q B TB Ss''.
+tree-of-shape Ss Xs (s-one P A) T Ss' :- tree-of Ss Xs P A T Ss'.
+tree-of-shape Ss Xs (s-gamma P B) (gamma T) Ss' :-
+  pi x\ tree-of Ss [x|Xs] P (B x) (T x) Ss'.
+tree-of-shape [S|Ss] Xs (s-delta P B) T Ss' :-
+  tree-of Ss Xs P (B (S Xs)) T Ss'.
+tree-of-shape Ss _ (s-leaf T) T Ss.
 
 % ------------------------------------------------------------------ search
 
 % Positions: the directions from the root to a node, innermost first.
+% A copy of a γ node is named by a fresh constant, scoped to the subproof
+% that uses it.
+kind copy type.
 kind dir type.
 type left, right dir.
+type inst copy -> ind -> dir.        % the copy named K, instance X
 
 % An element of a clause to prove: a node and its position.
 kind node type.
 type at list dir -> tree -> node.
 
+% Routes in certificates: positions, root first, copies by their instance.
+kind step type.
+type go-left, go-right step.
+type go-inst ind -> step.
+
 % Certificates: the derivation and the connections it uses.
 kind cert type.
+type c-sko (sk -> cert) -> cert.      % a fresh Skolem symbol
 type c-axiom cert.                    % the empty clause
 type c-beta cert -> cert -> cert.     % both elements of a clause
 type c-alpha dir -> cert -> cert.     % one clause of a matrix (decomposition)
+type c-gamma ind -> cert -> cert.     % one copy of a γ node (decomposition)
 type c-red pol -> form -> cert.       % reduction with this path literal
-type c-ext list dir -> pol -> form -> list cert -> cert.
+type c-ext list step -> pol -> form -> list cert -> cert.
                                       % extension: route to the literal,
                                       % proofs of its β-clause
 
@@ -95,6 +137,7 @@ type c-ext list dir -> pol -> form -> list cert -> cert.
 pred root o:tree.                     % the matrix
 pred limit o:int.                     % bound on the path length
 pred on-path o:list dir, o:pol, o:form. % a literal of the active path
+pred copy-of o:list dir, o:copy, o:ind. % a copy of the γ node at a position
 
 % [prove D N C]: C closes every path through N under the active path, of
 % length D.
@@ -104,10 +147,12 @@ prove D (at Q (beta A B)) (c-beta CA CB) :-
   prove D (at [left|Q] A) CA, prove D (at [right|Q] B) CB.
 prove D (at Q (alpha A _)) (c-alpha left C) :- prove D (at [left|Q] A) C.
 prove D (at Q (alpha _ B)) (c-alpha right C) :- prove D (at [right|Q] B) C.
+prove D (at Q (gamma B)) (c-gamma X C) :-
+  pi k\ copy-of Q k X => prove D (at [inst k X|Q] (B X)) C.
 prove _ (at _ (lit P A)) (c-red P' A) :- flip P P', on-path _ P' A.
-prove D (at Q (lit P A)) (c-ext R P' A Cs) :-
+prove D (at Q (lit P A)) C :-
   limit N, D < N, regular P A, flip P P', root T, E is D + 1,
-  on-path Q P A => reach E [] T P' A [] R Cs.
+  on-path Q P A => reach E [] T P' A [] C.
 
 % [prove-all D Ns Cs]: Cs proves each element of Ns.
 pred prove-all i:int, i:list node, o:list cert.
@@ -118,20 +163,21 @@ prove-all D [N|Ns] [C|Cs] :- prove D N C, prove-all D Ns Cs.
 pred regular i:pol, i:form.
 regular P A :- not (on-path _ P B, B == A).
 
-% [reach D Q T P A Ns R Cs]: the literal A^P is below the node T at Q, at
-% the end of route R; Cs proves its β-clause: Ns and the siblings met on
-% the way.
-pred reach i:int, i:list dir, i:tree, i:pol, i:form, i:list node,
-  o:list dir, o:list cert.
-reach D _ (lit P B) P A Ns [] Cs :- A = B, prove-all D Ns Cs.
-reach D Q (alpha T _) P A Ns [left|R] Cs :- reach D [left|Q] T P A Ns R Cs.
-reach D Q (alpha _ T) P A Ns [right|R] Cs :- reach D [right|Q] T P A Ns R Cs.
-reach D Q (beta T S) P A Ns [left|R] Cs :-
-  sibling Q left (at [right|Q] S) Ns Ns',
-  reach D [left|Q] T P A Ns' R Cs.
-reach D Q (beta S T) P A Ns [right|R] Cs :-
-  sibling Q right (at [left|Q] S) Ns Ns',
-  reach D [right|Q] T P A Ns' R Cs.
+% [reach D Q T P A Ns C]: C extends to a literal A^P below the node T at Q;
+% its β-clause is Ns and the siblings met on the way.
+pred reach i:int, i:list dir, i:tree, i:pol, i:form, i:list node, o:cert.
+reach D Q (lit P B) P A Ns (c-ext R P A Cs) :-
+  A = B, route Q [] R, prove-all D Ns Cs.
+reach D Q (alpha T _) P A Ns C :- reach D [left|Q] T P A Ns C.
+reach D Q (alpha _ T) P A Ns C :- reach D [right|Q] T P A Ns C.
+reach D Q (beta T S) P A Ns C :-
+  sibling Q left (at [right|Q] S) Ns Ns', reach D [left|Q] T P A Ns' C.
+reach D Q (beta S T) P A Ns C :-
+  sibling Q right (at [left|Q] S) Ns Ns', reach D [right|Q] T P A Ns' C.
+reach D Q (gamma B) P A Ns C :-
+  copy-of Q K X, reach D [inst K X|Q] (B X) P A Ns C.
+reach D Q (gamma B) P A Ns C :-
+  pi k\ copy-of Q k X => reach D [inst k X|Q] (B X) P A Ns C.
 
 % [sibling Q D S Ns Ns']: going to the child D of the β node at Q, the
 % other child S joins the β-clause, unless the path already took D.
@@ -148,6 +194,13 @@ pred below i:list dir, o:list dir.
 below Q Q.
 below [_|P] Q :- below P Q.
 
+% [route Q R0 R]: R is the position Q, root first, followed by R0.
+pred route i:list dir, i:list step, o:list step.
+route [] R R.
+route [left|Q] R0 R :- route Q [go-left|R0] R.
+route [right|Q] R0 R :- route Q [go-right|R0] R.
+route [inst _ X|Q] R0 R :- route Q [go-inst X|R0] R.
+
 % ------------------------------------------------------------- entry point
 
 % [max-limit N]: the largest path length tried.
@@ -159,6 +212,12 @@ pred deepen i:int, i:tree, o:cert.
 deepen N T C :- limit N => root T => prove 0 (at [] T) C.
 deepen N T C :- max-limit M, N < M, N1 is N + 1, deepen N1 T C.
 
+% [skolemize N Ss F C]: C proves F, with N more Skolem symbols than Ss.
+pred skolemize i:int, i:list sk, i:form, o:cert.
+skolemize 0 Ss F C :- tree-of Ss [] p0 F T [], deepen 1 T C.
+skolemize N Ss F (c-sko C) :-
+  N > 0, M is N - 1, pi s\ skolemize M [s|Ss] F (C s).
+
 % [nano F C]: C is a connection proof of F.
 pred nano i:form, o:cert.
-nano F C :- tree-of p0 F T, deepen 1 T C.
+nano F C :- deltas p0 F N, skolemize N [] F C.

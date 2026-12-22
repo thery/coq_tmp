@@ -1,5 +1,6 @@
-% Test driver: [main] runs nano on every problem, one line each;
-% [show Name] prints the certificate of one problem.
+% Test driver: [one Name] runs nano on a problem and prints its name, the
+% verdict and the time; [problems] lists the problems; [show Name] prints the
+% certificate.
 
 accumulate nano.
 accumulate problems.
@@ -11,14 +12,18 @@ verdict invalid invalid "ok".
 verdict valid invalid "MISSED".
 verdict invalid valid "UNSOUND".
 
-% [run P]: prints the name, the verdict and the time of nano on P.
-pred run i:prop.
-run (problem Name E F) :-
+pred one i:list string.
+one [Name] :-
+  problem Name E F,
   std.time (if (nano F _) (R = valid) (R = invalid)) T,
   verdict E R V,
   print Name V T.
 
-main :- std.findall (problem _ _ _) Ps, std.forall Ps run.
+pred problems i:list string.
+problems _ :- std.forall {std.findall (problem _ _ _)} print-name.
+
+pred print-name i:prop.
+print-name (problem N _ _) :- print "name" N.
 
 pred show i:list string.
 show [Name] :- problem Name _ F, nano F C, !, print C.
