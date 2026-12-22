@@ -1,0 +1,107 @@
+% Resolution with factoring, subsumption, set of support (Harrison's resolution.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A clause is stored closed over its variables, as a closure inst (list form)
+% of herbrand.elpi. Renaming a clause apart is applying it to fresh unknowns;
+% the most general unifier of a resolution step is Elpi's unification (with
+% occurs check); the resolvent is closed again by abstracting its remaining
+% unknowns (close). Matching for subsumption is unification against a clause
+% whose variables are fresh constants (pi).
+
+% A fresh instance of a closure.
+func fresh-instance inst A -> A.
+fresh-instance C L :- instance C {fresh-tuple {arity C}} L.
+
+% The closure of a list of literals over its unknowns.
+pred close i:list form, o:inst (list form).
+close C (bind R) :- unknown-in C V, !,
+  pi x\ (pi Y\ copy Y x :- Y == V, !) => (std.map C copyf (C1 x), close (C1 x) (R x)).
+close C (body C).
+
+% An unknown occurring in a list of literals.
+pred unknown-in i:list form, o:term.
+unknown-in C V :- std.mem C L, (L = neg (atom _ As) ; L = atom _ As), std.mem As T, unknown-of T V.
+
+pred unknown-of i:term, o:term.
+unknown-of T T :- var T, !.
+unknown-of (fn _ As) V :- std.mem As T, unknown-of T V.
+
+% A list with the literals that are identical (==) to a previous one removed.
+func nub list form -> list form.
+nub [] [].
+nub [L|Ls] R :- std.exists Ls (m\ m == L), !, nub Ls R.
+nub [L|Ls] [L|R] :- nub Ls R.
+
+% Split a list into a chosen sublist and the rest (all ways, on backtracking).
+pred split i:list A, o:list A, o:list A.
+split [] [] [].
+split [X|Xs] [X|S] R :- split Xs S R.
+split [X|Xs] S [X|R] :- split Xs S R.
+
+% A resolvent of C1 and C2: some literals of C1 unify with P, some literals of
+% C2 with its complement (factoring included), and the others remain.
+pred resolvent i:inst (list form), i:inst (list form), o:inst (list form).
+resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
+  split L1 [P|S1] Rest1, std.forall S1 (q\ q = P),
+  split L2 [N|S2] Rest2, complementary P N, std.forall S2 (q\ q = N),
+  close {nub {std.append Rest1 Rest2}} R.
+
+% C subsumes D: an instance of C is included in D.
+pred subsumes i:inst (list form), i:inst (list form).
+subsumes C (bind D) :- !, pi x\ subsumes C (D x).
+subsumes C (body D) :- fresh-instance C L, std.forall L (l\ std.mem D l), !.
+
+% The clause contains complementary literals.
+pred tautological i:inst (list form).
+tautological (bind C) :- !, pi x\ tautological (C x).
+tautological (body L) :- trivial L.
+
+% Add the new clause Cl to Unused unless it is tautological or subsumed by the
+% given clause G or an unused one; it replaces the first unused clause it subsumes.
+pred incorporate i:inst (list form), i:inst (list form), i:list (inst (list form)), o:list (inst (list form)).
+incorporate G Cl Unused Unused :- (tautological Cl ; std.exists [G|Unused] (c\ subsumes c Cl)), !.
+incorporate _ Cl Unused R :- replace Cl Unused R.
+
+pred replace i:inst (list form), i:list (inst (list form)), o:list (inst (list form)).
+replace Cl [] [Cl].
+replace Cl [C|Cs] [Cl|Cs] :- subsumes Cl C, !.
+replace Cl [C|Cs] [C|R] :- replace Cl Cs R.
+
+% Given-clause loop: resolve the first unused clause with the used ones
+% (itself included) using the resolution rule Res, until the empty clause.
+pred resloop i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
+  i:list (inst (list form)), i:list (inst (list form)).
+resloop Res Used [Cl|Unused] :- Used1 = [Cl|Used],
+  solutions (r\ sigma D\ std.mem Used1 D, Res Cl D r) News,
+  if (std.mem! News (body [])) true
+     (std.fold-right News Unused (incorporate Cl) Unused1, resloop Res Used1 Unused1).
+
+% Positive resolution: one of the two clauses has only positive literals.
+pred presolvent i:inst (list form), i:inst (list form), o:inst (list form).
+presolvent C1 C2 R :- (all-positive C1 ; all-positive C2), !, resolvent C1 C2 R.
+
+pred all-positive i:inst (list form).
+all-positive (bind C) :- !, pi x\ all-positive (C x).
+all-positive (body L) :- std.forall L positive.
+
+% The clauses of a formula, each closed over its own variables.
+pred clauses-of i:form, o:list (inst (list form)).
+clauses-of F Cls :- under {pnf F} simpcnf Cl, std.map {fresh-instance Cl} close Cls.
+
+% Refute each disjunct of the Skolemised negation of F; resolution uses the
+% set of support of the clauses with no positive literal.
+pred resolution i:form.
+resolution F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} (d\ sigma Cls Pos Neg\
+  clauses-of {list-conj d} Cls, std.partition Cls (c\ not (all-negative c)) Pos Neg,
+  resloop resolvent Pos Neg, !)).
+
+pred all-negative i:inst (list form).
+all-negative (bind C) :- !, pi x\ all-negative (C x).
+all-negative (body L) :- std.forall L negative.
+
+pred presolution i:form.
+presolution F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} (d\ sigma Cls\
+  clauses-of {list-conj d} Cls, resloop presolvent [] Cls, !)).

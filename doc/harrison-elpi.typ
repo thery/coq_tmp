@@ -268,6 +268,196 @@ pass; formulas are compared up to alpha-equivalence, Skolemised formulas up
 to the names of Skolem functions and free variables (by unification with the
 OCaml result in which these names become unknowns).
 
+= Herbrand methods
+
+*What it computes.* Gilmore's procedure and the first-order Davis–Putnam
+procedure: ground instances of the Skolemised negation over the Herbrand
+universe, enumerated by size, until they are propositionally unsatisfiable
+(`herbrand.ml`).
+
+*OCaml.* Ground instances are built by substituting tuples of ground terms
+for the free variables (finite maps); the Herbrand universe is enumerated by
+`groundterms`/`groundtuples`, the loop is a function with eight parameters.
+
+*Elpi.*
+
+- *Closures replace substitution.* The DNF (Gilmore) or CNF (Davis–Putnam)
+  of the matrix is computed once under the binders of the universal prefix,
+  which gives an Elpi closure `bind (x\ ... body R)`; a ground instance is
+  the application of this closure to a tuple of terms:
+  ```
+  under (all F) P (bind C) :- !, pi x\ under (F x) P (C x).
+  under M P (body R) :- P M R.
+  instance (bind C) [T|Ts] R :- instance (C T) Ts R.
+  ```
+- *Relations replace enumeration functions.* Ground terms and tuples of a
+  given size are the solutions of two mutually recursive relations
+  (`ground-term`, `ground-tuple`).
+- The ground clause sets are refuted with the DPLL of `dp.elpi`.
+
+*Tests* (`tests/herbrand-examples.elpi`): the examples of `herbrand.ml`
+(Gilmore on p1, p24, p45; Davis–Putnam on p20, p24, p29, p36, p45) all
+succeed. The numbers of ground instances agree with OCaml on 6 of the 8,
+and differ on p20 (49 against 19) and p29 (112 against 181): the Herbrand
+universe is enumerated in another order, as Skolem functions are Elpi
+constants ordered by `cmp_term` instead of names ordered by OCaml's
+`compare`.
+
+*Left.* `davisputnam'` (removal of useless instances) is not translated.
+
+= Unification
+
+*What it computes.* Most general unifiers of sets of term equations
+(`unif.ml`).
+
+*OCaml.* A unification algorithm on explicit substitutions with an
+occurs check (`istriv`) and a final normalisation (`solve`).
+
+*Elpi.* Nothing: Elpi's unification of first-order terms computes most
+general unifiers and performs the occurs check (`X = f(X)` fails), so it is
+sound for first-order logic and every procedure below uses it directly. The
+variables of a problem become Elpi unification variables (`unknowns`), and
+the unifier is their instantiation:
+
+```
+unify Eqs :- std.forall Eqs (e\ sigma S T\ e = pr S T, S = T).
+```
+
+*Tests* (`tests/unif-examples.elpi`): the three examples of `unif.ml` give
+the OCaml results, and the cyclic problem `f(x,g(y)) = f(y,x)` fails as in
+OCaml.
+
+= Prawitz procedure and tableaux
+
+*What it computes.* Refutation by unification on the DNF of more and more
+copies of the matrix (Prawitz), and free-variable tableaux with iterative
+deepening on the number of universal instantiations (`tableaux.ml`).
+
+*OCaml.* Instantiations are explicit environments threaded through
+continuations; free variables are fresh names `_k` from a counter;
+`tryfind` and exceptions implement the backtracking; `deepen` catches the
+failure of a depth.
+
+*Elpi.*
+
+- *Unification variables replace environments and counters.* Instantiating
+  `all P` is `P X` with a fresh Elpi variable; closing a branch unifies two
+  literals; backtracking undoes the bindings. The unification has the occurs
+  check, so the procedure is sound.
+- *Local hypotheses replace the list of literals of the branch.* A literal
+  is added to the branch with `on-branch L =>`, so it disappears when the
+  branch is left:
+  ```
+  tableau [A && B|Fs] N :- !, tableau [A, B|Fs] N.
+  tableau [A || B|Fs] N :- !, tableau [A|Fs] N, tableau [B|Fs] N.
+  tableau [all P|Fs] N :- !, N > 0, N1 is N - 1,
+    std.append Fs [all P] Fs1, tableau [P X_|Fs1] N1.
+  tableau [L|_] _ :- on-branch L1, complementary L L1.
+  tableau [L|Fs] N :- on-branch L => tableau Fs N.
+  ```
+- *Search replaces continuations.* The second branch of a disjunction is just
+  the next goal of the conjunction; if it fails, Elpi backtracks into the
+  choices of the first branch, which is what OCaml's continuations do.
+  Iterative deepening is one generic predicate:
+  ```
+  deepen M G M :- G M, !.
+  deepen M G N :- M1 is M + 1, deepen M1 G N.
+  ```
+- *Prawitz with closures.* The DNF of `n` copies of the matrix is built under
+  the binders of all the copies (combining the closures of the copies), then
+  instantiated with fresh unknowns; `refute` picks, by backtracking, a
+  complementary pair in every disjunct with one common instantiation.
+- Elpi detail: input modes (`i:`) match without instantiating the caller's
+  variables, so `complementary` is declared with output modes to unify.
+
+*Tests* (`tests/tableaux-examples.elpi`). `tab` gives the OCaml bound on all
+59 problems that OCaml solves within 10 s; `prawitz` gives the OCaml number
+of copies on its 8 examples; `splittab` succeeds on the 59 problems, with
+the same bounds as OCaml on most of them and different ones on a few
+(p24, p26, p28, p34, p37, p45, p46): there each disjunct is a list of
+formulas whose order, given by `cmp_term` here and by OCaml's `compare`
+there, changes the order of expansion.
+
+= Resolution
+
+*What it computes.* Refutation by binary resolution with factoring, with
+deletion of tautologies, forward and backward subsumption, and either a set
+of support (`resolution`) or positive resolution (`presolution`)
+(`resolution.ml`).
+
+*OCaml.* Clauses are lists of literals with named variables; renaming apart
+prefixes variable names; resolvents are built from all subsets of unifiable
+literals with explicit most general unifiers; matching for subsumption is a
+separate algorithm.
+
+*Elpi.*
+
+- *Closures replace renaming.* A clause is stored closed over its variables
+  (`bind (x\ ...)`); renaming apart is applying it to fresh unknowns. A new
+  resolvent is closed again by abstracting its remaining unknowns:
+  ```
+  close C (bind R) :- unknown-in C V, !,
+    pi x\ (pi Y\ copy Y x :- Y == V, !) => (std.map C copyf (C1 x), close (C1 x) (R x)).
+  close C (body C).
+  ```
+- *Unification replaces `mgu`.* A resolvent chooses (by backtracking over
+  `split`) a set of literals of each clause and unifies them with Elpi's
+  unification; all resolvents are the solutions of this relation:
+  ```
+  resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
+    split L1 [P|S1] Rest1, std.forall S1 (q\ q = P),
+    split L2 [N|S2] Rest2, complementary P N, std.forall S2 (q\ q = N),
+    close {nub {std.append Rest1 Rest2}} R.
+  ```
+- *`pi` replaces matching.* `C` subsumes `D` when a fresh instance of `C`
+  unifies into `D` taken with fresh constants for its variables (`pi`): the
+  unification can only instantiate `C`, so it is matching.
+- The given-clause loop keeps the order of the OCaml one (new clauses
+  incorporated from the right).
+
+*Tests* (`tests/resolution-examples.elpi`): `resolution` succeeds on the
+problems that the OCaml code solves within 30 s among those tried
+(davis_putnam_example, p18, p20, p24, p26, p29, p34, p36, p46) and
+`presolution` on p20 and p34; p38, p43, p45 and Łoś take over 30 s in OCaml
+and are not tested.
+
+= MESON
+
+*What it computes.* Model elimination in Loveland's MESON form: Prolog-style
+search over the contrapositives of the clauses with ancestor resolution,
+iterative deepening on the number of inferences, repetition checking and
+Harrison's divide-and-conquer splitting of the budget (`meson.ml`).
+
+*OCaml.* Contrapositives are data, renamed at each use with a counter;
+the instantiation is an explicit environment; continuations and exceptions
+implement the search.
+
+*Elpi.* MESON is Prolog with ancestor resolution, and Elpi is a Prolog:
+
+- *Program clauses replace rule data and renaming.* Each contrapositive
+  becomes an Elpi clause `pi x1 ... xn\ contra Concl Asms`, added with `=>`
+  for the proof; Elpi renames its variables at each use and unifies its head
+  with the goal (with occurs check).
+- *Local hypotheses replace the ancestor list*: `ancestor G =>` around the
+  proof of the assumptions of a rule.
+- *Search replaces continuations*; failure replaces the exceptions. The
+  whole prover:
+  ```
+  mexpand _ N _ :- N < 0, !, fail.
+  mexpand G _ _ :- ancestor A, A == G, !, fail.
+  mexpand G N N :- ancestor A, complementary G A.
+  mexpand G N M :- contra G Asms, N1 is N - {std.length Asms},
+    ancestor G => mexpands Asms N1 M.
+  ```
+  with `mexpands` splitting the goals and the budget in two halves as in
+  OCaml.
+- The contrapositives are computed once under the binders of the clause set
+  (a closure) and each is closed into its `pi` clause (`close-rule`).
+
+*Tests* (`tests/meson-examples.elpi`): the 59 problems of `meson.ml` that
+OCaml solves within 20 s give the OCaml depths (compared up to the order of
+the disjuncts).
+
 = Timings and line counts
 
 Times in seconds; OCaml with Harrison's code compiled by `ocamlopt`.
@@ -284,7 +474,22 @@ Times in seconds; OCaml with Harrison's code compiled by `ocamlopt`.
   [`dplltaut (prime 17)`], [0.12], [2.0],
   [`dptaut (ramsey 3 3 6)`], [0.31], [27.1],
   [`dplltaut (ramsey 3 3 6)`], [0.012], [0.05],
+  [`gilmore p45`], [0.18], [22.0],
+  [`davisputnam p29`], [1.7], [32.6],
+  [`davisputnam p36`], [0.085], [2.2],
+  [`tab p34`], [0.092], [1.03],
+  [`tab p45`], [0.087], [0.59],
+  [`tab p55`], [0.57], [4.0],
+  [`resolution p34`], [0.006], [0.22],
+  [`resolution p46`], [1.4], [7.3],
+  [`meson p38`], [0.108], [0.124],
+  [`meson p42`], [0.111], [0.125],
+  [`meson p43`], [0.154], [0.112],
+  [`meson p45`], [0.212], [0.142],
+  [`meson p46`], [0.109], [0.124],
 )
+
+MESON, whose search is Elpi's own resolution on program clauses, runs at the speed of the OCaml code (0.6 to 1.4 times its time). The other first-order procedures are 2 to 120 times slower; Gilmore and Davis–Putnam spend their time in set operations on ground clause lists.
 
 The Davis–Putnam procedure is about 100 times slower in Elpi: it spends its
 time in set operations on clause lists (sorting with `cmp_term`, membership),
@@ -296,11 +501,16 @@ Lines without blank lines and comments (OCaml without its example sections):
 #table(
   columns: 4,
   [*File*], [*OCaml*], [*Elpi*], [*Examples passing*],
-  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [162 (+32 `lib.elpi`)], [—],
+  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+35 `lib.elpi`)], [—],
   [`prop.ml`], [152], [153], [19/19],
   [`propexamples.ml`], [73], [81], [6/6],
   [`defcnf.ml`], [46], [25], [defcnf part of `dp`],
   [`dp.ml`], [103 (with `dpli`, `dplb`)], [49], [12/12],
   [`fol.ml`], [164 (with parser, printer, semantics)], [45], [—],
   [`skolem.ml`], [87], [54], [5/5],
+  [`herbrand.ml`], [58], [50], [9/9],
+  [`unif.ml`], [22], [2], [4/4],
+  [`tableaux.ml`], [51], [34], [125/125],
+  [`resolution.ml`], [103], [60], [11/11],
+  [`meson.ml`], [57], [35], [59/59],
 )

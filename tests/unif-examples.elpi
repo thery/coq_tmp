@@ -1,0 +1,30 @@
+% Examples of unif.ml; expected results from Harrison's OCaml code.
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate unif.
+accumulate check.
+
+% Parse the pairs of a problem, sharing their variables: one term eqs(s1,t1,...).
+pred problem-pairs i:list (pair string string), o:list (pair term term).
+problem-pairs Ps Eqs :-
+  std.map Ps (p\ ts\ sigma S T\ p = pr S T, ts = [{parset S}, {parset T}]) Tss,
+  unknowns-term (fn "eqs" {std.flatten Tss}) (fn _ Ts), pairs Ts Eqs.
+
+func pairs list term -> list (pair term term).
+pairs [] [].
+pairs [S, T|Ts] [pr S T|Eqs] :- pairs Ts Eqs.
+
+% After unification each pair is the given term (unknowns renamed).
+pred unifies i:list (pair string string), i:string.
+unifies Ps Out :- problem-pairs Ps Eqs, unify Eqs, std.map Eqs (e\ t\ sigma S\ e = pr S _, t = S) Ts,
+  unknowns-term {parset Out} R, fn "eqs" Ts = R.
+
+example "f(x,g(y)) = f(f(z),w)" (unifies [pr "f(x,g(y))" "f(f(z),w)"] "eqs(f(f(z),g(y)))").
+example "f(x,y) = f(y,x)" (unifies [pr "f(x,y)" "f(y,x)"] "eqs(f(y,y))").
+example "occurs check: f(x,g(y)) = f(y,x) fails"
+  (problem-pairs [pr "f(x,g(y))" "f(y,x)"] Eqs, not (unify Eqs)).
+example "x_0 = f(x_1,x_1), x_1 = f(x_2,x_2), x_2 = f(x_3,x_3)"
+  (unifies [pr "x_0" "f(x_1,x_1)", pr "x_1" "f(x_2,x_2)", pr "x_2" "f(x_3,x_3)"]
+    "eqs(f(f(f(x_3,x_3),f(x_3,x_3)),f(f(x_3,x_3),f(x_3,x_3))), f(f(x_3,x_3),f(x_3,x_3)), f(x_3,x_3))").

@@ -1,0 +1,15 @@
+% Unification (Harrison's unif.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Elpi's own unification of first-order terms computes most general unifiers
+% and performs the occurs check (X = f(X) fails), so it is sound here and
+% replaces Harrison's unify, istriv and solve: variables of the problems are
+% Elpi unification variables (see unknowns in fol.elpi), and the unifier is
+% their instantiation.
+
+% Unify both sides of each pair.
+pred unify i:list (pair term term).
+unify Eqs :- std.forall Eqs (e\ sigma S T\ e = pr S T, S = T).

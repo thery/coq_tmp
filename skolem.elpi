@@ -78,7 +78,8 @@ skolem F Xs Fs Fs2 G :- conn F C A B, std.mem! [(&&), (||)] C, !,
   skolem A Xs Fs Fs1 A1, skolem B Xs Fs1 Fs2 B1, G = C A1 B1.
 skolem F _ Fs Fs F.
 
-% Skolemised NNF of the universal closure of F, given to K: the Skolem
+% Skolemised NNF of F, given to K (free variables are taken as universal
+% when choosing Skolem arguments, as by Harrison's fv): the Skolem
 % functions are constants that only exist inside K.
 pred askolemize i:form, i:(pred i:form).
 askolemize F K :- nnf {generalize F} G, fresh-names {count-ex G} (fs\ sigma S\ skolem G [] fs _ S, K S).
