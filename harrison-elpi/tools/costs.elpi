@@ -119,6 +119,26 @@ lam-loop (s N) G :- G, lam-loop N G.
 pred holds i:list int.
 holds _.
 
+% Rebuilding a list (copy, as std.append does) of 100 elements, each small or
+% holding a list of 200 numbers, against walking it.
+pred copy-list i:nat, i:list (list int).
+copy-list z _.
+copy-list (s N) L :- copy-list.aux L _, copy-list N L.
+pred copy-list.aux i:list (list int), o:list (list int).
+copy-list.aux [] [].
+copy-list.aux [X|Xs] [X|Ys] :- copy-list.aux Xs Ys.
+% Binding a fresh variable to a list of 20 000 numbers, against passing the
+% list as an argument.
+pred bind-big i:nat, i:list int.
+bind-big z _.
+bind-big (s N) L :- (X = L, X = X, fail ; true), bind-big N L.
+pred pass-big i:nat, i:list int.
+pass-big z _.
+pass-big (s N) L :- (holds L, fail ; true), pass-big N L.
+pred walk-list i:nat, i:list (list int).
+walk-list z _.
+walk-list (s N) L :- std.forall L (x\ true), walk-list N L.
+
 main :-
   N = 200000, nat N Nn,
   median-time (empty Nn) E, report "call of a one-clause predicate (empty loop)" E N,
@@ -139,4 +159,11 @@ main :-
   std.iota 1000 L1000,
   median-time (findall-big Nn2 L1000) T12, report "extra: findall of 10 solutions, goal holding 1000 numbers" {calc (T12 - E2)} N2,
   median-time (lam-loop Nn2 (holds L1000)) T13, report "extra: partial application holding 1000 numbers" {calc (T13 - E2)} N2,
-  median-time (lam-loop Nn2 (sigma X\ X = L1000, holds X)) T14, report "extra: lambda capturing 1000 numbers" {calc (T14 - E2)} N2.
+  median-time (lam-loop Nn2 (sigma X\ X = L1000, holds X)) T14, report "extra: lambda capturing 1000 numbers" {calc (T14 - E2)} N2,
+  std.map {std.iota 100} (i\ x\ x = []) Small, std.map {std.iota 100} (i\ x\ std.iota 200 x) Big,
+  median-time (copy-list Nn2 Small) T15, report "extra: rebuilding a list of 100 small elements" {calc (T15 - E2)} N2,
+  median-time (copy-list Nn2 Big) T16, report "extra: rebuilding a list of 100 elements of 200 numbers" {calc (T16 - E2)} N2,
+  median-time (walk-list Nn2 Big) T17, report "extra: walking a list of 100 elements of 200 numbers" {calc (T17 - E2)} N2,
+  std.iota 20000 L20000,
+  median-time (pass-big Nn2 L20000) T18, report "extra: passing a list of 20 000 numbers as argument" {calc (T18 - E2)} N2,
+  median-time (bind-big Nn2 L20000) T19, report "extra: binding a variable to a list of 20 000 numbers" {calc (T19 - E2)} N2.

@@ -527,6 +527,13 @@ from Elpi's trace). CPU time of the procedure (`tools/bench.sh`, median of
 3): `tab p34` 0.56 → 0.30 s, `tab p45` 0.35 → 0.23 s, `tab p55` 1.95 →
 0.78 s.
 
+*Fourth pass.* When the formulas to expand run out, the delayed universal
+formulas are expanded in reverse order: `std.rev` bound its output, which
+walks every formula of the list (see Elpi costs, binding); `expand-rev`
+passes the reversed list as an argument instead. Same search (same bounds
+on the 125 tests); alternated runs, 9 and 7 rounds: `tab p34` 0.34 →
+0.30 s, `tab p45` 0.25 → 0.18 s.
+
 *Tests* (`tests/tableaux-examples.elpi`). `tab` gives the OCaml bound on all
 59 problems that OCaml solves within 10 s; `prawitz` gives the OCaml number
 of copies on its 8 examples; `splittab` succeeds on the 59 problems, with
@@ -560,23 +567,37 @@ separate algorithm.
   The unknowns are collected in one walk and replaced in one substitution
   pass (`fol.elpi`).
 - *Unification replaces `mgu`.* A resolvent chooses (by backtracking over
-  `split`) a set of literals of each clause and unifies them with Elpi's
+  `pick`) a set of literals of each clause and unifies them with Elpi's
   unification; all resolvents are the solutions of this relation:
   ```
   resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
-    split L1 [P|S1] Rest1, std.forall S1 (q\ q = P),
-    split L2 [N|S2] Rest2, complementary P N, std.forall S2 (q\ q = N),
+    pick L1 P Rest1, pick-complementary L2 P Rest2,
     close {nub {std.append Rest1 Rest2}} R.
   ```
-- *`pi` replaces matching.* `C` subsumes `D` when a fresh instance of `C`
-  unifies into `D` taken with fresh constants for its variables (`pi`): the
-  unification can only instantiate `C`, so it is matching.
+  `pick` enumerates the sublists in the order of all subsets but unifies
+  each chosen literal at once, so the branches that cannot unify are cut
+  where the former `split` built every subset before testing it.
+- *Clause selection replaces the subsumption scan.* Each unused clause gets
+  a number `N` and three kinds of hypotheses, added with `=>` when it is
+  kept: as a subsumer, a program clause
+  `pi x1 ... xn d\ subsumer L1 d N :- all-in [L2, ..., Lk] d, not (dead N)`;
+  as a subsumee, its rigid instance (variables replaced by distinct
+  constants `fvar "0"`, `fvar "1"`, …) with each literal indexed
+  (`rlit L N`). A clause that leaves the unused list is marked `dead`.
+  Forward subsumption of a new clause `D` asks `subsumer L D _` for each
+  literal `L` of its rigid instance `D`: the discrimination tree on the
+  first argument selects the clauses whose first literal matches `L`, Elpi
+  renames them and matches the others against the literals of `D`
+  (one-way, since `D` is rigid). Backward subsumption
+  asks, with a fresh instance of `D`, `rlit L1 N` and then the other
+  literals in the rigid instance of `N`; the clause replaced is the one of
+  least rank among those found. The order of the unused clauses is kept by
+  ranks: a clause added at the end has its own number as rank, one that
+  replaces another takes its rank, so the queue of ranks is only popped
+  and pushed.
 - The given-clause loop keeps the order of the OCaml one (new clauses
-  incorporated from the right).
-- *A signature filter before subsumption.* Each unused clause carries the
-  sorted set of its signed predicate names; `C` can only subsume `D` if its
-  set is included in the one of `D`, a merge test that instantiates nothing,
-  and only then is the unification tried.
+  incorporated from the right); the given clause stays alive as a
+  subsumer while its resolvents are incorporated (OCaml's `gcl::unused`).
 
 *Third pass: the OCaml reference.* Harrison's set-of-support `resolution`
 is defined at the end of `resolution.ml` inside an example section
@@ -595,6 +616,51 @@ subsumption against the given clause and the 200 to 230 unused clauses
 instance of a closure is now made in one walk (`fresh-instance`), where
 it counted the binders, built a tuple of unknowns with an `is` per
 binder, and applied the closure to it.
+
+*Fourth pass: why the third pass was 23 times slower.* The third pass
+counted 1.8 s of `incorporate` over 63 808 subsumption tests, about 23 µs
+each. Timed alone, in the same context (the first clause of 151 unused
+ones against a new clause, 20 000 repetitions), a test takes 5.5 µs, a
+fresh instance 0.1 µs. The rest was elsewhere: of the 1.54 s of
+`incorporate` on p46, 0.71 s went to the forward scans (975 scans of 150
+to 230 clauses, about 5 µs per clause, filter included) and 0.51 s to
+`replace` (555 calls, 0.9 ms each). `replace` rebuilds the unused list up
+to the clause it replaces, and binding a unification variable walks the
+bound term: each new cell `[unused M C|R]` walked the closure `C` (Elpi
+costs: 3.1 ms to bind a variable to a list of 20 000 numbers, 33 µs per
+cell to rebuild a list of elements of 200 numbers, against 0.6 µs for
+small ones). The same walk happened at each given-clause step on
+`Used1 = [Cl|Used]`, which walked all the used clauses.
+
+*Fourth pass: the changes*, each measured alone (`tools/bench.sh`, median
+of 5) and kept only if it paid; each keeps the given clauses of the third
+pass (the given clause, as a rigid instance, and the number of used clauses
+are printed at each step and compared on all the tests):
+
+- subsumption by clause selection: p46 2.31 → 1.45 s, p34 unchanged;
+- resolvents by `pick` instead of `split`: p46 1.45 → 1.20 s;
+- the unused list holds clause numbers, the closures being hypotheses
+  `closure N Cl`: p46 1.20 → 0.68 s;
+- the used list passed as an argument instead of bound (`Used1 =
+  [Cl|Used]`): p46 0.68 → 0.58 s, p34 0.14 → 0.12 s.
+- ranks instead of rebuilding the unused list in `replace` (253 of the 555
+  kept clauses of p46 replace one, each rebuilding about 150 cells, and
+  the others were appended): p46 0.58 → 0.39 s, p34 unchanged.
+- the new clause passed to the subsumer clauses as an argument instead of
+  added as `in-new` facts (adding 3 or 4 facts to a predicate with a
+  discrimination-tree index cost 5 to 16 µs per test, measured in place):
+  p46 0.58 → 0.50 s (alternated runs, 9 rounds, load 7 to 9);
+- the used clauses passed to the resolvent search by head matching
+  instead of bound by `std.mem`: p46 0.55 → 0.49 s and 0.46 → 0.43 s in two
+  series of 9 alternated rounds.
+- resolvents returned rigid (unknowns bound to `fvar "0"`, `fvar "1"`, …)
+  and closed only when kept (`close-rigid`), the forward test working on
+  the rigid form directly: p34 0.123 → 0.103 s, p46 unchanged (0.435 against
+  0.438 s, 11 alternated rounds).
+
+Tried and dropped (no measurable gain): a two-list queue alone, with
+`replace` still rebuilding the list (0.68 s either way), and excluding
+dead clauses from the backward candidates before the scan of `replace`.
 
 *Before the cleaning* (55 lines) every subsumption test against the
 unused clauses ran the unification, closing a clause took a search and a
@@ -884,6 +950,26 @@ pass stopped at the first failure, so it has no second-pass figure.
 `complete_and_simplify` did not change: 0.38 against 0.425 s is noise, as
 alternated runs of the two versions of `rewrite.elpi` show.)
 
+*Fourth pass* (resolution and tableaux only; the code at the start of the
+pass, `aabd40e`, and at its end measured one after the other with
+`tools/bench.sh`, median of 5, load about 8 on 14 cores; procedure times in
+seconds, ratios against the OCaml of the same run):
+
+#table(
+  columns: 5,
+  [*Example*], [*Elpi before*], [*Elpi after*], [*procedure*], [*total*],
+  [`tab p34`], [0.37], [0.315], [5.6 → 3.9], [8.9 → 7.4],
+  [`tab p45`], [0.197], [0.127], [2.6 → 1.8], [5.7 → 5.9],
+  [`tab p55`], [0.82], [0.72], [1.8 → 1.6], [2.3 → 2.2],
+  [`resolution p34`], [0.176], [0.108], [21.7 → 18.9], [55 → 49],
+  [`resolution p46`], [2.67], [0.43], [22.2 → 3.9], [24.3 → 6.3],
+)
+
+The OCaml times move by up to 20 % between the two runs (`tab p34` 0.066
+and 0.080 s, `resolution p34` 0.0081 and 0.0057 s), so the ratios are
+known to about that much; the alternated runs given with each change
+(Resolution, Tableaux) measure the changes better.
+
 *Under 2 times OCaml* (procedure): `tautology (ramsey 3 3 6)`, `dplltaut
 (prime 17)`, `gilmore p45`, `tab p55` (2.0), the five MESON problems
 (p42 at 2.0). *Not under 2 times*: the short propositional runs (2.3 to
@@ -941,22 +1027,28 @@ own functions: MESON, Gilmore, the truth tables since this pass.
   0.23 s orient 1 606 pending pairs (rewriting 0.16 s: the rules are
   clauses, so each rewriting step is a discrimination-tree lookup and a
   renaming of the rule) and 0.18 s compute 522 critical-pair lists.
-- *Resolution* (21, 23): on p46 Elpi makes 88 given-clause steps, OCaml
-  106, but `incorporate` takes 1.8 of the 2.2 s: 163 290 signature tests
-  of which 63 808 pass and lead to a subsumption test by unification
-  (660 succeed), about 23 µs each, against an OCaml step of about 1 µs.
-  Two changes were tried and measured, and dropped as they gave nothing:
-  keeping with each unused clause a rigid instance (variables as
-  constants) so that no `pi` is needed per test, and a signature with the
-  function symbols as well as the predicates (fewer tests passed, the
-  signatures cost more: 2.0 → 2.6 s).
+- *Resolution* (third pass 21, 23; fourth pass 18, 5.8): on p46 Elpi
+  makes 88 given-clause steps, OCaml 106. The third pass's 23 µs per
+  subsumption test was a misreading: a test takes 5.5 µs, and two thirds
+  of `incorporate` went to walking closures when rebuilding lists (see
+  Resolution, fourth pass, and "Binding a variable" in Elpi costs).
+  After the fourth pass (p46, instrumented run, about 0.45 s): computing
+  the resolvents about 0.2 s for 4 177 pairs and 983 resolvents, forward
+  subsumption 0.1 s (979 tests, 13 candidate clauses selected per test,
+  about 7 µs per candidate: renaming the clause and matching its other
+  literals), backward 0.06 s. On p34 the 32 disjuncts of the Skolemised
+  negation each start a loop of about 4 steps: turning each disjunct into
+  clauses takes 30 ms (`simpcnf`: `setify` and `simplify-sets` on 12
+  clauses, 0.6 ms a disjunct), the loops 56 ms, where OCaml takes 7 ms in
+  all. The 127 lines against 69 are the price: numbered clauses, three
+  kinds of hypotheses per clause, ranks and the queue.
 - *Startup*: 0.17 to 0.26 s to parse, compile and check the program, which
   dominates every total ratio.
 
 == Elpi costs
 
 Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
-200 000 iterations (2 000 for the last four), median of 5, under load 5;
+200 000 iterations (2 000 for the last nine), median of 5, under load 5;
 "extra" is the time added to an iteration of the empty loop.
 
 #table(
@@ -978,11 +1070,23 @@ Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
   [same, goal holding a list of 1 000 numbers], [795],
   [extra: call of a partial application holding 1 000 numbers], [0.21],
   [extra: call of a lambda capturing 1 000 numbers], [285],
+  [extra: rebuilding (as `std.append`) a list of 100 small elements], [88],
+  [same, elements of 200 numbers], [3 900],
+  [extra: walking a list of 100 elements of 200 numbers], [40],
+  [extra: passing a list of 20 000 numbers as an argument], [0.7],
+  [extra: binding a fresh variable to that list (`X = L`)], [3 400],
 )
 
 Requests for Elpi that these measurements support, in the order of their
 effect on the examples:
 
++ *Binding a variable without walking the term.* Binding a unification
+  variable walks the bound term (0.17 µs per node), even when it is
+  ground: rebuilding a list of 100 elements of 200 numbers costs 45 times
+  more than one of small elements, and the third-pass resolution lost two
+  thirds of its time to it. The findall and lambda costs below may come
+  from the same walk (not measured apart). A ground flag on terms, or skipping the walk when
+  the variable is at the current depth, would remove it.
 + *Cheaper `is` and map builtins.* `is` costs about 6 calls of a
   predicate, `std.int.map.add` about 12; Davis–Putnam spends half its time
   in them. An increment or a decrement as a dedicated builtin, or a
@@ -1012,7 +1116,7 @@ after the tests.
 == Line counts
 
 Lines without blank lines and comments (OCaml without its example sections;
-Elpi: port → first cleaning → second pass → third pass; the third pass moved
+Elpi: port → first cleaning → second pass → third pass (→ fourth pass for resolution and tableaux); the third pass moved
 the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
 
 #table(
@@ -1027,8 +1131,8 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50 → 54 → 49], [9/9],
   [`unif.ml`], [22], [2], [4/4],
-  [`tableaux.ml`], [51], [34 → 35 → 46 → 32], [125/125],
-  [`resolution.ml`], [103], [55 → 71 → 69], [11/11],
+  [`tableaux.ml`], [51], [34 → 35 → 46 → 32 → 35], [125/125],
+  [`resolution.ml`], [103], [55 → 71 → 69 → 127], [11/11],
   [`meson.ml`], [57], [35], [59/59],
   [`cong.ml`], [34], [21], [4/4],
   [`rewrite.ml`], [12], [10 → 11 → 16 → 14], [1/1],
