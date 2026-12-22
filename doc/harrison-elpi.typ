@@ -827,6 +827,9 @@ gilmore.run G N :- herbfuns G Cs Fs, under G simpdnf Cl,
   herbloop gilmore.next (s\ not (s = [])) [[]] Cl Cs Fs 0 [] 0 N.
 gilmore.next I S K :- K {gilmore.add I S}.
 ```
+In the same way MESON's `contra-rules` maps the partial application
+`close-contra Ps` instead of the lambda `(i\ r\ close-contra Ps i r)`, which
+copied the closure `Ps` at each contrapositive (lib.elpi's rule).
 
 = Timings and line counts
 

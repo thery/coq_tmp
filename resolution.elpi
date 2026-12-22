@@ -5,7 +5,7 @@
 % BSD licence, see LICENSE-Harrison.txt.
 %
 % A clause is stored closed over its variables, as a closure inst (list form)
-% of herbrand.elpi. Renaming a clause apart is applying it to fresh unknowns;
+% of fol.elpi. Renaming a clause apart is applying it to fresh unknowns;
 % the most general unifier of a resolution step is Elpi's unification (with
 % occurs check); the resolvent is closed again by abstracting its remaining
 % unknowns (close). Matching for subsumption is unification against a clause

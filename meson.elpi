@@ -25,7 +25,7 @@ contrapositive C (pr L Asms) :- std.mem C L, std.filter C (l\ not (l == L)) Othe
 % Program clauses for the contrapositives of the closure of a set of clauses.
 pred contra-rules i:inst (list (list form)), o:list prop.
 contra-rules Cl Rs :- under-inst Cl (cls\ cs\ solutions (c\ sigma C\ std.mem cls C, contrapositive C c) cs) Ps,
-  std.map {std.iota {inst-length Ps}} (i\ r\ close-contra Ps i r) Rs.
+  std.map {std.iota {inst-length Ps}} (close-contra Ps) Rs.
 
 % Length of the list under the binders.
 func inst-length inst (list A) -> int.
