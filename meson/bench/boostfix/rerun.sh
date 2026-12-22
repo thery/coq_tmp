@@ -13,7 +13,7 @@
 # bench/boot next to this worktree.  Output: bench/boostfix/out/TAG/res.txt,
 # one line per lemma "name status time" (status l1, alone, lemmas or FAIL,
 # as in the scan), and ax.txt, the axioms of the proofs found.  JOBS files
-# (default 3) at a time, each under nice -n 19, ulimit -v 8000000 and
+# (default 3) at a time, each under nice -n 19, ulimit -v $ULIM (default 8000000) and
 # bench/limited.sh.  ONLY=STRING keeps the attempts that contain STRING
 # (ONLY=lemmas: the attempts with the lemmas of the proof); TAC=rw_meson
 # runs them with rw_meson instead of meson.
@@ -33,7 +33,7 @@ for p in $O/part_*; do
   printf "From Meson Require Import MesonFO.\nFrom mathcomp Require Import all_boot.\nSet Printing Width 1000.\n" > $f
   while read l; do grep -F "(time \"$l " $O/attempts.txt; done < $p >> $f
 done
-ls $O/C_part_*.v | xargs -P ${JOBS:-3} -I F sh -c "ulimit -v 8000000; nice -n 19 sh bench/limited.sh F F.log $O/killed.txt"
+ls $O/C_part_*.v | xargs -P ${JOBS:-3} -I F sh -c "ulimit -v ${ULIM:-8000000}; nice -n 19 sh bench/limited.sh F F.log $O/killed.txt"
 cat $O/C_*.log | awk '
   /^Tactic call/ { k = $3; t = $4; if ($NF == "(success)" && !(k in st)) { st[k] = t; tm[k] = $7 }; last[k] = $7; seen[k] = 1 }
   END { for (k in seen) print k, (k in st) ? st[k] : "FAIL", (k in st) ? tm[k] : last[k] }' | sort > $O/res.txt
@@ -48,7 +48,7 @@ f=$O/P.v
     echo "Goal True. idtac \"AXFOR $l $t\". Abort."
     echo "Print Assumptions $n."
   done; } > $f
-(ulimit -v 8000000; nice -n 19 sh bench/limited.sh $f $f.log $O/killed.txt)
+(ulimit -v ${ULIM:-8000000}; nice -n 19 sh bench/limited.sh $f $f.log $O/killed.txt)
 awk '/^AXFOR/ { cur = $2; ax[cur] = ""; next }
   /^Closed under the global context/ { ax[cur] = "none"; next }
   /^Axioms:/ { inax = 1; next }
