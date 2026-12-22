@@ -110,7 +110,9 @@ Theorem iconn_sound env benv ds (W : all_dec [seq atom env benv k | k <- ds]) f 
 The search, in Elpi in the same file and not trusted, is a small
 nanoCoP-i: iterative deepening on the number of connections along a
 branch, prefix variables as Elpi variables bound by prefix unification
-(those still free at the end are set to the empty string). Any other
+(those still free at the end are set to the empty string), regularity,
+and restricted backtracking (a literal once proved is not proved again
+another way) up to depth 8 before the complete search. Any other
 search can be plugged in: it only has to produce an `icert` (the format
 is described at the top of IMesonConn.v). `Meson Budget` counts the
 connection steps and the deepening steps. On the ILTP propositional

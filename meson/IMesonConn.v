@@ -11,9 +11,10 @@
    (Otten, ARQNL 2016) on the formula tree of MesonNC.v, iterative
    deepening on the number of connections along a branch, the prefix
    variables as Elpi variables bound by prefix unification, then set to
-   the empty string when still free.  Any search producing an [icert]
-   (MesonIConn.v) can replace it: the tactic only needs a closed term [t]
-   with [icheck (dec_goal ds f) t = true].  In short, an [icert] is:
+   the empty string when still free; regularity, and restricted
+   backtracking up to depth 8 before the complete search.  Any search
+   producing an [icert] (MesonIConn.v) can replace it: the tactic only
+   needs a closed term [t] with [icheck (dec_goal ds f) t = true].  In short, an [icert] is:
    [ITrue] at a true node; [IAlpha d t] at an alpha node (prove child
    [d]); [IBeta v t0 t1] at a beta node ([v]: the value, a string of
    prefix constants, of its prefix variable if it is an implication with
