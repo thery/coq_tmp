@@ -21,20 +21,17 @@ Sizes are `coqwc` spec/proof lines (comments excluded), ours vs theirs.
 | K: ND, models, completeness | completenessK.v, modelsK.v | iel_ndc.v | [x] | 0h12 | 161/337 | 255/593 |
 | K: multiset calculus lk | permutationSCforK.v, structuralProperties.v (generic half) | iel_lk.v | [x] | 0h15 | 122/246 | 123/644 + part of 23/177 |
 | KT, KD (Hilbert systems) | kt.v, kd.v | iel_hilbert.v (one file, parametrised by the logic; their 3 admitted lemmas proved) | [x] | 0h07 | 185/253 | 296/629 |
-| embeddings, misc | embeddingCoq.v, embeddingIPC.v, percival.v, finiteness.v, toolbox.v, summary.v | | [ ] | | | 169/171 |
+| embeddings, misc | embeddingCoq.v, embeddingIPC.v, percival.v, finiteness.v, toolbox.v, summary.v | iel_misc.v | [x] | 0h10 | 97/92 | 152/171 (+ summary.v 17/0) |
 
-Total so far: ours 1414/2604, theirs for the same components about
-2280/6020 (forms+gentree, nd, models, classical, decidability,
-constructiveCompleteness, semcut, perm, decidabilityK, completenessK,
-modelsK, permutationSCforK, kt, kd).
+Total: ours 1511/2696 (14 files), theirs 2430/6194 (23 files, summary.v
+left out).  All 460 lemmas closed under the global context (Print
+Assumptions).  COMPARISON.md written.
 
 Time spent before the first component: 0h40 (reading their 8600 lines and
-the paper, server set-up).  Start 18:06, last commit 19:38.
+the paper, server set-up).  Start 18:06, last commit 19:58.
 
 Since 19:30 the finished files iel_models .. iel_ndc are cleaned by a
 separate agent (branch meson-iel-clean); they are not edited here.
 
-Remaining (estimate from the measured 5-20 min per component):
-embeddings/misc 0h20, COMPARISON.md and Print Assumptions 0h25; move to
-`meson/iel/` and full make after the cleaner merges (0h15).  About 1h in
-total.
+Remaining: move to `meson/iel/` and full make after the cleaner merges
+(about 0h15).

@@ -24,6 +24,7 @@ iel_gk3c.v
 iel_ndc.v
 iel_lk.v
 iel_hilbert.v
+iel_misc.v
 IMeson.v
 bench/Problems.v
 bench/TermSize.v
