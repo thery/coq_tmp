@@ -26,6 +26,7 @@
 From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import fintype finset.
+From Meson Require Import iel_rules.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -298,24 +299,6 @@ elim: G => //= a G IH u; rewrite mem_cat => /orP[/scl1_closed|/IH] sub v;
   by move=> /sub; rewrite mem_cat => ->; rewrite ?orbT.
 Qed.
 
-Fixpoint negateAll G :=
-  if G is a :: G' then [:: a, ¬ a & negateAll G'] else [::].
-
-(* The formulas and negated formulas of a list. *)
-Lemma negateAll_in_iff G a :
-  a \in negateAll G <-> a \in G \/ exists2 b, a = ¬ b & b \in G.
-Proof.
-elim: G a => [|b G IH] a /=; first by split=> [//|[//|[]]].
-rewrite !inE; split.
-  case/or3P=> [/eqP->|/eqP->|/IH[aG|[c -> cG]]]; first by left; rewrite eqxx.
-  - by right; exists b; rewrite ?mem_head.
-  - by left; rewrite aG orbT.
-  by right; exists c; rewrite // inE cG orbT.
-case=> [/predU1P[->|aG]|[c -> /predU1P[->|cG]]]; rewrite ?eqxx ?orbT //.
-  by apply/orP; right; apply/orP; right; apply/IH; left.
-by apply/orP; right; apply/orP; right; apply/IH; right; exists c.
-Qed.
-
 Hypothesis prf_dec : forall G s, {prf G s} + {~ prf G s}.
 
 Definition prfb G s := if prf_dec G s then true else false.
@@ -323,6 +306,15 @@ Definition prfb G s := if prf_dec G s then true else false.
 (* The boolean decision of derivability. *)
 Lemma prfP G s : reflect (prf G s) (prfb G s).
 Proof. by rewrite /prfb; case: prf_dec => H; constructor. Qed.
+
+(* The Hilbert system is a classical calculus with a Lindenbaum
+   extension. *)
+Canonical hil_lcalc := @LCalc _ (fun s => ¬ s) prf prfb prfP (@ax L)
+  (fun G O s H GO => weakening H GO) a_does_not_matter
+  (fun G a b H1 H2 => hil_exfalso (mp H1 H2) b).
+
+Local Notation negateAll := (@negateAll hil_lcalc).
+Local Notation extend := (@extend hil_lcalc).
 
 Section Canonical.
 
@@ -333,20 +325,8 @@ Definition U' := scl [:: s0, ⊥ & A0].
 Local Notation NU := (negateAll U').
 Local Notation S := (seq_sub NU).
 
-Definition ctx (X : {set S}) := [seq \val x | x in X].
-Definition rep G : {set S} := [set x : S | \val x \in G].
-
-(* Membership in the context of a set. *)
-Lemma mem_ctx X x : (\val x \in ctx X) = (x \in X).
-Proof. by rewrite mem_map ?mem_enum //; apply: val_inj. Qed.
-
-(* The context of the representation of a part of [NU] is itself. *)
-Lemma ctx_repE G : {subset G <= NU} -> ctx (rep G) =i G.
-Proof.
-move=> GU v; apply/idP/idP => [/mapP[x]|vG].
-  by rewrite mem_enum inE => + ->.
-by rewrite -[v]/(\val (SeqSub (GU _ vG))) mem_ctx inE.
-Qed.
+Local Notation rep := (rep NU).
+Local Notation ctx := (ctx (U := NU)).
 
 (* Falsity is a subformula of the input. *)
 Lemma botU' : ⊥ \in U'.
@@ -400,84 +380,19 @@ Qed.
 
 Definition subsetVerif (w1 w2 : mcTheory) := {subset unK (T w1) <= T w2}.
 
-Definition single_extend O F a :=
-  if prfb (a :: O) F then ¬ a :: O else a :: O.
-
-Fixpoint extend O F G :=
-  if G is a :: G' then single_extend (extend O F G') F a else O.
-
-(* A single extension contains the context. *)
-Lemma single_extend_subcontext F O b : {subset O <= single_extend O F b}.
-Proof.
-by rewrite /single_extend; case: prfb => v vO; rewrite inE vO orbT.
-Qed.
-
-(* A single extension adds the formula or its negation. *)
-Lemma extend_two_possibilites G F b :
-  (single_extend G F b = ¬ b :: G /\ prf (b :: G) F) \/
-  (single_extend G F b = b :: G /\ ~ prf (b :: G) F).
-Proof. by rewrite /single_extend; case: prfP; [left|right]. Qed.
-
-(* An extension does not derive the excluded formula. *)
-Lemma extend_does_not_derive O F G : ~ prf O F -> ~ prf (extend O F G) F.
-Proof.
-elim: G => //= a G IH /IH nA.
-case: (extend_two_possibilites (extend O F G) F a) => -[-> H] // H'.
-exact/nA/(a_does_not_matter H).
-Qed.
-
-(* An extension contains the context. *)
-Lemma extend_subset O G F : {subset O <= extend O F G}.
-Proof. by elim: G => //= a G IH v /IH; apply: single_extend_subcontext. Qed.
-
-(* An extension contains each formula of the list or its negation. *)
-Lemma extend_adds_all O G F b : b \in G ->
-  b \in extend O F G \/ ¬ b \in extend O F G.
-Proof.
-elim: G => //= a G IH; rewrite inE => /predU1P[->|/IH[H|H]].
-- by case: (extend_two_possibilites (extend O F G) F a) => -[-> _];
-    [right|left]; apply: mem_head.
-- by left; apply: single_extend_subcontext.
-by right; apply: single_extend_subcontext.
-Qed.
-
-(* An extension contains the formulas of the list that it derives. *)
-Lemma extend_locally_dclosed G O F b : ~ prf O F ->
-  prf (extend O F G) b -> b \in G -> b \in extend O F G.
-Proof.
-move=> nA H /(extend_adds_all O F)[//|nb].
-by case: (extend_does_not_derive (G := G) nA); apply/hil_exfalso/(mp (ax nb) H).
-Qed.
-
 (* A formula of the list not derived by the extension implies the
    excluded formula. *)
 Lemma extend_does_not_derive_imp O G F b : ~ prf O F -> b \in G ->
   ~ prf (extend O F G) b -> prf (extend O F G) (b ⊃ F).
 Proof.
-move=> nA; elim: G => //= a G IH; rewrite inE => /predU1P[<-|bG] nb.
-  case: (extend_two_possibilites (extend O F G) F b) => -[E H].
-    by rewrite E; apply/weaken1/deduction_thm.
-  by case: nb; rewrite E; apply/ax/mem_head.
-have sub := @single_extend_subcontext F (extend O F G) a.
-apply: (weakening _ sub); by apply: IH bG _ => /weakening /(_ _ sub).
-Qed.
-
-(* An extension by [U'] is included in the context and [NU]. *)
-Lemma lindenbaum_subset_helper G F : {subset extend G F U' <= G ++ NU}.
-Proof.
-have sub O : {subset extend G F O <= G ++ negateAll O}.
-  elim: O => [|a O IH] v /=; first by rewrite cats0.
-  rewrite /single_extend mem_cat.
-  case: prfb; rewrite !inE => /predU1P[->|/IH]; rewrite ?eqxx ?orbT //;
-    by rewrite mem_cat => /orP[]->; rewrite ?orbT.
-exact: sub.
+by move=> nA bG /(extend_does_not_derive_cons nA bG)/deduction_thm.
 Qed.
 
 (* An extension of subformulas is included in [NU]. *)
 Lemma lindenbaum_subset G F : {subset G <= U'} ->
   {subset extend G F U' <= NU}.
 Proof.
-move=> GU v /lindenbaum_subset_helper; rewrite mem_cat.
+move=> GU v /extend_sub; rewrite mem_cat.
 by case/orP=> // /GU /U'_NU.
 Qed.
 
@@ -485,7 +400,7 @@ Qed.
 Lemma lindenbaum_subset2 G F : {subset G <= NU} ->
   {subset extend G F U' <= NU}.
 Proof.
-by move=> GU v /lindenbaum_subset_helper; rewrite mem_cat => /orP[/GU|].
+by move=> GU v /extend_sub; rewrite mem_cat => /orP[/GU|].
 Qed.
 
 (* The extension of a consistent part of [NU] is a world. *)
@@ -493,7 +408,7 @@ Lemma Lindenbaum_wf G F : {subset G <= NU} -> ~ prf G F ->
   wf (rep (extend G F U')).
 Proof.
 move=> GU nA; have E := ctx_repE (lindenbaum_subset2 (F := F) GU).
-have nE := extend_does_not_derive (G := U') nA.
+have nE := extend_does_not_derive (L := U') nA.
 apply/andP; split.
   by apply/prfP => /weakening H; apply/nE/hil_exfalso/H => v; rewrite E.
 apply/forallP => x; apply/implyP => xU; rewrite inE E.
@@ -514,7 +429,7 @@ Proof. by move=> v /(extend_subset U' F); rewrite T_Lindenbaum. Qed.
 (* The Lindenbaum world does not derive the excluded formula. *)
 Lemma Lindenbaum_nd G F H H' : ~ prf (T (@Lindenbaum G F H H')) F.
 Proof.
-move=> /weakening D; apply: (extend_does_not_derive (G := U') H').
+move=> /weakening D; apply: (extend_does_not_derive (L := U') H').
 by apply: D => v; rewrite T_Lindenbaum.
 Qed.
 

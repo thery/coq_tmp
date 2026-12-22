@@ -16,7 +16,7 @@
          neg B == the negations of the formulas of B
        kmodel == the Kripke models for K
    entailsK A s == s holds in every world of every model where A holds
-   negateAll L == the formulas of L and their negations *)
+   negateAll L == the formulas of L and their negations (iel_rules.v) *)
 
 From mathcomp Require Import all_boot.
 From Meson Require Import iel_forms iel_rules iel_gk3c.
@@ -353,23 +353,28 @@ End Models.
 Definition entailsK A s :=
   forall (M : kmodel) (w : M), evalK' A w -> evalK s w.
 
-Fixpoint negateAll L :=
-  if L is a :: L' then [:: a, ¬ a & negateAll L'] else [::].
-
-(* The formulas and negated formulas of a list. *)
-Lemma negateAll_in_iff L a :
-  a \in negateAll L <-> a \in L \/ exists2 b, a = ¬ b & b \in L.
+(* Excluded middle: a formula derived both from a formula and from its
+   negation is derived. *)
+Lemma a_does_not_matter G a b : ndc (a :: G) b -> ndc (¬ a :: G) b ->
+  ndc G b.
 Proof.
-elim: L a => [|b L IH] a /=; first by split=> [//|[//|[]]].
-rewrite !inE; split.
-  case/or3P=> [/eqP->|/eqP->|/IH[aL|[c -> cL]]]; first by left; rewrite eqxx.
-  - by right; exists b; rewrite ?mem_head.
-  - by left; rewrite aL orbT.
-  by right; exists c; rewrite // inE cL orbT.
-case=> [/predU1P[->|aL]|[c -> /predU1P[->|cL]]]; rewrite ?eqxx ?orbT //.
-  by apply/orP; right; apply/orP; right; apply/IH; left.
-by apply/orP; right; apply/orP; right; apply/IH; right; exists c.
+move=> H1 H2; apply: (ndcOE (s := a) (t := ¬ a)) => //.
+apply/ndcC/(ndcIE (s := a ∨ ¬ a)); first exact/ndcA/mem_head.
+apply/ndcOIR/ndcII/(ndcIE (s := a ∨ ¬ a)); first exact/ndcA/sub_cons/mem_head.
+exact/ndcOIL/ndcA/mem_head.
 Qed.
+
+(* A formula and its negation derive everything. *)
+Lemma ndc_neg G a b : ndc G (¬ a) -> ndc G a -> ndc G b.
+Proof. by move=> H1 H2; apply/ndcE/(ndcIE H1). Qed.
+
+(* Natural deduction for K is a classical calculus with a Lindenbaum
+   extension. *)
+Canonical ndc_lcalc :=
+  @LCalc _ (fun s => ¬ s) ndc ndcb ndcP ndcA ndcW a_does_not_matter ndc_neg.
+
+Local Notation negateAll := (@negateAll ndc_lcalc).
+Local Notation extend := (@extend ndc_lcalc).
 
 Section Canonical.
 
@@ -452,80 +457,15 @@ Definition canonical : kmodel :=
   KModel (fun w1 w2 : mcTheory => {subset remNotK (T w1) <= T w2})
          (fun w k => Var k \in T w).
 
-Definition single_extend O F a :=
-  if ndcb (a :: O) F then ¬ a :: O else a :: O.
-
-Fixpoint extend O F L :=
-  if L is a :: L' then single_extend (extend O F L') F a else O.
-
-(* A single extension contains the context. *)
-Lemma single_extend_subcontext F O b : {subset O <= single_extend O F b}.
-Proof. by rewrite /single_extend; case: ndcb => v; apply: sub_cons. Qed.
-
-(* A single extension adds the formula or its negation. *)
-Lemma extend_two_possibilites G F b :
-  (single_extend G F b = ¬ b :: G /\ ndc (b :: G) F) \/
-  (single_extend G F b = b :: G /\ ~ ndc (b :: G) F).
-Proof. by rewrite /single_extend; case: ndcP; [left|right]. Qed.
-
 (* Falsity derives everything. *)
 Lemma hil_exfalso G : ndc G ⊥ -> forall F, ndc G F.
 Proof. by move=> H F; apply: ndcE. Qed.
-
-(* Excluded middle: a formula derived both from a formula and from its
-   negation is derived. *)
-Lemma a_does_not_matter G a b : ndc (a :: G) b -> ndc (¬ a :: G) b ->
-  ndc G b.
-Proof.
-move=> H1 H2; apply: (ndcOE (s := a) (t := ¬ a)) => //.
-apply/ndcC/(ndcIE (s := a ∨ ¬ a)); first exact/ndcA/mem_head.
-apply/ndcOIR/ndcII/(ndcIE (s := a ∨ ¬ a)); first exact/ndcA/sub_cons/mem_head.
-exact/ndcOIL/ndcA/mem_head.
-Qed.
-
-(* An extension does not derive the excluded formula. *)
-Lemma extend_does_not_derive O F L : ~ ndc O F -> ~ ndc (extend O F L) F.
-Proof.
-elim: L => //= a L IH /IH nA.
-case: (extend_two_possibilites (extend O F L) F a) => -[-> H] // H'.
-exact/nA/(a_does_not_matter H).
-Qed.
-
-(* An extension contains the context. *)
-Lemma extend_subset O L F : {subset O <= extend O F L}.
-Proof. by elim: L => //= a L IH v /IH; apply: single_extend_subcontext. Qed.
-
-(* An extension contains each formula of the list or its negation. *)
-Lemma extend_adds_all O L F b : b \in L ->
-  b \in extend O F L \/ ¬ b \in extend O F L.
-Proof.
-elim: L => //= a L IH; rewrite inE => /predU1P[->|/IH[H|H]].
-- by case: (extend_two_possibilites (extend O F L) F a) => -[-> _];
-    [right|left]; apply: mem_head.
-- by left; apply: single_extend_subcontext.
-by right; apply: single_extend_subcontext.
-Qed.
-
-(* An extension contains the formulas of the list that it derives. *)
-Lemma extend_locally_dclosed L O F b : ~ ndc O F ->
-  ndc (extend O F L) b -> b \in L -> b \in extend O F L.
-Proof.
-move=> nA H /(extend_adds_all O F)[//|nb].
-by case: (extend_does_not_derive (L := L) nA); apply/ndcE/(ndcIE (ndcA nb) H).
-Qed.
 
 (* A formula of the list not derived by the extension implies the
    excluded formula. *)
 Lemma extend_does_not_derive_imp O L F b : ~ ndc O F -> b \in L ->
   ~ ndc (extend O F L) b -> ndc (extend O F L) (b ⊃ F).
-Proof.
-move=> nA; elim: L => //= a L IH; rewrite inE => /predU1P[<-|bL] nb.
-  case: (extend_two_possibilites (extend O F L) F b) => -[E H].
-    by rewrite E; apply/ndcII/(ndcW H) => v; subs.
-  by case: nb; rewrite E; apply/ndcA/mem_head.
-have sub := @single_extend_subcontext F (extend O F L) a.
-apply: (ndcW _ sub); apply: IH bL _ => /ndcW /(_ sub); exact: nb.
-Qed.
+Proof. by move=> nA bL /(extend_does_not_derive_cons nA bL)/ndcII. Qed.
 
 (* An extension is prime for the formulas of the list. *)
 Lemma extend_locally_prime L O F b c : ~ ndc O F ->
@@ -542,28 +482,17 @@ apply/ndc_imp/(extend_does_not_derive_imp nA cL) => /extend_locally_dclosed.
 by move=> /(_ nA cL); apply/negP.
 Qed.
 
-(* An extension by [U'] is included in the context and [NU]. *)
-Lemma lindenbaum_subset_helper G F : {subset extend G F U' <= G ++ NU}.
-Proof.
-have sub L : {subset extend G F L <= G ++ negateAll L}.
-  elim: L => [|a L IH] v /=; first by rewrite cats0.
-  rewrite /single_extend mem_cat.
-  case: ndcb; rewrite !inE => /predU1P[->|/IH]; rewrite ?eqxx ?orbT //;
-    by rewrite mem_cat => /orP[]->; rewrite ?orbT.
-exact: sub.
-Qed.
-
 (* An extension of subformulas is included in [NU]. *)
 Lemma lindenbaum_subset G F : {subset G <= U'} -> {subset extend G F U' <= NU}.
 Proof.
-move=> GU v /lindenbaum_subset_helper; rewrite mem_cat.
+move=> GU v /extend_sub; rewrite mem_cat.
 by case/orP=> // /GU /U'_NU.
 Qed.
 
 (* An extension of a part of [NU] is included in [NU]. *)
 Lemma lindenbaum_subset2 G F : {subset G <= NU} -> {subset extend G F U' <= NU}.
 Proof.
-by move=> GU v /lindenbaum_subset_helper; rewrite mem_cat => /orP[/GU|].
+by move=> GU v /extend_sub; rewrite mem_cat => /orP[/GU|].
 Qed.
 
 (* The extension of a consistent part of [NU] is a world. *)

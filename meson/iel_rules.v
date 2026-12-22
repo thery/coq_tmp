@@ -299,3 +299,137 @@ Lemma rep_cat_ctx G (L : seq X) :
 Proof. by move=> GU; apply: rep_eq => v; rewrite !mem_cat ctx_repE. Qed.
 
 End Rep.
+
+(* Lindenbaum extension of a context by a list of formulas, for a
+   classical calculus given by its derivability [lprf], decided by [lprfb],
+   with assumptions, weakening, case analysis on a formula and its
+   negation [lneg], and ex falso from a formula and its negation. *)
+Structure lcalc := LCalc {
+  lform : eqType;
+  lneg : lform -> lform;
+  lprf : seq lform -> lform -> Prop;
+  lprfb : seq lform -> lform -> bool;
+  _ : forall G s, reflect (lprf G s) (lprfb G s);
+  _ : forall G s, s \in G -> lprf G s;
+  _ : forall G O s, lprf G s -> {subset G <= O} -> lprf O s;
+  _ : forall G a b, lprf (a :: G) b -> lprf (lneg a :: G) b -> lprf G b;
+  _ : forall G a b, lprf G (lneg a) -> lprf G a -> lprf G b }.
+
+Section Lindenbaum.
+
+Variable C : lcalc.
+
+Local Notation X := (lform C).
+Local Notation lprf := (@lprf C).
+Local Notation lprfb := (@lprfb C).
+Local Notation lneg := (@lneg C).
+
+Implicit Types (G O L : seq X) (a b F : X).
+
+Lemma lprfP G s : reflect (lprf G s) (lprfb G s).
+Proof. by move: G s; case: C => ? ? ? ? P. Qed.
+
+Lemma lprfA G s : s \in G -> lprf G s.
+Proof. by move: G s; case: C => ? ? ? ? ? P. Qed.
+
+Lemma lprfW G O s : lprf G s -> {subset G <= O} -> lprf O s.
+Proof. by move: G O s; case: C => ? ? ? ? ? ? P. Qed.
+
+(* A formula derived both from a formula and from its negation is
+   derived. *)
+Lemma lprf_case G a b : lprf (a :: G) b -> lprf (lneg a :: G) b -> lprf G b.
+Proof. by move: G a b; case: C => ? ? ? ? ? ? ? P. Qed.
+
+(* A formula and its negation derive everything. *)
+Lemma lprf_neg G a b : lprf G (lneg a) -> lprf G a -> lprf G b.
+Proof. by move: G a b; case: C => ? ? ? ? ? ? ? ? P. Qed.
+
+Fixpoint negateAll L :=
+  if L is a :: L' then [:: a, lneg a & negateAll L'] else [::].
+
+(* The formulas and negated formulas of a list. *)
+Lemma negateAll_in_iff L a :
+  a \in negateAll L <-> a \in L \/ exists2 b, a = lneg b & b \in L.
+Proof.
+elim: L a => [|b L IH] a /=; first by split=> [//|[//|[]]].
+rewrite !inE; split.
+  case/or3P=> [/eqP->|/eqP->|/IH[aL|[c -> cL]]]; first by left; rewrite eqxx.
+  - by right; exists b; rewrite ?mem_head.
+  - by left; rewrite aL orbT.
+  by right; exists c; rewrite // inE cL orbT.
+case=> [/predU1P[->|aL]|[c -> /predU1P[->|cL]]]; rewrite ?eqxx ?orbT //.
+  by apply/orP; right; apply/orP; right; apply/IH; left.
+by apply/orP; right; apply/orP; right; apply/IH; right; exists c.
+Qed.
+
+Definition single_extend O F a :=
+  if lprfb (a :: O) F then lneg a :: O else a :: O.
+
+Fixpoint extend O F L :=
+  if L is a :: L' then single_extend (extend O F L') F a else O.
+
+(* A single extension contains the context. *)
+Lemma single_extend_subcontext F O b : {subset O <= single_extend O F b}.
+Proof. by rewrite /single_extend; case: lprfb => v; apply: sub_cons. Qed.
+
+(* A single extension adds the formula or its negation. *)
+Lemma extend_two_possibilites G F b :
+  (single_extend G F b = lneg b :: G /\ lprf (b :: G) F) \/
+  (single_extend G F b = b :: G /\ ~ lprf (b :: G) F).
+Proof. by rewrite /single_extend; case: lprfP; [left|right]. Qed.
+
+(* An extension does not derive the excluded formula. *)
+Lemma extend_does_not_derive O F L : ~ lprf O F -> ~ lprf (extend O F L) F.
+Proof.
+elim: L => //= a L IH /IH nA.
+case: (extend_two_possibilites (extend O F L) F a) => -[-> H] // H'.
+exact/nA/(lprf_case H).
+Qed.
+
+(* An extension contains the context. *)
+Lemma extend_subset O L F : {subset O <= extend O F L}.
+Proof. by elim: L => //= a L IH v /IH; apply: single_extend_subcontext. Qed.
+
+(* An extension contains each formula of the list or its negation. *)
+Lemma extend_adds_all O L F b : b \in L ->
+  b \in extend O F L \/ lneg b \in extend O F L.
+Proof.
+elim: L => //= a L IH; rewrite inE => /predU1P[->|/IH[H|H]].
+- by case: (extend_two_possibilites (extend O F L) F a) => -[-> _];
+    [right|left]; apply: mem_head.
+- by left; apply: single_extend_subcontext.
+by right; apply: single_extend_subcontext.
+Qed.
+
+(* An extension contains the formulas of the list that it derives. *)
+Lemma extend_locally_dclosed L O F b : ~ lprf O F ->
+  lprf (extend O F L) b -> b \in L -> b \in extend O F L.
+Proof.
+move=> nA H /(extend_adds_all O F)[//|nb].
+by case: (extend_does_not_derive (L := L) nA); apply: lprf_neg (lprfA nb) H.
+Qed.
+
+(* A formula of the list not derived by the extension derives the
+   excluded formula with it. *)
+Lemma extend_does_not_derive_cons O L F b : ~ lprf O F -> b \in L ->
+  ~ lprf (extend O F L) b -> lprf (b :: extend O F L) F.
+Proof.
+move=> nA; elim: L => //= a L IH; rewrite inE => /predU1P[<-|bL] nb.
+  case: (extend_two_possibilites (extend O F L) F b) => -[E H].
+    by apply: lprfW H _ => v; rewrite E !inE => /orP[->|->]; rewrite ?orbT.
+  by case: nb; rewrite E; apply/lprfA/mem_head.
+have sub := @single_extend_subcontext F (extend O F L) a.
+apply: (lprfW (IH bL _)); first by move=> /lprfW /(_ sub).
+exact: sub_cons2.
+Qed.
+
+(* An extension adds formulas of the list and their negations. *)
+Lemma extend_sub G F L : {subset extend G F L <= G ++ negateAll L}.
+Proof.
+elim: L => [|a L IH] v /=; first by rewrite cats0.
+rewrite /single_extend mem_cat.
+case: lprfb; rewrite !inE => /predU1P[->|/IH]; rewrite ?eqxx ?orbT //;
+  by rewrite mem_cat => /orP[]->; rewrite ?orbT.
+Qed.
+
+End Lindenbaum.
