@@ -27,9 +27,12 @@ overlap-args [A|As] S (x\ [A|C x]) :- overlap-args As S C.
 
 % The closure of a formula over its unknowns.
 pred close-eq i:form, o:form.
-close-eq F (all G) :- unknown-in [F] V, !,
-  pi x\ (pi Y\ copy Y x :- Y == V, !) => (copyf F (F1 x), close-eq (F1 x) (G x)).
-close-eq F F.
+close-eq F G :- close-eq.over {unknowns-of [F]} [] F G.
+
+% One binder per unknown, Sub mapping the unknowns to the bound variables.
+pred close-eq.over i:list term, i:list (pair term term), i:form, o:form.
+close-eq.over [] Sub F G :- subst-literal Sub F G.
+close-eq.over [V|Vs] Sub F (all G) :- pi x\ close-eq.over Vs [pr V x|Sub] F (G x).
 
 % The critical pairs of E1 = l1 = r1 into E2 = l2 = r2: C[r1] = r2 where
 % l2 = C[S] and S unifies with l1.
@@ -39,7 +42,7 @@ crit1 E1 E2 Ps :- solutions (p\ sigma L1 R1 L2 R2 S C P\ instance-eq E1 L1 R1, i
 
 pred critical-pairs i:form, i:form, o:list form.
 critical-pairs E E Ps :- !, crit1 E E Ps.
-critical-pairs E1 E2 Ps :- union {crit1 E1 E2} {crit1 E2 E1} Ps.
+critical-pairs E1 E2 Ps :- union {setify {crit1 E1 E2}} {setify {crit1 E2 E1}} Ps.
 
 % Normalise both sides of an equation by the rules in context and orient it.
 pred orient i:form, o:form.

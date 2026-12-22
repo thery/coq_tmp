@@ -76,10 +76,31 @@ pred unknowns-term i:term, o:term.
 unknowns-term T U :- setify {solutions (fvar-in T)} Ns,
   std.fold Ns T (n\ t\ u\ sigma X\ (copy (fvar n) X :- !) => copy t u) U.
 
-% An unknown (Elpi unification variable) in the terms of a list of literals.
-pred unknown-in i:list form, o:term.
-unknown-in C V :- std.mem C L, (L = neg (atom _ As) ; L = atom _ As), std.mem As T, unknown-of T V.
+% The distinct unknowns (Elpi unification variables) of a list of literals,
+% in order of first occurrence.
+func unknowns-of list form -> list term.
+unknowns-of Ls Vs :- std.fold Ls [] unknowns-literal Rev, std.rev Rev Vs.
 
-pred unknown-of i:term, o:term.
-unknown-of T T :- var T, !.
-unknown-of (fn _ As) V :- std.mem As T, unknown-of T V.
+func unknowns-literal form, list term -> list term.
+unknowns-literal (neg A) Vs R :- !, unknowns-literal A Vs R.
+unknowns-literal (atom _ As) Vs R :- std.fold As Vs unknowns-in-term R.
+
+func unknowns-in-term term, list term -> list term.
+unknowns-in-term T Vs R :- var T, !, if (mem T Vs) (R = Vs) (R = [T|Vs]).
+unknowns-in-term (fn _ As) Vs R :- !, std.fold As Vs unknowns-in-term R.
+unknowns-in-term _ Vs Vs.
+
+% A literal with its unknowns replaced by the terms Sub associates them with
+% (one pass, no hypothetical copy clauses).
+func subst-literal list (pair term term), form -> form.
+subst-literal Sub (neg A) (neg B) :- !, subst-literal Sub A B.
+subst-literal Sub (atom P As) (atom P Bs) :- std.map As (subst-unknowns Sub) Bs.
+
+func subst-unknowns list (pair term term), term -> term.
+subst-unknowns Sub T X :- var T, !, assoc-unknown Sub T X.
+subst-unknowns Sub (fn F As) (fn F Bs) :- !, std.map As (subst-unknowns Sub) Bs.
+subst-unknowns _ T T.
+
+func assoc-unknown list (pair term term), term -> term.
+assoc-unknown [pr V X|_] T R :- T == V, !, R = X.
+assoc-unknown [_|Sub] T R :- assoc-unknown Sub T R.

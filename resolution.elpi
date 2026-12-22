@@ -17,9 +17,12 @@ fresh-instance C L :- instance C {fresh-tuple {arity C}} L.
 
 % The closure of a list of literals over its unknowns.
 pred close i:list form, o:inst (list form).
-close C (bind R) :- unknown-in C V, !,
-  pi x\ (pi Y\ copy Y x :- Y == V, !) => (std.map C copyf (C1 x), close (C1 x) (R x)).
-close C (body C).
+close C R :- close.over {unknowns-of C} [] C R.
+
+% One binder per unknown, Sub mapping the unknowns to the bound variables.
+pred close.over i:list term, i:list (pair term term), i:list form, o:inst (list form).
+close.over [] Sub C (body D) :- std.map C (subst-literal Sub) D.
+close.over [V|Vs] Sub C (bind R) :- pi x\ close.over Vs [pr V x|Sub] C (R x).
 
 % A list with the literals that are identical (==) to a previous one removed.
 func nub list form -> list form.
