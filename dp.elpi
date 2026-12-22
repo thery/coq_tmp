@@ -70,14 +70,20 @@ occurrences P M N :- variable P, count P M, count (neg P) N, M + N > 0.
 kind strategy type.
 type resolution, splitting strategy.
 
-% Prove G with the literal L made true.
-pred holds i:form, i:prop.
-holds L G :- negate L NL, (removes L, deletes NL) => G.
+% Prove G with the literal L made true, and then the clauses containing its
+% negation that are left with one literal (one-literal rule); fails on a
+% clause left with none.
+pred assume i:form, i:prop.
+assume L G :- negate L NL, (removes L, deletes NL) => units {solutions (in-clause NL)} G.
 
-% The current clause set is satisfiable. A clause with no literal left fails, a
-% clause with one makes it true.
+% Prove G with the unit clauses of Cs made true.
+pred units i:clauses, i:prop.
+units [] G :- G.
+units [C|Cs] G :- short C R, !, R = [U], assume U (units Cs G).
+units [_|Cs] G :- units Cs G.
+
+% The current clause set, closed under the one-literal rule, is satisfiable.
 pred sat i:strategy.
-sat S :- clause C, short C R, !, R = [U], holds U (sat S).
 sat S :- std.findall (occurrences P_ M_ N_) Os, next S Os.
 
 % Remove the pure literals of the occurrence table Os, or else apply S to
@@ -104,44 +110,38 @@ score splitting M N X :- X is 0 - M - N.
 
 % Apply the strategy to the atom P.
 pred apply i:strategy, i:form.
-apply resolution P :-
-  std.map {solutions (in-current (neg P))} (d\ h\ sigma D\ std.filter d (l\ not (l = neg P)) D, h = partner D) Hs,
-  (Hs => solutions (resolvent P) Rs), (removes P, removes (neg P)) => add Rs.
-apply splitting P :- holds P (sat splitting) ; holds (neg P) (sat splitting).
+apply resolution P :- sides P Cs, sides (neg P) Ds,
+  (removes P, removes (neg P)) => add {solutions (consistent-union Cs Ds)} [].
+apply splitting P :- assume P (sat splitting) ; assume (neg P) (sat splitting).
 
-% A clause containing the negation of the atom being eliminated, without it.
-pred partner o:list form.
+% The current clauses containing L, without L.
+func sides form -> clauses.
+sides L Cs :- std.map {solutions (in-current L)} (c\ d\ std.filter c (l\ not (l = L)) d) Cs.
 
-% A non-trivial resolvent on P of a current clause and a partner: while the
-% clause is chosen, the negations of its other literals are hypotheses `clashes`.
-pred resolvent i:form, o:list form.
-resolvent P R :- in-current P C, std.filter C (l\ not (l = P)) C1,
-  std.map C1 (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
-  Hs => (partner D, clash-free D, union C1 D R).
-
-% A literal whose negation is in the clause being resolved.
-:index (12) "DTree"
-pred clashes o:form.
-
-% No literal of the clause clashes.
-func clash-free list form.
-clash-free [].
-clash-free [L|Ls] :- not (clashes L), clash-free Ls.
-
-% Record the clauses Rs that are new, then go on with Davis-Putnam.
-pred add i:clauses.
-add [] :- sat resolution.
-add [[]|_] :- !, fail.
-add [R|Rs] :- clause R, remaining R R, !, add Rs.
-add [R|Rs] :- record R Hs, Hs => add Rs.
+% Record the resolvents Rs that are new (New so far), then go on with Davis-Putnam.
+pred add i:clauses, i:clauses.
+add [] New :- units New (sat resolution).
+add [R|Rs] New :- clause R, remaining R R, !, add Rs New.
+add [R|Rs] New :- record R Hs, Hs => add Rs [R|New].
 
 % The facts recording the clause C.
 func record list form -> list prop.
-record C [clause C | Occ] :- std.map C (l\ o\ o = in-clause l C) Occ.
+record C [clause C | Hs] :- std.map C (l\ o\ o = in-clause l C) Occ,
+  if (C = [_, _|_]) (Hs = Occ) (Hs = [initial C | Occ]).
 
-% Run G with the clauses Cls and their atoms recorded.
-pred start i:clauses, i:prop.
-start Cls G :- std.flatten {std.map Cls record} Hs, Hs => with-variables {std.flatten Cls} G.
+% Run G with the clauses of Cls that are new added to the program.
+pred add-clauses i:clauses, i:prop.
+add-clauses [] G :- G.
+add-clauses [C|Cs] G :- clause C, !, add-clauses Cs G.
+add-clauses [C|Cs] G :- record C Hs, Hs => with-variables C (add-clauses Cs G).
+
+% A clause of the program with at most one literal: before any assumption,
+% the one-literal rule starts from these.
+pred initial o:list form.
+
+% The clause set of the program is satisfiable with strategy S.
+pred satisfiable i:strategy.
+satisfiable S :- units {solutions initial} (sat S).
 
 % Run G with one fact `variable P` for each atom P occurring positively in Ls.
 pred with-variables i:list form, i:prop.
@@ -153,10 +153,10 @@ with-variables [P|Ls] G :- variable P => with-variables Ls G.
 
 % Clause set Cls is satisfiable by Davis-Putnam (dp) or DPLL (dpll).
 pred dp i:clauses.
-dp Cls :- dp.start Cls (dp.sat dp.resolution).
+dp Cls :- dp.add-clauses Cls (dp.satisfiable dp.resolution).
 
 pred dpll i:clauses.
-dpll Cls :- dp.start Cls (dp.sat dp.splitting).
+dpll Cls :- dp.add-clauses Cls (dp.satisfiable dp.splitting).
 
 % Satisfiability and tautology through definitional CNF.
 func dpsat form.
