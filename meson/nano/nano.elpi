@@ -138,9 +138,9 @@ type c-ext list step -> pol -> form -> list cert -> cert.
 
 % The way from the root to a literal, root first.
 kind way type.
-type w-alpha dir -> way.                     % child D of an α node
-type w-beta dir -> tree -> way.              % child D of a β node, other child
-type w-gamma ind -> way.                     % body of a γ node, instance X
+type w-alpha dir -> way.             % the child taken at an α node
+type w-beta dir -> tree -> way.      % the child taken at a β node, the other
+type w-gamma ind -> way.             % the instance taken at a γ node
 
 % A term under the γ variables above a literal.
 kind abs type -> type.
