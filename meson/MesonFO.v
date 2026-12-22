@@ -542,16 +542,9 @@ pred replace-nth i:int, i:term, i:list term, o:list term.
 replace-nth 0 Z [_|Xs] [Z|Xs] :- !.
 replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
 
-% The hypotheses: the lemmas given and the hypotheses of the context,
-% each with its other readings.
-pred ctx-hyps i:list prop, o:list (pair term term).
-ctx-hyps [] [].
-ctx-hyps [decl X _ T|Ctx] Hs :- is-prop T, !,
-  readings X T Rs, ctx-hyps Ctx Hs1, std.append Rs Hs1 Hs.
-ctx-hyps [_|Ctx] Hs :- ctx-hyps Ctx Hs.
-
-pred lemma i:argument, o:list (pair term term).
-lemma (trm P) Rs :- coq.typecheck P S ok, readings P S Rs.
+% A lemma given, with its statement.
+pred lemma i:argument, o:pair term term.
+lemma (trm P) (pr P S) :- coq.typecheck P S ok.
 
 pred hyp-rules i:list qform, i:int, o:list prop.
 hyp-rules [] _ [].
@@ -583,7 +576,8 @@ prove Ctx G Hs N SSs T :-
 % (from the start, their clauses use up the budget).  The first search
 % fails quietly, and the choice points before it are cut.
 solve (goal Ctx _ G _ Args as Goal) GL :-
-  std.map Args lemma Lss, std.flatten Lss Ls, ctx-hyps Ctx Cs, std.append Ls Cs Hs, !,
+  std.map Args lemma Ls, prop-hyps Ctx Cs,
+  std.flatten {std.map {std.append Ls Cs} (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs, !,
   if (eq-on, std.unzip Hs _ Ss, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
      (if (quiet-failure => solve-with Goal Hs T) true
          (eq-axioms Syms EAx, solve-with Goal {std.append Hs EAx} T))
@@ -604,13 +598,15 @@ solve-with (goal Ctx _ G _ _) Hs T :-
 
 (* The goal is introduced, also when it is an atom that unfolds to a
    product (option Meson Unfold).  An existential hypothesis
-   [exists x, P x] is eliminated (a new x with P x), an existential goal
+   [exists x, P x] is replaced by a new x and P x (destructed, then cleared:
+   destructing a section hypothesis keeps it), an existential goal
    is refuted: [~ exists x, P x] is the hypothesis [forall x, ~ P x]. *)
 Ltac meson_intros :=
   intros; repeat (elpi meson_unfold_goal; intros).
 
 Ltac meson_ex_goal :=
-  repeat match goal with H : ex _ |- _ => destruct H end;
+  repeat match goal with H : ex _ |- _ => assert_succeeds (clear H);
+      let x := fresh "x" in let Hx := fresh "H" in destruct H as [x Hx]; try clear H end;
   lazymatch goal with |- ex _ => apply NNPP; intro | _ => idtac end.
 
 Tactic Notation "meson" "[" ne_constr_list_sep(ls, ";") "]" :=

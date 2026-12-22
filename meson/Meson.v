@@ -61,6 +61,10 @@ step :- new_int N, budget-limit L, N =< L.
 pred is-prop i:term.
 is-prop A :- coq.typecheck A {{ Prop }} ok.
 
+% [prop-hyps Ctx Hs]: the hypotheses of Ctx in Prop (proofs and statements).
+pred prop-hyps i:list prop, o:list (pair term term).
+prop-hyps Ctx Hs :- std.map-filter Ctx (d\ h\ sigma X T\ d = decl X _ T, is-prop T, h = pr X T) Hs.
+
 pred nat i:int, o:term.
 nat 0 {{ O }} :- !.
 nat N {{ S lp:T }} :- M is N - 1, nat M T.
@@ -312,21 +316,17 @@ sound-theorem (pr Ps Bs) Thm :-
 pred rocq-seq i:term, i:list term, o:term.
 rocq-seq T L S :- std.fold-right L {{ @nil lp:T }} (a\ l\ r\ r = {{ @cons lp:T lp:a lp:l }}) S.
 
-% The goal with its hypotheses in Prop as premises.
-pred close-hyps i:list prop, i:term, o:term, o:list term.
-close-hyps [] G G [].
-close-hyps [decl X _ T|Ctx] G (prod `_` T (_\ G1)) [X|Xs] :- is-prop T, !,
-  close-hyps Ctx G G1 Xs.
-close-hyps [_|Ctx] G G1 Xs :- close-hyps Ctx G G1 Xs.
-
+% The goal P, with the hypotheses in Prop as premises, is proved by the
+% soundness theorem applied to its formula F and the certificate.
 solve (goal Ctx _ G _ _ as Goal) GL :-
-  std.rev Ctx RCtx, close-hyps RCtx G P Xs,
+  prop-hyps {std.rev Ctx} Hs, std.unzip Hs Xs Ts,
+  std.fold-right Ts G (t\ g\ p\ p = prod `_` t (_\ g)) P,
   clausal-form P {{ false }} F Atoms Cls, sound-theorem Atoms Thm,
   number 0 Cls Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
   std.filter Cs (c\ not (useless Cs c)) Kept,
   std.flatten {std.map Kept rules} Rules,
-  search Rules (_\ true) (ext (clause K) Ts), certs Ts Cs1,
-  coq.mk-app {{ lp:Thm lp:F lp:K lp:Cs1 _ }} Xs Proof,
+  search Rules (_\ true) (ext (clause K) Tabs), certs Tabs Cert,
+  coq.mk-app {{ lp:Thm lp:F lp:K lp:Cert _ }} Xs Proof,
   refine Proof Goal GL.
 
 }}.
