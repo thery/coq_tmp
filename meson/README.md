@@ -113,7 +113,9 @@ branch, prefix variables as Elpi variables bound by prefix unification
 (those still free at the end are set to the empty string). Any other
 search can be plugged in: it only has to produce an `icert` (the format
 is described at the top of IMesonConn.v). `Meson Budget` counts the
-connection steps and the deepening steps. Tests:
+connection steps and the deepening steps. On the ILTP propositional
+problems it proves 31 of the 128 Theorems against 73 for `imeson`
+(BENCH-INT.md): the checker is in place, the search is still weak. Tests:
 [tests/IntConn.v](tests/IntConn.v) (tests/Int.v with `imeson_conn`).
 
 ## Usage
