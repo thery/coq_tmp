@@ -143,17 +143,26 @@ formulas to atoms, threaded through the recursion with the counter.
 - *Fresh constants (`pi`) replace the counter.* A new atom is an Elpi
   constant `v` of type `form`, so no clash with existing atoms is possible
   and no index has to be computed.
-- *Local hypotheses (`=>`) replace the finite map.* The definition is
-  assumed as `defined F v`; a later identical subformula finds it by a plain
-  query:
+- *The program is the finite map.* Each definition is a local hypothesis
+  `defined F v`, indexed on `F` by a discrimination tree
+  (`:index (4) "DTree"`); a later identical subformula finds it by a query
+  instead of a map lookup. The definitional clauses are not threaded through
+  the recursion either: at the end they are all the solutions of a query on
+  the definitions in scope.
   ```
-  define F Ds K :- defined F V, !, K V Ds.
-  define F Ds K :- pi v\ defined F v => K v {std.append {simpcnf (v <--> F)} Ds}.
+  define F K :- defined F V, !, K V.
+  define F K :- pi v\ defined F v => K v.
+  definition Cls :- defined F V, simpcnf (V <--> F) Cls.
+  mk_defcnf Def F K :- Def {nenf F} (g\ K {unions [{simpcnf g} | {solutions definition}]}).
   ```
 - *Continuations.* The new constants exist only inside the scope of their
-  `pi`, so the clauses cannot be returned as a result: every procedure takes
-  a continuation `K` that receives them (`defcnfs F dpll` runs DPLL on the
-  definitional CNF of `F`).
+  `pi`, so the result cannot be returned: the procedures pass the literal
+  standing for a formula to a continuation `K`, and `defcnf F K` gives the
+  clauses to `K` (`defcnfs F dpll` runs DPLL on the definitional CNF of `F`).
+
+*Before the cleaning* the list of definition clauses was an extra argument
+of every predicate and of every continuation (`K V Ds`); it is now read off
+the hypotheses. 25 → 27 lines.
 
 *Tests.* The book's example gives 10 clauses with `defcnf` and 5 with
 `defcnfs`, as in OCaml (the clauses themselves differ only by the names of
@@ -172,26 +181,71 @@ that they do not apply by raising exceptions caught with `try ... with`.
 `dpli` makes the DPLL backtracking explicit with a trail of guessed and
 deduced literals, `dplb` adds backjumping and clause learning.
 
-*Elpi.*
+*Elpi.* The clause set is not a data structure that the rules rewrite: it
+lives in the program, and the rules only add hypotheses.
 
-- *Clause order replaces exceptions.* Davis–Putnam is one predicate whose
-  clauses are the rules in order, each committing with a cut when it applies.
-  Resolvents are all the solutions of a relation (`resolvent`).
-- *Local hypotheses and backtracking replace the trail.* In DPLL the
-  partial assignment is the set of hypotheses `assigned L`; a case split is
-  a disjunction, and Elpi's backtracking discards the assumptions of a
-  failed branch. The clause set is never copied or simplified:
+- *Clauses are program facts, occurrences are found by indexing.* A clause
+  `C` (its sorted literals) is a hypothesis `clause C`, with one hypothesis
+  `in-clause L C` for each of its literals. `in-clause` is indexed on the
+  literal by a discrimination tree (`:index (3) "DTree"`, deep enough to see
+  the atom's name under a `neg`), so "the clauses containing `L`" is a query,
+  not a scan of the clause list.
+- *Hypotheses hide instead of rewriting.* Making `L` true adds two
+  hypotheses: `removes L` (the clauses containing `L` are gone) and
+  `deletes NL` (the negation of `L` is gone from its clauses). The
+  pure-literal rule adds `removes L`, eliminating the atom `P` by resolution
+  adds `removes P` and `removes (neg P)` plus the new clauses. A clause is
+  seen through these hypotheses (`remaining`, `short`); nothing is copied
+  and backtracking undoes everything.
   ```
-  dpll Cls :- std.exists Cls (c\ open-lits c []), !, fail.
-  dpll Cls :- std.exists Cls (c\ open-lits c [U]), !, assigned U => dpll Cls.
-  dpll Cls :- std.exists Cls (c\ open-lits c [L|_]), !, negate L NL,
-    (assigned L => dpll Cls ; assigned NL => dpll Cls).
-  dpll _.
+  holds L G :- negate L NL, (removes L, deletes NL) => G.
   ```
-  This is what `dpli` computes with its explicit trail, so `dpli` needs no
+- *One procedure, two strategies.* The one-literal and pure-literal rules
+  are shared; the last rule is resolution for Davis–Putnam and a case split
+  for DPLL. Atoms are scored from an occurrence table, as in `dp.ml`
+  (Davis–Putnam: least `m n - m - n`, DPLL: most occurrences `m + n`):
+  ```
+  sat S :- clause C, short C R, !, R = [U], holds U (sat S).
+  sat S :- std.findall (occurrences P_ M_ N_) Os, next S Os.
+  next S Os :- std.map-filter Os pure [H|Hs], !, [H|Hs] => sat S.
+  next S [O|Os] :- !, std.fold Os O (better S) (occurrences P _ _), apply S P.
+  next _ [].
+  apply splitting P :- holds P (sat splitting) ; holds (neg P) (sat splitting).
+  ```
+  A clause with nothing left makes `R = [U]` fail, which is the
+  empty-clause rule. The case split is a disjunction: the backtracking
+  that `dpli` makes explicit with its trail is Elpi's own, so `dpli` needs no
   separate version.
-- The split literal is the first open literal of the first open clause, not
-  the most frequent literal as in OCaml, and DPLL has no pure-literal rule.
+- *Resolvents by hypotheses.* To eliminate `P`, the clauses containing
+  `neg P` become hypotheses `partner D`; while a clause containing `P` is
+  chosen, the negations of its other literals are hypotheses `clashes`, so a
+  tautological resolvent is rejected by indexed lookups before any union is
+  built:
+  ```
+  resolvent P R :- in-current P C, std.filter C (l\ not (l = P)) C1,
+    std.map C1 (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
+    Hs => (partner D, clash-free D, union C1 D R).
+  ```
+  A resolvent already in the set is detected by one lookup of `clause R`
+  (discrimination tree on the whole literal list).
+- The internal predicates are in `namespace dp`, as names like `count` or
+  `resolvent` are also used by the first-order chapters.
+
+*Before the cleaning* (49 lines) Davis–Putnam rebuilt the clause list at
+each step with the sorted-list set operations of `lib.elpi` (`union`,
+`subtract`, `setify` and `mem` interpreted over `cmp_term`), and found pure
+literals and occurrence counts by scanning all clauses for each literal.
+Its resolvents were collected by `solutions (resolvent P P' Cls)`: Elpi's
+`findall` copies its whole goal for every solution, so every resolvent
+copied the entire clause set; this alone made the old version quadratic.
+DPLL scanned the clause list at each node, split on the first open literal
+and had no pure-literal rule. Now (87 lines) both follow `dp.ml`'s rules
+and heuristics; the extra lines are the pure-literal rule and the
+occurrence table that the old DPLL skipped, the index declarations and the
+hypothesis machinery. One difference with `dp.ml` remains: when the
+one-literal rule shortens two clauses to the same literals, they stay two
+facts (`dp.ml`'s `setify` would merge them); this only changes the counts
+used to choose the next atom.
 
 *Tests* (`tests/dp-examples.elpi`): 12 examples, all pass.
 

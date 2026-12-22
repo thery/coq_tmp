@@ -19,18 +19,19 @@ namespace dp {
 pred clause o:list form.
 
 % The literal L occurs in the clause C.
-:index (3) "DTree"
+:index (12) "DTree"
 pred in-clause o:form, o:list form.
 
 % The clauses containing L are gone (L is true, pure or eliminated).
-:index (3) "DTree"
+:index (12) "DTree"
 pred removes o:form.
 
 % The literal L is gone from its clauses (L is false).
-:index (3) "DTree"
+:index (12) "DTree"
 pred deletes o:form.
 
 % An atom of the clause set.
+:index (12) "DTree"
 pred variable o:form.
 
 % The literals of C that are left, if C is not removed.
@@ -119,7 +120,7 @@ resolvent P R :- in-current P C, std.filter C (l\ not (l = P)) C1,
   Hs => (partner D, clash-free D, union C1 D R).
 
 % A literal whose negation is in the clause being resolved.
-:index (3) "DTree"
+:index (12) "DTree"
 pred clashes o:form.
 
 % No literal of the clause clashes.
@@ -140,8 +141,13 @@ record C [clause C | Occ] :- std.map C (l\ o\ o = in-clause l C) Occ.
 
 % Run G with the clauses Cls and their atoms recorded.
 pred start i:clauses, i:prop.
-start Cls G :- std.flatten {std.map Cls record} Hs, setify {std.flatten Cls} Ls,
-  std.map {std.filter Ls positive} (p\ h\ h = variable p) Vs, Hs => Vs => G.
+start Cls G :- std.flatten {std.map Cls record} Hs, Hs => with-variables {std.flatten Cls} G.
+
+% Run G with one fact `variable P` for each atom P occurring positively in Ls.
+pred with-variables i:list form, i:prop.
+with-variables [] G :- G.
+with-variables [P|Ls] G :- (negative P ; variable P), !, with-variables Ls G.
+with-variables [P|Ls] G :- variable P => with-variables Ls G.
 
 }
 
