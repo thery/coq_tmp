@@ -52,6 +52,7 @@ pred unfold-ok i:constant.
 pred views-on.
 pred unfold-head i:term, o:term.
 pred beta i:term, o:term.
+pred with-shared i:list term, i:prop.
 
 % [unfold-prod A B]: B is the head normal form of the atom A
 % ([unfold-head]), a product.  The connective [~] is not an atom.
@@ -570,10 +571,11 @@ pred solve-goal i:goal, i:list argument, o:list sealed-goal.
 solve-goal (goal Ctx _ G _ _ as Goal) Args GL :-
   std.map Args lemma Ls, prop-hyps Ctx Cs,
   std.flatten {std.map {std.append Ls Cs} (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs, !,
+  std.unzip {std.append Ls Cs} _ Ss0, with-shared [G|Ss0] (
   if (eq-on, std.unzip Hs _ Ss, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
      (if (quiet-failure => solve-with Goal Hs T) true
          (eq-axioms Syms EAx, solve-with Goal {std.append Hs EAx} T))
-     (solve-with Goal Hs T),
+     (solve-with Goal Hs T)),
   refine T Goal GL.
 
 % [solve-with Goal Hs T]: T proves the goal from the hypotheses Hs (proofs

@@ -158,9 +158,36 @@ beta T R :-
 
 % [unfold-connective B T T1]: T (a proposition when B = ff, a boolean when
 % B = tt) unfolds by [unfold-head] to T1, whose head is a connective of
-% [reify] at level B: [relU r1 r2 x y] is [r1 x y || r2 x y].
+% [reify] at level B: [relU r1 r2 x y] is [r1 x y || r2 x y].  A constant
+% that heads atoms of two statements of the problem ([shared-head], set by
+% [with-shared]) is not unfolded in a first search.  Its atoms may connect
+% as they are, and unfolding them then only adds literals that use up the
+% budget (pnat, is_transversal in the bench).
 pred unfold-connective i:bool, i:term, o:term.
-unfold-connective B T T1 :- unfold-head T T1, connective B T1 _ _, !.
+unfold-connective B T T1 :-
+  not (head-const T C, shared-head C), unfold-head T T1, connective B T1 _ _, !.
+
+pred shared-head o:constant.
+
+% [with-shared Ss P]: P with [shared-head C] for the constants C that head
+% atoms of at least two of the statements Ss; if this fails, P.
+pred with-shared i:list term, i:prop.
+with-shared Ss P :-
+  std.map Ss (s\ hs\ heads-of ff s [] hs) Hss,
+  std.fold Hss (pr [] []) (hs\ a\ b\ sigma Once Twice\ a = pr Once Twice,
+    std.fold hs (pr Once Twice) (c\ p\ q\ sigma O T\ p = pr O T,
+      if (std.mem! O c) (if (std.mem! T c) (q = p) (q = pr O [c|T])) (q = pr [c|O] T)) b) (pr _ Shared),
+  std.map Shared (c\ h\ h = shared-head c) Hs,
+  if (Shared = []) P (if (quiet-failure => Hs => P) true P).
+
+% [heads-of B T Cs0 Cs]: Cs is Cs0 with the head constants of the atoms of
+% T (level B, as in [reify]), each once.
+pred heads-of i:bool, i:term, i:list constant, o:list constant.
+heads-of B T C0 C :- connective B T _ Ss, !,
+  std.fold Ss C0 (s\ c0\ c\ sigma B1 T1\ s = sub B1 T1 _, heads-of B1 T1 c0 c) C.
+heads-of _ (prod N T F) C0 C :- !, @pi-decl N T x\ heads-of ff (F x) C0 C.
+heads-of _ T C0 C :- head-const T H, not (std.mem! C0 H), !, C = [H|C0].
+heads-of _ _ C C.
 
 % [prop-hyps Ctx Hs]: the hypotheses of Ctx in Prop (proofs and statements).
 pred prop-hyps i:list prop, o:list (pair term term).
@@ -418,11 +445,12 @@ pred solve-goal i:goal, o:list sealed-goal.
 solve-goal (goal Ctx _ G _ _ as Goal) GL :-
   prop-hyps {std.rev Ctx} Hs, std.unzip Hs Xs Ts,
   std.fold-right Ts G (t\ g\ p\ p = prod `_` t (_\ g)) P,
-  clausal-form P {{ false }} F Atoms Cls, sound-theorem Atoms Thm,
-  number 0 Cls Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
-  std.filter Cs (c\ not (useless Cs c)) Kept,
-  std.flatten {std.map Kept rules} Rules,
-  search Rules (_\ true) (ext (clause K) Tabs), certs Tabs Cert,
+  with-shared [G|Ts] (clausal-form P {{ false }} F Atoms Cls,
+    number 0 Cls Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
+    std.filter Cs (c\ not (useless Cs c)) Kept,
+    std.flatten {std.map Kept rules} Rules,
+    search Rules (_\ true) (ext (clause K) Tabs)),
+  sound-theorem Atoms Thm, certs Tabs Cert,
   coq.mk-app {{ lp:Thm lp:F lp:K lp:Cert _ }} Xs Proof,
   refine Proof Goal GL.
 
