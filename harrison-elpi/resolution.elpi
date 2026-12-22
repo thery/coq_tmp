@@ -5,15 +5,11 @@
 % BSD licence, see LICENSE-Harrison.txt.
 %
 % A clause is stored closed over its variables, as a closure inst (list form)
-% of herbrand.elpi. Renaming a clause apart is applying it to fresh unknowns;
+% of fol.elpi. Renaming a clause apart is applying it to fresh unknowns;
 % the most general unifier of a resolution step is Elpi's unification (with
 % occurs check); the resolvent is closed again by abstracting its remaining
 % unknowns (close). Matching for subsumption is unification against a clause
 % whose variables are fresh constants (pi).
-
-% A fresh instance of a closure.
-func fresh-instance inst A -> A.
-fresh-instance C L :- instance C {fresh-tuple {arity C}} L.
 
 % The closure of a list of literals over its unknowns.
 pred close i:list form, o:inst (list form).

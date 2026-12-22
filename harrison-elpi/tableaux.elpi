@@ -6,17 +6,8 @@
 %
 % Free variables are Elpi unification variables, so instantiation and its
 % undoing are Elpi's unification and backtracking (with occurs check: sound).
-% The literals of a tableau branch are local hypotheses `on-branch L`.
-
-% The least N >= M for which G N succeeds.
-pred deepen i:int, i:(pred i:int), o:int.
-deepen M G M :- G M, !.
-deepen M G N :- M1 is M + 1, deepen M1 G N.
-
-% Two literals unify as complements (output modes: unification, not matching).
-pred complementary o:form, o:form.
-complementary (neg P) Q :- !, P = Q.
-complementary P (neg P).
+% The literals of a tableau branch are local hypotheses (pos-on-branch,
+% neg-on-branch).
 
 % ---------------------------------------------------------------------------
 % Prawitz: the DNF of N copies of the matrix is built under the binders of
@@ -31,12 +22,13 @@ refute Ds :- std.forall Ds (d\ sigma P\ std.mem d (neg P), std.mem d P).
 % Number of copies of the matrix needed to refute the negation of F.
 pred prawitz i:form, o:int.
 prawitz F N :- skolemize (neg {generalize F}) (g\ sigma D\ under g simpdnf D,
-  deepen 1 (n\ sigma Dn\ copies D n Dn, refute {instance Dn {fresh-tuple {arity Dn}}}) N).
+  deepen (s z) next-nat (n\ sigma Dn\ copies D n Dn, refute {fresh-instance Dn}) M,
+  nat-int M N).
 
 % The DNF of the conjunction of N copies of the DNF D, as one closure.
-pred copies i:inst (list (list form)), i:int, o:inst (list (list form)).
-copies D 1 D :- !.
-copies D N C :- N1 is N - 1, copies D N1 C1, combine gilmore.add D C1 C.
+pred copies i:inst (list (list form)), i:nat, o:inst (list (list form)).
+copies D (s z) D :- !.
+copies D (s N) C :- copies D N C1, combine gilmore.add D C1 C.
 
 % Op applied to the bodies of two closures, under the binders of both.
 pred combine i:(func A, A -> A), i:inst A, i:inst A, o:inst A.
@@ -44,30 +36,37 @@ combine Op (bind C) D (bind R) :- !, pi x\ combine Op (C x) D (R x).
 combine Op (body A) (bind C) (bind R) :- !, pi x\ combine Op (body A) (C x) (R x).
 combine Op (body A) (body B) (body R) :- Op A B R.
 
-% A tuple of N fresh unknowns.
-func fresh-tuple int -> list term.
-fresh-tuple 0 [] :- !.
-fresh-tuple N [_|L] :- fresh-tuple {calc (N - 1)} L.
-
 % ---------------------------------------------------------------------------
-% Tableaux: expand the formulas Fs on the current branch; a universal formula
-% may be instantiated at most N more times on the branch.
+% Tableaux: expand the formulas of the branch in order; a universal formula
+% is instantiated and goes back to the end of the formulas, at most N more
+% times on the branch.
 
-% A literal of the current branch, indexed so that the complement of a
-% literal is found by unification with the facts of the same predicate.
-:index (2) "DTree"
-pred on-branch o:form.
+% The literals of the current branch, by sign, indexed on the relation name:
+% the complement of a literal is found by unification with the facts of the
+% other sign for the same relation.
+pred pos-on-branch o:string, o:list term.
+pred neg-on-branch o:string, o:list term.
 
-pred tableau i:list form, i:int.
-tableau [A && B|Fs] N :- !, tableau [A, B|Fs] N.
-tableau [A || B|Fs] N :- !, tableau [A|Fs] N, tableau [B|Fs] N.
-tableau [all P|Fs] N :- !, N > 0, N1 is N - 1, std.append Fs [all P] Fs1, tableau [P X_|Fs1] N1.
-tableau [L|_] _ :- negate L NL, on-branch NL.
-tableau [L|Fs] N :- on-branch L => tableau Fs N.
+% Expand F, then the formulas Fs, then the formulas Bs (a queue: Bs is in
+% reverse order, so that adding at the end is adding in front of Bs). The
+% clauses are selected by indexing on the connective of F.
+pred expand i:form, i:list form, i:list form, i:nat.
+expand (A && B) Fs Bs N :- expand A [B|Fs] Bs N.
+expand (A || B) Fs Bs N :- expand A Fs Bs N, expand B Fs Bs N.
+expand (all P) Fs Bs (s N) :- expand (P X_) Fs [all P|Bs] N.
+expand (atom R As) _ _ _ :- neg-on-branch R As.
+expand (atom R As) Fs Bs N :- pos-on-branch R As => expand-next Fs Bs N.
+expand (neg (atom R As)) _ _ _ :- pos-on-branch R As.
+expand (neg (atom R As)) Fs Bs N :- neg-on-branch R As => expand-next Fs Bs N.
+
+% Expand the formulas Fs, then Bs (in reverse order).
+pred expand-next i:list form, i:list form, i:nat.
+expand-next [F|Fs] Bs N :- expand F Fs Bs N.
+expand-next [] [B|Bs] N :- std.rev [B|Bs] [F|Fs], expand F Fs [] N.
 
 % Least instantiation bound refuting the formulas Fs.
 pred tabrefute i:list form, o:int.
-tabrefute Fs N :- deepen 0 (tableau Fs) N.
+tabrefute Fs N :- deepen z next-nat (expand-next Fs []) M, nat-int M N.
 
 % Least bound proving F (its Skolemised negation refuted).
 pred tab i:form, o:int.

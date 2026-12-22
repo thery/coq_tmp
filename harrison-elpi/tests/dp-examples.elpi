@@ -13,6 +13,9 @@ size-is N Cls :- std.length Cls N.
 
 example "defcnf: 10 clauses" (defcnf {parse "(p \\/ (q /\\ ~r)) /\\ s"} (size-is 10)).
 example "defcnfs: 5 clauses" (defcnfs {parse "(p \\/ (q /\\ ~r)) /\\ s"} (size-is 5)).
+example "definition clauses are those of simpcnf" (pi v\ std.forall [(&&), (||), (<-->)] (op\
+  std.forall {std.map ["p", "~p", "q", "~q"] parse} (p\ std.forall {std.map ["p", "~p", "q", "~q"] parse} (q\
+    sigma A B\ definition-cnf v (op p q) A, simpcnf (v <--> op p q) B, A == B)))).
 example "defcnf is equisatisfiable" (std.forall ["p /\\ ~p", "(p ==> q) /\\ p /\\ ~q", "p \\/ (q <=> ~p)"]
   (s\ sigma F\ parse s F, (satisfiable F, dpllsat F, dpsat F ; not (satisfiable F), not (dpllsat F), not (dpsat F)))).
 example "tautologies" (std.forall ["p \\/ ~p", "(p ==> q) \\/ (q ==> p)", "((p ==> q) ==> p) ==> p"]

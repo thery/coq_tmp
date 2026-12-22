@@ -1,5 +1,6 @@
 % Finite sets as sorted lists without duplicates (Harrison's lib.ml),
-% ordered by Elpi's total order on terms cmp_term.
+% ordered by Elpi's total order on terms cmp_term; all the solutions of a
+% relation; unary numbers and iterative deepening.
 %
 % Elpi translation of John Harrison, "Handbook of Practical Logic and
 % Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
@@ -8,9 +9,8 @@
 % Performance rule followed in all the files: a higher-order argument that
 % is applied many times is a partial application of a named predicate, not a
 % lambda capturing data. Elpi beta-reduces a lambda by copying its body, data
-% included, at each application (measured: 1000 times std.length of a
-% captured list of 32 terms of 4096 nodes, 14 s through a lambda, 0.12 s as
-% a partial application).
+% included, at each application (tools/costs.elpi: 220 µs for a lambda
+% capturing 1000 numbers, 0.4 µs for a partial application holding them).
 
 % Merge two sets.
 func union list A, list A -> list A.
@@ -40,28 +40,6 @@ func mem A, list A.
 mem X [Y|_] :- X == Y, !.
 mem X [_|S] :- mem X S.
 
-% X is in S, and X is not in S (to be applied partially to S).
-func mem-of list A, A.
-mem-of S X :- mem X S.
-
-func not-mem-of list A, A.
-not-mem-of S X :- not (mem X S).
-
-% Elements of the first set that are not in the second.
-func subtract list A, list A -> list A.
-subtract A B R :- std.filter A (not-mem-of B) R.
-
-% Elements common to both sets.
-func intersect list A, list A -> list A.
-intersect A B R :- std.filter A (mem-of B) R.
-
-% Inclusion and strict inclusion of sets.
-func subset list A, list A.
-subset A B :- std.forall A (mem-of B).
-
-func psubset list A, list A.
-psubset A B :- subset A B, not (subset B A).
-
 % Inclusion of sets sorted by cmp_term, by a merge.
 func ord-subset list A, list A.
 ord-subset [] _.
@@ -74,10 +52,6 @@ ord-subset.aux gt X Xs Ys :- ord-subset [X|Xs] Ys.
 % Image of a set under a function.
 func image (func A -> B), list A -> list B.
 image F L S :- std.map L F L1, setify L1 S.
-
-% Insertion of one element.
-func insert A, list A -> list A.
-insert X S R :- union [X] S R.
 
 % All the values X for which the relation P X holds, in search order.
 func solutions (pred o:A) -> list A.
@@ -92,3 +66,26 @@ pred solution i:int, o:A.
 % Number of calls of solutions in progress.
 pred solution-depth o:int.
 solution-depth 0.
+
+% ---------------------------------------------------------------------------
+% Iterative deepening (tableaux.elpi, meson.elpi).
+
+% Unary numbers, for bounds: decreasing one is matching s N, no arithmetic.
+kind nat type.
+type z nat.
+type s nat -> nat.
+
+func nat-int nat -> int.
+nat-int z 0.
+nat-int (s M) N :- nat-int M N1, N is N1 + 1.
+
+% The least bound from M on, by Next, for which G succeeds.
+pred deepen i:A, i:(func A -> A), i:(pred i:A), o:A.
+deepen M _ G M :- G M, !.
+deepen M Next G N :- deepen {Next M} Next G N.
+
+func next-int int -> int.
+next-int N M :- M is N + 1.
+
+func next-nat nat -> nat.
+next-nat N (s N).

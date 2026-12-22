@@ -4,21 +4,43 @@
 % Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
 % BSD licence, see LICENSE-Harrison.txt.
 %
-% A valuation is a set of local hypotheses `true-atom A` (added with =>):
-% the atoms that are not assumed true are false.
+% A formula is evaluated by translating it once into a goal with one
+% unification variable per atom (eval-goal): a valuation is a binding of
+% these variables to tt or ff, evaluating is running the goal, and trying
+% all valuations is backtracking over the bindings.
 
-% Atom assumed true by the current valuation.
-pred true-atom i:form.
+% The variable of an atom, while a formula is translated (indexed on the
+% relation name).
+:index (2)
+pred atom-var o:form, o:bool.
 
-% Truth of a formula under the current valuation.
-func eval form.
-eval top.
-eval (atom R As) :- true-atom (atom R As), !.
-eval (neg P) :- not (eval P).
-eval (P && Q) :- eval P, eval Q.
-eval (P || Q) :- (eval P ; eval Q), !.
-eval (P --> Q) :- (not (eval P) ; eval Q), !.
-eval (P <--> Q) :- (eval P, eval Q ; not (eval P), not (eval Q)), !.
+% The goal that holds when F is true for the values of the variables of its
+% atoms: the connectives become Elpi's conjunction, disjunction and
+% negation, so that running it involves no clause selection per connective.
+func eval-goal form -> prop.
+eval-goal top true.
+eval-goal bot fail.
+eval-goal (atom R As) (V = tt) :- atom-var (atom R As) V, !.
+eval-goal (neg P) (not G) :- eval-goal P G.
+eval-goal (P && Q) (G, H) :- eval-goal P G, eval-goal Q H.
+eval-goal (P || Q) (G ; H) :- eval-goal P G, eval-goal Q H.
+eval-goal (P --> Q) (not G ; H) :- eval-goal P G, eval-goal Q H.
+eval-goal (P <--> Q) (iff G H) :- eval-goal P G, eval-goal Q H.
+
+% G and H are both true or both false.
+pred iff i:prop, i:prop.
+iff G H :- G, !, H.
+iff _ H :- not H.
+
+% The goal G of F, on the variables Vs of the atoms As of F.
+func valuation-goal list form, form -> list bool, prop.
+valuation-goal As F Vs G :- std.map As (_\ _\ true) Vs,
+  std.map2 As Vs (a\ v\ h\ h = atom-var a v) Hs, Hs => eval-goal F G.
+
+% Truth of F when the atoms of Ts are true and the others false.
+func eval form, list form.
+eval F Ts :- atoms F As, valuation-goal As F Vs G,
+  std.forall2 As Vs (a\ v\ if (mem a Ts) (v = tt) (v = ff)), G, !.
 
 % Apply a function to every atom.
 func onatoms (func form -> form), form -> form.
@@ -42,15 +64,16 @@ atom-of F A :- sub F G, atom-of G A.
 func atoms form -> list form.
 atoms F S :- setify {solutions (atom-of F)} S.
 
-% Some valuation of the atoms Ats makes F false (backtracking over valuations).
-pred falsifiable i:list form, i:form.
-falsifiable [] F :- not (eval F).
-falsifiable [A|As] F :- true-atom A => falsifiable As F.
-falsifiable [_|As] F :- falsifiable As F.
+% Some values of the variables Vs make the goal G false (backtracking over
+% valuations, true first).
+pred falsifiable o:list bool, i:prop.
+falsifiable [] G :- not G.
+falsifiable [V|Vs] G :- V = tt, falsifiable Vs G.
+falsifiable [V|Vs] G :- V = ff, falsifiable Vs G.
 
 % Tautology, unsatisfiability and satisfiability by truth tables.
 func tautology form.
-tautology F :- not (falsifiable {atoms F} F).
+tautology F :- valuation-goal {atoms F} F Vs G, not (falsifiable Vs G).
 
 func unsatisfiable form.
 unsatisfiable F :- tautology (neg F).
@@ -116,6 +139,11 @@ func negate form -> form.
 negate (neg P) P :- !.
 negate P (neg P).
 
+% Two literals unify as complements (output modes: unification, not matching).
+pred complementary o:form, o:form.
+complementary (neg P) Q :- !, P = Q.
+complementary P (neg P).
+
 % Negation normal form, after simplification.
 func nnf form -> form.
 nnf F G :- nnf.raw {psimplify F} G.
@@ -155,13 +183,15 @@ nenf.raw F F.
 
 % DNF by truth tables: one conjunction of literals per satisfying valuation.
 func dnf-tt form -> form.
-dnf-tt F G :- solutions (satisfying {atoms F} F) Cs, list-disj Cs G.
+dnf-tt F G :- atoms F As, valuation-goal As F Vs Goal,
+  solutions (satisfying As Vs Goal) Cs, list-disj Cs G.
 
-% A conjunction of literals, one per atom of As, true and making F true.
-pred satisfying i:list form, i:form, o:form.
-satisfying [] F top :- eval F.
-satisfying [A|As] F C :- satisfying As F C1, lit-and (neg A) C1 C.
-satisfying [A|As] F C :- (true-atom A => satisfying As F C1), lit-and A C1 C.
+% A conjunction of literals, one per atom of As, true for the values of the
+% variables Vs of the atoms, which make the goal G true (false first).
+pred satisfying i:list form, o:list bool, i:prop, o:form.
+satisfying [] [] G top :- G, !.
+satisfying [A|As] [V|Vs] G C :- V = ff, satisfying As Vs G C1, lit-and (neg A) C1 C.
+satisfying [A|As] [V|Vs] G C :- V = tt, satisfying As Vs G C1, lit-and A C1 C.
 
 % L && C, without a trailing true.
 func lit-and form, form -> form.
@@ -202,23 +232,6 @@ purecnf F S :- setify {solutions (clause {nnf F})} S.
 % A conjunction (or disjunction) containing a literal and its negation.
 func trivial list form.
 trivial Lits :- std.mem Lits (neg A), mem A Lits, !.
-
-% The union of a set of As and a set of Bs (sets of ground literals, not
-% trivial) when it is not trivial: while A is chosen, the negations of its
-% literals are hypotheses `clashes`, found by indexing.
-pred consistent-union i:list (list form), i:list (list form), o:list form.
-consistent-union As Bs R :- std.mem As A,
-  std.map A (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
-  (Hs => (std.mem Bs B, clash-free B)), union A B R.
-
-% A literal whose negation is in the set being joined.
-:index (12) "DTree"
-pred clashes o:form.
-
-% No literal of the set clashes.
-func clash-free list form.
-clash-free [].
-clash-free [L|Ls] :- not (clashes L), clash-free Ls.
 
 % A set without complementary literals.
 func non-trivial list form.

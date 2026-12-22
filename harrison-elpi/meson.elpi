@@ -23,14 +23,14 @@ contrapositive C (pr L Asms) :- std.mem C L, std.filter C (l\ not (l == L)) Othe
   std.map Others negate Asms.
 
 % Program clauses for the contrapositives of the closure of a set of clauses.
-pred rules i:inst (list (list form)), o:list prop.
-rules Cl Rs :- under-inst Cl (cls\ cs\ solutions (c\ sigma C\ std.mem cls C, contrapositive C c) cs) Ps,
-  std.map {std.iota {count Ps}} (i\ r\ close-contra Ps i r) Rs.
+pred contra-rules i:inst (list (list form)), o:list prop.
+contra-rules Cl Rs :- under-inst Cl (cls\ cs\ solutions (c\ sigma C\ std.mem cls C, contrapositive C c) cs) Ps,
+  std.map {std.iota {inst-length Ps}} (close-contra Ps) Rs.
 
 % Length of the list under the binders.
-func count inst (list A) -> int.
-count (bind C) N :- pi x\ count (C x) N.
-count (body L) N :- std.length L N.
+func inst-length inst (list A) -> int.
+inst-length (bind C) N :- pi x\ inst-length (C x) N.
+inst-length (body L) N :- std.length L N.
 
 % The I-th contrapositive, closed over the variables of the closure.
 pred close-contra i:inst (list (pair form (list form))), i:int, o:prop.
@@ -62,8 +62,8 @@ expand2 Gs1 N1 Gs2 N2 N3 M :- mexpands Gs1 N1 R1, N2R1 is N2 + R1,
 
 % Least depth proving false from the clauses of the formula F.
 pred puremeson i:form, o:int.
-puremeson F N :- under {pnf F} simpcnf Cl, rules Cl Rs,
-  Rs => deepen 0 (n\ mexpand bot n _) N.
+puremeson F N :- under {pnf F} simpcnf Cl, contra-rules Cl Rs,
+  Rs => deepen 0 next-int (n\ mexpand bot n _) N.
 
 % Depths of the refutations of the disjuncts of the Skolemised negation of F.
 pred meson i:form, o:list int.

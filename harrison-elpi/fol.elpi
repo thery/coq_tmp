@@ -104,3 +104,37 @@ subst-unknowns _ T T.
 func assoc-unknown list (pair term term), term -> term.
 assoc-unknown [pr V X|_] T R :- T == V, !, R = X.
 assoc-unknown [_|Sub] T R :- assoc-unknown Sub T R.
+
+% ---------------------------------------------------------------------------
+% Closures. A formula, a clause set or a DNF computed under the binders of a
+% universal prefix is a closure: bind (x\ ...) per binder, then body R. An
+% instance is the application of the closure to terms, so no substitution
+% is ever built (herbrand.elpi, tableaux.elpi, resolution.elpi, meson.elpi).
+
+kind inst type -> type.
+type body A -> inst A.
+type bind (term -> inst A) -> inst A.
+
+% P applied to the matrix of a universally quantified formula, under its binders.
+pred under i:form, i:(pred i:form, o:A), o:inst A.
+under (all F) P (bind C) :- !, pi x\ under (F x) P (C x).
+under M P (body R) :- P M R.
+
+% Number of binders and instance of a closure.
+func arity inst A -> int.
+arity (bind C) N :- !, (pi x\ arity (C x) M), N is M + 1.
+arity (body _) 0.
+
+func instance inst A, list term -> A.
+instance (bind C) [T|Ts] R :- instance (C T) Ts R.
+instance (body R) [] R.
+
+% The instance of a closure by fresh unknowns.
+func fresh-instance inst A -> A.
+fresh-instance (bind C) R :- fresh-instance (C X_) R.
+fresh-instance (body R) R.
+
+% P applied under the binders of a closure.
+pred under-inst i:inst A, i:(pred i:A, o:B), o:inst B.
+under-inst (bind C) P (bind D) :- pi x\ under-inst (C x) P (D x).
+under-inst (body A) P (body B) :- P A B.
