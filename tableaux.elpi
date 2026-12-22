@@ -53,13 +53,16 @@ fresh-tuple N [_|L] :- fresh-tuple {calc (N - 1)} L.
 % Tableaux: expand the formulas Fs on the current branch; a universal formula
 % may be instantiated at most N more times on the branch.
 
+% A literal of the current branch, indexed so that the complement of a
+% literal is found by unification with the facts of the same predicate.
+:index (2) "DTree"
 pred on-branch o:form.
 
 pred tableau i:list form, i:int.
 tableau [A && B|Fs] N :- !, tableau [A, B|Fs] N.
 tableau [A || B|Fs] N :- !, tableau [A|Fs] N, tableau [B|Fs] N.
 tableau [all P|Fs] N :- !, N > 0, N1 is N - 1, std.append Fs [all P] Fs1, tableau [P X_|Fs1] N1.
-tableau [L|_] _ :- on-branch L1, complementary L L1.
+tableau [L|_] _ :- negate L NL, on-branch NL.
 tableau [L|Fs] N :- on-branch L => tableau Fs N.
 
 % Least instantiation bound refuting the formulas Fs.
