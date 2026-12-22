@@ -31,13 +31,6 @@ Unset Printing Implicit Defensive.
 
 Implicit Types (D : dtype) (G O : seq form) (s t u : form).
 
-Definition subf s :=
-  match s with
-  | Imp a b | And a b | Or a b => [:: a; b]
-  | K a => [:: a]
-  | _ => [::]
-  end.
-
 Definition sf_closed G := forall u, u \in G -> {subset subf u <= G}.
 
 (* Subformula closure is preserved by concatenation. *)

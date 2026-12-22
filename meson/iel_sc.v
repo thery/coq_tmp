@@ -400,6 +400,24 @@ Arguments shapesL {D G u a sh}.
 
 Arguments genW {D G O s}.
 
+Definition subf s :=
+  match s with
+  | Imp a b | And a b | Or a b => [:: a; b]
+  | K a => [:: a]
+  | _ => [::]
+  end.
+
+(* Induction on formulas through their immediate subformulas: the
+   outer induction of the cut-elimination proofs. *)
+Lemma subf_ind (P : form -> Prop) :
+  (forall s, (forall u, u \in subf s -> P u) -> P s) -> forall s, P s.
+Proof.
+move=> H; elim=> [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k];
+  apply: H => //=.
+  by move=> u /[!inE] /eqP->.
+all: by move=> u /[!inE] /orP[]/eqP->.
+Qed.
+
 Section CutElimination.
 
 Variable D : dtype.
@@ -467,16 +485,15 @@ Qed.
 (* Cut is admissible. *)
 Lemma gen_cut : Cut gen.
 Proof.
-move=> G B; elim: {B}(fsize B).+1 {-2}B (ltnSn (fsize B)) G => // m IHm B.
-move=> sB G A HB; move: G B HB sB A.
-apply: gen_ind => G B sh + /allpP H /allpP IH sB A HA.
+move=> G B; elim/subf_ind: B G => B IHs G A HB; move: G B HB IHs A.
+apply: gen_ind => G B sh + /allpP H /allpP IH IHs A HA.
 rewrite mem_cat => /orP[|/flatten_mapP[a aG Hl]]; last first.
   case: a aG Hl => [b|s t|s t|s t||k] aG Hl //=; last first.
     move: Hl => /=; case: eqP => // EB _; apply: (genW HA) => v.
     by rewrite inE EB => /predU1P[->|].
   1-4: apply: (gen_rule (@shapesL D _ A _ _ aG Hl)); apply/allpP.
   1-4: move=> -[o [w|]] Hp; first exact: H _ Hp.
-  1-4: have := IH _ Hp sB A; apply; apply: (genW HA); apply: sub_cons2.
+  1-4: have := IH _ Hp IHs A; apply; apply: (genW HA); apply: sub_cons2.
   1-4: exact: capp_sup.
 rewrite mem_cat => /orP[|Hr].
   case ED: D => //; rewrite inE => /eqP Esh; subst sh; rewrite -ED.
@@ -486,27 +503,27 @@ have cr : (forall u sh O, sh \in lshapes u B -> {subset G <= O} ->
   (forall L O u, {subset G <= O} -> gen (L ++ remNotK [:: B] ++ unK O) u ->
     gen (L ++ unK O) u) -> gen G A.
   by move=> pL pK; apply: (cut_right pL pK HA (fun _ x => x)).
-case: B sB IH H HA Hr cr => [b|s t|s t|s t||k] /= sB IH H HA //; rewrite ?inE.
+case: B IHs IH H HA Hr cr => [b|s t|s t|s t||k] /= IHs IH H HA //; rewrite ?inE.
   move=> /eqP Esh cr; subst sh; apply: cr => // L O u GO Hb.
   have Hu : gen (unK G) b := H _ (mem_head _ _).
-  apply: (IHm b sB); first by apply: (genW Hu) => w /(unK_incl GO) /sub_catr.
+  apply: (IHs b (mem_head _ _)).
+    by apply: (genW Hu) => w /(unK_incl GO) /sub_catr.
   apply: (genW Hb) => w; rewrite !(inE, mem_cat).
   by case/orP=> [->|/orP[]->]; rewrite ?orbT.
-all: have [ss st] : fsize s < m /\ fsize t < m by rewrite ltnS in sB;
-  split; apply: leq_ltn_trans sB; rewrite ?leq_addr ?leq_addl.
+all: have [cs ct] := (IHs s (mem_head _ _), IHs t (mem_last s [:: t])).
 - move=> /eqP Esh cr; subst sh; have Hst : gen (s :: G) t := H _ (mem_head _ _).
   apply: cr => // u sh O; rewrite inE => /eqP-> GO [/= Hs [Ht _]].
-  apply: (IHm t st _ _ _ Ht); apply: (IHm s ss _ _ Hs).
+  apply: (ct _ _ _ Ht); apply: (cs _ _ Hs).
   by apply: (genW Hst); exact: sub_cons2.
 - move=> /eqP Esh cr; subst sh; have Hs : gen G s := H _ (mem_head _ _).
   have Ht : gen G t by apply: (H ([::], true, Some t)); rewrite !inE eqxx orbT.
   apply: cr => // u sh O; rewrite inE => /eqP-> GO [/= Hu _].
-  apply: (IHm t st); first by apply: (genW Ht).
-  by apply: (IHm s ss _ _ _ Hu); apply: (genW Hs) => w /GO; apply: sub_cons.
+  apply: ct; first by apply: (genW Ht).
+  by apply: (cs _ _ _ Hu); apply: (genW Hs) => w /GO; apply: sub_cons.
 case/orP=> /eqP Esh cr; subst sh; apply: cr => // u sh O.
 all: rewrite inE => /eqP-> GO [/= H1 [H2 _]].
-  exact: IHm s ss _ _ (genW (H _ (mem_head _ _)) GO) H1.
-exact: IHm t st _ _ (genW (H _ (mem_head _ _)) GO) H2.
+  exact: cs _ _ (genW (H _ (mem_head _ _)) GO) H1.
+exact: ct _ _ (genW (H _ (mem_head _ _)) GO) H2.
 Qed.
 
 End CutElimination.

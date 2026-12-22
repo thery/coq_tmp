@@ -457,9 +457,7 @@ Qed.
 (* Cut elimination for K. *)
 Lemma cutElimination A B s : gk3c A (s :: B) -> gk3c (s :: A) B -> gk3c A B.
 Proof.
-elim: s A B => [a IH|a IHa b IHb|a IHa b IHb|a IHa b IHb||k];
-  apply: cut_step => u //=; rewrite !inE; first by move=> /eqP->.
-all: by case/orP=> /eqP->.
+by elim/subf_ind: s A B => s IH; apply: cut_step.
 Qed.
 
 Section DecidabilityK.
