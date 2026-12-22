@@ -17,3 +17,4 @@ bench/_dbg/
 bench/_diag/
 bench/_iltp*/
 bench/_out2_step0/
+tests/_scratch.v
