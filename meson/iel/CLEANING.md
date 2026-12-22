@@ -190,6 +190,62 @@ plus 86 lines for its monotonicity and its two directions.  After:
 
     apply: (Lfix_code _ Rsub2_trans liftable_sub2 kcodeP kinU_f kclosed).
 
+## 4. The K multiset calculus as a rule table (iel_lk.v)
+
+Before, `lkh` was an inductive with 10 constructors, each closed under
+permutations (`perm_eq` arguments), and the translation to `gk3ch` was
+two inductions with one case per constructor (about 90 lines).
+
+After, `lkh` is `derivh` of a rule table on iel_rules.v that reuses the
+shapes of gk3c.  A rule is a gk3c rule with a *focused* principal formula
+(`focus`, `fshapes`), and its premises are taken in the sequent without
+that formula (`unfocus`):
+
+    Definition lshapes g : seq (seq lprem) :=
+      flatten [seq map (map (pair f)) (fshapes g f) | f <- focus g].
+    Definition linst g (p : lprem) := kinst (unfocus p.1 g) p.2.
+
+The translation both ways is generic:
+
+- `lkh_gk3ch`: a premise without the focused formula is weakened
+  (`liftable_sub2`);
+- `gk3ch_lkh`: the focused formula is removed from a gk3c premise by the
+  generic inversion `gk3ch_inv` (`unfocus_inv`, 18 lines, for every
+  connective and side at once).
+
+The 9 inversions of lk are instances of one lemma `lkh_inv`:
+
+    Lemma inversionOR' h a b A B : lkh h A (a ∨ b :: B) -> lkh h A [:: a, b & B].
+    Proof. by linv (a ∨ b, false) ([::], [:: a; b], true). Qed.
+
+and the rules with the principal formula in front come from the table
+(`lkh_rule`): `Proof. by lrule (a ⊃ b, true). Qed.`
+
+Renamings and changed statements in iel_lk.v:
+
+- the constructors `lkhA`, `lkhB` are lemmas (any height); `lkhIL`,
+  `lkhIR`, `lkhK`, `lkOL`, `lkOR`, `lkAL`, `lkAR` (with `perm_eq`
+  arguments) and `lkhStep` are gone: the front versions `lkOIL` ...
+  `lkOKI` stay, with `lkPerm` and `multiStep`;
+- `inversionIRh`, `inversionAR1h`, `inversionAR2h` (gk3c inversions
+  added in iel_lk) are gone: `gk3ch_inv` covers them;
+- imports: iel_forms iel_rules iel_gk3c (was also iel_nd iel_sc
+  iel_decide).
+
+coqwc spec/proof:
+
+| file | before (merge of meson-iel) | after | theirs |
+|---|---|---|---|
+| iel_lk.v | 122/246 | 135/200 | 123/644 (permutationSCforK.v) |
+
+Totals with the generic file counted once (spec+proof):
+
+| set | before | after |
+|---|---|---|
+| sc + decide + gk3c + perm + lk, iel_forms growth included, without iel_rules.v | 1917 | 1673 |
+| the same, iel_rules.v included | 1917 | 1861 |
+| proof lines only, with iel_rules.v | 1274 | 1106 |
+
 ## Require graph
 
     iel_forms   : (mathcomp only)
@@ -202,9 +258,12 @@ plus 86 lines for its monotonicity and its two directions.  After:
     iel_perm    : iel_forms iel_nd iel_sc       (multiset calculus = SC)
     iel_gk3c    : iel_forms iel_rules
     iel_ndc     : iel_forms iel_rules iel_gk3c  (classical ND <-> gk3c)
+    iel_lk      : iel_forms iel_rules iel_gk3c  (multiset calculus = gk3c)
+    iel_hilbert : (mathcomp only)
+    iel_misc    : iel_forms iel_nd iel_sc
     iel_fmp     : iel_forms iel_rules iel_nd iel_models iel_sc iel_decide
     iel_semcut  : ... iel_fmp
 
-The calculi (iel_sc, iel_gk3c) import only iel_forms, iel_rules and the
+The calculi (iel_sc, iel_gk3c, iel_lk) import only iel_forms, iel_rules and the
 calculus they are proved equivalent to.  Before, iel_gk3c imported
 iel_nd, iel_sc and iel_decide only for shared helpers.
