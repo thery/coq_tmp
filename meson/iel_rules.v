@@ -289,6 +289,17 @@ move=> GU v; apply/idP/idP => [/ctx_rep//|vG].
 by rewrite -[v]/(val (SeqSub (GU _ vG))) mem_ctx inE.
 Qed.
 
+(* Inclusion of sets is inclusion of contexts. *)
+Lemma ctx_sub A (B : {set T}) : A \subset B -> {subset ctx A <= ctx B}.
+Proof.
+move=> /subsetP AB v /mapP[x xA ->]; rewrite mem_ctx; apply: AB.
+by rewrite -mem_enum.
+Qed.
+
+(* Inclusion of contexts is inclusion of sets. *)
+Lemma sub_ctx A (B : {set T}) : {subset ctx A <= ctx B} -> A \subset B.
+Proof. by move=> AB; apply/subsetP => x; rewrite -!mem_ctx => /AB. Qed.
+
 (* Representations of contexts with the same elements are equal. *)
 Lemma rep_eq G O : G =i O -> rep G = rep O.
 Proof. by move=> GO; apply/setP => y; rewrite !inE GO. Qed.
@@ -314,6 +325,8 @@ Structure lcalc := LCalc {
   _ : forall G O s, lprf G s -> {subset G <= O} -> lprf O s;
   _ : forall G a b, lprf (a :: G) b -> lprf (lneg a :: G) b -> lprf G b;
   _ : forall G a b, lprf G (lneg a) -> lprf G a -> lprf G b }.
+
+Module CExtend.
 
 Section Lindenbaum.
 
@@ -433,3 +446,66 @@ case: lprfb; rewrite !inE => /predU1P[->|/IH]; rewrite ?eqxx ?orbT //;
 Qed.
 
 End Lindenbaum.
+
+End CExtend.
+
+(* Intuitionistic Lindenbaum extension of a context by a list of
+   formulas: a formula is added unless it makes the context derive the
+   excluded formula. *)
+Module IExtend.
+
+Section Extend.
+
+Variables (X : eqType) (P : seq X -> X -> Prop) (Pb : seq X -> X -> bool).
+Hypothesis PP : forall G s, reflect (P G s) (Pb G s).
+
+Implicit Types (G O L : seq X) (a b A B : X).
+
+Definition single_extend O A a := if Pb (a :: O) A then O else a :: O.
+
+Fixpoint extend O A L :=
+  if L is a :: L' then single_extend (extend O A L') A a else O.
+
+(* A single extension contains the context. *)
+Lemma single_extend_subcontext A O B : {subset O <= single_extend O A B}.
+Proof. by rewrite /single_extend; case: Pb => // v; apply: sub_cons. Qed.
+
+(* A single extension either leaves the context unchanged or adds the
+   formula. *)
+Lemma extend_two_possibilites G A B :
+  (single_extend G A B = G /\ P (B :: G) A) \/
+  (single_extend G A B = B :: G /\ ~ P (B :: G) A).
+Proof. by rewrite /single_extend; case: PP; [left|right]. Qed.
+
+(* An extension does not derive the excluded formula. *)
+Lemma extend_does_not_derive O A L : ~ P O A -> ~ P (extend O A L) A.
+Proof.
+elim: L => //= a L IH /IH nA.
+by case: (extend_two_possibilites (extend O A L) A a) => -[->].
+Qed.
+
+(* An extension contains the context. *)
+Lemma extend_subset O L A : {subset O <= extend O A L}.
+Proof. by elim: L => //= a L IH v /IH; apply: single_extend_subcontext. Qed.
+
+(* An extension is included in the context and the list. *)
+Lemma extend_locally_easy_subset O A L : {subset extend O A L <= O ++ L}.
+Proof.
+elim: L => /= [|a L IH] v; first by rewrite cats0.
+rewrite /single_extend mem_cat inE; case: Pb => [/IH|];
+  first by rewrite mem_cat => /orP[]->; rewrite ?orbT.
+by rewrite inE => /predU1P[->|/IH]; rewrite ?eqxx ?orbT // mem_cat =>
+  /orP[]->; rewrite ?orbT.
+Qed.
+
+(* The extension of a part of the list is included in the list. *)
+Lemma extend_locally_subset L A O :
+  {subset O <= L} -> {subset extend O A L <= L}.
+Proof.
+move=> OL v /extend_locally_easy_subset; rewrite mem_cat.
+by case/orP=> [/OL|].
+Qed.
+
+End Extend.
+
+End IExtend.

@@ -12,9 +12,10 @@
    a finite type, hence a finite type, which makes the model finite
    without any enumeration of candidate worlds.
 
+   The Lindenbaum extension is the generic [IExtend.extend] of
+   iel_rules.v.
+
    Definitions:
-    single_extend Pb O A a == O extended with a, unless Pb (a :: O) A
-          extend Pb O A L == O extended in turn with the formulas of L
                   wf D X == X is a consistent, prime, deductively closed
                             set of subformulas
                 cworld D == the worlds of the canonical model
@@ -34,68 +35,7 @@ Unset Printing Implicit Defensive.
 
 Implicit Types (D : dtype) (G O L : seq form) (s t u A B C : form).
 
-(* Derivability is stable under double negation. *)
-Lemma nd_stable D G A : ~ ~ nd D G A -> nd D G A.
-Proof. by case: (ndP D G A) => // H /(_ H). Qed.
-
-(* The sequent calculus is stable under double negation. *)
-Lemma gen_stable D G A : ~ ~ gen D G A -> gen D G A.
-Proof. by case: (genP D G A) => // H /(_ H). Qed.
-
-Section Extend.
-
-(* The extension is generic in the decided entailment relation: it serves
-   for natural deduction here and for the sequent calculus in the semantic
-   cut elimination. *)
-Variables (P : seq form -> form -> Prop) (Pb : seq form -> form -> bool).
-Hypothesis PP : forall G s, reflect (P G s) (Pb G s).
-
-Definition single_extend O A a := if Pb (a :: O) A then O else a :: O.
-
-Fixpoint extend O A L :=
-  if L is a :: L' then single_extend (extend O A L') A a else O.
-
-(* A single extension contains the context. *)
-Lemma single_extend_subcontext A O B : {subset O <= single_extend O A B}.
-Proof. by rewrite /single_extend; case: Pb => // v; apply: sub_cons. Qed.
-
-(* A single extension either leaves the context unchanged or adds the
-   formula. *)
-Lemma extend_two_possibilites G A B :
-  (single_extend G A B = G /\ P (B :: G) A) \/
-  (single_extend G A B = B :: G /\ ~ P (B :: G) A).
-Proof. by rewrite /single_extend; case: PP; [left|right]. Qed.
-
-(* An extension does not derive the excluded formula. *)
-Lemma extend_does_not_derive O A L : ~ P O A -> ~ P (extend O A L) A.
-Proof.
-elim: L => //= a L IH /IH nA.
-by case: (extend_two_possibilites (extend O A L) A a) => -[->].
-Qed.
-
-(* An extension contains the context. *)
-Lemma extend_subset O L A : {subset O <= extend O A L}.
-Proof. by elim: L => //= a L IH v /IH; apply: single_extend_subcontext. Qed.
-
-(* An extension is included in the context and the list. *)
-Lemma extend_locally_easy_subset O A L : {subset extend O A L <= O ++ L}.
-Proof.
-elim: L => /= [|a L IH] v; first by rewrite cats0.
-rewrite /single_extend mem_cat inE; case: Pb => [/IH|];
-  first by rewrite mem_cat => /orP[]->; rewrite ?orbT.
-by rewrite inE => /predU1P[->|/IH]; rewrite ?eqxx ?orbT // mem_cat =>
-  /orP[]->; rewrite ?orbT.
-Qed.
-
-(* The extension of a part of the list is included in the list. *)
-Lemma extend_locally_subset L A O :
-  {subset O <= L} -> {subset extend O A L <= L}.
-Proof.
-move=> OL v /extend_locally_easy_subset; rewrite mem_cat.
-by case/orP=> [/OL|].
-Qed.
-
-End Extend.
+Import IExtend.
 
 Section ExtendND.
 
@@ -115,7 +55,7 @@ move=> nA; elim: L => //= a L IH; rewrite inE => /predU1P[<-|BL] nB.
   case: (extend_two_possibilites (extend O A L) A B) => -[E H].
     by rewrite E; apply: ndII.
   by case: nB; rewrite E; apply/ndA/mem_head.
-have sub := @single_extend_subcontext (ndb D) A (extend O A L) a.
+have sub := @single_extend_subcontext _ (ndb D) A (extend O A L) a.
 apply: (ndW _ sub); apply: IH BL _ => /ndW /(_ sub); exact: nB.
 Qed.
 
@@ -196,17 +136,6 @@ Proof.
 have /and3P[_ _ /forallP H] := valP w; move=> aU /ndP.
 rewrite -[a]/(\val (SeqSub aU)) mem_ctx; apply: implyP; exact: H.
 Qed.
-
-(* Inclusion of sets of subformulas is inclusion of contexts. *)
-Lemma ctx_sub X Y : X \subset Y -> {subset ctx X <= ctx Y}.
-Proof.
-move=> /subsetP XY v /mapP[x xX ->]; rewrite mem_ctx; apply: XY.
-by rewrite -mem_enum.
-Qed.
-
-(* Inclusion of contexts is inclusion of sets of subformulas. *)
-Lemma sub_ctx X Y : {subset ctx X <= ctx Y} -> X \subset Y.
-Proof. by move=> XY; apply/subsetP => x; rewrite -!mem_ctx => /XY. Qed.
 
 Definition canonical_model : model.
 Proof.

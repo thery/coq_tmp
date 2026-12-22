@@ -20,6 +20,7 @@
 
 From mathcomp Require Import all_boot.
 From Meson Require Import iel_forms iel_rules iel_gk3c.
+Import CExtend.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

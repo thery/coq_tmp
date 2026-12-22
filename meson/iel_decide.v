@@ -128,3 +128,11 @@ Proof. exact: lfixP. Qed.
 (* Natural deduction is decidable. *)
 Lemma ndP D G s : reflect (nd D G s) (ndb D G s).
 Proof. by apply: (iffP (genP D G s)) => [/gen2nd|/nd2gen]. Qed.
+
+(* Derivability is stable under double negation. *)
+Lemma nd_stable D G A : ~ ~ nd D G A -> nd D G A.
+Proof. by case: (ndP D G A) => // H /(_ H). Qed.
+
+(* The sequent calculus is stable under double negation. *)
+Lemma gen_stable D G A : ~ ~ gen D G A -> gen D G A.
+Proof. by case: (genP D G A) => // H /(_ H). Qed.

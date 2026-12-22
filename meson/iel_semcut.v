@@ -24,7 +24,7 @@
 From mathcomp Require Import all_boot.
 From Meson Require Import iel_forms iel_rules iel_nd iel_models.
 From Meson Require Import iel_sc iel_decide.
-From Meson Require Import iel_fmp.
+Import IExtend.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

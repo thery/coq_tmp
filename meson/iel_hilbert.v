@@ -27,6 +27,7 @@ From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import fintype finset.
 From Meson Require Import iel_rules.
+Import CExtend.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
