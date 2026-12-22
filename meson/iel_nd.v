@@ -92,23 +92,26 @@ Section ndTAdmissible.
 
 Variables (D : dtype) (T : theory).
 
-Lemma ndt_cat L1 L2 :
-  (forall u, u \in L1 -> T u) -> (forall u, u \in L2 -> T u) ->
-  forall u, u \in L1 ++ L2 -> T u.
-Proof. by move=> H1 H2 u; rewrite mem_cat => /orP[/H1|/H2]. Qed.
+(* A rule with one premise holds for theories. *)
+Lemma ndt1 s t : (forall G, nd D G s -> nd D G t) -> ndT D T s -> ndT D T t.
+Proof. by move=> H [L HL /H]; exists L. Qed.
 
-Lemma sub_catl (L1 L2 : seq form) : {subset L1 <= L1 ++ L2}.
-Proof. by move=> u; rewrite mem_cat => ->. Qed.
-
-Lemma sub_catr (L1 L2 : seq form) : {subset L2 <= L1 ++ L2}.
-Proof. by move=> u; rewrite mem_cat orbC => ->. Qed.
+(* A rule with two premises holds for theories. *)
+Lemma ndt2 s1 s2 t : (forall G, nd D G s1 -> nd D G s2 -> nd D G t) ->
+  ndT D T s1 -> ndT D T s2 -> ndT D T t.
+Proof.
+move=> H [L1 H1 D1] [L2 H2 D2]; exists (L1 ++ L2).
+  by move=> u; rewrite mem_cat => /orP[/H1|/H2].
+by apply: H; [apply: ndW D1 _|apply: ndW D2 _] => u; rewrite mem_cat => ->;
+  rewrite ?orbT.
+Qed.
 
 (* The rules of natural deduction hold for theories. *)
 Lemma ndtA s : T s -> ndT D T s.
 Proof. by exists [:: s]; [move=> u; rewrite inE => /eqP->|mem]. Qed.
 
 Lemma ndtE s : ndT D T ⊥ -> ndT D T s.
-Proof. by case=> L HL H; exists L => //; apply: ndE. Qed.
+Proof. by move=> H; apply: ndt1 H => G; apply: ndE. Qed.
 
 Lemma ndtII s t : ndT D (consT s T) t -> ndT D T (s ⊃ t).
 Proof.
@@ -119,47 +122,38 @@ by case: eqP => [->|]; rewrite ?eqxx.
 Qed.
 
 Lemma ndtIE s t : ndT D T (s ⊃ t) -> ndT D T s -> ndT D T t.
-Proof.
-case=> L1 H1 D1 [L2 H2 D2]; exists (L1 ++ L2); first exact: ndt_cat.
-exact: ndIE (ndW D1 (@sub_catl _ _)) (ndW D2 (@sub_catr _ _)).
-Qed.
+Proof. by move=> H1 H2; apply: ndt2 H1 H2 => G; apply: ndIE. Qed.
 
 Lemma ndtKImp s t : ndT D T (K (s ⊃ t)) -> ndT D T (K s ⊃ K t).
-Proof. by case=> L HL H; exists L => //; apply: ndKImp. Qed.
+Proof. by move=> H; apply: ndt1 H => G; apply: ndKImp. Qed.
 
 Lemma ndtKpos s : ndT D T s -> ndT D T (K s).
-Proof. by case=> L HL H; exists L => //; apply: ndKpos. Qed.
+Proof. by move=> H; apply: ndt1 H => G; apply: ndKpos. Qed.
 
 Lemma ndtCEL s t : ndT D T (s ∧ t) -> ndT D T s.
-Proof. by case=> L HL H; exists L => //; apply: ndCEL H. Qed.
+Proof. by move=> H; apply: ndt1 H => G; apply: ndCEL. Qed.
 
 Lemma ndtCER s t : ndT D T (s ∧ t) -> ndT D T t.
-Proof. by case=> L HL H; exists L => //; apply: ndCER H. Qed.
+Proof. by move=> H; apply: ndt1 H => G; apply: ndCER. Qed.
 
 Lemma ndtCI s t : ndT D T s -> ndT D T t -> ndT D T (s ∧ t).
-Proof.
-case=> L1 H1 D1 [L2 H2 D2]; exists (L1 ++ L2); first exact: ndt_cat.
-exact: ndCI (ndW D1 (@sub_catl _ _)) (ndW D2 (@sub_catr _ _)).
-Qed.
+Proof. by move=> H1 H2; apply: ndt2 H1 H2 => G; apply: ndCI. Qed.
 
 Lemma ndtDIL s t : ndT D T s -> ndT D T (s ∨ t).
-Proof. by case=> L HL H; exists L => //; apply: ndDIL. Qed.
+Proof. by move=> H; apply: ndt1 H => G; apply: ndDIL. Qed.
 
 Lemma ndtDIR s t : ndT D T t -> ndT D T (s ∨ t).
-Proof. by case=> L HL H; exists L => //; apply: ndDIR. Qed.
+Proof. by move=> H; apply: ndt1 H => G; apply: ndDIR. Qed.
 
 Lemma ndtDE s t u :
   ndT D T (s ∨ t) -> ndT D T (s ⊃ u) -> ndT D T (t ⊃ u) -> ndT D T u.
 Proof.
-case=> L1 H1 D1 [L2 H2 D2] [L3 H3 D3]; exists (L1 ++ L2 ++ L3).
-  by apply: ndt_cat => //; apply: ndt_cat.
-apply: ndDE (ndW D1 (@sub_catl _ _)) (ndW D2 _) (ndW D3 _) => v Hv.
-  by rewrite !mem_cat Hv orbT.
-by rewrite !mem_cat Hv !orbT.
+move=> H1 H2 H3; apply: ndt2 H1 (ndtCI H2 H3) => G H /[dup] /ndCEL.
+by move=> /(ndDE H) + /ndCER; apply.
 Qed.
 
 Lemma ndtIntRefl s : D = normal -> ndT D T (K s) -> ndT D T (¬ ¬ s).
-Proof. by move=> E [L HL H]; exists L => //; apply: ndIntRefl. Qed.
+Proof. by move=> E; apply/ndt1 => G /ndIntRefl; apply. Qed.
 
 End ndTAdmissible.
 
@@ -258,7 +252,8 @@ Lemma max_subset T phi : subset T (maxT T phi).
 Proof. by move=> s Hs; exists 0. Qed.
 
 (* The steps form a chain. *)
-Lemma maxn_subset_ij T phi i j : i <= j -> subset (maxnT T phi i) (maxnT T phi j).
+Lemma maxn_subset_ij T phi i j :
+  i <= j -> subset (maxnT T phi i) (maxnT T phi j).
 Proof.
 elim: j => [|j IH]; first by rewrite leqn0 => /eqP->.
 by rewrite leq_eqVlt => /predU1P[->//|/IH H] s /H; left.
@@ -278,7 +273,8 @@ by apply: maxn_subset_ij; rewrite leq_maxl.
 Qed.
 
 (* The limit derives what some step derives. *)
-Lemma maxn_chain T phi s : ndT D (maxT T phi) s <-> exists i, ndT D (maxnT T phi i) s.
+Lemma maxn_chain T phi s :
+  ndT D (maxT T phi) s <-> exists i, ndT D (maxnT T phi i) s.
 Proof.
 split=> [[L /maxnlist[i Hi] Hs]|[i /ndtW H]]; first by exists i; exists L.
 by apply: H => u Hu; exists i.
@@ -302,7 +298,8 @@ Lemma subset_derives T U s : subset T U -> ~ ndT D U s -> ~ ndT D T s.
 Proof. by move=> TU nU /ndtW/(_ TU). Qed.
 
 (* The limit is deductively closed. *)
-Lemma maxIsTheory T phi s : ~ ndT D T phi -> ndT D (maxT T phi) s -> maxT T phi s.
+Lemma maxIsTheory T phi s :
+  ~ ndT D T phi -> ndT D (maxT T phi) s -> maxT T phi s.
 Proof.
 move=> nT Hs; have [n En] := decode_surj s; exists n.+1; right; split=> // H.
 apply: (does_not_derive nT); apply: ndtIE (ndtII (ndtW H _)) Hs => u.
@@ -310,7 +307,8 @@ by rewrite En => -[->|Hu]; [left|right; exists n].
 Qed.
 
 (* In the limit, membership is derivability. *)
-Lemma max_nd_is_in T phi s : ~ ndT D T phi -> ndT D (maxT T phi) s <-> maxT T phi s.
+Lemma max_nd_is_in T phi s :
+  ~ ndT D T phi -> ndT D (maxT T phi) s <-> maxT T phi s.
 Proof. by move=> nT; split=> [/maxIsTheory|/ndtA]; apply. Qed.
 
 (* A formula not in the limit implies [phi] there, up to double negation. *)
@@ -399,6 +397,7 @@ apply/ndT_empty/ndII/(ndIE (s := ¬ ¬ s)).
 by apply: ndIntRefl => //; apply: (ndCEL (t := ¬ s)); mem.
 Qed.
 
+(* A false formula is not known, in context. *)
 Lemma IELTruthC_nd s : ndn [::] ((¬ s) ⊃ (¬ K s)).
 Proof.
 apply/ndII/ndII/(ndIE (s := ¬ ¬ s)); last by apply: ndIntRefl => //; mem.
@@ -435,6 +434,7 @@ apply/ndT_empty/ndII/(ndIE (s := ¬ s)).
 by apply/ndII/(ndIE (s := K s ⊃ s)); [mem|apply: ndII; mem].
 Qed.
 
+(* Knowing a negation implies the negation, in context. *)
 Lemma t6_nd G s : ndn G ((K (¬ s)) ⊃ ¬ s).
 Proof.
 apply/ndII/ndII/(ndIE (s := ¬ ¬ s)); first by apply: ndIntRefl => //; mem.
@@ -453,6 +453,7 @@ Proof. exact: ndtIE. Qed.
 Lemma t6C T s : ndTn T (K (¬ s)) -> ndTn T (¬ s).
 Proof. exact/implToCoq/t6. Qed.
 
+(* Not knowing is knowing the negation, in context. *)
 Lemma t7_nd s : ndn [::] ((¬ (K s)) ⊃ (K (¬ s))) /\
                 ndn [::] ((K (¬ s)) ⊃ ¬ (K s)).
 Proof.
