@@ -28,7 +28,7 @@ left out).  All 460 lemmas closed under the global context (Print
 Assumptions).  COMPARISON.md written.
 
 Time spent before the first component: 0h40 (reading their 8600 lines and
-the paper, server set-up).  Start 18:06, last commit 19:58.
+the paper, server set-up).  Start 18:06, last commit 19:43.
 
 Since 19:30 the finished files iel_models .. iel_ndc are cleaned by a
 separate agent (branch meson-iel-clean); they are not edited here.
