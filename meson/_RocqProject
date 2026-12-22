@@ -26,6 +26,7 @@ iel/ndc.v
 iel/lk.v
 iel/hilbert.v
 iel/misc.v
+iel/Examples.v
 IMeson.v
 bench/Problems.v
 bench/TermSize.v
