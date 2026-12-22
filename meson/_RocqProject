@@ -11,6 +11,10 @@ MesonLJ.v
 MesonNC.v
 MesonIConn.v
 IPCFmp.v
+iel_forms.v
+iel_nd.v
+iel_models.v
+iel_classical.v
 IMeson.v
 bench/Problems.v
 bench/TermSize.v
