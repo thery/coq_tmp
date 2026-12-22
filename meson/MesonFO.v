@@ -23,6 +23,10 @@ Proof. by case=> H; split. Qed.
 Lemma meson_eqb (a b : bool) : a = b -> (is_true a <-> is_true b).
 Proof. by move=> ->. Qed.
 
+(* The goal [a = b] between booleans is proved as [a <-> b]. *)
+Lemma meson_eqb_goal (a b : bool) : (is_true a <-> is_true b) -> a = b.
+Proof. by case: a; case: b => -[H1 H2] //; [rewrite H1 | rewrite H2]. Qed.
+
 (* A case split that replaces a Skolem term by a variable: either
    [forall y, P y] holds, or [~ P y] for some y. *)
 Lemma meson_skolem (T : Type) (P : T -> Prop) (G : Prop) :
@@ -645,8 +649,28 @@ prove Ctx G Hs N SSs T :-
 solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args Lemmas (solve-goal Goal Lemmas GL).
 
 pred solve-goal i:goal, i:list argument, o:list sealed-goal.
+% [stmt-hyps Ctx Hs]: the hypotheses of the context in Prop, and the
+% others with a reading in Prop (a view [reflect P b], in Set).
+pred stmt-hyps i:list prop, o:list (pair term term).
+stmt-hyps Ctx Hs :- std.map-filter Ctx (d\ h\ sigma X T Rs\ d = decl X _ T,
+  (is-prop T ; readings X T Rs, std.exists Rs (r\ sigma S\ r = pr _ S, is-prop S)), !,
+  h = pr X T) Hs.
+
+% [const-atom B T]: T (level B, as in [reify]) has an atom whose head is
+% not a variable bound in T.
+pred const-atom i:bool, i:term.
+const-atom B T :- connective B T _ Ss, !,
+  std.exists Ss (s\ sigma B1 T1\ s = sub B1 T1 _, const-atom B1 T1).
+const-atom _ (prod N T F) :- !, @pi-decl N T x\ const-atom ff (F x).
+const-atom _ (app [H|_]) :- !, not (name H).
+const-atom _ T :- not (name T).
+
+% The given lemmas without atoms other than variables of the statement
+% (contraNN, isT) are dropped: the search does propositional reasoning
+% itself, and their clauses only take up the budget.
 solve-goal (goal Ctx _ G _ _ as Goal) Args GL :-
-  std.map Args lemma Ls, prop-hyps Ctx Cs,
+  std.map Args lemma Ls0, std.filter Ls0 (l\ sigma S\ l = pr _ S, const-atom ff S) Ls,
+  stmt-hyps Ctx Cs,
   std.flatten {std.map {std.append Ls Cs} (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs, !,
   std.unzip {std.append Ls Cs} _ Ss0, with-shared [G|Ss0] (
   if (eq-on, std.unzip Hs _ Ss, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
@@ -680,7 +704,8 @@ Ltac meson_ex_goal :=
       let x := fresh "x" in let Hx := fresh "H" in let Hy := fresh "H" in
       destruct H as [x Hx Hy]; try clear H
   end;
-  lazymatch goal with |- ex _ => apply NNPP; intro | |- ex2 _ _ => apply NNPP; intro | _ => idtac end.
+  lazymatch goal with |- ex _ => apply NNPP; intro | |- ex2 _ _ => apply NNPP; intro
+  | |- @eq bool _ _ => apply meson_eqb_goal | _ => idtac end.
 
 (* [meson tags [..]]: [u], [f] and [m] are the Elpi tactics, given the tags,
    that unfold the goal, search with the lemmas and close the propositional
