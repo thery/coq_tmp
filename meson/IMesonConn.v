@@ -99,13 +99,22 @@ child P (imp _ B) 1 P B.
 
 % [sub F X P G]: the node at X in the tree of F (polarity 0 at the root).
 pred sub i:fm, i:list int, o:int, o:fm.
-sub F X P G :- sub.aux 0 F X P G.
+sub _ X P G :- nd X P G _.
+
+% The table of the nodes, assumed during the search: [nd X P G K], the
+% node at X has polarity P, formula G, kind K.
+:index(50)
+pred nd i:list int, o:int, o:fm, o:kd.
+
+pred node-table i:fm, i:list (list int), o:list prop.
+node-table F Xs Ns :-
+  std.map Xs (x\ n\ sigma P G K\ sub.aux 0 F x P G, kind-of P G K, n = nd x P G K) Ns.
 pred sub.aux i:int, i:fm, i:list int, o:int, o:fm.
 sub.aux P F [] P F.
 sub.aux P F [D|X] Q G :- child P F D P1 F1, sub.aux P1 F1 X Q G.
 
 pred kind-at i:fm, i:list int, o:kd.
-kind-at F X K :- sub F X P G, kind-of P G K.
+kind-at _ X K :- nd X _ _ K.
 
 % [all-pos F Xs]: the positions of the tree of F.
 pred all-pos i:int, i:fm, o:list (list int).
@@ -225,7 +234,17 @@ prove-k kalpha F Ls D Path X S (calpha Dir C) Q0 Q :-
 prove-k kbeta F Ls D Path X S (cbeta V C0 C1) Q0 Q :-
   S1 = [pr X V|S], std.append X [0] X0, std.append X [1] X1,
   prove F Ls D Path X0 S1 C0 Q0 Q1, prove F Ls D Path X1 S1 C1 Q1 Q.
-prove-k (klit P K) F Ls D Path X S (cconn V Y SY Cs) Q0 Q :-
+prove-k (klit P K) F Ls D Path X S C Q0 Q :- restricted, !,
+  prove-lit P K F Ls D Path X S C Q0 Q, !.
+prove-k (klit P K) F Ls D Path X S C Q0 Q :- prove-lit P K F Ls D Path X S C Q0 Q.
+
+% Restricted backtracking (Otten, leanCoP 2.0): a literal once proved is
+% not proved again another way.  Incomplete, tried first.
+pred restricted.
+
+pred prove-lit i:int, i:int, i:fm, i:list (list int), i:int, i:list inst, i:list int,
+  i:list (pair (list int) (list it)), o:cert, i:list dq, o:list dq.
+prove-lit P K F Ls D Path X S (cconn V Y SY Cs) Q0 Q :-
   D > 0, D1 is D - 1,
   SX = [pr X V|S], Path1 = [inst X SX|Path], lpre F SX X LX,
   not (regular-fail F Path P K LX), NP is 1 - P,
@@ -300,11 +319,16 @@ ground-cert (cconn V _ SY Cs) :- ground-str [pv V], ground-subst SY, std.forall 
 pred differ i:dq.
 differ (dq A B) :- norm A NA, norm B NB, not (NA = NB).
 
-% Iterative deepening, from depth D on.
-pred search i:fm, i:list (list int), i:int, o:cert.
-search F Ls D C :-
+% Iterative deepening, with restricted backtracking up to depth 8, then
+% without.
+pred search i:fm, i:list (list int), o:cert.
+search F Ls C :- (restricted => deepen F Ls 1 8 C), !.
+search F Ls C :- deepen F Ls 1 1000 C.
+
+pred deepen i:fm, i:list (list int), i:int, i:int, o:cert.
+deepen F Ls D _ C :-
   prove F Ls D [] [] [] C [] Q, ground-cert C, std.forall Q differ, !.
-search F Ls D C :- D1 is D + 1, step, search F Ls D1 C.
+deepen F Ls D M C :- D < M, D1 is D + 1, step, deepen F Ls D1 M C.
 
 % Translation to Rocq.
 pred pos->term i:list int, o:term.
@@ -338,9 +362,9 @@ solve (goal Ctx _ G _ _ as Goal) GL :-
   std.append PKs BKs Ks, std.append PWs BWs Ws, all-dec Ws W,
   std.map Ks nat KTs, rocq-seq {{ nat }} KTs DsT,
   coq.reduction.vm.norm {{ dec_goal lp:DsT lp:F }} _ FF, read-fm FF G0,
-  all-pos 0 G0 Ls,
+  all-pos 0 G0 Ls, node-table G0 Ls Ns,
   budget-init Lim,
-  if (Lim => search G0 Ls 1 C) true
+  if ([Lim|Ns] => search G0 Ls C) true
      (Lim => budget-fail "imeson_conn: no intuitionistic connection proof found" 0),
   cert->term C T,
   coq.mk-app {{ @iconn_sound lp:Env lp:Benv lp:DsT lp:W lp:F lp:T _ }} Xs Proof,
