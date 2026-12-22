@@ -26,18 +26,28 @@ nub [] [].
 nub [L|Ls] R :- mem L Ls, !, nub Ls R.
 nub [L|Ls] [L|R] :- nub Ls R.
 
-% Split a list into a chosen sublist and the rest (all ways, on backtracking).
-pred split i:list A, o:list A, o:list A.
-split [] [] [].
-split [X|Xs] [X|S] R :- split Xs S R.
-split [X|Xs] S [X|R] :- split Xs S R.
+% A literal P of L with some of the following literals, all unified with P,
+% and the others Rest (all ways, on backtracking; the order of an
+% enumeration of all sublists, without the branches that cannot unify).
+pred pick i:list form, o:form, o:list form.
+pick [X|Xs] X Rest :- pick.with Xs X Rest.
+pick [X|Xs] P [X|Rest] :- pick Xs P Rest.
+
+pred pick.with i:list form, o:form, o:list form.
+pick.with [] _ [].
+pick.with [X|Xs] P Rest :- X = P, pick.with Xs P Rest.
+pick.with [X|Xs] P [X|Rest] :- pick.with Xs P Rest.
+
+% The same for a first literal complementary to P.
+pred pick-complementary i:list form, i:form, o:list form.
+pick-complementary [X|Xs] P Rest :- complementary P X, pick.with Xs X Rest.
+pick-complementary [X|Xs] P [X|Rest] :- pick-complementary Xs P Rest.
 
 % A resolvent of C1 and C2: some literals of C1 unify with P, some literals of
 % C2 with its complement (factoring included), and the others remain.
 pred resolvent i:inst (list form), i:inst (list form), o:inst (list form).
 resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
-  split L1 [P|S1] Rest1, std.forall S1 (q\ q = P),
-  split L2 [N|S2] Rest2, complementary P N, std.forall S2 (q\ q = N),
+  pick L1 P Rest1, pick-complementary L2 P Rest2,
   close {nub {std.append Rest1 Rest2}} R.
 
 % The clause contains complementary literals.

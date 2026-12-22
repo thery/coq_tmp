@@ -560,14 +560,16 @@ separate algorithm.
   The unknowns are collected in one walk and replaced in one substitution
   pass (`fol.elpi`).
 - *Unification replaces `mgu`.* A resolvent chooses (by backtracking over
-  `split`) a set of literals of each clause and unifies them with Elpi's
+  `pick`) a set of literals of each clause and unifies them with Elpi's
   unification; all resolvents are the solutions of this relation:
   ```
   resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
-    split L1 [P|S1] Rest1, std.forall S1 (q\ q = P),
-    split L2 [N|S2] Rest2, complementary P N, std.forall S2 (q\ q = N),
+    pick L1 P Rest1, pick-complementary L2 P Rest2,
     close {nub {std.append Rest1 Rest2}} R.
   ```
+  `pick` enumerates the sublists in the order of all subsets but unifies
+  each chosen literal at once, so the branches that cannot unify are cut
+  where the former `split` built every subset before testing it.
 - *Clause selection replaces the subsumption scan.* Each unused clause gets
   a number `N` and three kinds of hypotheses, added with `=>` when it is
   kept: as a subsumer, a program clause
@@ -611,7 +613,7 @@ of the 88 steps of p46, the 126 of p34, and on the other tests). Procedure
 times (`tools/bench.sh`, median of 5): subsumption by clause selection, p46
 2.31 → 1.45 s (21 → 13 times OCaml), p34 unchanged (0.15 s). After it, of
 the 1.45 s of p46: computing the resolvents 0.53 s, forward subsumption
-0.22 s, backward 0.21 s (instrumented run).
+0.22 s, backward 0.21 s (instrumented run). Resolvents by `pick` instead of `split`: p46 1.45 → 1.20 s, same given clauses (compared literal by literal at each step).
 
 *Before the cleaning* (55 lines) every subsumption test against the
 unused clauses ran the unification, closing a clause took a search and a
