@@ -48,7 +48,7 @@ Definition metis_fo_TOBIAS_NIPKOW :=
 Definition metis_fo_SLEDGEHAMMER :=
   forall (U : Type) (u0_ : U) (append_ : U -> U -> U), (forall x y z t : U, (((append_ x y) = (append_ z t)) <-> (exists u : U, (((x = (append_ z u)) /\ ((append_ u y) = t)) \/ (((append_ x u) = z) /\ (y = (append_ u t))))))) -> (forall x y z t : U, (((append_ x y) = (append_ z t)) <-> (exists u : U, (((x = (append_ z u)) /\ ((append_ u y) = t)) \/ (((append_ x u) = z) /\ (y = (append_ u t))))))).
 
-(* SPLITTING_UNSOUNDNESS (collection nonequality, class a)
+(* SPLITTING_UNSOUNDNESS (collection nonequality, class c: not a theorem (countermodel in metis2rocq.ml))
    A trivial example to illustrate a bug spotted by
    Geoff Sutcliffe in Dec 2008.
    Metis:
@@ -56,14 +56,14 @@ Definition metis_fo_SLEDGEHAMMER :=
 Definition metis_fo_SPLITTING_UNSOUNDNESS :=
   forall (U : Type) (u0_ : U) (p q : U -> Prop), (forall x : U, (((p x) /\ (q x)) -> False)) -> (forall x : U, ((p x) -> (forall x : U, ((q x) -> False)))).
 
-(* P18 (collection nonequality, class a)
+(* P18 (collection nonequality, class c: quantifier inside an existential premise)
    The drinker's principle.
    Metis:
    ?very_popular_guy. !whole_pub. drinks very_popular_guy ==> drinks whole_pub *)
 Definition metis_fo_P18 :=
   forall (U : Type) (u0_ : U) (drinks : U -> Prop), (exists very_popular_guy : U, (forall whole_pub : U, ((drinks very_popular_guy) -> (drinks whole_pub)))).
 
-(* P19 (collection nonequality, class a)
+(* P19 (collection nonequality, class c: quantifier inside an existential premise)
    Metis:
    ?x. !y z. (p y ==> q z) ==> p x ==> q x *)
 Definition metis_fo_P19 :=
@@ -81,33 +81,33 @@ Definition metis_fo_P20 :=
 Definition metis_fo_P21 :=
   forall (U : Type) (u0_ : U) (p : Prop) (q : U -> Prop), (exists x : U, (p -> (q x))) -> (exists x : U, ((q x) -> p)) -> (exists x : U, (p <-> (q x))).
 
-(* P22 (collection nonequality, class c: quantifier under a connective of the conclusion)
+(* P22 (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    Metis:
    (!x. p <=> q x) ==> (p <=> !x. q x) *)
 Definition metis_fo_P22 :=
   forall (U : Type) (u0_ : U) (p : Prop) (q : U -> Prop), (forall x : U, (p <-> (q x))) -> (p <-> (forall x : U, (q x))).
 
-(* P23 (collection nonequality, class c: quantifier under a connective of the conclusion)
+(* P23 (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    Metis:
    (!x. p \/ q x) <=> p \/ !x. q x *)
 Definition metis_fo_P23 :=
   forall (U : Type) (u0_ : U) (p : Prop) (q : U -> Prop), ((forall x : U, (p \/ (q x))) <-> (p \/ (forall x : U, (q x)))).
 
-(* P24 (collection nonequality, class a)
+(* P24 (collection nonequality, class c: quantifier inside an existential premise)
    Metis:
    ~(?x. u x /\ q x) /\ (!x. p x ==> q x \/ r x) /\ ~(?x. p x ==> ?x. q x) /\
    (!x. q x /\ r x ==> u x) ==> ?x. p x /\ r x *)
 Definition metis_fo_P24 :=
   forall (U : Type) (u0_ : U) (u q p r : U -> Prop), ~ (exists x : U, ((u x) /\ (q x))) -> (forall x : U, ((p x) -> ((q x) \/ (r x)))) -> ~ (exists x : U, ((p x) -> (exists x : U, (q x)))) -> (forall x : U, (((q x) /\ (r x)) -> (u x))) -> (exists x : U, ((p x) /\ (r x))).
 
-(* P25 (collection nonequality, class c: quantifier under /\, \/ or <->)
+(* P25 (collection nonequality, class c: quantifier under /\, \/ or <-> in a hypothesis)
    Metis:
    (?x. p x) /\ (!x. u x ==> ~g x /\ r x) /\ (!x. p x ==> g x /\ u x) /\
    ((!x. p x ==> q x) \/ ?x. q x /\ p x) ==> ?x. q x /\ p x *)
 Definition metis_fo_P25 :=
   forall (U : Type) (u0_ : U) (p u g r q : U -> Prop), (exists x : U, (p x)) -> (forall x : U, ((u x) -> (~ (g x) /\ (r x)))) -> (forall x : U, ((p x) -> ((g x) /\ (u x)))) -> ((forall x : U, ((p x) -> (q x))) \/ (exists x : U, ((q x) /\ (p x)))) -> (exists x : U, ((q x) /\ (p x))).
 
-(* P26 (collection nonequality, class c: quantifier under /\, \/ or <->)
+(* P26 (collection nonequality, class c: quantifier under /\, \/ or <-> in a hypothesis)
    Metis:
    ((?x. p x) <=> ?x. q x) /\ (!x y. p x /\ q y ==> (r x <=> u y)) ==>
    ((!x. p x ==> r x) <=> !x. q x ==> u x) *)
@@ -128,7 +128,7 @@ Definition metis_fo_P27 :=
 Definition metis_fo_P28 :=
   forall (U : Type) (u0_ : U) (p q r l m : U -> Prop), (forall x : U, ((p x) -> (forall x : U, (q x)))) -> ((forall x : U, ((q x) \/ (r x))) -> (exists x : U, ((q x) /\ (r x)))) -> ((exists x : U, (r x)) -> (forall x : U, ((l x) -> (m x)))) -> (forall x : U, (((p x) /\ (l x)) -> (m x))).
 
-(* P29 (collection nonequality, class c: quantifier under a connective of the conclusion)
+(* P29 (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    Metis:
    (?x. p x) /\ (?x. g x) ==>
    ((!x. p x ==> h x) /\ (!x. g x ==> j x) <=>
@@ -157,14 +157,14 @@ Definition metis_fo_P31 :=
 Definition metis_fo_P32 :=
   forall (U : Type) (u0_ : U) (p g h q j r : U -> Prop), (forall x : U, (((p x) /\ ((g x) \/ (h x))) -> (q x))) -> (forall x : U, (((q x) /\ (h x)) -> (j x))) -> (forall x : U, ((r x) -> (h x))) -> (forall x : U, (((p x) /\ (r x)) -> (j x))).
 
-(* P33 (collection nonequality, class c: quantifier under a connective of the conclusion)
+(* P33 (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    Metis:
    (!x. p a /\ (p x ==> p b) ==> p c) <=>
    (!x. p a ==> p x \/ p c) /\ (p a ==> p b ==> p c) *)
 Definition metis_fo_P33 :=
   forall (U : Type) (p : U -> Prop) (a b c : U), ((forall x : U, (((p a) /\ ((p x) -> (p b))) -> (p c))) <-> ((forall x : U, ((p a) -> ((p x) \/ (p c)))) /\ ((p a) -> ((p b) -> (p c))))).
 
-(* P34 (collection nonequality, class c: quantifier under a connective of the conclusion)
+(* P34 (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    This gives rise to 5184 clauses when naively converted to CNF!
    Metis:
    ((?x. !y. p x <=> p y) <=> (?x. q x) <=> !y. q y) <=>
@@ -172,7 +172,7 @@ Definition metis_fo_P33 :=
 Definition metis_fo_P34 :=
   forall (U : Type) (u0_ : U) (p q : U -> Prop), (((exists x : U, (forall y : U, ((p x) <-> (p y)))) <-> ((exists x : U, (q x)) <-> (forall y : U, (q y)))) <-> ((exists x : U, (forall y : U, ((q x) <-> (q y)))) <-> ((exists x : U, (p x)) <-> (forall y : U, (p y))))).
 
-(* P35 (collection nonequality, class a)
+(* P35 (collection nonequality, class c: quantifier inside an existential premise)
    Metis:
    ?x y. p x y ==> !x y. p x y *)
 Definition metis_fo_P35 :=
@@ -202,7 +202,7 @@ Definition metis_fo_P37 :=
 Definition metis_fo_P38 :=
   forall (U : Type) (p : U -> Prop) (a : U) (r : U -> U -> Prop), ((forall x : U, (((p a) /\ ((p x) -> (exists y : U, ((p y) /\ (r x y))))) -> (exists z w : U, ((p z) /\ ((r x w) /\ (r w z)))))) <-> (forall x : U, ((~ (p a) \/ ((p x) \/ (exists z w : U, ((p z) /\ ((r x w) /\ (r w z)))))) /\ (~ (p a) \/ (~ (exists y : U, ((p y) /\ (r x y))) \/ (exists z w : U, ((p z) /\ ((r x w) /\ (r w z))))))))).
 
-(* P39 (collection nonequality, class a)
+(* P39 (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    Metis:
    ~?x. !y. p y x <=> ~p y y *)
 Definition metis_fo_P39 :=
@@ -226,7 +226,7 @@ Definition metis_fo_P41 :=
 Definition metis_fo_P42 :=
   forall (U : Type) (u0_ : U) (p : U -> U -> Prop), ~ (exists y : U, (forall x : U, ((p x y) <-> ~ (exists z : U, ((p x z) /\ (p z x)))))).
 
-(* P43 (collection nonequality, class c: quantifier under /\, \/ or <->)
+(* P43 (collection nonequality, class c: quantifier under /\, \/ or <-> in a hypothesis)
    Metis:
    (!x y. q x y <=> !z. p z x <=> p z y) ==> !x y. q x y <=> q y x *)
 Definition metis_fo_P43 :=
@@ -239,7 +239,7 @@ Definition metis_fo_P43 :=
 Definition metis_fo_P44 :=
   forall (U : Type) (u0_ : U) (p g : U -> Prop) (h : U -> U -> Prop) (j : U -> Prop), (forall x : U, ((p x) -> ((exists y : U, ((g y) /\ (h x y))) /\ (exists y : U, ((g y) /\ ~ (h x y)))))) -> (exists x : U, ((j x) /\ (forall y : U, ((g y) -> (h x y))))) -> (exists x : U, ((j x) /\ ~ (p x))).
 
-(* P45 (collection nonequality, class c: quantifier under /\, \/ or <->)
+(* P45 (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in a premise)
    Metis:
    (!x. p x /\ (!y. g y /\ h x y ==> j x y) ==> !y. g y /\ h x y ==> r y) /\
    ~(?y. l y /\ r y) /\
@@ -248,7 +248,7 @@ Definition metis_fo_P44 :=
 Definition metis_fo_P45 :=
   forall (U : Type) (u0_ : U) (p g : U -> Prop) (h j : U -> U -> Prop) (r l : U -> Prop), (forall x : U, (((p x) /\ (forall y : U, (((g y) /\ (h x y)) -> (j x y)))) -> (forall y : U, (((g y) /\ (h x y)) -> (r y))))) -> ~ (exists y : U, ((l y) /\ (r y))) -> (exists x : U, ((p x) /\ ((forall y : U, ((h x y) -> (l y))) /\ (forall y : U, (((g y) /\ (h x y)) -> (j x y)))))) -> (exists x : U, ((p x) /\ ~ (exists y : U, ((g y) /\ (h x y))))).
 
-(* P46 (collection nonequality, class c: quantifier under /\, \/ or <->)
+(* P46 (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in a premise)
    Metis:
    (!x. p x /\ (!y. p y /\ h y x ==> g y) ==> g x) /\
    ((?x. p x /\ ~g x) ==> ?x. p x /\ ~g x /\ !y. p y /\ ~g y ==> j x y) /\
@@ -256,7 +256,7 @@ Definition metis_fo_P45 :=
 Definition metis_fo_P46 :=
   forall (U : Type) (u0_ : U) (p : U -> Prop) (h : U -> U -> Prop) (g : U -> Prop) (j : U -> U -> Prop), (forall x : U, (((p x) /\ (forall y : U, (((p y) /\ (h y x)) -> (g y)))) -> (g x))) -> ((exists x : U, ((p x) /\ ~ (g x))) -> (exists x : U, ((p x) /\ (~ (g x) /\ (forall y : U, (((p y) /\ ~ (g y)) -> (j x y))))))) -> (forall x y : U, (((p x) /\ ((p y) /\ (h x y))) -> ~ (j y x))) -> (forall x : U, ((p x) -> (g x))).
 
-(* P50 (collection nonequality, class c: quantifier under /\, \/ or <->)
+(* P50 (collection nonequality, class c: quantifier under /\, \/ or <-> in a hypothesis)
    Metis:
    (!x. f0 a x \/ !y. f0 x y) ==> ?x. !y. f0 x y *)
 Definition metis_fo_P50 :=
@@ -304,7 +304,7 @@ Definition metis_fo_P55 :=
 Definition metis_fo_P57 :=
   forall (U : Type) (p : U -> U -> Prop) (f : U -> U -> U) (a b c : U), (p (f a b) (f b c)) -> (p (f b c) (f a c)) -> (forall x y z : U, (((p x y) /\ (p y z)) -> (p x z))) -> (p (f a b) (f a c)).
 
-(* P58 (collection nonequality, class a)
+(* P58 (collection nonequality, class c: quantifier inside an existential premise)
    See info-hol 1498 [JRH]
    Metis:
    !x. ?v w. !y z. p x /\ q y ==> (p v \/ r w) /\ (r z ==> q v) *)
@@ -317,13 +317,13 @@ Definition metis_fo_P58 :=
 Definition metis_fo_P59 :=
   forall (U : Type) (u0_ : U) (p : U -> Prop) (f : U -> U), (forall x : U, ((p x) <-> ~ (p (f x)))) -> (exists x : U, ((p x) /\ ~ (p (f x)))).
 
-(* P60 (collection nonequality, class c: quantifier under a connective of the conclusion)
+(* P60 (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    Metis:
    !x. p x (f x) <=> ?y. (!z. p z y ==> p z (f x)) /\ p x y *)
 Definition metis_fo_P60 :=
   forall (U : Type) (u0_ : U) (p : U -> U -> Prop) (f : U -> U), (forall x : U, ((p x (f x)) <-> (exists y : U, ((forall z : U, ((p z y) -> (p z (f x)))) /\ (p x y))))).
 
-(* GILMORE_1 (collection nonequality, class a)
+(* GILMORE_1 (collection nonequality, class c: quantifier inside an existential premise)
    Amazingly, this still seems non-trivial... in HOL [MESON_TAC] it
    works at depth 45! [JRH]
    Confirmed (depth=45, inferences=263702, time=148s), though if
@@ -346,7 +346,7 @@ Definition metis_fo_GILMORE_1 :=
 Definition metis_fo_GILMORE_2 :=
   forall (U : Type) (u0_ : U) (f : U -> U -> Prop), (exists x y : U, (forall z : U, ((((f x z) <-> (f z y)) /\ (((f z y) <-> (f z z)) /\ ((f x y) <-> (f y x)))) -> ((f x y) <-> (f x z))))).
 
-(* GILMORE_3 (collection nonequality, class a)
+(* GILMORE_3 (collection nonequality, class c: quantifier inside an existential premise)
    Metis:
    ?x. !y z.
      ((f y z ==> g y ==> h x) ==> f x x) /\ ((f z x ==> g x) ==> h z) /\
@@ -354,7 +354,7 @@ Definition metis_fo_GILMORE_2 :=
 Definition metis_fo_GILMORE_3 :=
   forall (U : Type) (u0_ : U) (f : U -> U -> Prop) (g h : U -> Prop), (exists x : U, (forall y z : U, (((((f y z) -> ((g y) -> (h x))) -> (f x x)) /\ ((((f z x) -> (g x)) -> (h z)) /\ (f x y))) -> (f z z)))).
 
-(* GILMORE_4 (collection nonequality, class a)
+(* GILMORE_4 (collection nonequality, class c: quantifier inside an existential premise)
    Metis:
    ?x y. !z. (f x y ==> f y z /\ f z z) /\ (f x y /\ g x y ==> g x z /\ g z z) *)
 Definition metis_fo_GILMORE_4 :=
@@ -366,7 +366,7 @@ Definition metis_fo_GILMORE_4 :=
 Definition metis_fo_GILMORE_5 :=
   forall (U : Type) (u0_ : U) (f : U -> U -> Prop), (forall x : U, (exists y : U, ((f x y) \/ (f y x)))) -> (forall x y : U, ((f y x) -> (f y y))) -> (exists z : U, (f z z)).
 
-(* GILMORE_6 (collection nonequality, class c: quantifier under /\, \/ or <->)
+(* GILMORE_6 (collection nonequality, class c: quantifier inside an existential premise)
    Metis:
    !x. ?y.
      (?w. !v. f w x ==> g v w /\ g w x) ==>
@@ -415,7 +415,7 @@ Definition metis_fo_GILMORE_9 :=
 Definition metis_fo_GILMORE_9a :=
   forall (U : Type) (u0_ : U) (p : U -> U -> Prop) (f : U -> U -> U -> Prop) (g h : U -> U -> Prop), (forall x y : U, ((p x y) <-> (forall w : U, (exists v : U, ((f x w v) /\ ((g y w) /\ ~ (h x y))))))) -> (forall x : U, (exists y : U, (forall z : U, (((p y x) -> ((p x z) -> (p x y))) /\ ((p x y) -> (~ (p x z) -> ((p y x) /\ (p z y)))))))).
 
-(* LOS (collection nonequality, class c: quantifier under a connective of the conclusion)
+(* LOS (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    The classic Los puzzle. (Clausal version MSC006-1 in the TPTP library.)
    Note: this is actually in the decidable AE subset, though that doesn't
    yield a very efficient proof. [JRH]
@@ -444,7 +444,7 @@ Definition metis_fo_LOS :=
 Definition metis_fo_STEAM_ROLLER :=
   forall (U : Type) (u0_ : U) (p1 p0 p2 p3 p4 p5 q1 q0 : U -> Prop) (r s0 : U -> U -> Prop), (forall x : U, ((p1 x) -> (p0 x))) -> (exists x : U, (p1 x)) -> (forall x : U, ((p2 x) -> (p0 x))) -> (exists x : U, (p2 x)) -> (forall x : U, ((p3 x) -> (p0 x))) -> (exists x : U, (p3 x)) -> (forall x : U, ((p4 x) -> (p0 x))) -> (exists x : U, (p4 x)) -> (forall x : U, ((p5 x) -> (p0 x))) -> (exists x : U, (p5 x)) -> (exists x : U, (q1 x)) -> (forall x : U, ((q1 x) -> (q0 x))) -> (forall x : U, ((p0 x) -> ((forall y : U, ((q0 y) -> (r x y))) \/ (forall y : U, (((p0 y) /\ ((s0 y x) /\ (exists z : U, ((q0 z) /\ (r y z))))) -> (r x y)))))) -> (forall x y : U, (((p3 y) /\ ((p5 x) \/ (p4 x))) -> (s0 x y))) -> (forall x y : U, (((p3 x) /\ (p2 y)) -> (s0 x y))) -> (forall x y : U, (((p2 x) /\ (p1 y)) -> (s0 x y))) -> (forall x y : U, (((p1 x) /\ ((p2 y) \/ (q1 y))) -> ~ (r x y))) -> (forall x y : U, (((p3 x) /\ (p4 y)) -> (r x y))) -> (forall x y : U, (((p3 x) /\ (p5 y)) -> ~ (r x y))) -> (forall x : U, (((p4 x) \/ (p5 x)) -> (exists y : U, ((q0 y) /\ (r x y))))) -> (exists x y : U, ((p0 x) /\ ((p0 y) /\ (exists z : U, ((q1 z) /\ ((r y z) /\ (r x y))))))).
 
-(* MODEL_COMPLETENESS (collection nonequality, class c: quantifier under a connective of the conclusion)
+(* MODEL_COMPLETENESS (collection nonequality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    An incestuous example used to establish completeness
    characterization. [JRH]
    Metis:
@@ -567,21 +567,21 @@ Definition metis_fo_P48 :=
 Definition metis_fo_P49 :=
   forall (U : Type) (p : U -> Prop) (a b : U), (exists x y : U, (forall z : U, ((z = x) \/ (z = y)))) -> (p a) -> (p b) -> ~ (a = b) -> (forall x : U, (p x)).
 
-(* P51 (collection equality, class c: quantifier under /\, \/ or <->)
+(* P51 (collection equality, class c: quantifier inside an existential premise)
    Metis:
    (?z w. !x y. f0 x y <=> x = z /\ y = w) ==>
    ?z. !x. (?w. !y. f0 x y <=> y = w) <=> x = z *)
 Definition metis_fo_P51 :=
   forall (U : Type) (u0_ : U) (f0 : U -> U -> Prop), (exists z w : U, (forall x y : U, ((f0 x y) <-> ((x = z) /\ (y = w))))) -> (exists z : U, (forall x : U, ((exists w : U, (forall y : U, ((f0 x y) <-> (y = w)))) <-> (x = z)))).
 
-(* P52 (collection equality, class c: quantifier under /\, \/ or <->)
+(* P52 (collection equality, class c: quantifier inside an existential premise)
    Metis:
    (?z w. !x y. f0 x y <=> x = z /\ y = w) ==>
    ?w. !y. (?z. !x. f0 x y <=> x = z) <=> y = w *)
 Definition metis_fo_P52 :=
   forall (U : Type) (u0_ : U) (f0 : U -> U -> Prop), (exists z w : U, (forall x y : U, ((f0 x y) <-> ((x = z) /\ (y = w))))) -> (exists w : U, (forall y : U, ((exists z : U, (forall x : U, ((f0 x y) <-> (x = z)))) <-> (y = w)))).
 
-(* UNSKOLEMIZED_MELHAM (collection equality, class a)
+(* UNSKOLEMIZED_MELHAM (collection equality, class c: quantifier inside an existential premise)
    The Melham problem after an inverse skolemization step.
    Metis:
    (!x y. g x = g y ==> f x = f y) ==> !y. ?w. !x. y = g x ==> w = f x *)
@@ -618,7 +618,7 @@ Definition metis_fo_EWD_2 :=
 Definition metis_fo_JIA :=
   forall (U : Type) (apply_ : U -> U -> U) (k : U) (P : U -> U -> Prop) (a : U) (Q : U -> U -> Prop) (b : U), (forall x y : U, ((apply_ (apply_ k x) y) = x)) -> (forall v : U, (P (apply_ v a) a)) -> (forall w : U, (Q (apply_ w b) b)) -> (forall z : U, (exists x y : U, ((P (apply_ (apply_ z x) y) x) /\ (Q (apply_ (apply_ z x) y) y)))).
 
-(* WISHNU (collection equality, class c: quantifier under a connective of the conclusion)
+(* WISHNU (collection equality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    Wishnu Prasetya's example. [JRH]
    Metis:
    (?x. x = f (g x) /\ !x'. x' = f (g x') ==> x = x') <=>
@@ -680,7 +680,7 @@ Definition metis_fo_XOR_COUNT_COMMUTATIVE :=
 Definition metis_fo_XOR_COUNT_ASSOCIATIVE :=
   forall (U : Type) (plus_ times_ : U -> U -> U) (px p1 p2 n1 n2 nx pl p3 n3 nl py ny pr nr : U), (forall x y : U, ((plus_ x y) = (plus_ y x))) -> (forall x y z : U, ((plus_ x (plus_ y z)) = (plus_ (plus_ x y) z))) -> (forall x y : U, ((times_ x y) = (times_ y x))) -> (forall x y z : U, ((times_ x (times_ y z)) = (times_ (times_ x y) z))) -> (px = (plus_ (times_ p1 p2) (times_ n1 n2))) -> (nx = (plus_ (times_ p1 n2) (times_ n1 p2))) -> (pl = (plus_ (times_ px p3) (times_ nx n3))) -> (nl = (plus_ (times_ px n3) (times_ nx p3))) -> (py = (plus_ (times_ p2 p3) (times_ n2 n3))) -> (ny = (plus_ (times_ p2 n3) (times_ n2 p3))) -> (pr = (plus_ (times_ p1 py) (times_ n1 ny))) -> (nr = (plus_ (times_ p1 ny) (times_ n1 py))) -> ((pl = pr) /\ (nl = nr)).
 
-(* REVERSE_REVERSE (collection equality, class c: quantifier under a connective of the conclusion)
+(* REVERSE_REVERSE (collection equality, class c: quantifier under ~, /\, \/ or <-> in the conclusion)
    Proving the goal
      !l. finite l ==> rev (rev l) = l
    after first generalizing it to

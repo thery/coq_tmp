@@ -386,35 +386,61 @@ let rec ex_under_all pos neg under f =
    [meson_ex_goal]); [None] when every quantifier is read, else the
    reason.  A quantifier anywhere else is an opaque atom. *)
 let ( >>= ) r k = match r with None -> k () | Some _ -> r
-let conn = Some "quantifier under /\\, \\/ or <->"
 
-let rec skneg = function   (* the body of a universal premise *)
+let only_qfree why f = if qfree f then None else Some why
+
+(* The body of a universal premise, Skolemized ([sk-neg]). *)
+let rec skneg = function
   | FAll (_, b) -> skneg b
-  | FImp (p, q) -> (if qfree p then None else conn) >>= fun () -> skneg q
+  | FImp (p, q) -> only_qfree "quantifier in a premise of a universal premise" p
+                   >>= fun () -> skneg q
   | FEx _ -> Some "existential inside a universal premise"
-  | f -> if qfree f then None else conn
+  | f -> only_qfree "quantifier under ~, /\\, \\/ or <-> in a universal premise" f
 
-let rec prem = function
-  | FEx (_, p) -> prem p
+(* A premise [A -> ..]: [quant] reads an existential premise as a
+   variable (only at its top), [defs-of] gives a definition to a universal
+   premise, also at the conclusion of an implication ([def-neg]), but not
+   under an existential. *)
+let rec prem_ex = function
+  | FEx (_, a) -> prem_ex a
+  | f -> only_qfree "quantifier inside an existential premise" f
+
+let rec prem_imp = function
   | FAll (_, b) -> skneg b
-  | FImp (p, q) -> (if qfree p then None else conn) >>= fun () -> prem q
-  | f -> if qfree f then None else conn
+  | FImp (p, q) -> only_qfree "quantifier in a premise of a premise" p
+                   >>= fun () -> prem_imp q
+  | FEx _ -> Some "existential in the conclusion of a premise"
+  | f -> only_qfree "quantifier under ~, /\\, \\/ or <-> in a premise" f
 
+let prem = function
+  | FEx (_, a) -> prem_ex a
+  | f -> prem_imp f
+
+(* A hypothesis [forall xs, A1 -> .. -> B] ([quant]); [~ A] is
+   [A -> False]; an existential hypothesis at the top is eliminated
+   ([meson_ex_goal]). *)
 let rec spine = function
   | FAll (_, b) -> spine b
   | FImp (a, b) -> prem a >>= fun () -> spine b
   | FNot a -> prem a
   | FEx _ -> Some "existential in a conclusion"
-  | f -> if qfree f then None else conn
+  | f -> only_qfree "quantifier under /\\, \\/ or <-> in a hypothesis" f
 
 let rec hyp = function FEx (_, p) -> hyp p | f -> spine f
 
+(* The conclusion: [intros] (not through [~]), then an existential
+   conclusion is refuted: the hypothesis [~ exists x, P x]. *)
 let rec goal = function
   | FAll (_, b) -> goal b
   | FImp (a, b) -> hyp a >>= fun () -> goal b
-  | FNot a -> hyp a
-  | FEx (_, p) -> prem p
-  | f -> if qfree f then None else Some "quantifier under a connective of the conclusion"
+  | FEx _ as f -> prem f
+  | f -> only_qfree "quantifier under ~, /\\, \\/ or <-> in the conclusion" f
+
+(* Not theorems, although problems.sml does not say so.
+   SPLITTING_UNSOUNDNESS: the second x shadows the first one: U = {a, b},
+   p = {a}, q = {b} satisfies the hypothesis and not the conclusion (Metis
+   tests that it is NOT proved: the bug was an unsound proof). *)
+let not_theorems = ["SPLITTING_UNSOUNDNESS"]
 
 let classify p f =
   let hs, c = split f in
@@ -422,6 +448,7 @@ let classify p f =
   let has sub s = find (lower s) 0 sub <> None in
   if List.exists (fun c -> has "non-theorem" c || has "not valid" c) p.comments
   then "c", "not a theorem (comment of problems.sml)"
+  else if List.mem p.name not_theorems then "c", "not a theorem (countermodel in metis2rocq.ml)"
   else if List.exists (ex_under_all true false false) hs
        || ex_under_all false true false c
   then "b", "existential under a universal"
