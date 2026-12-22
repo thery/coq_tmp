@@ -12,33 +12,30 @@
 
 From elpi Require Import elpi.
 From Stdlib Require Import Classical_Prop.
+From mathcomp Require Import ssreflect.
 From Meson Require Export Meson.
 
-(* A view [reflect P b] read as an equivalence. *)
+(* A view [reflect P b] is the equivalence [P <-> b]. *)
 Lemma meson_view (P : Prop) (b : bool) : reflect P b -> (P <-> is_true b).
-Proof.
-intros []; unfold is_true; split; intros H;
-  solve [reflexivity | assumption | discriminate | contradiction].
-Qed.
+Proof. by case=> H; split. Qed.
 
-(* The case split that replaces a Skolem term by a variable: either the
-   premise [forall y, P y] holds, or [~ P y] for some y. *)
+(* A case split that replaces a Skolem term by a variable: either
+   [forall y, P y] holds, or [~ P y] for some y. *)
 Lemma meson_skolem (T : Type) (P : T -> Prop) (G : Prop) :
   ((forall y, P y) -> G) -> (forall y, ~ P y -> G) -> G.
 Proof.
-intros H1 H2; destruct (classic (exists y, ~ P y)) as [[y hy] | h]; [exact (H2 y hy) |].
-apply H1; intros y; apply NNPP; intros hy; exact (h (ex_intro _ y hy)).
+move=> H1 H2; have [[y Hy]|Hn] := classic (exists y, ~ P y); first exact: H2 Hy.
+by apply: H1 => y; apply: NNPP => Hy; apply: Hn; exists y.
 Qed.
 
-(* The same with a value x of T, in one case (the drinker's paradox): for
-   some y, [P y] implies [forall z, P z] (y := x when [forall z, P z]
-   holds, else a y with [~ P y]). *)
+(* The same in one case, given a value x of T (the drinker's paradox): for
+   some y, [P y] implies [forall z, P z]. *)
 Lemma meson_skolem_in (T : Type) (P : T -> Prop) (G : Prop) (x : T) :
   (forall y, (P y -> forall z, P z) -> G) -> G.
 Proof.
-intros H; destruct (classic (exists y, ~ P y)) as [[y hy] | h].
-- apply (H y); intros p; contradiction.
-- apply (H x); intros _ z; apply NNPP; intros hz; exact (h (ex_intro _ z hz)).
+move=> H; have [[y Hy]|Hn] := classic (exists y, ~ P y).
+  by apply: (H y) => /Hy.
+by apply: (H x) => _ z; apply: NNPP => Hz; apply: Hn; exists z.
 Qed.
 
 (* The other readings of a statement (options of Meson.v):
@@ -65,26 +62,18 @@ unfold-prod A B :-
   coq.mk-app Bo Args B1,
   if (B1 = prod _ _ _) (beta B1 B) (unfold-prod B1 B).
 
-% [beta T R]: R is the β-normal form of T (only β: Rocq's reduction
-% functions would also change other parts of the term).
-func beta term -> term.
-beta (app [H|As]) R :- !, beta H H1, std.map As beta As1, beta-app H1 As1 R.
-beta (fun N T F) (fun N T1 F1) :- !, beta T T1, pi x\ beta (F x) (F1 x).
-beta (prod N T F) (prod N T1 F1) :- !, beta T T1, pi x\ beta (F x) (F1 x).
-beta (let N T V F) (let N T1 V1 F1) :- !, beta T T1, beta V V1, pi x\ beta (F x) (F1 x).
-beta (match A R Bs) (match A1 R1 Bs1) :- !, beta A A1, beta R R1, std.map Bs beta Bs1.
-beta (fix N K T F) (fix N K T1 F1) :- !, beta T T1, pi x\ beta (F x) (F1 x).
-beta X X.
-
-func beta-app term, list term -> term.
-beta-app (fun _ _ F) [A|As] R :- !, beta (F A) B, beta-app B As R.
-beta-app H As R :- coq.mk-app H As R.
+% [beta T R]: R is T with its applications flattened and β-reduced (by
+% [coq.mk-app]); Rocq's reductions would also change other parts of T.
+pred beta i:term, o:term.
+beta T R :-
+  (pi H As B H1 As1 B1\ copy (app [H|As]) B :- !,
+     copy H H1, std.map As copy As1, coq.mk-app H1 As1 B1,
+     if (H1 = fun _ _ _) (copy B1 B) (B = B1)) => copy T R.
 
 % [reading S P S1 P1]: P1 is a proof of S1, another reading of the
 % statement S proved by P: its conclusion (after the variables and
 % premises) unfolded or read as an equivalence.
 pred reading i:term, i:term, o:term, o:term.
-reading {{ ~ _ }} _ _ _ :- !, fail.
 reading (prod N T B) P (prod N T B1) (fun N T P1) :- !,
   @pi-decl N T x\ reading (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
 reading A P B P :- unfold-prod A B, !.
@@ -135,27 +124,17 @@ pred push i:term, i:qform, o:qform.
 push A (qall T Q) (qall T Q1) :- pi x\ push A (Q x) (Q1 x).
 push A (qbody B) (qbody (prod `_` A (_\ B))).
 
-% Universals in negative position.  The clausal form of a premise
-% [forall y, P y] needs a Skolem function (Harrison's Handbook, section
-% 3.6; HOL Light's MESON Skolemizes every statement), also when the
-% premise is an atom that unfolds to a universal ([{in D &, injective f}],
-% [A =i B], option Meson Unfold).  Two rules:
-% - definitions: such a premise A of a statement gets the statement
-%   [forall ps, B -> A], B the universal (A unfolded), ps the variables of
-%   the statement that occur in A; its proof is [fun ps h => h] (Rocq
-%   checks the conversion).  This is what HOL Light's MESON gets when the
-%   definition is given as a theorem ([MESON[injective]]).  The statement
-%   itself is not changed: the atom A links it to the definition;
-% - Skolemization, of the definitions only: the universals of B in
-%   negative position become Skolem terms [sk ps], also inside an atom
-%   that unfolds to a universal.
-% The Skolemized definitions are used by the search only.  The proof does
-% not need a choice axiom: the instances used are ground, so each Skolem
-% term [sk ts] is replaced by a variable given by a case split
-% ([split-term]).  A Skolem function sk is a variable of the Elpi context,
-% declared with its type [forall ps, T]; a definition is read as
-% [sk-bind T D (sk\ ..)], D the formula [fun ps => forall y, P y] (maybe
-% an atom to unfold), the Skolemized definition inside.
+% Universals in negative position (Skolemization: Harrison's Handbook,
+% section 3.6; HOL Light's MESON Skolemizes every statement).  A premise A
+% that is a universal, or an atom that unfolds to one (option Meson
+% Unfold), gets a definition [forall ps, B -> A] (B: A unfolded, ps: the
+% variables of the statement that occur in A), proved by [fun ps h => h]:
+% what HOL Light's MESON gets when the definition is given as a theorem.
+% The universals of B in negative position become Skolem terms [sk ps],
+% for the search only: in the ground instances each one is replaced by a
+% variable from a case split ([split-term]), so no choice axiom is needed.
+% [sk-bind T D (sk\ R)]: R with a Skolem function sk of type T for the
+% formula D ([fun ps => forall y, P y], maybe an atom to unfold).
 kind skt type.
 type sk-bind term -> term -> (term -> skt) -> skt.
 type sk-done term -> skt.
@@ -175,7 +154,6 @@ defs-of Xs (prod N T F) D0 D :- !, @pi-decl N T x\ defs-of [bv N T x|Xs] (F x) D
 defs-of _ _ D D.
 
 pred def-neg i:list bv, i:term, i:list (pair term term), o:list (pair term term).
-def-neg _ {{ ~ _ }} D D :- !.
 def-neg Xs (prod _ A (_\ B)) D0 D :- is-prop A, !, def-neg Xs B D0 D.
 def-neg Xs (prod _ T _ as P) D0 D :- not (is-prop T), !, def-add Xs P P D0 D.
 def-neg Xs A D0 D :- unfold-prod A (prod N T F), not (is-prop T), !, def-add Xs (prod N T F) A D0 D.
@@ -206,7 +184,6 @@ sk-top (prod N T F) R :-
 % [sk-neg A R]: R is A with its universals in negative position (those of
 % A as a premise) Skolemized.
 pred sk-neg i:term, o:skt.
-sk-neg ({{ ~ _ }} as A) (sk-done A) :- !.
 sk-neg (prod N A (_\ B)) R :- is-prop A, !, sk-neg B RB, sk-map RB (b\ r\ r = prod N A (_\ b)) R.
 sk-neg (prod N T F as P) (sk-bind T P R) :- not (is-prop T), !, @pi-decl N T y\ sk-neg (F y) (R y).
 sk-neg A R :- unfold-prod A (prod N T F), not (is-prop T), !,
@@ -231,15 +208,10 @@ sk-map (sk-bind T D R) F (sk-bind T D R1) :- pi s\ sk-map (R s) F (R1 s).
 pred sk-open i:list skt, i:list skdef, i:list (pair term (list skdef)),
   i:(list (pair term (list skdef)) -> prop).
 sk-open [] _ Ss K :- K {std.rev Ss}.
-sk-open [sk-done S|Rs] Ds Ss K :- flat S S1, sk-open Rs [] [pr S1 {std.rev Ds}|Ss] K.
+sk-open [sk-done S|Rs] Ds Ss K :- beta S S1, sk-open Rs [] [pr S1 {std.rev Ds}|Ss] K.
 sk-open [sk-bind T D R|Rs] Ds Ss K :-
-  flat T T1, flat D D1, new_int I, Id is "meson_sk" ^ int_to_string I, coq.id->name Id N,
+  beta T T1, beta D D1, new_int I, Id is "meson_sk" ^ int_to_string I, coq.id->name Id N,
   @pi-decl N T1 s\ is-skolem s => sk-open [R s|Rs] [sk-def s D1|Ds] Ss K.
-
-% [flat T R]: R is T with the applications of applications flattened
-% ([sk-hoist] makes [app [app [s, x1], x2]]).
-pred flat i:term, o:term.
-flat T R :- (pi L As B L1\ copy (app [app L|As]) B :- !, std.append L As L1, copy (app L1) B) => copy T R.
 
 pred has-sk i:list skdef, i:term.
 has-sk Ds T :- std.exists Ds (d\ sigma S\ d = sk-def S _, occurs S T).
@@ -253,29 +225,15 @@ pred subst-args i:term, i:list term, o:term.
 subst-args (fun _ _ F) [A|As] R :- !, subst-args (F A) As R.
 subst-args D [] D.
 
-% [split-term Ds Ctx Os Ps G T]: T proves G from the instances Ps
-% (proofs and statements); Os: the Skolem terms of the instances, with the
-% formula [forall y, P y] they come from ([pr (s ts) Formula]).  They are
-% taken one at a time, one whose formula and arguments have no Skolem
-% term:
-% - with a variable x of the same type T in the context, [s ts] is
-%   replaced everywhere (also in the formulas) by a new variable y given by
-%   [meson_skolem_in] (one case, from the axiom [classic]) with the
-%   hypothesis [P y -> Formula]: the instance of the Skolemized definition
-%   that the search used;
-% - else (T may be empty) a case split ([meson_skolem], from [classic]):
-%   either the formula holds (h : the formula), and the instances where
-%   [s ts] occurs are not used, or [~ P y] for some y, which replaces
-%   [s ts] (and then the Skolem terms of type T that are left have a
-%   variable of their type).
-% The proof of the goal is copied in each case: with a case split for each
-% Skolem term, the 7 path problems of the bench had 8 to 15 thousand nodes
-% (2 to 4 cases), 3 to 4 thousand with [meson_skolem_in] (one case).  A
-% case split on the type ([T] empty or not, for all the Skolem terms of
-% type T at once) gave larger proofs on the bench.
-% At a leaf the new goal is [F1 -> .. -> Fn -> G], given through [@id]: with
-% a cast [(_ : F1 -> .. -> G)] under the binders of the Skolem functions,
-% Rocq showed the types of the proofs instead (β-redexes left by unfolding).
+% [split-term Ds Ctx Os Ps G T]: T proves G from the instances Ps (proofs
+% and statements); Os: the Skolem terms [s ts] of the instances, each with
+% the formula [forall y, P y] it stands for.  They are replaced one at a
+% time (one whose formula and arguments have no Skolem term) by a new
+% variable y: with a variable of the same type in Ctx, by [meson_skolem_in]
+% (one case, with the hypothesis [P y -> forall y, P y]), else by the case
+% split [meson_skolem] (either the formula holds, and the instances with
+% [s ts] are dropped, or [~ P y]).  At a leaf the goal [F1 -> .. -> Fn ->
+% G] is given through [@id] (a cast would show the types of the proofs).
 pred split-term i:list skdef, i:list prop, i:list (pair term term), i:list (pair term term),
   i:term, o:term.
 split-term Ds Ctx Os Ps G T :-
@@ -378,37 +336,15 @@ pred fits-list i:list term, i:int, o:int.
 fits-list [] N N.
 fits-list [X|Xs] N M :- fits X N N1, fits-list Xs N1 M.
 
-% Two literals are unified by Elpi's unification, else by first-order
-% unification on curried applications ([unif]), else, with Meson
-% Conversion "unification", by Rocq's unification (conversion, canonical
-% structures) when one of them is ground (it matches the other one):
-% Rocq's unification of two open atoms may run for very long (more than
-% 20 min on fintype.lshift_subproof of the bench, not stopped by [timeout]).
-% A slow failure of Rocq's unification (more than 5 ms) is remembered for
-% the rest of the search (the same problem comes back at each depth of the
-% iterative deepening: 100 times 0.1 s on finset.bigcup_disjoint).  The
-% problem is kept as the pair of atoms where the unification variables are
-% replaced by numbered marks, in order ([freeze]), with the skeleton of
-% the two atoms ([skel]: head constants), which is compared first.  Only
-% slow failures are kept, and the key is computed only when a skeleton
-% matches: a key costs about 1 ms (Elpi traverses the atoms), more than
-% most calls to Rocq's unification (0.2 to 1 ms).  (The key used to be the
-% printing of the two atoms with all details, computed at each call, 5.6 ms:
-% 7 s of the 7.3 s of the failure of ssrnat.inj_homo_ltn_in of the bench.)
-% The choice of what is kept depends on the time, but not the result of
-% the search: a problem kept fails anyway, and the step is counted before.
-% (An if-then-else, not a disjunction: after a success, backtracking must
-% not record the problem as a failure.)
-% The match is kept only when it leaves both atoms ground: Rocq's
-% unification may leave in the atom unknowns of its own (Rocq evars, for
-% example the domain [?T] of a [fun x : ?T => ..]), and Elpi sees an evar
-% whose context was extended, [?e@{x := t}], as a unification variable
-% applied to the term t.  This is outside the pattern fragment of Elpi's
-% unification, which stops with an error (not a failure) when it meets
-% such a term, for example in the next call to Rocq's unification
-% (morphism.mem_morphpre and perm.cast_perm_sym of the held-out test).
-% With this check the atoms of the search never hold Rocq evars: the open
-% atom given to Rocq has only the variables of the clauses.
+% [unify-lit C C1]: Elpi's unification, else first-order unification on
+% curried applications ([unif]), else (Meson Conversion "unification")
+% Rocq's unification, only when one atom is ground (on two open atoms it
+% can run for minutes, not stopped by [timeout]).  A match is kept only
+% when it leaves both atoms ground: an evar left by Rocq is outside Elpi's
+% pattern fragment, an error rather than a failure.  A failure of Rocq's
+% unification slower than 5 ms is cached for the rest of the search (the
+% same problem comes back at each depth), keyed by [skel], then [freeze];
+% an if-then-else, so that backtracking after a success records nothing.
 pred unify-lit i:lit, i:lit.
 unify-lit C C :- !.
 unify-lit (pos A) (pos B) :- unify-atom A B.
@@ -444,46 +380,30 @@ skel-head _ {{ True }}.
 
 pred unify-failures o:safe.
 
-% [freeze Ts Ks]: Ks is Ts with each unification variable replaced by a
-% mark (a primitive string, numbered by order of first occurrence), so
-% that two problems equal up to renaming have the same key.  An applied
-% variable [X a] is marked as a whole (compared with [==]; [var X Hd As]
-% is not used: it instantiates X when X is seen under more binders).  The
-% names (variables of the context, bound variables) are marked too: the
-% key must be a closed term, to be kept in a safe.
+% [freeze Ts Ks]: Ks is Ts with each unification variable (an applied one
+% as a whole, compared with [==]) and each name replaced by a mark, a
+% primitive string; the variables are numbered by order of first
+% occurrence, so that problems equal up to renaming have the same key, a
+% closed term (it is kept in a safe).
 pred freeze i:list term, o:list term.
-freeze Ts Ks :- std.fold Ts [] uvars-of Vs, std.rev Vs RVs, std.map Ts (freeze-t RVs) Ks.
+freeze Ts Ks :-
+  (pi X Vs M Vs1\ fold-map X Vs M Vs1 :- var X, !, uvar-mark X Vs M Vs1) =>
+  (pi X Vs M\ fold-map X Vs M Vs :- name X, !, mark "meson_name_" X M) =>
+  std.fold-map Ts [] fold-map Ks _.
 
-pred freeze-t i:list term, i:term, o:term.
-freeze-t Vs X M :- var X, !, uvar-mark Vs X 0 M.
-freeze-t _ X M :- name X, !, name-mark X M.
-freeze-t Vs (app L) (app L1) :- !, std.map L (freeze-t Vs) L1.
-freeze-t Vs (fun N T F) (fun N T1 F1) :- !, freeze-t Vs T T1, pi x\ freeze-t Vs (F x) (F1 x).
-freeze-t Vs (prod N T F) (prod N T1 F1) :- !, freeze-t Vs T T1, pi x\ freeze-t Vs (F x) (F1 x).
-freeze-t Vs (let N T V F) (let N T1 V1 F1) :- !, freeze-t Vs T T1, freeze-t Vs V V1,
-  pi x\ freeze-t Vs (F x) (F1 x).
-freeze-t Vs (match A R Bs) (match A1 R1 Bs1) :- !, freeze-t Vs A A1, freeze-t Vs R R1,
-  std.map Bs (freeze-t Vs) Bs1.
-freeze-t Vs (fix N K T F) (fix N K T1 F1) :- !, freeze-t Vs T T1, pi x\ freeze-t Vs (F x) (F1 x).
-freeze-t _ X X.
+% [uvar-mark X Vs M Vs1]: M marks X by its position in Vs, the variables
+% met so far; Vs1 is Vs with X added at the end if it is new.
+func uvar-mark term, list term -> term, list term.
+uvar-mark X Vs M Vs1 :-
+  if (position X Vs 0 N) (Vs1 = Vs) (std.length Vs N, std.append Vs [X] Vs1),
+  mark "meson_var_" N M.
 
-pred uvars-of i:term, i:list term, o:list term.
-uvars-of X Vs0 Vs :- var X, !, if (std.exists Vs0 (v\ v == X)) (Vs = Vs0) (Vs = [X|Vs0]).
-uvars-of (app L) Vs0 Vs :- !, std.fold L Vs0 uvars-of Vs.
-uvars-of (fun _ T F) Vs0 Vs :- !, uvars-of T Vs0 Vs1, pi x\ uvars-of (F x) Vs1 Vs.
-uvars-of (prod _ T F) Vs0 Vs :- !, uvars-of T Vs0 Vs1, pi x\ uvars-of (F x) Vs1 Vs.
-uvars-of (let _ T V F) Vs0 Vs :- !, uvars-of T Vs0 Vs1, uvars-of V Vs1 Vs2, pi x\ uvars-of (F x) Vs2 Vs.
-uvars-of (match A R Bs) Vs0 Vs :- !, std.fold [A, R|Bs] Vs0 uvars-of Vs.
-uvars-of (fix _ _ T F) Vs0 Vs :- !, uvars-of T Vs0 Vs1, pi x\ uvars-of (F x) Vs1 Vs.
-uvars-of _ Vs Vs.
+pred position i:term, i:list term, i:int, o:int.
+position X [V|_] N N :- V == X, !.
+position X [_|Vs] K N :- K1 is K + 1, position X Vs K1 N.
 
-func name-mark term -> term.
-name-mark X (primitive (pstring P)) :- S is "meson_name_" ^ {std.any->string X}, coq.string->pstring S P.
-
-func uvar-mark list term, term, int -> term.
-uvar-mark [V|_] X N (primitive (pstring P)) :- V == X, !,
-  S is "meson_var_" ^ {std.any->string N}, coq.string->pstring S P.
-uvar-mark [_|Vs] X N M :- N1 is N + 1, uvar-mark Vs X N1 M.
+func mark string, A -> term.
+mark Prefix X (primitive (pstring P)) :- S is Prefix ^ {std.any->string X}, coq.string->pstring S P.
 
 % [sk-clash A B]: A and B are not convertible because a Skolem term is
 % against a different variable, a constructor or an inductive type, at
