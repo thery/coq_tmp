@@ -64,7 +64,8 @@ Fixpoint dec t :=
   | _ => Bot
   end.
 
-Lemma encK : cancel enc dec. Proof. by elim=> //= [a ->|a -> b ->|a -> b ->|a -> b ->]. Qed.
+Lemma encK : cancel enc dec.
+Proof. by elim=> //= [a ->|a -> b ->|a -> b ->|a -> b ->]. Qed.
 
 #[warnings="-redundant-canonical-projection"]
 HB.instance Definition _ := Countable.copy form (can_type encK).
@@ -190,9 +191,7 @@ Qed.
 Lemma sf_closed_cons u G :
   {subset subf u <= G} -> sf_closed G -> sf_closed (u :: G).
 Proof.
-move=> uG cG v; rewrite inE => /predU1P[->|/cG H] w; rewrite inE.
-  by move=> /uG ->; rewrite orbT.
-by move=> /H ->; rewrite orbT.
+move=> uG cG v /predU1P[->|/cG H] w; [move/uG|move/H]; exact: predU1r.
 Qed.
 
 Fixpoint scl1 s : seq form :=
@@ -209,17 +208,10 @@ Proof. by case: s => *; apply: mem_head. Qed.
 (* The subformulas of a formula are closed under subformulas. *)
 Lemma scl1_closed s : sf_closed (scl1 s).
 Proof.
-elim: s => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] /=.
-- apply: sf_closed_cons IHa => v; rewrite inE => /eqP->.
-  by rewrite scl1_in.
-- apply: sf_closed_cons (sf_closed_app IHa IHb) => v.
-  by rewrite !inE mem_cat => /orP[] /eqP->; rewrite scl1_in ?orbT.
-- apply: sf_closed_cons (sf_closed_app IHa IHb) => v.
-  by rewrite !inE mem_cat => /orP[] /eqP->; rewrite scl1_in ?orbT.
-- apply: sf_closed_cons (sf_closed_app IHa IHb) => v.
-  by rewrite !inE mem_cat => /orP[] /eqP->; rewrite scl1_in ?orbT.
-- by move=> u; rewrite inE => /eqP->.
-- by move=> u; rewrite inE => /eqP->.
+elim: s => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] /=;
+  apply: sf_closed_cons => //; try exact: sf_closed_app.
+all: move=> v /[!inE]; rewrite ?mem_cat; try by move=> /eqP->; rewrite scl1_in.
+all: by case/orP=> /eqP->; rewrite scl1_in ?orbT.
 Qed.
 
 Definition scl G := flatten (map scl1 G).
