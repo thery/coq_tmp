@@ -104,7 +104,16 @@ syns [] [].
 syns [A|As] [B|Bs] :- syn A B, syns As Bs.
 
 pred conv i:term, i:term.
-conv A B :- coq.unify-eq A B ok.
+conv A B :- not (open-binder A), not (open-binder B), coq.unify-eq A B ok.
+
+% [open-binder A]: the type of a λ-binder of A is a unification variable;
+% Rocq's unification then stopped with an anomaly ("in retyping: Not a
+% sort", path.cycle_all2rel_in of the boot scan), as in MesonFO.v.
+pred open-binder i:term.
+open-binder (app L) :- !, std.exists L open-binder.
+open-binder (fun _ T F) :- !, (var T ; pi x\ open-binder (F x)).
+open-binder (prod _ T F) :- !, (open-binder T ; pi x\ open-binder (F x)).
+open-binder (let _ T V F) :- !, (open-binder V ; pi x\ open-binder (F x)).
 
 % [unfold A B]: B is the weak head normal form of A, under products.
 pred unfold i:term, o:term.

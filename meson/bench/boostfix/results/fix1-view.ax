@@ -1,0 +1,11 @@
+Corelib.ssr.ssrbool.subrelUl none
+Corelib.ssr.ssrbool.subrelUr none
+mathcomp.boot.eqtype.pair_eq1 none
+mathcomp.boot.eqtype.pair_eq2 none
+mathcomp.boot.finset.cover_partition  Classical_Prop.classic
+mathcomp.boot.finset.partition0  Classical_Prop.classic
+mathcomp.boot.finset.partition_trivIset none
+mathcomp.boot.finset.tiP_subproof none
+mathcomp.boot.finset.transversal_sub none
+mathcomp.boot.fintype.proper_subn none
+mathcomp.boot.fintype.proper_sub none

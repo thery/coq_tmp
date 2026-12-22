@@ -12,3 +12,4 @@ bench/Boot.v
 bench/FOExamples.v
 bench/MesonFOInfo.v
 bench/MesonWhy.v
+bench/Anomalies.v

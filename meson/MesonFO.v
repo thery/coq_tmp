@@ -19,6 +19,10 @@ From Meson Require Export Meson.
 Lemma meson_view (P : Prop) (b : bool) : reflect P b -> (P <-> is_true b).
 Proof. by case=> H; split. Qed.
 
+(* An equation between booleans is the equivalence [a <-> b]. *)
+Lemma meson_eqb (a b : bool) : a = b -> (is_true a <-> is_true b).
+Proof. by move=> ->. Qed.
+
 (* A case split that replaces a Skolem term by a variable: either
    [forall y, P y] holds, or [~ P y] for some y. *)
 Lemma meson_skolem (T : Type) (P : T -> Prop) (G : Prop) :
@@ -40,52 +44,68 @@ Qed.
 
 (* The other readings of a statement (tags of Meson.v):
    - unfolding: an atom whose head is a constant that may be unfolded
-     (tags nounfold, unfold) and whose δβ-head-normal form is a product is
+     (tags nounfold, unfold) and whose head normal form ([unfold-head]) is a product is
      read as this product (the proof is the same, Rocq checks the
      conversion);
    - views: a conclusion [reflect P b] is read as [P <-> b] (tag
      noviews, the proof is [meson_view]). *)
 Elpi Db meson.readings lp:{{
 
-% Settings, from meson.db (Meson.v).
+% Settings and unfolding, from meson.db (Meson.v).
 pred unfold-ok i:constant.
 pred views-on.
+pred unfold-head i:term, o:term.
+pred beta i:term, o:term.
+pred with-shared i:list term, i:prop.
 
-% [unfold-prod A B]: B is the δβ-head-normal form of the atom A, a
-% product, by unfolding constants allowed by the tags.
-% The connective [~] is not an atom.
+% [unfold-prod A B]: B is the head normal form of the atom A
+% ([unfold-head]), a product.  The connective [~] is not an atom.
 pred unfold-prod i:term, o:term.
 unfold-prod {{ ~ _ }} _ :- !, fail.
-unfold-prod A B :-
-  (A = global (const C), Args = [] ; A = app [global (const C)|Args]), !,
-  unfold-ok C, coq.env.const C (some Bo) _,
-  coq.mk-app Bo Args B1,
-  if (B1 = prod _ _ _) (beta B1 B) (unfold-prod B1 B).
-
-% [beta T R]: R is T with its applications flattened and β-reduced (by
-% [coq.mk-app]); Rocq's reductions would also change other parts of T.
-pred beta i:term, o:term.
-beta T R :-
-  (pi H As B H1 As1 B1\ copy (app [H|As]) B :- !,
-     copy H H1, std.map As copy As1, coq.mk-app H1 As1 B1,
-     if (H1 = fun _ _ _) (copy B1 B) (B = B1)) => copy T R.
+unfold-prod A B :- unfold-head A B, B = prod _ _ _.
 
 % [reading S P S1 P1]: P1 is a proof of S1, another reading of the
 % statement S proved by P: its conclusion (after the variables and
-% premises) unfolded or read as an equivalence.
+% premises) unfolded, read as an equivalence, or, for [exists x, Q x], read
+% as [(forall x, Q x -> False) -> False] (its universal is then a premise,
+% Skolemized as the others).
 pred reading i:term, i:term, o:term, o:term.
 reading (prod N T B) P (prod N T B1) (fun N T P1) :- !,
   @pi-decl N T x\ reading (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
 reading A P B P :- unfold-prod A B, !.
+reading {{ @ex lp:T lp:Q }} P {{ lp:H -> False }} (fun `h` H (h\ {{ @ex_ind lp:T lp:Q False lp:h lp:P }})) :-
+  Q = fun N _ F, !, H = prod N T (x\ prod `_` (F x) (_\ {{ False }})).
+reading {{ @ex2 lp:T lp:Q lp:R }} P {{ lp:H -> False }}
+    (fun `h` H (h\ {{ @ex2_ind lp:T lp:Q lp:R False lp:h lp:P }})) :-
+  Q = fun N _ F, R = fun _ _ G, !,
+  H = prod N T (x\ prod `_` (F x) (_\ prod `_` (G x) (_\ {{ False }}))).
 reading {{ reflect lp:X lp:Bo }} P {{ lp:X <-> is_true lp:Bo }} {{ meson_view lp:X lp:Bo lp:P }} :-
   views-on.
-
-% [readings P S Rs]: S proved by P and its other readings.
+reading {{ @eq bool lp:A lp:B }} P {{ is_true lp:A <-> is_true lp:B }} {{ meson_eqb lp:A lp:B lp:P }} :-
+  views-on.
+% [readings P S Rs]: S proved by P and its other readings; a statement
+% whose conclusion is a conjunction or an equivalence is replaced by its
+% two parts ([concl-part]).
 pred readings i:term, i:term, o:list (pair term term).
+readings P S Rs :- concl-part 1 S P S1 P1, !, concl-part 2 S P S2 P2,
+  std.append {readings P1 S1} {readings P2 S2} Rs.
 readings P S [pr P S|Rs] :-
   if (reading S P S1 P1)
      (readings P1 S1 Rs)
      (Rs = []).
+
+% [concl-part I S P S1 P1]: S1, proved by P1, is S with its conclusion
+% (after the variables and premises) [A /\ B] replaced by A (I = 1) or B
+% (I = 2), [A <-> B] by [A -> B] or [B -> A]: the universals hidden in
+% A and B are then reached as premises or conclusions (views [reflect P
+% b] with a quantified P, read as [P <-> b]).
+pred concl-part i:int, i:term, i:term, o:term, o:term.
+concl-part I (prod N T B) P (prod N T B1) (fun N T P1) :- !,
+  @pi-decl N T x\ concl-part I (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
+concl-part 1 {{ lp:A /\ lp:B }} P A {{ @proj1 lp:A lp:B lp:P }}.
+concl-part 2 {{ lp:A /\ lp:B }} P B {{ @proj2 lp:A lp:B lp:P }}.
+concl-part 1 {{ lp:A <-> lp:B }} P {{ lp:A -> lp:B }} {{ @proj1 (lp:A -> lp:B) (lp:B -> lp:A) lp:P }}.
+concl-part 2 {{ lp:A <-> lp:B }} P {{ lp:B -> lp:A }} {{ @proj2 (lp:A -> lp:B) (lp:B -> lp:A) lp:P }}.
 
 }}.
 
@@ -107,7 +127,8 @@ Elpi Accumulate lp:{{
 % A statement [forall x1 .. xn, A1 -> .. -> Am -> B] (variables and
 % premises in any order) is read as [qall T1 (x1\ .. qbody (A1 -> .. -> B))]:
 % the variables in front, the premises kept in order.  A premise
-% [exists z, C z] gives a variable z and the premise C z.
+% [exists z, C z] gives a variable z and the premise C z ([exists2 z, C z
+% & D z]: the premises C z and D z).
 kind qform type.
 type qall term -> (term -> qform) -> qform.
 type qbody term -> qform.
@@ -116,6 +137,9 @@ pred quant i:term, o:qform.
 quant {{ ~ lp:A }} Q :- !, quant (prod `_` A (_\ {{ False }})) Q.
 quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ F, !,
   @pi-decl `z` T z\ quant (prod `_` (F z) (_\ B)) (Q z).
+quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, A = {{ @ex2 lp:T lp:C lp:D }},
+  C = fun _ _ F, D = fun _ _ G, !,
+  @pi-decl `z` T z\ quant (prod `_` (F z) (_\ prod `_` (G z) (_\ B))) (Q z).
 quant (prod _ A (_\ B)) Q :- is-prop A, !, quant B QB, push A QB Q.
 quant (prod N T B) (qall T Q) :- !, @pi-decl N T x\ quant (B x) (Q x).
 quant B (qbody B).
@@ -277,6 +301,11 @@ instance Ctx {{ ~ lp:A }} P Vs Pf F :- !, instance Ctx (prod `_` A (_\ {{ False 
 instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ G, !,
   ground-var Ctx T V, Pf = fun `h` (G V) (h\ Pf1 h), F = prod `_` (G V) (_\ F1),
   pi h\ instance Ctx B {coq.mk-app P [{{ @ex_intro lp:T lp:C lp:V lp:h }}]} Vs (Pf1 h) F1.
+instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, A = {{ @ex2 lp:T lp:C lp:D }},
+  C = fun _ _ G1, D = fun _ _ G2, !, ground-var Ctx T V,
+  Pf = fun `h` (G1 V) (h\ fun `k` (G2 V) (k\ Pf1 h k)),
+  F = prod `_` (G1 V) (_\ prod `_` (G2 V) (_\ F1)),
+  pi h k\ instance Ctx B {coq.mk-app P [{{ @ex_intro2 lp:T lp:C lp:D lp:V lp:h lp:k }}]} Vs (Pf1 h k) F1.
 instance Ctx (prod _ A (_\ B)) P Vs (fun `h` A Pf) (prod `_` A (_\ F)) :- is-prop A, !,
   pi h\ instance Ctx B {coq.mk-app P [h]} Vs (Pf h) F.
 instance Ctx (prod _ T B) P [V|Vs] Pf F :- !,
@@ -298,11 +327,36 @@ qrules K (qall T Q) Vs Rs :-
   (@pi-decl `x` T x\ qrules K (Q x) [x|Vs] (L x)), distribute L Rs.
 qrules K (qbody B) Vs Rs :-
   std.rev Vs RVs, clausal-form B {{ true }} _ _ Cs,
-  std.flatten {std.map Cs (clause-rules (ins K RVs))} Rs.
+  std.map RVs (x\ p\ sigma T\ decl x _ T, p = pr x T) VTs,
+  std.flatten {std.map Cs (clause-rules (ins K RVs))} Rs0,
+  std.map Rs0 (r\ r1\ r1 = (r :- typed-vars VTs)) Rs.
 
 pred distribute i:(term -> list prop), o:list prop.
 distribute (_\ []) [].
 distribute (x\ [A x|L x]) [(pi x\ A x)|R] :- distribute L R.
+
+% Types of the variables of the clauses: each use of a clause declares,
+% for each of its variables X of type T, the Elpi constraint [typed X T]:
+% when X and T are ground, Rocq checks that X has type T.  So Elpi's
+% unification, which ignores types, does not build atoms with a ground
+% part of the wrong type, which Rocq's unification is not given (it raised
+% the anomaly "conversion was given unreduced term (FLambda)" on
+% bigop.big_nat_recr of the boot scan).
+pred typed-vars i:list (pair term term).
+typed-vars VTs :- std.forall VTs (p\ sigma X T\ p = pr X T, typed X T).
+
+func typed term, term.
+typed X T :- uvars-of [X, T] [] Us, not (Us = []), !, declare_constraint (typed X T) Us.
+typed X T :- coq.typecheck X T ok, !.
+
+% [uvars-of Ts Us0 Us]: Us is Us0 with the unification variables of Ts.
+pred uvars-of i:list term, i:list term, o:list term.
+uvars-of [] U U.
+uvars-of [X|Xs] U0 U :- var X, !, uvars-of Xs [X|U0] U.
+uvars-of [app L|Xs] U0 U :- !, uvars-of L U0 U1, uvars-of Xs U1 U.
+uvars-of [fun _ T F|Xs] U0 U :- !, uvars-of [T] U0 U1, (pi x\ uvars-of [F x] U1 U2), uvars-of Xs U2 U.
+uvars-of [prod _ T F|Xs] U0 U :- !, uvars-of [T] U0 U1, (pi x\ uvars-of [F x] U1 U2), uvars-of Xs U2 U.
+uvars-of [_|Xs] U0 U :- uvars-of Xs U0 U.
 
 % The search of Meson.v with unification: a literal larger than the
 % term size (tag size) is not refuted (unification can make terms grow
@@ -352,13 +406,26 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
-unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (clash A B), !, step,
+unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (clash A B),
+  not (open-binder A), not (open-binder B), !, step,
   unify-failures S, open_safe S Fs, skel A SA, skel B SB,
   not (known-failure Fs SA SB A B),
   gettimeofday T0,
   if (coq.unify-eq A B ok, ground_term A, ground_term B) true
      (gettimeofday T1, D is T1 - T0,
       if (D > 0.005) (freeze [A, B] K, stash_in_safe S (pr [SA, SB] K)) true, fail).
+
+% [open-binder A]: the type of a λ-binder of A is a unification variable.
+% Rocq-Elpi gives it to Rocq as an evar of unknown type, and Rocq's
+% unification then stopped with an anomaly ("in retyping: Not a sort",
+% bigop.sub_le_big_seq, finset.subset_le_big_cond of the boot scan): it is
+% not called on such atoms (an unknown type of a [forall] binder is fine:
+% in1W needs it).
+pred open-binder i:term.
+open-binder (app L) :- !, std.exists L open-binder.
+open-binder (fun _ T F) :- !, (var T ; pi x\ open-binder (F x)).
+open-binder (prod _ T F) :- !, (open-binder T ; pi x\ open-binder (F x)).
+open-binder (let _ T V F) :- !, (open-binder V ; pi x\ open-binder (F x)).
 
 pred known-failure i:list (pair (list term) (list term)), i:term, i:term, i:term, i:term.
 known-failure Fs SA SB A B :-
@@ -581,10 +648,11 @@ pred solve-goal i:goal, i:list argument, o:list sealed-goal.
 solve-goal (goal Ctx _ G _ _ as Goal) Args GL :-
   std.map Args lemma Ls, prop-hyps Ctx Cs,
   std.flatten {std.map {std.append Ls Cs} (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs, !,
+  std.unzip {std.append Ls Cs} _ Ss0, with-shared [G|Ss0] (
   if (eq-on, std.unzip Hs _ Ss, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
      (if (quiet-failure => solve-with Goal Hs T) true
          (eq-axioms Syms EAx, solve-with Goal {std.append Hs EAx} T))
-     (solve-with Goal Hs T),
+     (solve-with Goal Hs T)),
   refine T Goal GL.
 
 % [solve-with Goal Hs T]: T proves the goal from the hypotheses Hs (proofs
@@ -605,9 +673,14 @@ solve-with (goal Ctx _ G _ _) Hs T :-
    destructing a section hypothesis keeps it), an existential goal
    is refuted: [~ exists x, P x] is the hypothesis [forall x, ~ P x]. *)
 Ltac meson_ex_goal :=
-  repeat match goal with H : ex _ |- _ => assert_succeeds (clear H);
-      let x := fresh "x" in let Hx := fresh "H" in destruct H as [x Hx]; try clear H end;
-  lazymatch goal with |- ex _ => apply NNPP; intro | _ => idtac end.
+  repeat match goal with
+  | H : ex _ |- _ => assert_succeeds (clear H);
+      let x := fresh "x" in let Hx := fresh "H" in destruct H as [x Hx]; try clear H
+  | H : ex2 _ _ |- _ => assert_succeeds (clear H);
+      let x := fresh "x" in let Hx := fresh "H" in let Hy := fresh "H" in
+      destruct H as [x Hx Hy]; try clear H
+  end;
+  lazymatch goal with |- ex _ => apply NNPP; intro | |- ex2 _ _ => apply NNPP; intro | _ => idtac end.
 
 (* [meson tags [..]]: [u], [f] and [m] are the Elpi tactics, given the tags,
    that unfold the goal, search with the lemmas and close the propositional
