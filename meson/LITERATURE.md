@@ -178,3 +178,55 @@ conversion to a sequent proof (Schmitt-Kreitz), a reflective G3ip checker in
 the style of rtauto for propositional logic, Elpi-built proof terms in first
 order (JProver, fpc-elpi), and decidable atoms through a type class (itauto).
 See DESIGN-INT.md.
+
+## Constructive completeness of IPC for finite Kripke models (22 December 2026)
+
+Searched for phase B2 of SOUNDNESS-PLAN.md: a formal proof that every
+propositional formula has an intuitionistic proof or a finite Kripke
+countermodel, constructive (no axiom). Read = the paper or the repository
+was opened; search = seen only in search results.
+
+- C. Hagemeier, D. Kirst, "Constructive and Mechanised Meta-Theory of IEL
+  and Similar Modal Logics" (read), https://www.ps.uni-saarland.de/extras/iel-ext/,
+  code https://github.com/uds-psl/intuitionistic-epistemic-logic (branch
+  extension). **Closest match.** Constructive completeness and finite model
+  property for IEL (IPC plus a knowledge modality), and for K, D, T: a
+  decision procedure for a cut-free sequent calculus (terminating proof
+  search) gives a finite canonical model over saturated subsets of a
+  subformula universe. Coq 8.13.2, about 4 min to build; their Fig. 5:
+  completeness 75 spec + 325 proof lines, cut-elimination + decidability
+  193 + 399, natural deduction + Lindenbaum 183 + 418, models 43 + 23. Files
+  `decidability.v`, `constructiveCompleteness.v`, `embeddingIPC.v`, ...
+  **No licence file** (GitHub reports none): reuse needs the authors'
+  permission; usable as a reference for a rewrite. Not ssreflect; own
+  formula type.
+- H. Férée, S. van Gool, "Formalizing and computing propositional
+  quantifiers" (CPP 2023), code https://github.com/hferee/UIML (repository
+  read, paper not read): G4ip / G4iSL sequent calculi, termination,
+  decision procedure for iSL (`theories/iSL/DecisionProcedure.v`), Pitts'
+  uniform interpolants. **No Kripke semantics, no countermodels.** CeCILL
+  2.1, Coq 8.20.1 (states it may not build elsewhere), depends on stdpp.
+- I. Shillito, I. van der Giessen, R. Goré, R. Iemhoff, arXiv:2309.00486
+  (abstract read): new calculus for intuitionistic strong Löb logic,
+  termination and cut-admissibility in Coq. No countermodels or
+  completeness; not IPC.
+- H.-H. Dang, Saarland research immersion lab report, 2015 (read),
+  https://www.ps.uni-saarland.de/~dang/ri-lab/report.pdf: Coq, IPC
+  decidability by terminating Gentzen proof search and by Fitting
+  tableaux, Heyting-algebra completeness; for Kripke models **soundness
+  only**; countermodels only discussed. Code location not given in the
+  report.
+- Saarland "Heyting algebras and Kripke models" (read),
+  https://ps.uni-saarland.de/HeytingKripke/description.html: implication
+  and ⊥ only, soundness, Kripke to Heyting conversion; no completeness.
+- L. Nõojärv (supervisor T. Uustalu), Theory Days 2026 slides (search
+  summary only), https://theorydays.cs.ut.ee/uploads/2026/liisi-noojarv.pdf:
+  Lean, terminating proof search for IPC (Corsi–Tassi multi-succedent
+  calculus) returning a derivation or a Kripke countermodel, verified.
+  Code not found. Lean, so a port, not a reuse.
+- Lean, Kripke completeness of IPC (search only): Guo, Chen, Bentzen,
+  arXiv:2310.01916 (Henkin style); Trufas, arXiv:2410.23765 (strong
+  completeness, canonical model). Canonical models of infinite theories:
+  classical, not what B2 needs.
+- Not found: a Rocq/Coq development with G4ip and Pinto–Dyckhoff
+  countermodels.

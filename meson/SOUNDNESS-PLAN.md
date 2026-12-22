@@ -1,6 +1,7 @@
 # Soundness of connection calculi in Rocq: feasibility study (22 December 2026)
 
-Status: paper work only, nothing implemented. Question: can meson check a
+Status: phases A, B0, B1 done (see "Results" at the end); B2 not started.
+Question: can meson check a
 connection proof itself (no conversion to a sequent proof), with a soundness
 theorem proved in Rocq, constructively for the intuitionistic version?
 Companion files: [DESIGN-INT.md](DESIGN-INT.md), [LITERATURE.md](LITERATURE.md).
@@ -334,3 +335,92 @@ trusted, an `nmeson` test tactic, Pelletier 1-17).
 - Tests: Pelletier 1-17 (Prop atoms, `classic` given as `atom_dec` in the
   test file only), Peirce on booleans and Pelletier 12 on `nat` atoms
   (closed), and a non-valid formula rejected. Whole file: about 2 s.
+
+### Phase B0 (done, 22 December 2026)
+
+**2c written out**, as implemented in [MesonIConn.v](MesonIConn.v).
+
+Nodes are those of phase A. Prefix symbols (Otten 2016, Table 1, read in
+/tmp/litcheck/ARQNL2016_paper1.txt), with the position of the node as the
+name of the symbol:
+
+| node | children / literal | symbol |
+|---|---|---|
+| `(G⇒H)⁰` at c (alpha) | `G¹`, `H⁰` | constant c for both children |
+| `(G⇒H)¹` at q (beta) | `G⁰`, `H¹` | variable q for both children |
+| `A⁰` at x | literal | its own constant x |
+| `A¹` at x | literal | its own variable x |
+| `∧`, `∨` | | none |
+| `⊤⁰`, `⊥¹` | closed (`ITrue`, axiom) | |
+| `⊥⁰`, `⊤¹` | inert: never in a connection | |
+
+- *⊤/⊥ and ¬.* `¬G` is `G ⇒ ⊥`. `(G⇒⊥)⁰` gives `G¹:pa` and `⊥⁰:pa`
+  (inert), which is Otten's `(¬G)⁰ ↦ M(G¹:pa)`; `(G⇒⊥)¹` gives `G⁰:pV`
+  and `⊥¹:pV`, closed at once, which is `(¬G)¹ ↦ M(G⁰:pV)`. So Otten's
+  rows for ¬ need no case of their own. In the model, `⊤⁰` and `⊥¹` are
+  never realised (so never on the path), `⊥⁰` and `⊤¹` are realised but
+  are not literals.
+- *Copies.* A clause element is an *instance*: a position and a ground
+  substitution (values of the prefix variables, by position). Two instances
+  of the same position with different substitutions are two copies; there
+  is no global σJ. A constant is named by its position only: nanoCoP-i's
+  Skolem arguments `a*(V…)` are forgotten, which maps equal prefixes to
+  equal prefixes, so every σ-complementary connection of nanoCoP-i stays
+  one here [argued, not checked].
+- *World functions.* For a constant c at `(G⇒H)⁰`: `f_c w` is a world
+  `w' ≥ w` (found by `[pick]` on the finite type of worlds) forcing G and
+  not H, or w if there is none; for an atom constant, `f_c w = w`. The world
+  of a ground prefix is the fold of the `f_c` from w0.
+- *The path* (`onK`): at a beta node, the first child realised in the world
+  of the prefix of the children (for `(G⇒H)¹` this prefix includes the
+  value of its variable). Realisation lemma (`realised_child`): the ⇒¹ case
+  instantiates the forcing of `G⇒H` at `w` directly at the world above it;
+  the ⇒⁰ case uses the witness of `f_c`.
+- *The rules of nanoCoP-i (Fig. 1)* and their counterpart:
+  axiom = `ITrue` / empty clause; start = the root, prefix ε;
+  decomposition = `IAlpha d` / `IBeta v` (on binary nodes, nothing
+  flattened; `v` is the value of the variable of a `(G⇒H)¹`);
+  reduction and extension = `IConn v y sy`: `v` the value of the variable
+  of the literal (polarity 1), `(y, sy)` the instance connected to, ground
+  prefixes compared by string equality (no prefix unification: the
+  certificate gives a ground σJ). The extension clause is computed as in
+  phase A, a beta node being covered by a path literal when the literal lies
+  in the direction of y **and** has the same ground prefix as `sy` at the
+  children of that node. For a nanoCoP-i extension, the path literal that
+  makes C2 an e-clause (Def. 2.5) is in the same copy as C2 above it, so it
+  covers the beta nodes above C2 [argued, not checked].
+- *Not needed* (now checked in Rocq, not only on paper): no admissibility
+  (reduction ordering / occurs check), no domain condition, no regularity.
+  Of the model, the proof uses: `≤` reflexive (only for the default
+  `f_c w = w`) and transitive, the valuation monotone; persistence of
+  forcing for compound formulas is not used.
+- *Not done:* translation of nanoCoP-i's output (Otten 2021, section 3.6)
+  to `icert`.
+
+**Literature for B2** (details in [LITERATURE.md](LITERATURE.md), section
+"Constructive completeness of IPC for finite Kripke models"): no Rocq/Coq
+development gives, for every propositional formula, a proof or a finite
+countermodel. Closest: Hagemeier & Kirst (Coq 8.13.2, no licence file):
+constructive completeness and finite model property for IEL (an extension
+of IPC) by a decision procedure for a cut-free sequent calculus plus a
+finite canonical model of saturated sets of subformulas; their figures:
+completeness 75 + 325 lines, cut-elimination + decidability 193 + 399, on
+top of natural deduction and sequent calculus. Nõojärv (Lean, 2026 talk):
+proof search for IPC returning a derivation or a Kripke countermodel;
+code not found.
+
+### Phase B1 (done, 22 December 2026): go
+
+[MesonIConn.v](MesonIConn.v) (375 lines) and [tests/IConn.v](tests/IConn.v)
+(Gallina search with prefix matching, not trusted).
+
+- `icheck_sound : icheck f t -> forall (W : finType) le val, reflexive le ->
+  transitive le -> (monotone val) -> forall w, forces le val w f`;
+  `Print Assumptions`: closed. The checker has no occurs check: the
+  argument of 2c did not need it (first attempt, no retry).
+- Tests: a certificate by hand for `A ⇒ A`; 8 intuitionistic theorems
+  (syllogism, commutations, `¬¬(A∨¬A)`, de Morgan, `¬¬¬A ⇒ ¬A`, ...)
+  found by the search and checked; 4 classical-only formulas (excluded
+  middle, Peirce, `¬¬A ⇒ A`, `(A⇒B)∨(B⇒A)`) get no certificate from the
+  search; `em_rejected`: by `icheck_sound` and a two-world model, no
+  certificate of `A ∨ ¬A` is accepted (closed).
