@@ -1,6 +1,12 @@
 (* Timing driver: drv_bench PROVER ARG R [FORMULA] builds the problem once
    (generation or parsing), then runs the procedure R times. *)
 open Atp;;
+
+(* Resolution with the set of support, as at the end of resolution.ml: that
+   definition is in an example section, so it is not in the batch build. *)
+let sos_resolution fm =
+  let fm1 = askolemize(Not(generalize fm)) in
+  map (fun d -> resloop(partition (exists positive) (simpcnf(specialize(pnf (list_conj d)))))) (simpdnf fm1);;
 let () =
   let prover = Sys.argv.(1) and arg = Sys.argv.(2) and r = int_of_string Sys.argv.(3) in
   let fo () = parse Sys.argv.(4) in
@@ -16,7 +22,7 @@ let () =
     | "gilmore" -> let f = fo () in fun () -> ignore (gilmore f)
     | "davisputnam" -> let f = fo () in fun () -> ignore (davisputnam f)
     | "tab" -> let f = fo () in fun () -> ignore (tab f)
-    | "resolution" -> let f = fo () in fun () -> ignore (resolution f)
+    | "resolution" -> let f = fo () in fun () -> ignore (sos_resolution f)
     | "meson" -> let f = fo () in fun () -> ignore (meson f)
     | "complete" -> fun () ->
         ignore (complete (lpo_ge (weight ["1"; "*"; "i"])) (group, [], unions (allpairs critical_pairs group group)))

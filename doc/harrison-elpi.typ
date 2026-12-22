@@ -569,6 +569,24 @@ separate algorithm.
   set is included in the one of `D`, a merge test that instantiates nothing,
   and only then is the unification tried.
 
+*Third pass: the OCaml reference.* Harrison's set-of-support `resolution`
+is defined at the end of `resolution.ml` inside an example section
+(`START_INTERACTIVE` … `END_INTERACTIVE`), so the batch build of the OCaml
+code, like Harrison's own, ends with the plain given-clause `resolution`
+(no set of support). The timings of the first two passes compared the Elpi
+set of support with that other procedure; `tools/ocaml/bench.ml` now
+defines the set-of-support version and times it. On p46 both make about
+the same number of given-clause steps (88 in Elpi, 106 in OCaml, which
+orders its clauses differently), and the OCaml set of support takes 0.11 s
+where its plain version takes 1.1 to 1.6 s: the Elpi version is about 18
+times slower than OCaml, not 2. In Elpi, 1.8 s of the 2.2 s go to
+`incorporate`, about 1.9 ms per new clause, which is tested for
+subsumption against the given clause and the 200 to 230 unused clauses
+(8 µs per unused clause, filter and unification included). A fresh
+instance of a closure is now made in one walk (`fresh-instance`), where
+it counted the binders, built a tuple of unknowns with an `is` per
+binder, and applied the closure to it.
+
 *Before the cleaning* (55 lines) every subsumption test against the
 unused clauses ran the unification, closing a clause took a search and a
 copy through a hypothetical clause per variable, and `replace` bound its

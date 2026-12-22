@@ -26,6 +26,11 @@ func instance inst A, list term -> A.
 instance (bind C) [T|Ts] R :- instance (C T) Ts R.
 instance (body R) [] R.
 
+% The instance of a closure by fresh unknowns.
+func fresh-instance inst A -> A.
+fresh-instance (bind C) R :- fresh-instance (C X_) R.
+fresh-instance (body R) R.
+
 % P applied under the binders of a closure.
 pred under-inst i:inst A, i:(pred i:A, o:B), o:inst B.
 under-inst (bind C) P (bind D) :- pi x\ under-inst (C x) P (D x).

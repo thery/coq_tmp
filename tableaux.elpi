@@ -47,7 +47,7 @@ refute Ds :- std.forall Ds (d\ sigma P\ std.mem d (neg P), std.mem d P).
 % Number of copies of the matrix needed to refute the negation of F.
 pred prawitz i:form, o:int.
 prawitz F N :- skolemize (neg {generalize F}) (g\ sigma D\ under g simpdnf D,
-  deepen (s z) next-nat (n\ sigma Dn\ copies D n Dn, refute {instance Dn {fresh-tuple {arity Dn}}}) M,
+  deepen (s z) next-nat (n\ sigma Dn\ copies D n Dn, refute {fresh-instance Dn}) M,
   nat-int M N).
 
 % The DNF of the conjunction of N copies of the DNF D, as one closure.
@@ -60,11 +60,6 @@ pred combine i:(func A, A -> A), i:inst A, i:inst A, o:inst A.
 combine Op (bind C) D (bind R) :- !, pi x\ combine Op (C x) D (R x).
 combine Op (body A) (bind C) (bind R) :- !, pi x\ combine Op (body A) (C x) (R x).
 combine Op (body A) (body B) (body R) :- Op A B R.
-
-% A tuple of N fresh unknowns.
-func fresh-tuple int -> list term.
-fresh-tuple 0 [] :- !.
-fresh-tuple N [_|L] :- fresh-tuple {calc (N - 1)} L.
 
 % ---------------------------------------------------------------------------
 % Tableaux: expand the formulas of the branch in order; a universal formula
