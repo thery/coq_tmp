@@ -1,0 +1,29 @@
+WHY mathcomp.boot.bigop.big_nat_recl equation
+WHY mathcomp.boot.bigop.big_mkord hidden forall
+WHY mathcomp.boot.bigop.big_mknat hidden forall
+WHY mathcomp.boot.bigop.big_nat_widen view
+WHY mathcomp.boot.bigop.big_ord_widen_cond equation
+WHY mathcomp.boot.bigop.big_ord_widen equation
+WHY mathcomp.boot.bigop.big_ord_widen_leq hidden forall
+WHY mathcomp.boot.bigop.big_ord0 hidden forall
+WHY mathcomp.boot.bigop.big_mask_tuple equation
+WHY mathcomp.boot.bigop.big_mask equation
+WHY mathcomp.boot.bigop.big_tnth hidden forall
+WHY mathcomp.boot.bigop.big_tuple conversion
+WHY mathcomp.boot.bigop.big_ord_narrow_cond view
+WHY mathcomp.boot.bigop.big_ord_narrow_cond_leq equation
+WHY mathcomp.boot.bigop.big_ord_narrow equation
+WHY mathcomp.boot.bigop.big_ord_narrow_leq equation
+WHY mathcomp.boot.bigop.big_nseq_cond equation
+WHY mathcomp.boot.bigop.big_const_seq equation
+WHY mathcomp.boot.bigop.big_const equation
+WHY mathcomp.boot.bigop.big_const_nat equation
+WHY mathcomp.boot.bigop.big_const_ord equation
+WHY mathcomp.boot.bigop.big_seq1_id equation
+WHY mathcomp.boot.bigop.big_nat1_id equation
+File "./bench/boot/log/W_bigop_2.v", line 29, characters 93-372:
+Error:
+Anomaly
+"File "pretyping/evarconv.ml", line 162, characters 33-39: Assertion failed."
+Please report at http://rocq-prover.org/bugs/.
+

@@ -1,0 +1,41 @@
+WHY mathcomp.boot.bigop.Monoid.simpm hidden forall
+WHY mathcomp.boot.bigop.bigop.unlock equation
+WHY mathcomp.boot.bigop.mem_index_iota bool
+WHY mathcomp.boot.bigop.mem_index_enum hidden forall
+WHY mathcomp.boot.bigop.index_enum_uniq equation
+WHY mathcomp.boot.bigop.big_morph equation
+WHY mathcomp.boot.bigop.eq_big_op equation
+WHY mathcomp.boot.bigop.big_morph_in equation
+WHY mathcomp.boot.bigop.oopA_subdef hidden forall
+WHY mathcomp.boot.bigop.oopx1_subdef hidden forall
+WHY mathcomp.boot.bigop.oopC_subdef hidden forall
+WHY mathcomp.boot.bigop.some_big_AC_mk_monoid equation
+WHY mathcomp.boot.bigop.foldrE equation
+WHY mathcomp.boot.bigop.big_filter equation
+WHY mathcomp.boot.bigop.big_filter_cond hidden forall
+WHY mathcomp.boot.bigop.eq_bigl hidden forall
+WHY mathcomp.boot.bigop.eq_bigr equation
+WHY mathcomp.boot.bigop.eq_big hidden forall
+WHY mathcomp.boot.bigop.congr_big hidden forall
+WHY mathcomp.boot.bigop.big_nil equation
+WHY mathcomp.boot.bigop.big_cons equation
+WHY mathcomp.boot.bigop.big_rcons_op equation
+WHY mathcomp.boot.bigop.big_map equation
+WHY mathcomp.boot.bigop.big_nth hidden forall
+WHY mathcomp.boot.bigop.big_hasC view
+WHY mathcomp.boot.bigop.big_pred0_eq bool
+WHY mathcomp.boot.bigop.big_pred0 equation
+WHY mathcomp.boot.bigop.big_cat_nested equation
+WHY mathcomp.boot.bigop.big_catl equation
+WHY mathcomp.boot.bigop.big_catr bool
+WHY mathcomp.boot.bigop.big_seq_cond hidden forall
+WHY mathcomp.boot.bigop.big_seq equation
+WHY mathcomp.boot.bigop.eq_big_seq equation
+WHY mathcomp.boot.bigop.big_nat_cond hidden forall
+WHY mathcomp.boot.bigop.big_nat equation
+WHY mathcomp.boot.bigop.congr_big_nat hidden forall
+WHY mathcomp.boot.bigop.eq_big_nat hidden forall
+WHY mathcomp.boot.bigop.big_geq view
+WHY mathcomp.boot.bigop.big_ltn_cond equation
+WHY mathcomp.boot.bigop.big_addn hidden forall
+WHY mathcomp.boot.bigop.big_add1 hidden forall

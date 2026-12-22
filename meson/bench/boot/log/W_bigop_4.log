@@ -1,0 +1,11 @@
+WHY mathcomp.boot.bigop.big_if view
+WHY mathcomp.boot.bigop.partition_big view
+WHY mathcomp.boot.bigop.big_enum_val equation
+WHY mathcomp.boot.bigop.big_enum_rank equation
+WHY mathcomp.boot.bigop.big_sub_cond view
+WHY mathcomp.boot.bigop.big_sub equation
+WHY mathcomp.boot.bigop.exchange_big_dep_nat hidden forall
+File "./bench/boot/log/W_bigop_4.v", line 12, characters 92-610:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+

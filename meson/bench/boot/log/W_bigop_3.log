@@ -1,0 +1,47 @@
+WHY mathcomp.boot.bigop.big_cat_nat_idem equation
+WHY mathcomp.boot.bigop.big_split_idem hidden forall
+WHY mathcomp.boot.bigop.big_id_idem_AC hidden forall
+WHY mathcomp.boot.bigop.bigID_idem hidden forall
+WHY mathcomp.boot.bigop.bigU_idem view
+WHY mathcomp.boot.bigop.partition_big_idem view
+WHY mathcomp.boot.bigop.sig_big_dep_idem view
+WHY mathcomp.boot.bigop.pair_big_dep_idem hidden forall
+WHY mathcomp.boot.bigop.foldlE hidden forall
+WHY mathcomp.boot.bigop.foldl_idx hidden forall
+WHY mathcomp.boot.bigop.eq_big_idx_seq hidden forall
+WHY mathcomp.boot.bigop.eq_big_idx view
+WHY mathcomp.boot.bigop.big_change_idx hidden forall
+WHY mathcomp.boot.bigop.big1 hidden forall
+WHY mathcomp.boot.bigop.big1_seq hidden forall
+WHY mathcomp.boot.bigop.big_rcons hidden forall
+WHY mathcomp.boot.bigop.big_mkcond hidden forall
+WHY mathcomp.boot.bigop.big_mkcondr equation
+WHY mathcomp.boot.bigop.big_rmcond hidden forall
+WHY mathcomp.boot.bigop.big_rmcond_in hidden forall
+WHY mathcomp.boot.bigop.big_cat hidden forall
+WHY mathcomp.boot.bigop.big_allpairs_dep equation
+WHY mathcomp.boot.bigop.rev_big_rev hidden forall
+WHY mathcomp.boot.bigop.big_only1 view
+WHY mathcomp.boot.bigop.big_pred1 equation
+WHY mathcomp.boot.bigop.big_ord1 hidden forall
+WHY mathcomp.boot.bigop.big_ord1_cond equation
+WHY mathcomp.boot.bigop.big_ord1_eq view
+WHY mathcomp.boot.bigop.big_ord1_cond_eq equation
+WHY mathcomp.boot.bigop.big_cat_nat equation
+WHY mathcomp.boot.bigop.big_nat_widenl view
+WHY mathcomp.boot.bigop.big_geq_mkord equation
+WHY mathcomp.boot.bigop.big_nat1_eq hidden forall
+WHY mathcomp.boot.bigop.big_nat1_cond_eq equation
+WHY mathcomp.boot.bigop.big_nat1 hidden forall
+WHY mathcomp.boot.bigop.big_nat_recr equation
+WHY mathcomp.boot.bigop.big_nat_mul hidden forall
+WHY mathcomp.boot.bigop.big_ord_recr hidden forall
+WHY mathcomp.boot.bigop.big_sumType equation
+WHY mathcomp.boot.bigop.big_split_ord hidden forall
+WHY mathcomp.boot.bigop.big_flatten equation
+WHY mathcomp.boot.bigop.big_pmap hidden forall
+WHY mathcomp.boot.bigop.telescope_big view
+WHY mathcomp.boot.bigop.big_rem equation
+WHY mathcomp.boot.bigop.big_rev hidden forall
+WHY mathcomp.boot.bigop.eq_big_idem other(is_true)
+WHY mathcomp.boot.bigop.big_undup_iterop_count hidden forall
