@@ -495,21 +495,3 @@ From this directory:
 ```
 make
 ```
-
-To check that the main theorems use no axiom, compile a file such as
-
-```coq
-From EpistemicLogic Require Import forms rules nd models classical sc decide perm.
-From EpistemicLogic Require Import fmp semcut gk3c ndc lk hilbert misc.
-Print Assumptions sc.gen_cut.
-Print Assumptions fmp.completeness.
-Print Assumptions fmp.ielHasFmp.
-Print Assumptions classical.st2lem.
-Print Assumptions ndc.completeness.
-Print Assumptions hilbert.completeness.
-```
-
-Each answers `Closed under the global context`.
-Excluded middle in classical.v and the decidability of the Hilbert systems
-in hilbert.v are hypotheses of the theorems, not axioms.
-The directory contains no `Admitted` and no `Axiom`.
