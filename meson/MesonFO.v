@@ -23,7 +23,8 @@ Proof. by case=> H; split. Qed.
 Lemma meson_eqb (a b : bool) : a = b -> (is_true a <-> is_true b).
 Proof. by move=> ->. Qed.
 
-(* The goal [a = b] between booleans is proved as [a <-> b]. *)
+(* The goal [a = b] between booleans is proved as [a <-> b] (when meson
+   fails on [a = b]). *)
 Lemma meson_eqb_goal (a b : bool) : (is_true a <-> is_true b) -> a = b.
 Proof. by case: a; case: b => -[H1 H2] //; [rewrite H1 | rewrite H2]. Qed.
 
@@ -52,12 +53,17 @@ Qed.
      read as this product (the proof is the same, Rocq checks the
      conversion);
    - views: a conclusion [reflect P b] is read as [P <-> b] (tag
-     noviews, the proof is [meson_view]). *)
+     noviews, the proof is [meson_view]).
+   - boolean equations: a conclusion [b1 = b2] between booleans is read as
+     [b1 <-> b2] ([meson_eqb]), in a second search only ([eqb-on]). *)
 Elpi Db meson.readings lp:{{
 
 % Settings and unfolding, from meson.db (Meson.v).
 pred unfold-ok i:constant.
 pred views-on.
+% [eqb-on]: the boolean equations of the statements are read as
+% equivalences.
+pred eqb-on.
 pred unfold-head i:term, o:term.
 pred beta i:term, o:term.
 pred with-shared i:list term, i:prop.
@@ -86,7 +92,7 @@ reading {{ @ex2 lp:T lp:Q lp:R }} P {{ lp:H -> False }}
 reading {{ reflect lp:X lp:Bo }} P {{ lp:X <-> is_true lp:Bo }} {{ meson_view lp:X lp:Bo lp:P }} :-
   views-on.
 reading {{ @eq bool lp:A lp:B }} P {{ is_true lp:A <-> is_true lp:B }} {{ meson_eqb lp:A lp:B lp:P }} :-
-  views-on.
+  views-on, eqb-on.
 % [readings P S Rs]: S proved by P and its other readings; a statement
 % whose conclusion is a conjunction or an equivalence is replaced by its
 % two parts ([concl-part]).
@@ -411,7 +417,7 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
 unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (clash A B),
-  not (open-binder A), not (open-binder B), !, step,
+  type-binders A, type-binders B, !, step,
   unify-failures S, open_safe S Fs, skel A SA, skel B SB,
   not (known-failure Fs SA SB A B),
   gettimeofday T0,
@@ -419,17 +425,16 @@ unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (clash A B),
      (gettimeofday T1, D is T1 - T0,
       if (D > 0.005) (freeze [A, B] K, stash_in_safe S (pr [SA, SB] K)) true, fail).
 
-% [open-binder A]: the type of a λ-binder of A is a unification variable.
-% Rocq-Elpi gives it to Rocq as an evar of unknown type, and Rocq's
-% unification then stopped with an anomaly ("in retyping: Not a sort",
-% bigop.sub_le_big_seq, finset.subset_le_big_cond of the boot scan): it is
-% not called on such atoms (an unknown type of a [forall] binder is fine:
-% in1W needs it).
-pred open-binder i:term.
-open-binder (app L) :- !, std.exists L open-binder.
-open-binder (fun _ T F) :- !, (var T ; pi x\ open-binder (F x)).
-open-binder (prod _ T F) :- !, (open-binder T ; pi x\ open-binder (F x)).
-open-binder (let _ T V F) :- !, (open-binder V ; pi x\ open-binder (F x)).
+% [type-binders A]: the types of the λ-binders of A that are unification
+% variables are declared to be types.  Rocq-Elpi gives such a variable to
+% Rocq as an evar, of unknown type otherwise, and Rocq's unification then
+% stopped with an anomaly ("in retyping: Not a sort",
+% bigop.sub_le_big_seq, finset.subset_le_big_cond of the boot scan).
+pred type-binders i:term.
+type-binders (app L) :- !, std.forall L type-binders.
+type-binders (fun _ T F) :- !, (if (var T) (coq.typecheck-ty T _ ok) true), pi x\ type-binders (F x).
+type-binders (prod _ T F) :- !, type-binders T, pi x\ type-binders (F x).
+type-binders _.
 
 pred known-failure i:list (pair (list term) (list term)), i:term, i:term, i:term, i:term.
 known-failure Fs SA SB A B :-
@@ -648,7 +653,6 @@ prove Ctx G Hs N SSs T :-
 % fails quietly, and the choice points before it are cut.
 solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args Lemmas (solve-goal Goal Lemmas GL).
 
-pred solve-goal i:goal, i:list argument, o:list sealed-goal.
 % [stmt-hyps Ctx Hs]: the hypotheses of the context in Prop, and the
 % others with a reading in Prop (a view [reflect P b], in Set).
 pred stmt-hyps i:list prop, o:list (pair term term).
@@ -665,19 +669,32 @@ const-atom _ (prod N T F) :- !, @pi-decl N T x\ const-atom ff (F x).
 const-atom _ (app [H|_]) :- !, not (name H).
 const-atom _ T :- not (name T).
 
+pred solve-goal i:goal, i:list argument, o:list sealed-goal.
 % The given lemmas without atoms other than variables of the statement
 % (contraNN, isT) are dropped: the search does propositional reasoning
-% itself, and their clauses only take up the budget.
-solve-goal (goal Ctx _ G _ _ as Goal) Args GL :-
+% itself, and their clauses only take up the budget.  When the boolean
+% equations give readings ([eqb-on]), a second search uses them if the
+% first one fails (they help on some problems and use up the budget on
+% others).
+solve-goal (goal Ctx _ _ _ _ as Goal) Args GL :-
   std.map Args lemma Ls0, std.filter Ls0 (l\ sigma S\ l = pr _ S, const-atom ff S) Ls,
-  stmt-hyps Ctx Cs,
-  std.flatten {std.map {std.append Ls Cs} (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs, !,
-  std.unzip {std.append Ls Cs} _ Ss0, with-shared [G|Ss0] (
+  stmt-hyps Ctx Cs, std.append Ls Cs LCs,
+  all-readings LCs Hs1, (eqb-on => all-readings LCs Hs2), !,
+  if (std.length Hs1 N, std.length Hs2 N) (solve-hs Goal LCs Hs1 T)
+     (if (quiet-failure => solve-hs Goal LCs Hs1 T) true (solve-hs Goal LCs Hs2 T)),
+  refine T Goal GL.
+
+pred all-readings i:list (pair term term), o:list (pair term term).
+all-readings LCs Hs :- std.flatten {std.map LCs (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs.
+
+% [solve-hs Goal LCs Hs T]: the search with the statements LCs, read as Hs.
+pred solve-hs i:goal, i:list (pair term term), i:list (pair term term), o:term.
+solve-hs (goal _ _ G _ _ as Goal) LCs Hs T :-
+  std.unzip LCs _ Ss0, with-shared [G|Ss0] (
   if (eq-on, std.unzip Hs _ Ss, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
      (if (quiet-failure => solve-with Goal Hs T) true
          (eq-axioms Syms EAx, solve-with Goal {std.append Hs EAx} T))
-     (solve-with Goal Hs T)),
-  refine T Goal GL.
+     (solve-with Goal Hs T)).
 
 % [solve-with Goal Hs T]: T proves the goal from the hypotheses Hs (proofs
 % and statements) and the definitions hidden in their premises ([defs-of]).
@@ -704,13 +721,17 @@ Ltac meson_ex_goal :=
       let x := fresh "x" in let Hx := fresh "H" in let Hy := fresh "H" in
       destruct H as [x Hx Hy]; try clear H
   end;
-  lazymatch goal with |- ex _ => apply NNPP; intro | |- ex2 _ _ => apply NNPP; intro
-  | |- @eq bool _ _ => apply meson_eqb_goal | _ => idtac end.
+  lazymatch goal with |- ex _ => apply NNPP; intro | |- ex2 _ _ => apply NNPP; intro | _ => idtac end.
 
 (* [meson tags [..]]: [u], [f] and [m] are the Elpi tactics, given the tags,
    that unfold the goal, search with the lemmas and close the propositional
-   goal left. *)
-Ltac meson_go u f m := intros; repeat (u; intros); meson_ex_goal; f; meson_close m.
+   goal left; a goal [b1 = b2] between booleans, when meson fails on it, is
+   proved as [b1 <-> b2] ([meson_eqb_goal]). *)
+Ltac meson_go u f m := intros; repeat (u; intros); meson_ex_goal;
+  lazymatch goal with
+  | |- @eq bool _ _ =>
+      tryif (f; meson_close m) then idtac else (apply meson_eqb_goal; f; meson_close m)
+  | _ => f; meson_close m end.
 Tactic Notation "meson" ident_list(t) "[" constr_list_sep(ls, ";") "]" :=
   meson_go ltac:(elpi meson_unfold_goal ltac_string_list:(t))
     ltac:(elpi meson_fo ltac_string_list:(t) ltac_term_list:(ls)) ltac:(elpi meson ltac_string_list:(t)).

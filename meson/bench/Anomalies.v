@@ -3,7 +3,7 @@
    compile).  meson must succeed or fail cleanly on them.
    - subset_le_big_cond, sub_le_big_seq: "in retyping: Not a sort", Rocq's
      unification given an atom whose λ-binder has an unknown type
-     ([open-binder] in MesonFO.v);
+     ([type-binders] in MesonFO.v);
    - path.cycle_all2rel_in, bench/MesonWhy.v: "in retyping: Not a sort" as
      above ([open-binder] in MesonWhy.v);
    - big_nat_recr: "conversion was given unreduced term (FLambda)", an atom
