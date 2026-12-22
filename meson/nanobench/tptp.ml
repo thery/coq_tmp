@@ -38,8 +38,10 @@ let tokenize (s : string) : token array =
   let n = String.length s and toks = ref [] in
   let push t = toks := t :: !toks in
   let rec span p i = if i < n && p s.[i] then span p (i + 1) else i in
-  let starts_with i w =
-    i + String.length w <= n && String.sub s i (String.length w) = w in
+  let starts_with i w =                  (* no allocation *)
+    let m = String.length w in
+    let rec from k = k = m || (s.[i + k] = w.[k] && from (k + 1)) in
+    i + m <= n && from 0 in
   let quoted q i =                       (* i is after the opening quote *)
     let b = Buffer.create 16 in
     let rec go i =

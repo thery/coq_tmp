@@ -36,7 +36,10 @@ let () =
       Hashtbl.replace sym s (RawData.Constants.declare_global_symbol (name s))) pb.syms;
   (* A formula as an Elpi term of type form, at depth [depth]. *)
   let embed ~depth st f =
-    let c = RawQuery.global_name_to_constant st in
+    let c = (* the program's constants, looked up once *)
+      let tbl = List.map (fun s -> s, RawQuery.global_name_to_constant st s)
+          [ "and"; "or"; "imp"; "iff"; "neg"; "top"; "bot"; "all"; "ex"; "tptp-eq" ] in
+      fun s -> List.assoc s tbl in
     let app k = function
       | [] -> RawData.mkGlobal k
       | x :: xs -> RawData.mkAppGlobal k x xs in
