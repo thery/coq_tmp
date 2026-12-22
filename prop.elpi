@@ -201,7 +201,7 @@ purecnf F S :- setify {solutions (clause {nnf F})} S.
 
 % A conjunction (or disjunction) containing a literal and its negation.
 func trivial list form.
-trivial Lits :- std.exists Lits (l\ mem (neg l) Lits), !.
+trivial Lits :- std.mem Lits (neg A), mem A Lits, !.
 
 % The union of a set of As and a set of Bs (sets of ground literals, not
 % trivial) when it is not trivial: while A is chosen, the negations of its
@@ -220,10 +220,25 @@ func clash-free list form.
 clash-free [].
 clash-free [L|Ls] :- not (clashes L), clash-free Ls.
 
-% Drop trivial and subsumed sets.
+% A set without complementary literals.
+func non-trivial list form.
+non-trivial Lits :- not (trivial Lits).
+
+% Drop trivial sets and the sets with a proper subset in the set (all sorted).
 func simplify-sets list (list form) -> list (list form).
-simplify-sets S1 S :- std.filter S1 (d\ not (trivial d)) S2,
-  std.filter S2 (d\ not (std.exists S2 (d1\ psubset d1 d))) S.
+simplify-sets S1 S :- std.filter S1 non-trivial S2,
+  std.filter S2 (not-subsumed S2) S.
+
+% D has no proper subset in Ds.
+func not-subsumed list (list form), list form.
+not-subsumed Ds D :- not (std.exists Ds (proper-superset D)).
+
+func proper-superset list form, list form.
+proper-superset D D1 :- proper-subset D1 D.
+
+% Proper inclusion of sorted sets.
+func proper-subset list form, list form.
+proper-subset A B :- ord-subset A B, not (A == B).
 
 % DNF with trivial and subsumed disjuncts removed.
 func simpdnf form -> list (list form).
