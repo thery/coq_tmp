@@ -5,10 +5,12 @@ A benchmark harness for the λProlog connection prover [../nano](../nano)
 
 | file | lines | content |
 |---|---|---|
-| [tptp2elpi.ml](tptp2elpi.ml) | 425 | translator TPTP/ILTP fof+cnf → λProlog problem (OCaml) |
-| [bench.elpi](bench.elpi) | 16 | driver: runs `nano` on the translated problem |
+| [tptp.ml](tptp.ml) | 380 | TPTP/ILTP fof+cnf parser, equality axioms, goal formula (OCaml) |
+| [nanorun.ml](nanorun.ml) | 83 | runs `nano` on a problem given to Elpi as a term (OCaml, Elpi API) |
+| [tptp2elpi.ml](tptp2elpi.ml) | 76 | translator TPTP/ILTP → λProlog problem file (OCaml) |
+| [bench.elpi](bench.elpi) | 21 | driver: runs `nano` on the problem |
 | [select.sh](select.sh) | 55 | builds the problem lists of [lists/](lists) |
-| [run.sh](run.sh) | 49 | runs a list, one line per problem |
+| [run.sh](run.sh) | 56 | runs a list, one line per problem |
 | [summary.sh](summary.sh) | 17 | results table of a run |
 | [results/](results) | | raw results (`path status result prover-s wall-s`) |
 
@@ -25,10 +27,9 @@ TPTP v10.0.1 is 870 MB compressed, 9.5 GB unpacked. Nothing from the
 libraries is ever run: the scripts only `grep` them and the translator
 reads them.
 
-## Translate
+## From TPTP to nano
 
-`tptp2elpi [-root DIR] [-noeq] FILE.p > FILE.elpi` (run.sh compiles it into
-`$WORK`, by default `~/claudeExp/tptp/work`):
+tptp.ml reads a problem (both paths below share it):
 
 - `fof` and `cnf` statements and `include` (with selections); `tff`/`thf`
   are refused;
@@ -43,7 +44,21 @@ reads them.
 - symbols are prefixed (`t-f`), with the arity added when a name has two
   signatures.
 
-Example output (SYN054+1 of ILTP):
+**As a term** (default): `nanorun [-root DIR] [-noeq] -I ../nano -I . FILE.p`
+prints the `RESULT` line of bench.elpi. Elpi parses, compiles and type
+checks only nano.elpi and bench.elpi; the problem never goes through
+Elpi's parser or compiler. nanorun declares each symbol of the problem as
+a global constant (`RawData.Constants.declare_global_symbol`, before
+`Setup.init`) and registers a builtin `tptp-problem o:string, o:form`; the
+query is `tptp-problem Name F, run-problem Name F`. The builtin builds
+`F` with the raw-term API: the connectives are the program's constants
+(`RawQuery.global_name_to_constant`), `all`/`ex` are applied to `mkLam`,
+and a bound variable is `mkBound d`, d its de Bruijn *level* (the number
+of binders above it). The term is not type checked.
+
+**As a file** (the first version): `tptp2elpi [-root DIR] [-noeq] FILE.p >
+FILE.elpi`, then `elpi -I ../nano -I . -exec run FILE.elpi`. Example
+output (SYN054+1 of ILTP):
 
 ```
 accumulate bench.
@@ -52,6 +67,10 @@ type t-big_p ind -> form.
 bench-problem "SYN054+1"
   (imp (and (and (neg (ex x1\ (and (t-big_s x1) (t-big_q x1)))) ...
 ```
+
+Both paths give the same outcome on the 71 propositional problems and on
+75 FOF problems of the sample (all those proved or failed before, 20
+timeouts).
 
 ## Problem selection
 
@@ -87,55 +106,117 @@ classical, intuitionistic and modal logics", TABLEAUX 2021, Sect. 4): all
 ## Run
 
 ```
-./run.sh LIBRARY_ROOT LIST OUT     # TIMEOUT=10 JOBS=4 by default
+./run.sh LIBRARY_ROOT LIST OUT     # MODE=term TIMEOUT=10 JOBS=4 by default
 ./summary.sh OUT
 ```
 
-Each problem: translation (≤ 120 s, 8 GB), then
-`nice -n 19`, `ulimit -v 8000000`, `ulimit -t TIMEOUT` (CPU seconds,
-including Elpi's parsing and type checking). Result: `proved`, `failed`
-(no proof up to nano's path-length limit 20; not a proof of
+Each problem: `nice -n 19`, `ulimit -v 8000000`, `ulimit -t TIMEOUT` (CPU
+seconds, including the loading of the problem). `MODE=term` runs nanorun;
+`MODE=file` runs tptp2elpi (≤ 120 s, 8 GB) then elpi. Result: `proved`,
+`failed` (no proof up to nano's path-length limit 20; not a proof of
 non-theoremhood), `timeout`, `memout`, `error`, `transl` (translation
-failed). "proof time" is the prover time measured by `std.time` around
-`nano`, "wall" the wall time of the whole run of the problem.
+failed, file mode). "proof time" is the prover time measured by
+`std.time` around `nano`, "wall" the wall time of the whole run of the
+problem.
 
-## Results (22 December 2026, nano at ef38c01, 10 s CPU)
+## Loading time: file against term
 
-Machine: 14 cores, 30 GB, shared with other jobs (load 6 to 12), 4 to 6
-problems in parallel, `nice -n 19`.
+Time to the start of the search, wall seconds, one problem at a time,
+`nice -n 19`, load 4 to 5 on 14 cores (rows marked * at load 13 to 18,
+before the lexer and variable-map fixes for the term path). File: tptp2elpi
+then Elpi (parse, compile, type check); term: nanorun (TPTP parsing, then
+building the term). Memory: maximum resident size of the Elpi process
+(file) or of nanorun (term).
 
-Propositional (71 problems, 55 s wall with 4 jobs):
+| problem | λProlog file | file: tptp2elpi + elpi | file: elpi memory | term | term memory |
+|---|---|---|---|---|---|
+| LAT285+4 | 13 MB | 3.5 + 16.1 = 19.6 | 849 MB | 4.1 | 136 MB |
+| SEU420+4 | 37 MB | 9.5 + 33.0 = 42.5 | 2.1 GB | 7.3 | 353 MB |
+| CAT032+4 * | 12 MB | 4.6 + 17.0 = 21.6 | 762 MB | 3.6 | 135 MB |
+| GRP648+4 * | 16 MB | 4.3 + 18.5 = 22.8 | 982 MB | 4.7 | 172 MB |
+| TOP023+4 * | 15 MB | 4.8 + 18.3 = 23.1 | 913 MB | 4.5 | 148 MB |
+| HWV124+1 * | 29 MB | 9.2 + 54.9 = 64.1 | 2.2 GB | 9.6 | 531 MB |
+| CSR037+5 * | 90 MB | 26.8 + 136.8 = 163.6 | 4.3 GB | 29.5 | 1.3 GB |
+
+The term path is 4 to 6 times faster and takes 3 to 6 times less memory.
+What is left is OCaml's reading of the TPTP files (2 to 13 s) and, for
+problems with very many symbols, their declaration as Elpi constants:
+CSR037+5 has 358,719 symbols, `declare_global_symbol` takes about 10 s
+for them. SEU420+4 is large for a plain reason: 901 included axiom files
+(33 MB, 71,062 formulas, none included twice) and 13,354 symbols, whose
+equality axioms add 2.7 MB; the translator does not duplicate anything.
+The translator was quadratic in the number of variables bound together
+(HWV066+1 binds 2,843 variables in one formula: 8.5 s to load, now 0.4 s);
+fixed with maps, same output.
+
+On these problems nano's own preprocessing (`deltas`, the matrix, the
+literal index) then takes several seconds: on GRP648+4 `deltas` alone
+takes 7.3 s in both paths. So most stay timeouts at 10 s.
+
+## Results (22 December 2026, nano at 8c5ef39, term path, 10 s CPU)
+
+Machine: 14 cores, 30 GB, shared with other jobs, `nice -n 19`. **The FOF
+run had load 13 to 18 (4 jobs, next to Rocq workers and another prover
+run)**; the 58 problems whose loading took more than 1 s (or never ended)
+were rerun after the variable-map fix with 2 jobs, without any change of
+outcome. Timing-sensitive comparisons should be redone at lower load.
+Raw results: [results/fof64-sample-term.txt](results/fof64-sample-term.txt),
+[results/prop-term.txt](results/prop-term.txt); the first run (ef38c01,
+file path): [results/fof64-sample.txt](results/fof64-sample.txt),
+[results/prop.txt](results/prop.txt).
+
+Propositional (71 problems, 44 s wall with 4 jobs):
 
 | status | attempted | proved | failed | timeout | proof time (sum / max) |
 |---|---|---|---|---|---|
-| THM | 24 | 23 | 0 | 1 | 0.05 / 0.03 |
-| UNS | 37 | 29 | 0 | 8 | 12.36 / 5.34 |
+| THM | 24 | 23 | 0 | 1 | 0.09 / 0.05 |
+| UNS | 37 | 29 | 0 | 8 | 7.36 / 2.81 |
 | CSA | 2 | 0 | 2 | 0 | – |
-| SAT | 8 | 0 | 1 | 7 | – |
+| SAT | 8 | 0 | 5 | 3 | – |
 
-No unsound answer (no proof of a CSA/SAT problem). Unproved valid ones:
-HWV003-3, MSC007-1.008, PUZ015-2.006, PUZ016-2.005, PUZ030-2, SYN001-1.005,
-SYN090-1.008, SYN094-1.005 (UNS), SYN007+1.014 (THM).
+Same proofs as at ef38c01 (52); 4 more SAT problems end with `failed`
+instead of a timeout. The file path gives the same outcomes. No unsound
+answer. Unproved valid ones: HWV003-3, MSC007-1.008, PUZ015-2.006,
+PUZ016-2.005, PUZ030-2, SYN001-1.005, SYN090-1.008, SYN094-1.005 (UNS),
+SYN007+1.014 (THM).
 
-First order, fof64-sample (600 problems, 18.5 min wall with 6 jobs):
+First order, fof64-sample (600 problems, 25.5 min wall with 4 jobs):
 
-| status | attempted | proved | failed | timeout | transl | proof time (sum / max) |
-|---|---|---|---|---|---|---|
-| THM | 493 | 48 | 0 | 445 | 0 | 69.10 / 8.67 |
-| UNS | 15 | 2 | 0 | 13 | 0 | 2.36 / 2.34 |
-| CAX | 15 | 1 | 0 | 10 | 4 | 0.00 / 0.00 |
-| CSA | 59 | 0 | 4 | 55 | 0 | – |
-| SAT | 13 | 0 | 0 | 13 | 0 | – |
-| UNK | 5 | 0 | 0 | 5 | 0 | – |
+| status | attempted | proved | failed | timeout | proof time (sum / max) |
+|---|---|---|---|---|---|
+| THM | 493 | 48 | 0 | 445 | 60.25 / 9.26 |
+| UNS | 15 | 2 | 0 | 13 | 1.54 / 1.52 |
+| CAX | 15 | 1 | 0 | 14 | 0.00 / 0.00 |
+| CSA | 59 | 0 | 6 | 53 | – |
+| SAT | 13 | 0 | 0 | 13 | – |
+| UNK | 5 | 0 | 0 | 5 | – |
 
-Proved 51 / 600 = 8.5 % (CAX = contradictory axioms, so a proof is
-correct). No proof of a CSA/SAT problem. The 4 `transl` are CSR…+6, whose
-axiom file (CSR002+5.ax) is 477 MB. Of the 541 timeouts, 517 are in the
-search, 24 still loading the problem in Elpi. Proved by domain: SYN 17,
-GEO 9, SET 6, KRS 4, and 1 or 2 each in CSR, KLE, LCL, NLP, NUM, PUZ, SEU,
-SWB, SWV.
+Proved 51 / 600 = 8.5 %, as at ef38c01 but not the same problems:
+GEO200+2 is now proved, LCL638+1.001 (proved in 9.0 s before) times out.
+No proof of a CSA/SAT problem. NLP114+1 and NLP195+1 (CSA) now end with
+`failed`. Problems that never reached the search: 24 at ef38c01 (plus
+the 4 CSR…+6 not translated), now 6: CSR037+5, CSR061+5 and the four
+CSR…+6 (hundreds of thousands of symbols, see above).
 
-## Comparison with nanoCoP (Otten 2021, TPTP v6.4.0 FOF, 8044 problems)
+## Comparison with nanoCoP
+
+**Same sample, same machine** (nanoCoP 2.0 with ECLiPSe, full mode =
+Otten's strategy schedule, 10 s; runs in ~/claudeExp/nanocop-run, same
+load conditions):
+
+| | nano (8c5ef39) | nanoCoP 2.0 full |
+|---|---|---|
+| FOF sample, proved | 51 (48 THM, 2 UNS, 1 CAX) | 135 (129 THM, 3 UNS, 3 CAX) |
+| FOF sample, `failed` | 6 CSA | 7 CSA, 4 SAT, 1 THM (SYO561+1) |
+| propositional, proved (of 61 valid) | 52 | 57 (23 THM, 34 UNS) |
+| propositional, plain mode | | 54 (23 THM, 31 UNS) |
+
+Every problem nano proves in the FOF sample, nanoCoP proves too: nano
+proves 38 % of nanoCoP's count. nanoCoP's `failed` means "Non-Theorem"
+(its complete search ended); on SYO561+1, a THM, this needs checking.
+nanoCoP's plain-mode FOF run was not finished when this was written.
+
+**Otten 2021** (TPTP v6.4.0 FOF, 8044 problems):
 
 | prover | limit | proved | proportion |
 |---|---|---|---|
@@ -144,7 +225,7 @@ SWB, SWV.
 | nanoCoP 2.0, full (strategy scheduling) | 10 s | 2079 | 25.8 % |
 | nanoCoP 2.0 | 100 s | 2500 (+133 refuted) | 31.1 % |
 | nanoCoP 1.0 | 100 s | 2055 (+133 refuted) | 25.5 % |
-| **nano (ef38c01), sample of 600** | 10 s | 51 | **8.5 %** (± about 2.2 % at 95 %) |
+| **nano (8c5ef39), sample of 600** | 10 s | 51 | **8.5 %** (± about 2.2 % at 95 %) |
 
 nano has regularity but no lemmata, no restricted backtracking and no
 strategies, so the closest column is nanoCoP's "basic"/[] at 10 s: nano
@@ -152,9 +233,10 @@ proves about half as many problems. Not comparable as measured: different
 TPTP release (7608 of the 8044 problems, maybe corrected since), a sample
 instead of the whole set, a shared machine with `nice -n 19` and several
 jobs in parallel against a dedicated 2.3 GHz Xeon, Elpi against ECLiPSe
-Prolog 5.10, and our time limit includes Elpi's loading of the problem.
-Running nanoCoP itself on the same sample and machine would remove all of
-these differences; not done here.
+Prolog 5.10, and our time limit includes the loading of the problem. The
+same-sample run above removes these differences: there nano proves 38 %
+of what nanoCoP 2.0 (full) proves, and nanoCoP proves 22.5 % of the
+sample (25.8 % of the whole set in Otten's Table 3).
 
 ## ILTP (for intuitionistic runs later)
 
