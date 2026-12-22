@@ -212,12 +212,21 @@ apply/allP => p' Hp'; have [p Hp lepp'] := H' _ Hp'.
 exact: IH Hp _ (le_trans lepp' (codeP (closed (inU_f t) Hps' Hp')).1).
 Qed.
 
+(* A sequent of the universe is derivable if and only if its code is in
+   the fixed point. *)
+Lemma Lfix_code x : inU x -> reflect (derivable prems x) (code x \in Lfix).
+Proof.
+move=> /codeP[le1 le2]; apply: (iffP (LfixP _)).
+  exact: derivable_lift mono le2.
+exact: derivable_lift mono le1.
+Qed.
+
 End FixDecide.
 
 Section Contexts.
 
 Variable X : eqType.
-Implicit Types (G O : seq X) (x B : X).
+Implicit Types (C L G O : seq X) (x B : X).
 
 (* Inclusion in an extended context. *)
 Lemma sub_cons x G : {subset G <= x :: G}.
@@ -234,6 +243,14 @@ Lemma sub_cut B G O x : {subset G <= B :: O} -> {subset x :: G <= B :: x :: O}.
 Proof.
 move=> GO u; rewrite !inE => /predU1P[->|/GO]; first by rewrite eqxx orbT.
 by rewrite inE => /orP[->|->]; rewrite ?orbT.
+Qed.
+
+(* Inclusion in a context with removed formulas, extended. *)
+Lemma sub_catCA C L G O :
+  {subset G <= C ++ O} -> {subset L ++ G <= C ++ L ++ O}.
+Proof.
+move=> GO v; rewrite !mem_cat => /orP[->|/GO]; rewrite ?orbT //.
+by rewrite mem_cat => /orP[]->; rewrite ?orbT.
 Qed.
 
 End Contexts.

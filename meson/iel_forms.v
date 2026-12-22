@@ -214,3 +214,20 @@ Proof.
 elim: G => [u //|a G IH]; rewrite /scl /=.
 by apply: sf_closed_app; [apply: scl1_closed|apply: IH].
 Qed.
+
+Section Properties.
+
+Variable E : seq form -> form -> Prop.
+
+Definition Monotonicity := forall G O s, {subset G <= O} -> E G s -> E O s.
+Definition Reflexivity := forall G s, s \in G -> E G s.
+Definition Cut := forall G s t, E G s -> E (s :: G) t -> E G t.
+Definition Consistency := exists s, ~ E [::] s.
+Definition CharFal := forall G, E G ⊥ <-> forall s, E G s.
+Definition CharImp := forall G s t, E G (s ⊃ t) <-> E (s :: G) t.
+Definition CharAnd :=
+  forall G s t, E G (s ∧ t) <-> forall u, E [:: s, t & G] u -> E G u.
+Definition CharOr :=
+  forall G s t, E G (s ∨ t) <-> forall u, E (s :: G) u -> E (t :: G) u -> E G u.
+
+End Properties.

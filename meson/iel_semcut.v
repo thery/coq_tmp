@@ -22,7 +22,8 @@
    canonical_model D == the canonical model on the subformulas of A0, s0 *)
 
 From mathcomp Require Import all_boot.
-From Meson Require Import iel_forms iel_rules iel_nd iel_models iel_sc iel_decide.
+From Meson Require Import iel_forms iel_rules iel_nd iel_models.
+From Meson Require Import iel_sc iel_decide.
 From Meson Require Import iel_fmp.
 
 Set Implicit Arguments.

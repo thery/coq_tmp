@@ -19,7 +19,7 @@
    negateAll L == the formulas of L and their negations *)
 
 From mathcomp Require Import all_boot.
-From Meson Require Import iel_forms iel_rules iel_nd iel_sc iel_decide iel_gk3c.
+From Meson Require Import iel_forms iel_rules iel_gk3c.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -137,31 +137,35 @@ Proof.
 have inA C D v : v \in C -> v \in C ++ neg D by rewrite mem_cat => ->.
 have inN C D v : v \in D -> ¬ v \in C ++ neg D.
   by move=> vD; rewrite mem_cat neg_in ?orbT.
-elim=> {A B} [A B k Ha Hb|A B Hb|A B s t Hi _ IH1 _ IH2|A B s t Hi _ IH|
-  A B s t Ha _ IH|A B s t Ha _ IH1 _ IH2|A B s t Ho _ IH1 _ IH2|
-  A B s t Ho _ IH|A B s Hk _ IH].
-- exact: ndcIE (ndcA (inN _ _ _ Hb)) (ndcA (inA _ _ _ Ha)).
-- exact/ndcA/inA.
-- apply: (ndc_cut (s := t)) IH2; apply: ndcIE (ndcA (inA _ _ _ Hi)) _.
+move: A B; apply: gk3c_ind => A B sh + _.
+rewrite mem_cat => /orP[/flatten_mapP[a Ha]|/flatten_mapP[b Hb]].
+  case: a Ha => [u|s t|s t|s t||k] Ha //=; rewrite ?inE; last first.
+    case: ifP => // Hb; rewrite inE => /eqP-> _.
+    exact: ndcIE (ndcA (inN _ _ _ Hb)) (ndcA (inA _ _ _ Ha)).
+  1-4: move=> /eqP-> /=.
+  - by move=> _; apply/ndcA/inA.
+  - by case=> IH1 [IH2 _]; apply: ndcOE (ndcA (inA _ _ _ Ha)) IH1 IH2.
+  - by case=> IH _; apply: ndcAE (ndcA (inA _ _ _ Ha)) IH.
+  case=> IH1 [IH2 _]; apply: (ndc_cut (s := t)) IH2.
+  apply: ndcIE (ndcA (inA _ _ _ Ha)) _.
   by apply/ndcC/(ndcW IH1) => v; subs.
-- by apply: ndcIE (ndcA (inN _ _ _ Hi)) _; apply/ndcII/ndcC/(ndcW IH) => v;
-    subs.
-- by apply: ndcAE (ndcA (inA _ _ _ Ha)) IH.
-- apply: ndcIE (ndcA (inN _ _ _ Ha)) _; apply: ndcAI; apply/ndcC.
-    by apply: (ndcW IH1) => v; subs.
+case: b Hb => [u|s t|s t|s t||k] Hb //=; rewrite ?inE => /eqP-> /= [IH].
+- move=> _; apply: ndcIE (ndcA (inN _ _ _ Hb)) _; apply/admissibility_K/ndcC.
+  apply: (ndcW IH) => v; rewrite !(inE, mem_cat) /= !remNotK_in_iff.
+  by case/orP=> [Kv|->]; rewrite ?mem_cat ?Kv ?orbT.
+- move=> _; apply: ndcIE (ndcA (inN _ _ _ Hb)) _.
+  by apply/ndcII/ndcC/(ndcW IH) => v; subs.
+- case=> IH2 _; apply: ndcIE (ndcA (inN _ _ _ Hb)) _; apply: ndcAI; apply/ndcC.
+    by apply: (ndcW IH) => v; subs.
   by apply: (ndcW IH2) => v; subs.
-- exact: ndcOE (ndcA (inA _ _ _ Ho)) IH1 IH2.
-- apply: (ndc_cut (s := ¬ t)).
-    apply/ndcII/(ndcIE (s := s ∨ t)); first by apply/ndcA/sub_cons/inN.
-    by apply/ndcOIR/ndcA/mem_head.
-  apply: (ndc_cut (s := ¬ s)).
-    apply/ndcII/(ndcIE (s := s ∨ t)).
-      by apply/ndcA/sub_cons/sub_cons/inN.
-    by apply/ndcOIL/ndcA/mem_head.
-  by apply: (ndcW IH) => v; subs.
-apply: ndcIE (ndcA (inN _ _ _ Hk)) _; apply/admissibility_K/ndcC.
-apply: (ndcW IH) => v; rewrite !(inE, mem_cat) /= !remNotK_in_iff.
-by case/orP=> [Kv|->]; rewrite ?mem_cat ?Kv ?orbT.
+move=> _; apply: (ndc_cut (s := ¬ t)).
+  apply/ndcII/(ndcIE (s := s ∨ t)); first by apply/ndcA/sub_cons/inN.
+  by apply/ndcOIR/ndcA/mem_head.
+apply: (ndc_cut (s := ¬ s)).
+  apply/ndcII/(ndcIE (s := s ∨ t)).
+    by apply/ndcA/sub_cons/sub_cons/inN.
+  by apply/ndcOIL/ndcA/mem_head.
+by apply: (ndcW IH) => v; subs.
 Qed.
 
 (* A single succedent derivation gives a natural deduction. *)

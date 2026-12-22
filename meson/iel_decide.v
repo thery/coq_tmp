@@ -108,17 +108,12 @@ Qed.
 (* The fixed point decides the input sequent. *)
 Lemma lfixP : reflect (gen D A0 s0) (code (A0, s0) \in Lfix (prems D) f code).
 Proof.
-have inU0 : inU (A0, s0).
-  rewrite /inU /= scl_incl' ?mem_head // andbT; apply/allP => w wA.
-  by apply: scl_incl'; rewrite !inE wA !orbT.
-have [le1 le2] := codeP inU0.
-have Rsub_refl g : Rsub g g by split.
 have Rsub_trans g1 g2 g3 : Rsub g1 g2 -> Rsub g2 g3 -> Rsub g1 g3.
   by move=> [E12 H12] [E23 H23]; split=> [|w /H12/H23 //]; rewrite E12.
-have := LfixP Rsub_refl Rsub_trans (@liftable_sub D) codeP inU_f closedU.
-move=> /(_ (code (A0, s0))) H; apply: (iffP H).
-  exact: (derivable_lift (@liftable_sub D) le2).
-exact: (derivable_lift (@liftable_sub D) le1).
+apply: (Lfix_code _ Rsub_trans (@liftable_sub D) codeP inU_f closedU).
+  by move=> g; split.
+rewrite /inU /= scl_incl' ?mem_head // andbT; apply/allP => w wA.
+by apply: scl_incl'; rewrite !inE wA !orbT.
 Qed.
 
 End Decidability.

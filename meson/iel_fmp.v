@@ -25,7 +25,8 @@
       reflectionModel M == M with a new root seeing every world *)
 
 From mathcomp Require Import all_boot.
-From Meson Require Import iel_forms iel_rules iel_nd iel_models iel_sc iel_decide.
+From Meson Require Import iel_forms iel_rules iel_nd iel_models.
+From Meson Require Import iel_sc iel_decide.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
