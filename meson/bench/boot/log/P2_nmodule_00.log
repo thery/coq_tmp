@@ -1,0 +1,6 @@
+Tactic call mathcomp.boot.nmodule.Algebra.raddf_eq0 idP ran for 0.774 secs (0.763u,0.005s) (failure)
+Tactic call mathcomp.boot.nmodule.Algebra.rpredBC idP ran for 0.575 secs (0.571u,0.s) (failure)
+Tactic call mathcomp.boot.nmodule.Algebra.rpredDr idP ran for 0.518 secs (0.512u,0.001s) (failure)
+Tactic call mathcomp.boot.nmodule.Algebra.rpredDl idP ran for 0.666 secs (0.657u,0.002s) (failure)
+Tactic call mathcomp.boot.nmodule.Algebra.rpredBr idP ran for 1.112 secs (1.103u,0.s) (failure)
+Tactic call mathcomp.boot.nmodule.Algebra.rpredBl idP ran for 0.698 secs (0.691u,0.s) (failure)

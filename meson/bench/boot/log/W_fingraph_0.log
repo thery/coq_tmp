@@ -1,0 +1,44 @@
+WHY mathcomp.boot.fingraph.subset_dfs view
+WHY mathcomp.boot.fingraph.dfs_path_ind connected
+WHY mathcomp.boot.fingraph.connect_trans view
+WHY mathcomp.boot.fingraph.connect0 view
+WHY mathcomp.boot.fingraph.connect1 view
+WHY mathcomp.boot.fingraph.path_connect view
+WHY mathcomp.boot.fingraph.connect_cycle view
+WHY mathcomp.boot.fingraph.connect_root other(is_true)
+WHY mathcomp.boot.fingraph.root_connect view
+WHY mathcomp.boot.fingraph.connect_sub view
+WHY mathcomp.boot.fingraph.relU_sym view
+WHY mathcomp.boot.fingraph.eq_connect view
+WHY mathcomp.boot.fingraph.eq_n_comp hidden forall
+WHY mathcomp.boot.fingraph.eq_n_comp_r bool
+WHY mathcomp.boot.fingraph.n_compC hidden forall
+WHY mathcomp.boot.fingraph.eq_root hidden forall
+WHY mathcomp.boot.fingraph.eq_roots hidden forall
+WHY mathcomp.boot.fingraph.connect_rev view
+WHY mathcomp.boot.fingraph.sym_connect_sym hidden forall
+WHY mathcomp.boot.fingraph.intro_closed view
+WHY mathcomp.boot.fingraph.closed_connect view
+WHY mathcomp.boot.fingraph.predC_closed hidden forall
+WHY mathcomp.boot.fingraph.closure_closed hidden forall
+WHY mathcomp.boot.fingraph.mem_closure view
+WHY mathcomp.boot.fingraph.n_comp_closure2 view
+WHY mathcomp.boot.fingraph.n_comp_connect view
+WHY mathcomp.boot.fingraph.fconnect_iter view
+WHY mathcomp.boot.fingraph.fconnect1 other(is_true)
+WHY mathcomp.boot.fingraph.orderSpred equation
+WHY mathcomp.boot.fingraph.looping_order view
+WHY mathcomp.boot.fingraph.fconnect_orbit view
+WHY mathcomp.boot.fingraph.order_gt0 equation
+WHY mathcomp.boot.fingraph.orbit_uniq view
+WHY mathcomp.boot.fingraph.findex_max bool
+WHY mathcomp.boot.fingraph.findex_iter equation
+WHY mathcomp.boot.fingraph.iter_findex bool
+WHY mathcomp.boot.fingraph.findex0 equation
+WHY mathcomp.boot.fingraph.findex_eq0 bool
+WHY mathcomp.boot.fingraph.fconnect_invariant view
+WHY mathcomp.boot.fingraph.mem_orbit hidden forall
+WHY mathcomp.boot.fingraph.image_orbit view
+WHY mathcomp.boot.fingraph.f_finv_in view
+WHY mathcomp.boot.fingraph.finv_inj_in hidden forall
+WHY mathcomp.boot.fingraph.fconnect_sym_in view

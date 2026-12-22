@@ -1,0 +1,47 @@
+WHY mathcomp.boot.fingraph.iter_order_in hidden forall
+WHY mathcomp.boot.fingraph.iter_finv_in hidden forall
+WHY mathcomp.boot.fingraph.cycle_orbit_in hidden forall
+WHY mathcomp.boot.fingraph.fpath_finv_in view
+WHY mathcomp.boot.fingraph.fpath_finv_f_in view
+WHY mathcomp.boot.fingraph.fpath_f_finv_in view
+WHY mathcomp.boot.fingraph.f_finv conversion
+WHY mathcomp.boot.fingraph.finv_f conversion
+WHY mathcomp.boot.fingraph.finv_bij hidden forall
+WHY mathcomp.boot.fingraph.fconnect_sym conversion
+WHY mathcomp.boot.fingraph.iter_order conversion
+WHY mathcomp.boot.fingraph.iter_finv conversion
+WHY mathcomp.boot.fingraph.cycle_orbit conversion
+WHY mathcomp.boot.fingraph.fpath_finv hidden forall
+WHY mathcomp.boot.fingraph.same_fconnect_finv bool
+WHY mathcomp.boot.fingraph.fcard_order_set view
+WHY mathcomp.boot.fingraph.fconnect_cycle view
+WHY mathcomp.boot.fingraph.order_le_cycle view
+WHY mathcomp.boot.fingraph.order_cycle view
+WHY mathcomp.boot.fingraph.orbitE view
+WHY mathcomp.boot.fingraph.f_finv_cycle other(phantom)
+WHY mathcomp.boot.fingraph.finv_f_cycle other(phantom)
+WHY mathcomp.boot.fingraph.finv_inj_cycle other(phantom)
+WHY mathcomp.boot.fingraph.cycle_orbit_cycle other(phantom)
+WHY mathcomp.boot.fingraph.prevE view
+WHY mathcomp.boot.fingraph.fcycle_rconsE equation
+WHY mathcomp.boot.fingraph.fcycle_consE equation
+WHY mathcomp.boot.fingraph.fcycle_consEflatten view
+WHY mathcomp.boot.fingraph.undup_cycle_cons equation
+WHY mathcomp.boot.fingraph.fcycleEflatten equation
+WHY mathcomp.boot.fingraph.fcycle_undup hidden forall
+WHY mathcomp.boot.fingraph.in_orbit_cycle hidden forall
+WHY mathcomp.boot.fingraph.eq_order_cycle hidden forall
+WHY mathcomp.boot.fingraph.iter_order_cycle hidden forall
+WHY mathcomp.boot.fingraph.fconnect_eqVf view
+WHY mathcomp.boot.fingraph.orbitPcycle view
+WHY mathcomp.boot.fingraph.order_id_cycle equation
+WHY mathcomp.boot.fingraph.order_spec_cycle_ind other
+WHY mathcomp.boot.fingraph.fconnect_f view
+WHY mathcomp.boot.fingraph.fconnect_findex view
+WHY mathcomp.boot.fingraph.fconnect_id hidden forall
+WHY mathcomp.boot.fingraph.order_id equation
+WHY mathcomp.boot.fingraph.orbit_id equation
+WHY mathcomp.boot.fingraph.froots_id hidden forall
+WHY mathcomp.boot.fingraph.fcard_id hidden forall
+WHY mathcomp.boot.fingraph.finv_eq_can connected
+WHY mathcomp.boot.fingraph.eq_finv hidden forall
