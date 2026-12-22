@@ -100,6 +100,68 @@ step :- new_int N, budget-limit L, N =< L.
 pred is-prop i:term.
 is-prop A :- coq.typecheck A {{ Prop }} ok.
 
+% [unfold-head T T1]: T1 is the head normal form of T, whose head is a
+% β-redex or a constant that may be unfolded (tags nounfold, unfold),
+% then β-normalized ([beta]): δ for the constants allowed, β, ι for
+% [match], ζ, no fixpoint, and the connectives of [reify] kept folded.
+% It is conversion: the proofs do not change, Rocq checks it.
+pred unfold-head i:term, o:term.
+unfold-head T T1 :-
+  unfoldable-head T, the-settings (settings U _ _ _ _ _), unfold-red U T T0,
+  not (T0 == T), beta T0 T1.
+
+pred unfoldable-head i:term.
+unfoldable-head (app [fun _ _ _|_]) :- !.
+unfoldable-head T :- head-const T C, unfold-ok C, not (connective-const C).
+
+pred head-args i:term, o:list term.
+head-args (app [_|As]) As :- !.
+head-args _ [].
+
+pred head-const i:term, o:constant.
+head-const (global (const C)) C.
+head-const (app [global (const C)|_]) C.
+
+% The constants of the connectives (never unfolded).
+pred connective-consts o:list constant.
+connective-consts Cs :-
+  std.map [{{ is_true }}, {{ not }}, {{ iff }}, {{ negb }}, {{ andb }}, {{ orb }}, {{ implb }}]
+    (t\ c\ t = global (const c)) Cs.
+
+pred connective-const i:constant.
+connective-const C :- connective-consts Cs, std.mem! Cs C.
+
+% [unfold-red U T T1]: the head reduction of [unfold-head] for the
+% unfolding U.  Without [unfold-all], the head constant, while it is
+% allowed, is unfolded and the result reduced by β, ι and ζ (Rocq's
+% reduction flags cannot unfold a finite set of constants only).
+pred unfold-red i:unfolding, i:term, o:term.
+unfold-red unfold-all T T1 :- !,
+  std.map {connective-consts} (c\ f\ f = coq.redflags.const c) Off,
+  coq.redflags.sub coq.redflags.all [coq.redflags.fix, coq.redflags.cofix|Off] Fl,
+  @redflags! Fl => coq.reduction.lazy.whd T T1.
+unfold-red U T T1 :-
+  if (head-const T C) (unfold-allowed U C, coq.env.const C (some Bo) _,
+                       coq.mk-app Bo {head-args T} T0)
+     (T0 = T),
+  coq.redflags.sub coq.redflags.betaiotazeta [coq.redflags.fix, coq.redflags.cofix] Fl,
+  (@redflags! Fl => coq.reduction.lazy.whd T0 T2),
+  if (not (T2 == T), unfold-red U T2 T3) (T1 = T3) (T1 = T2).
+
+% [beta T R]: R is T with its applications flattened and β-reduced (by
+% [coq.mk-app]); Rocq's reductions would also change other parts of T.
+pred beta i:term, o:term.
+beta T R :-
+  (pi H As B H1 As1 B1\ copy (app [H|As]) B :- !,
+     copy H H1, std.map As copy As1, coq.mk-app H1 As1 B1,
+     if (H1 = fun _ _ _) (copy B1 B) (B = B1)) => copy T R.
+
+% [unfold-connective B T T1]: T (a proposition when B = ff, a boolean when
+% B = tt) unfolds by [unfold-head] to T1, whose head is a connective of
+% [reify] at level B: [relU r1 r2 x y] is [r1 x y || r2 x y].
+pred unfold-connective i:bool, i:term, o:term.
+unfold-connective B T T1 :- unfold-head T T1, connective B T1 _ _, !.
+
 % [prop-hyps Ctx Hs]: the hypotheses of Ctx in Prop (proofs and statements).
 pred prop-hyps i:list prop, o:list (pair term term).
 prop-hyps Ctx Hs :- std.map-filter Ctx (d\ h\ sigma X T\ d = decl X _ T, is-prop T, h = pr X T) Hs.
@@ -141,9 +203,11 @@ connective tt {{ lp:P ==> lp:Q }} {{ FImp lp:FP lp:FQ }} [sub tt P FP, sub tt Q 
 connective tt {{ ~~ lp:P }} {{ FImp lp:FP FBot }} [sub tt P FP].
 
 % [reify B T F A0 A]: F is the formula of T at level B; A0 holds the atoms
-% met so far (propositions, booleans), A adds those of T.
+% met so far (propositions, booleans), A adds those of T.  An atom that
+% unfolds to a connective is read through its unfolding ([unfold-connective]).
 pred reify i:bool, i:term, o:term, i:pair (list term) (list term), o:pair (list term) (list term).
 reify B T F A0 A :- connective B T F Ss, !, std.fold Ss A0 reify-sub A.
+reify B T F A0 A :- unfold-connective B T T1, !, reify B T1 F A0 A.
 reify ff P {{ FAtom lp:I }} (pr Ps Bs) (pr Ps1 Bs) :- atom P Ps 0 N Ps1, nat N I.
 reify tt E {{ FAtom lp:I }} (pr Ps Bs) (pr Ps Bs1) :- atom E Bs 0 N Bs1, nat N I.
 

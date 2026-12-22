@@ -40,35 +40,24 @@ Qed.
 
 (* The other readings of a statement (tags of Meson.v):
    - unfolding: an atom whose head is a constant that may be unfolded
-     (tags nounfold, unfold) and whose δβ-head-normal form is a product is
+     (tags nounfold, unfold) and whose head normal form ([unfold-head]) is a product is
      read as this product (the proof is the same, Rocq checks the
      conversion);
    - views: a conclusion [reflect P b] is read as [P <-> b] (tag
      noviews, the proof is [meson_view]). *)
 Elpi Db meson.readings lp:{{
 
-% Settings, from meson.db (Meson.v).
+% Settings and unfolding, from meson.db (Meson.v).
 pred unfold-ok i:constant.
 pred views-on.
+pred unfold-head i:term, o:term.
+pred beta i:term, o:term.
 
-% [unfold-prod A B]: B is the δβ-head-normal form of the atom A, a
-% product, by unfolding constants allowed by the tags.
-% The connective [~] is not an atom.
+% [unfold-prod A B]: B is the head normal form of the atom A
+% ([unfold-head]), a product.  The connective [~] is not an atom.
 pred unfold-prod i:term, o:term.
 unfold-prod {{ ~ _ }} _ :- !, fail.
-unfold-prod A B :-
-  (A = global (const C), Args = [] ; A = app [global (const C)|Args]), !,
-  unfold-ok C, coq.env.const C (some Bo) _,
-  coq.mk-app Bo Args B1,
-  if (B1 = prod _ _ _) (beta B1 B) (unfold-prod B1 B).
-
-% [beta T R]: R is T with its applications flattened and β-reduced (by
-% [coq.mk-app]); Rocq's reductions would also change other parts of T.
-pred beta i:term, o:term.
-beta T R :-
-  (pi H As B H1 As1 B1\ copy (app [H|As]) B :- !,
-     copy H H1, std.map As copy As1, coq.mk-app H1 As1 B1,
-     if (H1 = fun _ _ _) (copy B1 B) (B = B1)) => copy T R.
+unfold-prod A B :- unfold-head A B, B = prod _ _ _.
 
 % [reading S P S1 P1]: P1 is a proof of S1, another reading of the
 % statement S proved by P: its conclusion (after the variables and
