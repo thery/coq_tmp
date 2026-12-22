@@ -1,0 +1,49 @@
+WHY mathcomp.boot.fintype.isFinite.enumP_subdef hidden forall
+WHY mathcomp.boot.fintype.enumP_subdef conversion
+WHY mathcomp.boot.fintype.FiniteNES.Finite.enum.unlock equation
+WHY mathcomp.boot.fintype.FiniteNES.Finite.uniq_enumP hidden forall
+WHY mathcomp.boot.fintype.FiniteNES.Finite.count_enumP hidden forall
+WHY mathcomp.boot.fintype.fin_pickleK view
+WHY mathcomp.boot.fintype.card.unlock equation
+WHY mathcomp.boot.fintype.subset.unlock equation
+WHY mathcomp.boot.fintype.enumP hidden forall
+WHY mathcomp.boot.fintype.mem_enum hidden forall
+WHY mathcomp.boot.fintype.enum_uniq hidden forall
+WHY mathcomp.boot.fintype.enum1 view
+WHY mathcomp.boot.fintype.eq_pick equation
+WHY mathcomp.boot.fintype.cardE equation
+WHY mathcomp.boot.fintype.eq_card equation
+WHY mathcomp.boot.fintype.card0 equation
+WHY mathcomp.boot.fintype.card1 equation
+WHY mathcomp.boot.fintype.cardUI equation
+WHY mathcomp.boot.fintype.cardID hidden forall
+WHY mathcomp.boot.fintype.cardC equation
+WHY mathcomp.boot.fintype.cardU1 view
+WHY mathcomp.boot.fintype.card2 equation
+WHY mathcomp.boot.fintype.cardC1 equation
+WHY mathcomp.boot.fintype.cardD1 view
+WHY mathcomp.boot.fintype.card_size equation
+WHY mathcomp.boot.fintype.card0_eq view
+WHY mathcomp.boot.fintype.fintype0 hidden forall
+WHY mathcomp.boot.fintype.subsetE bool
+WHY mathcomp.boot.fintype.subset_leq_card view
+WHY mathcomp.boot.fintype.subxx_hint view
+WHY mathcomp.boot.fintype.eq_subset hidden forall
+WHY mathcomp.boot.fintype.eq_subset_r hidden forall
+WHY mathcomp.boot.fintype.eq_subxx hidden forall
+WHY mathcomp.boot.fintype.subset_predT view
+WHY mathcomp.boot.fintype.predT_subset view
+WHY mathcomp.boot.fintype.subset_pred1 view
+WHY mathcomp.boot.fintype.subset_leqif_card view
+WHY mathcomp.boot.fintype.subset_trans view
+WHY mathcomp.boot.fintype.subset_all view
+WHY mathcomp.boot.fintype.subset_cons view
+WHY mathcomp.boot.fintype.subset_cons2 view
+WHY mathcomp.boot.fintype.subset_catl view
+WHY mathcomp.boot.fintype.subset_catr view
+WHY mathcomp.boot.fintype.subset_cat2 view
+WHY mathcomp.boot.fintype.filter_subset view
+WHY mathcomp.boot.fintype.subset_filter view
+WHY mathcomp.boot.fintype.proper_sub view
+WHY mathcomp.boot.fintype.proper_subn view
+WHY mathcomp.boot.fintype.proper_trans view

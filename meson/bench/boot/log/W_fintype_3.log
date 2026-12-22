@@ -1,0 +1,41 @@
+WHY mathcomp.boot.fintype.ordS_subproof other(is_true)
+WHY mathcomp.boot.fintype.ord_pred_subproof other(is_true)
+WHY mathcomp.boot.fintype.ordSK hidden forall
+WHY mathcomp.boot.fintype.ord_predK hidden forall
+WHY mathcomp.boot.fintype.ordS_bij hidden forall
+WHY mathcomp.boot.fintype.ord_pred_bij hidden forall
+WHY mathcomp.boot.fintype.rev_ord_proof bool
+WHY mathcomp.boot.fintype.rev_ordK hidden forall
+WHY mathcomp.boot.fintype.inj_leq equation
+WHY mathcomp.boot.fintype.enum_rank_subproof equation
+WHY mathcomp.boot.fintype.enum_rank_in.unlock equation
+WHY mathcomp.boot.fintype.enum_valP hidden forall
+WHY mathcomp.boot.fintype.enum_val_nth equation
+WHY mathcomp.boot.fintype.nth_image equation
+WHY mathcomp.boot.fintype.nth_enum_rank_in hidden forall
+WHY mathcomp.boot.fintype.nth_enum_rank hidden forall
+WHY mathcomp.boot.fintype.enum_rankK hidden forall
+WHY mathcomp.boot.fintype.enum_valK_in hidden forall
+WHY mathcomp.boot.fintype.enum_val_inj other(is_true)
+WHY mathcomp.boot.fintype.enum_val_bij_in hidden forall
+WHY mathcomp.boot.fintype.eq_enum_rank_in hidden forall
+WHY mathcomp.boot.fintype.enum_rank_in_inj hidden forall
+WHY mathcomp.boot.fintype.enum_rank_bij hidden forall
+WHY mathcomp.boot.fintype.enum_val_bij hidden forall
+WHY mathcomp.boot.fintype.fin_all_exists view
+WHY mathcomp.boot.fintype.fin_all_exists2 hidden forall
+WHY mathcomp.boot.fintype.enum_rank_ord hidden forall
+WHY mathcomp.boot.fintype.enum_val_ord hidden forall
+WHY mathcomp.boot.fintype.bumpK hidden forall
+WHY mathcomp.boot.fintype.neq_bump hidden forall
+WHY mathcomp.boot.fintype.unbumpKcond bool
+WHY mathcomp.boot.fintype.unbumpK hidden forall
+WHY mathcomp.boot.fintype.bumpDl hidden forall
+WHY mathcomp.boot.fintype.unbumpDl hidden forall
+WHY mathcomp.boot.fintype.unbumpS equation
+WHY mathcomp.boot.fintype.leq_bump bool
+WHY mathcomp.boot.fintype.bumpC hidden forall
+WHY mathcomp.boot.fintype.lift_subproof equation
+WHY mathcomp.boot.fintype.unlift_subproof hidden forall
+WHY mathcomp.boot.fintype.unlift_none view
+WHY mathcomp.boot.fintype.lift_inj connected

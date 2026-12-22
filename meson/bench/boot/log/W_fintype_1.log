@@ -1,0 +1,43 @@
+WHY mathcomp.boot.fintype.proper_sub_trans view
+WHY mathcomp.boot.fintype.sub_proper_trans view
+WHY mathcomp.boot.fintype.proper_card view
+WHY mathcomp.boot.fintype.proper_irrefl bool
+WHY mathcomp.boot.fintype.properxx bool
+WHY mathcomp.boot.fintype.eq_proper hidden forall
+WHY mathcomp.boot.fintype.eq_proper_r hidden forall
+WHY mathcomp.boot.fintype.disjoint_sym hidden forall
+WHY mathcomp.boot.fintype.eq_disjoint hidden forall
+WHY mathcomp.boot.fintype.eq_disjoint_r hidden forall
+WHY mathcomp.boot.fintype.subset_disjoint bool
+WHY mathcomp.boot.fintype.disjoint_subset hidden forall
+WHY mathcomp.boot.fintype.disjointFr view
+WHY mathcomp.boot.fintype.disjointWl bool
+WHY mathcomp.boot.fintype.disjointWr bool
+WHY mathcomp.boot.fintype.eq_disjoint0 hidden forall
+WHY mathcomp.boot.fintype.disjoint1 view
+WHY mathcomp.boot.fintype.eq_disjoint1 hidden forall
+WHY mathcomp.boot.fintype.disjointU view
+WHY mathcomp.boot.fintype.disjointU1 bool
+WHY mathcomp.boot.fintype.disjoint_has view
+WHY mathcomp.boot.fintype.disjoint_cat bool
+WHY mathcomp.boot.fintype.map_subset view
+WHY mathcomp.boot.fintype.existsb view
+WHY mathcomp.boot.fintype.exists_inb view
+WHY mathcomp.boot.fintype.eq_existsb bool
+WHY mathcomp.boot.fintype.eq_forallb_in hidden forall
+WHY mathcomp.boot.fintype.existsbWl view
+WHY mathcomp.boot.fintype.existsbWr view
+WHY mathcomp.boot.fintype.negb_exists_in hidden forall
+WHY mathcomp.boot.fintype.size_image equation
+WHY mathcomp.boot.fintype.f_iinv equation
+WHY mathcomp.boot.fintype.mem_iinv other(is_true)
+WHY mathcomp.boot.fintype.image_f view
+WHY mathcomp.boot.fintype.codom_f other(is_true)
+WHY mathcomp.boot.fintype.image_codom view
+WHY mathcomp.boot.fintype.image_pred0 hidden forall
+WHY mathcomp.boot.fintype.mem_image hidden forall
+WHY mathcomp.boot.fintype.iinv_f other(is_true)
+WHY mathcomp.boot.fintype.image_pre hidden forall
+WHY mathcomp.boot.fintype.bij_on_codom hidden forall
+WHY mathcomp.boot.fintype.bij_on_image conversion
+WHY mathcomp.boot.fintype.map_preim view
