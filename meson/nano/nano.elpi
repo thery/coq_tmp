@@ -102,7 +102,7 @@ tree-of-shape [K|Ss] Xs (s-delta P B) T Ss' :-
   tree-of Ss Xs P (B (K Xs)) T Ss'.
 tree-of-shape Ss _ (s-leaf T) T Ss.
 
-% ------------------------------------------------------------------ search
+% ------------------------------------------------ positions and certificates
 
 % Positions: the directions from the root to a node, innermost first.
 % A copy of a γ node is named by a fresh constant, scoped to the subproof

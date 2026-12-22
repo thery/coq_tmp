@@ -308,11 +308,17 @@ are inflated.
   [invalid (12)], [all rejected within the bound 20], [x11 0.34 s, others < 0.02 s],
 )
 
-No wrong answer. Pelletier 43 is not solved within 10 minutes; the search is still at
-path length 2 after 60 s. Its hypothesis
-$forall x y. Q x y <-> forall z. (F z x <-> F z y)$ gives many
-unifiable $F$ literals under three γ nodes, each reachable through a
-reused or a new copy.
+No wrong answer. Pelletier 43 is not solved within 10 minutes. With the
+index, the bounds 1 and 2 are exhausted in about 2 minutes (before, the
+search was still at 2 after 60 s); the search at bound 3 does not end in
+the remaining 8 minutes. Its hypothesis
+$forall x y. Q x y <-> forall z. (F z x <-> F z y)$, read with
+`iff` as two implications, holds eight $F$ literals under two or three
+γ nodes; most pairs of them unify, and at each γ node an extension may
+take a copy in use or a new one. No proof has a path of length 2 or
+less, and a proof needs several copies of the hypothesis, so the
+complete search (no restricted backtracking, no lemmata) is too large
+at bound 3.
 
 Comparison with the `meson` tactic (`../README.md`, `../BENCH.md`):
 `meson` proves Pelletier 1-17 with a checked proof (about 0.4 s for the
