@@ -327,11 +327,36 @@ qrules K (qall T Q) Vs Rs :-
   (@pi-decl `x` T x\ qrules K (Q x) [x|Vs] (L x)), distribute L Rs.
 qrules K (qbody B) Vs Rs :-
   std.rev Vs RVs, clausal-form B {{ true }} _ _ Cs,
-  std.flatten {std.map Cs (clause-rules (ins K RVs))} Rs.
+  std.map RVs (x\ p\ sigma T\ decl x _ T, p = pr x T) VTs,
+  std.flatten {std.map Cs (clause-rules (ins K RVs))} Rs0,
+  std.map Rs0 (r\ r1\ r1 = (r :- typed-vars VTs)) Rs.
 
 pred distribute i:(term -> list prop), o:list prop.
 distribute (_\ []) [].
 distribute (x\ [A x|L x]) [(pi x\ A x)|R] :- distribute L R.
+
+% Types of the variables of the clauses: each use of a clause declares,
+% for each of its variables X of type T, the Elpi constraint [typed X T]:
+% when X and T are ground, Rocq checks that X has type T.  So Elpi's
+% unification, which ignores types, does not build atoms with a ground
+% part of the wrong type, which Rocq's unification is not given (it raised
+% the anomaly "conversion was given unreduced term (FLambda)" on
+% bigop.big_nat_recr of the boot scan).
+pred typed-vars i:list (pair term term).
+typed-vars VTs :- std.forall VTs (p\ sigma X T\ p = pr X T, typed X T).
+
+func typed term, term.
+typed X T :- uvars-of [X, T] [] Us, not (Us = []), !, declare_constraint (typed X T) Us.
+typed X T :- coq.typecheck X T ok, !.
+
+% [uvars-of Ts Us0 Us]: Us is Us0 with the unification variables of Ts.
+pred uvars-of i:list term, i:list term, o:list term.
+uvars-of [] U U.
+uvars-of [X|Xs] U0 U :- var X, !, uvars-of Xs [X|U0] U.
+uvars-of [app L|Xs] U0 U :- !, uvars-of L U0 U1, uvars-of Xs U1 U.
+uvars-of [fun _ T F|Xs] U0 U :- !, uvars-of [T] U0 U1, (pi x\ uvars-of [F x] U1 U2), uvars-of Xs U2 U.
+uvars-of [prod _ T F|Xs] U0 U :- !, uvars-of [T] U0 U1, (pi x\ uvars-of [F x] U1 U2), uvars-of Xs U2 U.
+uvars-of [_|Xs] U0 U :- uvars-of Xs U0 U.
 
 % The search of Meson.v with unification: a literal larger than the
 % term size (tag size) is not refuted (unification can make terms grow
@@ -381,13 +406,26 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
-unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (clash A B), !, step,
+unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (clash A B),
+  not (open-binder A), not (open-binder B), !, step,
   unify-failures S, open_safe S Fs, skel A SA, skel B SB,
   not (known-failure Fs SA SB A B),
   gettimeofday T0,
   if (coq.unify-eq A B ok, ground_term A, ground_term B) true
      (gettimeofday T1, D is T1 - T0,
       if (D > 0.005) (freeze [A, B] K, stash_in_safe S (pr [SA, SB] K)) true, fail).
+
+% [open-binder A]: the type of a λ-binder of A is a unification variable.
+% Rocq-Elpi gives it to Rocq as an evar of unknown type, and Rocq's
+% unification then stopped with an anomaly ("in retyping: Not a sort",
+% bigop.sub_le_big_seq, finset.subset_le_big_cond of the boot scan): it is
+% not called on such atoms (an unknown type of a [forall] binder is fine:
+% in1W needs it).
+pred open-binder i:term.
+open-binder (app L) :- !, std.exists L open-binder.
+open-binder (fun _ T F) :- !, (var T ; pi x\ open-binder (F x)).
+open-binder (prod _ T F) :- !, (open-binder T ; pi x\ open-binder (F x)).
+open-binder (let _ T V F) :- !, (open-binder V ; pi x\ open-binder (F x)).
 
 pred known-failure i:list (pair (list term) (list term)), i:term, i:term, i:term, i:term.
 known-failure Fs SA SB A B :-
