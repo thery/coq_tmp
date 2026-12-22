@@ -378,7 +378,7 @@ apply: gk3c_ind => A2 B sh Hsh /allpP Hd /allpP IH A AA R.
 have [H|H|[]] := @kshapes_split [:: K s] [::] _ _ A B sh (fun k => erefl) AA
   (fun _ x => x) Hsh => //.
 apply: (gk3c_rule H); apply/allpP => -[[L1 L2] []] Hp /=.
-  apply: IH Hp _ _ _; first exact: (@sub_catCA _ [:: K s]).
+  apply: IH Hp _ _ _; first exact: sub_cut.
   by apply: (gk3_monol R); apply: remNotK_subset; subs.
 apply: cs; first by apply: (gk3cW R); subs.
 apply: (gk3_monol (Hd _ Hp)) => v /=; rewrite inE !mem_cat.
@@ -396,7 +396,7 @@ apply: gk3c_ind => {A0 B1 H1} A B sh Hsh /allpP Hd /allpP IH B' BB H2.
 have [H|H|[k kA]] := @kshapes_split [::] [:: s] A B A B' sh (fun k => erefl)
   (fun _ x => x) BB Hsh.
 - apply: (gk3c_rule H); apply/allpP => -[[L1 L2] []] Hp /=; last exact: Hd _ Hp.
-  apply: IH Hp _ _ _; first exact: (@sub_catCA _ [:: s]).
+  apply: IH Hp _ _ _; first exact: sub_cut.
   by apply: (gk3cW H2); subs.
 2: by rewrite inE => /eqP Es; apply: (gk3_monol H2); rewrite -Es; subs.
 move: H; rewrite /kshapes /= cats0.
@@ -405,7 +405,8 @@ case: s IHs IH Hd BB H2 => [u|u t|u t|u t||k] IHs IH Hd BB H2 //=;
   exact: cut_K (IHs u (mem_head _ _)) H2 _ (fun _ x => x) (Hd _ (mem_head _ _)).
 all: have [cu ct] := (IHs u (mem_head _ _), IHs t (mem_last u [:: t])).
 - have H : gk3c (u :: A) (t :: B').
-    by apply: IH (mem_head _ _) _ (sub_cut BB) _; apply: (gk3cW H2); subs.
+    apply: IH (mem_head _ _) _ (sub_cut (L := [:: t]) BB) _.
+    by apply: (gk3cW H2); subs.
   have Y : gk3c A (u :: B').
     apply: (gk3c_hp (fun h => @inversionIL h u t A _ (mem_head _ _))).
     by apply: (gk3_monor H2); subs.
@@ -414,9 +415,11 @@ all: have [cu ct] := (IHs u (mem_head _ _), IHs t (mem_last u [:: t])).
     by apply: (gk3_monol H2); subs.
   by apply: ct _ Z; apply: cu _ H; apply: (gk3_monor Y); subs.
 - have H1 : gk3c A (u :: B').
-    by apply: IH (mem_head _ _) _ (sub_cut BB) _; apply: (gk3cW H2); subs.
+    apply: IH (mem_head _ _) _ (sub_cut (L := [:: u]) BB) _.
+    by apply: (gk3cW H2); subs.
   have H3 : gk3c A (t :: B').
-    by apply: IH (mem_last _ _) _ (sub_cut BB) _; apply: (gk3cW H2); subs.
+    apply: IH (mem_last _ _) _ (sub_cut (L := [:: t]) BB) _.
+    by apply: (gk3cW H2); subs.
   have Z : gk3c [:: u, t & A] B'.
     have tA : t \in [:: u, t & A] by rewrite !inE eqxx orbT.
     apply: (gk3c_hp (fun h => @inversionAL h u t _ B' (mem_head _ _) tA)).
@@ -424,7 +427,7 @@ all: have [cu ct] := (IHs u (mem_head _ _), IHs t (mem_last u [:: t])).
   apply: cu H1 _; apply: ct; first by apply: (gk3_monol H3); subs.
   by apply: (gk3_monol Z); subs.
 have H : gk3c A [:: u, t & B'].
-  apply: IH (mem_head _ _) _ (@sub_catCA _ [:: u ∨ t] _ _ _ BB) _.
+  apply: IH (mem_head _ _) _ (sub_cut (L := [:: u; t]) BB) _.
   by apply: (gk3cW H2); subs.
 have X1 : gk3c (u :: A) B'.
   apply: (gk3c_hp (fun h => @inversionOL1 h u t _ B' (mem_head _ _))).

@@ -244,15 +244,6 @@ Variable D : dtype.
 Local Notation gen := (gen D).
 Local Notation gens := (gens D).
 
-(* An extended context is included in the extended context with the cut
-   formula. *)
-Lemma sub_cat_cut B L G O : {subset G <= B :: O} ->
-  {subset L ++ G <= B :: L ++ O}.
-Proof.
-move=> GO v; rewrite !(inE, mem_cat) => /orP[->|/GO]; rewrite ?orbT //.
-by rewrite inE => /orP[->|->]; rewrite ?orbT.
-Qed.
-
 (* The unboxed context, with the cut formula unboxed when it is a box. *)
 Lemma unK_cut B G O : {subset G <= B :: O} ->
   {subset unK G <= B :: remNotK [:: B] ++ unK O}.
@@ -285,9 +276,9 @@ Proof.
 move=> pL pK; apply: gen_ind => O A sh Hsh _ /allpP IH O' OO' GO'.
 have prem p : p \in sh -> gen (capp unK p.1 O') (odflt A p.2).
   move=> /IH {}IH; case: p => [[L []] v] /= in IH *; rewrite /capp /= in IH *.
-    by apply: IH => [|w /GO']; [exact: sub_cat_cut|rewrite mem_cat orbC => ->].
+    by apply: IH => [|w /GO']; [exact: sub_cut|rewrite mem_cat orbC => ->].
   apply: (pK _ _ _ GO'); apply: IH => [|w /GO' /unK_sub].
-    exact: sub_cat_cut (unK_cut OO').
+    exact: sub_cut (unK_cut OO').
   by rewrite !mem_cat => ->; rewrite !orbT.
 case: (shapes_cons OO' Hsh) => [/gen_rule|/pL]; apply.
 1,3: exact/allpP.
@@ -434,10 +425,10 @@ Qed.
 Lemma nd2gen G s : nd D G s -> gen G s.
 Proof.
 elim=> {G s} [G s Hs|G s _ /gen_fal IH|G s t _ IH|G s t _ IH1 _ IH2|
-  G s t _ IH|G s _ IH|G s t _ IH|G s t _ IH|G s t _ IH1 _ IH2|G s t _ IH|
-  G s t _ IH|G s t u _ IH1 _ IH2 _ IH3|G s E _ IH].
+  G s t _ IH|G s _ IH|G s t _ /gen_and_both[IH _]|G s t _ /gen_and_both[_ IH]|
+  G s t _ IH1 _ IH2|G s t _ IH|G s t _ IH|
+  G s t u _ /gen_or IH1 _ /gen_imp IH2 _ /gen_imp IH3|G s E _ IH] //.
 - exact: genA.
-- exact: IH.
 - exact: genIR.
 - exact/(gen_cut IH2)/gen_imp.
 - apply/genIR/(gen_cut (genW IH (@sub_cons _ _ _)))/genKI.
@@ -445,25 +436,15 @@ elim=> {G s} [G s Hs|G s _ /gen_fal IH|G s t _ IH|G s t _ IH1 _ IH2|
     by rewrite unK_in_iff !inE eqxx !orbT.
   by apply: genA; rewrite unK_in_iff !inE eqxx !orbT.
 - by apply/genKI/(genW IH) => v Hv; rewrite unK_in_iff Hv.
-- exact: (proj1 (gen_and_both IH)).
-- exact: (proj2 (gen_and_both IH)).
 - exact: genAR.
 - exact: genOR1.
 - exact: genOR2.
-- apply: (proj1 (gen_or _ _ _) IH1).
-    apply: gen_cut (genW IH2 (@sub_cons _ _ _)) _.
-    apply: (genIL (s := s) (t := u)); first by rewrite mem_head.
-      by apply: genA; rewrite !inE eqxx ?orbT.
-    by apply/genA/mem_head.
-  apply: gen_cut (genW IH3 (@sub_cons _ _ _)) _.
-  apply: (genIL (s := t) (t := u)); first by rewrite mem_head.
-    by apply: genA; rewrite !inE eqxx ?orbT.
-  by apply/genA/mem_head.
-- apply/genIR/(gen_cut (genW IH (@sub_cons _ _ _))).
-  apply: (genKB _ E); apply: genKI.
-  apply: (genIL (s := s) (t := ⊥)); first by rewrite unK_in_iff !inE eqxx !orbT.
-    by apply: genA; rewrite unK_in_iff !inE eqxx !orbT.
-  by apply/genF/mem_head.
+- exact: IH1.
+apply/genIR/(gen_cut (genW IH (@sub_cons _ _ _))).
+apply: (genKB _ E); apply: genKI.
+apply: (genIL (s := s) (t := ⊥)); first by rewrite unK_in_iff !inE eqxx !orbT.
+  by apply: genA; rewrite unK_in_iff !inE eqxx !orbT.
+by apply/genF/mem_head.
 Qed.
 
 (* Natural deduction and the sequent calculus agree. *)
@@ -570,8 +551,8 @@ case: (shapes_cons GO' Hsh) => [HO|/pB[L' HL' L'L]]; last first.
   split=> // w; rewrite mem_cat => /orP[/L'L/LO'|/GO'//]; exact: sub_cons.
 right; exists sh => // p Hp; exists p => //.
 split=> // [|w /LO']; last exact: capp_sup.
-rewrite /iinst /=; case: p.1 => L2 [] /=; first exact: sub_cat_cut.
-by apply: sub_cat_cut; move: (unK_cut GO'); rewrite nK.
+rewrite /iinst /=; case: p.1 => L2 [] /=; first exact: sub_cut.
+by apply: sub_cut; move: (unK_cut GO'); rewrite nK.
 Qed.
 
 (* Height-preserving inversion of the left rule for conjunction. *)
@@ -583,14 +564,24 @@ move=> H; apply: (genh_inv (B := s ∧ t) (L := [:: s; t])) H _ _ => //.
 all: by move=> w; rewrite !inE => /orP[]->; rewrite ?orbT.
 Qed.
 
+(* Height-preserving removal of a left formula [B], not a box, whose left
+   rules all have a premise that only adds [x], from a context that
+   contains [x]. *)
+Lemma genh_inv1 B x n G u : remNotK [:: B] = [::] ->
+  (forall v sh, sh \in lshapes v B -> ([:: x], true, None) \in sh) ->
+  x \in G -> genh n (B :: G) u -> genh n G u.
+Proof.
+move=> nK pB xG H; apply: (genh_inv (B := B) (L := [:: x]) nK) H _ _ => //.
+  by move=> v sh /pB; exists [:: x].
+by move=> w /[!inE] /eqP->.
+Qed.
+
 (* Height-preserving inversion of the left rule for disjunction, left
    branch. *)
 Lemma inversionOR1 G s t C n :
   s \in G -> genh n (s ∨ t :: G) C -> genh n G C.
 Proof.
-move=> sG H; apply: (genh_inv (B := s ∨ t) (L := [:: s])) H _ _ => //.
-- by move=> v sh; rewrite inE => /eqP->; exists [:: s]; rewrite ?mem_head.
-by move=> w /[!inE] /eqP->.
+by move=> sG; apply: genh_inv1 sG => // v sh /[!inE] /eqP->; rewrite mem_head.
 Qed.
 
 (* Height-preserving inversion of the left rule for disjunction, right
@@ -598,20 +589,15 @@ Qed.
 Lemma inversionOR2 G s t C n :
   t \in G -> genh n (s ∨ t :: G) C -> genh n G C.
 Proof.
-move=> tG H; apply: (genh_inv (B := s ∨ t) (L := [:: t])) H _ _ => //.
-- move=> v sh; rewrite inE => /eqP->; exists [:: t] => //.
-  by rewrite !inE eqxx orbT.
-by move=> w /[!inE] /eqP->.
+by move=> tG; apply: genh_inv1 tG => // v sh /[!inE] /eqP->;
+  rewrite !inE eqxx ?orbT.
 Qed.
 
 (* Height-preserving inversion of the left rule for implication. *)
 Lemma inversionIL G s t r n :
   t \in G -> genh n (s ⊃ t :: G) r -> genh n G r.
 Proof.
-move=> tG H; apply: (genh_inv (B := s ⊃ t) (L := [:: t])) H _ _ => //.
-- move=> v sh; rewrite inE => /eqP->; exists [:: t] => //.
-  by rewrite !inE eqxx orbT.
-by move=> w /[!inE] /eqP->.
+by move=> tG; apply: genh_inv1 tG => // v sh /[!inE] /eqP->; rewrite !inE eqxx.
 Qed.
 
 End Height.

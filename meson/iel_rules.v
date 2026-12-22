@@ -246,13 +246,6 @@ Proof.
 by move=> GO u; rewrite !inE => /predU1P[->|/GO->]; rewrite ?eqxx ?orbT.
 Qed.
 
-(* Inclusion in a context extended with the cut formula. *)
-Lemma sub_cut B G O x : {subset G <= B :: O} -> {subset x :: G <= B :: x :: O}.
-Proof.
-move=> GO u; rewrite !inE => /predU1P[->|/GO]; first by rewrite eqxx orbT.
-by rewrite inE => /orP[->|->]; rewrite ?orbT.
-Qed.
-
 (* The parts of a concatenation are included in it. *)
 Lemma sub_catl G O : {subset G <= G ++ O}.
 Proof. by move=> u; rewrite mem_cat => ->. Qed.
@@ -260,12 +253,13 @@ Proof. by move=> u; rewrite mem_cat => ->. Qed.
 Lemma sub_catr G O : {subset O <= G ++ O}.
 Proof. by move=> u; rewrite mem_cat orbC => ->. Qed.
 
-(* Inclusion in a context with removed formulas, extended. *)
-Lemma sub_catCA C L G O :
-  {subset G <= C ++ O} -> {subset L ++ G <= C ++ L ++ O}.
+(* An extended context is included in the extended context with the cut
+   formula. *)
+Lemma sub_cut B L G O : {subset G <= B :: O} ->
+  {subset L ++ G <= B :: L ++ O}.
 Proof.
-move=> GO v; rewrite !mem_cat => /orP[->|/GO]; rewrite ?orbT //.
-by rewrite mem_cat => /orP[]->; rewrite ?orbT.
+move=> GO v; rewrite !(inE, mem_cat) => /orP[->|/GO]; rewrite ?orbT //.
+by rewrite inE => /orP[->|->]; rewrite ?orbT.
 Qed.
 
 End Contexts.
