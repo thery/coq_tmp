@@ -256,8 +256,9 @@ let rec load root path sel =
 
 (* Symbols: (name, is_predicate, arity), in order of first occurrence. *)
 let symbols_of fs =
-  let acc = ref [] in
-  let add s = if not (List.mem s !acc) then acc := s :: !acc in
+  let seen = Hashtbl.create 64 and acc = ref [] in
+  let add s =
+    if not (Hashtbl.mem seen s) then (Hashtbl.add seen s (); acc := s :: !acc) in
   let rec tm = function
     | Var _ -> ()
     | Fun (f, ts) -> add (f, false, List.length ts); List.iter tm ts in
@@ -320,10 +321,16 @@ let mangle w =
    name has more than one signature. *)
 let namer syms =
   let base (s, _, _) = mangle s in
-  let clash x = List.length (List.filter (fun y -> base y = base x) syms) > 1 in
-  fun ((_, p, n) as x) ->
-    if clash x then Printf.sprintf "%s-%c%d" (base x) (if p then 'p' else 'f') n
-    else base x
+  let count = Hashtbl.create 64 in
+  let signatures b = Option.value ~default:0 (Hashtbl.find_opt count b) in
+  List.iter (fun x -> Hashtbl.replace count (base x) (signatures (base x) + 1)) syms;
+  let name = Hashtbl.create 64 in
+  List.iter (fun ((_, p, n) as x) ->
+      let b = base x in
+      Hashtbl.add name x
+        (if signatures b > 1 then Printf.sprintf "%s-%c%d" b (if p then 'p' else 'f') n
+         else b)) syms;
+  Hashtbl.find name
 
 let print_problem oc pname comments prems concls syms =
   let name = namer syms in

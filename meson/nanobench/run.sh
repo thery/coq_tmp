@@ -5,7 +5,8 @@
 #           timeout (CPU limit) | memout | error | transl (not translated)
 # Usage: ./run.sh LIBRARY_ROOT LIST OUT
 #   TIMEOUT  CPU seconds per problem (default 10); JOBS parallel runs
-#   (default 4); WORK scratch directory (default ~/claudeExp/tptp/work).
+#   (default 4); WORK scratch directory (default ~/claudeExp/tptp/work);
+#   KEEP=1 keeps the translated problems in WORK/elpi.
 # Each run: nice -n 19, ulimit -v 8000000 (8 GB), ulimit -t TIMEOUT.
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
@@ -17,7 +18,8 @@ one () {
   local root=$1 p=$2 s=$3 n out t0 t1 wall r rt
   n=$(basename "$p" .p)
   out=$WORK/elpi/$n.elpi
-  if ! timeout 120 "$WORK/tptp2elpi" -root "$root" "$root/$p" > "$out" 2> "$WORK/log/$n.transl"; then
+  # the translator recurses on the size of the problem: no stack limit
+  if ! (ulimit -s unlimited; ulimit -v 8000000; timeout 120 "$WORK/tptp2elpi" -root "$root" "$root/$p" > "$out" 2> "$WORK/log/$n.transl"); then
     echo "$p $s transl - -"; return
   fi
   t0=$(date +%s.%N)
@@ -26,6 +28,7 @@ one () {
           elpi -I ../nano -I . -exec run "$out") 2>&1; echo "rc=$?")
   t1=$(date +%s.%N)
   printf '%s\n' "$r" > "$WORK/log/$n.log"
+  [ -n "$KEEP" ] || rm -f "$out"
   rt=$(printf '%s\n' "$r" | awk '/^RESULT /{ print $3, $4 }')
   wall=$(echo "$t1 $t0" | awk '{ printf "%.2f", $1 - $2 }')
   if [ -n "$rt" ]; then echo "$p $s $rt $wall"
