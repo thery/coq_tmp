@@ -18,7 +18,7 @@
    emb s == the embedding of IEL into IPC, K s read as (s -> E) -> s *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
-From Meson Require Import iel_forms iel_nd iel_sc.
+From Meson Require Import iel_forms iel_nd.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

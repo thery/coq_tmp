@@ -21,9 +21,6 @@
          derivable prems s == s has a derivation with the rules prems
          derivh prems n s == the same, with a derivation of height <= n
       liftable prems R == derivations can be transported along R
-           remNotK G == the formulas s such that K s is in G
-              unK G == G and remNotK G: the context of the premise of the
-                       right rule for K
     capp box (L, b) G == L ++ G if b, L ++ box G otherwise
         rshapes D u == the right rules for u (and the rule of IEL for D)
        lshapes u a == the left rules for a (and the axioms)
@@ -37,40 +34,7 @@ Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
-
 Implicit Types (D : dtype) (G O : seq form) (s t u : form).
-
-Definition unK G := G ++ remNotK G.
-
-
-
-(* The formulas of [unK G]. *)
-Lemma unK_in_iff G s : (s \in unK G) = (s \in G) || (K s \in G).
-Proof. by rewrite mem_cat remNotK_in_iff. Qed.
-
-(* [unK] is monotone. *)
-Lemma unK_incl G O : {subset G <= O} -> {subset unK G <= unK O}.
-Proof.
-by move=> GO s; rewrite !unK_in_iff => /orP[/GO|/GO] ->; rewrite ?orbT.
-Qed.
-
-(* A context is in its [unK]. *)
-Lemma unK_sub G : {subset G <= unK G}.
-Proof. by move=> s; rewrite unK_in_iff => ->. Qed.
-
-Definition notK G := [seq f <- G | if f is K _ then false else true].
-
-
-(* A context splits into its unboxed part and its boxed part. *)
-Lemma unK_justKNoK G : perm_eq G (notK G ++ map K (remNotK G)).
-Proof.
-elim: G => // -[a|a b|a b|a b||k] G IH //=; rewrite ?perm_cons //.
-by rewrite perm_sym -cat1s perm_catCA /= perm_cons perm_sym.
-Qed.
-
-
-
-
 
 Definition capp box (o : seq form * bool) G := o.1 ++ if o.2 then G else box G.
 Arguments capp box !o G /.
