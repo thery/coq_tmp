@@ -267,7 +267,7 @@ and had no pure-literal rule. The first cleaning kept formulas as literals
 and computed the occurrence table at each step, by counting for every atom
 the current clauses containing it.
 
-*Second pass* (92 → 135 lines, mostly the coding of the literals and the table operations). That count was 43 % of the time of
+*Second pass* (92 → 137 lines, mostly the coding of the literals and the table operations). That count was 43 % of the time of
 `davisputnam p29`: each count walked every clause containing the literal,
 removed or not. The table is now kept up to date by the rules, and the
 literals are codes so that it can be an integer map (its values must be
@@ -839,7 +839,7 @@ Elpi before → after the cleaning):
   [`prop.ml`], [152], [156 → 173], [19/19],
   [`propexamples.ml`], [73], [81 → 81], [6/6],
   [`defcnf.ml`], [46], [25 → 37 → 46], [defcnf part of `dp`],
-  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 135], [13/13],
+  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 137], [13/13],
   [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64], [—],
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50 → 54], [9/9],

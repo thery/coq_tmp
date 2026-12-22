@@ -190,8 +190,11 @@ add [R|Rs] New T :- record R Hs, Hs => add Rs [in-clause 0 R|New] {add-occurrenc
 % also recorded under the code 0, which is no literal: before any
 % assumption, the one-literal rule starts from these.
 func record list int -> list prop.
-record C [clause C | Hs] :- std.map C (l\ o\ o = in-clause l C) Occ,
+record C [clause C | Hs] :- std.map C (occurrence C) Occ,
   if (C = [_, _|_]) (Hs = Occ) (Hs = [in-clause 0 C | Occ]).
+
+func occurrence list int, int -> prop.
+occurrence C L (in-clause L C).
 
 % Run K with the clauses of Cls that are new added to the program, with
 % the table T of the clauses already there changed accordingly.
