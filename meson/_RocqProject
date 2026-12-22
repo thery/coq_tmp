@@ -19,6 +19,7 @@ iel_sc.v
 iel_decide.v
 iel_fmp.v
 iel_semcut.v
+iel_perm.v
 IMeson.v
 bench/Problems.v
 bench/TermSize.v
