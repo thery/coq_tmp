@@ -25,6 +25,17 @@ rules Eqs Rs :- std.map Eqs (e\ rule-of {generalize e}) Rs.
 
 % The normal form, rewriting top-down and repeatedly, under the rules in context.
 func rewrite term -> term.
-rewrite T R :- rw T T1, !, rewrite T1 R.
-rewrite (fn F As) R :- std.map As rewrite As1, not (As1 == As), !, rewrite (fn F As1) R.
+rewrite T R :- rewrite.step T R, !.
 rewrite T T.
+
+% The normal form of T when T is not normal (fails otherwise): a rule at
+% the root, or else the arguments normalised, if one of them changes, and
+% then the root again. Failing on normal terms spares the comparison of
+% the old and new arguments.
+func rewrite.step term -> term.
+rewrite.step T R :- rw T T1, !, rewrite T1 R.
+rewrite.step (fn F As) R :- rewrite.args As As1, rewrite (fn F As1) R.
+
+func rewrite.args list term -> list term.
+rewrite.args [A|As] [B|Bs] :- rewrite.step A B, !, std.map As rewrite Bs.
+rewrite.args [A|As] [A|Bs] :- rewrite.args As Bs.

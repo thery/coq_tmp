@@ -4,9 +4,10 @@
 % Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
 % BSD licence, see LICENSE-Harrison.txt.
 %
-% The variables of the terms compared are eigenvariables marked by var-c
-% hypotheses, and the precedence on function symbols is a set of bigger
-% clauses, both added with =>.
+% The variables of the terms compared are marked by var-c (hypotheses for
+% eigenvariables, a clause for the numbered variables of completion.elpi),
+% and the precedence on function symbols is a set of bigger clauses added
+% with =>.
 
 % X stands for a variable.
 pred var-c i:term.
@@ -26,8 +27,8 @@ heavier F _ G _ :- bigger F G.
 
 % S > T in the lexicographic path order.
 pred lpo-gt i:term, i:term.
-lpo-gt S X :- var-c X, !, not (S == X), occurs X S.
-lpo-gt (fn _ As) T :- std.exists As (a\ lpo-ge a T), !.
+lpo-gt S X :- var-c X, !, not (S == X), occurs-in X S.
+lpo-gt (fn _ As) T :- std.exists As (lpo-le T), !.
 lpo-gt (fn F As) (fn G Bs) :- std.forall Bs (lpo-gt (fn F As)),
   (F = G, lpo-lex As Bs ; heavier F {std.length As} G {std.length Bs}), !.
 
@@ -39,3 +40,11 @@ lpo-ge S T :- lpo-gt S T.
 pred lpo-lex i:list term, i:list term.
 lpo-lex [A|As] [B|Bs] :- lpo-gt A B, !, std.length As N, std.length Bs N.
 lpo-lex [A|As] [B|Bs] :- A == B, lpo-lex As Bs.
+
+% The variable X occurs in the term T.
+func occurs-in term, term.
+occurs-in X T :- X == T, !.
+occurs-in X (fn _ As) :- std.exists As (occurs-in X), !.
+
+pred lpo-le i:term, i:term.
+lpo-le T S :- lpo-ge S T.

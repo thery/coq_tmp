@@ -632,14 +632,19 @@ equations (`order.ml`).
   renaming of the clause variables is Elpi's, and the clauses are tried in
   the order of the equations, as in OCaml:
   ```
-  rewrite T R :- rw T T1, !, rewrite T1 R.
-  rewrite (fn F As) R :- std.map As rewrite As1, not (As1 == As), !,
-    rewrite (fn F As1) R.
+  rewrite T R :- rewrite.step T R, !.
   rewrite T T.
+  rewrite.step T R :- rw T T1, !, rewrite T1 R.
+  rewrite.step (fn F As) R :- rewrite.args As As1, rewrite (fn F As1) R.
+  rewrite.args [A|As] [B|Bs] :- rewrite.step A B, !, std.map As rewrite Bs.
+  rewrite.args [A|As] [A|Bs] :- rewrite.args As Bs.
   ```
+  `rewrite.step` fails on a normal term, so whether the arguments changed
+  is known without comparing them with the old ones, as OCaml's
+  `if tm' = tm` does (the first cleaning compared them, at each level).
 - *The precedence is clauses* `bigger F G` built from the weight list, and
-  the variables of the terms compared are eigenvariables marked by `var-c`
-  hypotheses; "x occurs in s" is Elpi's `occurs`.
+  the variables of the terms compared are marked by `var-c`: eigenvariables
+  by hypotheses, the numbered variables of completion by a clause.
 
 *Tests* (`tests/rewrite-examples.elpi`, `tests/completion-examples.elpi`):
 3 × 2 + 4 in successor notation rewrites to 10; the book's checks that the
@@ -657,12 +662,16 @@ oriented, then interreduction (`completion.ml`).
 
 *Elpi.*
 
-- *Closures replace renaming.* Equations are kept closed by their
-  quantifiers (`all x\ ...`). An instance by fresh unknowns renames apart;
-  normalising and orienting work under `pi`, the variables being
-  eigenvariables; a computed critical pair is closed again over its
-  remaining unknowns. Vacuous quantifiers are dropped with a matching
-  pattern: `all (_\ F)` only matches a body that does not use the variable.
+- *Closures replace renaming.* The rules are kept closed by their
+  quantifiers (`all x\ ...`): an instance by fresh unknowns renames apart.
+  Vacuous quantifiers are dropped with a matching pattern: `all (_\ F)` only
+  matches a body that does not use the variable.
+- *Pending critical pairs have numbered variables.* Once a critical pair is
+  found, its unknowns are bound to `var-n 0`, `var-n 1`, … in one walk
+  (inside the `findall` of the pairs, so the binding is undone for the next
+  solution). Such a pair is a plain term: normalising and orienting it need
+  no binders. Most pairs normalise to trivial equations; only the few that
+  become rules are closed over their variables.
 - *Unification and search replace `overlaps`.* A non-variable subterm and
   its context (a λ-term `x\ C[x]`) are the solutions of a relation, and the
   critical pairs are all its solutions where the subterm unifies with the
@@ -672,7 +681,7 @@ oriented, then interreduction (`completion.ml`).
   overlap (fn F As) (fn F As) (x\ x).
   crit1 E1 E2 Ps :- solutions (p\ sigma L1 R1 L2 R2 S C P\
     instance-eq E1 L1 R1, instance-eq E2 L2 R2,
-    overlap L2 S C, L1 = S, close-eq (atom "=" [C R1, R2]) p) Ps.
+    overlap L2 S C, L1 = S, p = atom "=" [C R1, R2], number-eq p) Ps.
   ```
   The input mode of `overlap` makes it fail on unknowns, which excludes the
   variable positions.
@@ -681,13 +690,11 @@ oriented, then interreduction (`completion.ml`).
   side); a new rule is added with `=>` for the rest of the completion, so the
   others are not rebuilt and assumed again at each critical pair:
   ```
-  completing Eqs Def [E|Cs] R :- orient E E1, !,
-    if (trivial-eq E1) (completing Eqs Def Cs R)
-       (std.map [E1|Eqs] (critical-pairs E1) Pss, std.flatten [Cs|Pss] Cs1,
+  completing Eqs Def [E|Cs] R :- orient E E0, !,
+    if (trivial-eq E0) (completing Eqs Def Cs R)
+       (close-eq E0 E1, std.map [E1|Eqs] (critical-pairs E1) Pss, std.flatten [Cs|Pss] Cs1,
         rule-of E1 R1, R1 => completing [E1|Eqs] Def Cs1 R).
   ```
-- A critical pair is closed in one walk and one substitution pass, as in
-  Resolution.
 - The two lists of critical pairs are merged in the order of their pairs,
   as in the port before the cleaning. Setifying them first, as Harrison's
   `union` does, changes the order in which pairs are processed: group
@@ -696,6 +703,17 @@ oriented, then interreduction (`completion.ml`).
 *Before the cleaning* (58 lines) all the rules were rebuilt and assumed
 again for each of the 1607 critical pairs of group theory, and each closing
 searched and copied once per variable. 58 → 62 lines.
+
+*Second pass* (62 → 83 lines, with `order.elpi` 19 → 24 and
+`rewrite.elpi` 11 → 16). In group theory, closing each of the 1 607
+critical pairs (collecting its unknowns, then rebuilding it under one `pi`
+per variable) took 73 % of the time of the critical pairs, and orienting
+under `pi` with `var-c` hypotheses about as much as the critical pairs.
+Numbering replaces the closing; `rewrite` no longer compares the old and
+new arguments at each level, and `lpo-gt` applies a partial application
+instead of a lambda capturing the term (see "Where the time goes"). The
+order of the pending pairs, and so the result, are unchanged (the tests
+compare the systems with OCaml's).
 
 *Tests* (`tests/completion-examples.elpi`): the critical pairs of
 `f(f(x)) = g(x)` (2, as OCaml); group theory completed without
@@ -824,7 +842,7 @@ Elpi before → after the cleaning):
   [`resolution.ml`], [103], [55 → 71], [11/11],
   [`meson.ml`], [57], [35], [59/59],
   [`cong.ml`], [34], [21], [4/4],
-  [`rewrite.ml`], [12], [10 → 11], [1/1],
-  [`order.ml`], [21], [19], [completion tests],
-  [`completion.ml`], [81], [58 → 62], [9/9],
+  [`rewrite.ml`], [12], [10 → 11 → 16], [1/1],
+  [`order.ml`], [21], [19 → 24], [completion tests],
+  [`completion.ml`], [81], [58 → 62 → 83], [9/9],
 )

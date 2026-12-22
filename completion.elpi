@@ -4,12 +4,13 @@
 % Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
 % BSD licence, see LICENSE-Harrison.txt.
 %
-% An equation is kept closed by its universal quantifiers. Normalising and
-% orienting it works on its body under pi, the variables being eigenvariables
-% marked var-c for the ordering; the rewrite rules are program clauses (see
-% rewrite.elpi). Critical pairs instantiate two equations by fresh unknowns
-% (renaming apart), unify a left-hand side with a non-variable subterm of the
-% other with Elpi's unification (with occurs check), and close the result.
+% A rule is kept closed by its universal quantifiers; the rewrite rules are
+% program clauses (see rewrite.elpi). Critical pairs instantiate two rules
+% by fresh unknowns (renaming apart), unify a left-hand side with a
+% non-variable subterm of the other with Elpi's unification (with occurs
+% check), and number the unknowns of the result: a pending pair is a plain
+% term, normalised and oriented without binders, and closed only if it
+% becomes a rule.
 
 % An instance of an equation by fresh unknowns.
 pred instance-eq i:form, o:term, o:term.
@@ -25,20 +26,53 @@ pred overlap-args i:list term, o:term, o:(term -> list term).
 overlap-args [A|As] S (x\ [C x|As]) :- overlap A S C.
 overlap-args [A|As] S (x\ [A|C x]) :- overlap-args As S C.
 
-% The closure of a formula over its unknowns.
-pred close-eq i:form, o:form.
-close-eq F G :- close-eq.over {unknowns-of [F]} [] F G.
+% A variable of a pending equation: a critical pair is computed with
+% unknowns, which are then bound to numbered variables in one walk; it is
+% closed over its variables only if it is kept as a rule.
+type var-n int -> term.
+var-c (var-n _).
 
-% One binder per unknown, Sub mapping the unknowns to the bound variables.
+% Bind the unknowns of E to numbered variables, in order of first occurrence.
+pred number-eq i:form.
+number-eq (atom "=" [L, R]) :- number-term L 0 N, number-term R N _.
+
+pred number-term i:term, i:int, o:int.
+number-term X N N1 :- var X, !, X = var-n N, N1 is N + 1.
+number-term (fn _ As) N N1 :- !, number-terms As N N1.
+number-term _ N N.
+
+pred number-terms i:list term, i:int, o:int.
+number-terms [] N N.
+number-terms [T|Ts] N N2 :- number-term T N N1, number-terms Ts N1 N2.
+
+% The closure of an equation over its numbered variables, in the order of
+% their numbers; a closed equation is left as it is.
+pred close-eq i:form, o:form.
+close-eq (all F) (all F) :- !.
+close-eq (atom "=" [L, R]) C :- numbered-in R {numbered-in L []} Vs,
+  close-eq.over {setify Vs} [] (atom "=" [L, R]) C.
+
+% One binder per variable, Sub mapping the variables to the bound ones.
 pred close-eq.over i:list term, i:list (pair term term), i:form, o:form.
-close-eq.over [] Sub F G :- subst-literal Sub F G.
-close-eq.over [V|Vs] Sub F (all G) :- pi x\ close-eq.over Vs [pr V x|Sub] F (G x).
+close-eq.over [] Sub (atom "=" [L, R]) (atom "=" [L1, R1]) :- rename Sub L L1, rename Sub R R1.
+close-eq.over [V|Vs] Sub E (all G) :- pi x\ close-eq.over Vs [pr V x|Sub] E (G x).
+
+% The numbered variables of T added to Vs.
+func numbered-in term, list term -> list term.
+numbered-in (var-n N) Vs Vs1 :- !, if (mem (var-n N) Vs) (Vs1 = Vs) (Vs1 = [var-n N|Vs]).
+numbered-in (fn _ As) Vs Vs1 :- !, std.fold As Vs numbered-in Vs1.
+numbered-in _ Vs Vs.
+
+func rename list (pair term term), term -> term.
+rename Sub (var-n N) X :- !, std.lookup Sub (var-n N) X, !.
+rename Sub (fn F As) (fn F Bs) :- !, std.map As (rename Sub) Bs.
+rename _ T T.
 
 % The critical pairs of E1 = l1 = r1 into E2 = l2 = r2: C[r1] = r2 where
 % l2 = C[S] and S unifies with l1.
 pred crit1 i:form, i:form, o:list form.
 crit1 E1 E2 Ps :- solutions (p\ sigma L1 R1 L2 R2 S C P\ instance-eq E1 L1 R1, instance-eq E2 L2 R2,
-  overlap L2 S C, L1 = S, close-eq (atom "=" [C R1, R2]) p) Ps.
+  overlap L2 S C, L1 = S, p = atom "=" [C R1, R2], number-eq p) Ps.
 
 % The two lists are merged in the order of their pairs (not setified first, as
 % Harrison's union does): this order of the critical pairs gives OCaml's 32
@@ -75,9 +109,9 @@ complete Eqs Def Cs R :- rules-of Eqs Rs, Rs => completing Eqs Def Cs R.
 % complete, with the rules of Eqs in context: a new rule is added to the
 % program for the rest of the completion.
 pred completing i:list form, i:list form, i:list form, o:list form.
-completing Eqs Def [E|Cs] R :- orient E E1, !,
-  if (trivial-eq E1) (completing Eqs Def Cs R)
-     (std.map [E1|Eqs] (critical-pairs E1) Pss, std.flatten [Cs|Pss] Cs1,
+completing Eqs Def [E|Cs] R :- orient E E0, !,
+  if (trivial-eq E0) (completing Eqs Def Cs R)
+     (close-eq E0 E1, std.map [E1|Eqs] (critical-pairs E1) Pss, std.flatten [Cs|Pss] Cs1,
       rule-of E1 R1, R1 => completing [E1|Eqs] Def Cs1 R).
 completing Eqs Def [E|Cs] R :- !, completing Eqs [E|Def] Cs R.
 completing Eqs [] [] Eqs :- !.
