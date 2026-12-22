@@ -331,3 +331,123 @@ kind of calculus, the Require graph), not in size.
 The calculi (iel_sc, iel_gk3c, iel_lk) import only iel_forms, iel_rules and the
 calculus they are proved equivalent to.  Before, iel_gk3c imported
 iel_nd, iel_sc and iel_decide only for shared helpers.
+
+## 6. Second cleaning pass (branch meson-iel-clean, from 32216ad)
+
+Same rules as above: main statements and names unchanged, no Admitted,
+every lemma of the IEL files (527) closed under the global context
+(`Print Assumptions`), 80 columns.
+
+### coqwc spec/proof, 32216ad -> now
+
+| file | before | now | what changed |
+|---|---|---|---|
+| iel_rules | 157/175 | 191/207 | receives the shared code below |
+| iel_forms | 118/48 | 124/48 | receives unK; scl1_closed shorter |
+| iel_nd | 143/255 | 149/214 | nd_trans; ndW, ielToIELM, ielmToIEL instances |
+| iel_sc | 165/288 | 160/263 | unK moved out; genh_inv1; nd2gen views |
+| iel_decide | 31/47 | 37/54 | membership lemmas for U (used by fmp, semcut) |
+| iel_models | 47/43 | 49/53 | set_model |
+| iel_fmp | 92/189 | 92/167 | set_model, U lemmas |
+| iel_semcut | 60/128 | 59/103 | set_model, U lemmas |
+| iel_ndc | 148/297 | 113/243 | worlds and Lindenbaum now generic |
+| iel_hilbert | 171/202 | 141/162 | worlds and Lindenbaum now generic |
+| iel_lk | 135/200 | 145/181 | right lemmas from left ones by duality |
+| iel_perm | 89/168 | 91/157 | perm_sub, sub_front |
+| iel_gk3c | 131/257 | 131/260 | uses the general sub_cut |
+| iel_classical, iel_misc | 168/187 | 168/187 | - |
+| total | 1655/2484 | 1650/2299 | proof -185 (7%), spec -5 |
+
+The size gain is modest; most of the work is merging copies.
+
+### Main simplifications
+
+1. Classical worlds once.  iel_ndc and iel_hilbert each had their own
+   maximal consistent sets (`wf`, primality, `Lindenbaum`, `T_Lindenbaum`,
+   `Tcons`, `Tmax`, `Tdedclos`, `prf_stable`...).  The `lcalc` structure
+   of iel_rules now carries falsity and the two falsity rules, and
+   `CExtend` builds the worlds once (`Section Worlds`):
+
+       Definition wf (Y : {set S}) := ~~ lprfb (ctx Y) lbot &&
+         [forall x : S, (val x \in U) ==> (x \in Y) || (lneg (val x) \in ctx Y)].
+
+   Primality (`TUPrime`) is now derived in iel_ndc from maximality in a
+   few lines.  Removed as dead after the move (present in their files):
+   `extend_locally_prime`, `extend_does_not_derive_imp`,
+   `lindenbaum_subset`, `U'_scl_closed_K`, `U'_scl_closed_Box`, and the
+   local `prf_stable`, `ndc_neg`.
+
+2. One transport lemma for natural deduction (iel_nd):
+
+       Lemma nd_trans D D' G O s :
+         (D = normal -> forall O' t, {subset O <= O'} -> nd D' O' (K t) ->
+            nd D' O' (¬ ¬ t)) ->
+         nd D G s -> {subset G <= O} -> nd D' O s.
+
+   Weakening, IEL -> IELM and IELM -> IEL are instances:
+
+       Lemma ndW ... Proof. by apply: nd_trans => E O' t _; apply: ndIntRefl. Qed.
+
+3. Left/right duality in iel_lk.  `undupL` and `appendWeakeningLeft`
+   are proved for any relation with left weakening, contraction and
+   exchange; the right lemmas apply them to the relation with its sides
+   exchanged:
+
+       Let ent' h A B := ent h B A.
+       Lemma undupR h A C B : ent h A (C ++ B) <-> ent h A (C ++ undup B).
+       Proof. exact: (undupL slW' slC' pe' h C B A). Qed.
+
+4. One inversion for single-premise left rules (iel_sc):
+
+       Lemma genh_inv1 B x n G u : remNotK [:: B] = [::] ->
+         (forall v sh, sh \in lshapes v B -> ([:: x], true, None) \in sh) ->
+         x \in G -> genh n (B :: G) u -> genh n G u.
+
+   `inversionOR1`, `inversionOR2`, `inversionIL` are one-liners on it.
+
+5. Smaller shared pieces.
+   - `bound_seq` (iel_rules): a common bound for a list of monotone
+     predicates; used by `derivableP` and `maxnlist`.
+   - `sub_cut` (iel_rules) replaces `sub_cat_cut`, `sub_catCA`, the old
+     `sub_cut` and `rep_cat_ctx`.
+   - `perm_front` and `sub_front` (iel_rules) replace the hand-made
+     context inclusions of `genh_ielgmd`; `perm_sub` (iel_perm) those of
+     `ielgmd_genh`.
+   - `set_model` (iel_models) is the canonical model of iel_fmp and
+     iel_semcut (they had the same 9-line definition).
+   - `s0U`, `A0U`, `KbU`, `botU`, `unK_U`, `subfU_all` (iel_decide)
+     replace repeated `scl_incl'`/`subfU` blocks in iel_fmp and
+     iel_semcut, e.g.
+
+         - have aU : a \in U by apply/sub/mem_head.
+           have bU : b \in U by apply: sub; rewrite !inE eqxx orbT.
+         + case/and3P=> aU bU _.
+
+   - `unK` moved from iel_sc to iel_forms: iel_misc no longer imports
+     iel_sc.
+   - `wB_Lindenbaum` (ours, unused) deleted.
+
+### Require graph now
+
+    iel_forms   : (mathcomp only)
+    iel_rules   : (mathcomp only)
+    iel_nd      : iel_forms iel_rules
+    iel_models  : iel_forms iel_rules iel_nd
+    iel_classical : iel_forms iel_nd iel_models
+    iel_sc      : iel_forms iel_nd iel_rules
+    iel_decide  : iel_forms iel_nd iel_rules iel_sc
+    iel_perm    : iel_forms iel_rules iel_nd iel_sc
+    iel_fmp     : iel_forms iel_rules iel_nd iel_models iel_sc iel_decide
+    iel_semcut  : iel_forms iel_rules iel_nd iel_models iel_sc iel_decide
+    iel_gk3c    : iel_forms iel_rules
+    iel_ndc     : iel_forms iel_rules iel_gk3c
+    iel_lk      : iel_forms iel_rules iel_gk3c
+    iel_hilbert : iel_rules
+    iel_misc    : iel_forms iel_nd           (was also iel_sc)
+
+### Not done
+
+- iel_classical and iel_misc were read but not changed.
+- The congruence inductions (`ndiWeak`, `embedding`, the cases of
+  `ielgmd_genh`) keep one line per rule; collapsing them with
+  `econstructor; eauto` worked badly and is not mathcomp style.
