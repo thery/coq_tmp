@@ -1,0 +1,19 @@
+-R . EpistemicLogic
+-arg -w -arg -notation-overridden
+
+forms.v
+rules.v
+nd.v
+models.v
+classical.v
+sc.v
+decide.v
+perm.v
+fmp.v
+semcut.v
+gk3c.v
+ndc.v
+lk.v
+hilbert.v
+misc.v
+Examples.v

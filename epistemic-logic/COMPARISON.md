@@ -6,7 +6,7 @@ Meta-Theory of IEL and Similar Modal Logics", Coq development
 Coq 8.13).  Their repository has no licence: this is a private, local
 comparison, not to be published.
 
-Ours: `meson/iel/*.v` (15 files, the generic `rules.v` included), Rocq
+Ours: `epistemic-logic/*.v` (15 files, the generic `rules.v` included), Rocq
 9.1 and mathcomp, ssreflect style.  All lemmas are closed under the
 global context (`Print Assumptions`, no axiom).  The
 completeness of KT/KD keeps their hypothesis `prf_dec` (decidability of

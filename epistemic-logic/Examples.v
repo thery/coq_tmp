@@ -2,8 +2,8 @@
    theorems of the development, in reading order. *)
 
 From mathcomp Require Import all_boot.
-From Meson.iel Require Import forms rules nd models sc decide fmp gk3c ndc.
-From Meson.iel Require hilbert.
+From EpistemicLogic Require Import forms rules nd models sc decide fmp gk3c ndc.
+From EpistemicLogic Require hilbert.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

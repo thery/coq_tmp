@@ -22,7 +22,7 @@
                    models of IEL^- (D = minus) or IEL (D = normal) *)
 
 From mathcomp Require Import all_boot.
-From Meson.iel Require Import forms rules nd.
+From EpistemicLogic Require Import forms rules nd.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

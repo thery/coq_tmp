@@ -25,7 +25,7 @@
             lk A B == the multiset calculus *)
 
 From mathcomp Require Import all_boot.
-From Meson.iel Require Import forms rules gk3c.
+From EpistemicLogic Require Import forms rules gk3c.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

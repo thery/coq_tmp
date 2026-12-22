@@ -23,7 +23,7 @@
         gk3cb A B == the decision procedure *)
 
 From mathcomp Require Import all_boot.
-From Meson.iel Require Import forms rules.
+From EpistemicLogic Require Import forms rules.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

@@ -21,8 +21,8 @@
    canonical_model D == the canonical model on the subformulas of A0, s0 *)
 
 From mathcomp Require Import all_boot.
-From Meson.iel Require Import forms rules nd models.
-From Meson.iel Require Import sc decide.
+From EpistemicLogic Require Import forms rules nd models.
+From EpistemicLogic Require Import sc decide.
 Import IExtend.
 
 Set Implicit Arguments.

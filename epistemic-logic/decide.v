@@ -18,7 +18,7 @@
          ndb D G s == the decision procedure for nd D G s *)
 
 From mathcomp Require Import all_boot.
-From Meson.iel Require Import forms rules nd sc.
+From EpistemicLogic Require Import forms rules nd sc.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

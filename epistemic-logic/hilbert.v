@@ -26,7 +26,7 @@
 From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import fintype finset.
-From Meson.iel Require Import rules.
+From EpistemicLogic Require Import rules.
 Import CExtend.
 
 Set Implicit Arguments.

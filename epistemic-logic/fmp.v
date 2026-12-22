@@ -26,8 +26,8 @@
       reflectionModel M == M with a new root seeing every world *)
 
 From mathcomp Require Import all_boot.
-From Meson.iel Require Import forms rules nd models.
-From Meson.iel Require Import sc decide.
+From EpistemicLogic Require Import forms rules nd models.
+From EpistemicLogic Require Import sc decide.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

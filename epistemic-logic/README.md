@@ -1,4 +1,4 @@
-# The meta-theory of IEL in Rocq and mathcomp
+# Intuitionistic epistemic logic in Rocq and mathcomp, after Hagemeier & Kirst
 
 This directory is a transcription, in the style of the
 [Mathematical Components](https://math-comp.github.io/) library, of the Coq
@@ -428,19 +428,19 @@ passes, with before/after excerpts, is in [CLEANING.md](CLEANING.md).
 
 ## 6. Building and checking
 
-From the `meson` directory (Rocq 9.1, mathcomp; the files are listed in
-`_RocqProject` with the logical name `Meson.iel`):
+From this directory (Rocq 9.1, mathcomp; the files are listed in
+`_RocqProject` with the logical name `EpistemicLogic`):
 
 ```
 make
 ```
 
-builds everything, the files of this directory included.  To check that
+builds everything.  To check that
 the main theorems use no axiom, compile a file such as
 
 ```coq
-From Meson.iel Require Import forms rules nd models classical sc decide perm.
-From Meson.iel Require Import fmp semcut gk3c ndc lk hilbert misc.
+From EpistemicLogic Require Import forms rules nd models classical sc decide perm.
+From EpistemicLogic Require Import fmp semcut gk3c ndc lk hilbert misc.
 Print Assumptions sc.gen_cut.
 Print Assumptions fmp.completeness.
 Print Assumptions fmp.ielHasFmp.

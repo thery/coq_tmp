@@ -18,7 +18,7 @@
        maxT T phi == the Lindenbaum extension of T avoiding phi *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
-From Meson.iel Require Import forms rules.
+From EpistemicLogic Require Import forms rules.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
