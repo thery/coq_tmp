@@ -1,0 +1,35 @@
+WHY mathcomp.boot.finfun.finfun_on_ind connected
+WHY mathcomp.boot.finfun.finfun.unlock equation
+WHY mathcomp.boot.finfun.ffunE view
+WHY mathcomp.boot.finfun.ffunP view
+WHY mathcomp.boot.finfun.ffunK hidden forall
+WHY mathcomp.boot.finfun.eq_dffun hidden forall
+WHY mathcomp.boot.finfun.tfgraphK view
+WHY mathcomp.boot.finfun.finfun_of_tupleK hidden forall
+WHY mathcomp.boot.finfun.tuple_of_finfunK hidden forall
+WHY mathcomp.boot.finfun.tnth_fgraph equation
+WHY mathcomp.boot.finfun.FinfunK hidden forall
+WHY mathcomp.boot.finfun.fgraphK hidden forall
+WHY mathcomp.boot.finfun.fgraph_ffun0 view
+WHY mathcomp.boot.finfun.nth_fgraph_ord hidden forall
+WHY mathcomp.boot.finfun.card_family view
+WHY mathcomp.boot.finfun.card_dep_ffun view
+WHY mathcomp.boot.finfun.card_pfamily hidden forall
+WHY mathcomp.boot.finfun.card_pffun_on equation
+WHY mathcomp.boot.finfun.card_ffun_on equation
+WHY mathcomp.boot.finfun.card_ffun view
+WHY mathcomp.boot.finfun.fprod_prop other(is_true)
+WHY mathcomp.boot.finfun.tag_fprod_fun view
+WHY mathcomp.boot.finfun.fprod_of_prod_type_subproof view
+WHY mathcomp.boot.finfun.fprodK why-timeout
+WHY mathcomp.boot.finfun.fprodE view
+WHY mathcomp.boot.finfun.fprodP hidden forall
+WHY mathcomp.boot.finfun.dffun_of_fprodK hidden forall
+WHY mathcomp.boot.finfun.fprod_of_dffunK hidden forall
+WHY mathcomp.boot.finfun.dffun_of_fprod_bij hidden forall
+WHY mathcomp.boot.finfun.fprod_of_dffun_bij hidden forall
+WHY mathcomp.boot.finfun.to_family_tagged_withK hidden forall
+WHY mathcomp.boot.finfun.of_family_tagged_withK hidden forall
+WHY mathcomp.boot.finfun.to_family_tagged_with_bij hidden forall
+WHY mathcomp.boot.finfun.of_family_tagged_with_bij hidden forall
+WHY mathcomp.boot.finfun.etaggedE view

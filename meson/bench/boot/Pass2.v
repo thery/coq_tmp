@@ -16,6 +16,11 @@
      [apply/idP/idP] first (the equation read as an equivalence, as HOL
      Light reads it), then meson with the cited lemmas that are not
      schemas.
+   - [hypview]: when the statement has a premise [reflect P b], that
+     hypothesis turned into [P <-> b] by [meson_view] first (meson reads
+     the views of the lemmas it is given, not of the hypotheses: their
+     type [reflect P b] is not a proposition), then meson with the cited
+     lemmas that are not schemas.
    [SCHEMA path] is printed for each cited lemma that is a schema. *)
 
 From elpi Require Import elpi.
@@ -50,6 +55,11 @@ schema T :- schematic T.
 pred is-schema i:string.
 is-schema C :- coq.locate C GR, coq.env.typeof GR T, schema T.
 
+% [view-premise T] : T has a premise [reflect P b].
+pred view-premise i:term.
+view-premise (prod _ (app [global (indt I) | _]) _) :- coq.locate "reflect" (indt I), !.
+view-premise (prod N A B) :- @pi-decl N A x\ view-premise (B x).
+
 pred beq-goal i:term.
 beq-goal (prod N A B) :- !, @pi-decl N A x\ beq-goal (B x).
 beq-goal {{ @eq bool _ _ }}.
@@ -63,7 +73,8 @@ main [str P | Cs0] :-
   Goal is "Goal ltac:(let t := type of @" ^ P ^ " in exact t). Proof.",
   (Sch = [], ! ; attempt Goal P "noschema" L),
   coq.locate P GR, coq.env.typeof GR T,
-  (beq-goal T, !, attempt Goal P "idP" {calc ("intros; apply/idP/idP; " ^ L)} ; true).
+  (beq-goal T, !, attempt Goal P "idP" {calc ("intros; apply/idP/idP; " ^ L)} ; true),
+  (view-premise T, !, attempt Goal P "hypview" {calc ("intros; repeat match goal with H : reflect _ _ |- _ => move/meson_view: H => H end; " ^ L)} ; true).
 
 pred attempt i:string, i:string, i:string, i:string.
 attempt Goal P Name Tac :-
