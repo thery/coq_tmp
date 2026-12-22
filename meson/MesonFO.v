@@ -211,7 +211,7 @@ sk-open [] _ Ss K :- K {std.rev Ss}.
 sk-open [sk-done S|Rs] Ds Ss K :- beta S S1, sk-open Rs [] [pr S1 {std.rev Ds}|Ss] K.
 sk-open [sk-bind T D R|Rs] Ds Ss K :-
   beta T T1, beta D D1, new_int I, Id is "meson_sk" ^ int_to_string I, coq.id->name Id N,
-  @pi-decl N T1 s\ is-skolem s => sk-open [R s|Rs] [sk-def s D1|Ds] Ss K.
+  @pi-decl N T1 s\ sk-open [R s|Rs] [sk-def s D1|Ds] Ss K.
 
 pred has-sk i:list skdef, i:term.
 has-sk Ds T :- std.exists Ds (d\ sigma S\ d = sk-def S _, occurs S T).
@@ -352,7 +352,7 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
-unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (sk-clash A B), !, step,
+unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (clash A B), !, step,
   unify-failures S, open_safe S Fs, skel A SA, skel B SB,
   not (known-failure Fs SA SB A B),
   gettimeofday T0,
@@ -405,26 +405,20 @@ position X [_|Vs] K N :- K1 is K + 1, position X Vs K1 N.
 func mark string, A -> term.
 mark Prefix X (primitive (pstring P)) :- S is Prefix ^ {std.any->string X}, coq.string->pstring S P.
 
-% [sk-clash A B]: A and B are not convertible because a Skolem term is
-% against a different variable, a constructor or an inductive type, at
-% the same place under variables, constructors and inductive types (they
-% cannot be reduced away there).  Rocq's unification is not called then: it
-% may unfold the constants around before failing (7 s for each problem
-% [finv ?f (?f (sk ..)) = sk ..] against [finv f (f x) = x] on
-% fingraph.finv_f_cycle of the bench).
-pred is-skolem i:term.
+% [clash A B]: A and B are not convertible, since they have different rigid
+% heads at the same place under equal rigid heads (the clash rule of
+% Martelli and Montanari's unification); Rocq's unification is not called
+% then (it may unfold constants for seconds before failing).
+pred clash i:term, i:term.
+clash A B :- rigid-head A HA, rigid-head B HB, not (HA == HB), !.
+clash (app [H|As]) (app [H1|Bs]) :- rigid-head H H, H == H1,
+  std.length As N, std.length Bs N, std.exists2 As Bs clash.
 
-pred sk-clash i:term, i:term.
-sk-clash A B :- rigid-head A HA, rigid-head B HB, not (HA == HB),
-  (is-skolem HA ; is-skolem HB), !.
-sk-clash (app [H|As]) (app [H1|Bs]) :- rigid-head H H, H == H1, not (H = global (const _)),
-  std.length As N, std.length Bs N, std.exists2 As Bs sk-clash.
-
-% [rigid-head A H]: the head H of A is a variable of the context, a
-% constructor or an inductive type.
+% [rigid-head A H]: the head H of A is a variable of the context (not a
+% local definition), a constructor or an inductive type.
 pred rigid-head i:term, o:term.
 rigid-head (app [H|_]) R :- !, rigid-head H R.
-rigid-head H H :- name H, !.
+rigid-head H H :- name H, !, not (def H _ _ _).
 rigid-head (global (indc _) as H) H :- !.
 rigid-head (global (indt _) as H) H.
 
