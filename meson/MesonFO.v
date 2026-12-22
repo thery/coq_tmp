@@ -329,30 +329,6 @@ pred ground-var i:list prop, i:term, i:term.
 ground-var Ctx T V :- var V, !, std.mem Ctx (decl V _ T1), T1 == T, !.
 ground-var _ _ _.
 
-% Clausal form of a proposition (the same as [cnf] in MesonCore.v, on
-% terms): [pcnf P Cs] for P, [ncnf P Cs] for ~ P.
-pred cprod i:list (list lit), i:list (list lit), o:list (list lit).
-cprod Xs Ys Zs :- std.map Xs (x\ r\ std.map Ys (y\ std.append x y) r) L, std.flatten L Zs.
-
-pred pcnf i:term, o:list (list lit).
-pred ncnf i:term, o:list (list lit).
-pcnf {{ True }} [] :- !.
-pcnf {{ False }} [[]] :- !.
-pcnf {{ lp:A /\ lp:B }} Cs :- !, pcnf A CA, pcnf B CB, std.append CA CB Cs.
-pcnf {{ lp:A \/ lp:B }} Cs :- !, pcnf A CA, pcnf B CB, cprod CA CB Cs.
-pcnf {{ ~ lp:A }} Cs :- !, ncnf A Cs.
-pcnf {{ lp:A <-> lp:B }} Cs :- !, pcnf {{ (lp:A -> lp:B) /\ (lp:B -> lp:A) }} Cs.
-pcnf (prod _ A (_\ B)) Cs :- is-prop A, !, ncnf A CA, pcnf B CB, cprod CA CB Cs.
-pcnf A [[pos A]].
-ncnf {{ True }} [[]] :- !.
-ncnf {{ False }} [] :- !.
-ncnf {{ lp:A /\ lp:B }} Cs :- !, ncnf A CA, ncnf B CB, cprod CA CB Cs.
-ncnf {{ lp:A \/ lp:B }} Cs :- !, ncnf A CA, ncnf B CB, std.append CA CB Cs.
-ncnf {{ ~ lp:A }} Cs :- !, pcnf A Cs.
-ncnf {{ lp:A <-> lp:B }} Cs :- !, ncnf {{ (lp:A -> lp:B) /\ (lp:B -> lp:A) }} Cs.
-ncnf (prod _ A (_\ B)) Cs :- is-prop A, !, pcnf A CA, ncnf B CB, std.append CA CB Cs.
-ncnf A [[neg A]].
-
 % A clause comes from the hypothesis K with the variables Vs ([ins K Vs]),
 % or from the negated goal.  The variables are universally quantified in
 % the rules, so each use of a rule renames them.
@@ -363,7 +339,7 @@ pred qrules i:int, i:qform, i:list term, o:list prop.
 qrules K (qall T Q) Vs Rs :-
   (@pi-decl `x` T x\ qrules K (Q x) [x|Vs] (L x)), distribute L Rs.
 qrules K (qbody B) Vs Rs :-
-  std.rev Vs RVs, pcnf B Cs,
+  std.rev Vs RVs, clausal-form B {{ true }} _ _ Cs,
   std.flatten {std.map Cs (clause-rules (ins K RVs))} Rs.
 
 pred distribute i:(term -> list prop), o:list prop.
@@ -683,7 +659,7 @@ pred prove i:list prop, i:term, i:list (pair term term), i:int, i:list (pair ter
 prove Ctx G Hs N SSs T :-
   std.unzip SSs Ss SDs, std.flatten SDs Ds, std.split-at N Ss Ss1 Ss2,
   hyp-rules {std.append {std.map Ss1 quant} {std.map Ss2 quant-def} } 0 R1,
-  ncnf G GCs, std.map GCs (clause-rules goal-clause) GRs,
+  clausal-form G {{ false }} _ _ GCs, std.map GCs (clause-rules goal-clause) GRs,
   std.flatten [R1|GRs] Rules, new_safe Failures,
   search [unify-failures Failures|Rules] (t\ step, check-instances Ctx Hs SDs t Ps Os) _,
   split-term Ds Ctx Os Ps G T.
