@@ -1,0 +1,16 @@
+WHY mathcomp.boot.path.homo_cycle_in bool
+WHY mathcomp.boot.path.homo_sorted_in bool
+WHY mathcomp.boot.path.mono_path_in bool
+WHY mathcomp.boot.path.mono_cycle_in bool
+WHY mathcomp.boot.path.mono_sorted_in bool
+WHY mathcomp.boot.path.homo_path bool
+WHY mathcomp.boot.path.homo_cycle hidden forall
+WHY mathcomp.boot.path.homo_sorted hidden forall
+WHY mathcomp.boot.path.mono_path hidden forall
+WHY mathcomp.boot.path.mono_cycle hidden forall
+WHY mathcomp.boot.path.mono_sorted hidden forall
+WHY mathcomp.boot.path.cycle_all2rel view
+File "./bench/boot/log/W_path_1.v", line 16, characters 93-439:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+

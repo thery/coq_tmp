@@ -1,0 +1,11 @@
+WHY mathcomp.boot.path.fpath_traject view
+WHY mathcomp.boot.path.looping_uniq view
+WHY mathcomp.boot.path.nextE view
+WHY mathcomp.boot.path.mem_fcycle hidden forall
+WHY mathcomp.boot.path.inj_cycle hidden forall
+File "./bench/boot/log/W_path_3.v", line 9, characters 86-621:
+Error:
+Anomaly
+"File "pretyping/evarconv.ml", line 162, characters 33-39: Assertion failed."
+Please report at http://rocq-prover.org/bugs/.
+

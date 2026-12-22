@@ -1,0 +1,17 @@
+WHY mathcomp.boot.path.allrel_merge view
+WHY mathcomp.boot.path.count_sort hidden forall
+WHY mathcomp.boot.path.pairwise_sort view
+WHY mathcomp.boot.path.size_merge_sort_push view
+WHY mathcomp.boot.path.merge_stable_path view
+WHY mathcomp.boot.path.merge_stable_sorted view
+WHY mathcomp.boot.path.leElex_subproof hidden forall
+WHY mathcomp.boot.path.merge_path hidden forall
+WHY mathcomp.boot.path.merge_sorted hidden forall
+WHY mathcomp.boot.path.sorted_merge view
+WHY mathcomp.boot.path.mergeA hidden forall
+WHY mathcomp.boot.path.map_merge hidden forall
+WHY mathcomp.boot.path.map_sort hidden forall
+File "./bench/boot/log/W_path_2.v", line 17, characters 91-397:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
