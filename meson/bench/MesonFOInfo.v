@@ -9,16 +9,16 @@ From Meson Require Import Meson.
 
 Elpi Command meson_fo_info.
 Elpi Accumulate lp:{{
-% [has-sound T] : meson_sound or meson_bool occurs in T.
+% [has-sound T] : meson_sound or meson_dec occurs in T.
 pred has-sound i:term.
 has-sound {{ meson_sound }} :- !.
-has-sound {{ meson_bool }} :- !.
+has-sound {{ meson_dec }} :- !.
 has-sound (app L) :- std.exists L has-sound, !.
 has-sound (fun _ _ B) :- pi x\ has-sound (B x).
 has-sound (let _ _ V B) :- (has-sound V ; pi x\ has-sound (B x)), !.
 
 % [insts T I] : I instances, the arguments of [app [P | Args]] where P is
-% a [fun] (or a cast, a [let] in Elpi) proving the goal with meson_sound or meson_bool.
+% a [fun] (or a cast, a [let] in Elpi) proving the goal with meson_sound or meson_dec.
 % With universals in premises (MesonFO.v) the head is [@id F P]; with a
 % Skolem case split, the first leaf is counted.
 pred insts i:term, o:int.
@@ -36,7 +36,7 @@ size _ 0.
 
 pred cert i:term, o:term, o:int.
 cert (app [{{ meson_sound }}, _, _, F | Ts]) F N :- !, size (app Ts) N.
-cert (app [{{ meson_bool }}, _, F | Ts]) F N :- !, size (app Ts) N.
+cert (app [{{ meson_dec }}, _, _, _, F | Ts]) F N :- !, size (app Ts) N.
 cert (app L) F N :- std.exists L (t\ cert t F N), !.
 cert (fun _ _ B) F N :- pi x\ cert (B x) F N.
 cert (let _ _ V B) F N :- (cert V F N ; pi x\ cert (B x) F N), !.

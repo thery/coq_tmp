@@ -13,10 +13,10 @@ size (global (indc C)) 1 :- coq.gref->id (indc C) Id, (Id = "Red" ; Id = "Ext"),
 size (app L) N :- !, std.fold L 0 (t\ a\ b\ sigma M\ size t M, b is a + M) N.
 size _ 0.
 
-% [cert B F N] : meson_sound _ _ F Ts... or meson_bool _ F Ts... is in B, N is the size of Ts.
+% [cert B F N] : meson_sound _ _ F Ts... or meson_dec _ F Ts... is in B, N is the size of Ts.
 pred cert i:term, o:term, o:int.
 cert (app [{{ meson_sound }}, _, _, F | Ts]) F N :- !, size (app Ts) N.
-cert (app [{{ meson_bool }}, _, F | Ts]) F N :- !, size (app Ts) N.
+cert (app [{{ meson_dec }}, _, _, _, F | Ts]) F N :- !, size (app Ts) N.
 cert (app L) F N :- std.exists L (t\ cert t F N), !.
 cert (fun _ _ B) F N :- pi x\ cert (B x) F N.
 cert (let _ _ B _) F N :- cert B F N.

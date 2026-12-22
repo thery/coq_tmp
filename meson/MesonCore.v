@@ -5,8 +5,8 @@
    for the booleans, read with the boolean connectives inside [FBool].
    [mcheck] computes the clausal form of the negated goal and checks a
    connection tableau (model elimination refutation) given as a
-   certificate.  The tactic uses [meson_bool] when all the atoms are
-   booleans (no axiom), [meson_sound] otherwise (one axiom,
+   certificate.  The tactic uses [meson_dec] when all the atoms are
+   decidable (no axiom), [meson_sound] otherwise (one axiom,
    [Classical_Prop.classic]). *)
 
 From Stdlib Require Import Classical_Prop.
@@ -237,9 +237,16 @@ End Soundness.
 Theorem meson_sound env benv f k ts : mcheck f k ts = true -> fsem env benv f.
 Proof. by apply: meson_sound_dec => i; apply: classic. Qed.
 
-(* Booleans only: no axiom. *)
-Theorem meson_bool benv f k ts : mcheck f k ts = true -> fsem [::] benv f.
+(* [all_dec ps]: every proposition of [ps] is decided. *)
+Fixpoint all_dec (ps : seq Prop) : Prop :=
+  if ps is p :: ps then (p \/ ~ p) /\ all_dec ps else True.
+
+(* Decided propositions, any booleans: no axiom (booleans only: [env = [::]]). *)
+Theorem meson_dec env benv (Henv : all_dec env) f k ts :
+  mcheck f k ts = true -> fsem env benv f.
 Proof.
-apply: meson_sound_dec => i; rewrite /atom nth_nil.
-by case: (odd i) => //=; [case: (nth true benv i./2); [left|right] | left].
+apply: meson_sound_dec => i; rewrite /atom.
+case: (odd i); first by case: (nth true benv i./2); [left|right].
+elim: env (i./2) Henv => [j _|p env IH [|j] [Hp Henv] //=]; last exact: IH.
+by rewrite nth_nil; left.
 Qed.

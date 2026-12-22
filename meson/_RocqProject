@@ -2,6 +2,7 @@
 -arg -w -arg -notation-overridden
 
 MesonCore.v
+MesonDec.v
 Meson.v
 MesonFO.v
 bench/Problems.v
@@ -12,3 +13,4 @@ bench/Boot.v
 bench/FOExamples.v
 bench/MesonFOInfo.v
 bench/MesonWhy.v
+tests/Step0.v

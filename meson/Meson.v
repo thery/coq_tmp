@@ -1,11 +1,11 @@
 (* The [meson] tactic: reification and proof search in Elpi, checking in
-   Rocq by [MesonCore.meson_bool] or [MesonCore.meson_sound].  Nothing in
+   Rocq by [MesonCore.meson_dec] or [MesonCore.meson_sound].  Nothing in
    this file is trusted. *)
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrbool seq.
 From Stdlib Require Import Classical_Prop.
-From Meson Require Export MesonCore.
+From Meson Require Export MesonCore MesonDec.
 
 (* The options of meson, ordinary Rocq options (they can be [Local],
    and set inside a proof):
@@ -256,13 +256,25 @@ deepen N K Ts :- start N K Ts, !.
 deepen N K Ts :- max-depth M, N < M, N1 is N + 1, deepen N1 K Ts.
 
 % [reify-goal P F Thm] : F is the formula of P, Thm the soundness theorem
-% applied to the environments: [meson_bool] (no axiom) when all the atoms
-% are booleans, [meson_sound] otherwise.
+% applied to the environments: [meson_dec] with the witnesses (no axiom)
+% when every atom of P is decidable ([all-dec]), [meson_sound] otherwise.
 pred reify-goal i:term, o:term, o:term.
 reify-goal P F Thm :-
   reify P F (pr [] []) (pr Ps Bs), rocq-seq {{ bool }} Bs Benv,
-  if (Ps = []) (Thm = {{ meson_bool lp:Benv }})
-     (rocq-seq {{ Prop }} Ps Env, Thm = {{ meson_sound lp:Env lp:Benv }}).
+  rocq-seq {{ Prop }} Ps Env,
+  if (all-dec Ps W) (Thm = {{ meson_dec lp:Env lp:Benv lp:W }})
+     (Thm = {{ meson_sound lp:Env lp:Benv }}).
+
+% [dec-witness P W] : W is a proof of [P \/ ~ P] given by an instance of
+% [MesonDec P] (type class resolution); fails when there is none.
+pred dec-witness i:term, o:term.
+dec-witness P W :-
+  coq.elaborate-skeleton {{ @mdec lp:P _ }} _ W ok, ground_term W.
+
+% [all-dec Ps W] : W proves [all_dec Ps].
+pred all-dec i:list term, o:term.
+all-dec [] {{ I }}.
+all-dec [P|Ps] {{ conj lp:W lp:Ws }} :- dec-witness P W, all-dec Ps Ws.
 
 pred rocq-seq i:term, i:list term, o:term.
 rocq-seq T L S :- std.fold-right L {{ @nil lp:T }} (a\ l\ r\ r = {{ @cons lp:T lp:a lp:l }}) S.

@@ -29,8 +29,11 @@ lemmas, and level 1 proves the goal from them.
   definitions are unfolded, `reflect` views are read as equivalences and
   equality axioms are added when needed (Options, below).
 - Classical logic. When all the atoms of the propositional step are
-  booleans the proof uses no axiom (`Print Assumptions` says `Closed under
-  the global context`): the atoms are decided. Otherwise it uses the axiom
+  decidable (booleans, `x = y` in an `eqType`, bounded or finite
+  quantifiers over decidable bodies, connectives of those, and any `P`
+  with a `MesonDec P` instance, [MesonDec.v](MesonDec.v)) the proof uses
+  no axiom (`Print Assumptions` says `Closed under the global context`):
+  the atoms are decided. Otherwise it uses the axiom
   `Classical_Prop.classic : forall P : Prop, P \/ ~ P` and nothing else
   (level 2 always uses it).
 - Every proof is checked by computation in Rocq: the search is not
@@ -307,12 +310,14 @@ of the boolean `i` is `i.*2.+1`. The checker `mcheck` takes
 The tactic uses one of two theorems:
 
 ```
-Theorem meson_bool benv f k ts : mcheck f k ts = true -> fsem [::] benv f.
+Theorem meson_dec env benv (Henv : all_dec env) f k ts :
+  mcheck f k ts = true -> fsem env benv f.
 Theorem meson_sound env benv f k ts : mcheck f k ts = true -> fsem env benv f.
 ```
 
-`meson_bool`, when there is no atom in `Prop`, has no axiom;
-`meson_sound` uses `classic`.
+`meson_dec`, when every atom in `Prop` is decidable (`all_dec env`: a
+proof of `P \/ ~ P` for each, built from the `MesonDec` instances of
+[MesonDec.v](MesonDec.v)), has no axiom; `meson_sound` uses `classic`.
 
 **Certificate.** A connection tableau, that is a model elimination proof
 written as a tree: `k` is the start clause, and each of its literals is
@@ -329,8 +334,8 @@ translation from the tableau.
 
 **Soundness proof.** It is done once, for environments whose atoms are
 decided (`atom_dec : forall k, atom k \/ ~ atom k`, `meson_sound_dec`);
-`meson_sound` gets `atom_dec` from `classic`, `meson_bool` from the
-booleans. The formula is read with one semantics `sem` (the connectives of
+`meson_sound` gets `atom_dec` from `classic`, `meson_dec` from the
+witnesses and the booleans. The formula is read with one semantics `sem` (the connectives of
 `Prop` everywhere), equivalent to `fsem` (`bsemP`, `fsem_sem`); then every
 formula is decided (`sem_dec`). Assume the goal does not hold. Then all
 clauses of `cnf false false f` hold (`cnf_sound`, by cases on the decided
@@ -360,8 +365,8 @@ refuted at the left of a subgoal, in the order of the checker, closes it
 by reduction), on backtracking a new solution of a list of subgoals is
 kept only if it leaves more budget than the previous ones (`cacheconts`
 in `meson.ml`), and iterative deepening goes up to 100, within the
-inference steps of `Meson Budget`. The tactic then applies `meson_bool`
-(no atom in `Prop`) or `meson_sound` and closes `mcheck f k ts = true` by
+inference steps of `Meson Budget`. The tactic then applies `meson_dec`
+(every atom in `Prop` decidable) or `meson_sound` and closes `mcheck f k ts = true` by
 `vm_compute; reflexivity`; the kernel checks it again at `Qed` (VM cast).
 
 ### Level 2
