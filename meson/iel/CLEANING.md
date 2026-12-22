@@ -87,7 +87,7 @@ The lexicographic induction splits into two parts.
   (two-sided) shapes.  iel_perm has no cut induction of its own: its
   cut is a corollary of `gen_cut`.
 
-## Verdict so far
+## Verdict after iel_sc alone (superseded below)
 
 - The rule-table eliminator shortens the generic lemmas a lot
   (weakening, inversion, heights, decision).
@@ -98,3 +98,113 @@ The lexicographic induction splits into two parts.
   `derivable`/`liftable`/`LfixP` for gk3c and lk.
 - All main theorems are closed under the global context
   (gen_cut, ndgen_iff, disjunction_ND, ndP, cutElim, cutElimination).
+
+## 3. A separate generic file, and K as a rule table
+
+The calculus-independent part now lives in `iel_rules.v`. It does not
+import any logic file, not even iel_forms.v. It contains:
+
+- `allp`;
+- derivations and heights;
+- `rprems` (the rules of a table of shapes), `rule`, `ruleh`, `ruleh0`,
+  `rule_ind`, `ruleE`;
+- `liftable`, `derivh_lift`, `rule_lift`;
+- `Lfix`, `LfixP`, `Lfix_code` (decision by a least fixed point);
+- context inclusions, and `rep`/`ctx` (finite sets of a list).
+
+Formula-level material moved to iel_forms.v: `subf`, `subf_ind`, `scl`,
+`remNotK` and the `Properties` predicates.  This is the only change to
+iel_forms.v.
+
+iel_gk3c.v (classical K) is now a rule table.  A premise adds formulas
+to both sides of the conclusion, or, for the right rule of K, keeps the
+unboxed antecedent and a single succedent.  On top of iel_rules:
+
+- weakening is one `rule_lift`;
+- the 6 height-preserving inversions are instances of one lemma
+  (`liftable_inv`), which replaces `gk3ch_invL` and `gk3ch_invR`;
+- the height-indexed inductive `gk3ch` and its 10 constructors are gone;
+- cut uses `gk3c_ind` and the shape splitting `kshapes_split`;
+- the decision is `Lfix_code` with a closure lemma; the hand-written
+  step function and its two inductions are gone.
+
+coqwc spec/proof (before = c62011a, mid = 20cf05b, after = cbc212c):
+
+| file          | before  | mid     | after   | theirs |
+|---------------|---------|---------|---------|--------|
+| iel_rules.v (generic, paid once) | - | - | 88/100 | |
+| iel_forms.v   | 77/5    | 77/5    | 118/48  | |
+| iel_sc.v      | 128/348 | 216/354 | 165/288 | 192/399 (sc+decide) |
+| iel_decide.v  | 86/137  | 73/107  | 29/45   | |
+| iel_gk3c.v    | 141/376 | 141/374 | 131/257 | 116/362 |
+| iel_perm.v    | 89/162  | 89/168  | 89/168  | 301/1358 |
+| iel_ndc.v     | 161/337 | 161/337 | 161/341 | |
+
+Totals (spec+proof):
+
+| total                                  | before | after |
+|----------------------------------------|--------|-------|
+| sc + decide + gk3c + perm, iel_forms growth included | 1549 | 1526 |
+| the same, generic iel_rules.v included | 1549 | 1526 |
+| proof lines only, same set (with iel_rules.v) | 1028 | 906 |
+
+The generic file is counted in both "after" totals: it is paid once.
+It is shared by iel_sc and iel_gk3c, and later by iel_lk.
+
+Per lemma in iel_gk3c (lines from `Lemma` to `Qed`):
+
+| lemma | before | after |
+|---|---|---|
+| `gk3ch_invL` + `gk3ch_invR` | 93 | 31 (`liftable_inv`) + 19 (`kshapes_split`) + 9 |
+| `gk3_height` | 36 | 1 |
+| `gk3chW` | 22 | 1 (+ 9 `kshapes_sub`, 8 `kinst_sub`) |
+| `cut_step` | 59 | 48 |
+| `cut_K` | 25 | 15 |
+| decision (`stepc_mono`, `lambdac_gk3c`, `gk3c_lambdac`) | 86 | 19 (`kclosed`) + 9 (`lfixKP`) + 12 (`*_subf`) |
+
+Excerpt: an inversion before (with the 48-line `gk3ch_invL`):
+
+    apply: (gk3ch_invL (c := s ⊃ t) (LA := [::]) (LB := [:: s])) H
+      (fun _ => id) _ _ => //.
+    - move=> _ _ m A' B' [<- _] _ LB H _; apply/gk3chS/(gk3chW H (fun _ => id)).
+      by move=> v; rewrite inE => /predU1P[->|//]; apply/LB/mem_head.
+    by move=> v; rewrite inE => /eqP->.
+
+after (one generic lemma for every side and connective):
+
+    move=> sB H; apply: (gk3ch_inv (CA := [:: s ⊃ t]) (CB := [::]) (LA := [::])
+      (LB := [:: s])) H _ _ _ _ => //; last by move=> v /[!inE] /eqP->.
+    move=> sh /[!inE] /eqP->.
+    by exists ([::], [:: s], true); [apply: mem_head|split].
+
+Excerpt: decidability.  Before, a hand-written step function:
+
+    Definition stepc X (g : goalc) :=
+      let: (A, B) := g in
+      [exists u in A, (u \in B) ||
+          match val u with
+          | Bot => true
+          | Imp s t => ((A, rep (s :: ctx B)) \in X) && ...
+
+plus 86 lines for its monotonicity and its two directions.  After:
+
+    apply: (Lfix_code _ Rsub2_trans liftable_sub2 kcodeP kinU_f kclosed).
+
+## Require graph
+
+    iel_forms   : (mathcomp only)
+    iel_rules   : (mathcomp only)
+    iel_nd      : iel_forms
+    iel_models  : iel_forms iel_nd
+    iel_classical : iel_forms iel_nd iel_models
+    iel_sc      : iel_forms iel_rules iel_nd    (iel_nd: SC <-> ND)
+    iel_decide  : iel_forms iel_rules iel_nd iel_sc  (decides SC and ND)
+    iel_perm    : iel_forms iel_nd iel_sc       (multiset calculus = SC)
+    iel_gk3c    : iel_forms iel_rules
+    iel_ndc     : iel_forms iel_rules iel_gk3c  (classical ND <-> gk3c)
+    iel_fmp     : iel_forms iel_rules iel_nd iel_models iel_sc iel_decide
+    iel_semcut  : ... iel_fmp
+
+The calculi (iel_sc, iel_gk3c) import only iel_forms, iel_rules and the
+calculus they are proved equivalent to.  Before, iel_gk3c imported
+iel_nd, iel_sc and iel_decide only for shared helpers.
