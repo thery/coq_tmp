@@ -53,15 +53,6 @@ Definition Contraction := forall A A' B B' h,
 
 End ClassicalProperties.
 
-(* Moving an element of a context to the front. *)
-Lemma perm_front (C A : seq form) a : a \in A ->
-  perm_eq (C ++ A) (a :: C ++ rem a A).
-Proof.
-move=> aA; apply: perm_trans (_ : perm_eq _ (C ++ a :: rem a A)) _.
-  by rewrite perm_cat2l perm_to_rem.
-by rewrite -cat1s perm_catCA.
-Qed.
-
 Section LeftProperties.
 
 Variable ent : nat -> seq form -> seq form -> Prop.

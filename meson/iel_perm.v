@@ -20,7 +20,7 @@
                    most n *)
 
 From mathcomp Require Import all_boot.
-From Meson Require Import iel_forms iel_nd iel_sc.
+From Meson Require Import iel_forms iel_rules iel_nd iel_sc.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -66,6 +66,15 @@ Inductive IELGMd : nat -> seq form -> form -> Prop :=
 | ielgmdKB G a n : IELGMd n G (K ⊥) -> IELGMd n.+1 G a
 | ielgmdStep G a n : IELGMd n G a -> IELGMd n.+1 G a.
 
+(* A context permuted from [L ++ G] is included in [L ++ G2] when [G2] is
+   permuted from [x :: G]. *)
+Lemma perm_sub L G G1 G2 x : perm_eq G1 (L ++ G) -> perm_eq G2 (x :: G) ->
+  {subset G1 <= L ++ G2}.
+Proof.
+move=> /perm_mem p1 /perm_mem p2 v; rewrite p1 !mem_cat p2 inE.
+by case/orP=> ->; rewrite ?orbT.
+Qed.
+
 (* Derivations of the multiset calculus are derivations of the set
    calculus of the same height. *)
 Lemma ielgmd_genh n G a : IELGMd n G a -> genh normal n G a.
@@ -77,27 +86,17 @@ elim=> {n G a} [k G Hk|G a Ha|G G1 G2 a b c n p1 p2 _ IH|G a b n _ IH1 _ IH2|
   G L a E n G' _ IH p1 p2|G a n _ IH|G a n _ IH].
 - exact: genhV.
 - exact: genhF.
-- have sG v : v \in G -> v \in G2.
-    by rewrite (perm_mem p2) inE => ->; rewrite orbT.
-  apply: (genhAL (s := a) (t := b)); first by rewrite (perm_mem p2) mem_head.
-  by apply: (genhW IH) => v; rewrite (perm_mem p1) !inE => /or3P[->|->|/sG->];
-    rewrite ?orbT.
+- apply: (genhAL (s := a) (t := b)); first by rewrite (perm_mem p2) mem_head.
+  exact: genhW IH (perm_sub (L := [:: a; b]) p1 p2).
 - exact: genhAR.
-- have sG v : v \in G -> v \in G3.
-    by rewrite (perm_mem p3) inE => ->; rewrite orbT.
-  apply: (genhOL (s := a) (t := b)); first by rewrite (perm_mem p3) mem_head.
-    by apply: (genhW IH1) => v; rewrite (perm_mem p1) !inE => /orP[->|/sG->];
-      rewrite ?orbT.
-  by apply: (genhW IH2) => v; rewrite (perm_mem p2) !inE => /orP[->|/sG->];
-    rewrite ?orbT.
+- apply: (genhOL (s := a) (t := b)); first by rewrite (perm_mem p3) mem_head.
+    exact: genhW IH1 (perm_sub (L := [:: a]) p1 p3).
+  exact: genhW IH2 (perm_sub (L := [:: b]) p2 p3).
 - exact: genhOR1.
 - exact: genhOR2.
-- have sG v : v \in G -> v \in G3.
-    by rewrite (perm_mem p3) inE => ->; rewrite orbT.
-  apply: (genhIL (s := a) (t := b)); first by rewrite (perm_mem p3) mem_head.
+- apply: (genhIL (s := a) (t := b)); first by rewrite (perm_mem p3) mem_head.
     by apply: (genhW IH1) => v; rewrite (perm_mem p1) (perm_mem p3).
-  by apply: (genhW IH2) => v; rewrite (perm_mem p2) !inE => /orP[->|/sG->];
-    rewrite ?orbT.
+  exact: genhW IH2 (perm_sub (L := [:: b]) p2 p3).
 - exact: genhIR.
 - apply/genhKI/(genhW IH) => v; rewrite (perm_mem p1) unK_in_iff.
   rewrite !(perm_mem p2) !mem_cat.
@@ -123,7 +122,7 @@ move: Hsh; rewrite mem_cat => /orP[|/flatten_mapP[[b|s t|s t|s t||k] aG]] //=;
   rewrite ?inE; last 2 first.
 - by move=> ->.
 - by case: eqP => // _; rewrite inE => ->.
-2-4: move=> /eqP-> _ /=.
+2-4: move=> /eqP-> _ /=; have p := perm_to_rem aG.
 - case/orP=> [/eqP-> _|Hsh _]; first by move=> /= [/IHn H _]; apply: ielgmdKB.
   move: Hsh; case: u => //= [s|s t|s t|s t]; rewrite ?inE.
   + move=> /eqP-> /= [/IHn H _]; apply: (ielgmdKI H _ (unK_justKNoK G)).
@@ -132,23 +131,18 @@ move: Hsh; rewrite mem_cat => /orP[|/flatten_mapP[[b|s t|s t|s t||k] aG]] //=;
   + by move=> /eqP-> /= [/IHn H _]; apply: ielgmdIR.
   + by move=> /eqP-> /= [/IHn H1 [/IHn H2 _]]; apply: ielgmdAR.
   by case/orP=> /eqP-> /= [/IHn H _]; [apply: ielgmdOR1|apply: ielgmdOR2].
-- move=> /= [/IHn H1 [H2 _]]; have p := perm_to_rem aG.
-  apply: (ielgmdIL (G := rem (s ⊃ t) G) p _ p H1) => //.
-  apply/IHn/(inversionIL (s := s) (mem_head _ _))/(genhW H2) => v.
-  by rewrite !inE (perm_mem p) inE; case/or3P=> ->; rewrite ?orbT.
-- move=> /= [H _]; have p := perm_to_rem aG.
-  apply: (ielgmdAL (G := rem (s ∧ t) G) (perm_refl _) p); apply: IHn.
-  have /inversionAnd H' : genh normal n [:: s ∧ t, s, t & rem (s ∧ t) G] u.
-    by apply: (genhW H) => v; rewrite !inE (perm_mem p) inE;
-      case/or4P=> ->; rewrite ?orbT.
+- move=> /= [/IHn H1 [H2 _]]; apply: (ielgmdIL p _ p H1) => //.
+  apply/IHn/(inversionIL (s := s) (mem_head _ _)).
+  exact/(genhW H2)/(sub_front [:: t] aG).
+- move=> /= [H _]; apply: (ielgmdAL (perm_refl _) p); apply: IHn.
+  have /inversionAnd H' := genhW H (sub_front [:: s; t] aG).
   by apply: (genhW H') => v; rewrite !inE; case/or4P=> [->|->|->|/orP[]->];
     rewrite ?orbT.
-move=> /= [H1 [H2 _]]; have p := perm_to_rem aG.
-have sub x : {subset x :: G <= [:: s ∨ t, x & rem (s ∨ t) G]}.
-  by move=> v; rewrite !inE (perm_mem p) inE; case/or3P=> ->; rewrite ?orbT.
-apply: (ielgmdOL (G := rem (s ∨ t) G) (perm_refl _) (perm_refl _) p).
-  exact/IHn/(inversionOR1 (t := t) (mem_head _ _))/(genhW H1 (sub s)).
-exact/IHn/(inversionOR2 (s := s) (mem_head _ _))/(genhW H2 (sub t)).
+move=> /= [H1 [H2 _]]; apply: (ielgmdOL (perm_refl _) (perm_refl _) p).
+  apply/IHn/(inversionOR1 (t := t) (mem_head _ _)).
+  exact/(genhW H1)/(sub_front [:: s] aG).
+apply/IHn/(inversionOR2 (s := s) (mem_head _ _)).
+exact/(genhW H2)/(sub_front [:: t] aG).
 Qed.
 
 (* The multiset calculus with heights is the set calculus with heights. *)

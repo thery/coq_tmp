@@ -262,7 +262,21 @@ move=> GO v; rewrite !(inE, mem_cat) => /orP[->|/GO]; rewrite ?orbT //.
 by rewrite inE => /orP[->|->]; rewrite ?orbT.
 Qed.
 
+(* Moving an element of a context to the front. *)
+Lemma perm_front C G x : x \in G -> perm_eq (C ++ G) (x :: C ++ rem x G).
+Proof.
+move=> xG; apply: perm_trans (_ : perm_eq _ (C ++ x :: rem x G)) _.
+  by rewrite perm_cat2l perm_to_rem.
+by rewrite -cat1s perm_catCA.
+Qed.
+
+(* The same as an inclusion. *)
+Lemma sub_front C G x : x \in G -> {subset C ++ G <= x :: C ++ rem x G}.
+Proof. by move=> /(perm_front C) /perm_mem p v; rewrite p. Qed.
+
 End Contexts.
+
+Arguments sub_front [X] C [G x].
 
 Section Rep.
 
