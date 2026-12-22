@@ -24,7 +24,7 @@
            genh D n G s == the same, with derivations of height at most n *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
-From Meson Require Import iel_forms iel_nd iel_rules.
+From Meson.iel Require Import forms rules nd.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

@@ -22,7 +22,7 @@
    negateAll L == the formulas of L and their negations (rules.v) *)
 
 From mathcomp Require Import all_boot.
-From Meson Require Import iel_forms iel_rules iel_gk3c.
+From Meson.iel Require Import forms rules gk3c.
 Import CExtend.
 
 Set Implicit Arguments.

@@ -1,5 +1,8 @@
 # Transcription of Hagemeier & Kirst, IEL meta-theory (branch extension)
 
+Note: the files were later moved to `meson/iel/` without the `iel_` prefix
+(`iel_sc.v` is now `iel/sc.v`); this log keeps the old names.
+
 Files are developed as `meson/iel_*.v` (the rocq-mcp server only sees
 directories that existed when it started) and moved to `meson/iel/` at the
 end.

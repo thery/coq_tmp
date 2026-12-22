@@ -25,7 +25,7 @@
             lk A B == the multiset calculus *)
 
 From mathcomp Require Import all_boot.
-From Meson Require Import iel_forms iel_rules iel_gk3c.
+From Meson.iel Require Import forms rules gk3c.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

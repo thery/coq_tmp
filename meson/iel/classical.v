@@ -17,7 +17,7 @@
                              elimination DN *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
-From Meson Require Import iel_forms iel_nd iel_models.
+From Meson.iel Require Import forms nd models.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

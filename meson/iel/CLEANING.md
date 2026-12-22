@@ -1,5 +1,8 @@
 # Cleaning of the IEL transcription: induction principles
 
+Note: the files were later moved to `meson/iel/` without the `iel_` prefix
+(`iel_sc.v` is now `iel/sc.v`); this log keeps the old names.
+
 Branch meson-iel-clean.  Counts are `coqwc` spec/proof lines.
 "before" is c62011a, "theirs" is Hagemeier & Kirst.
 

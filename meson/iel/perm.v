@@ -20,7 +20,7 @@
                    most n *)
 
 From mathcomp Require Import all_boot.
-From Meson Require Import iel_forms iel_rules iel_nd iel_sc.
+From Meson.iel Require Import forms rules nd sc.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

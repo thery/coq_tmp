@@ -6,14 +6,14 @@ Meta-Theory of IEL and Similar Modal Logics", Coq development
 Coq 8.13).  Their repository has no licence: this is a private, local
 comparison, not to be published.
 
-Ours: `meson/iel_*.v` (to be moved to `meson/iel/`), Rocq 9.1 and
-mathcomp, ssreflect style.  All 460 lemmas of the 14 files are closed
-under the global context (`Print Assumptions`, no axiom).  The
+Ours: `meson/iel/*.v` (15 files, the generic `rules.v` included), Rocq
+9.1 and mathcomp, ssreflect style.  All lemmas are closed under the
+global context (`Print Assumptions`, no axiom).  The
 completeness of KT/KD keeps their hypothesis `prf_dec` (decidability of
 the Hilbert system) as a section hypothesis, as they do.
 
-Sizes below are measured before the cleaning pass done by another agent
-on `iel_models` .. `iel_ndc` (branch `meson-iel-clean`).
+Sizes in section 2 are those of the first transcription, before the
+cleaning passes (CLEANING.md); README.md has the current sizes.
 
 ## 1. Main theorems
 
@@ -22,35 +22,35 @@ paper or their `summary.v`.  Every one has a counterpart.
 
 | their file | their name | ours (file: name) | difference of form |
 |---|---|---|---|
-| forms | form_eq_dec | iel_forms: form_eq_dec | from the `countType` instance |
-| forms | decode_surj | iel_forms: decode_surj | `decode` is `unpickle` |
-| models | eval_monotone | iel_models: eval_monotone | |
-| modelsClassicalCompleteness | ndSound | iel_models: ndSound | |
-| modelsClassicalCompleteness | ndConsistent | iel_models: ndConsistent | |
-| modelsClassicalCompleteness | StrongCompleteness | iel_classical: StrongCompleteness | |
-| modelsClassicalCompleteness | entailmentBotDN, st2lem, ste2fs, fstab2LEM, fenum2MP | iel_classical: same names | |
-| decidability | genhW | iel_sc: genhW | |
-| decidability | inversionAnd | iel_sc: inversionAnd | |
-| decidability | genDPCut | iel_sc: gen_cut | cut by induction on the cut formula, then on derivations; no heights, no `le_wf_ind` |
-| decidability | ndgen_iff | iel_sc: ndgen_iff | |
-| decidability | disjunction_SC, disjunction_ND | iel_sc: same names | |
-| decidability | gen_lambda, lambda_gen | iel_decide: same names | `Lambda` is a mathcomp `fixset` on a finite type of goals |
-| decidability | gen_dec | iel_decide: genP | `reflect (gen D G s) (genb D G s)` |
-| decidability | ielg_dec | iel_decide: ndP | `reflect (nd D G s) (ndb D G s)` |
-| constructiveCompleteness | extend_does_not_derive, extend_does_not_derive_imp, extend_locally_dclosed, extend_locally_prime | iel_fmp: same names | the extension is generic in the derivability predicate and reused for `gen` (iel_semcut) |
-| constructiveCompleteness | Lindenbaum, truth_lemma, are_iel_models, completeness | iel_fmp: same names | worlds form a `finType` |
-| constructiveCompleteness | canonicalFinite | iel_fmp: canonicalFinite | 2-line proof from `enum_val`/`enum_rank` |
-| constructiveCompleteness | ielHasFmp | iel_fmp: ielHasFmp | |
-| constructiveCompleteness | reflectionAdmissible | iel_fmp: reflectionAdmissible | |
-| semanticCutElimination | completeness, semaCut, semaCut' | iel_semcut: same names | |
-| decidabilityK | gk3c, gk3cW, inversionIL, cutElimination | iel_gk3c: same names | sets of formulas (`seq` up to membership) |
-| decidabilityK | gk3c_dec | iel_gk3c: gk3c_dec (and the view gk3cP) | own `fixset` procedure |
-| completenessK | ndc, gk3c_ndcG, ndc_gk3cCut, gk3cCut_iff_ndc | iel_ndc: same names | |
-| completenessK | ndc_dec | iel_ndc: ndc_dec (and the view ndcP) | |
-| completenessK | Models (section) | iel_ndc: kmodel, evalK, entailsK | `Record`, not a type class |
-| completenessK | canonical, Lindenbaum, truth_lemma, completeness | iel_ndc: same names | |
-| kt | completeness | iel_hilbert: completeness (L := KT) | kt.v and kd.v merged, parametrised by the logic |
-| kd | completeness | iel_hilbert: completeness (L := KD) | idem |
+| forms | form_eq_dec | forms: form_eq_dec | from the `countType` instance |
+| forms | decode_surj | forms: decode_surj | `decode` is `unpickle` |
+| models | eval_monotone | models: eval_monotone | |
+| modelsClassicalCompleteness | ndSound | models: ndSound | |
+| modelsClassicalCompleteness | ndConsistent | models: ndConsistent | |
+| modelsClassicalCompleteness | StrongCompleteness | classical: StrongCompleteness | |
+| modelsClassicalCompleteness | entailmentBotDN, st2lem, ste2fs, fstab2LEM, fenum2MP | classical: same names | |
+| decidability | genhW | sc: genhW | |
+| decidability | inversionAnd | sc: inversionAnd | |
+| decidability | genDPCut | sc: gen_cut | cut by induction on the cut formula, then on derivations; no heights, no `le_wf_ind` |
+| decidability | ndgen_iff | sc: ndgen_iff | |
+| decidability | disjunction_SC, disjunction_ND | sc: same names | |
+| decidability | gen_lambda, lambda_gen | decide: lfixP | the generic least fixed point `Lfix` of rules.v (a mathcomp `fixset`) on a finite type of goals |
+| decidability | gen_dec | decide: genP | `reflect (gen D G s) (genb D G s)` |
+| decidability | ielg_dec | decide: ndP | `reflect (nd D G s) (ndb D G s)` |
+| constructiveCompleteness | extend_does_not_derive, extend_does_not_derive_imp, extend_locally_dclosed, extend_locally_prime | fmp: same names | the extension is generic in the derivability predicate and reused for `gen` (semcut) |
+| constructiveCompleteness | Lindenbaum, truth_lemma, are_iel_models, completeness | fmp: same names | worlds form a `finType` |
+| constructiveCompleteness | canonicalFinite | fmp: canonicalFinite | 2-line proof from `enum_val`/`enum_rank` |
+| constructiveCompleteness | ielHasFmp | fmp: ielHasFmp | |
+| constructiveCompleteness | reflectionAdmissible | fmp: reflectionAdmissible | |
+| semanticCutElimination | completeness, semaCut, semaCut' | semcut: same names | |
+| decidabilityK | gk3c, gk3cW, inversionIL, cutElimination | gk3c: same names | sets of formulas (`seq` up to membership) |
+| decidabilityK | gk3c_dec | gk3c: gk3c_dec (and the view gk3cP) | own `fixset` procedure |
+| completenessK | ndc, gk3c_ndcG, ndc_gk3cCut, gk3cCut_iff_ndc | ndc: same names | |
+| completenessK | ndc_dec | ndc: ndc_dec (and the view ndcP) | |
+| completenessK | Models (section) | ndc: kmodel, evalK, entailsK | `Record`, not a type class |
+| completenessK | canonical, Lindenbaum, truth_lemma, completeness | ndc: same names | |
+| kt | completeness | hilbert: completeness (L := KT) | kt.v and kd.v merged, parametrised by the logic |
+| kd | completeness | hilbert: completeness (L := KD) | idem |
 
 The other lemmas keep their names when they have a counterpart.  Their
 admitted lemmas are proved: `hilbert_dne`, `unK_in_iff`, `hil_exfalso`,
@@ -61,19 +61,19 @@ admitted lemmas are proved: `hilbert_dne`, `unK_in_iff`, `hil_exfalso`,
 
 | component | theirs (files) | theirs | ours (file) | ours |
 |---|---|---|---|---|
-| syntax, countability | forms.v, gentree.v | 477/554 | iel_forms.v | 77/5 |
-| natural deduction | nd.v | 183/418 | iel_nd.v | 141/260 |
-| models, soundness | models.v | 45/51 | iel_models.v | 46/43 |
-| classical completeness | modelsClassicalCompleteness.v, modelsMPCompleteness.v | 137/401 | iel_classical.v | 69/95 |
-| sequent calculus, decidability | decidability.v | 192/399 | iel_sc.v, iel_decide.v | 214/485 |
-| constructive completeness, FMP | constructiveCompleteness.v | 106/426 | iel_fmp.v | 110/214 |
-| semantic cut elimination | semanticCutElimination.v | 47/188 | iel_semcut.v | 59/128 |
-| multiset calculus for IEL | permutationScIEL.v, structuralProperties.v, Permutations.v | 301/1358 | iel_perm.v | 89/162 |
-| K: sequent calculus | decidabilityK.v | 116/362 | iel_gk3c.v | 141/376 |
-| K: ND, completeness | completenessK.v, modelsK.v | 255/593 | iel_ndc.v | 161/337 |
-| K: multiset calculus | permutationSCforK.v | 123/644 | iel_lk.v | 122/246 |
-| KT, KD | kt.v, kd.v | 296/629 | iel_hilbert.v | 185/253 |
-| misc | embeddingCoq.v, embeddingIPC.v, finiteness.v, percival.v, toolbox.v | 152/171 | iel_misc.v | 97/92 |
+| syntax, countability | forms.v, gentree.v | 477/554 | forms.v | 77/5 |
+| natural deduction | nd.v | 183/418 | nd.v | 141/260 |
+| models, soundness | models.v | 45/51 | models.v | 46/43 |
+| classical completeness | modelsClassicalCompleteness.v, modelsMPCompleteness.v | 137/401 | classical.v | 69/95 |
+| sequent calculus, decidability | decidability.v | 192/399 | sc.v, decide.v | 214/485 |
+| constructive completeness, FMP | constructiveCompleteness.v | 106/426 | fmp.v | 110/214 |
+| semantic cut elimination | semanticCutElimination.v | 47/188 | semcut.v | 59/128 |
+| multiset calculus for IEL | permutationScIEL.v, structuralProperties.v, Permutations.v | 301/1358 | perm.v | 89/162 |
+| K: sequent calculus | decidabilityK.v | 116/362 | gk3c.v | 141/376 |
+| K: ND, completeness | completenessK.v, modelsK.v | 255/593 | ndc.v | 161/337 |
+| K: multiset calculus | permutationSCforK.v | 123/644 | lk.v | 122/246 |
+| KT, KD | kt.v, kd.v | 296/629 | hilbert.v | 185/253 |
+| misc | embeddingCoq.v, embeddingIPC.v, finiteness.v, percival.v, toolbox.v | 152/171 | misc.v | 97/92 |
 | total | 23 files (summary.v 17/0 left out) | 2430/6194 | 14 files | 1511/2696 |
 
 Overall: 4207 lines against 8624, about half.  Their count does not
@@ -97,7 +97,7 @@ to 517) are larger: the conversions between `seq` contexts and
 generic height-preserving inversion cost about as much as their list
 proofs with PslBase automation.
 
-## 3. Excerpts
+## 3. Excerpts (first transcription; CLEANING.md shows later versions)
 
 Finiteness of the canonical model (theirs: lists of candidate theories
 filtered by boolean checks `checkDCL`, `checkPrime`, `checkConsistent`,
@@ -158,6 +158,6 @@ parameter (`laxiom L p`, `frame L M`) and nothing is admitted.
   mathcomp `perm_eq` lemmas and `GenTree`.
 - summary.v: only `About`/`Check` commands; the table in section 1
   plays its role.
-- `unK_decomp` and `le_wf_ind` (toolbox.v) are transcribed in iel_misc.v
-  but not used: our `unK` is by definition `G ++ remNotK G`, and our cut
-  elimination needs no lexicographic induction.
+- `unK_decomp` and `le_wf_ind` (toolbox.v): not needed, our `unK` is by
+  definition `G ++ remNotK G`, and our cut elimination needs no
+  lexicographic induction.
