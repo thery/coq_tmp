@@ -42,5 +42,5 @@ individuals of type `ind`; an atom is any other term of type `form`.
 Pelletier 1-17 and 18-46 except 43, 12 invalid formulas rejected, no wrong
 answer. Search times (load 10-15): 1-17 in 0.05 s together, 18-46 (28
 problems) in 61 s together, of which p38 46 s and p34 15 s; p43 not solved.
-Building the certificate costs about 11 % of the search time (see the
+Building the certificate costs about 3 % of the search time (see the
 document).

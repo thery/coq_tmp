@@ -141,6 +141,26 @@ If `hit` fails, no proof exists at any bound: a proof with a longer path,
 cut at length $N$, would be a successful probe. This test is stronger
 than nanoCoP's flag, at the price of the second search.
 
+*Relation to nanoCoP.* nanoCoP 2.0 (`nanocop20_swi.pl`) asserts every
+literal of the matrix as a fact `lit(Lit,ClaB,Cla,Grnd)` with its
+β-clause and its clause (`assert_matrix`, lines 159-165), so that
+Prolog's first-argument indexing on the literal finds the complementary
+literals (line 67); it asserts `pathlim` when the bound cuts an
+extension (line 69) and deepens only if `pathlim` was set (line 42).
+Here the facts `literal P A Ws` play the part of `lit/4`, added with `=>`
+rather than `assert`. Elpi indexes them on their first argument, the
+polarity only: the atom is under the binders of the γ variables, so the
+predicate symbol is not used for indexing, and each extension tries
+every literal of the right polarity (the unification of the atom, done
+first, rejects the others cheaply). The β-clause is not stored: it
+depends on the path (which β nodes it already chose), so `place`
+computes it, where nanoCoP stores the β-clause relative to the clause
+and adjusts it in `prove_ec`. The flag has no counterpart, as a
+hypothetical fact disappears on backtracking; the probe search replaces
+it. nanoCoP also never bounds extensions into ground clauses; on
+propositional problems this was tried here and was slower (§5).
+
+
 = First-order part
 
 == nanoCoP's Prolog approach
@@ -270,26 +290,29 @@ instance of a second copy, reached by the extension. Nothing checks
 certificates yet.
 
 *Cost of the certificate.* Measured on Pelletier 1-46 without 43
-(45 problems), 5 runs each, interleaved, median per problem, then summed
-(load about 3 to 4): (1) the prover as it is, certificate kept; (2) the
-same, called with `_` for the certificate; (3) a throwaway copy with the
-certificate argument removed (not committed).
+(45 problems), 5 runs each, interleaved, median per problem, then summed:
+(1) the prover as it is, certificate kept; (2) the same, called with `_`
+for the certificate; (3) a throwaway copy with the certificate argument
+removed (not committed). Version with the literal index (d0aa582), load
+8 to 15 on 14 cores:
 
 #table(
   columns: 5,
   [*problems*], [*(1) kept*], [*(2) `_`*], [*(3) none*], [*(1) vs (3)*],
-  [Pelletier 1-17], [0.054 s], [0.054 s], [0.050 s], [+8 %],
-  [Pelletier 18-46], [53.70 s], [53.87 s], [48.26 s], [+11 %],
-  [of which p38], [42.8 s], [42.3 s], [37.5 s], [+14 %],
-  [of which p34], [10.24 s], [11.00 s], [10.20 s], [+0 %],
-  [total], [53.76 s], [53.92 s], [48.31 s], [+11 %],
+  [Pelletier 1-17], [0.049 s], [0.061 s], [0.047 s], [+6 %],
+  [Pelletier 18-46], [58.00 s], [58.40 s], [56.29 s], [+3 %],
+  [of which p38], [43.6 s], [43.4 s], [42.3 s], [+3 %],
+  [of which p34], [13.98 s], [14.61 s], [13.62 s], [+3 %],
+  [total], [58.05 s], [58.46 s], [56.34 s], [+3 %],
 )
 
-Passing `_` saves nothing: Elpi builds the term anyway. Without the
-argument the search is about 11 % faster in total; on p38 the five runs
-range over 41-47 s with the certificate and 33-39 s without. Problems
-under 0.1 s are within noise. One version, with the certificate, is
-kept.
+Passing `_` saves nothing: Elpi builds the term anyway. The overhead is
+now within the spread of the runs (p38: 39-51 s with the certificate,
+36-44 s without). Before the index (ef38c01, load 3 to 4) it was 11 %
+(53.8 s against 48.3 s; p38 41-47 s against 33-39 s). Why the share
+fell with the index was not measured; the two runs also differ in load. One
+version, with the certificate, is kept.
+
 
 
 = Tests and results
@@ -326,7 +349,28 @@ family, Rocq included); its level 2 lists Pelletier 18-46 as out of
 scope (quantifier reasoning). `nano` only searches: its certificates are
 not checked.
 
-The TPTP runs of the branch `meson-nanobench` are not available yet.
+*Propositional TPTP problems.* Run with the harness of the branch
+`meson-nanobench` (TPTP v10.0.1, 10 s per problem, 4 jobs, machine
+loaded), against nanoCoP 2.0 (SWI-Prolog, same lists and limit, CNF
+problems given to nanoCoP as FOF):
+
+#table(
+  columns: 4,
+  [*problems*], [*nano, ef38c01*], [*nano, now*], [*nanoCoP 2.0*],
+  [CNF, 37 unsatisfiable], [29 proved], [29 proved], [31 proved],
+  [CNF, 8 satisfiable], [1 rejected], [5 rejected], [6 rejected],
+  [FOF, 24 theorems], [23 proved], [23 proved], [23 proved],
+  [FOF, 2 countersatisfiable], [2 rejected], [2 rejected], [2 rejected],
+)
+
+The gain on satisfiable problems comes from the probe (§2.2): before
+it, the bound was raised up to 20 whatever happened. nanoCoP never
+bounds extensions into ground clauses, so on a propositional problem a
+single search ends by regularity. Doing the same here (one unbounded
+search when the matrix has no γ node) was tried and is worse: 3
+satisfiable problems rejected and 26 unsatisfiable ones proved, as the
+search goes deep before it goes wide.
+
 
 = What is left
 
