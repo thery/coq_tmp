@@ -17,14 +17,17 @@ fresh-instance C L :- instance C {fresh-tuple {arity C}} L.
 
 % The closure of a list of literals over its unknowns.
 pred close i:list form, o:inst (list form).
-close C (bind R) :- unknown-in C V, !,
-  pi x\ (pi Y\ copy Y x :- Y == V, !) => (std.map C copyf (C1 x), close (C1 x) (R x)).
-close C (body C).
+close C R :- close.over {unknowns-of C} [] C R.
+
+% One binder per unknown, Sub mapping the unknowns to the bound variables.
+pred close.over i:list term, i:list (pair term term), i:list form, o:inst (list form).
+close.over [] Sub C (body D) :- std.map C (subst-literal Sub) D.
+close.over [V|Vs] Sub C (bind R) :- pi x\ close.over Vs [pr V x|Sub] C (R x).
 
 % A list with the literals that are identical (==) to a previous one removed.
 func nub list form -> list form.
 nub [] [].
-nub [L|Ls] R :- std.exists Ls (m\ m == L), !, nub Ls R.
+nub [L|Ls] R :- mem L Ls, !, nub Ls R.
 nub [L|Ls] [L|R] :- nub Ls R.
 
 % Split a list into a chosen sublist and the rest (all ways, on backtracking).
@@ -44,7 +47,11 @@ resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
 % C subsumes D: an instance of C is included in D.
 pred subsumes i:inst (list form), i:inst (list form).
 subsumes C (bind D) :- !, pi x\ subsumes C (D x).
-subsumes C (body D) :- fresh-instance C L, std.forall L (l\ std.mem D l), !.
+subsumes C (body D) :- fresh-instance C L, std.forall L (unifies-in D), !.
+
+% L unifies with a literal of D.
+pred unifies-in i:list form, o:form.
+unifies-in D L :- std.mem D L.
 
 % The clause contains complementary literals.
 pred tautological i:inst (list form).
@@ -53,20 +60,42 @@ tautological (body L) :- trivial L.
 
 % Add the new clause Cl to Unused unless it is tautological or subsumed by the
 % given clause G or an unused one; it replaces the first unused clause it subsumes.
-pred incorporate i:inst (list form), i:inst (list form), i:list (inst (list form)), o:list (inst (list form)).
-incorporate G Cl Unused Unused :- (tautological Cl ; std.exists [G|Unused] (c\ subsumes c Cl)), !.
-incorporate _ Cl Unused R :- replace Cl Unused R.
+pred incorporate i:inst (list form), i:inst (list form), i:list unused, o:list unused.
+incorporate _ Cl Unused Unused :- tautological Cl, !.
+incorporate G Cl Unused Unused :- subsumes G Cl, !.
+incorporate _ Cl Unused Unused1 :- as-unused Cl U,
+  if (std.exists Unused (subsumes-unused U)) (Unused1 = Unused) (replace U Unused Unused1).
 
-pred replace i:inst (list form), i:list (inst (list form)), o:list (inst (list form)).
+% An unused clause with its signature: the sorted signs and predicate names
+% of its literals. C can only subsume D if the signature of C is included in
+% the one of D, a test that needs no instantiation.
+kind unused type.
+type unused list string -> inst (list form) -> unused.
+
+func as-unused inst (list form) -> unused.
+as-unused C (unused S C) :- signature C S.
+
+func signature inst (list form) -> list string.
+signature (bind C) S :- !, pi x\ signature (C x) S.
+signature (body L) S :- setify {std.map L literal-name} S.
+
+func literal-name form -> string.
+literal-name (neg (atom P _)) S :- !, S is "~" ^ P.
+literal-name (atom P _) P.
+
+% The unused clause C subsumes the unused clause D.
+pred subsumes-unused i:unused, i:unused.
+subsumes-unused (unused S D) (unused T C) :- ord-subset T S, subsumes C D.
+
+pred replace i:unused, i:list unused, o:list unused.
 replace Cl [] [Cl].
-replace Cl [C|Cs] [Cl|Cs] :- subsumes Cl C, !.
-replace Cl [C|Cs] [C|R] :- replace Cl Cs R.
+replace Cl [C|Cs] R :- if (subsumes-unused C Cl) (R = [Cl|Cs]) (R = [C|R1], replace Cl Cs R1).
 
 % Given-clause loop: resolve the first unused clause with the used ones
 % (itself included) using the resolution rule Res, until the empty clause.
 pred resloop i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
-  i:list (inst (list form)), i:list (inst (list form)).
-resloop Res Used [Cl|Unused] :- Used1 = [Cl|Used],
+  i:list (inst (list form)), i:list unused.
+resloop Res Used [unused _ Cl|Unused] :- Used1 = [Cl|Used],
   solutions (r\ sigma D\ std.mem Used1 D, Res Cl D r) News,
   if (std.mem! News (body [])) true
      (std.fold-right News Unused (incorporate Cl) Unused1, resloop Res Used1 Unused1).
@@ -88,7 +117,7 @@ clauses-of F Cls :- under {pnf F} simpcnf Cl, std.map {fresh-instance Cl} close 
 pred resolution i:form.
 resolution F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} (d\ sigma Cls Pos Neg\
   clauses-of {list-conj d} Cls, std.partition Cls (c\ not (all-negative c)) Pos Neg,
-  resloop resolvent Pos Neg, !)).
+  resloop resolvent Pos {std.map Neg as-unused}, !)).
 
 pred all-negative i:inst (list form).
 all-negative (bind C) :- !, pi x\ all-negative (C x).
@@ -96,4 +125,4 @@ all-negative (body L) :- std.forall L negative.
 
 pred presolution i:form.
 presolution F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} (d\ sigma Cls\
-  clauses-of {list-conj d} Cls, resloop presolvent [] Cls, !)).
+  clauses-of {list-conj d} Cls, resloop presolvent [] {std.map Cls as-unused}, !)).

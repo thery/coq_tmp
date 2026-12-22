@@ -11,6 +11,7 @@
 
 % One rewriting step at the root, with the first equation whose left-hand
 % side matches.
+:index (8) "DTree"
 pred rw i:term, o:term.
 
 % The rule of an equation closed by its universal quantifiers.

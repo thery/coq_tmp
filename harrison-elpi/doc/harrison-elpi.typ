@@ -143,17 +143,33 @@ formulas to atoms, threaded through the recursion with the counter.
 - *Fresh constants (`pi`) replace the counter.* A new atom is an Elpi
   constant `v` of type `form`, so no clash with existing atoms is possible
   and no index has to be computed.
-- *Local hypotheses (`=>`) replace the finite map.* The definition is
-  assumed as `defined F v`; a later identical subformula finds it by a plain
-  query:
+- *The program is the finite map.* Each definition is a local hypothesis
+  `defined F v`, indexed on `F` by a discrimination tree
+  (`:index (4) "DTree"`); a later identical subformula finds it by a query
+  instead of a map lookup. The definitional clauses are not threaded through
+  the recursion either: at the end they are all the solutions of a query on
+  the definitions in scope.
   ```
-  define F Ds K :- defined F V, !, K V Ds.
-  define F Ds K :- pi v\ defined F v => K v {std.append {simpcnf (v <--> F)} Ds}.
+  define F K :- defined F V, !, K V.
+  define F K :- pi v\ defined F v => K v.
+  definition Cls :- defined F V, simpcnf (V <--> F) Cls.
+  mk_defcnf Def F K :- Def {nenf F} (g\ K {unions [{simpcnf g} | {solutions definition}]}).
   ```
 - *Continuations.* The new constants exist only inside the scope of their
-  `pi`, so the clauses cannot be returned as a result: every procedure takes
-  a continuation `K` that receives them (`defcnfs F dpll` runs DPLL on the
-  definitional CNF of `F`).
+  `pi`, so the result cannot be returned: the procedures pass the literal
+  standing for a formula to a continuation `K`, and `defcnf F K` gives the
+  clauses to `K` (`defcnfs F dpll` runs DPLL on the definitional CNF of `F`).
+  The continuations are partial applications of named predicates, not
+  lambdas (see "Where the time goes" below):
+  ```
+  defstep Op P Q K :- maincnf P (defstep.right Op Q K).
+  defstep.right Op Q K P :- maincnf Q (define-op Op P K).
+  define-op Op P K Q :- define (Op P Q) K.
+  ```
+
+*Before the cleaning* the list of definition clauses was an extra argument
+of every predicate and of every continuation (`K V Ds`); it is now read off
+the hypotheses. 25 → 37 lines (the named continuations take 10).
 
 *Tests.* The book's example gives 10 clauses with `defcnf` and 5 with
 `defcnfs`, as in OCaml (the clauses themselves differ only by the names of
@@ -172,26 +188,80 @@ that they do not apply by raising exceptions caught with `try ... with`.
 `dpli` makes the DPLL backtracking explicit with a trail of guessed and
 deduced literals, `dplb` adds backjumping and clause learning.
 
-*Elpi.*
+*Elpi.* The clause set is not a data structure that the rules rewrite: it
+lives in the program, and the rules only add hypotheses.
 
-- *Clause order replaces exceptions.* Davis–Putnam is one predicate whose
-  clauses are the rules in order, each committing with a cut when it applies.
-  Resolvents are all the solutions of a relation (`resolvent`).
-- *Local hypotheses and backtracking replace the trail.* In DPLL the
-  partial assignment is the set of hypotheses `assigned L`; a case split is
-  a disjunction, and Elpi's backtracking discards the assumptions of a
-  failed branch. The clause set is never copied or simplified:
+- *Clauses are program facts, occurrences are found by indexing.* A clause
+  `C` (its sorted literals) is a hypothesis `clause C`, with one hypothesis
+  `in-clause L C` for each of its literals. `in-clause` is indexed on the
+  literal by a discrimination tree (`:index (12) "DTree"`, deep enough to
+  tell first-order atoms apart), so "the clauses containing `L`" is a query,
+  not a scan of the clause list. Clauses are added once, with
+  `add-clauses Cls G` (`G` runs in their scope); a caller that grows the set,
+  as the first-order Davis–Putnam loop does, adds only the new clauses.
+- *Hypotheses hide instead of rewriting.* Making `L` true adds two
+  hypotheses: `removes L` (the clauses containing `L` are gone) and
+  `deletes NL` (the negation of `L` is gone from its clauses). The
+  pure-literal rule adds `removes L`, eliminating the atom `P` by resolution
+  adds `removes P` and `removes (neg P)` plus the new clauses. A clause is
+  seen through these hypotheses (`remaining`, `short`); nothing is copied
+  and backtracking undoes everything.
+- *The one-literal rule propagates from the literal just falsified.* Only
+  the clauses containing `NL` can become unit when `L` is made true, so
+  `assume` looks at those (one indexed query) instead of scanning the set:
   ```
-  dpll Cls :- std.exists Cls (c\ open-lits c []), !, fail.
-  dpll Cls :- std.exists Cls (c\ open-lits c [U]), !, assigned U => dpll Cls.
-  dpll Cls :- std.exists Cls (c\ open-lits c [L|_]), !, negate L NL,
-    (assigned L => dpll Cls ; assigned NL => dpll Cls).
-  dpll _.
+  assume L G :- negate L NL, (removes L, deletes NL) => units {solutions (in-clause NL)} G.
+  units [] G :- G.
+  units [C|Cs] G :- short C R, !, R = [U], assume U (units Cs G).
+  units [_|Cs] G :- units Cs G.
   ```
-  This is what `dpli` computes with its explicit trail, so `dpli` needs no
-  separate version.
-- The split literal is the first open literal of the first open clause, not
-  the most frequent literal as in OCaml, and DPLL has no pure-literal rule.
+  A clause with nothing left makes `R = [U]` fail, which is the
+  empty-clause rule.
+- *One procedure, two strategies.* The pure-literal rule and the choice of
+  the next atom are shared; the last rule is resolution for Davis–Putnam and
+  a case split for DPLL. Atoms are scored from an occurrence table, as in
+  `dp.ml` (Davis–Putnam: least `m n - m - n`, DPLL: most occurrences
+  `m + n`):
+  ```
+  sat S :- std.findall (occurrences P_ M_ N_) Os, next S Os.
+  next S Os :- std.map-filter Os pure [H|Hs], !, [H|Hs] => sat S.
+  next S [O|Os] :- !, std.fold Os O (better S) (occurrences P _ _), apply S P.
+  next _ [].
+  apply splitting P :- assume P (sat splitting) ; assume (neg P) (sat splitting).
+  ```
+  The case split is a disjunction: the backtracking that `dpli` makes
+  explicit with its trail is Elpi's own, so `dpli` needs no separate
+  version.
+- *Resolvents by hypotheses.* `consistent-union` (in `prop.elpi`, shared
+  with Gilmore) gives the non-tautological unions of a clause of one side
+  with a clause of the other. While a clause `A` is chosen, the negations of
+  its literals are hypotheses `clashes`, so a tautological union is rejected
+  by indexed lookups before it is built:
+  ```
+  consistent-union As Bs R :- std.mem As A,
+    std.map A (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
+    (Hs => (std.mem Bs B, clash-free B)), union A B R.
+  ```
+  A resolvent already in the set is detected by one lookup of `clause R`
+  (discrimination tree on the whole literal list).
+- The internal predicates are in `namespace dp`, as names like `count` or
+  `resolvent` are also used by the first-order chapters.
+
+*Before the cleaning* (49 lines) Davis–Putnam rebuilt the clause list at
+each step with the sorted-list set operations of `lib.elpi` (`union`,
+`subtract`, `setify` and `mem` interpreted over `cmp_term`), and found pure
+literals and occurrence counts by scanning all clauses for each literal.
+Its resolvents were collected by `solutions (resolvent P P' Cls)`: Elpi's
+`findall` copies its whole goal for every solution, so every resolvent
+copied the entire clause set; this alone made the old version quadratic.
+DPLL scanned the clause list at each node, split on the first open literal
+and had no pure-literal rule. Now (92 lines) both follow `dp.ml`'s rules
+and heuristics; the extra lines are the pure-literal rule and the
+occurrence table that the old DPLL skipped, the index declarations and the
+hypothesis machinery. One difference with `dp.ml` remains: when the
+one-literal rule shortens two clauses to the same literals, they stay two
+facts (`dp.ml`'s `setify` would merge them); this only changes the counts
+used to choose the next atom.
 
 *Tests* (`tests/dp-examples.elpi`): 12 examples, all pass.
 
@@ -293,7 +363,23 @@ for the free variables (finite maps); the Herbrand universe is enumerated by
 - *Relations replace enumeration functions.* Ground terms and tuples of a
   given size are the solutions of two mutually recursive relations
   (`ground-term`, `ground-tuple`).
-- The ground clause sets are refuted with the DPLL of `dp.elpi`.
+- *The ground clause set grows in the program.* The loop gives each new
+  state to a continuation. For Davis–Putnam, the clauses of a new instance are
+  added with `dp.add-clauses` and the rest of the loop runs in their scope, so
+  DPLL never reloads the set; Gilmore joins the DNF of an instance with the
+  current DNF by `consistent-union` (see Davis–Putnam):
+  ```
+  herbloop Add Sat S Cl Cs Fs L [T|Ts] Tried N :- Tried1 is Tried + 1,
+    Add {instance Cl T} S (herbloop.next Add Sat Cl Cs Fs L Ts Tried1 N).
+  herbloop.next Add Sat Cl Cs Fs L Ts Tried N S :-
+    if (Sat S) (herbloop Add Sat S Cl Cs Fs L Ts Tried N) (N = Tried).
+  ```
+
+*Before the cleaning* (50 lines) Gilmore built all the unions of two
+disjuncts with `solutions` (whose `findall` copied the current DNF for each
+union) and filtered out the trivial ones afterwards; Davis–Putnam united the
+new clauses with the whole set and gave it to DPLL, which loaded it again
+at each instance. 50 → 54 lines.
 
 *Tests* (`tests/herbrand-examples.elpi`): the examples of `herbrand.ml`
 (Gilmore on p1, p24, p45; Davis–Putnam on p20, p24, p29, p36, p45) all
@@ -352,7 +438,7 @@ failure of a depth.
   tableau [A || B|Fs] N :- !, tableau [A|Fs] N, tableau [B|Fs] N.
   tableau [all P|Fs] N :- !, N > 0, N1 is N - 1,
     std.append Fs [all P] Fs1, tableau [P X_|Fs1] N1.
-  tableau [L|_] _ :- on-branch L1, complementary L L1.
+  tableau [L|_] _ :- negate L NL, on-branch NL.
   tableau [L|Fs] N :- on-branch L => tableau Fs N.
   ```
 - *Search replaces continuations.* The second branch of a disjunction is just
@@ -396,10 +482,12 @@ separate algorithm.
   (`bind (x\ ...)`); renaming apart is applying it to fresh unknowns. A new
   resolvent is closed again by abstracting its remaining unknowns:
   ```
-  close C (bind R) :- unknown-in C V, !,
-    pi x\ (pi Y\ copy Y x :- Y == V, !) => (std.map C copyf (C1 x), close (C1 x) (R x)).
-  close C (body C).
+  close C R :- close.over {unknowns-of C} [] C R.
+  close.over [] Sub C (body D) :- std.map C (subst-literal Sub) D.
+  close.over [V|Vs] Sub C (bind R) :- pi x\ close.over Vs [pr V x|Sub] C (R x).
   ```
+  The unknowns are collected in one walk and replaced in one substitution
+  pass (`fol.elpi`).
 - *Unification replaces `mgu`.* A resolvent chooses (by backtracking over
   `split`) a set of literals of each clause and unifies them with Elpi's
   unification; all resolvents are the solutions of this relation:
@@ -414,6 +502,15 @@ separate algorithm.
   unification can only instantiate `C`, so it is matching.
 - The given-clause loop keeps the order of the OCaml one (new clauses
   incorporated from the right).
+- *A signature filter before subsumption.* Each unused clause carries the
+  sorted set of its signed predicate names; `C` can only subsume `D` if its
+  set is included in the one of `D`, a merge test that instantiates nothing,
+  and only then is the unification tried.
+
+*Before the cleaning* (55 lines) every subsumption test against the
+unused clauses ran the unification, closing a clause took a search and a
+copy through a hypothetical clause per variable, and `replace` bound its
+output in the clause head before its test (see "Where the time goes"). 55 → 71 lines.
 
 *Tests* (`tests/resolution-examples.elpi`): `resolution` succeeds on the
 problems that the OCaml code solves within 30 s among those tried
@@ -556,12 +653,30 @@ oriented, then interreduction (`completion.ml`).
   ```
   The input mode of `overlap` makes it fail on unknowns, which excludes the
   variable positions.
-- The rules of the current system are the program clauses of the
-  equations, added with `=>` for each normalisation.
+- *Each new rule joins the program.* The rules of the current system are
+  program clauses (`rw`, indexed by a discrimination tree on the left-hand
+  side); a new rule is added with `=>` for the rest of the completion, so the
+  others are not rebuilt and assumed again at each critical pair:
+  ```
+  completing Eqs Def [E|Cs] R :- orient E E1, !,
+    if (trivial-eq E1) (completing Eqs Def Cs R)
+       (std.map [E1|Eqs] (critical-pairs E1) Pss, std.flatten [Cs|Pss] Cs1,
+        rule-of E1 R1, R1 => completing [E1|Eqs] Def Cs1 R).
+  ```
+- A critical pair is closed in one walk and one substitution pass, as in
+  Resolution.
+- The two lists of critical pairs are merged in the order of their pairs,
+  as in the port before the cleaning. Setifying them first, as Harrison's
+  `union` does, changes the order in which pairs are processed: group
+  theory then completes to 31 equations instead of OCaml's 32.
+
+*Before the cleaning* (58 lines) all the rules were rebuilt and assumed
+again for each of the 1607 critical pairs of group theory, and each closing
+searched and copied once per variable. 58 → 62 lines.
 
 *Tests* (`tests/completion-examples.elpi`): the critical pairs of
 `f(f(x)) = g(x)` (2, as OCaml); group theory completed without
-interreduction (32 equations, as OCaml) rewrites the book's test term to
+interreduction (32 equations, as OCaml; checked) rewrites the book's test term to
 `z`; `complete_and_simplify` gives the same systems as OCaml, equation for
 equation, on group theory (10 equations), the inverse property (3), central
 groupoids (3), K&B example 9 (8) and example 7 (3).
@@ -571,63 +686,122 @@ provers) and `paramodulation.ml` are not translated.
 
 = Timings and line counts
 
-Times in seconds; OCaml with Harrison's code compiled by `ocamlopt`.
+Times in seconds, medians on the same machine (5 runs for OCaml and the
+cleaned Elpi, 3 for the Elpi before the cleaning). OCaml is Harrison's code
+compiled by `ocamlopt`; "before" is the port as it was before the cleaning
+(the propositional files and the first-order chapters as the porting agent
+left them). The machine was shared with other jobs (load 5 to 14 on 14
+cores), so differences under about 30 % are noise.
 
 #table(
-  columns: 3,
-  [*Example*], [*OCaml*], [*Elpi*],
-  [`tautology (prime 7)`], [0.003], [0.04],
-  [`tautology (ramsey 3 3 6)`], [0.39], [1.27],
-  [`dptaut (prime 11)`], [0.055], [5.7],
-  [`dplltaut (prime 11)`], [0.015], [0.24],
-  [`dplltaut (prime 9)` (false)], [0.015], [0.17],
-  [`dplltaut (prime 13)`], [0.015], [0.20],
-  [`dplltaut (prime 17)`], [0.12], [2.0],
-  [`dptaut (ramsey 3 3 6)`], [0.31], [27.1],
-  [`dplltaut (ramsey 3 3 6)`], [0.012], [0.05],
-  [`gilmore p45`], [0.18], [22.0],
-  [`davisputnam p29`], [1.7], [32.6],
-  [`davisputnam p36`], [0.085], [2.2],
-  [`tab p34`], [0.092], [1.03],
-  [`tab p45`], [0.087], [0.59],
-  [`tab p55`], [0.57], [4.0],
-  [`resolution p34`], [0.006], [0.22],
-  [`resolution p46`], [1.4], [7.3],
-  [`meson p38`], [0.108], [0.124],
-  [`meson p42`], [0.111], [0.125],
-  [`meson p43`], [0.154], [0.112],
-  [`meson p45`], [0.212], [0.142],
-  [`meson p46`], [0.109], [0.124],
-  [`complete` (group theory)], [0.17], [2.0],
-  [`complete_and_simplify` (group theory)], [0.16], [1.8],
+  columns: 5,
+  [*Example*], [*OCaml*], [*Elpi before*], [*Elpi after*], [*after / OCaml*],
+  [`tautology (prime 7)`], [0.005], [0.046], [0.045], [9],
+  [`tautology (ramsey 3 3 6)`], [0.35], [0.98], [1.02], [2.9],
+  [`dptaut (prime 11)`], [0.047], [5.8], [0.49], [10],
+  [`dplltaut (prime 11)`], [0.013], [0.25], [0.088], [6.7],
+  [`dplltaut (prime 9)` (false)], [0.015], [0.23], [0.090], [6],
+  [`dplltaut (prime 13)`], [0.015], [0.24], [0.086], [5.7],
+  [`dplltaut (prime 17)`], [0.126], [2.3], [0.24], [1.9],
+  [`dptaut (ramsey 3 3 6)`], [0.33], [27.9], [0.69], [2.1],
+  [`dplltaut (ramsey 3 3 6)`], [0.012], [0.064], [0.087], [7],
+  [`gilmore p45`], [0.23], [19.1], [0.31], [1.4],
+  [`davisputnam p29`], [1.56], [20.1], [4.3], [2.8],
+  [`davisputnam p36`], [0.078], [1.9], [0.13], [1.7],
+  [`tab p34`], [0.091], [1.05], [0.82], [9],
+  [`tab p45`], [0.087], [0.58], [0.37], [4.3],
+  [`tab p55`], [0.37], [3.9], [2.05], [5.5],
+  [`resolution p34`], [0.009], [0.21], [0.12], [13],
+  [`resolution p46`], [1.30], [6.0], [2.5], [2.0],
+  [`meson p38`], [0.074], [0.102], [0.098], [1.3],
+  [`meson p42`], [0.066], [0.114], [0.116], [1.8],
+  [`meson p43`], [0.091], [0.101], [0.098], [1.1],
+  [`meson p45`], [0.143], [0.121], [0.119], [0.8],
+  [`meson p46`], [0.072], [0.105], [0.100], [1.4],
+  [`complete` (group theory)], [0.20], [1.74], [0.74], [3.7],
+  [`complete_and_simplify` (group theory)], [0.20], [1.81], [0.71], [3.5],
 )
 
-MESON, whose search is Elpi's own resolution on program clauses, runs at the speed of the OCaml code (0.6 to 1.4 times its time). The other first-order procedures are 2 to 120 times slower; Gilmore and Davis–Putnam spend their time in set operations on ground clause lists.
+`dplltaut (ramsey 3 3 6)` is slower than before the cleaning (0.064 →
+0.087): the old DPLL split on the first open literal, the new one computes
+`dp.ml`'s occurrence table at each node to choose the atom (0.035 s of its
+0.07 s of search).
 
-The Davis–Putnam procedure is about 100 times slower in Elpi: it spends its
-time in set operations on clause lists (sorting with `cmp_term`, membership),
-which are built-in and compiled in OCaml. DPLL, which works by assumptions
-instead of rebuilding clause sets, is 4 to 16 times slower.
+== Where the time goes
 
-Lines without blank lines and comments (OCaml without its example sections):
+*The cost of one step.* An Elpi predicate call costs about 1 µs: a loop of
+one million iterations (`loop N :- M is N - 1, loop M`) takes 1.1 to 1.6 s.
+Compiled OCaml does such a step in nanoseconds. A procedure that performs
+the same steps as Harrison's code is therefore far slower in Elpi; it gets
+close to OCaml only where Elpi's built-in machinery (unification, clause
+indexing, `findall`, `cmp_term`, all in OCaml inside Elpi) does work that
+Harrison's code does in its own functions, as in MESON, Gilmore,
+Davis–Putnam on p36 and resolution on p46.
+
+*The examples still above 2×* are of two kinds.
+
+- *Short runs* (OCaml under 0.02 s: `tautology (prime 7)`, `dplltaut` on
+  prime 9 to 13 and ramsey, `resolution p34`) pay fixed costs that are
+  small in OCaml. The definitional CNF builds the clauses of each definition
+  by the generic `simpcnf` (NNF, clause enumeration by backtracking, sorting,
+  subsumption filter): 0.3 ms for `v <=> p /\ q`, 1.5 ms for
+  `v <=> (p <=> q)`; `prime 11` has 51 definitions, 0.03 s, more than OCaml's
+  whole `dplltaut (prime 11)` (0.013 s).
+- *Tight search loops.* `tab p34` makes 251 769 calls of `tableau`, the same
+  search as OCaml, at about 3 µs each. The first-order Davis–Putnam on p29
+  computes the occurrence table at 735 DPLL nodes over about 650 clauses
+  (43 % of the time in an instrumented run, 3.2 s of 7.5 s): each count checks every clause containing the literal
+  for a removed literal, where `dp.ml` counts in a list that its rules have
+  already shrunk. Completion spends about 0.4 s in critical pairs (1 607 pairs:
+  instantiation, overlap, unification, closing) and about 0.25 s in orienting
+  them; a walk over a term costs about 2.5 µs per node (copying a 7-node
+  term takes 17 µs).
+
+*Three Elpi costs found by the profiling*, each measured on a small
+program, and the rule followed in the code:
+
+- `std.findall` copies its whole goal for every solution. With the data of
+  the relation in the goal (a clause set, a DNF), collecting `n` solutions
+  over data of size `m` costs `n m`. `solutions` in `lib.elpi` puts the
+  relation in a hypothetical clause `solution K x :- P x` and runs `findall`
+  on `solution K X`, whose goal is small. This made the old Davis–Putnam and
+  Gilmore quadratic.
+- Applying a lambda copies its body, data captured included: 1 000
+  applications of a lambda that captures a list of 32 terms of 4 096 nodes
+  take 14 s, against 0.12 s for a partial application of a named predicate.
+  Higher-order arguments that are applied often (continuations, filters) are
+  partial applications.
+- Binding an output argument in a clause head walks the bound term: with
+  `replace Cl [C|Cs] [Cl|Cs] :- subsumes Cl C, !.`, every position of the
+  list walked its rest before the test failed (12.7 s of 15 s in
+  `resolution p46`). On 200 positions of a list of large terms, binding the
+  output in the head took 96 s, binding it after the cut 4 s. Outputs are
+  bound after the test.
+
+`tableaux.elpi` and `rewrite.elpi` only gained index declarations and a
+closing clause written as an indexed query; neither changed their times
+measurably.
+
+Lines without blank lines and comments (OCaml without its example sections;
+Elpi before → after the cleaning):
 
 #table(
   columns: 4,
   [*File*], [*OCaml*], [*Elpi*], [*Examples passing*],
-  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+35 `lib.elpi`)], [—],
-  [`prop.ml`], [152], [153], [19/19],
-  [`propexamples.ml`], [73], [81], [6/6],
-  [`defcnf.ml`], [46], [25], [defcnf part of `dp`],
-  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49], [12/12],
-  [`fol.ml`], [164 (with parser, printer, semantics)], [50], [—],
+  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+32 → 48 `lib.elpi`)], [—],
+  [`prop.ml`], [152], [156 → 173], [19/19],
+  [`propexamples.ml`], [73], [81 → 81], [6/6],
+  [`defcnf.ml`], [46], [25 → 37], [defcnf part of `dp`],
+  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92], [12/12],
+  [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64], [—],
   [`skolem.ml`], [87], [54], [5/5],
-  [`herbrand.ml`], [58], [50], [9/9],
+  [`herbrand.ml`], [58], [50 → 54], [9/9],
   [`unif.ml`], [22], [2], [4/4],
-  [`tableaux.ml`], [51], [34], [125/125],
-  [`resolution.ml`], [103], [55], [11/11],
+  [`tableaux.ml`], [51], [34 → 35], [125/125],
+  [`resolution.ml`], [103], [55 → 71], [11/11],
   [`meson.ml`], [57], [35], [59/59],
   [`cong.ml`], [34], [21], [4/4],
-  [`rewrite.ml`], [12], [10], [1/1],
+  [`rewrite.ml`], [12], [10 → 11], [1/1],
   [`order.ml`], [21], [19], [completion tests],
-  [`completion.ml`], [81], [58], [9/9],
+  [`completion.ml`], [81], [58 → 62], [9/9],
 )

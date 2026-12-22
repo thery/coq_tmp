@@ -24,7 +24,7 @@ example "critical pairs f(f(x)) = g(x)" (
 example "group complete, 32 equations, rewrite to z" (eqs ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"] Es,
   precedence ["1", "*", "i"] Ps, (Ps => (std.map Es (e\ orient {generalize e}) Es1,
   solutions (p\ sigma E1 E2 Cs\ std.mem Es1 E1, std.mem Es1 E2, critical-pairs E1 E2 Cs, std.mem Cs p) Cs0,
-  complete Es1 [] {setify Cs0} R)), std.length R N, print "   " N "equations (OCaml 32)",
+  complete Es1 [] {setify Cs0} R)), std.length R N, print "   " N "equations (OCaml 32)", N = 32,
   rules-of R Rs, (Rs => rewrite {parset "i(x * i(x)) * (i(i((y * z) * u) * y) * i(u))"} T), T = fvar "z").
 example "group" (complete-and-simplify ["1", "*", "i"] {eqs ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"]} R,
   show R, std.length R 10).

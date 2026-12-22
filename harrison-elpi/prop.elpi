@@ -120,6 +120,7 @@ negate P (neg P).
 func nnf form -> form.
 nnf F G :- nnf.raw {psimplify F} G.
 
+% NNF of a simplified formula.
 func nnf.raw form -> form.
 nnf.raw (P && Q) (P1 && Q1) :- !, nnf.raw P P1, nnf.raw Q Q1.
 nnf.raw (P || Q) (P1 || Q1) :- !, nnf.raw P P1, nnf.raw Q Q1.
@@ -139,6 +140,7 @@ nnf.raw F F.
 func nenf form -> form.
 nenf F G :- nenf.raw {psimplify F} G.
 
+% NENF of a simplified formula.
 func nenf.raw form -> form.
 nenf.raw (neg (neg P)) P1 :- !, nenf.raw P P1.
 nenf.raw (neg (P && Q)) (P1 || Q1) :- !, nenf.raw (neg P) P1, nenf.raw (neg Q) Q1.
@@ -172,6 +174,7 @@ rawdnf (P && Q) G :- !, distrib ({rawdnf P} && {rawdnf Q}) G.
 rawdnf (P || Q) (P1 || Q1) :- !, rawdnf P P1, rawdnf Q Q1.
 rawdnf F F.
 
+% Distribute a conjunction of two DNFs.
 func distrib form -> form.
 distrib (P && (Q || R)) (A || B) :- !, distrib (P && Q) A, distrib (P && R) B.
 distrib ((P || Q) && R) (A || B) :- !, distrib (P && R) A, distrib (Q && R) B.
@@ -198,12 +201,44 @@ purecnf F S :- setify {solutions (clause {nnf F})} S.
 
 % A conjunction (or disjunction) containing a literal and its negation.
 func trivial list form.
-trivial Lits :- std.exists Lits (l\ mem (neg l) Lits), !.
+trivial Lits :- std.mem Lits (neg A), mem A Lits, !.
 
-% Drop trivial and subsumed sets.
+% The union of a set of As and a set of Bs (sets of ground literals, not
+% trivial) when it is not trivial: while A is chosen, the negations of its
+% literals are hypotheses `clashes`, found by indexing.
+pred consistent-union i:list (list form), i:list (list form), o:list form.
+consistent-union As Bs R :- std.mem As A,
+  std.map A (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
+  (Hs => (std.mem Bs B, clash-free B)), union A B R.
+
+% A literal whose negation is in the set being joined.
+:index (12) "DTree"
+pred clashes o:form.
+
+% No literal of the set clashes.
+func clash-free list form.
+clash-free [].
+clash-free [L|Ls] :- not (clashes L), clash-free Ls.
+
+% A set without complementary literals.
+func non-trivial list form.
+non-trivial Lits :- not (trivial Lits).
+
+% Drop trivial sets and the sets with a proper subset in the set (all sorted).
 func simplify-sets list (list form) -> list (list form).
-simplify-sets S1 S :- std.filter S1 (d\ not (trivial d)) S2,
-  std.filter S2 (d\ not (std.exists S2 (d1\ psubset d1 d))) S.
+simplify-sets S1 S :- std.filter S1 non-trivial S2,
+  std.filter S2 (not-subsumed S2) S.
+
+% D has no proper subset in Ds.
+func not-subsumed list (list form), list form.
+not-subsumed Ds D :- not (std.exists Ds (proper-superset D)).
+
+func proper-superset list form, list form.
+proper-superset D D1 :- proper-subset D1 D.
+
+% Proper inclusion of sorted sets.
+func proper-subset list form, list form.
+proper-subset A B :- ord-subset A B, not (A == B).
 
 % DNF with trivial and subsumed disjuncts removed.
 func simpdnf form -> list (list form).
@@ -211,6 +246,7 @@ simpdnf bot [] :- !.
 simpdnf top [[]] :- !.
 simpdnf F S :- simplify-sets {purednf {nnf F}} S.
 
+% DNF as a formula.
 func dnf form -> form.
 dnf F G :- std.map {simpdnf F} list-conj Ds, list-disj Ds G.
 
@@ -220,5 +256,6 @@ simpcnf bot [[]] :- !.
 simpcnf top [] :- !.
 simpcnf F S :- simplify-sets {purecnf F} S.
 
+% CNF as a formula.
 func cnf form -> form.
 cnf F G :- std.map {simpcnf F} list-disj Cs, list-conj Cs G.
