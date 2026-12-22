@@ -1,0 +1,41 @@
+% Lexicographic path order (Harrison's order.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% The variables of the terms compared are eigenvariables marked by var-c
+% hypotheses, and the precedence on function symbols is a set of bigger
+% clauses, both added with =>.
+
+% X stands for a variable.
+pred var-c i:term.
+
+% Function symbol F is above G in the precedence.
+pred bigger i:string, i:string.
+
+% The precedence clauses of a weight list: later symbols are bigger.
+pred precedence i:list string, o:list prop.
+precedence [] [].
+precedence [W|Ws] Ps :- precedence Ws Ps1, std.map Ws (v\ p\ p = bigger v W) Ps0, std.append Ps0 Ps1 Ps.
+
+% Harrison's weight: same symbol with more arguments, or bigger symbol.
+pred heavier i:string, i:int, i:string, i:int.
+heavier F N G M :- F = G, !, N > M.
+heavier F _ G _ :- bigger F G.
+
+% S > T in the lexicographic path order.
+pred lpo-gt i:term, i:term.
+lpo-gt S X :- var-c X, !, not (S == X), occurs X S.
+lpo-gt (fn _ As) T :- std.exists As (a\ lpo-ge a T), !.
+lpo-gt (fn F As) (fn G Bs) :- std.forall Bs (lpo-gt (fn F As)),
+  (F = G, lpo-lex As Bs ; heavier F {std.length As} G {std.length Bs}), !.
+
+pred lpo-ge i:term, i:term.
+lpo-ge S T :- S == T, !.
+lpo-ge S T :- lpo-gt S T.
+
+% Lexicographic extension of lpo-gt to argument lists of the same length.
+pred lpo-lex i:list term, i:list term.
+lpo-lex [A|As] [B|Bs] :- lpo-gt A B, !, std.length As N, std.length Bs N.
+lpo-lex [A|As] [B|Bs] :- A == B, lpo-lex As Bs.

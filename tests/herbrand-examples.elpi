@@ -1,0 +1,27 @@
+% Examples of herbrand.ml; expected numbers of ground instances from Harrison's OCaml code.
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate defcnf.
+accumulate dp.
+accumulate herbrand.
+accumulate problems.
+accumulate check.
+
+% Prover P succeeds on the problem Name; its count (instances, depth) is
+% printed next to the count N of the OCaml code, which enumerates the
+% Herbrand universe in another order (names of Skolem functions differ).
+pred needs i:(func form -> int), i:string, i:int.
+needs P Name N :- problem Name S, P {parse S} M, print "  " Name ": Elpi" M ", OCaml" N.
+
+example "gilmore: exists x. forall y. P(x) ==> P(y)" (gilmore {parse "exists x. forall y. P(x) ==> P(y)"} _).
+example "gilmore p1" (needs gilmore "p1" 1).
+example "gilmore p24" (needs gilmore "p24" 1).
+example "gilmore p45" (needs gilmore "p45" 5).
+example "davisputnam p20" (needs davisputnam "p20" 19).
+example "davisputnam p24" (needs davisputnam "p24" 1).
+example "davisputnam p36" (needs davisputnam "p36" 40).
+example "davisputnam p45" (needs davisputnam "p45" 5).
+example "davisputnam p29" (needs davisputnam "p29" 181).

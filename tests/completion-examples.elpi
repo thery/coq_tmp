@@ -1,0 +1,36 @@
+% The examples of order.ml and completion.ml, with the OCaml results.
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate rewrite.
+accumulate order.
+accumulate completion.
+accumulate check.
+
+pred eqs i:list string, o:list form.
+eqs Ss Fs :- std.map Ss parse Fs.
+
+% The printed equations of a completed system, with the variables named.
+pred show i:list form.
+show Es :- std.forall Es (e\ print "   " {pp e}).
+
+example "lpo: not f(x,x,x) > g(x,y)" ([bigger "f" "g"] => pi x y\ var-c x => var-c y =>
+  not (lpo-gt (fn "f" [x, x, x]) (fn "g" [x, y]))).
+example "lpo x * y < (x * y) * z" (pi x y z\ var-c x => var-c y => var-c z =>
+  lpo-gt (fn "*" [fn "*" [x, y], z]) (fn "*" [x, fn "*" [y, z]])).
+example "critical pairs f(f(x)) = g(x)" (
+  generalize {parse "f(f(x)) = g(x)"} E, critical-pairs E E Ps, std.length Ps 2).
+example "group complete, 32 equations, rewrite to z" (eqs ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"] Es,
+  precedence ["1", "*", "i"] Ps, (Ps => (std.map Es (e\ orient {generalize e}) Es1,
+  solutions (p\ sigma E1 E2 Cs\ std.mem Es1 E1, std.mem Es1 E2, critical-pairs E1 E2 Cs, std.mem Cs p) Cs0,
+  complete Es1 [] {setify Cs0} R)), std.length R N, print "   " N "equations (OCaml 32)",
+  rules-of R Rs, (Rs => rewrite {parset "i(x * i(x)) * (i(i((y * z) * u) * y) * i(u))"} T), T = fvar "z").
+example "group" (complete-and-simplify ["1", "*", "i"] {eqs ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"]} R,
+  show R, std.length R 10).
+example "inverse" (complete-and-simplify ["1", "*", "i"] {eqs ["i(a) * (a * b) = b"]} R, show R, std.length R 3).
+example "central groupoid" (complete-and-simplify ["*"] {eqs ["(a * b) * (b * c) = b"]} R, show R, std.length R 3).
+example "example 9" (complete-and-simplify ["1", "*", "f", "g"]
+  {eqs ["f(a,a*b) = b", "g(a*b,b) = a", "1 * a = a", "a * 1 = a"]} R, show R, std.length R 8).
+example "example 7" (complete-and-simplify ["h", "g", "f"]
+  {eqs ["f(a,f(b,c,a),d) = c", "f(a,b,c) = g(a,b)", "g(a,b) = h(b)"]} R, show R, std.length R 3).

@@ -1,0 +1,75 @@
+% Prawitz procedure and free-variable tableaux (Harrison's tableaux.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Free variables are Elpi unification variables, so instantiation and its
+% undoing are Elpi's unification and backtracking (with occurs check: sound).
+% The literals of a tableau branch are local hypotheses `on-branch L`.
+
+% The least N >= M for which G N succeeds.
+pred deepen i:int, i:(pred i:int), o:int.
+deepen M G M :- G M, !.
+deepen M G N :- M1 is M + 1, deepen M1 G N.
+
+% Two literals unify as complements (output modes: unification, not matching).
+pred complementary o:form, o:form.
+complementary (neg P) Q :- !, P = Q.
+complementary P (neg P).
+
+% ---------------------------------------------------------------------------
+% Prawitz: the DNF of N copies of the matrix is built under the binders of
+% all the copies (on fresh constants, so as sets), then instantiated by fresh
+% unknowns; every disjunct must then contain two literals unifying as
+% complements, for one common instantiation found by backtracking.
+
+% Every disjunct contains a negative literal ~P and a literal unifying with P.
+pred refute i:list (list form).
+refute Ds :- std.forall Ds (d\ sigma P\ std.mem d (neg P), std.mem d P).
+
+% Number of copies of the matrix needed to refute the negation of F.
+pred prawitz i:form, o:int.
+prawitz F N :- skolemize (neg {generalize F}) (g\ sigma D\ under g simpdnf D,
+  deepen 1 (n\ sigma Dn\ copies D n Dn, refute {instance Dn {fresh-tuple {arity Dn}}}) N).
+
+% The DNF of the conjunction of N copies of the DNF D, as one closure.
+pred copies i:inst (list (list form)), i:int, o:inst (list (list form)).
+copies D 1 D :- !.
+copies D N C :- N1 is N - 1, copies D N1 C1, combine gilmore.add D C1 C.
+
+% Op applied to the bodies of two closures, under the binders of both.
+pred combine i:(func A, A -> A), i:inst A, i:inst A, o:inst A.
+combine Op (bind C) D (bind R) :- !, pi x\ combine Op (C x) D (R x).
+combine Op (body A) (bind C) (bind R) :- !, pi x\ combine Op (body A) (C x) (R x).
+combine Op (body A) (body B) (body R) :- Op A B R.
+
+% A tuple of N fresh unknowns.
+func fresh-tuple int -> list term.
+fresh-tuple 0 [] :- !.
+fresh-tuple N [_|L] :- fresh-tuple {calc (N - 1)} L.
+
+% ---------------------------------------------------------------------------
+% Tableaux: expand the formulas Fs on the current branch; a universal formula
+% may be instantiated at most N more times on the branch.
+
+pred on-branch o:form.
+
+pred tableau i:list form, i:int.
+tableau [A && B|Fs] N :- !, tableau [A, B|Fs] N.
+tableau [A || B|Fs] N :- !, tableau [A|Fs] N, tableau [B|Fs] N.
+tableau [all P|Fs] N :- !, N > 0, N1 is N - 1, std.append Fs [all P] Fs1, tableau [P X_|Fs1] N1.
+tableau [L|_] _ :- on-branch L1, complementary L L1.
+tableau [L|Fs] N :- on-branch L => tableau Fs N.
+
+% Least instantiation bound refuting the formulas Fs.
+pred tabrefute i:list form, o:int.
+tabrefute Fs N :- deepen 0 (tableau Fs) N.
+
+% Least bound proving F (its Skolemised negation refuted).
+pred tab i:form, o:int.
+tab F N :- askolemize (neg {generalize F}) (g\ if (g = bot) (N = 0) (tabrefute [g] N)).
+
+% Refute each disjunct of the DNF of the negation separately.
+pred splittab i:form, o:list int.
+splittab F Ns :- askolemize (neg {generalize F}) (g\ std.map {simpdnf g} tabrefute Ns).

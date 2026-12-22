@@ -32,3 +32,17 @@ func run prop -> bool.
 run (example Name G) R :- std.time (G, !, R = tt ; R = ff) T, !,
   if (R = ff) (print "FAILED:" Name) true,
   if (T > 0.01) (print "  time " Name T) true.
+
+% Sorted list of integers (with repetitions), to compare results whose order
+% depends on the order of the disjuncts.
+func sort-ints list int -> list int.
+sort-ints [] [].
+sort-ints [X|Xs] S :- sort-ints Xs S1, insert-int X S1 S.
+
+func insert-int int, list int -> list int.
+insert-int X [Y|Ys] [Y|S] :- X > Y, !, insert-int X Ys S.
+insert-int X Ys [X|Ys].
+
+% Two lists of integers are equal up to order.
+func same-ints list int, list int.
+same-ints A B :- sort-ints A S, sort-ints B S.

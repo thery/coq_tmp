@@ -1,3 +1,4 @@
 ocaml-src/
 ocaml-build/
 doc/*.pdf
+tests/logs/

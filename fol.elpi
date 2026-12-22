@@ -16,8 +16,8 @@ copy X X.
 
 pred copyf i:form, o:form.
 copyf (atom R As) (atom R Bs) :- !, std.map As copy Bs.
-copyf (all F) (all G) :- !, pi x\ copy x x => copyf (F x) (G x).
-copyf (ex F) (ex G) :- !, pi x\ copy x x => copyf (F x) (G x).
+copyf (all F) (all G) :- !, pi x\ copyf (F x) (G x).
+copyf (ex F) (ex G) :- !, pi x\ copyf (F x) (G x).
 copyf F (C A1 B1) :- conn F C A B, !, copyf A A1, copyf B B1.
 copyf (neg A) (neg B) :- !, copyf A B.
 copyf F F.
@@ -75,3 +75,11 @@ function-in (fn _ As) S :- std.mem As T, function-in T S.
 pred unknowns-term i:term, o:term.
 unknowns-term T U :- setify {solutions (fvar-in T)} Ns,
   std.fold Ns T (n\ t\ u\ sigma X\ (copy (fvar n) X :- !) => copy t u) U.
+
+% An unknown (Elpi unification variable) in the terms of a list of literals.
+pred unknown-in i:list form, o:term.
+unknown-in C V :- std.mem C L, (L = neg (atom _ As) ; L = atom _ As), std.mem As T, unknown-of T V.
+
+pred unknown-of i:term, o:term.
+unknown-of T T :- var T, !.
+unknown-of (fn _ As) V :- std.mem As T, unknown-of T V.
