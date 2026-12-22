@@ -8,12 +8,13 @@
      ('file',[n1,n2]) are honoured;
    - quantifiers become HOAS binders: ![X,Y]:F is (all x1\ all x2\ F);
      cnf clauses (and open fof formulas) are closed universally;
-   - the problem is (premises => conjectures), or ~premises when there is
-     no conjecture (cnf, or fof with negated_conjecture);
-   - = is the predicate tptp-eq; when it occurs, the equality axioms
-     (reflexivity, symmetry, transitivity, substitutivity for every
-     function and predicate) are added to the premises, as leanCoP and
-     nanoCoP do; -noeq leaves them out;
+   - the problem is the formula nanoCoP 2.0 proves (tptp.ml): premises =>
+     first conjecture, or ~premises when there is no conjecture (cnf, or
+     fof with negated_conjecture), & and | nested to the right;
+   - = is the predicate tptp-eq; when it occurs, nanoCoP's equality
+     axioms (leancop_equal: reflexivity, symmetry, transitivity,
+     substitutivity for every predicate and function, in its order) are
+     added to the premises; -noeq leaves them out;
    - a symbol f is printed t-f; a name used with two signatures gets its
      arity (t-f-p2, t-f-f1).
 

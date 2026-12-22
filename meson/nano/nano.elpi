@@ -1,9 +1,13 @@
-% A non-clausal connection prover after Otten's nanoCoP, in λProlog.
+% A non-clausal connection prover: Otten's nanoCoP 2.0 in λProlog.
 %
-% The matrix is the formula tree itself (as in MesonNC.v): a node is a
-% signed subformula, a path goes through both children of an α node and
-% through one child of a β node.  A proof closes every path through the
-% root with connections (complementary literals).
+% The search is nanoCoP's (nanocop20_swi.pl, cited by line): the same
+% indexed nested matrix, start clauses, lemmata, regularity, extension
+% clauses and copies, restricted backtracking and iterative deepening,
+% with the same settings (cut, scut, conj, reo(N), comp(N)).  Its Prolog
+% devices are replaced by λProlog ones: binders for the variables of a
+% clause (a copy is an application), pi-closed hypothetical clauses for
+% the literal index (asserted lit/4 facts), => for the path, the lemmata
+% and the copies in use, a safe for the pathlim flag.
 
 % ------------------------------------------------------------------ formulas
 
@@ -26,9 +30,12 @@ connective bot.
 connective (all _).
 connective (ex _).
 
-% ------------------------------------------------------------- formula tree
+% nanoCoP reads $true as (true___ => true___), $false as
+% (false___ , ~ false___) (nanocop_tptp2.pl l. 61-62).
+type true___, false___ form.
 
-% Polarity: p0 for the goal side, p1 for the hypotheses (Otten's F^0, F^1).
+% Polarity: p0 for the goal side, p1 for the hypotheses (Otten's F^0, F^1);
+% in the matrix a literal of polarity 0 is positive, of polarity 1 negated.
 kind pol type.
 type p0, p1 pol.
 
@@ -37,246 +44,385 @@ pred flip i:pol, o:pol.
 flip p0 p1.
 flip p1 p0.
 
-% The matrix, positive representation; δ nodes are Skolemized away.
-kind tree type.
-type lit pol -> form -> tree.        % a literal
-type alpha, beta tree -> tree -> tree. % α: both children on a path; β: one
-type gamma (ind -> tree) -> tree.    % a γ node: its copies are its instances
-type axiom tree.                     % empty clause (True^0, False^1)
-type none tree.                      % empty matrix (False^0, True^1)
-
-% Skolem symbols, applied to the γ variables above their δ node.
-typeabbrev sk (list ind -> ind).
-
-% Shapes of signed formulas (Smullyan's uniform notation).
+% Shapes of signed formulas (Smullyan's uniform notation), α and β as in
+% nanoCoP's bma/5 (l. 152-153): an α formula gives a matrix (clauses), a
+% β formula a clause.
 kind shape type.
-type s-two (tree -> tree -> tree) -> pol -> form -> pol -> form -> shape.
-type s-one pol -> form -> shape.     % negation: the same tree, other polarity
+type s-alpha, s-beta pol -> form -> pol -> form -> shape.
+type s-one pol -> form -> shape.     % negation: the other polarity
 type s-gamma, s-delta pol -> (ind -> form) -> shape.
-type s-leaf tree -> shape.
+type s-lit pol -> form -> shape.
 
 % [shape P F S]: the signed formula F^P has shape S.
 pred shape i:pol, i:form, o:shape.
-shape p0 (and A B) (s-two beta p0 A p0 B).
-shape p1 (and A B) (s-two alpha p1 A p1 B).
-shape p0 (or A B) (s-two alpha p0 A p0 B).
-shape p1 (or A B) (s-two beta p1 A p1 B).
-shape p0 (imp A B) (s-two alpha p1 A p0 B).
-shape p1 (imp A B) (s-two beta p0 A p1 B).
+shape p0 (and A B) (s-beta p0 A p0 B).
+shape p1 (and A B) (s-alpha p1 A p1 B).
+shape p0 (or A B) (s-alpha p0 A p0 B).
+shape p1 (or A B) (s-beta p1 A p1 B).
+shape p0 (imp A B) (s-alpha p1 A p0 B).
+shape p1 (imp A B) (s-beta p0 A p1 B).
 shape P (iff A B) S :- shape P (and (imp A B) (imp B A)) S.
 shape P (neg A) (s-one Q A) :- flip P Q.
 shape p1 (all B) (s-gamma p1 B).
 shape p0 (ex B) (s-gamma p0 B).
 shape p0 (all B) (s-delta p0 B).
 shape p1 (ex B) (s-delta p1 B).
-shape p0 top (s-leaf axiom).
-shape p1 bot (s-leaf axiom).
-shape p0 bot (s-leaf none).
-shape p1 top (s-leaf none).
-shape P A (s-leaf (lit P A)) :- not (connective A).
+shape P top S :- shape P (imp true___ true___) S.
+shape P bot S :- shape P (and false___ (neg false___)) S.
+shape P A (s-lit P A) :- not (connective A).
 
-% [deltas P F N]: F^P has N δ nodes.
-pred deltas i:pol, i:form, o:int.
-deltas P F N :- shape P F S, deltas-shape S N.
+% ------------------------------------------------------------------ matrix
 
-pred deltas-shape i:shape, o:int.
-deltas-shape (s-two _ P A Q B) N :-
-  deltas P A NA, deltas Q B NB, N is NA + NB.
-deltas-shape (s-one P A) N :- deltas P A N.
-deltas-shape (s-gamma P B) N :- pi x\ deltas P (B x) N.
-deltas-shape (s-delta P B) N :- pi x\ deltas P (B x) M, N is M + 1.
-deltas-shape (s-leaf _) 0.
-
-% [tree-of Ss Xs P F T Ss']: T is the matrix of F^P, under the γ
-% variables Xs; its δ nodes take their Skolem symbols from Ss, Ss' is left.
-pred tree-of i:list sk, i:list ind, i:pol, i:form, o:tree, o:list sk.
-tree-of Ss Xs P F T Ss' :- shape P F S, tree-of-shape Ss Xs S T Ss'.
-
-pred tree-of-shape i:list sk, i:list ind, i:shape, o:tree, o:list sk.
-tree-of-shape Ss Xs (s-two C P A Q B) (C TA TB) Ss'' :-
-  tree-of Ss Xs P A TA Ss', tree-of Ss' Xs Q B TB Ss''.
-tree-of-shape Ss Xs (s-one P A) T Ss' :- tree-of Ss Xs P A T Ss'.
-tree-of-shape Ss Xs (s-gamma P B) (gamma T) Ss' :-
-  pi x\ tree-of Ss [x|Xs] P (B x) (T x) Ss'.
-tree-of-shape [K|Ss] Xs (s-delta P B) T Ss' :-
-  tree-of Ss Xs P (B (K Xs)) T Ss'.
-tree-of-shape Ss _ (s-leaf T) T Ss.
-
-% ------------------------------------------------ positions and certificates
-
-% Positions: the directions from the root to a node, innermost first.
-% A copy of a γ node is named by a fresh constant, scoped to the subproof
-% that uses it.
-kind copy type.
-kind dir type.
-type left, right dir.
-type inst copy -> ind -> dir.        % the copy named K, instance X
-
-% An element of a clause to prove: a node and its position.
-kind node type.
-type at list dir -> tree -> node.
-
-% Routes in certificates: positions, root first, copies by their instance.
-kind step type.
-type go-left, go-right step.
-type go-inst ind -> step.
-
-% Certificates: the derivation and the connections it uses.
-kind cert type.
-type c-sko (sk -> cert) -> cert.      % a fresh Skolem symbol
-type c-axiom cert.                    % the empty clause
-type c-beta cert -> cert -> cert.     % both elements of a clause
-type c-alpha dir -> cert -> cert.     % one clause of a matrix (decomposition)
-type c-gamma ind -> cert -> cert.     % one copy of a γ node (decomposition)
-type c-red pol -> form -> cert.       % reduction with this path literal
-type c-bound cert.                    % the path bound was hit (probe only)
-type c-ext list step -> pol -> form -> list cert -> cert.
-                                      % extension: route to the literal,
-                                      % proofs of its β-clause
-
-% ------------------------------------------------------------ literal index
-
-% The way from the root to a literal, root first.
-kind way type.
-type w-alpha dir -> way.             % the child taken at an α node
-type w-beta dir -> tree -> way.      % the child taken at a β node, the other
-type w-gamma ind -> way.             % the instance taken at a γ node
-
-% A term under the γ variables above a literal.
+% nanoCoP's indexed matrix (bmatrix, l. 102-153).  A clause binds its own
+% variables (nanoCoP's (I^K)^V: the universal variables met since the
+% clause above); a copy of a clause is an application to new variables.
+kind elem type.
+kind clause type.
 kind abs type -> type.
-type ab (ind -> abs A) -> abs A.
+type ab (ind -> abs A) -> abs A.     % a variable of the clause
 type done A -> abs A.
+type lit pol -> form -> elem.        % a literal
+type mat int -> list clause -> elem. % the matrix J: its clauses
+type cl int -> abs (list elem) -> clause.      % the clause I
+type ci int -> list ind -> list elem -> clause. % clause I, given variables
+
+% A top-level matrix: plain, or split by the setting conj (l. 104-110).
+kind matrix type.
+type plain list clause -> matrix.
+type split list clause -> list clause -> matrix. % conjecture, axioms
+
+% Skolem terms: nanoCoP's I^FreeV, the δ node's index and the variables
+% above it (l. 124-128).
+type sk int -> list ind -> ind.
 
 % [inst T Xs A]: A is T applied to the variables Xs.
 pred inst i:abs A, o:list ind, o:A.
 inst (done A) [] A.
 inst (ab T) [X|Xs] A :- inst (T X) Xs A.
 
-% [leaf T Ws0 P A Ws]: A^P is a literal of T, reached by Ws0 (reversed)
-% then the ways Ws; both abstracted over the γ variables met.
-pred leaf i:tree, i:list way, o:pol, o:abs form, o:abs (list way).
-leaf (lit P A) Ws0 P (done A) (done Ws) :- std.rev Ws0 Ws.
-leaf (alpha T _) Ws0 P A Ws :- leaf T [w-alpha left|Ws0] P A Ws.
-leaf (alpha _ T) Ws0 P A Ws :- leaf T [w-alpha right|Ws0] P A Ws.
-leaf (beta T U) Ws0 P A Ws :- leaf T [w-beta left U|Ws0] P A Ws.
-leaf (beta U T) Ws0 P A Ws :- leaf T [w-beta right U|Ws0] P A Ws.
-leaf (gamma B) Ws0 P (ab A) (ab Ws) :-
-  pi x\ leaf (B x) [w-gamma x|Ws0] P (A x) (Ws x).
+% [bm P F Xs I I1 J Cs N]: Cs, the clauses of the matrix J, are the matrix
+% of F^P with node indices from I to I1 - 1, under the variables Xs; F^P
+% has N paths (a float: path numbers overflow 63 bits).
+pred bm i:pol, i:form, i:list ind, i:int, o:int, o:int, o:list clause,
+  o:float.
+bm P F Xs I I1 J Cs N :- shape P F S, bm-shape S Xs I I1 J Cs N.
 
-% [index T Ls]: Ls are the facts [literal P A Ws] for the literals of T.
-pred index i:tree, o:list prop.
-index T Ls :- std.findall (leaf T [] _ _ _) Ss, std.map Ss as-literal Ls.
+pred bm-shape i:shape, i:list ind, i:int, o:int, o:int, o:list clause,
+  o:float.
+bm-shape (s-one P A) Xs I I1 J Cs N :- bm P A Xs I I1 J Cs N.
+bm-shape (s-gamma P B) Xs I I1 J Cs N :-          % l. 120-122
+  pi x\ bm P (B x) [x|Xs] I I1 J (Cx x) N, bind Cx Cs.
+bm-shape (s-delta P B) Xs I I1 J Cs N :-          % l. 124-128
+  I2 is I + 1, bm P (B (sk I Xs)) Xs I2 I1 J Cs N.
+bm-shape (s-alpha P A Q B) Xs I I1 J Cs N :-      % l. 130-135
+  bm P A Xs I I2 J CA NA, bm Q B Xs I2 I1 _ CB NB, N is NA * NB,
+  fewer-first NA CA NB CB Cs.
+bm-shape (s-beta P A Q B) Xs I I1 I [cl I2 (done Es)] N :- % l. 137-146
+  I2 is I + 1, I3 is I + 2,
+  bm P A Xs I3 I4 JA CA NA, bm Q B Xs I4 I1 JB CB NB, N is NA + NB,
+  elems JA CA EA, elems JB CB EB, fewer-first NA EA NB EB Es.
+bm-shape (s-lit P A) _ I I1 I [cl I2 (done [lit P A])] 1.0 :- % l. 148-152
+  I2 is I + 1, I1 is I + 2.
 
-pred as-literal i:prop, o:prop.
-as-literal (leaf _ _ P A Ws) (literal P A Ws).
+% [bind Cx Cs]: each clause of the matrix Cx binds the variable (nanoCoP
+% copies the pending variables at each clause, l. 139-140, 148-152).
+pred bind i:(ind -> list clause), o:list clause.
+bind (x\ []) [].
+bind (x\ [cl I (B x) | Cs x]) [cl I (ab B) | Bs] :- bind Cs Bs.
+
+% [fewer-first NA A NB B L]: A then B, B first if A has more paths.
+pred fewer-first i:float, i:list X, i:float, i:list X, o:list X.
+fewer-first NA A NB B L :- if (NA > NB) (std.append B A L) (std.append A B L).
+
+% [elems J Cs Es]: the matrix J as elements of a clause: a single clause
+% without variables is spliced in (l. 144).
+pred elems i:int, i:list clause, o:list elem.
+elems _ [cl _ (done Es)] Es :- !.
+elems J Cs [mat J Cs].
+
+% [matrix Set F M]: the matrix of F^0 (bmatrix/3, l. 104-112).
+pred matrix i:list opt, i:form, o:matrix.
+matrix Set (imp A C) (split MC MA) :- std.mem! Set conj, !,
+  bm p1 A [] 1 J _ CA _, bm p0 C [] J _ _ CC _,
+  reorder Set CA MA, reorder Set CC MC.
+matrix Set F (plain M) :- bm p0 F [] 1 _ _ Cs _, reorder Set Cs M.
+
+% [clauses M Cs]: the clauses of M, in the order of nanoCoP's Mat.
+pred clauses i:matrix, o:list clause.
+clauses (plain Cs) Cs.
+clauses (split Cs As) L :- std.append Cs As L.
+
+% ------------------------------------------------------- clause reordering
+
+% Setting reo(N): nanoCoP's pseudo-random permutation of the clauses of
+% every matrix (reorderC, l. 172-191), with the same numbers.
+pred reorder i:list opt, i:list clause, o:list clause.
+reorder Set Cs Rs :- std.mem Set (reo N), !, reorder-mat N Cs Rs.
+reorder _ Cs Cs.
+
+pred reorder-mat i:int, i:list clause, o:list clause.
+reorder-mat N Cs Rs :-
+  std.map Cs (reorder-clause N) Cs', std.length Cs L, K is N mod (L * L),
+  mreord K Cs' Rs.
+
+pred reorder-clause i:int, i:clause, o:clause.
+reorder-clause N (cl I A) (cl I A') :- reorder-abs N A A'.
+
+pred reorder-abs i:int, i:abs (list elem), o:abs (list elem).
+reorder-abs N (ab B) (ab B') :- pi x\ reorder-abs N (B x) (B' x).
+reorder-abs N (done Es) (done Es') :- std.map Es (reorder-elem N) Es'.
+
+pred reorder-elem i:int, i:elem, o:elem.
+reorder-elem N (mat J Cs) (mat J Rs) :- !, reorder-mat N Cs Rs.
+reorder-elem _ E E.
+
+% [mreord K L R]: K rounds; a round puts the elements of odd seed after
+% the others, the seed going from A to 67 A mod 101 (l. 183-191).
+pred mreord i:int, i:list A, o:list A.
+mreord 0 L L :- !.
+mreord K L R :-
+  mreord1 L K Odd Even, std.append Even Odd L', K1 is K - 1, mreord K1 L' R.
+
+pred mreord1 i:list A, i:int, o:list A, o:list A.
+mreord1 [] _ [] [].
+mreord1 [C|L] A Odd Even :-
+  S is (67 * A) mod 101,
+  if (1 is S mod 2) (Odd = [C|Odd'], Even = Even') (Odd = Odd', Even = [C|Even']),
+  mreord1 L S Odd' Even'.
+
+% ----------------------------------------------------------- literal index
+
+% The way from a top-level clause to a literal: at each clause its index,
+% its variables and its other elements (nanoCoP's β-clause ClaB,
+% l. 159-165), and the matrix taken.
+kind route type.
+type step int -> list ind -> list elem -> int -> route -> route.
+type last int -> list ind -> list elem -> route.
+
+% Whether the clause of a literal has no variable (l. 164).
+kind grnd type.
+type ground, nonground grnd.
+
+% The index: one fact per literal of the matrix, pi-closed over the
+% variables of its clauses, so that each use is a fresh copy (nanoCoP
+% asserts lit/4 facts, l. 159-165); indexed on polarity and predicate.
+:index(1 1)
+pred literal o:pol, o:form, o:grnd, o:route.
+
+% [index M Fs]: Fs are the literal facts of M, in nanoCoP's order.
+pred index i:matrix, o:list prop.
+index M Fs :- clauses M Cs, index-mat (r\ r) [] Cs Fs.
+
+% [index-mat R Xs Cs Fs]: Fs are the facts of the clauses Cs, whose routes
+% are inside R; Xs are the variables in scope.
+pred index-mat i:(route -> route), i:list ind, i:list clause, o:list prop.
+index-mat _ _ [] [].
+index-mat R Xs [cl I A | Cs] Fs :-
+  index-abs R Xs I [] A F1, index-mat R Xs Cs F2, std.append F1 F2 Fs.
+
+pred index-abs i:(route -> route), i:list ind, i:int, i:list ind,
+  i:abs (list elem), o:list prop.
+index-abs R Xs I Vs (ab B) Fs :-
+  pi x\ index-abs R [x|Xs] I [x|Vs] (B x) (Fx x), pi-all Fx Fs.
+index-abs R Xs I Vs (done Es) Fs :-
+  grounded Xs Es G, std.rev Vs Ws, index-elems R Xs I Ws G [] Es Fs.
+
+% [grounded Xs Es G]: whether the clause Es has neither a variable of Xs
+% nor a matrix (whose index holds nanoCoP's unbound copy number, l. 164).
+pred grounded i:list ind, i:list elem, o:grnd.
+grounded Xs Es G :-
+  if (std.exists Es is-mat ; std.exists Xs (x\ occurs x Es))
+     (G = nonground) (G = ground).
+
+pred is-mat i:elem.
+is-mat (mat _ _).
+
+% [pi-all Fx Fs]: Fs are the facts Fx, each closed over the variable.
+pred pi-all i:(ind -> list prop), o:list prop.
+pi-all (x\ []) [].
+pi-all (x\ [F x | Fx x]) [(pi y\ F y) | Fs] :- pi-all Fx Fs.
+
+% [index-elems R Xs I Vs G Before After Fs]: the facts of the elements
+% After of the clause I, Before (reversed) being the elements before.
+pred index-elems i:(route -> route), i:list ind, i:int, i:list ind, i:grnd,
+  i:list elem, i:list elem, o:list prop.
+index-elems _ _ _ _ _ _ [] [].
+index-elems R Xs I Vs G Before [E|After] Fs :-
+  std.rev Before Bs, std.append Bs After Others,
+  index-elem R Xs I Vs G Others E F1,
+  index-elems R Xs I Vs G [E|Before] After F2, std.append F1 F2 Fs.
+
+pred index-elem i:(route -> route), i:list ind, i:int, i:list ind, i:grnd,
+  i:list elem, i:elem, o:list prop.
+index-elem R _ I Vs G Others (lit P A) [literal P A G (R (last I Vs Others))].
+index-elem R Xs I Vs _ Others (mat J Cs) Fs :-
+  index-mat (r\ R (step I Vs Others J r)) Xs Cs Fs.
+
+% ------------------------------------------------------------ certificates
+
+% A derivation, with the clauses used and their variables (instantiated).
+kind cert type.
+type c-start int -> list ind -> list cert -> cert. % start clause I
+type c-dec int -> list ind -> list cert -> cert.   % clause I of a matrix
+type c-lem pol -> form -> cert.       % lemma
+type c-red pol -> form -> cert.       % reduction with this path literal
+type c-ext pol -> form -> int -> int -> list ind -> list cert -> cert.
+                                      % extension to this literal: the
+                                      % extension clause I, its copy K and
+                                      % variables, proofs of its elements
 
 % ------------------------------------------------------------------ search
 
-% The search context, extended with [=>] and so undone on backtracking.
-pred literal o:pol, o:abs form, o:abs (list way). % the index of the matrix
-pred limit o:int.                     % bound on the path length
-pred probe.                           % hitting the bound counts as success
-pred on-path o:list dir, o:pol, o:form. % a literal of the active path
-pred copy-of o:list dir, o:copy, o:ind. % a copy of the γ node at a position
+% Settings, as in nanoCoP (nanocop.sh); noeq is the loader's.
+kind opt type.
+type cut, scut, conj opt.
+type comp, reo int -> opt.
 
-% [prove D N C]: C closes every path through N under the active path, of
-% length D.
-pred prove i:int, i:node, o:cert.
-prove _ (at _ axiom) c-axiom.
-prove D (at Q (beta A B)) (c-beta CA CB) :-
-  prove D (at [left|Q] A) CA, prove D (at [right|Q] B) CB.
-prove D (at Q (alpha A _)) (c-alpha left C) :- prove D (at [left|Q] A) C.
-prove D (at Q (alpha _ B)) (c-alpha right C) :- prove D (at [right|Q] B) C.
-prove D (at Q (gamma B)) (c-gamma X C) :-
-  pi k\ copy-of Q k X => prove D (at [inst k X|Q] (B X)) C.
-prove _ (at _ (lit P A)) (c-red P' A) :- flip P P', on-path _ P' A.
-prove D (at Q (lit P A)) C :-
-  limit N, D < N, regular P A, flip P P', literal P' B Ws0, inst B Xs A,
-  inst Ws0 Xs Ws, E is D + 1, on-path Q P A => place E [] Ws P' A [] C.
-prove D (at _ (lit _ _)) c-bound :- probe, limit D.
+% The search context, extended with => and so undone on backtracking.
+pred setting o:opt.                   % the settings of this search
+pred limit o:int.                     % nanoCoP's PathLim
+pred flag o:safe.                     % nanoCoP's pathlim flag
+:index(1 1)
+pred path o:pol, o:form.              % the active path, newest first
+:index(1 1)
+pred lemma o:pol, o:form.             % nanoCoP's Lem
+pred entered o:int, o:int.            % matrix J of copy K is on PI
+pred in-clause o:int, o:int, o:list ind. % clause I of copy K is on PI
+pred copied o:int, o:int.             % copy K of clause I is in MI
 
-% [prove-all D Ns Cs]: Cs proves each element of Ns.
-pred prove-all i:int, i:list node, o:list cert.
-prove-all _ [] [].
-prove-all D [N|Ns] [C|Cs] :- prove D N C, prove-all D Ns Cs.
+% Copies: nanoCoP numbers a copy by the length of PI, here by the path
+% length where it starts plus 1; both grow along a branch.  So the clause
+% proved at path length D is of copy D (the start clause is of copy 0, as
+% the whole matrix).
 
-% [regular P A]: A^P is not already on the path.
-pred regular i:pol, i:form.
-regular P A :- not (on-path _ P B, B == A).
+% [prove D Es Cs]: Cs proves the elements Es of a clause of copy D, the
+% path being of length D (prove/8, l. 47-74).
+pred prove i:int, i:list elem, o:list cert.
+prove _ [] [].                                    % axiom
+prove D [mat J Cls | Es] [c-dec I Vs C | Cs] :-   % decomposition
+  std.mem Cls Cl, open-clause Cl I Vs Fs,
+  (entered J D => in-clause I D Vs => prove D Fs C),
+  prove D Es Cs.
+prove D [lit P A | Es] [C | Cs] :-                % lemma, reduction, extension
+  not (irregular [lit P A | Es]),
+  restricted (close D P A C),
+  (lemma P A => prove D Es Cs).
 
-% A β node met on the way to a literal: its position, the child taken, the
-% other child.
-kind fork type.
-type fork list dir -> dir -> node -> fork.
+% [open-clause Cl I Vs Es]: the clause I with variables Vs, elements Es.
+pred open-clause i:clause, o:int, o:list ind, o:list elem.
+open-clause (cl I A) I Vs Es :- inst A Vs Es.
+open-clause (ci I Vs Es) I Vs Es.
 
-% [place D Q Ws P A Fs C]: C extends to the literal A^P at the end of Ws,
-% from the node at Q; each γ node takes a copy in use or a new one; Fs are
-% the β nodes met before.
-pred place i:int, i:list dir, i:list way, i:pol, i:form, i:list fork,
-  o:cert.
-place D Q [] P A Fs (c-ext R P A Cs) :-
-  beta-clause Fs Ns, route Q [] R, prove-all D Ns Cs.
-place D Q [w-alpha I|Ws] P A Fs C :- place D [I|Q] Ws P A Fs C.
-place D Q [w-beta I U|Ws] P A Fs C :-
-  other I J, place D [I|Q] Ws P A [fork Q I (at [J|Q] U)|Fs] C.
-place D Q [w-gamma X|Ws] P A Fs C :-
-  copy-of Q K X, place D [inst K X|Q] Ws P A Fs C.
-place D Q [w-gamma X|Ws] P A Fs C :-
-  pi k\ copy-of Q k X => place D [inst k X|Q] Ws P A Fs C.
+% [irregular Es]: a literal of Es is on the path (regularity, l. 60).
+pred irregular i:list elem.
+irregular [lit P A | _] :- path P B, A == B.
+irregular [_ | Es] :- irregular Es.
 
-% [other I J]: J is the other child.
-pred other i:dir, o:dir.
-other left right.
-other right left.
+% [restricted G]: G; with the setting cut, its first solution (l. 72).
+pred restricted i:prop.
+restricted G :- setting cut, !, G, !.
+restricted G :- G.
 
-% [beta-clause Fs Ns]: Ns are the other children of the forks Fs where the
-% path has not chosen; fails if it chose the other side.
-pred beta-clause i:list fork, o:list node.
-beta-clause [] [].
-beta-clause [fork Q D _|Fs] Ns :- chosen Q D, beta-clause Fs Ns.
-beta-clause [fork Q _ S|Fs] [S|Ns] :- not (chosen Q _), beta-clause Fs Ns.
+% [close D P A C]: C closes the literal A^P (l. 62-71).
+pred close i:int, i:pol, i:form, o:cert.
+close _ P A (c-lem P A) :- lemma P B, A == B.
+close _ P A (c-red Q A) :- flip P Q, path Q A.
+close D P A (c-ext Q A I K Vs Cs) :-
+  flip P Q, literal Q A G R, within D G, K is D + 1, ext R 0 K I Vs Es,
+  (path P A => copied I K => in-clause I K Vs => prove K Es Cs).
 
-% [chosen Q D]: the path goes through the child D of the β node at Q.
-pred chosen i:list dir, o:dir.
-chosen Q D :- on-path P _ _, below P [D|Q], !.
+% [within D G]: an extension at path length D into a clause G is allowed;
+% when the bound refuses it, the flag is set (l. 68-69).
+pred within i:int, i:grnd.
+within _ ground :- !.
+within D _ :- limit L, D < L, !.
+within _ _ :- flag S, open_safe S L, if (L = []) (stash_in_safe S "hit") true,
+  fail.
 
-% [below P Q]: the position P is below Q (Q is a suffix of P).
-pred below i:list dir, o:list dir.
-below Q Q.
-below [_|P] Q :- below P Q.
+% [ext R Kp K I Vs Es]: nanoCoP's extension clause (prove_ec, l. 77-87).
+% The route R starts in a clause whose enclosing copy is Kp.  At each
+% clause on it, the copy of MI is kept if the path went into the matrix
+% taken; else (the clause has variables, or is not on the path) a new
+% copy K of this clause I is made, with variables Vs and the elements Es
+% left of the route.
+pred ext i:route, i:int, i:int, o:int, o:list ind, o:list elem.
+ext (step I Vs _ J R) Kp K I' Vs' Es :-
+  current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc K I' Vs' Es.
+ext R Kp _ I Vs Es :-
+  head R I Vs, current I Kp Kc, not (in-clause I Kc Ws, Vs == Ws),
+  beta R Es.
 
-% [route Q R0 R]: R is the position Q, root first, followed by R0.
-pred route i:list dir, i:list step, o:list step.
-route [] R R.
-route [left|Q] R0 R :- route Q [go-left|R0] R.
-route [right|Q] R0 R :- route Q [go-right|R0] R.
-route [inst _ X|Q] R0 R :- route Q [go-inst X|R0] R.
+% [current I Kp K]: K is the copy of the clause I in MI, Kp being that of
+% the enclosing clause: the newer of Kp and of the last copy of I.
+pred current i:int, i:int, o:int.
+current I Kp K :- if (copied I K1) (std.max Kp K1 K) (K = Kp).
+
+pred head i:route, o:int, o:list ind.
+head (step I Vs _ _ _) I Vs.
+head (last I Vs _) I Vs.
+
+% [beta R Es]: the β-clause of the route R: the matrix of the route first.
+pred beta i:route, o:list elem.
+beta (last _ _ Es) Es.
+beta (step _ _ Es J R) [mat J [ci I Vs Fs] | Es] :- head R I Vs, beta R Fs.
+
+% [start Set M C]: the start rule (l. 34-39).
+pred start i:list opt, i:matrix, o:cert.
+start Set M (c-start I Vs Cs) :-
+  start-clause Set M Cl, open-clause Cl I Vs Es,
+  (in-clause I 0 Vs => prove 0 Es Cs).
+
+% [start-clause Set M Cl]: a start clause; with scut the first only.
+pred start-clause i:list opt, i:matrix, o:clause.
+start-clause Set M Cl :- std.mem! Set scut, !, first-start M Cl, !.
+start-clause _ (split Cs _) Cl :- !, std.mem Cs Cl.
+start-clause _ (plain Cs) Cl :- std.mem Cs C, positive C Cl.
+
+pred first-start i:matrix, o:clause.
+first-start (split [Cl|_] _) Cl :- !.
+first-start M Cl :- clauses M Cs, std.mem Cs C, positive C Cl.
+
+% [positive C P]: P is C without its clauses that are not positive; fails
+% if C has a negative literal (positiveC, l. 92-100).
+pred positive i:clause, o:clause.
+positive (cl I A) (cl I A') :- positive-abs A A'.
+
+pred positive-abs i:abs (list elem), o:abs (list elem).
+positive-abs (ab B) (ab B') :- pi x\ positive-abs (B x) (B' x).
+positive-abs (done Es) (done Es') :- std.map Es positive-elem Es'.
+
+pred positive-elem i:elem, o:elem.
+positive-elem (lit p0 A) (lit p0 A).
+positive-elem (mat J Cs) (mat J [P|Ps]) :- std.map-filter Cs positive [P|Ps].
+
+% [deepen M L Set C]: iterative deepening from the bound L (l. 41-45):
+% the bound grows only if it refused an extension; comp(N) restarts the
+% search without settings (complete) at the bound N, or when the bound
+% did not matter.
+pred deepen i:matrix, i:int, i:list opt, o:cert.
+deepen M L Set C :- new_safe S, deepen-safe M S L Set C.
+
+pred deepen-safe i:matrix, i:safe, i:int, i:list opt, o:cert.
+deepen-safe M S L Set C :-
+  std.map Set (o\ h\ h = setting o) Os,
+  (flag S => limit L => Os => start Set M C).
+deepen-safe M S L Set C :-
+  open_safe S Hits,
+  if (Hits = [_|_])
+     (if (std.mem! Set (comp L)) (deepen M 1 [] C)
+         (L1 is L + 1, deepen M L1 Set C))
+     (std.exists! Set is-comp, deepen M 1 [] C).
+
+pred is-comp i:opt.
+is-comp (comp _).
 
 % ------------------------------------------------------------- entry point
 
-% [max-limit N]: the largest path length tried.
-pred max-limit o:int.
-max-limit 20.
+% [nano-set Set F C]: C is a connection proof of F, searched with the
+% settings Set (prove2/3, l. 29-31).
+pred nano-set i:list opt, i:form, o:cert.
+nano-set Set F C :- matrix Set F M, index M Fs, Fs => deepen M 1 Set C.
 
-% [deepen N T C]: C proves T, path lengths N, N+1, ... (iterative
-% deepening); a larger bound is tried only if the bound N was hit.
-pred deepen i:int, i:tree, o:cert.
-deepen N T C :- limit N => prove 0 (at [] T) C.
-deepen N T C :-
-  max-limit M, N < M, hit N T, N1 is N + 1, deepen N1 T C.
-
-% [hit N T]: some search of T, where hitting the bound N counts as
-% success, succeeds.
-pred hit i:int, i:tree.
-hit N T :- limit N => probe => prove 0 (at [] T) _, !.
-
-% [skolemize N Ss F C]: C proves F, with N more Skolem symbols than Ss.
-pred skolemize i:int, i:list sk, i:form, o:cert.
-skolemize 0 Ss F C :-
-  tree-of Ss [] p0 F T [], index T Ls, Ls => deepen 1 T C.
-skolemize N Ss F (c-sko C) :-
-  N > 0, M is N - 1, pi s\ skolemize M [s|Ss] F (C s).
-
-% [nano F C]: C is a connection proof of F.
+% [nano F C]: nanoCoP's prove/2 (l. 27): settings [cut, comp(7)].
 pred nano i:form, o:cert.
-nano F C :- deltas p0 F N, skolemize N [] F C.
+nano F C :- nano-set [cut, comp 7] F C.

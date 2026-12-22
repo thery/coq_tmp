@@ -1,18 +1,19 @@
 # nanobench: TPTP and ILTP runs of nano
 
 A benchmark harness for the λProlog connection prover [../nano](../nano)
-(after Otten's nanoCoP). The libraries are not in the repository.
+(Otten's nanoCoP 2.0 in λProlog), with nanoCoP's strategy schedule. The
+libraries are not in the repository.
 
 | file | lines | content |
 |---|---|---|
-| [tptp.ml](tptp.ml) | 380 | TPTP/ILTP fof+cnf parser, equality axioms, goal formula (OCaml) |
-| [nanorun.ml](nanorun.ml) | 83 | runs `nano` on a problem given to Elpi as a term (OCaml, Elpi API) |
-| [tptp2elpi.ml](tptp2elpi.ml) | 76 | translator TPTP/ILTP → λProlog problem file (OCaml) |
-| [bench.elpi](bench.elpi) | 21 | driver: runs `nano` on the problem |
+| [tptp.ml](tptp.ml) | 418 | TPTP/ILTP fof+cnf parser, nanoCoP's formula and equality axioms (OCaml) |
+| [nanorun.ml](nanorun.ml) | 86 | runs `nano` with one setting on a problem given to Elpi as a term (OCaml, Elpi API) |
+| [tptp2elpi.ml](tptp2elpi.ml) | 77 | translator TPTP/ILTP → λProlog problem file (OCaml) |
+| [bench.elpi](bench.elpi) | 21 | driver: runs `nano` with a setting on the problem |
 | [select.sh](select.sh) | 55 | builds the problem lists of [lists/](lists) |
-| [run.sh](run.sh) | 56 | runs a list, one line per problem |
+| [run.sh](run.sh) | 122 | runs a list with nanoCoP's strategy schedule (or one setting), one line per problem |
 | [summary.sh](summary.sh) | 17 | results table of a run |
-| [results/](results) | | raw results (`path status result prover-s wall-s`) |
+| [results/](results) | | raw results (`path status result prover-s wall-s [entry]`) |
 
 ## Fetch
 
@@ -36,28 +37,35 @@ tptp.ml reads a problem (both paths below share it):
 - quantifiers become HOAS binders, `![X,Y]: p(X,Y)` is
   `(all x1\ (all x2\ (t-p x1 x2)))`; cnf clauses (and the few open fof
   formulas of ILTP, GEJ056/057) are closed universally;
-- the problem is `premises ⇒ conjectures`, or `¬ premises` without a
-  conjecture (cnf, `negated_conjecture`); conjunctions are balanced;
-- `=` is the plain predicate `tptp-eq`; when it occurs the equality axioms
-  (reflexivity, symmetry, transitivity, substitutivity for each function
-  and predicate) are added, as leanCoP/nanoCoP do (`-noeq`: not added);
+- the problem is the formula nanoCoP 2.0 proves (`nanocop_tptp2.pl`,
+  `nanocop_main.pl`): `premises ⇒ first conjecture`, or `¬ premises`
+  without a conjecture (cnf, `negated_conjecture`); premises in file
+  order, an included file as one premise, `&` and `|` nested to the right
+  as Prolog's `xfy` operators;
+- `=` is the plain predicate `tptp-eq`; when it occurs nanoCoP's equality
+  axioms (`leancop_equal`: reflexivity, symmetry, transitivity, then the
+  substitution axioms of the predicates and of the functions, in its
+  order and shape) are added as `(axioms ∧ premises) ⇒ conjecture`
+  (`-noeq`: not added);
 - symbols are prefixed (`t-f`), with the arity added when a name has two
   signatures.
 
-**As a term** (default): `nanorun [-root DIR] [-noeq] -I ../nano -I . FILE.p`
-prints the `RESULT` line of bench.elpi. Elpi parses, compiles and type
+**As a term** (default): `nanorun [-root DIR] [-noeq] [-set SETTINGS] -I
+../nano -I . FILE.p` prints the `RESULT` line of bench.elpi for one
+setting (Elpi syntax, default `"cut, comp 7"`). Elpi parses, compiles and type
 checks only nano.elpi and bench.elpi; the problem never goes through
 Elpi's parser or compiler. nanorun declares each symbol of the problem as
 a global constant (`RawData.Constants.declare_global_symbol`, before
 `Setup.init`) and registers a builtin `tptp-problem o:string, o:form`; the
-query is `tptp-problem Name F, run-problem Name F`. The builtin builds
+query is `tptp-problem Name F, run-problem Name [SETTINGS] F`. The builtin builds
 `F` with the raw-term API: the connectives are the program's constants
 (`RawQuery.global_name_to_constant`), `all`/`ex` are applied to `mkLam`,
 and a bound variable is `mkBound d`, d its de Bruijn *level* (the number
 of binders above it). The term is not type checked.
 
 **As a file** (the first version): `tptp2elpi [-root DIR] [-noeq] FILE.p >
-FILE.elpi`, then `elpi -I ../nano -I . -exec run FILE.elpi`. Example
+FILE.elpi`, then `elpi -I ../nano -I . -exec run FILE.elpi` (settings
+`[cut, comp 7]`). Example
 output (SYN054+1 of ILTP):
 
 ```
@@ -68,9 +76,9 @@ bench-problem "SYN054+1"
   (imp (and (and (neg (ex x1\ (and (t-big_s x1) (t-big_q x1)))) ...
 ```
 
-Both paths give the same outcome on the 71 propositional problems and on
+Both paths gave the same outcome on the 71 propositional problems and on
 75 FOF problems of the sample (all those proved or failed before, 20
-timeouts).
+timeouts), at 8c5ef39.
 
 ## Problem selection
 
@@ -110,14 +118,21 @@ classical, intuitionistic and modal logics", TABLEAUX 2021, Sect. 4): all
 ./summary.sh OUT
 ```
 
-Each problem: `nice -n 19`, `ulimit -v 8000000`, `ulimit -t TIMEOUT` (CPU
-seconds, including the loading of the problem). `MODE=term` runs nanorun;
-`MODE=file` runs tptp2elpi (≤ 120 s, 8 GB) then elpi. Result: `proved`,
-`failed` (no proof up to nano's path-length limit 20; not a proof of
-non-theoremhood), `timeout`, `memout`, `error`, `transl` (translation
-failed, file mode). "proof time" is the prover time measured by
-`std.time` around `nano`, "wall" the wall time of the whole run of the
-problem.
+`MODE=term` (default) runs **nanoCoP's strategy schedule**
+(`nanocop.sh`): 20 settings one after the other, each in its own
+nanorun process with `ulimit -t` = share × TIMEOUT / 111 + 1 CPU seconds
+(loading included, as nanoCoP reloads the problem for each setting); a
+proof ends the run, so does a failure of a complete setting (`cut,comp
+7` and the final `[]`); the whole run is cut at TIMEOUT + 15 s wall, as
+by our runner of nanoCoP (~/claudeExp/nanocop-run). `SET="noeq,scut"`
+runs one setting for TIMEOUT CPU seconds instead. `MODE=file` runs
+tptp2elpi (≤ 120 s, 8 GB) then elpi with `[cut, comp 7]`. Each process:
+`nice -n 19`, `ulimit -v 8000000`. Result: `proved`, `failed` (a
+complete search ended without proof: nanoCoP's "Non-Theorem"),
+`timeout`, `memout`, `error`, `transl` (translation failed, file mode);
+the last column is the schedule entry that ended the run. "proof time"
+is the prover time of the setting that proved it (`std.time` around
+`nano-set`), "wall" the wall time of the whole run of the problem.
 
 ## Loading time: file against term
 
@@ -152,6 +167,21 @@ fixed with maps, same output.
 On these problems nano's own preprocessing (`deltas`, the matrix, the
 literal index) then takes several seconds: on GRP648+4 `deltas` alone
 takes 7.3 s in both paths. So most stay timeouts at 10 s.
+
+## The faithful port: nanoCoP's 84 extra problems
+
+nano now runs nanoCoP 2.0's search and strategy schedule (../nano/doc/nano.typ).
+On the 84 problems of the FOF sample that nanoCoP 2.0 (full mode) proves
+and nano at 8c5ef39 did not ([lists/nanocop-only.list](lists/nanocop-only.list)),
+with the schedule at TIMEOUT=10, 2 jobs, machine load about 13 on 14
+cores: **77 proved** (74 THM, 1 UNS, 2 CAX), 7 timeouts (COM007+1,
+GEO222+1, GEO222+2, KLE148+1, NLP258+1, NUM468+2, SEU169+2). Raw results:
+[results/nanocop-only-sched.txt](results/nanocop-only-sched.txt). On a
+first subset of 20 run just before, GEO222+1 and GEO222+2 were proved
+(1.96 s and 3.18 s wall) and NUM468+2 is proved in 1.4 s CPU alone: the
+first entry has 2 CPU seconds, and under this load these problems fall
+on either side of it. nanoCoP proved KLE148+1 and SEU169+2 after 23.7 s
+and 15.5 s (late entries).
 
 ## Results (22 December 2026, nano at 8c5ef39, term path, 10 s CPU)
 

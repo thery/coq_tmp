@@ -119,18 +119,19 @@ let atomic st =
 let binops = [ "<=>"; "<~>"; "=>"; "<="; "~|"; "~&"; "&"; "|" ]
 
 (* logic formula: unit formulas joined by one non-associative connective,
-   or by a chain of & or a chain of |. *)
+   or by a chain of & or a chain of |, nested to the right (xfy, as
+   nanoCoP's Prolog reader does). *)
 let rec formula st =
   let a = unit_formula st in
   match peek st with
   | Sym op when List.mem op binops ->
     advance st;
-    let b = unit_formula st in
-    let rec chain acc =
+    let rec chain a =
+      let b = unit_formula st in
       if (op = "&" || op = "|") && peek st = Sym op then
-        (advance st; chain (Bin (op, acc, unit_formula st)))
-      else acc in
-    chain (Bin (op, a, b))
+        (advance st; Bin (op, a, chain b))
+      else Bin (op, a, b) in
+    chain a
   | _ -> a
 
 and unit_formula st =
@@ -230,17 +231,31 @@ let read_file path =
   let s = really_input_string ic (in_channel_length ic) in
   close_in ic; s
 
-(* All formulas of a file, includes expanded: (name, role, formula). *)
+(* A file read as nanoCoP reads it (nanocop_tptp2.pl, fof2cop): the
+   premises joined by & nested to the right, an included file being one
+   premise (the conjunction of its own); the first conjecture only. *)
+type contents = { prems : form option; conj : form option }
+
 let rec load root path sel =
   let st = { toks = tokenize (read_file path); pos = 0 } in
-  let rec go acc =
-    if peek st = EOF then List.rev acc
+  let rec go prems conj =
+    if peek st = EOF then (List.rev prems, conj)
     else match statement st with
-      | Include (f, s) -> go (List.rev_append (load root (Filename.concat root f) s) acc)
+      | Include (f, s) ->
+        (match (load root (Filename.concat root f) s).prems with
+         | Some p -> go (p :: prems) conj
+         | None -> go prems conj)
       | Formula (n, r, f) ->
         let keep = match sel with None -> true | Some l -> List.mem n l in
-        go (if keep then (n, r, f) :: acc else acc) in
-  go []
+        if not keep then go prems conj
+        else if r = "conjecture" then go prems (if conj = None then Some f else conj)
+        else go (f :: prems) conj in
+  let prems, conj = go [] None in
+  let rec nest = function
+    | [] -> None
+    | [f] -> Some f
+    | f :: fs -> Option.map (fun g -> Bin ("&", f, g)) (nest fs) in
+  { prems = nest prems; conj }
 
 (* ------------------------------------------------------ equality axioms *)
 
@@ -267,27 +282,60 @@ let rec uses_eq = function
   | Not a | Quant (_, _, a) -> uses_eq a
   | Bin (_, a, b) -> uses_eq a || uses_eq b
 
-let conj = function
-  | [] -> True
-  | f :: fs -> List.fold_left (fun a b -> Bin ("&", a, b)) f fs
+(* The symbols of positive arity, predicates then functions, each list in
+   the order of nanoCoP's collect_predfunc: preorder, a symbol at its last
+   occurrence (union1 keeps the later one). *)
+let predfunc f =
+  let preds = ref [] and funcs = ref [] in
+  let rec tm = function
+    | Var _ -> ()
+    | Fun (g, ts) ->
+      if ts <> [] then funcs := (g, false, List.length ts) :: !funcs;
+      List.iter tm ts in
+  let rec fm = function
+    | Pred (p, ts) ->
+      if ts <> [] then preds := (p, true, List.length ts) :: !preds;
+      List.iter tm ts
+    | Eq (a, b) -> tm a; tm b
+    | True | False -> ()
+    | Not a | Quant (_, _, a) -> fm a
+    | Bin (_, a, b) -> fm a; fm b in
+  fm f;
+  (* !preds, !funcs are reversed: keep the first of each, then reverse *)
+  let last l =
+    let seen = Hashtbl.create 64 in
+    List.fold_left (fun acc s ->
+        if Hashtbl.mem seen s then acc else (Hashtbl.add seen s (); s :: acc)) [] l in
+  last !preds, last !funcs
 
-(* Reflexivity, symmetry, transitivity, and substitutivity for each
-   symbol of positive arity. *)
-let eq_axioms syms =
-  let v i = Var (Printf.sprintf "X%d" i) and w i = Var (Printf.sprintf "Y%d" i) in
-  let all vs f = Quant (true, List.map (function Var x -> x | _ -> assert false) vs, f) in
+(* nanoCoP's leancop_equal: reflexivity, symmetry, transitivity, then the
+   substitution axioms of the predicates and of the functions, joined by &
+   nested to the right, added to the premises. *)
+let add_equality f =
+  let v s i = Var (Printf.sprintf "%s%d" s i) in
+  let rec join = function
+    | [] -> None
+    | [a] -> Some a
+    | a :: l -> Option.map (fun b -> Bin ("&", a, b)) (join l) in
   let subst (s, is_pred, n) =
-    let xs = List.init n v and ys = List.init n w in
-    let hyp = conj (List.map2 (fun x y -> Eq (x, y)) xs ys) in
-    let concl =
-      if is_pred then Bin ("=>", Pred (s, xs), Pred (s, ys))
-      else Eq (Fun (s, xs), Fun (s, ys)) in
-    all (xs @ ys) (Bin ("=>", hyp, concl)) in
-  [ all [v 0] (Eq (v 0, v 0));
-    all [v 0; v 1] (Bin ("=>", Eq (v 0, v 1), Eq (v 1, v 0)));
-    all [v 0; v 1; v 2]
-      (Bin ("=>", Bin ("&", Eq (v 0, v 1), Eq (v 1, v 2)), Eq (v 0, v 2))) ]
-  @ List.filter_map (fun ((_, _, n) as s) -> if n > 0 then Some (subst s) else None) syms
+    let xs = List.init n (v "X") and ys = List.init n (v "Y") in
+    let vars = List.concat (List.init n (fun i -> [ Printf.sprintf "X%d" i; Printf.sprintf "Y%d" i ])) in
+    let hyp = Option.get (join (List.map2 (fun x y -> Eq (x, y)) xs ys)) in
+    Quant (true, vars,
+           if is_pred then Bin ("=>", Bin ("&", hyp, Pred (s, xs)), Pred (s, ys))
+           else Bin ("=>", hyp, Eq (Fun (s, xs), Fun (s, ys)))) in
+  let x = v "X" 0 and y = v "Y" 0 and z = v "Z" 0 in
+  let basic = Option.get (join [
+      Quant (true, [ "X0" ], Eq (x, x));
+      Quant (true, [ "X0"; "Y0" ], Bin ("=>", Eq (x, y), Eq (y, x)));
+      Quant (true, [ "X0"; "Y0"; "Z0" ],
+             Bin ("=>", Bin ("&", Eq (x, y), Eq (y, z)), Eq (x, z))) ]) in
+  let preds, funcs = predfunc f in
+  let add a l = match join (List.map subst l) with None -> a | Some b -> Bin ("&", a, b) in
+  let ax = add (add basic preds) funcs in
+  match f with
+  | Bin ("=>", a, c) -> Bin ("=>", Bin ("&", ax, a), c)
+  | _ -> Bin ("=>", ax, f)
 
 (* ------------------------------------------------------------ printing *)
 
@@ -335,29 +383,24 @@ let rec core = function
   | Bin (op, a, b) -> Bin (op, core a, core b)
   | Quant (q, vs, a) -> Quant (q, vs, core a)
 
-(* Balanced conjunctions keep the formula shallow on large axiom sets. *)
-let rec balanced = function
-  | [] -> True
-  | [f] -> f
-  | fs ->
-    let k = List.length fs / 2 in
-    let l = List.filteri (fun i _ -> i < k) fs and r = List.filteri (fun i _ -> i >= k) fs in
-    Bin ("&", balanced l, balanced r)
-
 (* A problem: header lines worth keeping (status, SPC, rating), the goal
    (closed, with & | => <=> ~ only) and its symbols. *)
 type problem = { comments : string list; goal : form; syms : (string * bool * int) list }
 
-(* [problem ~root ~noeq file]: premises => conjectures, or ~premises when
-   there is no conjecture; equality axioms added unless [noeq]. *)
+(* [problem ~root ~noeq file]: the formula nanoCoP proves (nanocop_main.pl):
+   premises => conjecture, or ~premises without a conjecture; equality
+   axioms added when = occurs, unless [noeq]. *)
 let problem ~root ~noeq file =
-  let fs = load root file None in
-  let prems, concls = List.partition (fun (_, r, _) -> r <> "conjecture") fs in
-  let prems = List.map (fun (_, _, f) -> f) prems
-  and concls = List.map (fun (_, _, f) -> f) concls in
-  let syms = symbols_of (prems @ concls) in
-  let eq = not noeq && List.exists uses_eq (prems @ concls) in
-  let prems = if eq then eq_axioms syms @ prems else prems in
+  let { prems; conj } = load root file None in
+  let goal = match prems, conj with
+    | None, None -> False
+    | Some a, None -> Not a
+    | None, Some c -> c
+    | Some a, Some c -> Bin ("=>", a, c) in
+  let goal = core goal in
+  let syms = symbols_of [ goal ] in
+  let eq = not noeq && uses_eq goal in
+  let goal = if eq then add_equality goal else goal in
   let comments =
     read_file file |> String.split_on_char '\n'
     |> List.filter (fun l ->
@@ -365,12 +408,7 @@ let problem ~root ~noeq file =
           [ "% Status"; "% SPC"; "% Rating" ])
     |> List.map (fun l -> String.sub l 2 (String.length l - 2)) in
   let comments = comments @ (if eq then [ "equality axioms added" ] else []) in
-  let goal = match prems, concls with
-    | [], [] -> False
-    | ps, [] -> Not (balanced ps)
-    | [], cs -> balanced cs
-    | ps, cs -> Bin ("=>", balanced ps, balanced cs) in
-  { comments; goal = core goal; syms }
+  { comments; goal; syms }
 
 (* The library root of a problem file: $TPTP, else two levels above its
    directory, as in the TPTP and ILTP trees. *)
