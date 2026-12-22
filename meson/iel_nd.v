@@ -49,30 +49,41 @@ Definition empty : theory := fun _ => False.
 (* Membership in a small context. *)
 Ltac mem := apply: ndA; rewrite !inE ?eqxx ?orbT.
 
+(* Transport of a derivation to a larger context [O] and to a calculus
+   [D'], when the intuitionistic reflection of [D] holds in [D'] in the
+   contexts that contain [O]. *)
+Lemma nd_trans D D' G O s :
+  (D = normal -> forall O' t, {subset O <= O'} -> nd D' O' (K t) ->
+     nd D' O' (¬ ¬ t)) ->
+  nd D G s -> {subset G <= O} -> nd D' O s.
+Proof.
+move=> HR H; elim: H O HR => {G s} [G s Hs|G s _ IH|G s t _ IH|
+  G s t _ IH1 _ IH2|G s t _ IH|G s _ IH|G s t _ IH|G s t _ IH|
+  G s t _ IH1 _ IH2|G s t _ IH|G s t _ IH|G s t u _ IH1 _ IH2 _ IH3|
+  G s E _ IH] O HR GO.
+- exact/ndA/GO.
+- exact/ndE/IH.
+- apply/ndII/IH; last exact: sub_cons2.
+  by move=> E O' u sO; apply: HR E O' u (fun v vO => sO _ (sub_cons _ vO)).
+- exact: ndIE (IH1 _ HR GO) (IH2 _ HR GO).
+- exact/ndKImp/IH.
+- exact/ndKpos/IH.
+- exact: ndCEL (IH _ HR GO).
+- exact: ndCER (IH _ HR GO).
+- exact: ndCI (IH1 _ HR GO) (IH2 _ HR GO).
+- exact/ndDIL/IH.
+- exact/ndDIR/IH.
+- exact: ndDE (IH1 _ HR GO) (IH2 _ HR GO) (IH3 _ HR GO).
+- exact: HR E O s (fun _ x => x) (IH _ HR GO).
+Qed.
+
 Section Weakening.
 
 Variable D : dtype.
 
 (* Weakening for contexts. *)
 Lemma ndW G O s : nd D G s -> {subset G <= O} -> nd D O s.
-Proof.
-move=> H; elim: H O => {G s} [G s Hs|G s _ IH|G s t _ IH|G s t _ IH1 _ IH2|
-  G s t _ IH|G s _ IH|G s t _ IH|G s t _ IH|G s t _ IH1 _ IH2|G s t _ IH|
-  G s t _ IH|G s t u _ IH1 _ IH2 _ IH3|G s E _ IH] O GO.
-- exact/ndA/GO.
-- exact/ndE/IH.
-- by apply/ndII/IH => u; rewrite !inE => /orP[->|/GO->]; rewrite ?orbT.
-- exact: ndIE (IH1 _ GO) (IH2 _ GO).
-- exact/ndKImp/IH.
-- exact/ndKpos/IH.
-- exact: ndCEL (IH _ GO).
-- exact: ndCER (IH _ GO).
-- exact: ndCI (IH1 _ GO) (IH2 _ GO).
-- exact/ndDIL/IH.
-- exact/ndDIR/IH.
-- exact: ndDE (IH1 _ GO) (IH2 _ GO) (IH3 _ GO).
-- exact/ndIntRefl/IH.
-Qed.
+Proof. by apply: nd_trans => E O' t _; apply: ndIntRefl. Qed.
 
 (* Weakening for theories. *)
 Lemma ndtW T U s : ndT D T s -> subset T U -> ndT D U s.
@@ -90,7 +101,7 @@ Qed.
 
 (* Weakening by one formula. *)
 Lemma consWeak G s t : nd D G s -> nd D (t :: G) s.
-Proof. by move=> /ndW; apply=> u Hu; rewrite inE Hu orbT. Qed.
+Proof. by move=> /ndW; apply; apply: sub_cons. Qed.
 
 (* Contexts with the same elements derive the same formulas. *)
 Lemma derivationExtensional G O : G =i O -> forall s, nd D O s <-> nd D G s.
@@ -112,8 +123,8 @@ Lemma ndt2 s1 s2 t : (forall G, nd D G s1 -> nd D G s2 -> nd D G t) ->
 Proof.
 move=> H [L1 H1 D1] [L2 H2 D2]; exists (L1 ++ L2).
   by move=> u; rewrite mem_cat => /orP[/H1|/H2].
-by apply: H; [apply: ndW D1 _|apply: ndW D2 _] => u; rewrite mem_cat => ->;
-  rewrite ?orbT.
+by apply: H; [apply: ndW D1 _|apply: ndW D2 _];
+  [apply: sub_catl|apply: sub_catr].
 Qed.
 
 (* The rules of natural deduction hold for theories. *)
@@ -487,54 +498,21 @@ Section IELMtoIEL.
 (* IEL derivations are IEL^- derivations from ¬ K ⊥. *)
 Lemma ielToIELM G s : nd normal G s -> nd minus (¬ K ⊥ :: G) s.
 Proof.
-elim=> {G s} [G s Hs|G s _ IH|G s t _ IH|G s t _ IH1 _ IH2|G s t _ IH|
-  G s _ IH|G s t _ IH|G s t _ IH|G s t _ IH1 _ IH2|G s t _ IH|
-  G s t _ IH|G s t u _ IH1 _ IH2 _ IH3|G s _ _ IH].
-- by apply: ndA; rewrite inE Hs orbT.
-- exact: ndE.
-- by apply/ndII/(ndW IH) => u; rewrite !inE; do !case: (_ == _).
-- exact: ndIE IH1 IH2.
-- exact: ndKImp.
-- exact: ndKpos.
-- exact: ndCEL IH.
-- exact: ndCER IH.
-- exact: ndCI.
-- exact: ndDIL.
-- exact: ndDIR.
-- exact: ndDE IH1 IH2 IH3.
-apply/ndII/(ndIE (s := K ⊥)); first by mem.
-apply: (ndIE (s := K s)); last exact: consWeak.
-by apply/ndKImp/ndKpos; mem.
+move=> H; apply: nd_trans H _ => [_ O t sO HK|]; last exact: sub_cons.
+apply/ndII/(ndIE (s := K ⊥)); first by apply/ndA/sub_cons/sO/mem_head.
+by apply: ndIE (consWeak _ HK); apply/ndKImp/ndKpos; mem.
 Qed.
 
 (* IEL^- derivations are IEL derivations. *)
 Lemma ielmToIEL D G s : nd D G s -> nd normal G s.
-Proof.
-elim=> {G s} [G s Hs|G s _ IH|G s t _ IH|G s t _ IH1 _ IH2|G s t _ IH|
-  G s _ IH|G s t _ IH|G s t _ IH|G s t _ IH1 _ IH2|G s t _ IH|
-  G s t _ IH|G s t u _ IH1 _ IH2 _ IH3|G s _ _ IH].
-- exact: ndA.
-- exact: ndE.
-- exact: ndII.
-- exact: ndIE IH1 IH2.
-- exact: ndKImp.
-- exact: ndKpos.
-- exact: ndCEL IH.
-- exact: ndCER IH.
-- exact: ndCI.
-- exact: ndDIL.
-- exact: ndDIR.
-- exact: ndDE IH1 IH2 IH3.
-exact: ndIntRefl.
-Qed.
+Proof. by move=> H; apply: nd_trans H _ => // _ O t _; apply: ndIntRefl. Qed.
 
 (* Discharging ¬ K ⊥ in IEL. *)
 Lemma ielmToIELKb G s : nd minus (¬ K ⊥ :: G) s ->
   forall G', {subset G <= G'} -> nd normal G' s.
 Proof.
 move=> H G' GG'; apply: (ndIE (s := ¬ K ⊥)); last exact/nd0W/ndT_empty/IELKBot.
-by apply/ndII/(ndW (ielmToIEL H)) => u; rewrite !inE => /orP[->|/GG'->];
-  rewrite ?orbT.
+exact/ndII/(ndW (ielmToIEL H))/sub_cons2.
 Qed.
 
 (* IEL is IEL^- with the axiom ¬ K ⊥. *)
@@ -545,7 +523,8 @@ Proof. by split=> [/ielmToIELKb|/ielToIELM]; apply. Qed.
 Lemma ielmReducesIEL_theories T s :
   ndT minus (consT (¬ K ⊥) T) s <-> ndT normal T s.
 Proof.
-split=> [/ndT_cons[L HL /ielmReducesIEL H]|[L HL /ielToIELM H]]; first by exists L.
+split=> [/ndT_cons[L HL /ielmReducesIEL H]|[L HL /ielToIELM H]];
+  first by exists L.
 by exists (¬ K ⊥ :: L) => // u; rewrite inE => /predU1P[->|/HL]; [left|right].
 Qed.
 

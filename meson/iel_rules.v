@@ -253,7 +253,10 @@ move=> GO u; rewrite !inE => /predU1P[->|/GO]; first by rewrite eqxx orbT.
 by rewrite inE => /orP[->|->]; rewrite ?orbT.
 Qed.
 
-(* The right part of a concatenation is included in it. *)
+(* The parts of a concatenation are included in it. *)
+Lemma sub_catl G O : {subset G <= G ++ O}.
+Proof. by move=> u; rewrite mem_cat => ->. Qed.
+
 Lemma sub_catr G O : {subset O <= G ++ O}.
 Proof. by move=> u; rewrite mem_cat orbC => ->. Qed.
 
