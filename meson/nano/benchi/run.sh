@@ -10,10 +10,10 @@
 #   TIMEOUT seconds (default 10); JOBS parallel runs (default 2); WORK
 #   scratch directory (default ~/claudeExp/tptp/work-nanoi); KEEP=1 keeps
 #   the translated problems in WORK/elpi.
-# Each run: nice -n 19, ulimit -v 8000000 (8 GB), ulimit -t per stage.
+# Each run: nice -n 19, ulimit -v $MEM (default 4000000, 4 GB), ulimit -t per stage.
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
-export TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work-nanoi}
+export TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work-nanoi} MEM=${MEM:-4000000}
 eval "$(opam env --switch=native 2>/dev/null)"
 
 # stage, share (%), complete (y/n), as in nanocopi.sh
@@ -24,7 +24,7 @@ one () {
   local root=$1 p=$2 s=$3 n out t0 t1 r st k share comp tl res=timeout stage=- cpu=0
   n=$(basename "$p" .p)
   out=$WORK/elpi/$n.elpi
-  if ! (ulimit -s unlimited; ulimit -v 8000000; timeout 120 "$WORK/tptp2elpi" -root "$root" "$root/$p" > "$out" 2> "$WORK/log/$n.transl"); then
+  if ! (ulimit -s unlimited; ulimit -v "$MEM"; timeout 120 "$WORK/tptp2elpi" -root "$root" "$root/$p" > "$out" 2> "$WORK/log/$n.transl"); then
     echo "$p $s transl - - -"; return
   fi
   : > "$WORK/log/$n.log"
@@ -32,7 +32,7 @@ one () {
   for st in $STAGES; do
     IFS=: read -r k share comp <<< "$st"
     tl=$((share * TIMEOUT / 111 + 1))
-    r=$( (ulimit -v 8000000; ulimit -t "$tl"
+    r=$( (ulimit -v "$MEM"; ulimit -t "$tl"
           cd "$here" && timeout $((3 * tl + 30)) nice -n 19 \
             elpi -I .. -I . -exec run "$out" -- "$k") 2>&1; echo "rc=$?")
     printf 'stage %s\n%s\n' "$k" "$r" >> "$WORK/log/$n.log"
