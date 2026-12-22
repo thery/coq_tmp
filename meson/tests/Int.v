@@ -61,3 +61,8 @@ Print Assumptions d2.
 Print Assumptions d3.
 Print Assumptions d4.
 Print Assumptions d5.
+
+(* The checker uses no axiom, and imeson does not load Classical_Prop. *)
+Print Assumptions ljcheck_sound.
+Print Assumptions imeson_sound.
+Fail Check Classical_Prop.classic.

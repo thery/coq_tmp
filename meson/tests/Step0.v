@@ -37,3 +37,7 @@ Print Assumptions contra_eq.
 Print Assumptions bounded.
 Print Assumptions fin_dn.
 Print Assumptions peirce_prop.
+
+(* meson_dec uses no axiom, meson_sound only classic. *)
+Print Assumptions meson_dec.
+Print Assumptions meson_sound.

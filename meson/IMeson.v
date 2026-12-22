@@ -1,14 +1,11 @@
 (* The [imeson] tactic: intuitionistic propositional logic, with the
    decidable atoms used classically, with no axiom.  Reification as in
-   [meson]; each atom with a [MesonDec] instance is decidable and gives
-   the hypothesis [P \/ ~ P] (DESIGN-INT.md, decidable atoms (a)).  The
-   search (Elpi) builds a sequent proof checked by [MesonLJ.imeson_sound].
-
-   The search is, for now, Dyckhoff's contraction-free calculus G4ip
-   (R. Dyckhoff, Contraction-free sequent calculi for intuitionistic
-   logic, JSL 57, 1992), not the planned connection search (nanoCoP-i);
-   it is the start of level 1-int, to be replaced.  Nothing in this file
-   is trusted. *)
+   [meson] (MesonReify.v); each atom with a [MesonDec] instance gives the
+   hypothesis [P \/ ~ P] (DESIGN-INT.md, decidable atoms (a)).  The search
+   is Dyckhoff's contraction-free calculus G4ip (R. Dyckhoff,
+   Contraction-free sequent calculi for intuitionistic logic, JSL 57,
+   1992); it builds a sequent proof checked by [MesonLJ.imeson_sound].
+   Nothing in this file is trusted. *)
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrbool seq.
@@ -159,33 +156,17 @@ choose G GI (st As Ws Is Ds) N M (orl J P Q) :-
   prove [pr (at K) N] (st As Ws Is Ds1) N1 G GI M P,
   prove [pr (imp (at K) ff) N] (st As Ws Is Ds1) N1 G GI M Q.
 
-% [dec-atoms K Ts Ks W0 W]: the decidable atoms among the terms Ts (with
-% codes K, K + 2, ..), and the proof W of [all_dec] of their list,
-% ending with W0.
-pred dec-atoms i:int, i:list term, i:list int, i:list term, o:list int, o:list term.
-dec-atoms _ [] Ks Ws Ks Ws.
-dec-atoms K [T|Ts] Ks0 Ws0 Ks Ws :-
-  K2 is K + 2,
-  if (dec-witness T W) (Ks1 = [K|Ks0], Ws1 = [W|Ws0]) (Ks1 = Ks0, Ws1 = Ws0),
-  dec-atoms K2 Ts Ks1 Ws1 Ks Ws.
-
-pred conj-list i:list term, o:term.
-conj-list [] {{ I }}.
-conj-list [W|Ws] {{ conj lp:W lp:C }} :- conj-list Ws C.
-
 % [dec-hyps Ks J Ds]: the decidable atoms Ks, their hypotheses from J on.
 pred dec-hyps i:list int, i:int, o:list (pair int int).
 dec-hyps [] _ [].
 dec-hyps [K|Ks] J [pr K J|Ds] :- J1 is J + 1, dec-hyps Ks J1 Ds.
 
 solve (goal Ctx _ G _ _ as Goal) GL :-
-  std.rev Ctx RCtx, close-hyps RCtx G P Xs,
-  reify P F (pr [] []) (pr Ps Bs),
-  rocq-seq {{ bool }} Bs Benv, rocq-seq {{ Prop }} Ps Env,
-  dec-atoms 0 Ps [] [] Ks1 Ws1,
-  dec-atoms 1 {std.map Bs (b\ t\ t = {{ is_true lp:b }})} Ks1 Ws1 RKs RWs,
-  std.rev RKs Ks, std.rev RWs Ws,
-  std.map Ks nat KTs, rocq-seq {{ nat }} KTs DsT, conj-list Ws W,
+  reify-goal Ctx G F Env Benv Ps Bs Xs,
+  dec-atoms 0 Ps PKs PWs,
+  dec-atoms 1 {std.map Bs (b\ t\ t = {{ is_true lp:b }})} BKs BWs,
+  std.append PKs BKs Ks, std.append PWs BWs Ws, all-dec Ws W,
+  std.map Ks nat KTs, rocq-seq {{ nat }} KTs DsT,
   coq.reduction.vm.norm {{ flat false lp:F }} _ FF, read-fm FF G0,
   dec-hyps Ks 0 Ds, std.length Ks N,
   budget-init Lim,

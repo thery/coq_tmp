@@ -144,26 +144,41 @@ pred int i:term, o:int.
 int {{ O }} 0.
 int {{ S lp:T }} N :- int T M, N is M + 1.
 
-% [dec-witness P W] : W is a proof of [P \/ ~ P] given by an instance of
-% [MesonDec P] (type class resolution); fails when there is none.
-pred dec-witness i:term, o:term.
-dec-witness P W :-
-  coq.elaborate-skeleton {{ @mdec lp:P _ }} _ W ok, ground_term W.
-
-% [all-dec Ps W] : W proves [all_dec Ps].
-pred all-dec i:list term, o:term.
-all-dec [] {{ I }}.
-all-dec [P|Ps] {{ conj lp:W lp:Ws }} :- dec-witness P W, all-dec Ps Ws.
-
 pred rocq-seq i:term, i:list term, o:term.
 rocq-seq T L S :- std.fold-right L {{ @nil lp:T }} (a\ l\ r\ r = {{ @cons lp:T lp:a lp:l }}) S.
 
-% The goal with its hypotheses in Prop as premises.
+% [reify-goal Ctx G F Env Benv Ps Bs Xs] : F is the formula of the goal G
+% with the hypotheses Xs of Ctx in Prop as premises, Ps and Bs its atoms
+% (propositions, booleans), Env and Benv their Rocq lists.
+pred reify-goal i:list prop, i:term, o:term, o:term, o:term, o:list term, o:list term, o:list term.
+reify-goal Ctx G F Env Benv Ps Bs Xs :-
+  std.rev Ctx RCtx, close-hyps RCtx G P Xs,
+  reify P F (pr [] []) (pr Ps Bs),
+  rocq-seq {{ Prop }} Ps Env, rocq-seq {{ bool }} Bs Benv.
+
 pred close-hyps i:list prop, i:term, o:term, o:list term.
 close-hyps [] G G [].
 close-hyps [decl X _ T|Ctx] G (prod `_` T (_\ G1)) [X|Xs] :-
   coq.typecheck T {{ Prop }} ok, !, close-hyps Ctx G G1 Xs.
 close-hyps [_|Ctx] G G1 Xs :- close-hyps Ctx G G1 Xs.
 
-}}.
+% [dec-witness P W] : W is a proof of [P \/ ~ P] given by an instance of
+% [MesonDec P] (type class resolution); fails when there is none.
+pred dec-witness i:term, o:term.
+dec-witness P W :-
+  coq.elaborate-skeleton {{ @mdec lp:P _ }} _ W ok, ground_term W.
 
+% [dec-atoms K Ts Ks Ws] : Ks are the codes of the decidable terms of Ts
+% (codes K, K + 2, .., as in [MesonCore.atom]), Ws their witnesses.
+pred dec-atoms i:int, i:list term, o:list int, o:list term.
+dec-atoms _ [] [] [].
+dec-atoms K [T|Ts] Ks Ws :-
+  K2 is K + 2, dec-atoms K2 Ts Ks1 Ws1,
+  if (dec-witness T W) (Ks = [K|Ks1], Ws = [W|Ws1]) (Ks = Ks1, Ws = Ws1).
+
+% [all-dec Ws W] : W proves [MesonCore.all_dec] from the witnesses Ws.
+pred all-dec i:list term, o:term.
+all-dec [] {{ I }}.
+all-dec [W|Ws] {{ conj lp:W lp:C }} :- all-dec Ws C.
+
+}}.

@@ -28,3 +28,14 @@ main [str S] :-
   coq.locate S (const C), coq.env.const-body C (some B),
   size B N, coq.say "SIZE" S N.
 }}.
+
+(* [nodes Ids T N] : N is the number of constructors of T named in Ids
+   (the size of a certificate, for MesonInfo.v and IMesonInfo.v). *)
+Elpi Db meson.nodes lp:{{
+pred nodes i:list string, i:term, o:int.
+nodes Ids (global (indc C)) 1 :- coq.gref->id (indc C) Id, std.mem! Ids Id, !.
+nodes Ids (app L) N :- !, std.fold L 0 (t\ a\ b\ sigma M\ nodes Ids t M, b is a + M) N.
+nodes Ids (fun _ _ B) N :- !, pi x\ nodes Ids (B x) N.
+nodes Ids (let _ _ V B) N :- !, nodes Ids V M1, (pi x\ nodes Ids (B x) M2), N is M1 + M2.
+nodes _ _ 0.
+}}.

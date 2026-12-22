@@ -123,20 +123,15 @@ pred deepen i:int, o:term, o:term.
 deepen N K Ts :- start N K Ts, !.
 deepen N K Ts :- max-depth M, N < M, N1 is N + 1, deepen N1 K Ts.
 
-% [reify-goal P F Thm] : F is the formula of P, Thm the soundness theorem
-% applied to the environments: [meson_dec] with the witnesses (no axiom)
-% when every atom of P is decidable ([all-dec]), [meson_sound] otherwise.
-pred reify-goal i:term, o:term, o:term.
-reify-goal P F Thm :-
-  reify P F (pr [] []) (pr Ps Bs), rocq-seq {{ bool }} Bs Benv,
-  rocq-seq {{ Prop }} Ps Env,
-  if (all-dec Ps W) (Thm = {{ meson_dec lp:Env lp:Benv lp:W }})
-     (Thm = {{ meson_sound lp:Env lp:Benv }}).
-
+% The soundness theorem: [meson_dec] with the witnesses (no axiom) when
+% every atom in Prop is decidable, [meson_sound] otherwise.
+pred sound-thm i:term, i:term, i:list term, o:term.
+sound-thm Env Benv Ps {{ meson_dec lp:Env lp:Benv lp:W }} :-
+  std.map Ps dec-witness Ws, !, all-dec Ws W.
+sound-thm Env Benv _ {{ meson_sound lp:Env lp:Benv }}.
 
 solve (goal Ctx _ G _ _ as Goal) GL :-
-  std.rev Ctx RCtx, close-hyps RCtx G P Xs,
-  reify-goal P F Thm,
+  reify-goal Ctx G F Env Benv Ps _ Xs, sound-thm Env Benv Ps Thm,
   coq.reduction.vm.norm {{ cnf false false lp:F }} _ Cls,
   clauses Cls 0 Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
   std.filter Cs (c\ not (useless Cs c)) Kept,

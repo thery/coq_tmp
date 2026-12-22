@@ -258,7 +258,9 @@ Reused as is: reification (`form`, two environments, `FBool`), the options
 only when one side is ground, the cache of slow failures, the Skolem clash test,
 the reading of lemmas and hypotheses, and the equality axioms (`eq_refl`,
 `eq_ind`, `f_equal`: constructive, so usable as they are). The bench scripts
-are reused too.
+are reused too. The front end (reification of the goal and its hypotheses,
+decidability witnesses) is one Elpi piece for `meson` and `imeson`
+(MesonReify.v).
 
 New: the class `MesonDec` and its instances; the prefixed non-clausal matrix;
 prefix unification; the domain check; the non-clausal extension and

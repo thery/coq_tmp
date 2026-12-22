@@ -68,7 +68,10 @@ in an `eqType`, `le` on `nat`, the connectives over decidable
 propositions, `forall n, n < m -> P n`, `exists2 n, n < m & P n`, and
 quantifiers over a `finType` with decidable bodies; users add instances
 with `#[export] Instance`. Each decidable atom `P` gives the hypothesis
-`P \/ ~ P`, proved by its instance (DESIGN-INT.md, choice (a)).
+`P \/ ~ P`, proved by its instance (DESIGN-INT.md, choice (a)). The
+reification and the search for these proofs are those of `meson`
+([MesonReify.v](MesonReify.v)); `meson` uses them when all the atoms are
+decidable (`meson_dec`).
 
 The search (Elpi) builds a sequent proof in a multiple-conclusion LJ
 (Dragalin's calculus, the target of the Schmitt-Kreitz conversion of
@@ -376,7 +379,7 @@ that holds, under a path of literals that hold, gives `False`
 on the decided refuted literal). The start clause holds, so one of its
 literals holds, hence `False`.
 
-**Untrusted part** ([Meson.v](Meson.v), in Elpi). Reification of the goal
+**Untrusted part** ([MesonReify.v](MesonReify.v), [Meson.v](Meson.v), in Elpi). Reification of the goal
 and the hypotheses into a formula and two lists of atoms (propositions,
 booleans; an atom is compared with those met before as set by `Meson
 Conversion`); the clauses are computed by evaluating `cnf false false f`

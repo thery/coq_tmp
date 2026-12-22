@@ -111,12 +111,11 @@ let () =
   let name = Sys.argv.(1) and file = Sys.argv.(2) in
   let text, status = read_file file in
   let fs = annotated (lex text) [] in
-  let axs = List.filter_map (fun (r, f) -> if r = "conjecture" then None else Some f) fs in
-  let concl = List.filter_map (fun (r, f) -> if r = "conjecture" then Some f else None) fs in
-  let concl = match concl with [c] -> rocq c | [] -> "False" | _ -> failwith "two conjectures" in
+  let concl, axs = List.partition (fun (r, _) -> r = "conjecture") fs in
+  let concl = match concl with [_, c] -> rocq c | [] -> "False" | _ -> failwith "two conjectures" in
   let vars = List.rev !atom_list in
   Printf.printf "(* status: %s *)\nDefinition %s := " status name;
   if vars <> [] then
     Printf.printf "forall %s : Prop, " (String.concat " " (List.map (fun x -> "x_" ^ x) vars));
-  List.iter (fun a -> Printf.printf "%s -> " (rocq a)) axs;
+  List.iter (fun (_, a) -> Printf.printf "%s -> " (rocq a)) axs;
   Printf.printf "%s.\n" concl
