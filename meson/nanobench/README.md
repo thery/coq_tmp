@@ -13,7 +13,7 @@ libraries are not in the repository.
 | [select.sh](select.sh) | 55 | builds the problem lists of [lists/](lists) |
 | [run.sh](run.sh) | 122 | runs a list with nanoCoP's strategy schedule (or one setting), one line per problem |
 | [summary.sh](summary.sh) | 17 | results table of a run |
-| [results/](results) | | raw results (`path status result prover-s wall-s [entry]`) |
+| [results/](results) | | raw results (`path status result prover-s wall-s [entry steps]`) |
 
 ## Fetch
 
@@ -127,10 +127,12 @@ proof ends the run, so does a failure of a complete setting (`cut,comp
 by our runner of nanoCoP (~/claudeExp/nanocop-run). `SET="noeq,scut"`
 runs one setting for TIMEOUT CPU seconds instead. `MODE=file` runs
 tptp2elpi (≤ 120 s, 8 GB) then elpi with `[cut, comp 7]`. Each process:
-`nice -n 19`, `ulimit -v 8000000`. Result: `proved`, `failed` (a
+`nice -n 19`, `ulimit -v MEM`. Result: `proved`, `failed` (a
 complete search ended without proof: nanoCoP's "Non-Theorem"),
 `timeout`, `memout`, `error`, `transl` (translation failed, file mode);
-the last column is the schedule entry that ended the run. "proof time"
+then the schedule entry that ended the run and its number of extension
+steps (nanorun counts the calls of nano's `extended` hook). `MEM`
+sets the memory limit in KB (default 8000000). "proof time"
 is the prover time of the setting that proved it (`std.time` around
 `nano-set`), "wall" the wall time of the whole run of the problem.
 

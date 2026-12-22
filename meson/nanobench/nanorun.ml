@@ -69,18 +69,23 @@ let () =
   let form = { Conversion.ty = TyName "form"; pp_doc = (fun _ () -> ());
                pp = (fun fmt _ -> Format.pp_print_string fmt "<form>");
                embed; readback = (fun ~depth:_ _ _ -> assert false) } in
+  let steps = ref 0 in
   let builtin = BuiltIn.declare ~file_name:"nanorun.elpi" [
       LPCode "kind form type.";        (* also declared by nano.elpi *)
       MLCode (Pred ("tptp-problem",
                     Out (BuiltInData.string, "Name",
                          Out (form, "F", Easy "the problem given to nanorun")),
                     fun _ _ ~depth:_ -> BuiltInPredicate.Notation.(!: pname +! pb.goal)),
-              DocAbove) ] in
+              DocAbove);
+      MLCode (Pred ("bench-step", Easy "counts an extension step",
+                    fun ~depth:_ -> incr steps), DocAbove) ] in
   let elpi = Setup.init ~builtins:[ Elpi.Builtin.std_builtins; builtin ]
       ~file_resolver:(Parse.std_resolver ~paths:(List.rev !dirs) ()) () in
   let prog = Compile.program ~elpi (Parse.program ~elpi ~file:"bench.elpi") in
   let goal = Parse.goal ~elpi ~loc:(Ast.Loc.initial "nanorun")
-      ~text:(Printf.sprintf "tptp-problem Name F, run-problem Name [%s] F." !set) in
+      ~text:(Printf.sprintf
+                "tptp-problem Name F, (extended :- bench-step, !) => run-problem Name [%s] F."
+                !set) in
   match Execute.once (Compile.optimize (Compile.query prog goal)) with
-  | Success _ -> ()
+  | Success _ -> Printf.printf "STEPS %d\n" !steps
   | Failure | NoMoreSteps -> exit 1

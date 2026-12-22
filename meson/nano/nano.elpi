@@ -199,7 +199,7 @@ kind route type.
 type step int -> list ind -> list elem -> int -> route -> route.
 type last int -> list ind -> list elem -> route.
 
-% Whether the clause of a literal has no variable (l. 164).
+% Whether the clause of a literal is ground: no variable, no matrix (l. 164).
 kind grnd type.
 type ground, nonground grnd.
 
@@ -328,8 +328,14 @@ pred close i:int, i:pol, i:form, o:cert.
 close _ P A (c-lem P A) :- lemma P B, A == B.
 close _ P A (c-red Q A) :- flip P Q, path Q A.
 close D P A (c-ext Q A I K Vs Cs) :-
-  flip P Q, literal Q A G R, within D G, K is D + 1, ext R 0 K I Vs Es,
+  flip P Q, literal Q A G R, within D G, ext R 0 I Vs Es, extended,
+  K is D + 1,
   (path P A => copied I K => in-clause I K Vs => prove K Es Cs).
+
+% [extended]: called at each extension (nanoCoP's extension step); nanorun
+% adds a clause in front that counts them.
+pred extended.
+extended.
 
 % [within D G]: an extension at path length D into a clause G is allowed;
 % when the bound refuses it, the flag is set (l. 68-69).
@@ -339,16 +345,16 @@ within D _ :- limit L, D < L, !.
 within _ _ :- flag S, open_safe S L, if (L = []) (stash_in_safe S "hit") true,
   fail.
 
-% [ext R Kp K I Vs Es]: nanoCoP's extension clause (prove_ec, l. 77-87).
+% [ext R Kp I Vs Es]: nanoCoP's extension clause (prove_ec, l. 77-87).
 % The route R starts in a clause whose enclosing copy is Kp.  At each
 % clause on it, the copy of MI is kept if the path went into the matrix
-% taken; else (the clause has variables, or is not on the path) a new
-% copy K of this clause I is made, with variables Vs and the elements Es
-% left of the route.
-pred ext i:route, i:int, i:int, o:int, o:list ind, o:list elem.
-ext (step I Vs _ J R) Kp K I' Vs' Es :-
-  current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc K I' Vs' Es.
-ext R Kp _ I Vs Es :-
+% taken; else, unless this copy is on the path with the same variables,
+% the extension clause is a new copy of this clause I, with variables Vs
+% and the elements Es left of the route.
+pred ext i:route, i:int, o:int, o:list ind, o:list elem.
+ext (step I Vs _ J R) Kp I' Vs' Es :-
+  current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc I' Vs' Es.
+ext R Kp I Vs Es :-
   head R I Vs, current I Kp Kc, not (in-clause I Kc Ws, Vs == Ws),
   beta R Es.
 

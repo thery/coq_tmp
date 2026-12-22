@@ -1,9 +1,10 @@
 #!/bin/bash
 # Runs nano on a problem list (see select.sh) and appends one line per
-# problem to OUT:  path status result prover-seconds wall-seconds entry
+# problem to OUT:  path status result prover-seconds wall-seconds entry steps
 #   result: proved | failed (a complete search ended without proof) |
 #           timeout | memout | error | transl (not translated)
-#   entry: the number (1-20) of the schedule entry that ended the run.
+#   entry: the number (1-20) of the schedule entry that ended the run;
+#   steps: its number of extension steps (term mode; - otherwise).
 # Usage: ./run.sh LIBRARY_ROOT LIST OUT
 #   MODE  term (default): nanorun gives the problem to Elpi as a term;
 #         file: tptp2elpi writes a λProlog problem file, run by elpi with
@@ -12,11 +13,12 @@
 #         or SET="reo 22,conj,cut"; default: nanoCoP's strategy schedule.
 #   TIMEOUT  seconds (default 10); JOBS parallel runs (default 4); WORK
 #   scratch directory (default ~/claudeExp/tptp/work); KEEP=1 keeps the
-#   translated problems in WORK/elpi (MODE=file).
-# Each run: nice -n 19, ulimit -v 8000000 (8 GB), ulimit -t (CPU seconds).
+#   translated problems in WORK/elpi (MODE=file); MEM memory limit in KB
+#   (default 8000000).
+# Each run: nice -n 19, ulimit -v MEM, ulimit -t (CPU seconds).
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
-export MODE=${MODE:-term} TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work} SET
+export MEM=${MEM:-8000000} MODE=${MODE:-term} TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work} SET
 eval "$(opam env --switch=native 2>/dev/null)"
 
 # nanoCoP's strategy schedule (nanocop.sh): settings, complete (y/n), share
@@ -45,21 +47,22 @@ reo 48,cut|n|1
 reo 64,scut|n|1
 |y|99'
 
-# [attempt ROOT PATH SETTING CPU WALL]: one nanorun; prints "proved T",
-# "failed T", or how it ended (timeout, memout, error).
+# [attempt ROOT PATH SETTING CPU WALL]: one nanorun; prints "proved T N",
+# "failed T N" (T seconds, N extension steps), or how it ended (timeout,
+# memout, error).
 attempt () {
   local root=$1 p=$2 st=$3 cpu=$4 wall=$5 noeq= r n
   n=$(basename "$p" .p)
   case ",$st," in
     *,noeq,*) noeq=-noeq; st=$(echo "$st" | sed 's/noeq,\{0,1\}//; s/,$//') ;;
   esac
-  r=$( (ulimit -s unlimited; ulimit -v 8000000; ulimit -t "$cpu"
+  r=$( (ulimit -s unlimited; ulimit -v "$MEM"; ulimit -t "$cpu"
         cd "$here" && timeout "$wall" nice -n 19 "$WORK/nanorun" -I ../nano -I . \
           $noeq -set "$(echo "$st" | sed 's/,/, /g')" -root "$root" "$root/$p") 2>&1
        echo "rc=$?")
   printf '%s\n' "$r" >> "$WORK/log/$n.log"
   if printf '%s\n' "$r" | grep -q '^RESULT '; then
-    printf '%s\n' "$r" | awk '/^RESULT /{ print $3, $4 }'
+    printf '%s\n' "$r" | awk '/^RESULT /{ r = $3 " " $4 } /^STEPS /{ n = $2 } END { print r, n }'
   elif printf '%s' "$r" | grep -q -i -E 'out of memory|stack overflow'; then echo memout
   elif printf '%s' "$r" | grep -q -E 'rc=(124|137|152)$'; then echo timeout
   else echo error; fi
@@ -67,12 +70,12 @@ attempt () {
 
 # One problem: $1 root, $2 path, $3 status.
 one () {
-  local root=$1 p=$2 s=$3 n out t0 r t k st comp pc cpu left res=timeout pt=- last=-
+  local root=$1 p=$2 s=$3 n out t0 r t k st comp pc cpu left res=timeout pt=- last=- ns=- sn
   n=$(basename "$p" .p)
   : > "$WORK/log/$n.log"
   t0=$(date +%s.%N)
   if [ "$MODE" = term ] && [ -n "$SET" ]; then
-    read -r res pt <<< "$(attempt "$root" "$p" "$SET" "$TIMEOUT" $((3 * TIMEOUT + 30)))"
+    read -r res pt ns <<< "$(attempt "$root" "$p" "$SET" "$TIMEOUT" $((3 * TIMEOUT + 30)))"
     last=1
   elif [ "$MODE" = term ]; then
     k=0
@@ -81,20 +84,20 @@ one () {
       left=$(echo "$t0 $(date +%s.%N) $TIMEOUT" | awk '{ printf "%d", $3 + 15 - ($2 - $1) }')
       [ "$left" -gt 0 ] || break
       cpu=$((pc * TIMEOUT / 111 + 1))
-      read -r r t <<< "$(attempt "$root" "$p" "$st" "$cpu" "$left")"
+      read -r r t sn <<< "$(attempt "$root" "$p" "$st" "$cpu" "$left")"
       case $r in
-        proved) res=proved; pt=$t; last=$k; break ;;
-        failed) if [ "$comp" = y ]; then res=failed; pt=$t; last=$k; break; fi ;;
+        proved) res=proved; pt=$t; ns=$sn; last=$k; break ;;
+        failed) if [ "$comp" = y ]; then res=failed; pt=$t; ns=$sn; last=$k; break; fi ;;
         memout|error) res=$r; last=$k ;;
       esac
     done <<< "$SCHEDULE"
   else
     out=$WORK/elpi/$n.elpi
     # the translator recurses on the size of the problem: no stack limit
-    if ! (ulimit -s unlimited; ulimit -v 8000000; timeout 120 "$WORK/tptp2elpi" -root "$root" "$root/$p" > "$out" 2> "$WORK/log/$n.transl"); then
+    if ! (ulimit -s unlimited; ulimit -v "$MEM"; timeout 120 "$WORK/tptp2elpi" -root "$root" "$root/$p" > "$out" 2> "$WORK/log/$n.transl"); then
       echo "$p $s transl - - -"; return
     fi
-    r=$( (ulimit -s unlimited; ulimit -v 8000000; ulimit -t "$TIMEOUT"
+    r=$( (ulimit -s unlimited; ulimit -v "$MEM"; ulimit -t "$TIMEOUT"
           cd "$here" && timeout $((3 * TIMEOUT + 30)) nice -n 19 elpi -I ../nano -I . -exec run "$out") 2>&1; echo "rc=$?")
     printf '%s\n' "$r" > "$WORK/log/$n.log"
     [ -n "$KEEP" ] || rm -f "$out"
@@ -105,8 +108,8 @@ one () {
     else res=error; fi
     last=1
   fi
-  case $res in proved|failed) ;; *) pt=- ;; esac
-  echo "$p $s $res $pt $(echo "$(date +%s.%N) $t0" | awk '{ printf "%.2f", $1 - $2 }') $last"
+  case $res in proved|failed) ;; *) pt=- ns=- ;; esac
+  echo "$p $s $res $pt $(echo "$(date +%s.%N) $t0" | awk '{ printf "%.2f", $1 - $2 }') $last ${ns:--}"
 }
 export -f one attempt; export here
 

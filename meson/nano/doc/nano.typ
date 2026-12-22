@@ -193,7 +193,7 @@ the extension clause) and the bound at each iteration. On Pelletier 38
 settings `[cut,comp(7)]`, `[reo(22),conj,cut]`, `[scut]`,
 `[noeq,scut]`, `[reo(30),conj,scut,cut]` and `[]`, the two traces are
 identical up to where the slower prover was stopped (up to 37,252
-extensions). The checks found five differences, all fixed: a disjunction
+extensions). The checks found four differences, all fixed: a disjunction
 in the new-copy test that gave two solutions, the new-copy test itself
 (nanoCoP compares the variables after unification, `V\==V1`), the
 groundness of a clause holding a matrix, and `std.mem!` (input mode in
@@ -252,6 +252,13 @@ type c-ext pol -> form -> int -> int -> list ind -> list cert -> cert.
 One certificate per element of a clause, in order. Nothing checks
 certificates yet.
 
+*Step count.* `extended` is called at each extension (the step
+nanoCoP counts as `prove_ec` succeeding); it does nothing, and
+`nanorun` puts a counting clause in front of it. On GEO180+1
+(`[cut,comp(7)]`) and COM003+1 (`[reo(20),conj,cut]`) nano and an
+instrumented nanoCoP count the same number of extensions, 6,022 and
+2,160.
+
 *Cost of the certificate.* Six TPTP problems proved by `[cut, comp 7]` in
 0.3 to 2 s (AGT014+2, COM016+4, CSR057+1, GEO189+3, GEO222+1,
 NUM468+2), 5 runs each, interleaved, with the certificate and with a
@@ -265,7 +272,8 @@ of one problem is 30 to 60 %, so the difference is within the noise.
 invalid formulas; `test.sh` runs each with `nano` (`[cut, comp 7]`).
 All are answered correctly within 60 s except Pelletier 38: nanoCoP 2.0
 itself does not prove p38 within 60 s, neither with `[cut,comp(7)]`,
-`[]`, `[scut]`, `[cut]` nor with its full schedule (measured); the
+`[]`, `[scut]`, `[cut]` nor with its full schedule, and neither prover
+proves it in 600 s CPU with `[cut,comp(7)]` (measured); the
 earlier nano (without lemmata and restricted backtracking, with
 per-quantifier copies) proved it in 46 s. Pelletier 43, unsolved before,
 takes 7 ms; p34 0.25 s. The invalid formulas end with a failure: the
