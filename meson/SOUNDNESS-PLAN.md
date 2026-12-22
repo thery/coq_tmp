@@ -300,3 +300,37 @@ read in /tmp/litcheck. From a web search only (not read):
 [Shillito et al., arXiv:2309.00486](https://arxiv.org/pdf/2309.00486) (cites
 Švejdar's G4ip countermodels),
 [Nõojärv, Theory Days 2026](https://theorydays.cs.ut.ee/uploads/2026/liisi-noojarv.pdf).
+
+## Results
+
+### Phase A (done, 22 December 2026): go
+
+[MesonNC.v](MesonNC.v) (358 lines: tree, checker, soundness, transfer to
+Prop) and [tests/NonClausal.v](tests/NonClausal.v) (Gallina search, not
+trusted, an `nmeson` test tactic, Pelletier 1-17).
+
+- Matrix = the formula tree itself: a node is a signed subformula, a
+  position the list of directions from the root; alpha nodes (∨⁰, ∧¹, ⇒⁰)
+  are matrices, beta nodes (∧⁰, ∨¹, ⇒¹) clauses. Nested matrices of Otten
+  are the nested binary nodes; nothing is flattened.
+- Certificate `ncert`: `NTrue` (axiom on ⊤⁰/⊥¹), `NAlpha d` and `NBeta`
+  (decomposition), `NConn y` (reduction and extension in one rule). The
+  extension clause is **computed** by the checker, not given: walking from
+  the root to `y`, the siblings at beta nodes whose direction towards `y`
+  holds no literal of the active path. It is empty when `y` is on the path
+  (reduction), and a subset of Otten's β-clause for each of his e-clauses
+  (Def. 8 cases 1 and 2, argued on paper). All bookkeeping is boolean
+  functions on positions.
+- Proof: instead of a selection function chosen with `atom_dec` (1b), the
+  argument is done for a **boolean valuation** `v`: the refuted path is
+  computed (at a beta node, the first refuted child), so the invariant
+  needs no decision on Props. Then `ex_val` builds, from `atom_dec`, a
+  valuation agreeing with the atoms of the formula. The same boolean
+  pattern is the one B1 needs for finite Kripke models.
+- Theorems: `ncheck_beval : ncheck f t -> beval v f` (no hypothesis);
+  `nmeson_sound_dec` (with `atom_dec`) and `nmeson_dec` (with `all_dec`):
+  `Print Assumptions`: closed. `all_dec_atom` was factored out of
+  `MesonCore.meson_dec` to share it.
+- Tests: Pelletier 1-17 (Prop atoms, `classic` given as `atom_dec` in the
+  test file only), Peirce on booleans and Pelletier 12 on `nat` atoms
+  (closed), and a non-valid formula rejected. Whole file: about 2 s.

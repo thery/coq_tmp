@@ -238,12 +238,16 @@ End Soundness.
 Fixpoint all_dec (ps : seq Prop) : Prop :=
   if ps is p :: ps then (p \/ ~ p) /\ all_dec ps else True.
 
-(* Decided propositions, any booleans: no axiom (booleans only: [env = [::]]). *)
-Theorem meson_dec env benv (Henv : all_dec env) f k ts :
-  mcheck f k ts = true -> fsem env benv f.
+(* When the propositions are decided, every atom is decided. *)
+Lemma all_dec_atom env benv : all_dec env -> forall k, atom env benv k \/ ~ atom env benv k.
 Proof.
-apply: meson_sound_dec => i; rewrite /atom.
+move=> Henv i; rewrite /atom.
 case: (odd i); first by case: (nth true benv i./2); [left|right].
 elim: env (i./2) Henv => [j _|p env IH [|j] [Hp Henv] //=]; last exact: IH.
 by rewrite nth_nil; left.
 Qed.
+
+(* Decided propositions, any booleans: no axiom (booleans only: [env = [::]]). *)
+Theorem meson_dec env benv (Henv : all_dec env) f k ts :
+  mcheck f k ts = true -> fsem env benv f.
+Proof. by apply: meson_sound_dec; apply: all_dec_atom. Qed.
