@@ -62,7 +62,14 @@ pred herbloop i:(pred i:A, i:A, i:(pred i:A)), i:(pred i:A), i:A, i:inst A,
 herbloop Add Sat S Cl Cs Fs L [] Tried N :- !, L1 is L + 1,
   herbloop Add Sat S Cl Cs Fs L1 {solutions (ground-tuple Cs Fs L {arity Cl})} Tried N.
 herbloop Add Sat S Cl Cs Fs L [T|Ts] Tried N :- Tried1 is Tried + 1,
-  Add {instance Cl T} S (s\ if (Sat s) (herbloop Add Sat s Cl Cs Fs L Ts Tried1 N) (N = Tried1)).
+  Add {instance Cl T} S (herbloop.next Add Sat Cl Cs Fs L Ts Tried1 N).
+
+% The continuation of herbloop, given the new state S: a partial application,
+% not a lambda, so that the tuples Ts are not copied at each step (lib.elpi).
+pred herbloop.next i:(pred i:A, i:A, i:(pred i:A)), i:(pred i:A), i:inst A,
+  i:list term, i:list (pair string int), i:int, i:list (list term), i:int, o:int, i:A.
+herbloop.next Add Sat Cl Cs Fs L Ts Tried N S :-
+  if (Sat S) (herbloop Add Sat S Cl Cs Fs L Ts Tried N) (N = Tried).
 
 % Number of ground instances of the Skolemised negation of F needed for a
 % contradiction, with Method = gilmore or davisputnam.
