@@ -210,6 +210,27 @@ Print Assumptions mathcomp_boot_bigop_exchange_big_lemmas.
 Lemma mathcomp_boot_bigop_exchange_big_nat_lemmas : ltac:(let t := type of @mathcomp.boot.bigop.exchange_big_nat in exact t). Proof. meson [@mathcomp.boot.bigop.exchange_big_nat_idem; @mathcomp.boot.bigop.Monoid.Theory.mul1m]. Qed.
 Goal True. idtac "AXFOR mathcomp.boot.bigop.exchange_big_nat lemmas". Abort.
 Print Assumptions mathcomp_boot_bigop_exchange_big_nat_lemmas.
+Lemma mathcomp_boot_bigop_le_big_nat_lemmas : ltac:(let t := type of @mathcomp.boot.bigop.le_big_nat in exact t). Proof. meson [@Corelib.ssr.ssrbool.is_true_true; @mathcomp.boot.bigop.le_big_nat_cond]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.bigop.le_big_nat lemmas". Abort.
+Print Assumptions mathcomp_boot_bigop_le_big_nat_lemmas.
+Lemma mathcomp_boot_bigop_big_distrr_lemmas : ltac:(let t := type of @mathcomp.boot.bigop.big_distrr in exact t). Proof. meson [@mathcomp.boot.bigop.big_endo; @mathcomp.boot.bigop.Monoid.Theory.mulm0; @mathcomp.boot.bigop.Monoid.Theory.mulmDr]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.bigop.big_distrr lemmas". Abort.
+Print Assumptions mathcomp_boot_bigop_big_distrr_lemmas.
+Lemma mathcomp_boot_bigop_big_distr_big_lemmas : ltac:(let t := type of @mathcomp.boot.bigop.big_distr_big in exact t). Proof. meson [@mathcomp.boot.bigop.big_distr_big_dep; @mathcomp.boot.bigop.eq_bigl; @mathcomp.boot.finfun.familyP]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.bigop.big_distr_big lemmas". Abort.
+Print Assumptions mathcomp_boot_bigop_big_distr_big_lemmas.
+Lemma mathcomp_boot_bigop_bigA_distr_big_lemmas : ltac:(let t := type of @mathcomp.boot.bigop.bigA_distr_big in exact t). Proof. meson [@mathcomp.boot.bigop.bigA_distr_big_dep]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.bigop.bigA_distr_big lemmas". Abort.
+Print Assumptions mathcomp_boot_bigop_bigA_distr_big_lemmas.
+Lemma mathcomp_boot_bigop_sum1_card_lemmas : ltac:(let t := type of @mathcomp.boot.bigop.sum1_card in exact t). Proof. meson [@mathcomp.boot.ssrnat.muln1; @mathcomp.boot.bigop.sum_nat_const]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.bigop.sum1_card lemmas". Abort.
+Print Assumptions mathcomp_boot_bigop_sum1_card_lemmas.
+Lemma mathcomp_boot_bigop_sum1_size_lemmas : ltac:(let t := type of @mathcomp.boot.bigop.sum1_size in exact t). Proof. meson [@mathcomp.boot.seq.count_predT; @mathcomp.boot.bigop.sum1_count]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.bigop.sum1_size lemmas". Abort.
+Print Assumptions mathcomp_boot_bigop_sum1_size_lemmas.
+Lemma mathcomp_boot_bigop_sumnE_lemmas : ltac:(let t := type of @mathcomp.boot.bigop.sumnE in exact t). Proof. meson [@mathcomp.boot.bigop.foldrE]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.bigop.sumnE lemmas". Abort.
+Print Assumptions mathcomp_boot_bigop_sumnE_lemmas.
 Lemma mathcomp_boot_bigop_prodn_gt0_lemmas : ltac:(let t := type of @mathcomp.boot.bigop.prodn_gt0 in exact t). Proof. meson [@mathcomp.boot.bigop.prodn_cond_gt0]. Qed.
 Goal True. idtac "AXFOR mathcomp.boot.bigop.prodn_gt0 lemmas". Abort.
 Print Assumptions mathcomp_boot_bigop_prodn_gt0_lemmas.

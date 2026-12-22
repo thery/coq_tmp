@@ -208,6 +208,27 @@ Classical_Prop.classic : forall P : Prop, P \/ ~ P
 AXFOR mathcomp.boot.bigop.exchange_big_nat lemmas
 Axioms:
 Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.bigop.le_big_nat lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.bigop.big_distrr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.bigop.big_distr_big lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.bigop.bigA_distr_big lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.bigop.sum1_card lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.bigop.sum1_size lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.bigop.sumnE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
 AXFOR mathcomp.boot.bigop.prodn_gt0 lemmas
 Axioms:
 Classical_Prop.classic : forall P : Prop, P \/ ~ P

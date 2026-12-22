@@ -143,6 +143,28 @@ Classical_Prop.classic : forall P : Prop, P \/ ~ P
 AXFOR mathcomp.boot.finset.big_set lemmas
 Axioms:
 Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.big_set1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.card_imset lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.can2_imset_pre lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.bigcup_max lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.bigcap_min lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.setC_bigcup lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setC_bigcap lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.cover1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
 AXFOR mathcomp.boot.finset.trivIsetS lemmas
 Axioms:
 Classical_Prop.classic : forall P : Prop, P \/ ~ P

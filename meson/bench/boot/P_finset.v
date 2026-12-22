@@ -153,6 +153,30 @@ Print Assumptions mathcomp_boot_finset_big_set0_lemmas.
 Lemma mathcomp_boot_finset_big_set_lemmas : ltac:(let t := type of @mathcomp.boot.finset.big_set in exact t). Proof. meson [@mathcomp.boot.bigop.eq_bigl; @mathcomp.boot.finset.in_set]. Qed.
 Goal True. idtac "AXFOR mathcomp.boot.finset.big_set lemmas". Abort.
 Print Assumptions mathcomp_boot_finset_big_set_lemmas.
+Lemma mathcomp_boot_finset_big_set1_lemmas : ltac:(let t := type of @mathcomp.boot.finset.big_set1 in exact t). Proof. meson [@mathcomp.boot.bigop.big_pred1; @mathcomp.boot.finset.in_set1; @Corelib.ssr.ssrbool.simpl_predE]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.finset.big_set1 lemmas". Abort.
+Print Assumptions mathcomp_boot_finset_big_set1_lemmas.
+Lemma mathcomp_boot_finset_card_imset_lemmas : ltac:(let t := type of @mathcomp.boot.finset.card_imset in exact t). Proof. meson [@mathcomp.boot.fintype.card_image; @mathcomp.boot.finset.imset_card]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.finset.card_imset lemmas". Abort.
+Print Assumptions mathcomp_boot_finset_card_imset_lemmas.
+Lemma mathcomp_boot_finset_can2_imset_pre_lemmas : ltac:(let t := type of @mathcomp.boot.finset.can2_imset_pre in exact t). Proof. meson [@mathcomp.boot.finset.can2_in_imset_pre; @Corelib.ssr.ssrbool.in1W]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.finset.can2_imset_pre lemmas". Abort.
+Print Assumptions mathcomp_boot_finset_can2_imset_pre_lemmas.
+Lemma mathcomp_boot_finset_bigcup_max_lemmas : ltac:(let t := type of @mathcomp.boot.finset.bigcup_max in exact t). Proof. meson [@mathcomp.boot.finset.bigcup_sup; @mathcomp.boot.fintype.subset_trans]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.finset.bigcup_max lemmas". Abort.
+Print Assumptions mathcomp_boot_finset_bigcup_max_lemmas.
+Lemma mathcomp_boot_finset_bigcap_min_lemmas : ltac:(let t := type of @mathcomp.boot.finset.bigcap_min in exact t). Proof. meson [@mathcomp.boot.finset.bigcap_inf; @mathcomp.boot.fintype.subset_trans]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.finset.bigcap_min lemmas". Abort.
+Print Assumptions mathcomp_boot_finset_bigcap_min_lemmas.
+Lemma mathcomp_boot_finset_setC_bigcup_lemmas : ltac:(let t := type of @mathcomp.boot.finset.setC_bigcup in exact t). Proof. meson [@mathcomp.boot.bigop.big_morph; @mathcomp.boot.finset.setC0; @mathcomp.boot.finset.setCU]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.finset.setC_bigcup lemmas". Abort.
+Print Assumptions mathcomp_boot_finset_setC_bigcup_lemmas.
+Lemma mathcomp_boot_finset_setC_bigcap_lemmas : ltac:(let t := type of @mathcomp.boot.finset.setC_bigcap in exact t). Proof. meson [@mathcomp.boot.bigop.big_morph; @mathcomp.boot.finset.setCI; @mathcomp.boot.finset.setCT]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.finset.setC_bigcap lemmas". Abort.
+Print Assumptions mathcomp_boot_finset_setC_bigcap_lemmas.
+Lemma mathcomp_boot_finset_cover1_lemmas : ltac:(let t := type of @mathcomp.boot.finset.cover1 in exact t). Proof. meson [@mathcomp.boot.finset.big_set1]. Qed.
+Goal True. idtac "AXFOR mathcomp.boot.finset.cover1 lemmas". Abort.
+Print Assumptions mathcomp_boot_finset_cover1_lemmas.
 Lemma mathcomp_boot_finset_trivIsetS_lemmas : ltac:(let t := type of @mathcomp.boot.finset.trivIsetS in exact t). Proof. meson [@Corelib.ssr.ssrbool.inPhantom; @Corelib.ssr.ssrbool.sub_in2; @mathcomp.boot.fintype.subsetP; @mathcomp.boot.finset.trivIsetP]. Qed.
 Goal True. idtac "AXFOR mathcomp.boot.finset.trivIsetS lemmas". Abort.
 Print Assumptions mathcomp_boot_finset_trivIsetS_lemmas.

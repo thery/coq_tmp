@@ -169,17 +169,13 @@ Elpi boot_pass2 "mathcomp.boot.bigop.sub_in_le_big" "mathcomp.boot.seq.allP" "Co
 Elpi boot_pass2 "mathcomp.boot.bigop.le_big_ord" "Corelib.ssr.ssrbool.andP" "mathcomp.boot.bigop.big_ord_widen_cond" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.bigop.sub_le_big".
 Elpi boot_pass2 "mathcomp.boot.bigop.subset_le_big" "Corelib.ssr.ssrbool.andP" "mathcomp.boot.bigop.sub_le_big" "mathcomp.boot.fintype.subsetP".
 Elpi boot_pass2 "mathcomp.boot.bigop.le_big_nat_cond" "Corelib.ssr.ssrbool.and3P" "mathcomp.boot.seq.filter_uniq" "mathcomp.boot.seq.iota_uniq" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.ssrnat.leq_trans" "mathcomp.boot.seq.mem_filter" "mathcomp.boot.bigop.mem_index_iota" "mathcomp.boot.bigop.uniq_sub_le_big_cond".
-Elpi boot_pass2 "mathcomp.boot.bigop.le_big_nat" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.bigop.le_big_nat_cond".
 Elpi boot_pass2 "mathcomp.boot.bigop.le_big_ord_cond" "mathcomp.boot.bigop.big_mkord" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.bigop.le_big_nat_cond" "mathcomp.boot.ssrnat.leqnn".
 Elpi boot_pass2 "mathcomp.boot.bigop.eq_bigl_supp" "mathcomp.boot.bigop.big_mkcond" "mathcomp.boot.bigop.eq_bigr" "Corelib.ssr.ssrbool.if_same" "Corelib.ssr.ssrbool.inPhantom".
 Elpi boot_pass2 "mathcomp.boot.bigop.perm_big_supp_cond" "Corelib.ssr.ssrbool.andP" "mathcomp.boot.bigop.big1" "mathcomp.boot.bigop.bigID" "mathcomp.boot.bigop.big_filter" "mathcomp.boot.eqtype.eqP" "mathcomp.boot.bigop.Monoid.mul1m" "mathcomp.boot.bigop.perm_big".
 Elpi boot_pass2 "mathcomp.boot.bigop.perm_big_supp" "mathcomp.boot.seq.filter_predI" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.bigop.perm_big_supp_cond" "mathcomp.boot.seq.perm_filter".
 Elpi boot_pass2 "mathcomp.boot.bigop.big_distrl" "mathcomp.boot.bigop.big_endo" "mathcomp.boot.bigop.Monoid.Theory.mul0m" "mathcomp.boot.bigop.Monoid.Theory.mulmDl".
-Elpi boot_pass2 "mathcomp.boot.bigop.big_distrr" "mathcomp.boot.bigop.big_endo" "mathcomp.boot.bigop.Monoid.Theory.mulm0" "mathcomp.boot.bigop.Monoid.Theory.mulmDr".
 Elpi boot_pass2 "mathcomp.boot.bigop.big_distrlr" "Corelib.ssr.ssrunder.Under_rel.Under_rel_from_rel" "mathcomp.boot.bigop.big_distrl" "mathcomp.boot.bigop.big_distrr" "Corelib.ssr.ssrclasses.eq_Reflexive" "mathcomp.boot.bigop.eq_bigr" "Corelib.ssr.ssrunder.Under_rel.under_rel_done".
-Elpi boot_pass2 "mathcomp.boot.bigop.big_distr_big" "mathcomp.boot.bigop.big_distr_big_dep" "mathcomp.boot.bigop.eq_bigl" "mathcomp.boot.finfun.familyP".
 Elpi boot_pass2 "mathcomp.boot.bigop.bigA_distr_big_dep" "mathcomp.boot.bigop.big_const" "mathcomp.boot.bigop.big_distr_big_dep" "mathcomp.boot.bigop.big_pred0" "mathcomp.boot.bigop.big_pred1" "mathcomp.boot.fintype.cardD1" "mathcomp.boot.eqtype.eqP" "mathcomp.boot.bigop.eq_bigr" "mathcomp.boot.fintype.eq_card0" "Corelib.ssr.ssrfun.esym" "mathcomp.boot.finfun.familyP" "mathcomp.boot.finfun.ffunP" "mathcomp.boot.bigop.Monoid.Theory.mul0m" "Corelib.ssr.ssrbool.notF".
-Elpi boot_pass2 "mathcomp.boot.bigop.bigA_distr_big" "mathcomp.boot.bigop.bigA_distr_big_dep".
 Elpi boot_pass2 "mathcomp.boot.bigop.bigA_distr_bigA" "mathcomp.boot.bigop.bigA_distr_big" "mathcomp.boot.bigop.eq_bigl" "mathcomp.boot.finfun.familyP" "Corelib.ssr.ssrbool.is_true_true".
 Elpi boot_pass2 "mathcomp.boot.bigop.big_has".
 Elpi boot_pass2 "mathcomp.boot.bigop.big_all".
@@ -189,14 +185,11 @@ Elpi boot_pass2 "mathcomp.boot.bigop.big_bool" "mathcomp.boot.bigop.Monoid.mulm1
 Elpi boot_pass2 "mathcomp.boot.bigop.big_orE" "mathcomp.boot.bigop.big_has_cond" "mathcomp.boot.fintype.existsP" "mathcomp.boot.seq.hasP" "mathcomp.boot.bigop.mem_index_enum".
 Elpi boot_pass2 "mathcomp.boot.bigop.big_andE" "mathcomp.boot.seq.allP" "mathcomp.boot.bigop.big_all_cond" "mathcomp.boot.fintype.forallP" "Corelib.ssr.ssrbool.inPhantom" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.bigop.mem_index_enum".
 Elpi boot_pass2 "mathcomp.boot.bigop.sum_nat_const" "mathcomp.boot.bigop.big_const" "mathcomp.boot.ssrnat.iter_addn_0" "mathcomp.boot.ssrnat.mulnC".
-Elpi boot_pass2 "mathcomp.boot.bigop.sum1_card" "mathcomp.boot.ssrnat.muln1" "mathcomp.boot.bigop.sum_nat_const".
 Elpi boot_pass2 "mathcomp.boot.bigop.sum1_count" "mathcomp.boot.bigop.big_const_seq" "mathcomp.boot.ssrnat.iter_addn_0" "mathcomp.boot.ssrnat.mul1n".
-Elpi boot_pass2 "mathcomp.boot.bigop.sum1_size" "mathcomp.boot.seq.count_predT" "mathcomp.boot.bigop.sum1_count".
 Elpi boot_pass2 "mathcomp.boot.bigop.prod_nat_const" "mathcomp.boot.bigop.big_const" "mathcomp.boot.bigop.Monoid.iteropE".
 Elpi boot_pass2 "mathcomp.boot.bigop.sum_nat_const_nat" "mathcomp.boot.bigop.big_const_nat" "mathcomp.boot.ssrnat.iter_addn_0" "mathcomp.boot.ssrnat.mulnC".
 Elpi boot_pass2 "mathcomp.boot.bigop.prod_nat_const_nat" "mathcomp.boot.bigop.big_const_nat" "mathcomp.boot.bigop.Monoid.iteropE".
 Elpi boot_pass2 "mathcomp.boot.bigop.telescope_sumn" "mathcomp.boot.bigop.big_geq" "mathcomp.boot.eqtype.eqP" "Corelib.ssr.ssrfun.esym" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.ssrnat.leqnSn" "mathcomp.boot.ssrnat.ltnW" "mathcomp.boot.ssrnat.subn_eq0" "mathcomp.boot.bigop.telescope_sumn_in".
-Elpi boot_pass2 "mathcomp.boot.bigop.sumnE" "mathcomp.boot.bigop.foldrE".
 Elpi boot_pass2 "mathcomp.boot.bigop.card_bseq" "Corelib.ssr.ssrunder.Under_rel.Under_rel_from_rel" "mathcomp.boot.bigop.big_enum" "mathcomp.boot.bigop.big_map" "mathcomp.boot.fintype.bij_eq_card" "mathcomp.boot.tuple.bseq_tagged_tuple_bij" "mathcomp.boot.fintype.card_tagged" "mathcomp.boot.tuple.card_tuple" "Corelib.ssr.ssrclasses.eq_Reflexive" "mathcomp.boot.bigop.eq_bigr" "mathcomp.boot.bigop.sumnE" "Corelib.ssr.ssrunder.Under_rel.under_rel_done".
 Elpi boot_pass2 "mathcomp.boot.bigop.leqif_sum" "mathcomp.boot.bigop.big_andE" "mathcomp.boot.eqtype.eq_sym" "mathcomp.boot.ssrnat.leqif_add" "mathcomp.boot.ssrnat.leqnn".
 Elpi boot_pass2 "mathcomp.boot.bigop.leq_sum" "mathcomp.boot.ssrnat.leq_add" "mathcomp.boot.ssrnat.leqnn".

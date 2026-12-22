@@ -201,7 +201,6 @@ Elpi boot_pass2 "mathcomp.boot.finset.eq_setXn" "mathcomp.boot.finset.eqEsubset"
 Elpi boot_pass2 "mathcomp.boot.finset.big_set1E" "mathcomp.boot.bigop.big_pred1_eq_id" "mathcomp.boot.bigop.eq_bigl" "mathcomp.boot.finset.in_set1".
 Elpi boot_pass2 "mathcomp.boot.finset.subset_le_big_cond" "mathcomp.boot.finset.in_set" "mathcomp.boot.bigop.sub_le_big" "mathcomp.boot.fintype.subsetP".
 Elpi boot_pass2 "mathcomp.boot.finset.big_imset_idem" "mathcomp.boot.bigop.big_image" "mathcomp.boot.bigop.big_undup" "mathcomp.boot.fintype.imageP" "mathcomp.boot.finset.imsetP" "mathcomp.boot.bigop.perm_big" "mathcomp.boot.seq.perm_undup".
-Elpi boot_pass2 "mathcomp.boot.finset.big_set1" "mathcomp.boot.bigop.big_pred1" "mathcomp.boot.finset.in_set1" "Corelib.ssr.ssrbool.simpl_predE".
 Elpi boot_pass2 "mathcomp.boot.finset.big_setID" "mathcomp.boot.bigop.bigID" "mathcomp.boot.bigop.eq_bigl" "mathcomp.boot.finset.in_set" "mathcomp.boot.finset.setDE".
 Elpi boot_pass2 "mathcomp.boot.finset.big_setIDcond" "mathcomp.boot.bigop.big_mkcondr" "mathcomp.boot.finset.big_setID".
 Elpi boot_pass2 "mathcomp.boot.finset.big_setD1" "Corelib.ssr.ssrbool.andbC" "mathcomp.boot.bigop.bigD1" "mathcomp.boot.bigop.eq_bigl" "mathcomp.boot.finset.in_set" "mathcomp.boot.finset.in_set1".
@@ -220,9 +219,7 @@ Elpi boot_pass2 "mathcomp.boot.finset.imset2_set1r" "mathcomp.boot.finset.imset2
 Elpi boot_pass2 "mathcomp.boot.finset.imset_card" "mathcomp.boot.finset.cardsE".
 Elpi boot_pass2 "mathcomp.boot.finset.leq_imset_card" "mathcomp.boot.finset.imset_card" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.fintype.leq_image_card".
 Elpi boot_pass2 "mathcomp.boot.finset.card_in_imset" "mathcomp.boot.fintype.card_in_image" "mathcomp.boot.finset.imset_card" "Corelib.ssr.ssrbool.inPhantom".
-Elpi boot_pass2 "mathcomp.boot.finset.card_imset" "mathcomp.boot.fintype.card_image" "mathcomp.boot.finset.imset_card".
 Elpi boot_pass2 "mathcomp.boot.finset.can2_in_imset_pre" "Corelib.ssr.ssrbool.idP" "mathcomp.boot.finset.imsetP" "Corelib.ssr.ssrbool.inPhantom" "mathcomp.boot.finset.in_set" "Corelib.ssr.ssrbool.onPhantom" "mathcomp.boot.finset.setP".
-Elpi boot_pass2 "mathcomp.boot.finset.can2_imset_pre" "mathcomp.boot.finset.can2_in_imset_pre" "Corelib.ssr.ssrbool.in1W".
 Elpi boot_pass2 "mathcomp.boot.finset.on_card_preimset" "mathcomp.boot.finset.can2_in_imset_pre" "Corelib.ssr.ssrbool.can_in_inj" "mathcomp.boot.finset.card_in_imset" "Corelib.ssr.ssrbool.inPhantom" "Corelib.ssr.ssrbool.onPhantom".
 Elpi boot_pass2 "mathcomp.boot.finset.can_imset_pre" "mathcomp.boot.finset.can2_imset_pre" "Corelib.ssr.ssrfun.can_inj" "mathcomp.boot.fintype.card_codom" "mathcomp.boot.fintype.f_iinv" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.fintype.subsetP" "mathcomp.boot.fintype.subset_cardP".
 Elpi boot_pass2 "mathcomp.boot.finset.imset_id" "mathcomp.boot.finset.can_imset_pre" "mathcomp.boot.finset.in_set" "mathcomp.boot.finset.setP".
@@ -230,13 +227,9 @@ Elpi boot_pass2 "mathcomp.boot.finset.card_preimset" "mathcomp.boot.fintype.card
 Elpi boot_pass2 "mathcomp.boot.finset.card_powerset" "Corelib.ssr.ssrbool.addbF" "mathcomp.boot.fintype.card_bool" "mathcomp.boot.finset.card_imset" "mathcomp.boot.finfun.card_pffun_on" "mathcomp.boot.fintype.eq_card" "mathcomp.boot.fintype.eq_subset" "mathcomp.boot.finfun.ffunE" "mathcomp.boot.finfun.ffunP" "mathcomp.boot.finset.imsetP" "mathcomp.boot.finset.in_set" "mathcomp.boot.eqtype.negb_eqb" "mathcomp.boot.finfun.pffun_onP" "mathcomp.boot.eqtype.val_inj".
 Elpi boot_pass2 "mathcomp.boot.finset.imset_comp" "Corelib.ssr.ssrbool.andP" "mathcomp.boot.finset.imsetP" "mathcomp.boot.finset.imset_f" "mathcomp.boot.finset.setP" "mathcomp.boot.fintype.subsetP" "mathcomp.boot.fintype.subset_eqP".
 Elpi boot_pass2 "mathcomp.boot.finset.bigcup_sup" "mathcomp.boot.bigop.bigD1" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.finset.subsetUl".
-Elpi boot_pass2 "mathcomp.boot.finset.bigcup_max" "mathcomp.boot.finset.bigcup_sup" "mathcomp.boot.fintype.subset_trans".
 Elpi boot_pass2 "mathcomp.boot.finset.bigcup_disjoint" "mathcomp.boot.finset.bigcup_disjointP".
 Elpi boot_pass2 "mathcomp.boot.finset.bigcup_setU" "mathcomp.boot.finset.bigcupP" "mathcomp.boot.finset.in_set" "Corelib.ssr.ssrbool.is_true_true" "Corelib.ssr.ssrbool.orbT" "mathcomp.boot.finset.setP" "mathcomp.boot.finset.setUP".
 Elpi boot_pass2 "mathcomp.boot.finset.bigcap_inf" "mathcomp.boot.bigop.bigD1" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.finset.subsetIl".
-Elpi boot_pass2 "mathcomp.boot.finset.bigcap_min" "mathcomp.boot.finset.bigcap_inf" "mathcomp.boot.fintype.subset_trans".
-Elpi boot_pass2 "mathcomp.boot.finset.setC_bigcup" "mathcomp.boot.bigop.big_morph" "mathcomp.boot.finset.setC0" "mathcomp.boot.finset.setCU".
-Elpi boot_pass2 "mathcomp.boot.finset.setC_bigcap" "mathcomp.boot.bigop.big_morph" "mathcomp.boot.finset.setCI" "mathcomp.boot.finset.setCT".
 Elpi boot_pass2 "mathcomp.boot.finset.bigcap_setU" "mathcomp.boot.finset.bigcup_setU" "mathcomp.boot.finset.setCI" "mathcomp.boot.finset.setC_bigcap" "mathcomp.boot.finset.setC_inj".
 Elpi boot_pass2 "mathcomp.boot.finset.bigcap_seq" "mathcomp.boot.finset.bigcup_seq" "mathcomp.boot.finset.setC_bigcap" "mathcomp.boot.finset.setC_inj".
 Elpi boot_pass2 "mathcomp.boot.finset.curry_imset2X" "mathcomp.boot.fintype.eq_image" "mathcomp.boot.finset.in_set" "Corelib.ssr.ssrbool.in_simpl" "mathcomp.boot.finset.setP".
@@ -247,7 +240,6 @@ Elpi boot_pass2 "mathcomp.boot.finset.imset2Ur" "mathcomp.boot.finset.bigcup_set
 Elpi boot_pass2 "mathcomp.boot.finset.leq_card_setU" "mathcomp.boot.ssrnat.addn0" "mathcomp.boot.finset.cardsUI" "mathcomp.boot.finset.cards_eq0" "mathcomp.boot.eqtype.eq_sym" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.ssrnat.leq_add2l" "mathcomp.boot.ssrnat.mono_leqif" "mathcomp.boot.finset.setI_eq0".
 Elpi boot_pass2 "mathcomp.boot.finset.leq_card_cover" "mathcomp.boot.finset.cards0" "mathcomp.boot.eqtype.eq_sym" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.ssrnat.leq_add2l" "mathcomp.boot.finset.leq_card_setU" "mathcomp.boot.ssrnat.leq_trans" "mathcomp.boot.ssrnat.leqnn".
 Elpi boot_pass2 "mathcomp.boot.finset.imset_cover" "mathcomp.boot.finset.bigcupP" "mathcomp.boot.finset.imsetP" "mathcomp.boot.finset.imset_f" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.finset.setP".
-Elpi boot_pass2 "mathcomp.boot.finset.cover1" "mathcomp.boot.finset.big_set1".
 Elpi boot_pass2 "mathcomp.boot.finset.trivIset1" "mathcomp.boot.finset.big_set1" "mathcomp.boot.finset.cover1" "mathcomp.boot.eqtype.eq_refl".
 Elpi boot_pass2 "mathcomp.boot.finset.trivIsetD" "Corelib.ssr.ssrbool.inPhantom" "mathcomp.boot.finset.setDP" "mathcomp.boot.finset.trivIsetP".
 Elpi boot_pass2 "mathcomp.boot.finset.trivIsetU" "mathcomp.boot.finset.bigcup_sup" "mathcomp.boot.fintype.disjointW" "mathcomp.boot.fintype.disjoint_sym" "Corelib.ssr.ssrbool.inPhantom" "Corelib.ssr.ssrbool.is_true_true" "mathcomp.boot.finset.setUP" "mathcomp.boot.finset.trivIsetP".

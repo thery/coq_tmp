@@ -18,6 +18,7 @@ cat lemmas.txt shapes.txt log/C_*.log log/P_*.log log/W_*.log log/P2_*.log 2>/de
     if (!($2 in seenm)) { seenm[$2] = 1; mods[++nm] = $2 }; next }
   /^BR / { views[$2]++; next }
   /^SH / { shp[$2] = $3; next }
+  /^ANOMALY-SKIP / { anom[$2] = 1; next }
   /^P2 / { next }
   /^Tactic call/ { k = $3 " " $4; ok[k] = ($NF == "(success)"); tm[k] = $7; ran[$3] = 1; next }
   /^AXFOR / { cur = $2 " " $3; ax[cur] = ""; next }
@@ -37,7 +38,8 @@ cat lemmas.txt shapes.txt log/C_*.log log/P_*.log log/W_*.log log/P2_*.log 2>/de
       insc = (ind[p] == 0 && nc[p] > 0)
       c = "-"
       if (st == "FAIL") {
-        if (ind[p] == 1) c = "induction"
+        if (p in anom) c = "anomaly"
+        else if (ind[p] == 1) c = "induction"
         else if (nc[p] == 0) c = "no_lemma_cited"
         else if (t + 0 >= T - 0.1) c = "timeout"
         else if (fe[p] == 1) c = "forall_exists"
