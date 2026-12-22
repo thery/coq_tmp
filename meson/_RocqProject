@@ -9,6 +9,7 @@ Meson.v
 MesonFO.v
 MesonLJ.v
 MesonNC.v
+MesonIConn.v
 IMeson.v
 bench/Problems.v
 bench/TermSize.v
@@ -21,3 +22,4 @@ bench/MesonWhy.v
 tests/Step0.v
 tests/Int.v
 tests/NonClausal.v
+tests/IConn.v
