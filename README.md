@@ -17,7 +17,7 @@ tests and timings, is in `doc/harrison-elpi.typ`
   (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,
   run with `ocaml-run.sh NAME`), line counts (`count.sh`) and timings of
   Elpi against the compiled OCaml (`bench.sh`, with `bench.elpi` and
-  `ocaml/bench.ml`).
+  `ocaml/bench.ml`), and micro-benchmarks of Elpi operations (`costs.elpi`).
   The OCaml sources are downloaded into `ocaml-src/` (not versioned).
 
 Requires Elpi 3.7.1 (`opam env --root=/home/thery/opam-rocq.9.1.0 --switch=native`).
