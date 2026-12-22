@@ -5,47 +5,52 @@
 % BSD licence, see LICENSE-Harrison.txt.
 %
 % A new atom naming a subformula is a fresh Elpi constant (pi v\), not a
-% numbered p_n, and the definitions met so far are local hypotheses
-% `defined F v`. The clauses therefore only exist inside the scope of these
-% constants: the procedures are written in continuation-passing style and the
-% continuation K receives the clauses.
-
-% The literal v stands for the formula F.
-pred defined i:form, o:form.
+% numbered p_n, and each definition is a local hypothesis `defined F v`: the
+% program itself is the table of definitions, queried by indexing on F.
+% The new constants only exist inside their pi, so the procedures pass the
+% literal standing for a formula to a continuation K.
 
 typeabbrev clauses (list (list form)).
 
+% The literal V names the formula F.
+:index (4) "DTree"
+pred defined o:form, o:form.
+
 % Name the non-literal subformulas of F (in NNF with equivalences); K gets the
-% literal standing for F and the definition clauses Ds extended.
-pred maincnf i:form, i:clauses, i:(pred i:form, i:clauses).
-maincnf (P && Q) Ds K :- !, defstep (&&) P Q Ds K.
-maincnf (P || Q) Ds K :- !, defstep (||) P Q Ds K.
-maincnf (P <--> Q) Ds K :- !, defstep (<-->) P Q Ds K.
-maincnf L Ds K :- K L Ds.
+% literal standing for F.
+pred maincnf i:form, i:(pred i:form).
+maincnf (P && Q) K :- !, defstep (&&) P Q K.
+maincnf (P || Q) K :- !, defstep (||) P Q K.
+maincnf (P <--> Q) K :- !, defstep (<-->) P Q K.
+maincnf L K :- K L.
 
-% Name Op P Q, reusing the name of an identical formula met before.
-pred defstep i:(form -> form -> form), i:form, i:form, i:clauses, i:(pred i:form, i:clauses).
-defstep Op P Q Ds K :-
-  maincnf P Ds (p\ ds1\ maincnf Q ds1 (q\ ds2\ define (Op p q) ds2 K)).
+% Name Op P Q, after naming P and Q.
+pred defstep i:(form -> form -> form), i:form, i:form, i:(pred i:form).
+defstep Op P Q K :- maincnf P (p\ maincnf Q (q\ define (Op p q) K)).
 
-pred define i:form, i:clauses, i:(pred i:form, i:clauses).
-define F Ds K :- defined F V, !, K V Ds.
-define F Ds K :- pi v\ defined F v => K v {std.append {simpcnf (v <--> F)} Ds}.
+% The name of F: the one of an identical formula met before, or a fresh one.
+pred define i:form, i:(pred i:form).
+define F K :- defined F V, !, K V.
+define F K :- pi v\ defined F v => K v.
 
 % As maincnf, but keeping the top conjunctions (andcnf) and the
 % disjunctions below them (orcnf) as they are.
-pred andcnf i:form, i:clauses, i:(pred i:form, i:clauses).
-andcnf (P && Q) Ds K :- !, andcnf P Ds (p\ ds1\ andcnf Q ds1 (q\ ds2\ K (p && q) ds2)).
-andcnf F Ds K :- orcnf F Ds K.
+pred andcnf i:form, i:(pred i:form).
+andcnf (P && Q) K :- !, andcnf P (p\ andcnf Q (q\ K (p && q))).
+andcnf F K :- orcnf F K.
 
-pred orcnf i:form, i:clauses, i:(pred i:form, i:clauses).
-orcnf (P || Q) Ds K :- !, orcnf P Ds (p\ ds1\ orcnf Q ds1 (q\ ds2\ K (p || q) ds2)).
-orcnf F Ds K :- maincnf F Ds K.
+pred orcnf i:form, i:(pred i:form).
+orcnf (P || Q) K :- !, orcnf P (p\ orcnf Q (q\ K (p || q))).
+orcnf F K :- maincnf F K.
+
+% The clauses of a definition in scope.
+pred definition o:clauses.
+definition Cls :- defined F V, simpcnf (V <--> F) Cls.
 
 % Definitional CNF of F given to K, with the naming strategy Def
 % (maincnf for defcnf, andcnf for defcnfs).
-pred mk_defcnf i:(pred i:form, i:clauses, i:(pred i:form, i:clauses)), i:form, i:(pred i:clauses).
-mk_defcnf Def F K :- Def {nenf F} [] (g\ ds\ K {union {simpcnf g} {setify ds}}).
+pred mk_defcnf i:(pred i:form, i:(pred i:form)), i:form, i:(pred i:clauses).
+mk_defcnf Def F K :- Def {nenf F} (g\ K {unions [{simpcnf g} | {solutions definition}]}).
 
 pred defcnf i:form, i:(pred i:clauses).
 defcnf F K :- mk_defcnf maincnf F K.
