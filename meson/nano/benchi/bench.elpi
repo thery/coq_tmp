@@ -1,24 +1,39 @@
 % Driver for the translated TPTP problems: each problem file starts with
-% "accumulate bench." and gives one [bench-problem Name F] clause.
-% [run] prints "RESULT Name proved|failed Seconds" (prover time only,
-% std.time; failed = no proof up to the path-length limit).
-% [rocq] prints a Rocq file checking the certificate with icheck.
+% "accumulate bench." and gives [bench-problem Name F] (and [bench-noeq
+% Name F0], F without the equality axioms, when they were added).
+% [run Stage] prints "RESULT Name proved|failed Seconds" for the stage
+% Stage of Otten's schedule (failed: the search ended without proof).
 
-accumulate toicheck.
+accumulate nanoi.
 
 type tptp-eq ind -> ind -> form.     % TPTP equality, a plain predicate
 
 pred bench-problem o:string, o:form.
+pred bench-noeq o:string, o:form.
+
+% [schedule Stage Set]: the settings of nanocopi.sh, in order.
+pred schedule o:string, o:list setting.
+schedule "1" [cut, comp 6].
+schedule "2" [scut].
+schedule "3" [scut, cut].
+schedule "4" [noeq, scut].
+schedule "5" [reo 20, conj, cut].
+schedule "6" [reo 22, conj, cut].
+schedule "7" [reo 33, conj, scut, cut].
+schedule "8" [reo 2, cut].
+schedule "9" [reo 5, cut].
+schedule "10" [reo 6, scut].
+schedule "11" [noeq, reo 64, cut].
+schedule "12" [].
+
+% [problem-for Set Name F]: the formula, without equality axioms for noeq.
+pred problem-for i:list setting, o:string, o:form.
+problem-for Set Name F :- std.mem! Set noeq, bench-noeq Name F, !.
+problem-for _ Name F :- bench-problem Name F.
 
 pred run i:list string.
-run _ :-
-  bench-problem Name F,
-  std.time (if (nanoi F _) (R = "proved") (R = "failed")) T,
+run [Stage] :-
+  schedule Stage Set, problem-for Set Name F,
+  std.time (if (nanoi-with Set F _) (R = "proved") (R = "failed")) T,
   print "RESULT" Name R T.
 
-pred rocq i:list string.
-rocq _ :-
-  bench-problem Name F, nanoi F C, !,
-  print "From mathcomp Require Import ssreflect ssrbool seq.",
-  print "From Meson Require Import MesonCore MesonNC MesonIConn.",
-  rocq-example "ok" F C.

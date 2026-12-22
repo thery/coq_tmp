@@ -16,7 +16,7 @@ pred one i:list string.
 one [Name] :- not (problem Name _ _), print Name "unknown problem".
 one [Name] :-
   problem Name E F,
-  std.time (if (nanoi F _) (R = valid) (R = invalid)) T,
+  std.time (if (bound 12 => nanoi F _) (R = valid) (R = invalid)) T,
   verdict E R V,
   print Name V T.
 

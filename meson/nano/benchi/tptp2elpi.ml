@@ -144,11 +144,12 @@ let rec formula st =
   | Sym op when List.mem op binops ->
     advance st;
     let b = unit_formula st in
-    let rec chain acc =
+    (* chains of & and | associate to the right, as Otten's xfy operators *)
+    let rec chain b =
       if (op = "&" || op = "|") && peek st = Sym op then
-        (advance st; chain (Bin (op, acc, unit_formula st)))
-      else acc in
-    chain (Bin (op, a, b))
+        (advance st; Bin (op, b, chain (unit_formula st)))
+      else b in
+    Bin (op, a, chain b)
   | _ -> a
 
 and unit_formula st =
@@ -272,33 +273,81 @@ let symbols_of fs =
     | Quant (_, _, a) -> fm a in
   List.iter fm fs; List.rev !acc
 
-let rec uses_eq = function
-  | Eq _ -> true
-  | Pred _ | True | False -> false
-  | Not a | Quant (_, _, a) -> uses_eq a
-  | Bin (_, a, b) -> uses_eq a || uses_eq b
+(* nanoCoP's reading of a formula (op_tptp2): only &, |, =>, <=>, ~ and
+   quantifiers; $true is (true___ => true___), $false is
+   (false___ & ~false___). *)
+let rec cop = function
+  | True -> Bin ("=>", Pred ("true___", []), Pred ("true___", []))
+  | False -> Bin ("&", Pred ("false___", []), Not (Pred ("false___", [])))
+  | Pred _ | Eq _ as a -> a
+  | Not a -> Not (cop a)
+  | Quant (q, vs, a) -> Quant (q, vs, cop a)
+  | Bin ("<=", a, b) -> Bin ("=>", cop b, cop a)
+  | Bin ("<~>", a, b) -> Not (Bin ("<=>", cop a, cop b))
+  | Bin ("~|", a, b) -> Not (Bin ("|", cop a, cop b))
+  | Bin ("~&", a, b) -> Not (Bin ("&", cop a, cop b))
+  | Bin (op, a, b) -> Bin (op, cop a, cop b)
 
-let conj = function
-  | [] -> True
-  | f :: fs -> List.fold_left (fun a b -> Bin ("&", a, b)) f fs
+(* [conj [a; b; c]] is a & (b & c), as nanoCoP joins the axioms. *)
+let rec conj = function
+  | [] -> None
+  | [f] -> Some f
+  | f :: fs -> Option.map (fun g -> Bin ("&", f, g)) (conj fs)
 
-(* Reflexivity, symmetry, transitivity, and substitutivity for each
-   symbol of positive arity. *)
-let eq_axioms syms =
-  let v i = Var (Printf.sprintf "X%d" i) and w i = Var (Printf.sprintf "Y%d" i) in
-  let all vs f = Quant (true, List.map (function Var x -> x | _ -> assert false) vs, f) in
-  let subst (s, is_pred, n) =
-    let xs = List.init n v and ys = List.init n w in
-    let hyp = conj (List.map2 (fun x y -> Eq (x, y)) xs ys) in
-    let concl =
-      if is_pred then Bin ("=>", Pred (s, xs), Pred (s, ys))
-      else Eq (Fun (s, xs), Fun (s, ys)) in
-    all (xs @ ys) (Bin ("=>", hyp, concl)) in
-  [ all [v 0] (Eq (v 0, v 0));
-    all [v 0; v 1] (Bin ("=>", Eq (v 0, v 1), Eq (v 1, v 0)));
-    all [v 0; v 1; v 2]
-      (Bin ("=>", Bin ("&", Eq (v 0, v 1), Eq (v 1, v 2)), Eq (v 0, v 2))) ]
-  @ List.filter_map (fun ((_, _, n) as s) -> if n > 0 then Some (subst s) else None) syms
+(* nanoCoP's union1: the elements of l1 not in l2, then l2. *)
+let union1 l1 l2 = List.filter (fun h -> not (List.mem h l2)) l1 @ l2
+
+(* Predicate and function symbols of positive arity, in nanoCoP's order
+   (collect_predfunc, collect_func); = is ("=", 2). *)
+let rec collect = function
+  | [] -> [], []
+  | f :: fs ->
+    let p1, f1 = match f with
+      | Bin (_, a, b) -> collect [a; b]
+      | Not a | Quant (_, _, a) -> collect [a]
+      | Pred (p, ts) when ts <> [] -> [ (p, List.length ts) ], collect_fun ts
+      | Eq (a, b) -> [ ("=", 2) ], collect_fun [a; b]
+      | _ -> [], [] in
+    let p2, f2 = collect fs in
+    union1 p1 p2, union1 f1 f2
+and collect_fun = function
+  | [] -> []
+  | t :: ts ->
+    let f2 = match t with
+      | Fun (f, args) when args <> [] -> union1 [ (f, List.length args) ] (collect_fun args)
+      | _ -> [] in
+    union1 f2 (collect_fun ts)
+
+(* nanoCoP's leancop_equal: when = occurs, F becomes ((E, A) => C) if it
+   is (A => C), else (E => F); E is reflexivity, symmetry and
+   transitivity, then substitutivity for the predicates, then for the
+   functions. *)
+let leancop_equal f =
+  let preds, funs = collect [f] in
+  if not (List.mem ("=", 2) preds) then None else begin
+    let preds = List.filter (( <> ) ("=", 2)) preds in
+    let x i = Var (Printf.sprintf "X%d" i) and y i = Var (Printf.sprintf "Y%d" i) in
+    let name = function Var v -> v | Fun _ -> assert false in
+    let subst n concl =
+      let xs = List.init n x and ys = List.init n y in
+      let hyp = Option.get (conj (List.map2 (fun a b -> Eq (a, b)) xs ys)) in
+      Quant (true, List.concat (List.map2 (fun a b -> [ name a; name b ]) xs ys),
+             concl hyp xs ys) in
+    let basic =
+      Bin ("&", Quant (true, [ "X0" ], Eq (x 0, x 0)),
+           Bin ("&", Quant (true, [ "X0"; "X1" ], Bin ("=>", Eq (x 0, x 1), Eq (x 1, x 0))),
+                Quant (true, [ "X0"; "X1"; "X2" ],
+                       Bin ("=>", Bin ("&", Eq (x 0, x 1), Eq (x 1, x 2)), Eq (x 0, x 2))))) in
+    let pred (p, n) =
+      subst n (fun hyp xs ys -> Bin ("=>", Bin ("&", hyp, Pred (p, xs)), Pred (p, ys))) in
+    let func (g, n) =
+      subst n (fun hyp xs ys -> Bin ("=>", hyp, Eq (Fun (g, xs), Fun (g, ys)))) in
+    let join a b = match b with None -> a | Some b -> Bin ("&", a, b) in
+    let e = join (join basic (conj (List.map pred preds))) (conj (List.map func funs)) in
+    Some (match f with
+        | Bin ("=>", a, c) -> Bin ("=>", Bin ("&", e, a), c)
+        | _ -> Bin ("=>", e, f))
+  end
 
 (* ------------------------------------------------------------ printing *)
 
@@ -333,7 +382,9 @@ let namer syms =
          else b)) syms;
   Hashtbl.find name
 
-let print_problem oc pname comments prems concls syms =
+(* Prints the problem as [bench-problem Name F] and, when equality axioms
+   were added, [bench-noeq Name F0] without them. *)
+let print_problem oc pname comments syms f f0 =
   let name = namer syms in
   let pr fmt = Printf.fprintf oc fmt in
   pr "%% %s, translated by tptp2elpi\n" pname;
@@ -348,9 +399,7 @@ let print_problem oc pname comments prems concls syms =
     | Fun (f, []) -> name (f, false, 0)
     | Fun (f, ts) ->
       "(" ^ String.concat " " (name (f, false, List.length ts) :: List.map (tm env) ts) ^ ")" in
-  let buf = Buffer.create 4096 in
-  let out = Buffer.add_string buf in
-  let rec fm env = function
+  let rec fm out env = function
     | Pred (p, []) -> out (name (p, true, 0))
     | Pred (p, ts) ->
       out "("; out (name (p, true, List.length ts));
@@ -358,35 +407,19 @@ let print_problem oc pname comments prems concls syms =
     | Eq (a, b) -> out "(tptp-eq "; out (tm env a); out " "; out (tm env b); out ")"
     | True -> out "top"
     | False -> out "bot"
-    | Not a -> out "(neg "; fm env a; out ")"
-    | Bin ("<=", a, b) -> fm env (Bin ("=>", b, a))
-    | Bin ("<~>", a, b) -> fm env (Not (Bin ("<=>", a, b)))
-    | Bin ("~|", a, b) -> fm env (Not (Bin ("|", a, b)))
-    | Bin ("~&", a, b) -> fm env (Not (Bin ("&", a, b)))
+    | Not a -> out "(neg "; fm out env a; out ")"
     | Bin (op, a, b) ->
       let c = List.assoc op [ "&", "and"; "|", "or"; "=>", "imp"; "<=>", "iff" ] in
-      out "("; out c; out " "; fm env a; out " "; fm env b; out ")"
-    | Quant (_, [], a) -> fm env a
+      out "("; out c; out " "; fm out env a; out " "; fm out env b; out ")"
+    | Quant (_, [], a) -> fm out env a
     | Quant (q, v :: vs, a) ->
       incr counter;
       let x = Printf.sprintf "x%d" !counter in
       out "("; out (if q then "all " else "ex "); out x; out "\\ ";
-      fm ((v, x) :: env) (Quant (q, vs, a)); out ")" in
-  (* Balanced conjunctions keep the formula shallow on large axiom sets. *)
-  let rec balanced = function
-    | [] -> True
-    | [f] -> f
-    | fs ->
-      let k = List.length fs / 2 in
-      let l = List.filteri (fun i _ -> i < k) fs and r = List.filteri (fun i _ -> i >= k) fs in
-      Bin ("&", balanced l, balanced r) in
-  let goal = match prems, concls with
-    | [], [] -> False
-    | ps, [] -> Not (balanced ps)
-    | [], cs -> balanced cs
-    | ps, cs -> Bin ("=>", balanced ps, balanced cs) in
-  fm [] goal;
-  pr "\nbench-problem %S\n  %s.\n" pname (Buffer.contents buf)
+      fm out ((v, x) :: env) (Quant (q, vs, a)); out ")" in
+  let text f = let b = Buffer.create 4096 in fm (Buffer.add_string b) [] f; Buffer.contents b in
+  pr "\nbench-problem %S\n  %s.\n" pname (text f);
+  Option.iter (fun f0 -> pr "\nbench-noeq %S\n  %s.\n" pname (text f0)) f0
 
 (* ---------------------------------------------------------------- main *)
 
@@ -407,12 +440,19 @@ let () =
     let fs = load root file None in
     let is_concl (_, r, _) = r = "conjecture" in
     let prems = List.filter_map (fun ((_, _, f) as s) ->
-        if is_concl s then None else Some f) fs in
-    let concls = List.filter_map (fun ((_, _, f) as s) ->
-        if is_concl s then Some f else None) fs in
-    let syms = symbols_of (prems @ concls) in
-    let eq = not !noeq && List.exists uses_eq (prems @ concls) in
-    let prems = if eq then eq_axioms syms @ prems else prems in
+        if is_concl s then None else Some (cop f)) fs in
+    (* nanoCoP keeps the first conjecture *)
+    let concl = List.find_map (fun ((_, _, f) as s) ->
+        if is_concl s then Some (cop f) else None) fs in
+    (* (premises => conjecture), or ~premises without a conjecture *)
+    let problem = match conj prems, concl with
+      | None, None -> fail "empty problem"
+      | Some a, None -> Not a
+      | None, Some c -> c
+      | Some a, Some c -> Bin ("=>", a, c) in
+    let with_eq = if !noeq then None else leancop_equal problem in
+    let f, f0 = match with_eq with None -> problem, None | Some g -> g, Some problem in
+    let syms = symbols_of [ f ] in
     (* Header lines worth keeping: status and specialist problem class. *)
     let comments =
       read_file file |> String.split_on_char '\n'
@@ -421,6 +461,6 @@ let () =
                                 && String.sub l 0 (String.length k) = k)
             [ "% Status"; "% SPC"; "% Rating" ])
       |> List.map (fun l -> String.sub l 2 (String.length l - 2)) in
-    let comments = comments @ (if eq then [ "equality axioms added" ] else []) in
-    print_problem stdout pname comments prems concls syms
+    let comments = comments @ (if f0 <> None then [ "equality axioms added" ] else []) in
+    print_problem stdout pname comments syms f f0
   with Error e -> Printf.eprintf "tptp2elpi: %s: %s\n" file e; exit 2
