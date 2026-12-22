@@ -32,6 +32,21 @@ elim: s => //= x s IH; split=> [[Px /IH H] y /predU1P[->|/H]//|H].
 by split; [apply/H/mem_head|apply/IH => y /predU1r/H].
 Qed.
 
+(* A property increasing in [n] that holds for each element of a list
+   with some [n] holds for all of them with a common [n]. *)
+Lemma bound_seq (T : eqType) (P : nat -> T -> Prop) (s : seq T) :
+  (forall n m x, n <= m -> P n x -> P m x) ->
+  (forall x, x \in s -> exists n, P n x) ->
+  exists n, forall x, x \in s -> P n x.
+Proof.
+move=> Pmono; elim: s => [|y s IH] H; first by exists 0.
+have [n1 H1] := H y (mem_head _ _).
+have [n2 H2] : exists n, forall x, x \in s -> P n x.
+  by apply: IH => x xs; apply/H/predU1r.
+exists (maxn n1 n2) => x /predU1P[->|/H2]; [apply: Pmono H1|apply: Pmono];
+  by rewrite ?leq_maxl ?leq_maxr.
+Qed.
+
 Section Derivations.
 
 Variables (S : eqType) (prems : S -> seq (seq S)).
@@ -61,15 +76,8 @@ Lemma derivableP s : derivable s <-> exists n, derivh n s.
 Proof.
 split=> [|[n]]; last first.
   by elim: n s => [|n IH] s [ps Hps H]; apply: Derivable Hps _ => p /H // /IH.
-elim=> {}s ps Hps _ IH.
-suff [n Hn] : exists n, forall p, p \in ps -> derivh n p.
-  by exists n.+1, ps.
-elim: ps {Hps} IH => [|p ps IHps] IH; first by exists 0.
-have [n1 H1] := IH p (mem_head _ _).
-have [n2 H2] : exists n, forall q, q \in ps -> derivh n q.
-  by apply: IHps => q Hq; apply: IH; rewrite inE Hq orbT.
-exists (maxn n1 n2) => q /predU1P[->|/H2];
-  [apply: derivh_leq H1|apply: derivh_leq]; by rewrite ?leq_maxl ?leq_maxr.
+elim=> {}s ps Hps _ /(bound_seq (@derivh_leq)) [n Hn].
+by exists n.+1, ps.
 Qed.
 
 Definition liftable R := forall s s' ps, R s s' -> ps \in prems s ->

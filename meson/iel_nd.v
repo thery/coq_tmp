@@ -10,7 +10,7 @@
    reflection K s -> ¬¬ s). *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
-From Meson Require Import iel_forms.
+From Meson Require Import iel_forms iel_rules.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -78,6 +78,16 @@ Qed.
 Lemma ndtW T U s : ndT D T s -> subset T U -> ndT D U s.
 Proof. by case=> L HL Hs TU; exists L => // u /HL/TU. Qed.
 
+(* A derivation from a theory extended by [x] is a derivation from a part
+   of the theory extended by [x]. *)
+Lemma ndT_cons T x s : ndT D (consT x T) s ->
+  exists2 L, (forall u, u \in L -> T u) & nd D (x :: L) s.
+Proof.
+case=> L HL H; exists (filter (predC1 x) L).
+  by move=> u; rewrite mem_filter => /andP[/eqP Hu /HL[]].
+by apply: (ndW H) => u Hu; rewrite inE mem_filter /=; case: eqP.
+Qed.
+
 (* Weakening by one formula. *)
 Lemma consWeak G s t : nd D G s -> nd D (t :: G) s.
 Proof. by move=> /ndW; apply=> u Hu; rewrite inE Hu orbT. Qed.
@@ -114,12 +124,7 @@ Lemma ndtE s : ndT D T ⊥ -> ndT D T s.
 Proof. by move=> H; apply: ndt1 H => G; apply: ndE. Qed.
 
 Lemma ndtII s t : ndT D (consT s T) t -> ndT D T (s ⊃ t).
-Proof.
-case=> L HL H; exists (filter (predC1 s) L).
-  by move=> u; rewrite mem_filter => /andP[/eqP Hu /HL[]].
-apply/ndII/(ndW H) => u Hu; rewrite inE mem_filter /=.
-by case: eqP => [->|]; rewrite ?eqxx.
-Qed.
+Proof. by case/ndT_cons=> L HL H; exists L => //; apply: ndII. Qed.
 
 Lemma ndtIE s t : ndT D T (s ⊃ t) -> ndT D T s -> ndT D T t.
 Proof. by move=> H1 H2; apply: ndt2 H1 H2 => G; apply: ndIE. Qed.
@@ -262,15 +267,7 @@ Qed.
 (* A finite part of the limit is in some step. *)
 Lemma maxnlist (L : seq form) T phi : (forall s, s \in L -> maxT T phi s) ->
   exists i, forall s, s \in L -> maxnT T phi i s.
-Proof.
-elim: L => [|a L IH] H; first by exists 0.
-have [i Hi] : exists i, forall s, s \in L -> maxnT T phi i s.
-  by apply: IH => s Hs; apply: H; rewrite inE Hs orbT.
-have [j Hj] := H a (mem_head _ _).
-exists (maxn i j) => s; rewrite inE => /predU1P[->|/Hi].
-  by apply: maxn_subset_ij Hj; rewrite leq_maxr.
-by apply: maxn_subset_ij; rewrite leq_maxl.
-Qed.
+Proof. by apply: bound_seq => i j s ij; apply: maxn_subset_ij. Qed.
 
 (* The limit derives what some step derives. *)
 Lemma maxn_chain T phi s :
@@ -548,12 +545,8 @@ Proof. by split=> [/ielmToIELKb|/ielToIELM]; apply. Qed.
 Lemma ielmReducesIEL_theories T s :
   ndT minus (consT (¬ K ⊥) T) s <-> ndT normal T s.
 Proof.
-split=> [[L HL H]|[L HL /ielToIELM H]]; last first.
-  by exists (¬ K ⊥ :: L) => // u; rewrite inE => /predU1P[->|/HL]; [left|right].
-exists (filter (predC1 (¬ K ⊥)) L).
-  by move=> u; rewrite mem_filter => /andP[/eqP Hu /HL[]].
-apply/ielmReducesIEL/(ndW H) => u Hu; rewrite inE mem_filter /=.
-by case: eqP.
+split=> [/ndT_cons[L HL /ielmReducesIEL H]|[L HL /ielToIELM H]]; first by exists L.
+by exists (¬ K ⊥ :: L) => // u; rewrite inE => /predU1P[->|/HL]; [left|right].
 Qed.
 
 End IELMtoIEL.
