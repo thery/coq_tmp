@@ -122,10 +122,6 @@ Lemma thy_Lindenbaum G A H AU H' :
   thy (@Lindenbaum G A H AU H') =i extend G A U.
 Proof. exact/ctx_repE/extend_locally_subset. Qed.
 
-(* The formula of the Lindenbaum world is the excluded formula. *)
-Lemma wB_Lindenbaum G A H AU H' : wB (@Lindenbaum G A H AU H') = A.
-Proof. by []. Qed.
-
 (* The Lindenbaum world contains the context. *)
 Lemma Lindenbaum_sub G A H AU H' : {subset G <= thy (@Lindenbaum G A H AU H')}.
 Proof. by move=> v /extend_subset; rewrite thy_Lindenbaum; apply. Qed.
