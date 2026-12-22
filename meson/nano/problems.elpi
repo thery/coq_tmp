@@ -1,0 +1,43 @@
+% Test problems: Pelletier's "Seventy-five problems for testing automatic
+% theorem provers" (JAR 1986), and invalid formulas.
+
+% [problem Name E F]: F is a test, expected to be E.
+kind expect type.
+type valid, invalid expect.
+pred problem o:string, o:expect, o:form.
+
+% ------------------------------------------------------ propositional 1-17
+
+type p, q, r, s form.
+
+problem "p01" valid (iff (imp p q) (imp (neg q) (neg p))).
+problem "p02" valid (iff (neg (neg p)) p).
+problem "p03" valid (imp (neg (imp p q)) (imp q p)).
+problem "p04" valid (iff (imp (neg p) q) (imp (neg q) p)).
+problem "p05" valid (imp (imp (or p q) (or p r)) (or p (imp q r))).
+problem "p06" valid (or p (neg p)).
+problem "p07" valid (or p (neg (neg (neg p)))).
+problem "p08" valid (imp (imp (imp p q) p) p).
+problem "p09" valid
+  (imp (and (or p q) (and (or (neg p) q) (or p (neg q))))
+       (neg (or (neg p) (neg q)))).
+problem "p10" valid
+  (imp (and (imp q r) (and (imp r (and p q)) (imp p (or q r))))
+       (iff p q)).
+problem "p11" valid (iff p p).
+problem "p12" valid (iff (iff (iff p q) r) (iff p (iff q r))).
+problem "p13" valid (iff (or p (and q r)) (and (or p q) (or p r))).
+problem "p14" valid (iff (iff p q) (and (or q (neg p)) (or (neg q) p))).
+problem "p15" valid (iff (imp p q) (or (neg p) q)).
+problem "p16" valid (or (imp p q) (imp q p)).
+problem "p17" valid
+  (iff (imp (and p (imp q r)) s)
+       (and (or (neg p) (or q s)) (or (neg p) (or (neg r) s)))).
+
+% ------------------------------------------------------ invalid, propositional
+
+problem "x01" invalid (imp p q).
+problem "x02" invalid (imp (or p q) (and p q)).
+problem "x03" invalid (iff (imp p q) (imp q p)).
+problem "x04" invalid (imp (imp (imp p q) q) (or p (neg q))).
+problem "x05" invalid (iff (iff p q) (iff q r)).

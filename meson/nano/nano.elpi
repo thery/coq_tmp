@@ -1,0 +1,164 @@
+% A non-clausal connection prover after Otten's nanoCoP, in λProlog.
+%
+% The matrix is the formula tree itself (as in MesonNC.v): a node is a
+% signed subformula, a path goes through both children of an α node and
+% through one child of a β node.  A proof closes every path through the
+% root with connections (complementary literals).
+
+% ------------------------------------------------------------------ formulas
+
+kind form type.
+type and, or, imp, iff form -> form -> form.
+type neg form -> form.
+type top, bot form.
+
+% [connective F]: F is not an atom.
+pred connective i:form.
+connective (and _ _).
+connective (or _ _).
+connective (imp _ _).
+connective (iff _ _).
+connective (neg _).
+connective top.
+connective bot.
+
+% ------------------------------------------------------------- formula tree
+
+% Polarity: p0 for the goal side, p1 for the hypotheses (Otten's F^0, F^1).
+kind pol type.
+type p0, p1 pol.
+
+% [flip P Q]: Q is the opposite polarity.
+pred flip i:pol, o:pol.
+flip p0 p1.
+flip p1 p0.
+
+% The matrix, positive representation.
+kind tree type.
+type lit pol -> form -> tree.        % a literal
+type alpha, beta tree -> tree -> tree. % α: both children on a path; β: one
+type axiom tree.                     % empty clause (True^0, False^1)
+type none tree.                      % empty matrix (False^0, True^1)
+
+% Shapes of signed formulas (Smullyan's uniform notation).
+kind shape type.
+type s-two (tree -> tree -> tree) -> pol -> form -> pol -> form -> shape.
+type s-one pol -> form -> shape.     % negation: the same tree, other polarity
+type s-leaf tree -> shape.
+
+% [shape P F S]: the signed formula F^P has shape S.
+pred shape i:pol, i:form, o:shape.
+shape p0 (and A B) (s-two beta p0 A p0 B).
+shape p1 (and A B) (s-two alpha p1 A p1 B).
+shape p0 (or A B) (s-two alpha p0 A p0 B).
+shape p1 (or A B) (s-two beta p1 A p1 B).
+shape p0 (imp A B) (s-two alpha p1 A p0 B).
+shape p1 (imp A B) (s-two beta p0 A p1 B).
+shape P (iff A B) S :- shape P (and (imp A B) (imp B A)) S.
+shape P (neg A) (s-one Q A) :- flip P Q.
+shape p0 top (s-leaf axiom).
+shape p1 bot (s-leaf axiom).
+shape p0 bot (s-leaf none).
+shape p1 top (s-leaf none).
+shape P A (s-leaf (lit P A)) :- not (connective A).
+
+% [tree-of P F T]: T is the matrix of F^P.
+pred tree-of i:pol, i:form, o:tree.
+tree-of P F T :- shape P F S, tree-of-shape S T.
+
+pred tree-of-shape i:shape, o:tree.
+tree-of-shape (s-two C P A Q B) (C TA TB) :- tree-of P A TA, tree-of Q B TB.
+tree-of-shape (s-one P A) T :- tree-of P A T.
+tree-of-shape (s-leaf T) T.
+
+% ------------------------------------------------------------------ search
+
+% Positions: the directions from the root to a node, innermost first.
+kind dir type.
+type left, right dir.
+
+% An element of a clause to prove: a node and its position.
+kind node type.
+type at list dir -> tree -> node.
+
+% Certificates: the derivation and the connections it uses.
+kind cert type.
+type c-axiom cert.                    % the empty clause
+type c-beta cert -> cert -> cert.     % both elements of a clause
+type c-alpha dir -> cert -> cert.     % one clause of a matrix (decomposition)
+type c-red pol -> form -> cert.       % reduction with this path literal
+type c-ext list dir -> pol -> form -> list cert -> cert.
+                                      % extension: route to the literal,
+                                      % proofs of its β-clause
+
+% The search context, extended with [=>] and so undone on backtracking.
+pred root o:tree.                     % the matrix
+pred limit o:int.                     % bound on the path length
+pred on-path o:list dir, o:pol, o:form. % a literal of the active path
+
+% [prove D N C]: C closes every path through N under the active path, of
+% length D.
+pred prove i:int, i:node, o:cert.
+prove _ (at _ axiom) c-axiom.
+prove D (at Q (beta A B)) (c-beta CA CB) :-
+  prove D (at [left|Q] A) CA, prove D (at [right|Q] B) CB.
+prove D (at Q (alpha A _)) (c-alpha left C) :- prove D (at [left|Q] A) C.
+prove D (at Q (alpha _ B)) (c-alpha right C) :- prove D (at [right|Q] B) C.
+prove _ (at _ (lit P A)) (c-red P' A) :- flip P P', on-path _ P' A.
+prove D (at Q (lit P A)) (c-ext R P' A Cs) :-
+  limit N, D < N, regular P A, flip P P', root T, E is D + 1,
+  on-path Q P A => reach E [] T P' A [] R Cs.
+
+% [prove-all D Ns Cs]: Cs proves each element of Ns.
+pred prove-all i:int, i:list node, o:list cert.
+prove-all _ [] [].
+prove-all D [N|Ns] [C|Cs] :- prove D N C, prove-all D Ns Cs.
+
+% [regular P A]: A^P is not already on the path.
+pred regular i:pol, i:form.
+regular P A :- not (on-path _ P B, B == A).
+
+% [reach D Q T P A Ns R Cs]: the literal A^P is below the node T at Q, at
+% the end of route R; Cs proves its β-clause: Ns and the siblings met on
+% the way.
+pred reach i:int, i:list dir, i:tree, i:pol, i:form, i:list node,
+  o:list dir, o:list cert.
+reach D _ (lit P B) P A Ns [] Cs :- A = B, prove-all D Ns Cs.
+reach D Q (alpha T _) P A Ns [left|R] Cs :- reach D [left|Q] T P A Ns R Cs.
+reach D Q (alpha _ T) P A Ns [right|R] Cs :- reach D [right|Q] T P A Ns R Cs.
+reach D Q (beta T S) P A Ns [left|R] Cs :-
+  sibling Q left (at [right|Q] S) Ns Ns',
+  reach D [left|Q] T P A Ns' R Cs.
+reach D Q (beta S T) P A Ns [right|R] Cs :-
+  sibling Q right (at [left|Q] S) Ns Ns',
+  reach D [right|Q] T P A Ns' R Cs.
+
+% [sibling Q D S Ns Ns']: going to the child D of the β node at Q, the
+% other child S joins the β-clause, unless the path already took D.
+pred sibling i:list dir, i:dir, i:node, i:list node, o:list node.
+sibling Q D _ Ns Ns :- chosen Q D.
+sibling Q _ S Ns [S|Ns] :- not (chosen Q _).
+
+% [chosen Q D]: the path goes through the child D of the β node at Q.
+pred chosen i:list dir, o:dir.
+chosen Q D :- on-path P _ _, below P [D|Q], !.
+
+% [below P Q]: the position P is below Q (Q is a suffix of P).
+pred below i:list dir, o:list dir.
+below Q Q.
+below [_|P] Q :- below P Q.
+
+% ------------------------------------------------------------- entry point
+
+% [max-limit N]: the largest path length tried.
+pred max-limit o:int.
+max-limit 20.
+
+% [deepen N T C]: C proves T, path lengths N, N+1, ... (iterative deepening).
+pred deepen i:int, i:tree, o:cert.
+deepen N T C :- limit N => root T => prove 0 (at [] T) C.
+deepen N T C :- max-limit M, N < M, N1 is N + 1, deepen N1 T C.
+
+% [nano F C]: C is a connection proof of F.
+pred nano i:form, o:cert.
+nano F C :- tree-of p0 F T, deepen 1 T C.
