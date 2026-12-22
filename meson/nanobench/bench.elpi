@@ -1,0 +1,16 @@
+% Driver for the translated TPTP problems: each problem file starts with
+% "accumulate bench." and gives one [bench-problem Name F] clause.
+% [run] prints "RESULT Name proved|failed Seconds" (prover time only,
+% std.time; failed = no proof up to nano's path-length limit).
+
+accumulate nano.
+
+type tptp-eq ind -> ind -> form.     % TPTP equality, a plain predicate
+
+pred bench-problem o:string, o:form.
+
+pred run i:list string.
+run _ :-
+  bench-problem Name F,
+  std.time (if (nano F _) (R = "proved") (R = "failed")) T,
+  print "RESULT" Name R T.
