@@ -73,7 +73,7 @@ solve (goal Ctx _ G _ _ as Goal) GL :-
   rocq-seq {{ Prop }} Ps Env,
   coq.reduction.vm.norm {{ nsearch (flat false lp:F) }} _ R,
   if (R = {{ Some lp:T }}) true (coq.ltac.fail _ "nmeson: no proof found"),
-  if (all-dec Ps W) (Thm = {{ nmeson_dec lp:Env lp:Benv lp:W }})
+  if (std.map Ps dec-witness Ws, all-dec Ws W) (Thm = {{ nmeson_dec lp:Env lp:Benv lp:W }})
      (Thm = {{ nmeson_sound_dec lp:Env lp:Benv (fun k => classic _) }}),
   coq.mk-app {{ lp:Thm lp:F lp:T _ }} Xs Proof,
   refine Proof Goal GL.

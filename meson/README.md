@@ -57,6 +57,40 @@ lemmas, and level 1 proves the goal from them.
   The failures of the bench are analysed in BENCH2.md (equality inside
   functions, facts not given, budget).
 
+## imeson: intuitionistic, no axiom (level 1-int)
+
+`imeson` ([IMeson.v](IMeson.v), `From Meson Require Import IMeson.`)
+proves propositional goals in intuitionistic logic, with classical
+reasoning on the decidable atoms, and never uses an axiom (it does not
+even load `Classical_Prop`). An atom is decidable when Rocq finds an
+instance of `MesonDec P` ([MesonDec.v](MesonDec.v)): booleans, `x = y`
+in an `eqType`, `le` on `nat`, the connectives over decidable
+propositions, `forall n, n < m -> P n`, `exists2 n, n < m & P n`, and
+quantifiers over a `finType` with decidable bodies; users add instances
+with `#[export] Instance`. Each decidable atom `P` gives the hypothesis
+`P \/ ~ P`, proved by its instance (DESIGN-INT.md, choice (a)). The
+reification and the search for these proofs are those of `meson`
+([MesonReify.v](MesonReify.v)); `meson` uses them when all the atoms are
+decidable (`meson_dec`).
+
+The search (Elpi) builds a sequent proof in a multiple-conclusion LJ
+(Dragalin's calculus, the target of the Schmitt-Kreitz conversion of
+matrix proofs), checked by reflection by `MesonLJ.ljcheck`; the
+soundness theorem, with no axiom:
+
+```
+Theorem imeson_sound env benv ds (W : all_dec [seq atom env benv k | k <- ds]) f p :
+  ljcheck [seq dec_form k | k <- ds] [:: flat false f] p = true -> fsem env benv f.
+```
+
+The search is for now Dyckhoff's G4ip (contraction-free, invertible
+rules first), a temporary start: the planned connection search
+(nanoCoP-i) and its conversion to sequent proofs are not done yet. A
+decidable atom is split only when the invertible rules are exhausted.
+`Meson Budget` counts the non-invertible choices and the splits of
+disjunctions. Tests: [tests/Int.v](tests/Int.v) (classically valid only
+formulas such as `A \/ ~ A` fail when `A` is not decidable).
+
 ## Usage
 
 ```
@@ -345,7 +379,7 @@ that holds, under a path of literals that hold, gives `False`
 on the decided refuted literal). The start clause holds, so one of its
 literals holds, hence `False`.
 
-**Untrusted part** ([Meson.v](Meson.v), in Elpi). Reification of the goal
+**Untrusted part** ([MesonReify.v](MesonReify.v), [Meson.v](Meson.v), in Elpi). Reification of the goal
 and the hypotheses into a formula and two lists of atoms (propositions,
 booleans; an atom is compared with those met before as set by `Meson
 Conversion`); the clauses are computed by evaluating `cnf false false f`
@@ -466,4 +500,5 @@ BENCH2.md):
 
 ## Next steps
 
-- An intuitionistic version, later.
+- The intuitionistic version: DESIGN-INT.md (plan) and the section
+  "imeson" above (what is done).

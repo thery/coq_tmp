@@ -5,9 +5,12 @@
    certificate, M the number of its clauses (see MesonInfo.v). *)
 
 From elpi Require Import elpi.
-From Meson Require Import Meson.
+From Meson Require Import Meson TermSize MesonInfo.
 
 Elpi Command meson_fo_info.
+Elpi Accumulate Db meson.reify.
+Elpi Accumulate Db meson.nodes.
+Elpi Accumulate Db meson.cert.
 Elpi Accumulate lp:{{
 % [has-sound T] : meson_sound or meson_dec occurs in T.
 pred has-sound i:term.
@@ -29,25 +32,9 @@ insts (app L) I :- std.exists L (t\ insts t I), !.
 insts (fun _ _ B) I :- pi x\ insts (B x) I.
 insts (let _ _ _ B) I :- pi x\ insts (B x) I.
 
-pred size i:term, o:int.
-size (global (indc C)) 1 :- coq.gref->id (indc C) Id, (Id = "Red" ; Id = "Ext"), !.
-size (app L) N :- !, std.fold L 0 (t\ a\ b\ sigma M\ size t M, b is a + M) N.
-size _ 0.
-
-pred cert i:term, o:term, o:int.
-cert (app [{{ meson_sound }}, _, _, F | Ts]) F N :- !, size (app Ts) N.
-cert (app [{{ meson_dec }}, _, _, _, F | Ts]) F N :- !, size (app Ts) N.
-cert (app L) F N :- std.exists L (t\ cert t F N), !.
-cert (fun _ _ B) F N :- pi x\ cert (B x) F N.
-cert (let _ _ V B) F N :- (cert V F N ; pi x\ cert (B x) F N), !.
-
-pred int i:term, o:int.
-int {{ O }} 0.
-int {{ S lp:T }} N :- int T M, N is M + 1.
-
 main [str S] :-
   coq.locate S (const C), coq.env.const-body C (some B),
   (insts B I ; I = 0), !, cert B F N,
-  coq.reduction.vm.norm {{ seq.size (cnf false false lp:F) }} _ M, int M K,
+  clauses F K,
   coq.say "FOCERT" S I N "CLAUSES" K.
 }}.

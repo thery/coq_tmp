@@ -19,6 +19,7 @@ bench/Metis.v
 bench/Boot.v
 bench/FOExamples.v
 bench/MesonFOInfo.v
+bench/IMesonInfo.v
 bench/MesonWhy.v
 tests/Step0.v
 tests/Int.v

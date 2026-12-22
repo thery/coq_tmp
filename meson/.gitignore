@@ -15,5 +15,5 @@ bench/_out/
 bench/_out2*/
 bench/_dbg/
 bench/_diag/
-bench/_iltp/
+bench/_iltp*/
 bench/_out2_step0/

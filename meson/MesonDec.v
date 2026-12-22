@@ -62,34 +62,35 @@ elim: s => [|y s [IH|IH]]; first by right => -[].
   by rewrite inE => /orP[/eqP->|xs] Px; [apply: Hy|apply: IH; exists x].
 Qed.
 
-(* Quantifiers bounded on nat, quantifiers on a finType. *)
+(* A proposition equivalent to a decidable one is decidable. *)
+Lemma dec_equiv P Q : (P <-> Q) -> MesonDec P -> MesonDec Q.
+Proof. rewrite /MesonDec; tauto. Qed.
+
+(* Quantifiers bounded on nat, quantifiers on a finType: bounded by a list. *)
 #[export] Instance dec_forall_lt m (P : nat -> Prop) (dP : forall n, MesonDec (P n)) :
   MesonDec (forall n, n < m -> P n).
 Proof.
-have E n : (n \in iota 0 m) = (n < m) by rewrite mem_iota.
-by case: (dec_all_in _ _ dP (iota 0 m)) => H; [left|right] => [n|H1];
-  [rewrite -E; apply: H|apply: H => n; rewrite E; apply: H1].
+apply: dec_equiv (dec_all_in _ _ dP (iota 0 m)).
+by split=> H n nm; apply: H; move: nm; rewrite mem_iota.
 Qed.
 
 #[export] Instance dec_exists_lt m (P : nat -> Prop) (dP : forall n, MesonDec (P n)) :
   MesonDec (exists2 n, n < m & P n).
 Proof.
-have E n : (n \in iota 0 m) = (n < m) by rewrite mem_iota.
-by case: (dec_ex_in _ _ dP (iota 0 m)) => H; [left|right] => [|[n nm Pn]];
-  [case: H => n; rewrite E; exists n|apply: H; exists n; rewrite ?E].
+apply: dec_equiv (dec_ex_in _ _ dP (iota 0 m)).
+by split=> -[n nm Pn]; exists n; move: nm; rewrite ?mem_iota.
 Qed.
 
 #[export] Instance dec_forall_fin (T : finType) (P : T -> Prop) (dP : forall x, MesonDec (P x)) :
   MesonDec (forall x, P x).
 Proof.
-by case: (dec_all_in _ _ dP (enum T)) => H; [left|right] => [x|H1];
-  [apply: H; rewrite mem_enum|apply: H => x _].
+apply: dec_equiv (dec_all_in _ _ dP (enum T)).
+by split=> H x => [|_]; apply: H; rewrite ?mem_enum.
 Qed.
 
 #[export] Instance dec_exists_fin (T : finType) (P : T -> Prop) (dP : forall x, MesonDec (P x)) :
   MesonDec (exists x, P x).
 Proof.
-case: (dec_ex_in _ _ dP (enum T)) => H; [left|right] => [|[x Px]].
-  by case: H => x _; exists x.
-by apply: H; exists x; rewrite ?mem_enum.
+apply: dec_equiv (dec_ex_in _ _ dP (enum T)).
+by split=> -[x] => [_|] Px; exists x; rewrite ?mem_enum.
 Qed.
