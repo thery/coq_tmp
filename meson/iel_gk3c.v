@@ -183,11 +183,14 @@ Definition compound c := if c is (_ ⊃ _ | _ ∧ _ | _ ∨ _) then true else fa
    is admissible for such sequents. *)
 Lemma gk3ch_invL c (LA LB : seq form) n A' B A :
   compound c ->
-  (forall s t m (A B : seq form), c = s ⊃ t -> {subset LA <= A} -> {subset LB <= B} ->
+  (forall s t m (A B : seq form), c = s ⊃ t ->
+     {subset LA <= A} -> {subset LB <= B} ->
      gk3ch m A (s :: B) -> gk3ch m (t :: A) B -> gk3ch m.+1 A B) ->
-  (forall s t m (A B : seq form), c = s ∧ t -> {subset LA <= A} -> {subset LB <= B} ->
+  (forall s t m (A B : seq form), c = s ∧ t ->
+     {subset LA <= A} -> {subset LB <= B} ->
      gk3ch m [:: s, t & A] B -> gk3ch m.+1 A B) ->
-  (forall s t m (A B : seq form), c = s ∨ t -> {subset LA <= A} -> {subset LB <= B} ->
+  (forall s t m (A B : seq form), c = s ∨ t ->
+     {subset LA <= A} -> {subset LB <= B} ->
      gk3ch m (s :: A) B -> gk3ch m (t :: A) B -> gk3ch m.+1 A B) ->
   gk3ch n A' B -> {subset A' <= c :: A} -> {subset LA <= A} ->
   {subset LB <= B} -> gk3ch n A B.
@@ -232,11 +235,14 @@ Qed.
    is admissible for such sequents. *)
 Lemma gk3ch_invR c (LA LB : seq form) n A B' B :
   compound c ->
-  (forall s t m (A B : seq form), c = s ⊃ t -> {subset LA <= A} -> {subset LB <= B} ->
+  (forall s t m (A B : seq form), c = s ⊃ t ->
+     {subset LA <= A} -> {subset LB <= B} ->
      gk3ch m (s :: A) (t :: B) -> gk3ch m.+1 A B) ->
-  (forall s t m (A B : seq form), c = s ∧ t -> {subset LA <= A} -> {subset LB <= B} ->
+  (forall s t m (A B : seq form), c = s ∧ t ->
+     {subset LA <= A} -> {subset LB <= B} ->
      gk3ch m A (s :: B) -> gk3ch m A (t :: B) -> gk3ch m.+1 A B) ->
-  (forall s t m (A B : seq form), c = s ∨ t -> {subset LA <= A} -> {subset LB <= B} ->
+  (forall s t m (A B : seq form), c = s ∨ t ->
+     {subset LA <= A} -> {subset LB <= B} ->
      gk3ch m A [:: s, t & B] -> gk3ch m.+1 A B) ->
   gk3ch n A B' -> {subset B' <= c :: B} -> {subset LA <= A} ->
   {subset LB <= B} -> gk3ch n A B.
@@ -455,3 +461,160 @@ elim: s A B => [a IH|a IHa b IHb|a IHa b IHb|a IHa b IHb||k];
   apply: cut_step => u //=; rewrite !inE; first by move=> /eqP->.
 all: by case/orP=> /eqP->.
 Qed.
+
+Section DecidabilityK.
+
+Variables (A0 B0 : seq form).
+
+Definition Uc := scl (A0 ++ B0).
+
+Local Notation T := (seq_sub Uc).
+Local Notation rep := (rep Uc).
+Local Notation ctx := (ctx (U := Uc)).
+
+Definition goalc := ({set T} * {set T})%type.
+
+Implicit Types (X : {set goalc}).
+
+Definition stepc X (g : goalc) :=
+  let: (A, B) := g in
+  [exists u in A, (u \in B) ||
+      match val u with
+      | Bot => true
+      | Imp s t => ((A, rep (s :: ctx B)) \in X) &&
+                   ((rep (t :: ctx A), B) \in X)
+      | And s t => (rep [:: s, t & ctx A], B) \in X
+      | Or s t => ((rep (s :: ctx A), B) \in X) &&
+                  ((rep (t :: ctx A), B) \in X)
+      | _ => false
+      end] ||
+  [exists u in B,
+      match val u with
+      | Imp s t => (rep (s :: ctx A), rep (t :: ctx B)) \in X
+      | And s t => ((A, rep (s :: ctx B)) \in X) &&
+                   ((A, rep (t :: ctx B)) \in X)
+      | Or s t => (A, rep [:: s, t & ctx B]) \in X
+      | K s => (rep (remNotK (ctx A)), rep [:: s]) \in X
+      | _ => false
+      end].
+
+Definition Lambdac := fixset (fun X => [set g | stepc X g]).
+
+(* The step function is monotone. *)
+Lemma stepc_mono :
+  {homo (fun X => [set g | stepc X g]) : X Y / X \subset Y}.
+Proof.
+move=> X Y /subsetP XY; apply/subsetP => -[A B]; rewrite !inE /=.
+case/orP=> /existsP[u /andP[uA H]]; apply/orP; [left|right];
+  apply/existsP; exists u; rewrite uA /=.
+  case/orP: H => [->//|]; case: (val u) => //= [a b /andP[/XY-> /XY->]|
+    a b /XY->|a b /andP[/XY-> /XY->]|]; by rewrite orbT.
+by case: (val u) H => //= [a /XY|a b /XY|a b /andP[/XY-> /XY->]|a b /XY].
+Qed.
+
+(* Goals of the fixed point are derivable sequents. *)
+Lemma lambdac_gk3c (A B : {set T}) : (A, B) \in Lambdac -> gk3c (ctx A) (ctx B).
+Proof.
+case/fix_order_proof=> n; elim: n A B => [|n IH] A B; first by rewrite inE.
+rewrite /= inE; set X := iter n _ _.
+have IHr L1 L2 : (rep L1, rep L2) \in X -> gk3c L1 L2.
+  by move=> /IH /gk3cW; apply; apply: ctx_rep.
+have IHl L1 : (rep L1, B) \in X -> gk3c L1 (ctx B).
+  by move=> /IH /gk3cW; apply=> //; apply: ctx_rep.
+have IHg L2 : (A, rep L2) \in X -> gk3c (ctx A) L2.
+  by move=> /IH /gk3cW; apply=> //; apply: ctx_rep.
+case/orP=> /existsP[u /andP[uA H]]; rewrite -mem_ctx in uA.
+  case/orP: H => [uB|]; first by apply: gk3cA uA _; rewrite mem_ctx.
+  case E: (val u) uA => [a|a b|a b|a b||k] uA //.
+  - by case/andP=> /IHg Ha /IHl Hb; apply: gk3cIL uA Ha Hb.
+  - by move=> /IHl; apply: gk3cAL uA.
+  - by case/andP=> /IHl Ha /IHl Hb; apply: gk3cOL uA Ha Hb.
+  by move=> _; apply: gk3cF.
+move: H; case E: (val u) uA => [a|a b|a b|a b||k] uA //.
+- by move=> /IHr; apply: gk3cKI uA.
+- by move=> /IHr; apply: gk3cIR uA.
+- by case/andP=> /IHg Ha /IHg Hb; apply: gk3cAR uA Ha Hb.
+by move=> /IHg; apply: gk3cOR uA.
+Qed.
+
+(* The immediate subformulas of an element of [Uc] are in [Uc]. *)
+Lemma subfUc s : s \in Uc -> {subset subf s <= Uc}.
+Proof. exact: scl_closed. Qed.
+
+(* Unboxing the context of the representation of a context of [Uc]. *)
+Lemma rep_remNotK_ctx G : {subset G <= Uc} ->
+  rep (remNotK (ctx (rep G))) = rep (remNotK G).
+Proof. by move=> GU; apply: rep_eq => v; rewrite !remNotK_in_iff ctx_repE. Qed.
+
+(* Derivable sequents over [Uc] are goals of the fixed point. *)
+Lemma gk3c_lambdac A B : {subset A <= Uc} -> {subset B <= Uc} -> gk3c A B ->
+  (rep A, rep B) \in Lambdac.
+Proof.
+move=> + + H; elim: H => {A B} [A B k Ha Hb|A B Hb|A B s t Hi _ IH1 _ IH2|
+  A B s t Hi _ IH|A B s t Ha _ IH|A B s t Ha _ IH1 _ IH2|
+  A B s t Ho _ IH1 _ IH2|A B s t Ho _ IH|A B s Hk _ IH] AU BU;
+  rewrite /Lambdac -(fixsetK stepc_mono) inE /= -/Lambdac.
+- apply/orP; left; apply/existsP; exists (SeqSub (AU _ Ha)).
+  by rewrite !inE Ha Hb.
+- apply/orP; left; apply/existsP; exists (SeqSub (AU _ Hb)).
+  by rewrite !inE Hb /= orbT.
+- have /subfUc sub := AU _ Hi.
+  have sU : s \in Uc by apply/sub/mem_head.
+  have tU : t \in Uc by apply: sub; rewrite !inE eqxx orbT.
+  apply/orP; left; apply/existsP; exists (SeqSub (AU _ Hi)).
+  rewrite inE Hi /= (rep_cat_ctx [:: s] BU) (rep_cat_ctx [:: t] AU).
+  apply/orP; right; apply/andP; split.
+    by apply: IH1 => // v; rewrite inE => /predU1P[->|/BU].
+  by apply: IH2 => // v; rewrite inE => /predU1P[->|/AU].
+- have /subfUc sub := BU _ Hi.
+  have sU : s \in Uc by apply/sub/mem_head.
+  have tU : t \in Uc by apply: sub; rewrite !inE eqxx orbT.
+  apply/orP; right; apply/existsP; exists (SeqSub (BU _ Hi)).
+  rewrite inE Hi /= (rep_cat_ctx [:: s] AU) (rep_cat_ctx [:: t] BU).
+  by apply: IH => v; rewrite inE => /predU1P[->//|]; [apply: AU|apply: BU].
+- have /subfUc sub := AU _ Ha.
+  apply/orP; left; apply/existsP; exists (SeqSub (AU _ Ha)).
+  rewrite inE Ha /= (rep_cat_ctx [:: s; t] AU); apply/orP; right.
+  by apply: IH => // v; rewrite !inE => /or3P[/eqP->|/eqP->|/AU//];
+    apply: sub; rewrite !inE eqxx ?orbT.
+- have /subfUc sub := BU _ Ha.
+  apply/orP; right; apply/existsP; exists (SeqSub (BU _ Ha)).
+  rewrite inE Ha /= (rep_cat_ctx [:: s] BU) (rep_cat_ctx [:: t] BU).
+  apply/andP; split; [apply: IH1|apply: IH2] => // v;
+    rewrite inE => /predU1P[->|/BU//]; apply: sub;
+    by rewrite !inE eqxx ?orbT.
+- have /subfUc sub := AU _ Ho.
+  apply/orP; left; apply/existsP; exists (SeqSub (AU _ Ho)).
+  rewrite inE Ho /= (rep_cat_ctx [:: s] AU) (rep_cat_ctx [:: t] AU).
+  apply/orP; right; apply/andP; split; [apply: IH1|apply: IH2] => // v;
+    rewrite inE => /predU1P[->|/AU//]; apply: sub;
+    by rewrite !inE eqxx ?orbT.
+- have /subfUc sub := BU _ Ho.
+  apply/orP; right; apply/existsP; exists (SeqSub (BU _ Ho)).
+  rewrite inE Ho /= (rep_cat_ctx [:: s; t] BU).
+  by apply: IH => // v; rewrite !inE => /or3P[/eqP->|/eqP->|/BU//];
+    apply: sub; rewrite !inE eqxx ?orbT.
+have /subfUc sub := BU _ Hk.
+apply/orP; right; apply/existsP; exists (SeqSub (BU _ Hk)).
+rewrite inE Hk /= (rep_remNotK_ctx AU).
+apply: IH => v; last by rewrite inE => /eqP->; apply/sub/mem_head.
+rewrite remNotK_in_iff => /AU /subfUc; apply; exact: mem_head.
+Qed.
+
+End DecidabilityK.
+
+Definition gk3cb A B := (rep (Uc A B) A, rep (Uc A B) B) \in Lambdac A B.
+
+(* The sequent calculus for K is decidable. *)
+Lemma gk3cP A B : reflect (gk3c A B) (gk3cb A B).
+Proof.
+have AU : {subset A <= Uc A B} by apply: scl_incl => v vA; rewrite mem_cat vA.
+have BU : {subset B <= Uc A B}.
+  by apply: scl_incl => v vB; rewrite mem_cat vB orbT.
+apply: (iffP idP) => [/lambdac_gk3c /gk3cW|/gk3c_lambdac]; last exact.
+by apply; apply: ctx_rep.
+Qed.
+
+(* Derivability in the sequent calculus for K is decidable. *)
+Lemma gk3c_dec A B : decidable (gk3c A B).
+Proof. exact: decP (gk3cP A B). Qed.
