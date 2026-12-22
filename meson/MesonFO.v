@@ -304,19 +304,19 @@ pred distribute i:(term -> list prop), o:list prop.
 distribute (_\ []) [].
 distribute (x\ [A x|L x]) [(pi x\ A x)|R] :- distribute L R.
 
-% The search of Meson.v with unification: a literal larger than Meson Term
-% Size is not refuted (unification can make terms grow exponentially), and
-% reduction and extension also unify ([unify-lit]) after the identical
-% matches.
+% The search of Meson.v with unification: a literal larger than the
+% term size (tag size) is not refuted (unification can make terms grow
+% exponentially), and reduction and extension also unify ([unify-lit])
+% after the identical matches.
 :before "refute:reduction"
 refute L _ _ _ _ _ :- not (lit-fits L), !, fail.
 :before "refute:extension"
 refute L _ Q N N red :- compl L C, std.mem Q C1, step, unify-lit C C1.
 extension C I R :- contra C1 I R, not (C1 = C), step, unify-lit C C1.
 
-% [lit-fits L]: the atom of L has at most Meson Term Size nodes; [fits T
-% N M]: T has at most N nodes, M is what is left (the traversal stops as
-% soon as N is passed, so it costs at most N steps).
+% [lit-fits L]: the atom of L has at most the term size nodes (tag
+% size); [fits T N M]: T has at most N nodes, M is what is left (the
+% traversal stops as soon as N is passed, so it costs at most N steps).
 pred lit-fits i:lit.
 lit-fits (pos A) :- term-size-limit S, fits A S _.
 lit-fits (neg A) :- term-size-limit S, fits A S _.
@@ -479,7 +479,7 @@ check-instances Ctx Hs SDs T Ps Os :-
     std.map {std.nth K SDs} (d\ o\ sigma S D\ d = sk-def S D,
       o = pr {coq.mk-app S Vs} {subst-args D Vs}) os)} Os.
 
-% Equality (option Meson Equality), as HOL Light's MESON
+% Equality (tag noeq), as HOL Light's MESON
 % (create_equality_axioms in meson.ml): reflexivity, [x = y -> x = z ->
 % y = z] (symmetry and transitivity) and, for each symbol H applied to n
 % arguments and each position j, the congruence axiom [aj = y ->
@@ -571,8 +571,8 @@ prove Ctx G Hs N SSs T :-
   search [unify-failures Failures|Rules] (t\ step, check-instances Ctx Hs SDs t Ps Os) _,
   split-term Ds Ctx Os Ps G T.
 
-% A first search without the equality axioms; with the option Meson
-% Equality, when [=] occurs, a second one with them if the first one fails
+% A first search without the equality axioms; unless the tag
+% noeq is given, when [=] occurs, a second one with them if the first one fails
 % (from the start, their clauses use up the budget).  The first search
 % fails quietly, and the choice points before it are cut.
 solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args Lemmas (solve-goal Goal Lemmas GL).
@@ -620,3 +620,12 @@ Tactic Notation "meson" ident_list(t) integer(n) ident_list(t2) "[" constr_list_
   meson_go ltac:(elpi meson_unfold_goal ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2))
     ltac:(elpi meson_fo ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2) ltac_term_list:(ls))
     ltac:(elpi meson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)).
+Tactic Notation "meson" ident_list(t) integer(n) ident_list(t2) integer(n2) ident_list(t3)
+    "[" constr_list_sep(ls, ";") "]" :=
+  meson_go
+    ltac:(elpi meson_unfold_goal ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
+      ltac_int:(n2) ltac_string_list:(t3))
+    ltac:(elpi meson_fo ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
+      ltac_int:(n2) ltac_string_list:(t3) ltac_term_list:(ls))
+    ltac:(elpi meson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
+      ltac_int:(n2) ltac_string_list:(t3)).

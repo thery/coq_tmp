@@ -11,68 +11,76 @@ From Meson Require Export MesonCore.
 (* Tags, written before the lemma list, change one call (README, "Tags"):
    [nounfold] (no constant unfolded to expose a product; [unfold c1 .. cn]:
    only these), [noviews] ([reflect P b] not read as [P <-> b]), [noconv]
-   (atoms compared up to α, not by Rocq's unification), [budget N] (the
-   inference steps of a search, default 5000; Rocq's [timeout] can be lost
-   inside Rocq's unification).  Two options remain, ordinary Rocq options:
-   - [Meson Term Size] (int, default 2000): in [meson [..]], an atom with
-     more nodes is not refuted;
-   - [Meson Equality] (bool, default on): in [meson [..]], a second search
-     with the equality axioms when [=] occurs. *)
+   (atoms compared up to α, not by Rocq's unification), [noeq] (in
+   [meson [..]], no second search with the equality axioms), [budget N]
+   (the inference steps of a search, default 5000; Rocq's [timeout] can be
+   lost inside Rocq's unification), [size N] (in [meson [..]], an atom
+   with more than N nodes is not refuted, default 2000). *)
 Elpi Db meson.db lp:{{
 
 % The settings of a call: the constants that may be unfolded, views,
-% conversion, budget.  [the-settings S] is assumed by [with-tags].
+% conversion, equality, budget, term size.  [the-settings S] is assumed by
+% [with-tags].
 kind unfolding type.
 type unfold-all unfolding.
 type unfold-none unfolding.
 type unfold-only list constant -> unfolding.
 
 kind settings type.
-type settings unfolding -> bool -> bool -> int -> settings.
+type settings unfolding -> bool -> bool -> bool -> int -> int -> settings.
 
 pred the-settings o:settings.
 
 % [read-tags Args S0 S Rest]: S is S0 changed by the tags at the start of
-% the arguments Args (strings, and the integer after "budget"), Rest the
-% other arguments.
+% the arguments Args (strings, and the integer after "budget" or "size"),
+% Rest the other arguments.
 pred read-tags i:list argument, i:settings, o:settings, o:list argument.
-read-tags [str "nounfold"|As] (settings _ V C B) S R :- !, read-tags As (settings unfold-none V C B) S R.
-read-tags [str "unfold"|As] (settings _ V C B) S R :- !,
-  unfold-names As Cs As1, read-tags As1 (settings (unfold-only Cs) V C B) S R.
-read-tags [str "noviews"|As] (settings U _ C B) S R :- !, read-tags As (settings U ff C B) S R.
-read-tags [str "noconv"|As] (settings U V _ B) S R :- !, read-tags As (settings U V ff B) S R.
-read-tags [str "budget", int B|As] (settings U V C _) S R :- !, read-tags As (settings U V C B) S R.
+read-tags [str "nounfold"|As] (settings _ V C E B Z) S R :- !,
+  read-tags As (settings unfold-none V C E B Z) S R.
+read-tags [str "unfold"|As] (settings _ V C E B Z) S R :- !,
+  unfold-names As Cs As1, read-tags As1 (settings (unfold-only Cs) V C E B Z) S R.
+read-tags [str "noviews"|As] (settings U _ C E B Z) S R :- !,
+  read-tags As (settings U ff C E B Z) S R.
+read-tags [str "noconv"|As] (settings U V _ E B Z) S R :- !,
+  read-tags As (settings U V ff E B Z) S R.
+read-tags [str "noeq"|As] (settings U V C _ B Z) S R :- !,
+  read-tags As (settings U V C ff B Z) S R.
+read-tags [str "budget", int B|As] (settings U V C E _ Z) S R :- !,
+  read-tags As (settings U V C E B Z) S R.
+read-tags [str "size", int Z|As] (settings U V C E B _) S R :- !,
+  read-tags As (settings U V C E B Z) S R.
 read-tags [str T|_] _ _ _ :- !, coq.ltac.fail _ "meson: unknown tag" T.
 read-tags As S S As.
 
 % [unfold-names Args Cs Rest]: the constants named after the tag [unfold].
 pred unfold-names i:list argument, o:list constant, o:list argument.
-unfold-names [str N|As] [C|Cs] R :- not (std.mem! ["nounfold", "unfold", "noviews", "noconv", "budget"] N), !,
+unfold-names [str N|As] [C|Cs] R :-
+  not (std.mem! ["nounfold", "unfold", "noviews", "noconv", "noeq", "budget", "size"] N), !,
   if (coq.locate N (const C)) true (coq.ltac.fail _ "meson: unfold:" N "is not a constant"),
   unfold-names As Cs R.
 unfold-names As [] As.
 
 % [with-tags Args Rest P]: P with the settings given by the tags of Args
-% (by default, everything on and a budget of 5000), Rest the other
-% arguments.
+% (by default, everything on, a budget of 5000 and a term size of 2000),
+% Rest the other arguments.
 pred with-tags i:list argument, o:list argument, i:prop.
 with-tags Args Rest P :-
-  read-tags Args (settings unfold-all tt tt 5000) S Rest, the-settings S => P.
+  read-tags Args (settings unfold-all tt tt tt 5000 2000) S Rest, the-settings S => P.
 
 pred conv-unify.
-conv-unify :- the-settings (settings _ _ tt _).
+conv-unify :- the-settings (settings _ _ tt _ _ _).
 
 pred views-on.
-views-on :- the-settings (settings _ tt _ _).
+views-on :- the-settings (settings _ tt _ _ _ _).
 
 pred eq-on.
-eq-on :- coq.option.get ["Meson", "Equality"] (coq.option.bool tt).
+eq-on :- the-settings (settings _ _ _ tt _ _).
 
 pred term-size-limit o:int.
-term-size-limit S :- coq.option.get ["Meson", "Term", "Size"] (coq.option.int (some S)).
+term-size-limit Z :- the-settings (settings _ _ _ _ _ Z).
 
 pred unfold-ok i:constant.
-unfold-ok C :- the-settings (settings U _ _ _), unfold-allowed U C.
+unfold-ok C :- the-settings (settings U _ _ _ _ _), unfold-allowed U C.
 
 pred unfold-allowed i:unfolding, i:constant.
 unfold-allowed unfold-all _.
@@ -84,7 +92,7 @@ unfold-allowed (unfold-only Cs) C :- std.mem! Cs C.
 pred budget-limit o:int.
 
 pred budget-init o:int.
-budget-init L :- the-settings (settings _ _ _ B), new_int N, L is N + B.
+budget-init L :- the-settings (settings _ _ _ _ B _), new_int N, L is N + B.
 
 pred step.
 step :- new_int N, budget-limit L, N =< L.
@@ -283,15 +291,10 @@ search Rules Ok T :-
 pred search-failed.
 search-failed :- quiet-failure, !, fail.
 search-failed :- new_int N, budget-limit L, N > L, !,
-  the-settings (settings _ _ _ B),
+  the-settings (settings _ _ _ _ B _),
   coq.ltac.fail _ "meson: search budget exhausted, budget" B.
 search-failed :- max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M.
 
-}}.
-Elpi Command meson_options.
-Elpi Query lp:{{
-  coq.option.add ["Meson", "Equality"] (coq.option.bool tt) ff,
-  coq.option.add ["Meson", "Term", "Size"] (coq.option.int (some 2000)) ff.
 }}.
 
 Elpi Tactic meson.
@@ -362,11 +365,15 @@ solve-goal (goal Ctx _ G _ _ as Goal) GL :-
 }}.
 
 (* [meson tags]: the tags (README, "Tags") are passed to the Elpi tactic as
-   strings and, after [budget], an integer. *)
+   strings and, after [budget] or [size], integers (a notation per number
+   of integers: [ident_list] cannot hold one). *)
 Ltac meson_close m := intros; m; vm_compute; reflexivity.
 Tactic Notation "meson" ident_list(t) := meson_close ltac:(elpi meson ltac_string_list:(t)).
 Tactic Notation "meson" ident_list(t) integer(n) ident_list(t2) :=
   meson_close ltac:(elpi meson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)).
+Tactic Notation "meson" ident_list(t) integer(n) ident_list(t2) integer(n2) ident_list(t3) :=
+  meson_close ltac:(elpi meson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
+    ltac_int:(n2) ltac_string_list:(t3)).
 
 (* [meson_split n]: HOL Light's SPLIT_TAC before MESON, by case analysis.
    The goal is refuted ([NNPP]), the hypotheses are put in negation normal

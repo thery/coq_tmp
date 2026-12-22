@@ -5,12 +5,13 @@ rocq-elpi 3.4.0, mathcomp 2.5.0, on an Intel Core Ultra 7 165U laptop that
 was running other jobs (load average 11 to 18). Times are in seconds,
 medians of 3 runs, timeout 5 s per attempt; they are noisy.
 
-Since 2026-12-22 the global options `Meson Unfold`, `Meson Views`,
-`Meson Conversion` and `Meson Budget` are replaced by tags of each call
-(`nounfold`, `unfold c1 .. cn`, `noviews`, `noconv`, `budget N`; README,
-Tags and options). Every run with and without a mechanism in this file
-was made with the old options (`Set Meson ...`); `bench/configs2.txt` now
-writes the same configurations with tags (section Tags, at the end).
+Since 2026-12-22 the global options `Meson Unfold`, `Meson Views`, `Meson
+Conversion`, `Meson Budget`, `Meson Term Size` and `Meson Equality` are
+replaced by tags of each call (`nounfold`, `unfold c1 .. cn`, `noviews`,
+`noconv`, `budget N`, `size N`, `noeq`; README, Tags). Every run with
+and without a mechanism in this file was made with the old options (`Set
+Meson ...`); `bench/configs2.txt` now writes the same configurations
+with tags (section Tags, at the end).
 
 ## Problems
 
@@ -864,6 +865,12 @@ mean failure time 0.98 s (0.193 s and 1.14 s before, load noise); run
 options; `bench/configs2.txt` gives the same configurations as tags (not
 rerun).
 
+Then `Meson Term Size` and `Meson Equality` became the tags `size N`
+(default 2000) and `noeq` (equality on by default): no global option is
+left. `sh bench/run2.sh` (3 runs): again 245 + 1 mixed (monoid.val1), the
+same problems, no timeout, no file killed; mean success time 0.168 s,
+mean failure time 0.95 s; run 508 s.
+
 ## Log
 
 - 2026-12-17, part 1 done: largest proof 14952 → 7400 nodes (path
@@ -890,3 +897,5 @@ rerun).
   against 239 + 1 (6 gained, none lost; section Third cleaning pass).
 - 2026-12-22, tags replace the options Unfold, Views, Conversion, Budget:
   same 245 + 1 (section Tags).
+- 2026-12-22, tags size N and noeq replace Meson Term Size and Meson
+  Equality, no global option left: same 245 + 1 (section Tags).

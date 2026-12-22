@@ -6,9 +6,7 @@
 #   of each attempt in seconds; JOBS=4: files run in parallel;
 #   REPORT_ONLY=1: only the tables, from the last run; OUT=dir: output
 #   directory, default bench/_out2; MESON_TAGS: tags of every meson call,
-#   for example MESON_TAGS="nounfold noviews"; MESON_OPTS: Rocq commands
-#   put at the top of every file, for example
-#   MESON_OPTS="Unset Meson Equality.";
+#   for example MESON_TAGS="nounfold noeq";
 #   MD=file: the table of problems, default bench/LEVEL2.md; MC_REQUIRE:
 #   the mathcomp libraries loaded, default all_boot, for example
 #   MD=bench/LEVEL2H.md MC_REQUIRE="all_boot all_fingroup all_algebra";
@@ -30,9 +28,6 @@ rm -f $OUT/*.v $OUT/*.log $OUT/killed.txt
 ocaml bench/level2bench.ml resolve $MD > $OUT/Resolve.v
 $ROCQ $OUT/Resolve.v > $OUT/Resolve.log 2>&1
 ocaml bench/level2bench.ml gen $MD $OUT/Resolve.log $T $OUT
-if [ -n "$MESON_OPTS" ]; then
-  for f in $OUT/L2_*.v; do sed -i "2a $MESON_OPTS" $f; done
-fi
 if [ -n "$MESON_TAGS" ]; then
   for f in $OUT/L2_*.v; do sed -i "s/\[meson \[/[meson $MESON_TAGS [/" $f; done
 fi

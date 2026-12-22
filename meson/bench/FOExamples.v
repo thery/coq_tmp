@@ -88,14 +88,12 @@ Lemma b1 (T : Type) (R : T -> T -> Prop) (f : T -> T) :
   forall x, R x (f (f (f x))).
 Proof. Fail meson budget 10 []. Abort.
 
-(* Meson Term Size: the atoms [R x (f (f x))] have more than 5 nodes. *)
-Section TermSize.
-Local Set Meson Term Size 5.
+(* Term size (default 2000; tag size N): the atoms [R x (f (f x))] have
+   more than 5 nodes. *)
 Lemma s1 (T : Type) (R : T -> T -> Prop) (f : T -> T) :
   (forall x y z, R x y -> R y z -> R x z) -> (forall x, R x (f x)) ->
   forall x, R x (f (f (f x))).
-Proof. Fail meson []. Abort.
-End TermSize.
+Proof. Fail meson size 5 []. Abort.
 
 (* Unknowns left by Rocq's unification (conversion, the default).  Rocq's unification of [g x = y] (canLR) with [t = g s]
    or of the view below with the unfolded goal leaves Rocq evars in the
@@ -106,12 +104,12 @@ End TermSize.
    problem outside the pattern fragment" (held-out test: perm.cast_perm_sym,
    morphism.mem_morphpre).  The match is now kept only when it leaves no
    unknown: e1, e2 and e3 are proved (e1 needs the symmetry of [=]: it is
-   proved by the second search, with the equality axioms; Unset Meson
-   Equality and it fails); none of them stops with an error. *)
+   proved by the second search, with the equality axioms; with the tag
+   noeq it fails); none of them stops with an error. *)
 Section Unknowns.
 Lemma e1 (A B : Type) (f : A -> B) (g : B -> A) :
   cancel f g -> forall (s : B) (t : A), s = f t -> t = g s.
-Proof. meson [@canLR]. Qed.
+Proof. Fail meson noeq [@canLR]. meson [@canLR]. Qed.
 
 Lemma e2 (A B : Type) (f : A -> B) (g : B -> A) :
   cancel f g -> forall (s : B) (t : A), s = f t -> g s = t.

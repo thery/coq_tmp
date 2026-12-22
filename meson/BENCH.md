@@ -884,3 +884,6 @@ The options `Meson Conversion` and `Meson Budget` are now the tags
 (3 runs): `meson` solves the 82 problems; meson time per family:
 Pelletier 0.56 s, mathcomp 0.22 s, Metis 1.20 s, boot 0.05 s, bool 0.61 s
 (0.59, 0.24, 1.12, 0.04, 0.58 s in the previous section: load noise).
+After `Meson Term Size` and `Meson Equality` became tags too (level 2
+only), `sh bench/run.sh` again: 82/82; Pelletier 0.66 s, mathcomp 0.27 s,
+Metis 1.18 s, boot 0.06 s, bool 0.70 s.

@@ -27,7 +27,7 @@ lemmas, and level 1 proves the goal from them.
   quantified; their variables are found by unification. Premises that
   are universals (or definitions that unfold to one) are Skolemized,
   definitions are unfolded, `reflect` views are read as equivalences and
-  equality axioms are added when needed (Tags and options, below).
+  equality axioms are added when needed (Tags, below).
 - Classical logic. When all the atoms of the propositional step are
   booleans the proof uses no axiom (`Print Assumptions` says `Closed under
   the global context`): the atoms are decided. Otherwise it uses the axiom
@@ -112,14 +112,14 @@ premise that is a universal, or an atom that unfolds to one (tag
 `nounfold` below: `{in D &, P}`, `A =i B`, `transitive R`), is handled
 by Skolemization (Design, below). Equality is an atom in the first
 search; the equality axioms are added in a second search when it fails
-(option `Meson Equality`, below). More examples, one per mechanism, are in
+(tag `noeq`, below). More examples, one per mechanism, are in
 `bench/FOExamples.v`.
 
 Build with `make` (it uses `rocq makefile` and `_RocqProject`).
 
-## Tags and options
+## Tags
 
-Three generic mechanisms and the budget are set for one call by tags,
+The generic mechanisms and the two bounds are set for one call by tags,
 written after `meson` and before the lemma list (read by `read-tags` in
 [Meson.v](Meson.v)), as CoqHammer's `sauto` takes `unfold: c1 .. cn`:
 
@@ -129,18 +129,19 @@ written after `meson` and before the lemma list (read by `read-tags` in
 | `unfold c1 .. cn` | only the constants c1 .. cn unfolded | |
 | `noviews` | `reflect P b` not read as `P <-> b` | views on |
 | `noconv` | atoms compared up to α (syntactic comparison) | Rocq's unification |
+| `noeq` | no second search with the equality axioms | second search when `=` occurs |
 | `budget N` | N inference steps | 5000 |
+| `size N` | atoms of more than N nodes not refuted | 2000 |
 
-For example `meson nounfold noconv [lem1; lem2].`, `meson budget 10 []`
-or, at level 1, `meson budget 100.` (level 1 uses only `noconv` and
-`budget`). Two bounds of level 2 remain ordinary Rocq options declared in
-[Meson.v](Meson.v) (they can be `Local`, set in a section or inside a
-proof): `Meson Term Size` and `Meson Equality`. None of these is trusted:
+For example `meson nounfold noconv [lem1; lem2].`, `meson budget 10 size
+500 []` or, at level 1, `meson budget 100.` (level 1 uses only `noconv`
+and `budget`). There is no global option. None of these is trusted:
 they only change what the search sees, and Rocq checks the result. No
 constant of a library is named in the code. Turning the mechanisms off is
 for measuring each one alone (`bench/configs2.txt`; the measurements of
 BENCH2.md were made with the global options `Meson Unfold`, `Meson
-Views`, `Meson Conversion` and `Meson Budget` that the tags replaced).
+Views`, `Meson Conversion`, `Meson Budget`, `Meson Term Size` and `Meson
+Equality` that the tags replaced).
 
 - **Unfolding** (tags `nounfold`, `unfold c1 .. cn`; by default every
   transparent constant may be unfolded). An atom whose head is such a constant and whose δ-head
@@ -228,7 +229,7 @@ Views`, `Meson Conversion` and `Meson Budget` that the tags replaced).
   there, the timeout is lost and the search goes on (our reading of the
   code, from a stack of the looping process). The budget is the
   bound; `timeout` is only a safety net.
-- **`Meson Term Size`** (int, default 2000): in the first-order search, a
+- **Term size** (tag `size N`, default 2000): in the first-order search, a
   literal whose atom has more nodes (after unification) is not refuted.
   The budget bounds the number of steps, this bounds the cost of one step:
   unification can make terms grow exponentially. On `eqtype.compareP`
@@ -238,9 +239,9 @@ Views`, `Meson Conversion` and `Meson Budget` that the tags replaced).
   Rocq's unification (more than 5 ms) is also remembered for the rest of
   the search (the same problem comes back at each depth:
   `finset.bigcup_disjoint`, 5 s to 0.9 s); fast ones are not: looking one
-  up costs about 1 ms in Elpi. Example (s1): t7 fails with `Local Set
-  Meson Term Size 5`.
-- **`Meson Equality`** (flag, on by default): equality reasoning as in
+  up costs about 1 ms in Elpi. Example (s1): t7 fails with `meson size 5
+  []`.
+- **Equality** (tag `noeq`; on by default): equality reasoning as in
   HOL Light's MESON (`create_equality_axioms` in meson.ml): when `=`
   occurs in the statements, reflexivity `x = x`, the axiom `x = y -> x =
   z -> y = z` (symmetry and transitivity in one clause) and congruence
@@ -258,7 +259,8 @@ Views`, `Meson Conversion` and `Meson Budget` that the tags replaced).
   `x = y` matches every equation) use up the budget on problems solved
   without them (15 lost on the 392). The second search loses nothing,
   gains 30 on the 392 and 5 on the 333, and doubles the time of the
-  failures where `=` occurs (BENCH2.md, Equality). Examples e1, q1, q2.
+  failures where `=` occurs (BENCH2.md, Equality). Examples e1 (not
+  proved by `meson noeq [@canLR]`), q1, q2.
 
 `Print Assumptions` on these examples shows `Classical_Prop.classic` only.
 
@@ -295,7 +297,7 @@ fingroup and poly (BENCH2.md; first a held-out set, not strictly held
 out since they were run while universals in premises were developed)
 the defaults solve 204 (200 without the equality axioms; 36 with every
 mechanism off), firstorder 4 (8 with hints). Settings of the script:
-`MESON_TAGS`, `MESON_OPTS`, `MD`, `MC_REQUIRE`, `PROOFS`, `FIRSTORDER`
+`MESON_TAGS`, `MD`, `MC_REQUIRE`, `PROOFS`, `FIRSTORDER`
 (header of `bench/run2.sh`). Several configurations in one run:
 `sh bench/run2multi.sh` (configurations in `bench/configs2.txt`; the
 libraries are loaded once per file instead of once per configuration:
@@ -391,7 +393,7 @@ instances of the clauses. The search (Elpi, [MesonFO.v](MesonFO.v)) is
 the model elimination of level 1 (the same code, from `meson.db`)
 extended with unification by a few clauses added in front of its rules
 (Elpi `:before`): a reduction or an extension by unification, and the
-bound `Meson Term Size`. The clauses of each lemma are those of level 1
+bound of the tag `size`. The clauses of each lemma are those of level 1
 (`cnf`, computed by Rocq on the reified statement, so the boolean
 connectives are read here too); the variables of a
 lemma are Elpi unification variables, renamed at each use of one of its
@@ -483,8 +485,8 @@ old global options; from BENCH2.md):
 | conversion (tag `noconv`) | two atoms match when Rocq's unification makes them convertible, only when one is ground | none | ~40 | alone 63 → 130 |
 | cache of slow failures of Rocq's unification | a failure > 5 ms is not tried again in the same search | memoization; HOL Light caches continuations instead | ~60 | time only: 2 timeouts → 0 |
 | clash (`clash`; was the Skolem clash, Skolem terms only) | different rigid heads at the same place under equal rigid heads are not convertible | Martelli and Montanari, clash rule | 15 | time only (7 s per call on fingraph.finv_f_cycle) |
-| budget (tag `budget N`), term size (`Meson Term Size`) | bound the number of steps and the size of an atom | HOL Light's inference limit | ~35 | bounds (eqtype.compareP: 13 s → 1.7 s failure) |
-| equality axioms in a second search (`Meson Equality`) | reflexivity, `x = y -> x = z -> y = z`, congruence per symbol and position, as lemmas with proofs | HOL Light meson.ml `create_equality_axioms` | ~110 | 214 → 244 (333: 200 → 204) |
+| budget (tag `budget N`), term size (tag `size N`) | bound the number of steps and the size of an atom | HOL Light's inference limit | ~35 | bounds (eqtype.compareP: 13 s → 1.7 s failure) |
+| equality axioms in a second search (tag `noeq`) | reflexivity, `x = y -> x = z -> y = z`, congruence per symbol and position, as lemmas with proofs | HOL Light meson.ml `create_equality_axioms` | ~110 | 214 → 244 (333: 200 → 204) |
 
 The sizes are those before the third cleaning pass (2026-12-22): level 2
 now reuses the search, the clausal form and the reification of level 1
