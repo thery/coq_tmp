@@ -1,19 +1,22 @@
 #!/bin/sh
 # Several configurations of meson in one run of the level-2 bench: each
-# mathcomp file gives one Rocq file holding every configuration (the
-# options set between the blocks), so the libraries are loaded once per
-# file and per run instead of once per file, run and configuration (all of
-# algebra takes 17 s to load).  The logs are then split per configuration
-# into OUT/NAME/run<r>_<file>.log, with the same lines as bench/run2.sh
-# writes, so that [REPORT_ONLY=1 OUT=OUT/NAME sh bench/run2.sh] and
+# mathcomp file gives one Rocq file holding every configuration (one
+# block each, its options set before it, its tags in its meson calls), so
+# the libraries are loaded once per file and per run instead of once per
+# file, run and configuration (all of algebra takes 17 s to load).  The
+# logs are then split per configuration into OUT/NAME/run<r>_<file>.log,
+# with the same lines as bench/run2.sh writes, so that
+# [REPORT_ONLY=1 OUT=OUT/NAME sh bench/run2.sh] and
 # [sh bench/compare2.sh OUT/A OUT/B] work as for separate runs.
 # Usage (from meson/): sh bench/run2multi.sh   (CONFIGS=file: the
-#   configurations, default bench/configs2.txt, lines NAME<tab>commands;
+#   configurations, default bench/configs2.txt, lines
+#   NAME<tab>tags<tab>commands;
 #   OUT=dir, default bench/_out2m; RUNS, T, JOBS, MD, MC_REQUIRE,
 #   FIRSTORDER as for bench/run2.sh.  firstorder does not depend on the
-#   options of meson: it is run once, in the first block, and its lines
+#   configuration: it is run once, in the first block, and its lines
 #   are copied to every configuration.  No replay of the proofs nor
-#   MesonWhy: run bench/run2.sh with MESON_OPTS for one configuration.)
+#   MesonWhy: run bench/run2.sh with MESON_TAGS and MESON_OPTS for one
+#   configuration.)
 set -e
 cd "$(dirname "$0")/.."
 make -s >/dev/null 2>&1
@@ -34,13 +37,14 @@ for f in $FILES; do
   # header (3 lines), then one block per configuration
   { head -3 $src
     first=1
-    grep -v '^#' $CONFIGS | while IFS='	' read -r name cmds; do
+    grep -v '^#' $CONFIGS | while IFS='	' read -r name tags cmds; do
       echo "$cmds"
-      tail -n +4 $src | awk -v c="$name" -v keep=$first '
+      if [ "$tags" = "-" ]; then tags=""; fi
+      tail -n +4 $src | awk -v c="$name" -v t="$tags" -v keep=$first '
         /^Set Firstorder Solver/ { if (keep) print; next }
         /^Goal / { g = $0; next }
         / firstorder/ { if (keep) { print g; print }; next }
-        { sub(/ meson"/, " meson@" c "\""); print g; print }'
+        { sub(/ meson"/, " meson@" c "\""); if (t != "") sub(/\[meson \[/, "[meson " t " ["); print g; print }'
       first=0
     done; } > $OUT/L2_$f.v
 done

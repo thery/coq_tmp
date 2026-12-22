@@ -5,6 +5,13 @@ rocq-elpi 3.4.0, mathcomp 2.5.0, on an Intel Core Ultra 7 165U laptop that
 was running other jobs (load average 11 to 18). Times are in seconds,
 medians of 3 runs, timeout 5 s per attempt; they are noisy.
 
+Since 2026-12-22 the global options `Meson Unfold`, `Meson Views`,
+`Meson Conversion` and `Meson Budget` are replaced by tags of each call
+(`nounfold`, `unfold c1 .. cn`, `noviews`, `noconv`, `budget N`; README,
+Tags and options). Every run with and without a mechanism in this file
+was made with the old options (`Set Meson ...`); `bench/configs2.txt` now
+writes the same configurations with tags (section Tags, at the end).
+
 ## Problems
 
 The 417 lemmas of mathcomp boot listed in `bench/LEVEL2.md` (proof made
@@ -844,6 +851,19 @@ once (`RUNS=1`): the solved problems changed only at that step. The 244
 of the README (run2multi.sh, one run) were not reproduced by run2.sh
 before the pass (239 + 1): the difference is older than this pass.
 
+## Tags (2026-12-22)
+
+The global options `Meson Unfold`, `Meson Views`, `Meson Conversion` and
+`Meson Budget` were replaced by tags of each call (`nounfold`,
+`unfold c1 .. cn`, `noviews`, `noconv`, `budget N`, defaults unchanged:
+every mechanism on, budget 5000). `sh bench/run2.sh` (3 runs) gives the
+same result as the third cleaning pass: 245 + 1 mixed (monoid.val1), the
+same problems, no timeout, no file killed; mean success time 0.169 s,
+mean failure time 0.98 s (0.193 s and 1.14 s before, load noise); run
+486 s. The runs with mechanisms off in the sections above used the old
+options; `bench/configs2.txt` gives the same configurations as tags (not
+rerun).
+
 ## Log
 
 - 2026-12-17, part 1 done: largest proof 14952 → 7400 nodes (path
@@ -868,3 +888,5 @@ before the pass (239 + 1): the difference is older than this pass.
 - 2026-12-22, third cleaning pass (branch meson-clean): one search for both
   levels, level-2 clauses from cnf, general clash rule; 245 + 1 mixed
   against 239 + 1 (6 gained, none lost; section Third cleaning pass).
+- 2026-12-22, tags replace the options Unfold, Views, Conversion, Budget:
+  same 245 + 1 (section Tags).

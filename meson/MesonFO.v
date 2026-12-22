@@ -38,21 +38,21 @@ move=> H; have [[y Hy]|Hn] := classic (exists y, ~ P y).
 by apply: (H x) => _ z; apply: NNPP => Hz; apply: Hn; exists z.
 Qed.
 
-(* The other readings of a statement (options of Meson.v):
+(* The other readings of a statement (tags of Meson.v):
    - unfolding: an atom whose head is a constant that may be unfolded
-     (option Meson Unfold) and whose δβ-head-normal form is a product is
+     (tags nounfold, unfold) and whose δβ-head-normal form is a product is
      read as this product (the proof is the same, Rocq checks the
      conversion);
-   - views: a conclusion [reflect P b] is read as [P <-> b] (option
-     Meson Views, the proof is [meson_view]). *)
+   - views: a conclusion [reflect P b] is read as [P <-> b] (tag
+     noviews, the proof is [meson_view]). *)
 Elpi Db meson.readings lp:{{
 
-% Options, from meson.db (Meson.v).
+% Settings, from meson.db (Meson.v).
 pred unfold-ok i:constant.
 pred views-on.
 
 % [unfold-prod A B]: B is the δβ-head-normal form of the atom A, a
-% product, by unfolding constants allowed by the option Meson Unfold.
+% product, by unfolding constants allowed by the tags.
 % The connective [~] is not an atom.
 pred unfold-prod i:term, o:term.
 unfold-prod {{ ~ _ }} _ :- !, fail.
@@ -95,7 +95,7 @@ Elpi Tactic meson_unfold_goal.
 Elpi Accumulate Db meson.db.
 Elpi Accumulate Db meson.readings.
 Elpi Accumulate lp:{{
-solve (goal _ _ G _ _ as Goal) GL :- unfold-prod G G1, !, refine {{ (_ : lp:G1) }} Goal GL.
+solve (goal _ _ G _ Args as Goal) GL :- with-tags Args _ (unfold-prod G G1), !, refine {{ (_ : lp:G1) }} Goal GL.
 solve _ _ :- coq.ltac.fail _ "meson: nothing to unfold".
 }}.
 
@@ -126,8 +126,8 @@ push A (qbody B) (qbody (prod `_` A (_\ B))).
 
 % Universals in negative position (Skolemization: Harrison's Handbook,
 % section 3.6; HOL Light's MESON Skolemizes every statement).  A premise A
-% that is a universal, or an atom that unfolds to one (option Meson
-% Unfold), gets a definition [forall ps, B -> A] (B: A unfolded, ps: the
+% that is a universal, or an atom that unfolds to one (tags nounfold,
+% unfold), gets a definition [forall ps, B -> A] (B: A unfolded, ps: the
 % variables of the statement that occur in A), proved by [fun ps h => h]:
 % what HOL Light's MESON gets when the definition is given as a theorem.
 % The universals of B in negative position become Skolem terms [sk ps],
@@ -575,7 +575,10 @@ prove Ctx G Hs N SSs T :-
 % Equality, when [=] occurs, a second one with them if the first one fails
 % (from the start, their clauses use up the budget).  The first search
 % fails quietly, and the choice points before it are cut.
-solve (goal Ctx _ G _ Args as Goal) GL :-
+solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args Lemmas (solve-goal Goal Lemmas GL).
+
+pred solve-goal i:goal, i:list argument, o:list sealed-goal.
+solve-goal (goal Ctx _ G _ _ as Goal) Args GL :-
   std.map Args lemma Ls, prop-hyps Ctx Cs,
   std.flatten {std.map {std.append Ls Cs} (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs, !,
   if (eq-on, std.unzip Hs _ Ss, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
@@ -597,19 +600,23 @@ solve-with (goal Ctx _ G _ _) Hs T :-
 }}.
 
 (* The goal is introduced, also when it is an atom that unfolds to a
-   product (option Meson Unfold).  An existential hypothesis
+   product (tags nounfold, unfold).  An existential hypothesis
    [exists x, P x] is replaced by a new x and P x (destructed, then cleared:
    destructing a section hypothesis keeps it), an existential goal
    is refuted: [~ exists x, P x] is the hypothesis [forall x, ~ P x]. *)
-Ltac meson_intros :=
-  intros; repeat (elpi meson_unfold_goal; intros).
-
 Ltac meson_ex_goal :=
   repeat match goal with H : ex _ |- _ => assert_succeeds (clear H);
       let x := fresh "x" in let Hx := fresh "H" in destruct H as [x Hx]; try clear H end;
   lazymatch goal with |- ex _ => apply NNPP; intro | _ => idtac end.
 
-Tactic Notation "meson" "[" ne_constr_list_sep(ls, ";") "]" :=
-  meson_intros; meson_ex_goal; elpi meson_fo ltac_term_list:(ls); meson.
-Tactic Notation "meson" "[" "]" :=
-  meson_intros; meson_ex_goal; elpi meson_fo; meson.
+(* [meson tags [..]]: [u], [f] and [m] are the Elpi tactics, given the tags,
+   that unfold the goal, search with the lemmas and close the propositional
+   goal left. *)
+Ltac meson_go u f m := intros; repeat (u; intros); meson_ex_goal; f; meson_close m.
+Tactic Notation "meson" ident_list(t) "[" constr_list_sep(ls, ";") "]" :=
+  meson_go ltac:(elpi meson_unfold_goal ltac_string_list:(t))
+    ltac:(elpi meson_fo ltac_string_list:(t) ltac_term_list:(ls)) ltac:(elpi meson ltac_string_list:(t)).
+Tactic Notation "meson" ident_list(t) integer(n) ident_list(t2) "[" constr_list_sep(ls, ";") "]" :=
+  meson_go ltac:(elpi meson_unfold_goal ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2))
+    ltac:(elpi meson_fo ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2) ltac_term_list:(ls))
+    ltac:(elpi meson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)).

@@ -1,9 +1,10 @@
 # Configurations of meson for bench/run2multi.sh: one per line,
-# NAME<tab>Rocq commands (every option set, so that the order of the
+# NAME<tab>tags of the meson calls ("-": none)<tab>Rocq commands (the
+# option Meson Equality is set in every one, so that the order of the
 # configurations in a file does not matter).  The first four have the
 # equality axioms off, "all" is the defaults.
-base	Set Meson Unfold "none". Unset Meson Views. Set Meson Conversion "syntactic". Unset Meson Equality.
-unfold	Set Meson Unfold "all". Unset Meson Views. Set Meson Conversion "syntactic". Unset Meson Equality.
-views	Set Meson Unfold "none". Set Meson Views. Set Meson Conversion "syntactic". Unset Meson Equality.
-conv	Set Meson Unfold "none". Unset Meson Views. Set Meson Conversion "unification". Unset Meson Equality.
-all	Set Meson Unfold "all". Set Meson Views. Set Meson Conversion "unification". Set Meson Equality.
+base	nounfold noviews noconv	Unset Meson Equality.
+unfold	noviews noconv	Unset Meson Equality.
+views	nounfold noconv	Unset Meson Equality.
+conv	nounfold noviews	Unset Meson Equality.
+all	-	Set Meson Equality.

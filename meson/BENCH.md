@@ -876,3 +876,11 @@ returns a tableau turned into the certificate afterwards. `sh bench/run.sh`
 attempts per family, before → after: Pelletier 0.55 → 0.59 s, mathcomp
 0.23 → 0.24 s, Metis 1.08 → 1.12 s, boot 0.04 → 0.04 s, bool 0.51 →
 0.58 s; p12 alone (5 runs each) 0.20-0.33 s before, 0.25-0.47 s after.
+
+## Tags (2026-12-22)
+
+The options `Meson Conversion` and `Meson Budget` are now the tags
+`noconv` and `budget N` of each call (same defaults). `sh bench/run.sh`
+(3 runs): `meson` solves the 82 problems; meson time per family:
+Pelletier 0.56 s, mathcomp 0.22 s, Metis 1.20 s, boot 0.05 s, bool 0.61 s
+(0.59, 0.24, 1.12, 0.04, 0.58 s in the previous section: load noise).

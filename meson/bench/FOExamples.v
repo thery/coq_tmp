@@ -41,45 +41,34 @@ Lemma t9 (T : Type) (P : T -> Prop) (Q : Prop) :
   (forall x : T, P x) -> (forall x : T, P x -> Q) -> Q.
 Proof. Fail meson []. Abort.
 
-(* Options (Meson.v): each one changes the outcome. *)
+(* Tags (Meson.v): each one changes the outcome. *)
 
-(* Meson Unfold: [involutive f] is [cancel f f], that is
+(* Unfolding (default; tags nounfold, unfold c1 .. cn): [involutive f] is [cancel f f], that is
    [forall x, f (f x) = x]; both constants must be allowed. *)
 Lemma u1 (T : Type) (f : T -> T) x : involutive f -> f (f x) = x.
 Proof. meson []. Qed.
 
-Section UnfoldOnly.
-Local Set Meson Unfold "none".
 Lemma u2 (T : Type) (f : T -> T) x : involutive f -> f (f x) = x.
-Proof. Fail meson []. Abort.
-Local Set Meson Unfold "cancel".
+Proof. Fail meson nounfold []. Abort.
 Lemma u3 (T : Type) (f : T -> T) x : involutive f -> f (f x) = x.
-Proof. Fail meson []. Abort.
-Local Set Meson Unfold "involutive cancel".
+Proof. Fail meson unfold cancel []. Abort.
 Lemma u4 (T : Type) (f : T -> T) x : involutive f -> f (f x) = x.
-Proof. meson []. Qed.
-End UnfoldOnly.
+Proof. meson unfold involutive cancel []. Qed.
 
-(* Meson Views: [eqP] is read as [x = y <-> x == y]. *)
+(* Views (default; tag noviews): [eqP] is read as [x = y <-> x == y]. *)
 Lemma v1 (T : eqType) (x y : T) : x == y -> x = y.
 Proof. meson [@eqP]. Qed.
 
-Section NoViews.
-Local Unset Meson Views.
 Lemma v2 (T : eqType) (x y : T) : x == y -> x = y.
-Proof. Fail meson [@eqP]. Abort.
-End NoViews.
+Proof. Fail meson noviews [@eqP]. Abort.
 
-(* Meson Conversion: [eq_irrelevance] is stated on an [eqType]; Rocq's
+(* Conversion (default; tag noconv): [eq_irrelevance] is stated on an [eqType]; Rocq's
    unification finds [nat_eqType] for [nat] (canonical structure). *)
-Section Conversion.
-Local Set Meson Conversion "syntactic".
 Lemma c1 (x y : nat) (e1 e2 : x = y) : e1 = e2.
-Proof. Fail meson [@eq_irrelevance]. Abort.
+Proof. Fail meson noconv [@eq_irrelevance]. Abort.
 Lemma c3 (A B C : Type) (f : B -> C) (g : A -> B) :
   injective f -> injective g -> injective (f \o g).
-Proof. Fail meson []. Abort.
-Local Set Meson Conversion "unification".
+Proof. Fail meson noconv []. Abort.
 Lemma c2 (x y : nat) (e1 e2 : x = y) : e1 = e2.
 Proof. meson [@eq_irrelevance]. Qed.
 (* The goal is unfolded too: [injective (f \o g)] is introduced; [(f \o g) x]
@@ -87,21 +76,17 @@ Proof. meson [@eq_irrelevance]. Qed.
 Lemma c4 (A B C : Type) (f : B -> C) (g : A -> B) :
   injective f -> injective g -> injective (f \o g).
 Proof. meson []. Qed.
-End Conversion.
 
 Print Assumptions u4.
 Print Assumptions v1.
 Print Assumptions c2.
 Print Assumptions c4.
 
-(* Meson Budget: the number of inference steps of a search. *)
-Section Budget.
-Local Set Meson Budget 10.
+(* Budget (default 5000; tag budget N): the inference steps of a search. *)
 Lemma b1 (T : Type) (R : T -> T -> Prop) (f : T -> T) :
   (forall x y z, R x y -> R y z -> R x z) -> (forall x, R x (f x)) ->
   forall x, R x (f (f (f x))).
-Proof. Fail meson []. Abort.
-End Budget.
+Proof. Fail meson budget 10 []. Abort.
 
 (* Meson Term Size: the atoms [R x (f (f x))] have more than 5 nodes. *)
 Section TermSize.
@@ -112,8 +97,7 @@ Lemma s1 (T : Type) (R : T -> T -> Prop) (f : T -> T) :
 Proof. Fail meson []. Abort.
 End TermSize.
 
-(* Unknowns left by Rocq's unification (Meson Conversion "unification",
-   the default).  Rocq's unification of [g x = y] (canLR) with [t = g s]
+(* Unknowns left by Rocq's unification (conversion, the default).  Rocq's unification of [g x = y] (canLR) with [t = g s]
    or of the view below with the unfolded goal leaves Rocq evars in the
    atom, for example the domain [?T] of [fun _ : ?T => t]; an evar whose
    context was extended, [?e@{x := u}], is seen by Elpi as a unification
@@ -159,7 +143,7 @@ End Unknowns.
    [forall A C, (forall x, x \in A -> x \in C) -> {subset A <= C}],
    Skolemized for the search, and proved by a case split on the Skolem
    term (k1; no element of T is needed).  An explicit universal premise is
-   treated the same way (k2).  With [Set Meson Unfold "none"] k1 fails:
+   treated the same way (k2).  With the tag [nounfold] k1 fails:
    the definition comes from unfolding. *)
 Lemma k1 (T : eqType) (A B C : {pred T}) (P : Prop) :
   ({subset A <= C} -> P) -> {subset A <= B} -> {subset B <= C} -> P.
@@ -167,7 +151,7 @@ Proof. meson []. Qed.
 
 Lemma k1n (T : eqType) (A B C : {pred T}) (P : Prop) :
   ({subset A <= C} -> P) -> {subset A <= B} -> {subset B <= C} -> P.
-Proof. Set Meson Unfold "none". Fail meson []. Abort.
+Proof. Fail meson nounfold []. Abort.
 
 Lemma k2 (T : Type) (Q U S : T -> Prop) (P : Prop) :
   ((forall x, Q x -> S x) -> P) -> (forall x, Q x -> U x) -> (forall x, U x -> S x) -> P.

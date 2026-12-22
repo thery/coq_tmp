@@ -22,12 +22,12 @@ lemmas, and level 1 proves the goal from them.
   `true`, `false` are read too. Every other subterm is an opaque atom: a
   proposition (`P`, `a = b`, `forall x, P x`, ...) or a boolean (`b`,
   `x \in s`, `m < n`, `x == y`, ...); two atoms are the same when they are
-  syntactically equal or convertible (option `Meson Conversion`, below).
+  syntactically equal or convertible (tag `noconv`, below).
 - First-order logic (level 2): the lemmas and hypotheses may be
   quantified; their variables are found by unification. Premises that
   are universals (or definitions that unfold to one) are Skolemized,
   definitions are unfolded, `reflect` views are read as equivalences and
-  equality axioms are added when needed (Options, below).
+  equality axioms are added when needed (Tags and options, below).
 - Classical logic. When all the atoms of the propositional step are
   booleans the proof uses no axiom (`Print Assumptions` says `Closed under
   the global context`): the atoms are decided. Otherwise it uses the axiom
@@ -76,7 +76,7 @@ Proof. meson. Qed.   (* no axiom *)
 whose type is in `Prop`. When no proof is found it fails with
 `meson: no proof found up to depth 100` (100 is the bound on the number of
 subgoals in the iterative deepening), or with `meson: search budget
-exhausted` (option `Meson Budget`).
+exhausted, budget N` (tag `budget N`, below).
 
 `meson_split n` first splits the disjunctions of the hypotheses by case
 analysis, as HOL Light's SPLIT_TAC does before MESON: it refutes the goal
@@ -108,8 +108,8 @@ variables; a premise `exists z, C z` gives a variable z. The goal is first
 introduced (`intros`); existential hypotheses at the top are eliminated
 (`destruct`); an existential goal `exists x, P x` is refuted (`NNPP`),
 giving the hypothesis `~ exists x, P x`, that is `forall x, ~ P x`. A
-premise that is a universal, or an atom that unfolds to one (option
-`Meson Unfold` below: `{in D &, P}`, `A =i B`, `transitive R`), is handled
+premise that is a universal, or an atom that unfolds to one (tag
+`nounfold` below: `{in D &, P}`, `A =i B`, `transitive R`), is handled
 by Skolemization (Design, below). Equality is an atom in the first
 search; the equality axioms are added in a second search when it fails
 (option `Meson Equality`, below). More examples, one per mechanism, are in
@@ -117,26 +117,37 @@ search; the equality axioms are added in a second search when it fails
 
 Build with `make` (it uses `rocq makefile` and `_RocqProject`).
 
-## Options
+## Tags and options
 
-Four generic mechanisms and two bounds, each controlled by an ordinary
-Rocq option declared in [Meson.v](Meson.v) (they can be `Local`, set in a
-section or inside a proof), as `firstorder` is controlled by `Set
-Firstorder Depth` and `Set Firstorder Solver`. None of them is trusted:
+Three generic mechanisms and the budget are set for one call by tags,
+written after `meson` and before the lemma list (read by `read-tags` in
+[Meson.v](Meson.v)), as CoqHammer's `sauto` takes `unfold: c1 .. cn`:
+
+| tag | effect | default |
+|---|---|---|
+| `nounfold` | no constant unfolded | every constant may be unfolded |
+| `unfold c1 .. cn` | only the constants c1 .. cn unfolded | |
+| `noviews` | `reflect P b` not read as `P <-> b` | views on |
+| `noconv` | atoms compared up to α (syntactic comparison) | Rocq's unification |
+| `budget N` | N inference steps | 5000 |
+
+For example `meson nounfold noconv [lem1; lem2].`, `meson budget 10 []`
+or, at level 1, `meson budget 100.` (level 1 uses only `noconv` and
+`budget`). Two bounds of level 2 remain ordinary Rocq options declared in
+[Meson.v](Meson.v) (they can be `Local`, set in a section or inside a
+proof): `Meson Term Size` and `Meson Equality`. None of these is trusted:
 they only change what the search sees, and Rocq checks the result. No
-constant of a library is named in the code. `Meson Conversion` and `Meson
-Budget` apply to both levels, the others to level 2. `Meson Unfold`,
-`Meson Views` and `Meson Conversion` are on by default; turning them off
-is for measuring each mechanism alone (`bench/configs2.txt`).
+constant of a library is named in the code. Turning the mechanisms off is
+for measuring each one alone (`bench/configs2.txt`; the measurements of
+BENCH2.md were made with the global options `Meson Unfold`, `Meson
+Views`, `Meson Conversion` and `Meson Budget` that the tags replaced).
 
-- **`Meson Unfold`** (string, default `"all"`): the constants that may be
-  unfolded. An atom whose head is such a constant and whose δ-head
+- **Unfolding** (tags `nounfold`, `unfold c1 .. cn`; by default every
+  transparent constant may be unfolded). An atom whose head is such a constant and whose δ-head
   unfolding (then β-normalized) is a product is read as this product:
   `injective f`, `cancel f g`, `{subset A <= B}`, `{in D, P}`,
-  `involutive f` through `cancel`. The value is `"all"` (every
-  transparent constant), `"none"`, or names separated by spaces (only
-  these; the unfolding stops at the first constant not allowed). It is
-  used in two places:
+  `involutive f` through `cancel`. With `unfold c1 .. cn` the unfolding
+  stops at the first constant not listed. It is used in two places:
   - a hypothesis or lemma whose conclusion (after its variables and
     premises) is such an atom gets a second reading with the conclusion
     unfolded, repeatedly: `can_inj : cancel f g -> injective f` is also
@@ -153,15 +164,15 @@ is for measuring each mechanism alone (`bench/configs2.txt`).
   (`unfold: c1 .. cn`, "try unfolding the listed definitions", default
   none, `iff` and `not` always unfolded; https://coqhammer.github.io);
   HOL Light's MESON gets the effect when the definitions are given as
-  theorems (`MESON[injective]`). The default is `"all"` here because a
-  reading is added, never substituted: the atom stays available.
+  theorems (`MESON[injective]`). Every constant is allowed by default here
+  because a reading is added, never substituted: the atom stays available.
   Example (`bench/FOExamples.v`, u1 to u4): `involutive f -> f (f x) = x`
-  is proved by `meson []` with `"all"` and with `"involutive cancel"`,
-  not with `"none"` nor with `"cancel"`.
-- **`Meson Conversion`** (string, default `"unification"`): how atoms are
-  compared. `"syntactic"`: up to α in level 1, first-order unification in
+  is proved by `meson []` and by `meson unfold involutive cancel []`, not
+  by `meson nounfold []` nor by `meson unfold cancel []`.
+- **Conversion** (tag `noconv`; on by default): how atoms are
+  compared. With `noconv`: up to α in level 1, first-order unification in
   level 2 (with curried applications: `?f x` unifies with `rot n x`,
-  `?f := rot n`). `"unification"`: when this fails, Rocq's unification
+  `?f := rot n`). By default, when this fails, Rocq's unification
   (`coq.unify-eq`: conversion, canonical structures): in level 1, two
   convertible atoms get the same number in the environment (the kernel
   checks the conversion when the proof is type-checked); in the level-2
@@ -183,13 +194,13 @@ is for measuring each mechanism alone (`bench/configs2.txt`).
   `bench/FOExamples.v`: e2 and e3 are proved, e1 needs the symmetry of `=`
   (the equality axioms). We have not proved that no call to Rocq's
   unification can still give such a term back: none did on the two
-  benches. The default is `"unification"` from the bench (BENCH2.md: 67
+  benches. Conversion is on by default from the bench (BENCH2.md: 67
   more problems, none lost, same mean time). Example (c1 to c4): `e1 = e2`
   for `e1 e2 : x = y` on `nat` from `eq_irrelevance` (stated on an
   `eqType`: `T := nat_eqType` is found by canonical structures), and
   `injective (f \o g)` (`(f \o g) x` is `f (g x)` by conversion only) are
-  proved with `"unification"` only.
-- **`Meson Views`** (bool, default on): a hypothesis or lemma whose
+  proved by default, not with `noconv`.
+- **Views** (tag `noviews`; on by default): a hypothesis or lemma whose
   conclusion is `reflect P b` (the inductive type
   `Corelib.Init.Datatypes.reflect`) gets a second reading with the
   conclusion `P <-> is_true b`; its proof is `meson_view _ _ (lem ..)`
@@ -197,17 +208,17 @@ is for measuring each mechanism alone (`bench/configs2.txt`).
   [MesonFO.v](MesonFO.v)). Readings combine:
   `Equality.axiom e` unfolds to `forall x y, reflect (x = y) (e x y)`,
   then is read as an equivalence. Example (v1, v2): `x == y -> x = y`
-  from `eqP` is proved with the option on, not with `Unset Meson Views`.
-- **`Meson Budget`** (int, default 5000): the number of inference steps of
+  from `eqP` is proved by `meson [@eqP]`, not by `meson noviews [@eqP]`.
+- **Budget** (tag `budget N`, default 5000): the number of inference steps of
   one search (each attempt to close a literal by reduction or extension,
   each candidate clause tried, each call to Rocq's unification, each
   tableau whose instances are checked), in `meson` and in `meson [..]`.
   Past it the search stops and the tactic fails with `meson: search
-  budget exhausted`. So meson stops by itself, whatever the goal; the
+  budget exhausted, budget N`. So meson stops by itself, whatever the goal; the
   result does not depend on the speed of the machine. On the bench, 5000
   steps take at most about 2.5 s (`fintype.lshift_subproof`,
   `monoid.commgg`). Example (b1): the transitivity chain t7 fails with
-  `Local Set Meson Budget 10`.
+  `meson budget 10 []`.
 
   Rocq's `timeout` is not a bound for meson: we saw `timeout 5` fail to
   stop it for minutes (bench, `monoid.commgg`, `fintype.lshift_subproof`).
@@ -271,25 +282,25 @@ axiom. BENCH.md also has the measurements of variants that were not
 kept.
 
 Level 2: `sh bench/run2.sh` runs `meson [..]`, `firstorder` (without
-hints) and `firstorder` with the core hints on the 392 lemmas of
-mathcomp boot of `bench/LEVEL2.md` that are found, each from the lemmas
-its proof cites; results in [BENCH2.md](BENCH2.md): with the default
-options meson solves 244 (214 without the equality axioms; 63 with
-unfolding, views, conversion and equality off; these counts are from
-`bench/run2multi.sh`, one run), firstorder 34 (49 with hints); after the
-third cleaning pass, `sh bench/run2.sh` (3 runs) gives 245 plus one
-solved in 2 runs of 3, against 239 plus the same one before the pass
-(BENCH2.md, Third cleaning pass); no attempt reaches the 5 s timeout. On 333 problems of fingroup
-and poly (BENCH2.md; first a held-out set, not strictly held out since
-they were run while universals in premises were developed) the defaults
-solve 204 (200 without the equality axioms; 36 with every option off),
-firstorder 4 (8 with hints). Options: `MESON_OPTS`, `MD`, `MC_REQUIRE`,
-`PROOFS`, `FIRSTORDER` (header of `bench/run2.sh`). Several
-configurations in one run: `sh bench/run2multi.sh` (configurations in
-`bench/configs2.txt`; the libraries are loaded once per file instead of
-once per configuration: the 5 configurations on the 333 in 13 min, with
-the same results as 5 separate runs); `bench/compare2.sh` compares two
-outputs.
+hints) and `firstorder` with the core hints on the 392 lemmas of mathcomp
+boot of `bench/LEVEL2.md` that are found, each from the lemmas its proof
+cites; results in [BENCH2.md](BENCH2.md): with the default settings meson
+solves 244 (214 without the equality axioms; 63 with unfolding, views,
+conversion and equality off; these counts are from `bench/run2multi.sh`,
+one run), firstorder 34 (49 with hints); after the third cleaning pass,
+`sh bench/run2.sh` (3 runs) gives 245 plus one solved in 2 runs of
+3, against 239 plus the same one before the pass (BENCH2.md, Third
+cleaning pass); no attempt reaches the 5 s timeout. On 333 problems of
+fingroup and poly (BENCH2.md; first a held-out set, not strictly held
+out since they were run while universals in premises were developed)
+the defaults solve 204 (200 without the equality axioms; 36 with every
+mechanism off), firstorder 4 (8 with hints). Settings of the script:
+`MESON_TAGS`, `MESON_OPTS`, `MD`, `MC_REQUIRE`, `PROOFS`, `FIRSTORDER`
+(header of `bench/run2.sh`). Several configurations in one run:
+`sh bench/run2multi.sh` (configurations in `bench/configs2.txt`; the
+libraries are loaded once per file instead of once per configuration:
+the 5 configurations on the 333 in 13 min, with the same results as 5
+separate runs); `bench/compare2.sh` compares two outputs.
 
 ## Design
 
@@ -346,13 +357,13 @@ on the decided refuted literal). The start clause holds, so one of its
 literals holds, hence `False`.
 
 **Untrusted part** ([Meson.v](Meson.v), in Elpi). The Elpi database
-`meson.db` holds what both levels share: the options, the reification
+`meson.db` holds what both levels share: the tags, the reification
 (one table of connectives, for `Prop` and for `bool`), the clausal form,
 and the search. Reification of the goal and the hypotheses into a
 formula and two lists of atoms (propositions, booleans; an atom is
-compared with those met before as set by `Meson Conversion`); the clauses are computed by evaluating `cnf false false f`
-with `vm_compute`, so the search works on exactly the clauses the checker
-uses. Tautologies, repeated and subsumed clauses are left out of the
+compared with those met before as set by the tag `noconv`); the clauses
+are computed by evaluating `cnf false false f` with `vm_compute`, so the
+search works on exactly the clauses the checker uses. Tautologies, repeated and subsumed clauses are left out of the
 search (as `simpcnf` does in Harrison's book); they stay in the clause
 list, the certificate just does not use them. The search is model
 elimination as in J. Harrison, *Handbook of Practical Logic and Automated
@@ -367,7 +378,7 @@ refuted at the left of a subgoal, in the order of the checker, closes it
 by reduction), on backtracking a new solution of a list of subgoals is
 kept only if it leaves more budget than the previous ones (`cacheconts`
 in `meson.ml`), and iterative deepening goes up to 100, within the
-inference steps of `Meson Budget`. The search returns a tableau (the same
+inference steps of the budget (tag `budget N`). The search returns a tableau (the same
 type at both levels), turned into the certificate `cert`. The tactic
 then applies `meson_bool`
 (no atom in `Prop`) or `meson_sound` and closes `mcheck f k ts = true` by
@@ -459,20 +470,20 @@ then (on `fingraph.finv_f_cycle` it took
 
 **Mechanisms.** Each mechanism of level 2, the general rule it
 implements, its source, its size in MesonFO.v (about, with comments) and
-what it gains on the 392 problems ("alone" = only this option on; from
-BENCH2.md):
+what it gains on the 392 problems ("alone" = only this mechanism on, measured with the
+old global options; from BENCH2.md):
 
 | mechanism | general rule | source | lines | gain |
 |---|---|---|---|---|
 | clauses with variables, unification, instances collected and checked by level 1 | Herbrand: a refutation uses finitely many ground instances | HOL Light meson.ml; Harrison's Handbook, chapter 3 | ~250 | the base: 63 |
 | higher-order spine in Elpi's unification (`unif`) | `?F a1 .. ak` against `g b1 .. bn` gives `?F := g b1 .. b(n-k)` (curried application) | none (first-order unification on curried terms) | 28 | not measured alone |
 | Skolemization of the statements and of definitions hiding a `forall` in premises, case split per Skolem term (`meson_skolem_in`, `meson_skolem`, `@id` hole for the leaf goal) | a ∀ in a negative position becomes a Skolem function; Rocq has no choice, so a case split (drinker's paradox, from `classic`) replaces each Skolem term by a variable | Handbook, chapter 3 (Skolemization); case split: none | ~230 | 191 → 214 |
-| unfolding of definitions (`Meson Unfold`) | a constant whose body is a formula is read as its body | none (HOL Light rewrites with definitions before) | ~75 (with views) | alone 63 → 98 |
-| views (`Meson Views`) | `reflect P b` is read as `P <-> b` | none (mathcomp convention) | (with unfolding) | alone 63 → 77 |
-| conversion (`Meson Conversion`) | two atoms match when Rocq's unification makes them convertible, only when one is ground | none | ~40 | alone 63 → 130 |
+| unfolding of definitions (tags `nounfold`, `unfold`) | a constant whose body is a formula is read as its body | none (HOL Light rewrites with definitions before) | ~75 (with views) | alone 63 → 98 |
+| views (tag `noviews`) | `reflect P b` is read as `P <-> b` | none (mathcomp convention) | (with unfolding) | alone 63 → 77 |
+| conversion (tag `noconv`) | two atoms match when Rocq's unification makes them convertible, only when one is ground | none | ~40 | alone 63 → 130 |
 | cache of slow failures of Rocq's unification | a failure > 5 ms is not tried again in the same search | memoization; HOL Light caches continuations instead | ~60 | time only: 2 timeouts → 0 |
 | clash (`clash`; was the Skolem clash, Skolem terms only) | different rigid heads at the same place under equal rigid heads are not convertible | Martelli and Montanari, clash rule | 15 | time only (7 s per call on fingraph.finv_f_cycle) |
-| budget (`Meson Budget`), term size (`Meson Term Size`) | bound the number of steps and the size of an atom | HOL Light's inference limit | ~35 | bounds (eqtype.compareP: 13 s → 1.7 s failure) |
+| budget (tag `budget N`), term size (`Meson Term Size`) | bound the number of steps and the size of an atom | HOL Light's inference limit | ~35 | bounds (eqtype.compareP: 13 s → 1.7 s failure) |
 | equality axioms in a second search (`Meson Equality`) | reflexivity, `x = y -> x = z -> y = z`, congruence per symbol and position, as lemmas with proofs | HOL Light meson.ml `create_equality_axioms` | ~110 | 214 → 244 (333: 200 → 204) |
 
 The sizes are those before the third cleaning pass (2026-12-22): level 2
