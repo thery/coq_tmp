@@ -102,8 +102,10 @@ Hypotheses (srW : structRightWeakening ent) (slW : structLeftWeakening ent)
 (* The calculus with the two sides exchanged. *)
 Let ent' h A B := ent h B A.
 
-Let slW' : structLeftWeakening ent'. Proof. by move=> h A B a; apply: srW. Qed.
-Let slC' : structLeftContraction ent'. Proof. by move=> h A B a; apply: srC. Qed.
+Let slW' : structLeftWeakening ent'.
+Proof. by move=> h A B a; apply: srW. Qed.
+Let slC' : structLeftContraction ent'.
+Proof. by move=> h A B a; apply: srC. Qed.
 Let pe' : PermutationExchange ent'.
 Proof. by move=> h A A' B B' H pA pB; apply: pe H pB pA. Qed.
 
