@@ -607,13 +607,36 @@ instance of a closure is now made in one walk (`fresh-instance`), where
 it counted the binders, built a tuple of unknowns with an `is` per
 binder, and applied the closure to it.
 
-*Fourth pass: subsumption by clause selection.* Same given clauses as the
-third pass (the lengths of the used and unused lists are the same at each
-of the 88 steps of p46, the 126 of p34, and on the other tests). Procedure
-times (`tools/bench.sh`, median of 5): subsumption by clause selection, p46
-2.31 → 1.45 s (21 → 13 times OCaml), p34 unchanged (0.15 s). After it, of
-the 1.45 s of p46: computing the resolvents 0.53 s, forward subsumption
-0.22 s, backward 0.21 s (instrumented run). Resolvents by `pick` instead of `split`: p46 1.45 → 1.20 s, same given clauses (compared literal by literal at each step). The unused list holds the clause numbers, the closures being hypotheses `closure N Cl`: p46 1.20 → 0.68 s. Appending to a list binds the output in the head of `std.append`, which walks each element (0.55 µs per element when it is small, 1.2 µs when it holds 50 numbers, 5.9 µs at 200), and `replace` appended to a list of 200 closures for each kept clause (360 µs).
+*Fourth pass: why the third pass was 23 times slower.* The third pass
+counted 1.8 s of `incorporate` over 63 808 subsumption tests, about 23 µs
+each. Timed alone, in the same context (the first clause of 151 unused
+ones against a new clause, 20 000 repetitions), a test takes 5.5 µs, a
+fresh instance 0.1 µs. The rest was elsewhere: of the 1.54 s of
+`incorporate` on p46, 0.71 s went to the forward scans (975 scans of 150
+to 230 clauses, about 5 µs per clause, filter included) and 0.51 s to
+`replace` (555 calls, 0.9 ms each). `replace` rebuilds the unused list up
+to the clause it replaces, and binding a unification variable walks the
+bound term: each new cell `[unused M C|R]` walked the closure `C` (Elpi
+costs: 3.1 ms to bind a variable to a list of 20 000 numbers, 33 µs per
+cell to rebuild a list of elements of 200 numbers, against 0.6 µs for
+small ones). The same walk happened at each given-clause step on
+`Used1 = [Cl|Used]`, which walked all the used clauses.
+
+*Fourth pass: the changes*, each measured alone (`tools/bench.sh`, median
+of 5) and kept only if it paid; each keeps the given clauses of the third
+pass (the given clause, as a rigid instance, and the number of used clauses
+are printed at each step and compared on all the tests):
+
+- subsumption by clause selection: p46 2.31 → 1.45 s, p34 unchanged;
+- resolvents by `pick` instead of `split`: p46 1.45 → 1.20 s;
+- the unused list holds clause numbers, the closures being hypotheses
+  `closure N Cl`: p46 1.20 → 0.68 s;
+- the used list passed as an argument instead of bound (`Used1 =
+  [Cl|Used]`): p46 0.68 → 0.58 s, p34 0.14 → 0.12 s.
+
+Tried and dropped (no measurable gain): a two-list queue for the unused
+clauses (to avoid `std.append`, 0.68 s either way), and excluding dead
+clauses from the backward candidates before the scan of `replace`.
 
 *Before the cleaning* (55 lines) every subsumption test against the
 unused clauses ran the unification, closing a clause took a search and a
@@ -960,22 +983,18 @@ own functions: MESON, Gilmore, the truth tables since this pass.
   0.23 s orient 1 606 pending pairs (rewriting 0.16 s: the rules are
   clauses, so each rewriting step is a discrimination-tree lookup and a
   renaming of the rule) and 0.18 s compute 522 critical-pair lists.
-- *Resolution* (21, 23): on p46 Elpi makes 88 given-clause steps, OCaml
-  106, but `incorporate` takes 1.8 of the 2.2 s: 163 290 signature tests
-  of which 63 808 pass and lead to a subsumption test by unification
-  (660 succeed), about 23 µs each, against an OCaml step of about 1 µs.
-  Two changes were tried and measured, and dropped as they gave nothing:
-  keeping with each unused clause a rigid instance (variables as
-  constants) so that no `pi` is needed per test, and a signature with the
-  function symbols as well as the predicates (fewer tests passed, the
-  signatures cost more: 2.0 → 2.6 s).
+- *Resolution* (third pass 21, 23; fourth pass 18, 5.8): on p46 Elpi
+  makes 88 given-clause steps, OCaml 106. The third pass's 23 µs per
+  subsumption test was a misreading: a test takes 5.5 µs, and two thirds
+  of `incorporate` went to walking closures when rebuilding lists (see
+  Resolution, fourth pass, and "Binding a variable" in Elpi costs).
 - *Startup*: 0.17 to 0.26 s to parse, compile and check the program, which
   dominates every total ratio.
 
 == Elpi costs
 
 Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
-200 000 iterations (2 000 for the last four), median of 5, under load 5;
+200 000 iterations (2 000 for the last nine), median of 5, under load 5;
 "extra" is the time added to an iteration of the empty loop.
 
 #table(
@@ -997,11 +1016,23 @@ Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
   [same, goal holding a list of 1 000 numbers], [795],
   [extra: call of a partial application holding 1 000 numbers], [0.21],
   [extra: call of a lambda capturing 1 000 numbers], [285],
+  [extra: rebuilding (as `std.append`) a list of 100 small elements], [88],
+  [same, elements of 200 numbers], [3 900],
+  [extra: walking a list of 100 elements of 200 numbers], [40],
+  [extra: passing a list of 20 000 numbers as an argument], [0.7],
+  [extra: binding a fresh variable to that list (`X = L`)], [3 400],
 )
 
 Requests for Elpi that these measurements support, in the order of their
 effect on the examples:
 
++ *Binding a variable without walking the term.* Binding a unification
+  variable walks the bound term (0.17 µs per node), even when it is
+  ground: rebuilding a list of 100 elements of 200 numbers costs 45 times
+  more than one of small elements, and the third-pass resolution lost two
+  thirds of its time to it. The findall and lambda costs below may come
+  from the same walk (not measured apart). A ground flag on terms, or skipping the walk when
+  the variable is at the current depth, would remove it.
 + *Cheaper `is` and map builtins.* `is` costs about 6 calls of a
   predicate, `std.int.map.add` about 12; Davis–Putnam spends half its time
   in them. An increment or a decrement as a dedicated builtin, or a

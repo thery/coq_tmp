@@ -121,9 +121,9 @@ replace Ns Cl [M|Cs] R Hs Hs1 :- if (std.mem! Ns M) (R = [Cl|Cs], Hs1 = [dead M|
 % Next is the number of the next new clause.
 pred resloop i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
   i:list (inst (list form)), i:list int, i:int.
-resloop Res Used [G|Unused] Next :- closure G Cl, Used1 = [Cl|Used],
-  solutions (r\ sigma D\ std.mem Used1 D, Res Cl D r) News,
-  if (std.mem! News (body [])) true (resloop.add Res Used1 G {std.rev News} Unused Next).
+resloop Res Used [G|Unused] Next :- closure G Cl,
+  solutions (r\ sigma D\ std.mem [Cl|Used] D, Res Cl D r) News,
+  if (std.mem! News (body [])) true (resloop.add Res [Cl|Used] G {std.rev News} Unused Next).
 
 % Incorporate the new clauses (last first, as Harrison's itlist), then go on
 % without the given clause G.
