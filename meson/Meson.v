@@ -46,13 +46,13 @@ unfold-allowed "none" _ :- !, fail.
 unfold-allowed S C :-
   std.exists {rex.split " +" S} (n\ not (n = ""), coq.locate n (const C)).
 
-% The budget: [budget-init Lim] gives the clause [budget-limit L] to assume
-% during a search; [step] counts one step, it fails past the limit
-% (new_int is not undone on backtracking).
+% The budget: [budget-limit L], assumed during a search, is the last step
+% allowed; [step] counts one step and fails past it (new_int is not undone
+% on backtracking).
 pred budget-limit o:int.
 
-pred budget-init o:prop.
-budget-init (budget-limit L) :-
+pred budget-init o:int.
+budget-init L :-
   coq.option.get ["Meson", "Budget"] (coq.option.int (some B)), new_int N, L is N + B.
 
 pred step.
@@ -242,8 +242,8 @@ pred quiet-failure.
 
 pred search i:list prop, i:(tab -> prop), o:tab.
 search Rules Ok T :-
-  budget-init Lim,
-  if ([Lim|Rules] => deepen 0 Ok T) true (Lim => search-failed).
+  budget-init L,
+  if ([budget-limit L|Rules] => deepen 0 Ok T) true (budget-limit L => search-failed).
 
 pred search-failed.
 search-failed :- quiet-failure, !, fail.
