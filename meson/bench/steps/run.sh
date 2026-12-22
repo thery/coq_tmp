@@ -1,0 +1,75 @@
+#!/bin/sh
+# meson on the steps of long proofs (bench/STEPS.md).
+# Usage (from meson/):
+#   sh bench/steps/run.sh prep MOD    copy of the source of MOD (S_MOD.v),
+#                                     its goal dump (fcc), the facts of its
+#                                     long proofs, the probed copies P_MOD_C.v
+#                                     (chunks C of about N=120 goals) and
+#                                     probes_MOD.txt (steps.ml gen)
+#   sh bench/steps/run.sh run MOD C   compile P_MOD_C.v (log log/MOD_C.txt)
+#   sh bench/steps/run.sh long MOD    the long proofs of MOD
+# MOD: a module of mathcomp boot (eqtype, seq, ...) or corelib_ssrbool,
+# corelib_ssrfun.  Every run is under nice -n 19, ulimit -v 8000000 and a
+# wall-clock limit (fcc: 30 min; probes: 16 s per goal tried + 300 s,
+# at most 3300 s).  When meson stops the file with an anomaly (an error
+# that Fail does not catch), the probe of that line is removed and the
+# file run again (ANOMALY-SKIP in the log).
+set -e
+cd "$(dirname "$0")/../.."
+D=bench/steps; W=$D/work; mkdir -p $W
+LIB=$(rocq -where)
+src () {
+  case $1 in
+  corelib_ssrbool) echo $LIB/theories/ssr/ssrbool.v ;;
+  corelib_ssrfun) echo $LIB/theories/ssr/ssrfun.v ;;
+  *) echo $LIB/user-contrib/mathcomp/boot/$1.v ;;
+  esac
+}
+lim () { (ulimit -v 8000000; nice -n 19 timeout -s KILL "$@") }
+case "$1" in
+prep)
+  m=$2; s=$(src $m); b=$(basename $s .v)
+  # the copy: meson first; the module's own qualified names point to the
+  # copy; Corelib's ssr files require their siblings from Corelib
+  { echo "From Meson Require Import MesonFO. Set Printing Width 1000."
+    sed -e "s/\b$b\.\([A-Z]\)/S_$m.\1/g" \
+        -e 's/^Require Import ssreflect ssrfun\./From Corelib Require Import ssreflect ssrfun./' \
+        -e 's/^Require Import ssreflect\./From Corelib Require Import ssreflect./' $s
+  } > $W/S_$m.v
+  lim 1800 fcc -R .,Meson --plugin=coq-lsp.plugin.goaldump $W/S_$m.v > $W/fcc_$m.log 2>&1 || true
+  rm -f $W/S_$m.vo
+  if jq -e 'select(.severity==1)' $W/S_$m.diags > /dev/null; then
+    echo "errors in the copy of $m:"; jq -c 'select(.severity==1)|[.range.start.line,.message]' $W/S_$m.diags | head
+  fi
+  ocaml $D/steps.ml ids $W/S_$m.v.json.goaldump | sort -u > $W/ids_$m.txt
+  { echo "From Meson.bench.steps Require Import Classify."
+    echo "From mathcomp Require Import all_boot."
+    printf 'Elpi steps_class'; while read -r x; do printf ' "%s"' "$x"; done < $W/ids_$m.txt; echo .
+  } > $W/K_$m.v
+  [ -e $D/Classify.vo ] || rocq c -R . Meson -w -notation-overridden $D/Classify.v
+  rocq c -R . Meson -w -notation-overridden $W/K_$m.v > $W/facts_$m.txt 2>&1
+  ocaml $D/steps.ml gen $m $W/S_$m.v.json.goaldump $W/S_$m.v $W/facts_$m.txt $W/P_$m $D/probes_$m.txt ${N:-120}
+  for f in $W/P_${m}_*.v; do sed -i "s/\bS_$m\./$(basename $f .v)./g" $f; done
+  echo "$m: $(ocaml $D/steps.ml long $W/S_$m.v.json.goaldump | wc -l) long proofs, $(wc -l < $D/probes_$m.txt) goals, $(ls $W/P_${m}_*.v | wc -l) chunks" ;;
+run)
+  m=$2; c=$3; f=$W/P_${m}_$c.v; log=$D/log/${m}_$c.txt; mkdir -p $D/log; : > $log
+  n=$(awk -F'\t' -v c=$c '$11 == c' $D/probes_$m.txt | wc -l); t=$((16 * n + 300)); [ $t -gt 3300 ] && t=3300
+  while :; do
+    lim $t rocq c -R . Meson -w -notation-overridden $f > $W/run_${m}_$c.part 2>&1 || echo "EXIT $?" >> $W/run_${m}_$c.part
+    grep -E '^Tactic call|Anomaly|^Error|^EXIT' $W/run_${m}_$c.part >> $log || true
+    grep -q Anomaly $W/run_${m}_$c.part || break
+    l=$(sed -n 's/^File "[^"]*", line \([0-9]*\),.*/\1/p' $W/run_${m}_$c.part | tail -1)
+    [ -n "$l" ] || break
+    # the probe whose attempt stopped the file: drop all the attempts
+    # of its line
+    echo "ANOMALY-SKIP line $l" >> $log
+    sed -E -i "${l}s/Fail \(cut True; \[intros _; once \(time \"[^\"]*\" \(timeout 5 \(solve \[meson( \[[^]]*\])?\]\)\)\) \| \]; fail\)\. //g" $f
+  done
+  rm -f $W/P_${m}_$c.vo $W/P_${m}_$c.vos $W/P_${m}_$c.vok $W/P_${m}_$c.glob $W/.P_${m}_$c.aux $W/run_${m}_$c.part ;;
+probes)
+  # probes_MOD.txt again, without the probed copies
+  m=$2; ocaml $D/steps.ml gen $m $W/S_$m.v.json.goaldump $W/S_$m.v $W/facts_$m.txt - $D/probes_$m.txt ${N:-120} ;;
+long)
+  ocaml $D/steps.ml long $W/S_$2.v.json.goaldump ;;
+*) echo "usage: see the header of $0"; exit 2 ;;
+esac
