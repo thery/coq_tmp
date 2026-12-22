@@ -1,0 +1,22 @@
+WHY Corelib.ssr.ssrbool.in_on2S hidden forall
+WHY Corelib.ssr.ssrbool.pcan_in_inj hidden forall
+WHY Corelib.ssr.ssrbool.can_in_comp hidden forall
+WHY Corelib.ssr.ssrbool.pcan_in_comp hidden forall
+WHY Corelib.ssr.ssrbool.ocan_in_comp hidden forall
+WHY Corelib.ssr.ssrbool.in1_sig other
+WHY Corelib.ssr.ssrbool.in2_sig other
+WHY Corelib.ssr.ssrbool.in3_sig other
+WHY Corelib.ssr.ssrbool.equivalence_relP_in hidden forall
+WHY Corelib.ssr.ssrbool.homo_mono hidden forall
+WHY Corelib.ssr.ssrbool.can_mono hidden forall
+WHY Corelib.ssr.ssrbool.mono1W_in hidden forall
+WHY Corelib.ssr.ssrbool.monoW_in hidden forall
+WHY Corelib.ssr.ssrbool.homoRL_in hidden forall
+WHY Corelib.ssr.ssrbool.homoLR_in hidden forall
+WHY Corelib.ssr.ssrbool.homo_mono_in hidden forall
+WHY Corelib.ssr.ssrbool.monoLR_in hidden forall
+WHY Corelib.ssr.ssrbool.monoRL_in hidden forall
+WHY Corelib.ssr.ssrbool.can_mono_in hidden forall
+WHY Corelib.ssr.ssrbool.in_onS_can hidden forall
+WHY Corelib.ssr.ssrbool.inj_can_sym_in_on hidden forall
+WHY Corelib.ssr.ssrbool.inj_can_sym_on hidden forall
