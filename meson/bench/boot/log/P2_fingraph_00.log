@@ -1,0 +1,6 @@
+File "./bench/boot/log/P2_fingraph_00.v", line 1, characters 0-34:
+Error:
+Error when parsing .vo (from file /home/thery/git/coq_tmp-meson-boot/meson/MesonFO.vo) for library Meson.MesonFO: File /home/thery/git/coq_tmp-meson-boot/meson/MesonFO.vo
+has bad version number 90100 (expected 90299). It is corrupted or was
+compiled with another version of Rocq.
+
