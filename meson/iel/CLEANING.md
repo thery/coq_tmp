@@ -246,6 +246,68 @@ Totals with the generic file counted once (spec+proof):
 | the same, iel_rules.v included | 1917 | 1861 |
 | proof lines only, with iel_rules.v | 1274 | 1106 |
 
+## 5. Ordinary cleaning of the other files
+
+- iel_nd: the 12 rules of natural deduction for theories are instances of
+  two liftings, `ndt1` (one premise) and `ndt2` (two premises); comments
+  and 80 columns.
+- generic Lindenbaum extensions in iel_rules.v, each shared by two
+  files:
+  - `CExtend` (classical: add the formula or its negation), on a
+    structure `lcalc` (derivability, its decision, assumptions,
+    weakening, case analysis on a formula and its negation, ex falso).
+    iel_ndc and iel_hilbert declare their calculus as a canonical
+    instance:
+
+        Canonical ndc_lcalc :=
+          @LCalc _ (fun s => ¬ s) ndc ndcb ndcP ndcA ndcW a_does_not_matter
+            ndc_neg.
+
+    and lose their own copies of `negateAll`, `single_extend`, `extend`
+    and 8 lemmas; `extend_does_not_derive_imp` is a one-line corollary
+    of the generic `extend_does_not_derive_cons`;
+  - `IExtend` (intuitionistic: add the formula unless it derives the
+    excluded one), moved from iel_fmp.  iel_semcut imported iel_fmp
+    only for it (and for `ctx_sub`, `sub_ctx`, `gen_stable`); it now
+    imports iel_rules and iel_decide only.
+- iel_hilbert uses `rep`/`ctx` of iel_rules instead of its own copy.
+- `nd_stable`, `gen_stable` moved to iel_decide (next to `ndP`, `genP`);
+  `ctx_sub`, `sub_ctx` to iel_rules.
+- iel_classical, iel_models: comments, 80 columns.
+- iel_misc, iel_semcut, iel_fmp (beyond the move): unchanged; I found
+  nothing worth changing.
+
+Renamings: `lindenbaum_subset_helper` (iel_ndc, iel_hilbert) is the
+generic `extend_sub`.
+
+## Totals, all IEL files
+
+coqwc spec/proof.  Before = c62011a for the files that existed there,
+and meson-iel (44864f0) for iel_lk, iel_hilbert, iel_misc.
+
+| file | before | now | theirs |
+|---|---|---|---|
+| iel_rules (generic) | - | 157/175 | |
+| iel_forms | 77/5 | 118/48 | 477/554 (with gentree) |
+| iel_nd | 141/260 | 143/255 | 183/418 |
+| iel_models | 46/43 | 47/43 | 45/51 |
+| iel_classical | 69/95 | 71/95 | 137/401 |
+| iel_sc + iel_decide | 214/485 | 196/335 | 192/399 |
+| iel_perm | 89/162 | 89/168 | 301/1358 |
+| iel_fmp | 110/214 | 92/189 | 106/426 |
+| iel_semcut | 59/128 | 60/128 | 47/188 |
+| iel_gk3c | 141/376 | 131/257 | 116/362 |
+| iel_ndc | 161/337 | 148/297 | 255/593 |
+| iel_lk | 122/246 | 135/200 | 123/644 |
+| iel_hilbert | 185/253 | 171/202 | 296/629 |
+| iel_misc | 97/92 | 97/92 | 152/171 |
+| total | 1511/2696 (4207) | 1655/2484 (4139) | 2430/6194 (8624) |
+
+Proof lines go down by 212 (8%), specification lines up by 144 (the
+generic file and its statements).  The total is almost unchanged; the
+gain is in structure (one inversion, one weakening, one extension per
+kind of calculus, the Require graph), not in size.
+
 ## Require graph
 
     iel_forms   : (mathcomp only)
@@ -256,13 +318,15 @@ Totals with the generic file counted once (spec+proof):
     iel_sc      : iel_forms iel_rules iel_nd    (iel_nd: SC <-> ND)
     iel_decide  : iel_forms iel_rules iel_nd iel_sc  (decides SC and ND)
     iel_perm    : iel_forms iel_nd iel_sc       (multiset calculus = SC)
+    iel_fmp     : iel_forms iel_rules iel_nd iel_models iel_sc iel_decide
+    iel_semcut  : iel_forms iel_rules iel_nd iel_models iel_sc iel_decide
+                  (no longer iel_fmp)
     iel_gk3c    : iel_forms iel_rules
     iel_ndc     : iel_forms iel_rules iel_gk3c  (classical ND <-> gk3c)
     iel_lk      : iel_forms iel_rules iel_gk3c  (multiset calculus = gk3c)
-    iel_hilbert : (mathcomp only)
-    iel_misc    : iel_forms iel_nd iel_sc
-    iel_fmp     : iel_forms iel_rules iel_nd iel_models iel_sc iel_decide
-    iel_semcut  : ... iel_fmp
+    iel_hilbert : iel_rules                     (own formulas)
+    iel_misc    : iel_forms iel_nd iel_sc       (iel_sc only for the
+                                                 definition of unK)
 
 The calculi (iel_sc, iel_gk3c, iel_lk) import only iel_forms, iel_rules and the
 calculus they are proved equivalent to.  Before, iel_gk3c imported
