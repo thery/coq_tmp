@@ -383,6 +383,10 @@ longer strictly held out since they were run while universals in premises
 was made) the defaults solve 204 (200 without the equality axioms, 197
 before universals in premises; 36 with every option off),
 firstorder 4 (8 with hints).
+On the 100 first-order problems of Metis in the scope of level 2
+(`bench/MetisFO.v`, translated by `bench/metis2rocq.ml`; option `METIS` of
+`bench/run2.sh`) meson solves 29 and firstorder 15 (BENCH2.md, Metis'
+first-order problems); every failure of meson there is the budget.
 Options: `MESON_OPTS`, `MD`, `MC_REQUIRE`, `PROOFS`, `FIRSTORDER` (header
 of `bench/run2.sh`).
 Several configurations in one run: `sh bench/run2multi.sh` (configurations
