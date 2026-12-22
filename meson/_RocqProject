@@ -22,6 +22,7 @@ iel_semcut.v
 iel_perm.v
 iel_gk3c.v
 iel_ndc.v
+iel_lk.v
 IMeson.v
 bench/Problems.v
 bench/TermSize.v
