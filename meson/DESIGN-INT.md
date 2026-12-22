@@ -1,6 +1,8 @@
 # imeson: an intuitionistic meson without axioms (design, 22 December 2026)
 
-Status: design only, nothing implemented. References: [LITERATURE.md](LITERATURE.md),
+Status (22 December 2026): step 0 done; level 1-int checker (multiple-conclusion
+LJ, MesonLJ.v) done, with a temporary G4ip search (IMeson.v), not the
+non-clausal connection search yet; see README.md and BENCH-INT.md. References: [LITERATURE.md](LITERATURE.md),
 section "Intuitionistic version".
 
 ## Goal
