@@ -18,6 +18,7 @@ iel_classical.v
 iel_sc.v
 iel_decide.v
 iel_fmp.v
+iel_semcut.v
 IMeson.v
 bench/Problems.v
 bench/TermSize.v

@@ -13,8 +13,8 @@
    without any enumeration of candidate worlds.
 
    Definitions:
-     single_extend D O A a == O extended with a, unless A becomes derivable
-          extend D O A L == O extended in turn with the formulas of L
+    single_extend Pb O A a == O extended with a, unless Pb (a :: O) A
+          extend Pb O A L == O extended in turn with the formulas of L
                   wf D X == X is a consistent, prime, deductively closed
                             set of subformulas
                 cworld D == the worlds of the canonical model
@@ -43,26 +43,30 @@ Proof. by case: (genP D G A) => // H /(_ H). Qed.
 
 Section Extend.
 
-Variable D : dtype.
+(* The extension is generic in the decided entailment relation: it serves
+   for natural deduction here and for the sequent calculus in the semantic
+   cut elimination. *)
+Variables (P : seq form -> form -> Prop) (Pb : seq form -> form -> bool).
+Hypothesis PP : forall G s, reflect (P G s) (Pb G s).
 
-Definition single_extend O A a := if ndb D (a :: O) A then O else a :: O.
+Definition single_extend O A a := if Pb (a :: O) A then O else a :: O.
 
 Fixpoint extend O A L :=
   if L is a :: L' then single_extend (extend O A L') A a else O.
 
 (* A single extension contains the context. *)
 Lemma single_extend_subcontext A O B : {subset O <= single_extend O A B}.
-Proof. by rewrite /single_extend; case: ndb => // v; apply: sub_cons. Qed.
+Proof. by rewrite /single_extend; case: Pb => // v; apply: sub_cons. Qed.
 
 (* A single extension either leaves the context unchanged or adds the
    formula. *)
 Lemma extend_two_possibilites G A B :
-  (single_extend G A B = G /\ nd D (B :: G) A) \/
-  (single_extend G A B = B :: G /\ ~ nd D (B :: G) A).
-Proof. by rewrite /single_extend; case: ndP; [left|right]. Qed.
+  (single_extend G A B = G /\ P (B :: G) A) \/
+  (single_extend G A B = B :: G /\ ~ P (B :: G) A).
+Proof. by rewrite /single_extend; case: PP; [left|right]. Qed.
 
 (* An extension does not derive the excluded formula. *)
-Lemma extend_does_not_derive O A L : ~ nd D O A -> ~ nd D (extend O A L) A.
+Lemma extend_does_not_derive O A L : ~ P O A -> ~ P (extend O A L) A.
 Proof.
 elim: L => //= a L IH /IH nA.
 by case: (extend_two_possibilites (extend O A L) A a) => -[->].
@@ -71,6 +75,34 @@ Qed.
 (* An extension contains the context. *)
 Lemma extend_subset O L A : {subset O <= extend O A L}.
 Proof. by elim: L => //= a L IH v /IH; apply: single_extend_subcontext. Qed.
+
+(* An extension is included in the context and the list. *)
+Lemma extend_locally_easy_subset O A L : {subset extend O A L <= O ++ L}.
+Proof.
+elim: L => /= [|a L IH] v; first by rewrite cats0.
+rewrite /single_extend mem_cat inE; case: Pb => [/IH|];
+  first by rewrite mem_cat => /orP[]->; rewrite ?orbT.
+by rewrite inE => /predU1P[->|/IH]; rewrite ?eqxx ?orbT // mem_cat =>
+  /orP[]->; rewrite ?orbT.
+Qed.
+
+(* The extension of a part of the list is included in the list. *)
+Lemma extend_locally_subset L A O :
+  {subset O <= L} -> {subset extend O A L <= L}.
+Proof.
+move=> OL v /extend_locally_easy_subset; rewrite mem_cat.
+by case/orP=> [/OL|].
+Qed.
+
+End Extend.
+
+Section ExtendND.
+
+Variable D : dtype.
+
+Local Notation extend := (extend (ndb D)).
+Local Notation extend_two_possibilites := (extend_two_possibilites (ndP D)).
+Local Notation extend_does_not_derive := (extend_does_not_derive (ndP D)).
 
 (* A formula of the list not derived by the extension implies the
    excluded formula. *)
@@ -82,7 +114,7 @@ move=> nA; elim: L => //= a L IH; rewrite inE => /predU1P[<-|BL] nB.
   case: (extend_two_possibilites (extend O A L) A B) => -[E H].
     by rewrite E; apply: ndII.
   by case: nB; rewrite E; apply/ndA/mem_head.
-have sub := @single_extend_subcontext A (extend O A L) a.
+have sub := @single_extend_subcontext (ndb D) A (extend O A L) a.
 apply: (ndW _ sub); apply: IH BL _ => /ndW /(_ sub); exact: nB.
 Qed.
 
@@ -118,25 +150,7 @@ apply: (extend_does_not_derive_imp nA CL) => /extend_locally_dclosed.
 by move=> /(_ nA CL); apply/negP.
 Qed.
 
-(* An extension is included in the context and the list. *)
-Lemma extend_locally_easy_subset O A L : {subset extend O A L <= O ++ L}.
-Proof.
-elim: L => /= [|a L IH] v; first by rewrite cats0.
-rewrite /single_extend mem_cat inE; case: ndb => [/IH|];
-  first by rewrite mem_cat => /orP[]->; rewrite ?orbT.
-by rewrite inE => /predU1P[->|/IH]; rewrite ?eqxx ?orbT // mem_cat =>
-  /orP[]->; rewrite ?orbT.
-Qed.
-
-(* The extension of a part of the list is included in the list. *)
-Lemma extend_locally_subset L A O :
-  {subset O <= L} -> {subset extend O A L <= L}.
-Proof.
-move=> OL v /extend_locally_easy_subset; rewrite mem_cat.
-by case/orP=> [/OL|].
-Qed.
-
-End Extend.
+End ExtendND.
 
 Section Canonical.
 
@@ -205,15 +219,15 @@ apply: (@Model cworld (fun w1 w2 => \val w1 \subset \val w2)
 - by move=> w1 w2 w3 /ctx_sub/unK_incl H1 H2 v /H1/H2.
 Defined.
 
-Local Notation extend := (extend D).
+Local Notation extend := (extend (ndb D)).
 
 (* The extension of a context of subformulas is a world. *)
 Lemma Lindenbaum_wf G A : {subset G <= U} -> ~ nd D G A ->
   wf (rep (extend G A U)).
 Proof.
-move=> GU nA; have EU := extend_locally_subset (D := D) (A := A) GU.
+move=> GU nA; have EU := extend_locally_subset (Pb := ndb D) (A := A) GU.
 have E := ctx_repE EU.
-have nE := extend_does_not_derive (L := U) nA.
+have nE := extend_does_not_derive (ndP D) (L := U) nA.
 apply/and3P; split.
 - apply/ndP => /ndW H; case: nE; apply: ndE; apply: H => v.
   by rewrite E.
@@ -247,7 +261,7 @@ Proof. by move=> v /extend_subset; rewrite thy_Lindenbaum; apply. Qed.
 Lemma Lindenbaum_nd G A (H : {subset G <= U}) (H' : ~ nd D G A) :
   ~ nd D (thy (Lindenbaum H H')) A.
 Proof.
-move=> /ndW HA; apply: (extend_does_not_derive (L := U) H').
+move=> /ndW HA; apply: (extend_does_not_derive (ndP D) (L := U) H').
 by apply: HA => v; rewrite thy_Lindenbaum.
 Qed.
 
