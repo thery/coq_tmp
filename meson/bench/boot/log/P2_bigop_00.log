@@ -1,0 +1,26 @@
+Tactic call mathcomp.boot.bigop.mem_index_iota idP ran for 0.679 secs (0.667u,0.005s) (failure)
+Tactic call mathcomp.boot.bigop.mem_index_enum noschema ran for 0.367 secs (0.364u,0.s) (failure)
+Tactic call mathcomp.boot.bigop.index_enum_uniq noschema ran for 0.442 secs (0.434u,0.s) (failure)
+Tactic call mathcomp.boot.bigop.big_morph_in noschema ran for 1.012 secs (0.964u,0.007s) (failure)
+Tactic call mathcomp.boot.bigop.big_pred0_eq noschema ran for 1.086 secs (1.058u,0.001s) (failure)
+Tactic call mathcomp.boot.bigop.big_nat_widen noschema ran for 1.338 secs (1.321u,0.s) (failure)
+Tactic call mathcomp.boot.bigop.big_ord_recl noschema ran for 1.285 secs (1.265u,0.002s) (failure)
+Tactic call mathcomp.boot.bigop.big_uniq noschema ran for 1.207 secs (1.162u,0.005s) (failure)
+Tactic call mathcomp.boot.bigop.bigD1 noschema ran for 1.229 secs (1.206u,0.004s) (failure)
+Tactic call mathcomp.boot.bigop.big_rmcond_idem noschema ran for 1.414 secs (1.356u,0.006s) (failure)
+Tactic call mathcomp.boot.bigop.big_rmcond_in_idem noschema ran for 1.207 secs (1.182u,0.005s) (failure)
+Tactic call mathcomp.boot.bigop.big_cat_nat_idem noschema ran for 1.829 secs (1.768u,0.011s) (failure)
+Tactic call mathcomp.boot.bigop.sig_big_dep_idem noschema ran for 3.366 secs (3.293u,0.013s) (failure)
+Tactic call mathcomp.boot.bigop.exchange_big_dep_nat_idem noschema ran for 1.911 secs (1.866u,0.018s) (failure)
+Tactic call mathcomp.boot.bigop.big_rmcond noschema ran for 1.519 secs (1.49u,0.007s) (failure)
+Tactic call mathcomp.boot.bigop.big_rmcond_in noschema ran for 1.471 secs (1.438u,0.012s) (failure)
+Tactic call mathcomp.boot.bigop.big_cat_nat noschema ran for 1.1 secs (1.08u,0.005s) (failure)
+Tactic call mathcomp.boot.bigop.big_nat_widenl noschema ran for 1.386 secs (1.353u,0.013s) (failure)
+Tactic call mathcomp.boot.bigop.big_geq_mkord noschema ran for 0.997 secs (0.978u,0.004s) (failure)
+Debug: elpi lets escape exception: Conversion test raised an anomaly: Anomaly "conversion was given unreduced term (FLambda)." Please report at http://rocq-prover.org/bugs/.
+Tactic call mathcomp.boot.bigop.big_ord_recr noschema ran for 1.468 secs (1.42u,0.008s) (failure)
+Tactic call mathcomp.boot.bigop.eq_big_idem noschema ran for 1.355 secs (1.331u,0.006s) (failure)
+Tactic call mathcomp.boot.bigop.sub_le_big noschema ran for 0.709 secs (0.692u,0.008s) (failure)
+File "./bench/boot/log/P2_bigop_00.v", line 27, characters 84-535:
+Error: Anomaly "in retyping: Not a sort." Please report at http://rocq-prover.org/bugs/.
+

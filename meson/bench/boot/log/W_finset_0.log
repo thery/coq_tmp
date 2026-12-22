@@ -1,0 +1,53 @@
+WHY mathcomp.boot.finset.set_type_ind other
+WHY mathcomp.boot.finset.finset.unlock equation
+WHY mathcomp.boot.finset.pred_of_set.unlock equation
+WHY mathcomp.boot.finset.in_set bool
+WHY mathcomp.boot.finset.setP hidden forall
+WHY mathcomp.boot.finset.in_setT other(is_true)
+WHY mathcomp.boot.finset.eq_finset hidden forall
+WHY mathcomp.boot.finset.set1.unlock equation
+WHY mathcomp.boot.finset.eqEsubset view
+WHY mathcomp.boot.finset.subEproper hidden forall
+WHY mathcomp.boot.finset.eqVproper view
+WHY mathcomp.boot.finset.properEneq hidden forall
+WHY mathcomp.boot.finset.proper_neq view
+WHY mathcomp.boot.finset.eqEproper hidden forall
+WHY mathcomp.boot.finset.eqEcard connected
+WHY mathcomp.boot.finset.properEcard hidden forall
+WHY mathcomp.boot.finset.subset_leqif_cards bool
+WHY mathcomp.boot.finset.sub0set view
+WHY mathcomp.boot.finset.subset0 hidden forall
+WHY mathcomp.boot.finset.proper0 bool
+WHY mathcomp.boot.finset.subset_neq0 bool
+WHY mathcomp.boot.finset.set_enum hidden forall
+WHY mathcomp.boot.finset.enum_set0 hidden forall
+WHY mathcomp.boot.finset.subsetT view
+WHY mathcomp.boot.finset.subsetT_hint view
+WHY mathcomp.boot.finset.subTset bool
+WHY mathcomp.boot.finset.properT hidden forall
+WHY mathcomp.boot.finset.enum_setT hidden forall
+WHY mathcomp.boot.finset.in_set1 bool
+WHY mathcomp.boot.finset.inE bool
+WHY mathcomp.boot.finset.set1_inj view
+WHY mathcomp.boot.finset.enum_set1 hidden forall
+WHY mathcomp.boot.finset.in_setU1 bool
+WHY mathcomp.boot.finset.set_seq1 equation
+WHY mathcomp.boot.finset.set_cons hidden forall
+WHY mathcomp.boot.finset.setU11 bool
+WHY mathcomp.boot.finset.setU1r bool
+WHY mathcomp.boot.finset.set1Ul bool
+WHY mathcomp.boot.finset.set1Ur bool
+WHY mathcomp.boot.finset.in_setC1 bool
+WHY mathcomp.boot.finset.setC11 bool
+WHY mathcomp.boot.finset.in_setD1 bool
+WHY mathcomp.boot.finset.setD11 bool
+WHY mathcomp.boot.finset.setD1K view
+WHY mathcomp.boot.finset.setU1K view
+WHY mathcomp.boot.finset.in_set2 bool
+WHY mathcomp.boot.finset.set21 bool
+WHY mathcomp.boot.finset.set22 bool
+WHY mathcomp.boot.finset.setUC hidden forall
+WHY mathcomp.boot.finset.setUS view
+WHY mathcomp.boot.finset.setSU equation
+WHY mathcomp.boot.finset.set0U hidden forall
+WHY mathcomp.boot.finset.setUA hidden forall

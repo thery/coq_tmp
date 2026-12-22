@@ -1,0 +1,47 @@
+WHY mathcomp.boot.finset.setDIl equation
+WHY mathcomp.boot.finset.setIDA equation
+WHY mathcomp.boot.finset.setIDAC equation
+WHY mathcomp.boot.finset.setDIr equation
+WHY mathcomp.boot.finset.setDDl equation
+WHY mathcomp.boot.finset.setDDr hidden forall
+WHY mathcomp.boot.finset.powersetS view
+WHY mathcomp.boot.finset.powerset0 hidden forall
+WHY mathcomp.boot.finset.powersetT hidden forall
+WHY mathcomp.boot.finset.setI_powerset hidden forall
+WHY mathcomp.boot.finset.sum1dep_card equation
+WHY mathcomp.boot.finset.sum_nat_cond_const equation
+WHY mathcomp.boot.finset.cards0 equation
+WHY mathcomp.boot.finset.cards_eq0 bool
+WHY mathcomp.boot.finset.set0_Nexists view
+WHY mathcomp.boot.finset.cards0_eq hidden forall
+WHY mathcomp.boot.finset.cards1 equation
+WHY mathcomp.boot.finset.cardsUI equation
+WHY mathcomp.boot.finset.cardsID equation
+WHY mathcomp.boot.finset.cardsU1 hidden forall
+WHY mathcomp.boot.finset.cards2 hidden forall
+WHY mathcomp.boot.finset.cardsC1 hidden forall
+WHY mathcomp.boot.finset.cardsD1 hidden forall
+WHY mathcomp.boot.finset.subsetIl view
+WHY mathcomp.boot.finset.subsetIr view
+WHY mathcomp.boot.finset.subsetUl view
+WHY mathcomp.boot.finset.subsetUr view
+WHY mathcomp.boot.finset.subsetDl equation
+WHY mathcomp.boot.finset.subsetDr equation
+WHY mathcomp.boot.finset.sub1set hidden forall
+WHY mathcomp.boot.finset.subset1 hidden forall
+WHY mathcomp.boot.finset.powerset1 hidden forall
+WHY mathcomp.boot.finset.cardsDS view
+WHY mathcomp.boot.finset.subIset view
+WHY mathcomp.boot.finset.subsetI view
+WHY mathcomp.boot.finset.subsetIidl bool
+WHY mathcomp.boot.finset.subsetIidr bool
+WHY mathcomp.boot.finset.powersetI hidden forall
+WHY mathcomp.boot.finset.subUset bool
+WHY mathcomp.boot.finset.subsetU bool
+WHY mathcomp.boot.finset.subsetD bool
+WHY mathcomp.boot.finset.subDset view
+WHY mathcomp.boot.finset.setU_eq0 bool
+WHY mathcomp.boot.finset.setD_eq0 bool
+WHY mathcomp.boot.finset.setI_eq0 hidden forall
+WHY mathcomp.boot.finset.eq0_subset bool
+WHY mathcomp.boot.finset.disjoint_setI0 view

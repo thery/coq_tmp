@@ -1,0 +1,24 @@
+WHY mathcomp.boot.finset.maxset_eq conversion
+WHY mathcomp.boot.finset.maxminset bool
+WHY mathcomp.boot.finset.minmaxset hidden forall
+WHY mathcomp.boot.finset.maxsetsup view
+WHY mathcomp.boot.finset.subset_iterS other(is_true)
+WHY mathcomp.boot.finset.subset_iter hidden forall
+WHY mathcomp.boot.finset.fixsetK view
+WHY mathcomp.boot.finset.minset_fix view
+WHY mathcomp.boot.finset.iter_sub_fix hidden forall
+WHY mathcomp.boot.finset.fix_order_le_max view
+WHY mathcomp.boot.finset.in_iter_fix_orderE view
+WHY mathcomp.boot.finset.fix_order_gt0 view
+WHY mathcomp.boot.finset.in_iter_fixE view
+WHY mathcomp.boot.finset.in_iter bool
+WHY mathcomp.boot.finset.notin_iter hidden forall
+WHY mathcomp.boot.finset.fix_order_small view
+WHY mathcomp.boot.finset.fix_order_big bool
+WHY mathcomp.boot.finset.funsetC_mono hidden forall
+WHY mathcomp.boot.finset.cofixsetK hidden forall
+WHY mathcomp.boot.finset.maxset_cofix hidden forall
+WHY mathcomp.boot.finset.card_fprod hidden forall
+WHY mathcomp.boot.finset.big_tag_cond hidden forall
+WHY mathcomp.boot.finset.big_fprod_dep view
+WHY mathcomp.boot.finset.big_fprod equation

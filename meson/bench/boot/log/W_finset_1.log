@@ -1,0 +1,45 @@
+WHY mathcomp.boot.finset.setTU hidden forall
+WHY mathcomp.boot.finset.setUid hidden forall
+WHY mathcomp.boot.finset.setUUl connected
+WHY mathcomp.boot.finset.setUUr connected
+WHY mathcomp.boot.finset.setIdE hidden forall
+WHY mathcomp.boot.finset.setIC hidden forall
+WHY mathcomp.boot.finset.setIS view
+WHY mathcomp.boot.finset.setSI equation
+WHY mathcomp.boot.finset.setTI hidden forall
+WHY mathcomp.boot.finset.set0I hidden forall
+WHY mathcomp.boot.finset.setIA hidden forall
+WHY mathcomp.boot.finset.setIid hidden forall
+WHY mathcomp.boot.finset.setIIl connected
+WHY mathcomp.boot.finset.setIIr connected
+WHY mathcomp.boot.finset.setIUr hidden forall
+WHY mathcomp.boot.finset.setIUl hidden forall
+WHY mathcomp.boot.finset.setUIr hidden forall
+WHY mathcomp.boot.finset.setUIl hidden forall
+WHY mathcomp.boot.finset.setUK hidden forall
+WHY mathcomp.boot.finset.setKU hidden forall
+WHY mathcomp.boot.finset.setIK hidden forall
+WHY mathcomp.boot.finset.setKI hidden forall
+WHY mathcomp.boot.finset.setCK hidden forall
+WHY mathcomp.boot.finset.subsets_disjoint hidden forall
+WHY mathcomp.boot.finset.disjoints_subset hidden forall
+WHY mathcomp.boot.finset.powersetCE bool
+WHY mathcomp.boot.finset.setCS hidden forall
+WHY mathcomp.boot.finset.setCU hidden forall
+WHY mathcomp.boot.finset.setCI hidden forall
+WHY mathcomp.boot.finset.setUCr hidden forall
+WHY mathcomp.boot.finset.setICr hidden forall
+WHY mathcomp.boot.finset.setC0 hidden forall
+WHY mathcomp.boot.finset.properC bool
+WHY mathcomp.boot.finset.setDE hidden forall
+WHY mathcomp.boot.finset.setSD equation
+WHY mathcomp.boot.finset.setDS bool
+WHY mathcomp.boot.finset.setD0 hidden forall
+WHY mathcomp.boot.finset.set0D hidden forall
+WHY mathcomp.boot.finset.setDT hidden forall
+WHY mathcomp.boot.finset.setTD hidden forall
+WHY mathcomp.boot.finset.setDv hidden forall
+WHY mathcomp.boot.finset.setCD hidden forall
+WHY mathcomp.boot.finset.setID equation
+WHY mathcomp.boot.finset.setDUl equation
+WHY mathcomp.boot.finset.setDUr equation

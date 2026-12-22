@@ -1,0 +1,11 @@
+WHY mathcomp.boot.finset.set1K hidden forall
+WHY mathcomp.boot.finset.omap_unset1K view
+WHY mathcomp.boot.finset.unset10 equation
+WHY mathcomp.boot.finset.unset1K view
+WHY mathcomp.boot.finset.setXnS view
+WHY mathcomp.boot.finset.eq_setXn view
+WHY mathcomp.boot.finset.big_set1E hidden forall
+File "./bench/boot/log/W_finset_4.v", line 11, characters 97-351:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
