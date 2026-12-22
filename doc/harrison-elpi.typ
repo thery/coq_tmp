@@ -152,9 +152,18 @@ formulas to atoms, threaded through the recursion with the counter.
   ```
   define F K :- defined F V, !, K V.
   define F K :- pi v\ defined F v => K v.
-  definition Cls :- defined F V, simpcnf (V <--> F) Cls.
+  definition Cls :- defined F V, definition-cnf V F Cls.
   mk_defcnf Def F K :- Def {nenf F} (g\ K {unions [{simpcnf g} | {solutions definition}]}).
   ```
+- *The clauses of a definition are written directly.* A defined formula is
+  an operation on two literals, so the clauses of `v <=> p /\ q` are
+  `~v \/ p`, `~v \/ q` and `v \/ ~p \/ ~q` (and likewise for `\/` and
+  `<=>`); they are only setified and filtered (tautologies, subsumed
+  clauses) as `simpcnf` does, for the cases where `p` and `q` are equal or
+  opposite. `dp.ml` runs the general `simpcnf` on each definition (NNF,
+  distribution, sorting, subsumption); the tests check, for each operation
+  and each pair of literals among `p`, `~p`, `q`, `~q`, that both give the
+  same clauses.
 - *Continuations.* The new constants exist only inside the scope of their
   `pi`, so the result cannot be returned: the procedures pass the literal
   standing for a formula to a continuation `K`, and `defcnf F K` gives the
@@ -171,9 +180,16 @@ formulas to atoms, threaded through the recursion with the counter.
 of every predicate and of every continuation (`K V Ds`); it is now read off
 the hypotheses. 25 → 37 lines (the named continuations take 10).
 
+*Second pass* (37 → 46 lines). The general `simpcnf` on each definition
+took 0.3 ms for `v <=> p /\ q` and 1.5 ms for `v <=> (p <=> q)`: the 51
+definitions of `prime 11` cost more than OCaml's whole `dplltaut (prime 11)`.
+With the direct clauses, the definitional CNF of `prime 11` takes about a
+third of its former time.
+
 *Tests.* The book's example gives 10 clauses with `defcnf` and 5 with
 `defcnfs`, as in OCaml (the clauses themselves differ only by the names of
-the new atoms); equisatisfiability is checked on three formulas.
+the new atoms); equisatisfiability is checked on three formulas, and the
+direct clauses of a definition against `simpcnf` (48 cases).
 
 *Left.* `defcnf3` (3-CNF variant) is not translated.
 
@@ -270,7 +286,7 @@ atom. Problems with many steps and little unit propagation gain
 (`dptaut (prime 11)`, `dplltaut (ramsey 3 3 6)`, `davisputnam p29`); those
 where most of the work is unit propagation lose (`davisputnam p36`).
 
-*Tests* (`tests/dp-examples.elpi`): 12 examples, all pass.
+*Tests* (`tests/dp-examples.elpi`): 13 examples, all pass.
 
 *Left.* `dplb` (backjumping and learning) is not translated: Elpi's
 backtracking is chronological, and a non-chronological version would need the
@@ -798,8 +814,8 @@ Elpi before → after the cleaning):
   [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+32 → 48 `lib.elpi`)], [—],
   [`prop.ml`], [152], [156 → 173], [19/19],
   [`propexamples.ml`], [73], [81 → 81], [6/6],
-  [`defcnf.ml`], [46], [25 → 37], [defcnf part of `dp`],
-  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 135], [12/12],
+  [`defcnf.ml`], [46], [25 → 37 → 46], [defcnf part of `dp`],
+  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 135], [13/13],
   [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64], [—],
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50 → 54], [9/9],

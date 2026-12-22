@@ -63,7 +63,20 @@ join Op P K Q :- K (Op P Q).
 
 % The clauses of a definition in scope.
 pred definition o:clauses.
-definition Cls :- defined F V, simpcnf (V <--> F) Cls.
+definition Cls :- defined F V, definition-cnf V F Cls.
+
+% The clauses of V <--> F, for F an operation on two literals: those that
+% simpcnf gives, written directly (compared with simpcnf in the tests).
+func definition-cnf form, form -> clauses.
+definition-cnf V (P && Q) Cls :- !,
+  simplify-clauses [[neg V, P], [neg V, Q], [V, {negate P}, {negate Q}]] Cls.
+definition-cnf V (P || Q) Cls :- !,
+  simplify-clauses [[neg V, P, Q], [V, {negate P}], [V, {negate Q}]] Cls.
+definition-cnf V (P <--> Q) Cls :- negate P NP, negate Q NQ,
+  simplify-clauses [[neg V, NP, Q], [neg V, P, NQ], [V, P, Q], [V, NP, NQ]] Cls.
+
+func simplify-clauses clauses -> clauses.
+simplify-clauses Cs Cls :- simplify-sets {setify {std.map Cs setify}} Cls.
 
 % Definitional CNF of F given to K, with the naming strategy Def
 % (maincnf for defcnf, andcnf for defcnfs).
