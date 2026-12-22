@@ -808,6 +808,26 @@ it is now `contra-rules` (and its `count`, `inst-length`). The tests of
 resolution and MESON no longer load the Davis–Putnam, Herbrand and tableaux
 files, and one driver, `tools/bench.elpi`, loads everything.
 
+*Leftovers removed.* `lib.elpi` kept six set operations that nothing uses
+any more (`subtract`, `intersect`, `subset`, `psubset`, `insert` and the
+helpers `mem-of`, `not-mem-of`); they are gone.
+
+*One predicate per method.* The Herbrand procedures were selected by a
+string, `herbrand "gilmore" F N`, through two clauses of `herbrand.run`
+indexed on it; Gilmore's step was a lambda continuation. Now:
+```
+% before
+herbrand Method F N :- skolemize (neg {generalize F}) (g\ herbrand.run Method g N).
+herbrand.run "gilmore" G N :- herbfuns G Cs Fs, under G simpdnf Cl,
+  herbloop (i\ s\ k\ k {gilmore.add i s}) (s\ not (s = [])) [[]] Cl Cs Fs 0 [] 0 N.
+gilmore F N :- herbrand "gilmore" F N, !.
+% after
+gilmore F N :- skolemize (neg {generalize F}) (g\ gilmore.run g N), !.
+gilmore.run G N :- herbfuns G Cs Fs, under G simpdnf Cl,
+  herbloop gilmore.next (s\ not (s = [])) [[]] Cl Cs Fs 0 [] 0 N.
+gilmore.next I S K :- K {gilmore.add I S}.
+```
+
 = Timings and line counts
 
 Times in seconds, wall-clock medians of 5 runs on the same machine. OCaml

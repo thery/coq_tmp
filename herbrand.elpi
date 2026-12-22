@@ -49,15 +49,24 @@ herbloop.next Add Sat Cl Cs Fs L Ts Tried N S :-
   if (Sat S) (herbloop Add Sat S Cl Cs Fs L Ts Tried N) (N = Tried).
 
 % Number of ground instances of the Skolemised negation of F needed for a
-% contradiction, with Method = gilmore or davisputnam.
-pred herbrand i:string, i:form, o:int.
-herbrand Method F N :- skolemize (neg {generalize F}) (g\ herbrand.run Method g N).
+% contradiction: Gilmore (on the DNF) and Davis-Putnam (on the CNF, by DPLL).
+func gilmore form -> int.
+gilmore F N :- skolemize (neg {generalize F}) (g\ gilmore.run g N), !.
 
-pred herbrand.run i:string, i:form, o:int.
-herbrand.run "gilmore" G N :- herbfuns G Cs Fs, under G simpdnf Cl,
-  herbloop (i\ s\ k\ k {gilmore.add i s}) (s\ not (s = [])) [[]] Cl Cs Fs 0 [] 0 N.
-herbrand.run "davisputnam" G N :- herbfuns G Cs Fs, under G simpcnf Cl,
+pred gilmore.run i:form, o:int.
+gilmore.run G N :- herbfuns G Cs Fs, under G simpdnf Cl,
+  herbloop gilmore.next (s\ not (s = [])) [[]] Cl Cs Fs 0 [] 0 N.
+
+func davisputnam form -> int.
+davisputnam F N :- skolemize (neg {generalize F}) (g\ davisputnam.run g N), !.
+
+pred davisputnam.run i:form, o:int.
+davisputnam.run G N :- herbfuns G Cs Fs, under G simpcnf Cl,
   herbloop dp.add-clauses (dp.satisfiable dp.splitting) {std.int.map.empty} Cl Cs Fs 0 [] 0 N.
+
+% K applied to the DNF S joined with the DNF instance I.
+pred gilmore.next i:list (list form), i:list (list form), i:(pred i:list (list form)).
+gilmore.next I S K :- K {gilmore.add I S}.
 
 % Conjoin a DNF instance to the DNF S: all unions of two disjuncts, non trivial.
 func gilmore.add list (list form), list (list form) -> list (list form).
@@ -80,9 +89,3 @@ pred clashes o:form.
 func clash-free list form.
 clash-free [].
 clash-free [L|Ls] :- not (clashes L), clash-free Ls.
-
-func gilmore form -> int.
-gilmore F N :- herbrand "gilmore" F N, !.
-
-func davisputnam form -> int.
-davisputnam F N :- herbrand "davisputnam" F N, !.
