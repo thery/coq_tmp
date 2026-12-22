@@ -203,6 +203,23 @@ purecnf F S :- setify {solutions (clause {nnf F})} S.
 func trivial list form.
 trivial Lits :- std.exists Lits (l\ mem (neg l) Lits), !.
 
+% The union of a set of As and a set of Bs (sets of ground literals, not
+% trivial) when it is not trivial: while A is chosen, the negations of its
+% literals are hypotheses `clashes`, found by indexing.
+pred consistent-union i:list (list form), i:list (list form), o:list form.
+consistent-union As Bs R :- std.mem As A,
+  std.map A (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
+  (Hs => (std.mem Bs B, clash-free B)), union A B R.
+
+% A literal whose negation is in the set being joined.
+:index (12) "DTree"
+pred clashes o:form.
+
+% No literal of the set clashes.
+func clash-free list form.
+clash-free [].
+clash-free [L|Ls] :- not (clashes L), clash-free Ls.
+
 % Drop trivial and subsumed sets.
 func simplify-sets list (list form) -> list (list form).
 simplify-sets S1 S :- std.filter S1 (d\ not (trivial d)) S2,
