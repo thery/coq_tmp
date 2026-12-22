@@ -1,0 +1,15 @@
+% [rocq Names]: prints a Rocq file that checks with icheck the
+% certificates nanoi finds for the valid propositional problems of
+% problems-i.elpi.
+accumulate toicheck.
+accumulate problems-i.
+
+pred rocq i:list string.
+rocq _ :-
+  print "From mathcomp Require Import ssreflect ssrbool seq.",
+  print "From Meson Require Import MesonCore MesonNC MesonIConn.",
+  std.forall {std.findall (problem _ valid _)} example.
+
+pred example i:prop.
+example (problem Name _ F) :- nanoi F C, !, rocq-example {calc ("ex_" ^ Name)} F C.
+example _.

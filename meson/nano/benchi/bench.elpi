@@ -1,0 +1,24 @@
+% Driver for the translated TPTP problems: each problem file starts with
+% "accumulate bench." and gives one [bench-problem Name F] clause.
+% [run] prints "RESULT Name proved|failed Seconds" (prover time only,
+% std.time; failed = no proof up to the path-length limit).
+% [rocq] prints a Rocq file checking the certificate with icheck.
+
+accumulate toicheck.
+
+type tptp-eq ind -> ind -> form.     % TPTP equality, a plain predicate
+
+pred bench-problem o:string, o:form.
+
+pred run i:list string.
+run _ :-
+  bench-problem Name F,
+  std.time (if (nanoi F _) (R = "proved") (R = "failed")) T,
+  print "RESULT" Name R T.
+
+pred rocq i:list string.
+rocq _ :-
+  bench-problem Name F, nanoi F C, !,
+  print "From mathcomp Require Import ssreflect ssrbool seq.",
+  print "From Meson Require Import MesonCore MesonNC MesonIConn.",
+  rocq-example "ok" F C.

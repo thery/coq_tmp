@@ -1,0 +1,465 @@
+% An intuitionistic non-clausal connection prover after Otten's nanoCoP-i,
+% in λProlog.
+%
+% The matrix is the formula tree, as in nano.elpi; every literal carries a
+% prefix, a string of prefix constants and variables that names a world of
+% a Kripke model (Otten, ARQNL 2016, Table 1).  A connection must also make
+% the two prefixes equal: prefix equations are Elpi constraints, simplified
+% as soon as their variables are bound and solved at the end of the search.
+
+% ------------------------------------------------------------------ formulas
+
+kind ind type.                       % individuals
+kind form type.
+type and, or, imp, iff form -> form -> form.
+type neg form -> form.
+type top, bot form.
+type all, ex (ind -> form) -> form.
+
+% [connective F]: F is not an atom.
+pred connective i:form.
+connective (and _ _).
+connective (or _ _).
+connective (imp _ _).
+connective (iff _ _).
+connective (neg _).
+connective top.
+connective bot.
+connective (all _).
+connective (ex _).
+
+% Polarity: p0 for the goal side, p1 for the hypotheses.
+kind pol type.
+type p0, p1 pol.
+
+% [flip P Q]: Q is the opposite polarity.
+pred flip i:pol, o:pol.
+flip p0 p1.
+flip p1 p0.
+
+% Directions in the formula tree; [inst K V] enters the copy K of a node.
+kind dir type.
+kind copy type.
+kind val type.
+type left, right dir.
+type inst copy -> val -> dir.
+type tv ind -> val.                  % a copy of a term variable
+type pv pre -> val.                  % a copy of a prefix variable
+
+% ----------------------------------------------------------------- prefixes
+
+% A prefix is a string; prefix variables are unification variables of type
+% [pre].  A constant is named by the position of its node (as in icheck)
+% and Skolemized over the term variables and the prefix above it.
+kind pre type.
+type eps pre.                        % the empty string
+type cat pre -> pre -> pre.          % concatenation
+type pc list dir -> list ind -> pre -> pre. % a prefix constant
+
+% Skolem terms of δ nodes carry their prefix (for the domain condition).
+type sk list dir -> list ind -> pre -> ind.
+
+% [chars P L0 L]: L is the characters of P (constants and unbound
+% variables), followed by L0.
+func chars pre, list pre -> list pre.
+chars (uvar as V) L [V|L].
+chars eps L L.
+chars (cat A B) L0 L :- chars B L0 L1, chars A L1 L.
+chars (pc Q Xs P) L [pc Q Xs P|L].
+
+% [all-chars Ps Cs]: Cs is the characters of the prefixes Ps.
+func all-chars list pre -> list pre.
+all-chars [] [].
+all-chars [P|Ps] Cs :- all-chars Ps Cs0, chars P Cs0 Cs.
+
+% [string Cs P]: P is the string of the characters Cs.
+func string list pre -> pre.
+string [] eps.
+string [C|Cs] (cat C P) :- string Cs P.
+
+% [bind V Cs]: the variable V is the string of Cs (built first: a partial
+% value would wake the constraints on V too early).
+func bind pre, list pre.
+bind V Cs :- string Cs S, V = S.
+
+% [same C D]: the characters C and D are equal (two constants are unified,
+% so are their Skolem arguments, as in Otten's rule R3).
+pred same i:pre, i:pre.
+same V W :- var V, !, same_var V W.
+same C D :- not (var D), C = D.
+
+% [const C]: the character C is a prefix constant.
+pred const i:pre.
+const (pc _ _ _).
+
+% [unify S T]: the strings S and T (lists of prefixes) are equal; all
+% solutions on backtracking, by splitting the first variable.  Otten and
+% Kreitz's T-string unification (ARQNL 2016, Fig. 4) assumes unbound
+% variables; here they are bound during the search, and it then misses
+% solutions (it fails on [a V b] = [W b]).
+pred unify i:list pre, i:list pre.
+unify S0 T0 :- head S0 S, head T0 T, split S T.
+
+% [head S S']: S' is S with a character first, if not empty.
+func head list pre -> list pre.
+head [eps|S] S' :- !, head S S'.
+head [cat A B|S] S' :- !, head [A, B|S] S'.
+head S S.
+
+% [empty S]: the string S is empty.
+func empty list pre.
+empty S :- all-chars S Cs, std.forall Cs (x\ x = eps).
+
+pred split i:list pre, i:list pre.
+split [] T :- empty T.
+split [X|S] [] :- empty [X|S].
+split [X|S] [Y|T] :- same X Y, !, unify S T.
+split [X|_] [Y|_] :- const X, const Y, !, fail.
+split [C|S] [V|T] :- const C, !, split [V|T] [C|S].
+split [V|S] [C|T] :- const C, !, (V = eps, unify S [C|T] ; split-var V C S T).
+split [V|S] [U|T] :-
+  (V = U, unify S T ; split-var V U S T ; split-var U V T S).
+
+% [split-var V X S T]: V is X followed by a new variable W, and W·S = T.
+pred split-var i:pre, i:pre, i:list pre, i:list pre.
+split-var V X S T :- bind V [X, W], unify [W|S] T.
+
+% ------------------------------------------------- prefix equations as constraints
+
+% All the constraints of one search share a group key; [label G] solves
+% those of group G at the end.
+kind group type.
+kind eqn type.
+type eqn list pre -> list pre -> eqn. % a prefix equation, as characters
+
+% [prefix-eq G S T]: the prefixes S and T are equal.  Forced steps are
+% done at once; the rest waits, as a constraint, for its variables.
+func prefix-eq group, pre, pre.
+prefix-eq G S T :- chars S [] Cs, chars T [] Ds, equation G Cs Ds.
+
+% [equation G Cs Ds]: as [prefix-eq], on characters.
+func equation group, list pre, list pre.
+equation G Cs0 Ds0 :-
+  all-chars Cs0 Cs1, all-chars Ds0 Ds1, strip Cs1 Ds1 Cs2 Ds2,
+  std.rev Cs2 Cs3, std.rev Ds2 Ds3, strip Cs3 Ds3 Cs4 Ds4,
+  std.rev Cs4 Cs, std.rev Ds4 Ds, settle G Cs Ds.
+
+% [strip Cs Ds Cs' Ds']: equal first characters are removed (they must be
+% equal: two constants are unified, two variables must be the same).
+func strip list pre, list pre -> list pre, list pre.
+strip [C|Cs] [D|Ds] Cs' Ds' :- same C D, !, strip Cs Ds Cs' Ds'.
+strip [C|_] [D|_] _ _ :- const C, const D, !, fail.
+strip Cs Ds Cs Ds.
+
+% [settle G Cs Ds]: an empty side or a lone variable is solved; otherwise
+% the equation, if solvable on its own, is suspended on its variables.
+func settle group, list pre, list pre.
+settle _ [] Ds :- !, std.forall Ds (d\ d = eps).
+settle _ Cs [] :- !, std.forall Cs (c\ c = eps).
+settle _ [V] Ds :- var V, !, bind V Ds.
+settle _ Cs [V] :- var V, !, bind V Cs.
+settle G Cs Ds :-
+  solvable Cs Ds,
+  std.filter {std.append Cs Ds} (x\ var x) Vs,
+  declare_constraint (equation G Cs Ds) G Vs.
+
+% [solvable Cs Ds]: the equation has a solution, by itself: it is solved on
+% a copy with fresh variables, so that no other constraint wakes up (Otten
+% also checks each connection alone, ARQNL 2016, Fig. 3, lines 25, 31).
+func solvable list pre, list pre.
+solvable Cs Ds :-
+  rename Cs [] Cs1 M, rename Ds M Ds1 _, not (not (unify Cs1 Ds1)).
+
+% [rename Cs M0 Ds M]: Ds is Cs with fresh variables (M0, M map the old ones
+% to them) and constants without their Skolem arguments.
+func rename list pre, list (pair pre pre) -> list pre, list (pair pre pre).
+rename [] M [] M.
+rename [pc Q _ _|Cs] M0 [pc Q [] eps|Ds] M :- !, rename Cs M0 Ds M.
+rename [V|Cs] M0 [W|Ds] M :- fresh V M0 W M1, rename Cs M1 Ds M.
+
+% [fresh V M0 W M]: W is the variable that M0 maps V to, or a new one.
+func fresh pre, list (pair pre pre) -> pre, list (pair pre pre).
+fresh V M W M :- mapped V M W, !.
+fresh V M W [pr V W|M].
+
+func mapped pre, list (pair pre pre) -> pre.
+mapped V [pr U W|_] W :- same_var U V, !.
+mapped V [_|M] W :- mapped V M W.
+
+% [gather G Es]: Es is the suspended equations of group G, removed from the
+% store; [close G] ends the list.
+func gather group -> list eqn.
+gather G Es :- declare_constraint (gather G Es) G.
+
+func close group.
+close G :- declare_constraint (close G) G.
+
+constraint equation domain gather close {
+  rule \ (equation G Cs Ds) (gather G Es) <=> (Es = [eqn Cs Ds | Es1], gather G Es1).
+  rule \ (gather G Es) (close G) <=> (Es = []).
+}
+
+% [label G]: the equations of group G have a common solution (the domain
+% checks they wake up may add more).
+pred label i:group.
+label G :- gather G Es, close G, solve-all G Es.
+
+% [solve-all G Es]: the equations Es have a common solution, then [label G].
+pred solve-all i:group, i:list eqn.
+solve-all _ [].
+solve-all G [E|Es] :- solve [E|Es], label G.
+
+pred solve i:list eqn.
+solve [].
+solve [eqn Cs Ds|Es] :- unify Cs Ds, solve Es.
+
+% [domain G X P]: every Skolem term in the instance of X has a prefix that
+% is an initial part of P, the prefix of X (Otten 2005, Lemma 1); waits
+% until X is bound.
+func domain group, ind, pre.
+domain G (uvar as X) P :- !, declare_constraint (domain G X P) X.
+domain G (sk _ _ Ps) P :- !, prefix-eq G (cat Ps _) P.
+:untyped
+domain G T P :- constant T _ Args, std.forall Args (a\ domain G a P).
+
+% ----------------------------------------------------------- formula tree
+
+% The matrix: the formula tree with prefixes; δ nodes are Skolemized away.
+kind tree type.
+type lit pol -> form -> pre -> tree. % a literal and its prefix
+type alpha, beta tree -> tree -> tree. % α: both children on a path; β: one
+type gamma pre -> (ind -> tree) -> tree. % a term variable (its prefix)
+type nu (pre -> tree) -> tree.       % a prefix variable
+type axiom tree.                     % empty clause (True^0, False^1)
+type none tree.                      % empty matrix (False^0, True^1)
+
+% [tree-of Xs Q P F Pre T]: T is the matrix of F^P with prefix Pre, at
+% position Q, under the term variables Xs (Otten 2016, Table 1).
+pred tree-of i:list ind, i:list dir, i:pol, i:form, i:pre, o:tree.
+tree-of _ _ P A Pre (lit P A Pre) :- not (connective A).
+tree-of _ _ p0 top _ axiom.
+tree-of _ _ p1 bot _ axiom.
+tree-of _ _ p0 bot _ none.
+tree-of _ _ p1 top _ none.
+tree-of Xs Q P (neg A) Pre T :- tree-of Xs Q P (imp A bot) Pre T.
+tree-of Xs Q P (iff A B) Pre T :- tree-of Xs Q P (and (imp A B) (imp B A)) Pre T.
+tree-of Xs Q p1 (and A B) Pre (alpha TA TB) :- two Xs Q p1 A p1 B Pre TA TB.
+tree-of Xs Q p0 (or A B) Pre (alpha TA TB) :- two Xs Q p0 A p0 B Pre TA TB.
+tree-of Xs Q p0 (imp A B) Pre (alpha TA TB) :-
+  two Xs Q p1 A p0 B (cat Pre (pc Q Xs Pre)) TA TB.
+tree-of Xs Q p0 (and A B) Pre (beta TA TB) :- two Xs Q p0 A p0 B Pre TA TB.
+tree-of Xs Q p1 (or A B) Pre (beta TA TB) :- two Xs Q p1 A p1 B Pre TA TB.
+tree-of Xs Q p1 (imp A B) Pre (nu v\ beta (TA v) (TB v)) :-
+  pi v\ two Xs Q p0 A p1 B (cat Pre v) (TA v) (TB v).
+tree-of Xs Q p1 (all B) Pre (nu v\ gamma (cat Pre v) (T v)) :-
+  pi v x\ tree-of [x|Xs] [left|Q] p1 (B x) (cat Pre v) (T v x).
+tree-of Xs Q p0 (ex B) Pre (gamma Pre T) :-
+  pi x\ tree-of [x|Xs] [left|Q] p0 (B x) Pre (T x).
+tree-of Xs Q p0 (all B) Pre T :-
+  C = cat Pre (pc Q Xs Pre), tree-of Xs [left|Q] p0 (B (sk Q Xs C)) C T.
+tree-of Xs Q p1 (ex B) Pre T :- tree-of Xs [left|Q] p1 (B (sk Q Xs Pre)) Pre T.
+
+% [two Xs Q P A R B Pre TA TB]: the children A^P and B^R, prefix Pre.
+pred two i:list ind, i:list dir, i:pol, i:form, i:pol, i:form, i:pre,
+  o:tree, o:tree.
+two Xs Q P A R B Pre TA TB :-
+  tree-of Xs [left|Q] P A Pre TA, tree-of Xs [right|Q] R B Pre TB.
+
+% ------------------------------------------------------------ literal index
+
+% The way from the root to a literal, root first.
+kind way type.
+type w-alpha dir -> way.                 % child D of an α node
+type w-beta dir -> tree -> way.          % child D of a β node, other child
+type w-gamma pre -> ind -> way.          % γ node (its prefix), instance X
+type w-nu pre -> way.                    % ν node, instance V
+
+% A term under the variables above a literal.
+kind abs type -> type.
+type ab (ind -> abs A) -> abs A.
+type an (pre -> abs A) -> abs A.
+type done A -> abs A.
+
+% [inst T Vs A]: A is T applied to the values Vs.
+pred inst i:abs A, o:list val, o:A.
+inst (done A) [] A.
+inst (ab T) [tv X|Vs] A :- inst (T X) Vs A.
+inst (an T) [pv V|Vs] A :- inst (T V) Vs A.
+
+% [leaf T Ws0 P A Pre Ws]: A^P with prefix Pre is a literal of T, reached
+% by Ws0 (reversed) then Ws; all three abstracted over the variables met.
+pred leaf i:tree, i:list way, o:pol, o:abs form, o:abs pre, o:abs (list way).
+leaf (lit P A Pre) Ws0 P (done A) (done Pre) (done Ws) :- std.rev Ws0 Ws.
+leaf (alpha T _) Ws0 P A Pre Ws :- leaf T [w-alpha left|Ws0] P A Pre Ws.
+leaf (alpha _ T) Ws0 P A Pre Ws :- leaf T [w-alpha right|Ws0] P A Pre Ws.
+leaf (beta T U) Ws0 P A Pre Ws :- leaf T [w-beta left U|Ws0] P A Pre Ws.
+leaf (beta U T) Ws0 P A Pre Ws :- leaf T [w-beta right U|Ws0] P A Pre Ws.
+leaf (gamma Pg B) Ws0 P (ab A) (ab Pre) (ab Ws) :-
+  pi x\ leaf (B x) [w-gamma Pg x|Ws0] P (A x) (Pre x) (Ws x).
+leaf (nu B) Ws0 P (an A) (an Pre) (an Ws) :-
+  pi v\ leaf (B v) [w-nu v|Ws0] P (A v) (Pre v) (Ws v).
+
+% [index T Ls]: Ls are the facts [literal P A Pre Ws] for the literals of T.
+pred index i:tree, o:list prop.
+index T Ls :- std.findall (leaf T [] _ _ _ _) Ss, std.map Ss as-literal Ls.
+
+pred as-literal i:prop, o:prop.
+as-literal (leaf _ _ P A Pre Ws) (literal P A Pre Ws).
+
+% ------------------------------------------------------------- certificates
+
+% A route from the root: [go D] to the child D (an α node, or a β node
+% whose other side the path covers); [go-beta D C] to the child D of a β
+% node, C proving the other child (the β-clause); copies by their values.
+kind step type.
+type go dir -> step.
+type go-beta dir -> cert -> step.
+type go-gamma ind -> step.
+type go-nu pre -> step.
+
+kind cert type.
+type c-axiom cert.                    % the empty clause
+type c-beta cert -> cert -> cert.     % both elements of a clause
+type c-alpha dir -> cert -> cert.     % one clause of a matrix
+type c-gamma ind -> cert -> cert.     % a new copy of a term variable
+type c-nu pre -> cert -> cert.        % a new copy of a prefix variable
+type c-red list step -> pre -> cert.  % reduction: route to the path literal
+type c-ext list step -> pre -> cert.  % extension: route to the literal
+type c-bound cert.                    % the path bound was hit (probe only)
+% In [c-red] and [c-ext], W is the end of the prefix of the polarity-0
+% literal after the prefix of the polarity-1 one (Otten's fresh variable).
+
+% ------------------------------------------------------------------ search
+
+% An element of a clause to prove: a node and its position.
+kind node type.
+type at list dir -> tree -> node.
+
+% The search context, extended with [=>] and so undone on backtracking.
+pred literal o:pol, o:abs form, o:abs pre, o:abs (list way). % the index
+pred limit o:int.                     % bound on the path length
+pred probe.                           % hitting the bound counts as success
+pred restricted.                      % restricted backtracking: a literal is
+                                      % closed once (Otten, AI Comm. 2010)
+pred group o:group.                   % the group of the prefix equations
+pred on-path o:list dir, o:pol, o:form, o:pre. % a literal of the path
+pred copy-of o:list dir, o:copy, o:val. % a copy of the node at a position
+
+% [prove D N C]: C closes every path through N under the active path, of
+% length D.
+pred prove i:int, i:node, o:cert.
+prove _ (at _ axiom) c-axiom.
+prove D (at Q (beta A B)) (c-beta CA CB) :-
+  prove D (at [left|Q] A) CA, prove D (at [right|Q] B) CB.
+prove D (at Q (alpha A _)) (c-alpha left C) :- prove D (at [left|Q] A) C.
+prove D (at Q (alpha _ B)) (c-alpha right C) :- prove D (at [right|Q] B) C.
+prove D (at Q (gamma P B)) (c-gamma X C) :-
+  group G, domain G X P,
+  pi k\ copy-of Q k (tv X) => prove D (at [inst k (tv X)|Q] (B X)) C.
+prove D (at Q (nu B)) (c-nu V C) :-
+  pi k\ copy-of Q k (pv V) => prove D (at [inst k (pv V)|Q] (B V)) C.
+prove D (at Q (lit P A Pre)) C :- restricted, !, connect-lit D Q P A Pre C, !.
+prove D (at Q (lit P A Pre)) C :- connect-lit D Q P A Pre C.
+
+% [connect-lit D Q P A Pre C]: C closes the literal A^P (prefix Pre) at Q.
+pred connect-lit i:int, i:list dir, i:pol, i:form, i:pre, o:cert.
+connect-lit _ _ P A Pre (c-red R W) :-
+  flip P P', on-path Q P' A Pre', connect P Pre Pre' W, route Q [] R.
+connect-lit D Q P A Pre (c-ext R W) :-
+  limit N, D < N, regular P A Pre, flip P P', literal P' B Pr Ws0,
+  inst B Vs A, inst Pr Vs Pre', connect P Pre Pre' W, inst Ws0 Vs Ws,
+  E is D + 1, on-path Q P A Pre => place E [] Ws [] [] R.
+connect-lit D _ _ _ _ c-bound :- probe, limit D.
+
+% [connect P Pre Pre' W]: the literal of polarity P and prefix Pre, and
+% the opposite one of prefix Pre', have equal prefixes once W is appended
+% to the one of polarity 1.
+pred connect i:pol, i:pre, i:pre, o:pre.
+connect p0 Pre Pre' W :- group G, prefix-eq G (cat Pre' W) Pre.
+connect p1 Pre Pre' W :- group G, prefix-eq G (cat Pre W) Pre'.
+
+% [regular P A Pre]: A^P with prefix Pre is not already on the path.
+pred regular i:pol, i:form, i:pre.
+regular P A Pre :- not (on-path _ P B Pr, B == A, Pr == Pre).
+
+% A β node met on the way to a literal: its position, the child taken, the
+% other child, the step to fill.
+kind fork type.
+type fork list dir -> dir -> node -> step -> fork.
+
+% [place D Q Ws R0 Fs R]: from the node at Q, R (after R0, reversed) leads
+% to the literal at the end of the ways Ws, whose β-clause is then proved;
+% each γ or ν node takes a copy in use or a new one; Fs are the β nodes met.
+pred place i:int, i:list dir, i:list way, i:list step, i:list fork,
+  o:list step.
+place D _ [] R0 Fs R :-
+  std.rev R0 R, beta-clause Fs Ns, prove-all D Ns.
+place D Q [w-alpha I|Ws] R0 Fs R :- place D [I|Q] Ws [go I|R0] Fs R.
+place D Q [w-beta I U|Ws] R0 Fs R :-
+  other I J, place D [I|Q] Ws [S|R0] [fork Q I (at [J|Q] U) S|Fs] R.
+place D Q [w-gamma _ X|Ws] R0 Fs R :-
+  copy-of Q K (tv X), place D [inst K (tv X)|Q] Ws [go-gamma X|R0] Fs R.
+place D Q [w-gamma P X|Ws] R0 Fs R :-
+  group G, domain G X P,
+  pi k\ copy-of Q k (tv X) => place D [inst k (tv X)|Q] Ws [go-gamma X|R0] Fs R.
+place D Q [w-nu V|Ws] R0 Fs R :-
+  copy-of Q K (pv V), place D [inst K (pv V)|Q] Ws [go-nu V|R0] Fs R.
+place D Q [w-nu V|Ws] R0 Fs R :-
+  pi k\ copy-of Q k (pv V) => place D [inst k (pv V)|Q] Ws [go-nu V|R0] Fs R.
+
+% [other I J]: J is the other child.
+pred other i:dir, o:dir.
+other left right.
+other right left.
+
+% [beta-clause Fs Ns]: Ns are the other children (with their certificates)
+% of the forks Fs where the path has not chosen; fails if it chose the
+% other side.
+pred beta-clause i:list fork, o:list (pair node cert).
+beta-clause [] [].
+beta-clause [fork Q I _ S|Fs] Ns :- chosen Q I, S = go I, beta-clause Fs Ns.
+beta-clause [fork Q I N S|Fs] [pr N C|Ns] :-
+  not (chosen Q _), S = go-beta I C, beta-clause Fs Ns.
+
+% [prove-all D Ns]: each node of Ns is proved by its certificate.
+pred prove-all i:int, i:list (pair node cert).
+prove-all _ [].
+prove-all D [pr N C|Ns] :- prove D N C, prove-all D Ns.
+
+% [chosen Q D]: the path goes through the child D of the β node at Q.
+pred chosen i:list dir, o:dir.
+chosen Q D :- on-path P _ _ _, below P [D|Q], !.
+
+% [below P Q]: the position P is below Q (Q is a suffix of P).
+pred below i:list dir, o:list dir.
+below Q Q.
+below [_|P] Q :- below P Q.
+
+% [route Q R0 R]: R is the route to the position Q, followed by R0.
+pred route i:list dir, i:list step, o:list step.
+route [] R R.
+route [inst _ (tv X)|Q] R0 R :- route Q [go-gamma X|R0] R.
+route [inst _ (pv V)|Q] R0 R :- route Q [go-nu V|R0] R.
+route [left|Q] R0 R :- route Q [go left|R0] R.
+route [right|Q] R0 R :- route Q [go right|R0] R.
+
+% ------------------------------------------------------------- entry point
+
+% [deepen N M T C]: C proves T, path lengths N, N+1, ..., M (iterative
+% deepening); a larger bound is tried only if the bound N was hit.
+pred deepen i:int, i:int, i:tree, o:cert.
+deepen N _ T C :- limit N => group G => (prove 0 (at [] T) C, label G).
+deepen N M T C :- N < M, hit N T, N1 is N + 1, deepen N1 M T C.
+
+% [hit N T]: some search of T, where hitting the bound N counts as
+% success, succeeds (prefix equations are not solved: an over-approximation).
+pred hit i:int, i:tree.
+hit N T :- not (not (limit N => probe => group _ => prove 0 (at [] T) _)).
+
+% [nanoi F C]: C is an intuitionistic connection proof of F; Otten's
+% strategy [cut,comp(6)]: restricted backtracking up to path length 6, then
+% the complete search up to 20.
+pred nanoi i:form, o:cert.
+nanoi F C :-
+  tree-of [] [] p0 F eps T, index T Ls,
+  Ls => (restricted => deepen 1 6 T C ; deepen 1 20 T C).

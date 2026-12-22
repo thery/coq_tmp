@@ -1,0 +1,70 @@
+% Test problems for nanoi: intuitionistic theorems, and classical theorems
+% that are not intuitionistic (they must not be proved).
+
+% [problem Name E F]: F is a test, expected to be E.
+kind expect type.
+type valid, invalid expect.
+pred problem o:string, o:expect, o:form.
+
+% ------------------------------------------------------------ propositional
+
+type p, q, r form.
+
+problem "i01" valid (imp p p).
+problem "i02" valid (imp (and p q) (and q p)).
+problem "i03" valid (imp (or p q) (or q p)).
+problem "i04" valid (neg (neg (or p (neg p)))).
+problem "i05" valid (iff (imp (or p q) r) (and (imp p r) (imp q r))).
+problem "i06" valid (iff (neg (or p q)) (and (neg p) (neg q))).
+problem "i07" valid (imp (neg (neg (neg p))) (neg p)).
+problem "i08" valid
+  (imp (imp (imp (imp p q) r) r)
+       (imp (imp (imp p q) r) (imp (imp p r) r))).
+problem "i09" valid (imp p (neg (neg p))).
+problem "i10" valid (imp (imp p q) (imp (neg q) (neg p))).
+problem "i11" valid (neg (neg (imp (neg (neg p)) p))).
+problem "i12" valid (imp (or (neg p) (neg q)) (neg (and p q))).
+problem "i13" valid (imp (imp p (imp p q)) (imp p q)).
+problem "i14" valid (neg (neg (imp (imp (imp p q) p) p))).
+problem "i15" valid (imp (imp p (imp q r)) (imp (imp p q) (imp p r))).
+problem "i16" valid (imp (or (imp p q) (imp p r)) (imp p (or q r))).
+problem "i17" valid (iff (neg (neg (imp p q))) (imp (neg (neg p)) (neg (neg q)))).
+problem "i18" valid (imp (and (or p q) (and (imp p r) (imp q r))) r).
+
+problem "c01" invalid (or p (neg p)).
+problem "c02" invalid (imp (imp (imp p q) p) p).
+problem "c03" invalid (imp (neg (neg p)) p).
+problem "c04" invalid (or (imp p q) (imp q p)).
+problem "c05" invalid (imp (neg (and p q)) (or (neg p) (neg q))).
+problem "c06" invalid (imp (imp p q) (or (neg p) q)).
+problem "c07" invalid (or (neg p) (neg (neg p))).
+problem "c08" invalid (imp (imp (neg p) p) p).
+problem "c09" invalid (imp (imp p (or q r)) (or (imp p q) (imp p r))).
+problem "x01" invalid (imp p q).
+problem "x02" invalid (imp (or p q) (and p q)).
+
+% -------------------------------------------------------------- first order
+
+type f, g ind -> form.
+type s ind -> ind -> form.
+
+problem "f01" valid (imp (all x\ f x) (ex x\ f x)).
+problem "f02" valid (imp (ex x\ all y\ s x y) (all y\ ex x\ s x y)).
+problem "f03" valid
+  (iff (all x\ and (f x) (g x)) (and (all x\ f x) (all x\ g x))).
+problem "f04" valid
+  (iff (ex x\ or (f x) (g x)) (or (ex x\ f x) (ex x\ g x))).
+problem "f05" valid (iff (neg (ex x\ f x)) (all x\ neg (f x))).
+problem "f06" valid (imp (ex x\ neg (f x)) (neg (all x\ f x))).
+problem "f07" valid (imp (or p (all x\ f x)) (all x\ or p (f x))).
+problem "f08" valid (imp (all x\ imp p (f x)) (imp p (all x\ f x))).
+problem "f09" valid (neg (neg (all x\ neg (neg (or (f x) (neg (f x))))))).
+problem "f10" valid (imp (all x\ s x x) (all x\ ex y\ s x y)).
+
+problem "d01" invalid (imp (neg (all x\ f x)) (ex x\ neg (f x))).
+problem "d02" invalid (ex x\ imp (f x) (all y\ f y)).
+problem "d03" invalid (imp (all x\ or p (f x)) (or p (all x\ f x))).
+problem "d04" invalid (neg (neg (all x\ or (f x) (neg (f x))))).
+problem "d05" invalid (imp (all x\ neg (neg (f x))) (neg (neg (all x\ f x)))).
+problem "d06" invalid (imp (imp p (ex x\ f x)) (ex x\ imp p (f x))).
+problem "d07" invalid (imp (all x\ ex y\ s x y) (ex y\ all x\ s x y)).

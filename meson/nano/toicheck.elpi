@@ -1,0 +1,254 @@
+% Propositional certificates of nanoi as certificates of the Rocq checker
+% icheck (MesonIConn.v, branch meson-sound), printed as Rocq terms.
+%
+% icheck names a node by its position (a list of booleans, root first,
+% false for the first child), a prefix constant by the position of its
+% node, and gives each prefix variable a ground value (a list of
+% constants) in a substitution keyed by positions.  [icert F C T] mirrors
+% icheck_el: it walks the certificate C of F with icheck's state.
+
+accumulate nanoi.
+
+% Rocq's formulas, positions, ground prefixes and certificates.
+kind rform type.
+type fatom int -> rform.
+type ftop, fbot rform.
+type fand, for, fimp rform -> rform -> rform.
+
+typeabbrev rpos (list bool).
+typeabbrev gstr (list rpos).
+typeabbrev subst (list (pair rpos gstr)).
+
+kind icert type.
+type itrue icert.
+type iconn gstr -> rpos -> subst -> list icert -> icert.
+type ialpha bool -> icert -> icert.
+type ibeta gstr -> icert -> icert -> icert.
+
+% ------------------------------------------------------------- formulas
+
+% [reify As F R]: R is F with its atoms numbered by their place in As.
+pred reify i:list form, i:form, o:rform.
+reify _ top ftop.
+reify _ bot fbot.
+reify As (neg A) (fimp R fbot) :- reify As A R.
+reify As (iff A B) R :- reify As (and (imp A B) (imp B A)) R.
+reify As (and A B) (fand RA RB) :- reify As A RA, reify As B RB.
+reify As (or A B) (for RA RB) :- reify As A RA, reify As B RB.
+reify As (imp A B) (fimp RA RB) :- reify As A RA, reify As B RB.
+reify As A (fatom N) :- not (connective A), index-of As A N.
+
+% [index-of As A N]: A is the element N of As.
+pred index-of i:list form, i:form, o:int.
+index-of [A|_] A 0 :- !.
+index-of [_|As] A N :- index-of As A M, N is M + 1.
+
+% [atoms F As0 As]: As is As0 followed by the new atoms of F.
+pred atoms i:form, i:list form, o:list form.
+atoms (neg A) As0 As :- atoms A As0 As.
+atoms (iff A B) As0 As :- atoms (and A B) As0 As.
+atoms (and A B) As0 As :- atoms A As0 As1, atoms B As1 As.
+atoms (or A B) As0 As :- atoms A As0 As1, atoms B As1 As.
+atoms (imp A B) As0 As :- atoms A As0 As1, atoms B As1 As.
+atoms A As As :- (A = top ; A = bot ; std.mem! As A), !.
+atoms A As0 As :- not (connective A), std.append As0 [A] As.
+
+% [at-pos R X P G]: the node at position X of R^0 is G^P (icheck's sub).
+pred at-pos i:rform, i:rpos, o:pol, o:rform.
+at-pos R X P G :- at-pos-from p0 R X P G.
+
+pred at-pos-from i:pol, i:rform, i:rpos, o:pol, o:rform.
+at-pos-from P R [] P R.
+at-pos-from P R [D|X] P' G :- child P R D Q S, at-pos-from Q S X P' G.
+
+% [child P R D Q S]: the child D of the α or β node R^P is S^Q.
+pred child i:pol, i:rform, i:bool, o:pol, o:rform.
+child P (fand A _) ff P A.
+child P (fand _ B) tt P B.
+child P (for A _) ff P A.
+child P (for _ B) tt P B.
+child P (fimp A _) ff Q A :- flip P Q.
+child P (fimp _ B) tt P B.
+
+% [beta-node P R]: R^P is a β node.
+pred beta-node i:pol, i:rform.
+beta-node p0 (fand _ _).
+beta-node p1 (for _ _).
+beta-node p1 (fimp _ _).
+
+% ------------------------------------------------------- ground prefixes
+
+% [ground P G]: G is the prefix P, constants by position, unbound
+% variables empty.
+pred ground i:pre, o:gstr.
+ground P G :- chars P [] Cs, std.map-filter Cs const-pos G.
+
+pred const-pos i:pre, o:rpos.
+const-pos (pc Q _ _) X :- std.rev Q Q1, std.map Q1 bit X.
+
+% [bit D B]: the direction D as a boolean.
+pred bit i:dir, o:bool.
+bit left ff.
+bit right tt.
+
+% [look S Q G]: G is the value at Q of the substitution S (icheck's look).
+pred look i:subst, i:rpos, o:gstr.
+look [pr Q G|_] Q G :- !.
+look [_|S] Q G :- look S Q G.
+look [] _ [].
+
+% [gpre R S X G]: G is the ground prefix of the node at X (icheck's gpre).
+pred gpre i:rform, i:subst, i:rpos, o:gstr.
+gpre R S X G :- gpw R S [] X G.
+
+pred gpw i:rform, i:subst, i:rpos, i:rpos, o:gstr.
+gpw _ _ _ [] [].
+gpw R S Pre [D|X] G :-
+  seg R S Pre G1, std.append Pre [D] Pre1, gpw R S Pre1 X G2,
+  std.append G1 G2 G.
+
+% [seg R S Q G]: the prefix symbol that the node at Q gives its children.
+pred seg i:rform, i:subst, i:rpos, o:gstr.
+seg R _ Q [Q] :- at-pos R Q p0 (fimp _ _), !.
+seg R S Q G :- at-pos R Q p1 (fimp _ _), !, look S Q G.
+seg _ _ _ [].
+
+% ------------------------------------------------------- certificates
+
+% A literal of the path: its position and substitution.
+kind entry type.
+type entry rpos -> subst -> entry.
+
+% [icert F C T]: T is the icheck certificate of the nanoi certificate C
+% of F.
+pred icert i:form, i:cert, o:icert.
+icert F C T :- atoms F [] As, reify As F R, conv R [] [] [] C T.
+
+% [conv R Path X S C T]: T is C at the position X with substitution S.
+pred conv i:rform, i:list entry, i:rpos, i:subst, i:cert, o:icert.
+conv _ _ _ _ c-axiom itrue.
+conv R Path X S (c-alpha D C) (ialpha B T) :-
+  bit D B, std.append X [B] X1, conv R Path X1 S C T.
+conv R Path X S (c-nu V (c-beta C0 C1)) T :-
+  ground V G, branches R Path X S G C0 C1 T.
+conv R Path X S (c-beta C0 C1) T :- branches R Path X S [] C0 C1 T.
+conv R Path X S (c-red Ro W) (iconn V Y SY []) :-
+  link R X S Ro W V Y SY.
+conv R Path X S (c-ext Ro W) (iconn V Y SY Ts) :-
+  link R X S Ro W V Y SY, Path1 = [entry X [pr X V|S]|Path],
+  siblings R Path1 [] SY Ro Ts.
+
+% [branches R Path X S G C0 C1 T]: the β node at X, value G.
+pred branches i:rform, i:list entry, i:rpos, i:subst, i:gstr, i:cert, i:cert,
+  o:icert.
+branches R Path X S G C0 C1 (ibeta G T0 T1) :-
+  std.append X [ff] X0, std.append X [tt] X1,
+  conv R Path X0 [pr X G|S] C0 T0, conv R Path X1 [pr X G|S] C1 T1.
+
+% [link R X S Ro W V Y SY]: the literal at X (substitution S) is
+% connected to the one at Y (substitution SY) reached by Ro; V is the
+% value of the variable of the literal at X.
+pred link i:rform, i:rpos, i:subst, i:list step, i:pre, o:gstr, o:rpos,
+  o:subst.
+link R X _ Ro W V Y SY :-
+  walk Ro [] [] Y SY0, ground W GW, at-pos R X P _,
+  own P X Y GW SY0 V SY.
+
+% [own P X Y GW SY0 V SY]: the own symbols: the variable of the literal
+% of polarity 1 is GW followed by the constant of the other one.
+pred own i:pol, i:rpos, i:rpos, i:gstr, i:subst, o:gstr, o:subst.
+own p1 _ Y GW SY V SY :- std.append GW [Y] V.
+own p0 X Y GW SY0 [] [pr Y V|SY0] :- std.append GW [X] V.
+
+% [walk Ro X0 S0 Y SY]: the route Ro from X0 ends at Y; SY gives the
+% values of the copies taken.
+pred walk i:list step, i:rpos, i:subst, o:rpos, o:subst.
+walk [] X S X S.
+walk [go D|Ro] X S Y SY :- bit D B, std.append X [B] X1, walk Ro X1 S Y SY.
+walk [go-beta D _|Ro] X S Y SY :- walk [go D|Ro] X S Y SY.
+walk [go-nu V|Ro] X S Y SY :- ground V G, walk Ro X [pr X G|S] Y SY.
+
+% [siblings R Path X SY Ro Ts]: Ts proves the β-clause of the walk Ro
+% from X (icheck's isibs): the other child of each β node that no literal
+% of Path covers.
+pred siblings i:rform, i:list entry, i:rpos, i:subst, i:list step,
+  o:list icert.
+siblings _ _ _ _ [] [].
+siblings R Path X SY [go-nu _|Ro] Ts :- siblings R Path X SY Ro Ts.
+siblings R Path X SY [St|Ro] Ts :-
+  (St = go D ; St = go-beta D _), bit D B, std.append X [B] X1,
+  siblings R Path X1 SY Ro Ts1,
+  if (at-pos R X P G, beta-node P G, not (covered R Path SY X1))
+     (St = go-beta _ C, std.append X [{neg-bit B}] X2,
+      conv R Path X2 SY C T, Ts = [T|Ts1])
+     (Ts = Ts1).
+
+pred neg-bit i:bool, o:bool.
+neg-bit ff tt.
+neg-bit tt ff.
+
+% [covered R Path SY X]: a literal of Path lies below X, with the same
+% ground prefix at X as the instance SY.
+pred covered i:rform, i:list entry, i:subst, i:rpos.
+covered R Path SY X :-
+  std.mem Path (entry E SE), prefix-of X E, gpre R SE X G, gpre R SY X G, !.
+
+% [prefix-of X E]: the position X is above E.
+pred prefix-of i:rpos, i:rpos.
+prefix-of [] _.
+prefix-of [D|X] [D|E] :- prefix-of X E.
+
+% ------------------------------------------------------- Rocq syntax
+
+% [rocq-list Ss S]: S is the Rocq list of the strings Ss.
+pred rocq-list i:list string, o:string.
+rocq-list [] "[::]".
+rocq-list [S|Ss] R :- std.fold Ss S (x\ a\ b\ b is a ^ "; " ^ x) R0, R is "[:: " ^ R0 ^ "]".
+
+pred rocq-form i:rform, o:string.
+rocq-form (fatom N) S :- S is "(FAtom " ^ {std.any->string N} ^ ")".
+rocq-form ftop "FTop".
+rocq-form fbot "FBot".
+rocq-form (fand A B) S :- rocq-bin "FAnd" A B S.
+rocq-form (for A B) S :- rocq-bin "FOr" A B S.
+rocq-form (fimp A B) S :- rocq-bin "FImp" A B S.
+
+pred rocq-bin i:string, i:rform, i:rform, o:string.
+rocq-bin C A B S :- rocq-form A SA, rocq-form B SB, S is "(" ^ C ^ " " ^ SA ^ " " ^ SB ^ ")".
+
+pred rocq-bool i:bool, o:string.
+rocq-bool ff "false".
+rocq-bool tt "true".
+
+pred rocq-pos i:rpos, o:string.
+rocq-pos X S :- std.map X rocq-bool Ss, rocq-list Ss S.
+
+pred rocq-gstr i:gstr, o:string.
+rocq-gstr G S :- std.map G rocq-pos Ss, rocq-list Ss S.
+
+pred rocq-subst i:subst, o:string.
+rocq-subst Sb S :- std.map Sb rocq-binding Ss, rocq-list Ss S.
+
+pred rocq-binding i:pair rpos gstr, o:string.
+rocq-binding (pr Q G) S :- S is "(" ^ {rocq-pos Q} ^ ", " ^ {rocq-gstr G} ^ ")".
+
+pred rocq-icert i:icert, o:string.
+rocq-icert itrue "ITrue".
+rocq-icert (ialpha B T) S :- S is "(IAlpha " ^ {rocq-bool B} ^ " " ^ {rocq-icert T} ^ ")".
+rocq-icert (ibeta G T0 T1) S :-
+  S is "(IBeta " ^ {rocq-gstr G} ^ " " ^ {rocq-icert T0} ^ " " ^ {rocq-icert T1} ^ ")".
+rocq-icert (iconn V Y SY Ts) S :-
+  S is "(IConn " ^ {rocq-gstr V} ^ " " ^ {rocq-pos Y} ^ " " ^ {rocq-subst SY} ^ " "
+       ^ {rocq-icerts Ts} ^ ")".
+
+pred rocq-icerts i:list icert, o:string.
+rocq-icerts [] "IDone".
+rocq-icerts [T|Ts] S :- S is "(INext " ^ {rocq-icert T} ^ " " ^ {rocq-icerts Ts} ^ ")".
+
+% [rocq-example Name F C]: prints a Rocq example checking the certificate
+% C of F with icheck.
+pred rocq-example i:string, i:form, i:cert.
+rocq-example Name F C :-
+  icert F C T, atoms F [] As, reify As F R,
+  print "Example" Name ": icheck" {rocq-form R} {rocq-icert T} ".",
+  print "Proof. by vm_compute. Qed.".
