@@ -613,7 +613,7 @@ of the 88 steps of p46, the 126 of p34, and on the other tests). Procedure
 times (`tools/bench.sh`, median of 5): subsumption by clause selection, p46
 2.31 → 1.45 s (21 → 13 times OCaml), p34 unchanged (0.15 s). After it, of
 the 1.45 s of p46: computing the resolvents 0.53 s, forward subsumption
-0.22 s, backward 0.21 s (instrumented run). Resolvents by `pick` instead of `split`: p46 1.45 → 1.20 s, same given clauses (compared literal by literal at each step).
+0.22 s, backward 0.21 s (instrumented run). Resolvents by `pick` instead of `split`: p46 1.45 → 1.20 s, same given clauses (compared literal by literal at each step). The unused list holds the clause numbers, the closures being hypotheses `closure N Cl`: p46 1.20 → 0.68 s. Appending to a list binds the output in the head of `std.append`, which walks each element (0.55 µs per element when it is small, 1.2 µs when it holds 50 numbers, 5.9 µs at 200), and `replace` appended to a list of 200 closures for each kept clause (360 µs).
 
 *Before the cleaning* (55 lines) every subsumption test against the
 unused clauses ran the unification, closing a clause took a search and a

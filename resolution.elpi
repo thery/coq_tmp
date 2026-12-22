@@ -50,11 +50,6 @@ resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
   pick L1 P Rest1, pick-complementary L2 P Rest2,
   close {nub {std.append Rest1 Rest2}} R.
 
-% The clause contains complementary literals.
-pred tautological i:inst (list form).
-tautological (bind C) :- !, pi x\ tautological (C x).
-tautological (body L) :- trivial L.
-
 % Subsumption is one-way matching done by Elpi's clause selection. An unused
 % clause gets a number N and, while it is in the program, three kinds of
 % hypotheses: as a subsumer, the program clause
@@ -72,9 +67,8 @@ pred in-new o:form.
 pred rlit o:form, o:int.
 pred rigid i:int, o:list form.
 pred dead i:int.
-
-kind unused type.
-type unused int -> inst (list form) -> unused.
+% The closure of the clause N.
+pred closure i:int, o:inst (list form).
 
 % The instance of a closure by the rigid variables fvar "N", fvar "N+1", ...
 func rigid-instance inst (list form), int -> list form.
@@ -83,7 +77,7 @@ rigid-instance (body R) _ R.
 
 % The hypotheses of the unused clause N.
 func unused-hyps int, inst (list form), list form -> list prop.
-unused-hyps N Cl Ls [S, rigid N Ls|Rs] :- subsumer-rule Cl N S, std.map Ls (l\ r\ r = rlit l N) Rs.
+unused-hyps N Cl Ls [S, closure N Cl, rigid N Ls|Rs] :- subsumer-rule Cl N S, std.map Ls (l\ r\ r = rlit l N) Rs.
 
 func subsumer-rule inst (list form), int -> prop.
 subsumer-rule (bind C) N (pi x\ R x) :- pi x\ subsumer-rule (C x) N (R x).
@@ -108,33 +102,33 @@ subsumed-by Cl Ns :- fresh-instance Cl Ls, solutions (subsumed-by.one Ls) Ns.
 pred subsumed-by.one i:list form, o:int.
 subsumed-by.one [L|Ls] N :- rlit L N, rigid N R, std.forall Ls (std.mem R).
 
-% Add the new clause Cl, numbered N, to Unused unless it is tautological or
+% Add the new clause Cl, numbered N, to the numbers Unused of the unused clauses unless it is tautological or
 % subsumed; it replaces the first unused clause it subsumes. Hs are the
 % hypotheses to add.
-pred incorporate i:inst (list form), i:int, i:list unused, o:list unused, o:list prop.
+pred incorporate i:inst (list form), i:int, i:list int, o:list int, o:list prop.
 incorporate Cl N Unused Unused1 Hs :- rigid-instance Cl 0 Ls,
   if (trivial Ls ; subsumed Ls) (Unused1 = Unused, Hs = [])
-     (unused-hyps N Cl Ls Hs0, replace {subsumed-by Cl} (unused N Cl) Unused Unused1 Hs0 Hs).
+     (unused-hyps N Cl Ls Hs0, replace {subsumed-by Cl} N Unused Unused1 Hs0 Hs).
 
-pred replace i:list int, i:unused, i:list unused, o:list unused, i:list prop, o:list prop.
+pred replace i:list int, i:int, i:list int, o:list int, i:list prop, o:list prop.
 replace [] Cl Unused Unused1 Hs Hs :- !, std.append Unused [Cl] Unused1.
 replace _ Cl [] [Cl] Hs Hs.
-replace Ns Cl [unused M C|Cs] R Hs Hs1 :- if (std.mem! Ns M) (R = [Cl|Cs], Hs1 = [dead M|Hs])
-  (R = [unused M C|R1], replace Ns Cl Cs R1 Hs Hs1).
+replace Ns Cl [M|Cs] R Hs Hs1 :- if (std.mem! Ns M) (R = [Cl|Cs], Hs1 = [dead M|Hs])
+  (R = [M|R1], replace Ns Cl Cs R1 Hs Hs1).
 
 % Given-clause loop: resolve the first unused clause with the used ones
 % (itself included) using the resolution rule Res, until the empty clause;
 % Next is the number of the next new clause.
 pred resloop i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
-  i:list (inst (list form)), i:list unused, i:int.
-resloop Res Used [unused G Cl|Unused] Next :- Used1 = [Cl|Used],
+  i:list (inst (list form)), i:list int, i:int.
+resloop Res Used [G|Unused] Next :- closure G Cl, Used1 = [Cl|Used],
   solutions (r\ sigma D\ std.mem Used1 D, Res Cl D r) News,
   if (std.mem! News (body [])) true (resloop.add Res Used1 G {std.rev News} Unused Next).
 
 % Incorporate the new clauses (last first, as Harrison's itlist), then go on
 % without the given clause G.
 pred resloop.add i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
-  i:list (inst (list form)), i:int, i:list (inst (list form)), i:list unused, i:int.
+  i:list (inst (list form)), i:int, i:list (inst (list form)), i:list int, i:int.
 resloop.add Res Used G [] Unused Next :- dead G => resloop Res Used Unused Next.
 resloop.add Res Used G [C|Cs] Unused Next :- incorporate C Next Unused Unused1 Hs,
   Next1 is Next + 1, Hs => resloop.add Res Used G Cs Unused1 Next1.
@@ -142,14 +136,11 @@ resloop.add Res Used G [C|Cs] Unused Next :- incorporate C Next Unused Unused1 H
 % The given-clause loop from the clauses Cls, all unused.
 pred resloop.start i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
   i:list (inst (list form)), i:list (inst (list form)).
-resloop.start Res Used Cls :- std.map2 Cls {std.iota {std.length Cls}} unused-of Unused,
-  std.flatten {std.map Unused unused-of.hyps} Hs, Hs => resloop Res Used Unused {std.length Cls}.
+resloop.start Res Used Cls :- std.length Cls K, std.iota K Unused,
+  std.flatten {std.map2 Cls Unused unused-of.hyps} Hs, Hs => resloop Res Used Unused K.
 
-func unused-of inst (list form), int -> unused.
-unused-of Cl N (unused N Cl).
-
-func unused-of.hyps unused -> list prop.
-unused-of.hyps (unused N Cl) Hs :- unused-hyps N Cl {rigid-instance Cl 0} Hs.
+func unused-of.hyps inst (list form), int -> list prop.
+unused-of.hyps Cl N Hs :- unused-hyps N Cl {rigid-instance Cl 0} Hs.
 
 % Positive resolution: one of the two clauses has only positive literals.
 pred presolvent i:inst (list form), i:inst (list form), o:inst (list form).
