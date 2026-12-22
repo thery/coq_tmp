@@ -3,9 +3,9 @@
 % nanocopi20_swi.pl, www.leancop.de/nanocop-i/, GPL; the source was read,
 % not copied).  The matrix, the search, the settings and the prefix
 % unification are his; the Prolog devices are replaced by λProlog ones:
-% binders for copies, [=>] for the path, lemmas and copies in use, a CHR
-% store for the prefix equations, a safe for the path-limit flag.  The
-% clause numbers [n] below refer to the comments of doc/nanoi.typ.
+% binders for copies, [=>] for the path, lemmas and copies in use, the
+% certificate for the prefix equations, a safe for the path-limit flag,
+% clause indexing for the literal database (doc/nanoi.typ).
 
 % ------------------------------------------------------------------ formulas
 

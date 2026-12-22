@@ -1,6 +1,9 @@
 (* tptp2elpi: translates a TPTP (or ILTP) problem in fof/cnf syntax into a
    λProlog problem for the nano prover (../nano.elpi) and nanoi.
-   Copied unchanged from branch meson-nanobench (dde0eb5).
+   From branch meson-nanobench (dde0eb5), changed to read a problem as
+   nanoCoP-i does (op_tptp2, leancop_equal): right-associative & and |,
+   $true and $false as Otten encodes them, the first conjecture only,
+   the equality axioms in his order.
 
    Usage: tptp2elpi [-root DIR] [-noeq] [-name NAME] FILE.p > FILE.elpi
 
@@ -9,7 +12,7 @@
      ('file',[n1,n2]) are honoured;
    - quantifiers become HOAS binders: ![X,Y]:F is (all x1\ all x2\ F);
      cnf clauses (and open fof formulas) are closed universally;
-   - the problem is (premises => conjectures), or ~premises when there is
+   - the problem is (premises => conjecture), or ~premises when there is
      no conjecture (cnf, or fof with negated_conjecture);
    - = is the predicate tptp-eq; when it occurs, the equality axioms
      (reflexivity, symmetry, transitivity, substitutivity for every
@@ -19,7 +22,8 @@
      arity (t-f-p2, t-f-f1).
 
    The output starts with "accumulate bench." and a [bench-problem Name F]
-   clause; bench.elpi holds the driver.  Errors (tff/thf input, syntax)
+   clause, and [bench-noeq Name F0] (F without equality axioms) when
+   they were added; bench.elpi holds the driver.  Errors (tff/thf input, syntax)
    go to stderr with exit code 2. *)
 
 (* ------------------------------------------------------------- syntax *)

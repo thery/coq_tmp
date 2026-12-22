@@ -2,9 +2,11 @@
 % "accumulate bench." and gives [bench-problem Name F] (and [bench-noeq
 % Name F0], F without the equality axioms, when they were added).
 % [run Stage] prints "RESULT Name proved|failed Seconds" for the stage
-% Stage of Otten's schedule (failed: the search ended without proof).
+% Stage of Otten's schedule (failed: the search ended without proof);
+% [rocq Stage] prints a Rocq file checking with icheck the certificate
+% found at that stage.
 
-accumulate nanoi.
+accumulate toicheck.
 
 type tptp-eq ind -> ind -> form.     % TPTP equality, a plain predicate
 
@@ -37,3 +39,10 @@ run [Stage] :-
   std.time (if (nanoi-with Set F _) (R = "proved") (R = "failed")) T,
   print "RESULT" Name R T.
 
+
+pred rocq i:list string.
+rocq [Stage] :-
+  schedule Stage Set, problem-for Set Name F, nanoi-with Set F C, !,
+  print "From mathcomp Require Import ssreflect ssrbool seq.",
+  print "From Meson Require Import MesonCore MesonNC MesonIConn.",
+  rocq-example "ok" F C.

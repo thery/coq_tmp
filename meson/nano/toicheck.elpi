@@ -3,9 +3,11 @@
 %
 % icheck names a node by its position (a list of booleans, root first,
 % false for the first child), a prefix constant by the position of its
-% node, and gives each prefix variable a ground value (a list of
-% constants) in a substitution keyed by positions.  [icert F C T] mirrors
-% icheck_el: it walks the certificate C of F with icheck's state.
+% node, and gives the prefix variables of an instance ground values (lists
+% of constants) in a substitution keyed by positions.  It walks the
+% formula tree: one child at an α node, both at a β node, a connection at
+% a literal.  [icert F C T] makes that walk from nanoi's certificate C,
+% whose prefix variables the final unification has bound.
 
 accumulate nanoi.
 
@@ -53,16 +55,19 @@ atoms (imp A B) As0 As :- atoms A As0 As1, atoms B As1 As.
 atoms A As As :- (A = top ; A = bot ; std.mem! As A), !.
 atoms A As0 As :- not (connective A), std.append As0 [A] As.
 
-% [at-pos R X P G]: the node at position X of R^0 is G^P (icheck's sub).
-pred at-pos i:rform, i:rpos, o:pol, o:rform.
-at-pos R X P G :- at-pos-from p0 R X P G.
+% The formula being checked, in the context.
+func tree -> rform.
 
-pred at-pos-from i:pol, i:rform, i:rpos, o:pol, o:rform.
-at-pos-from P R [] P R.
-at-pos-from P R [D|X] P' G :- child P R D Q S, at-pos-from Q S X P' G.
+% [at X P G]: the node at the position X is G^P (icheck's sub).
+func at rpos -> pol, rform.
+at X P G :- tree R, at-from p0 R X P G.
+
+func at-from pol, rform, rpos -> pol, rform.
+at-from P R [] P R.
+at-from P R [D|X] P' G :- child P R D Q S, at-from Q S X P' G.
 
 % [child P R D Q S]: the child D of the α or β node R^P is S^Q.
-pred child i:pol, i:rform, i:bool, o:pol, o:rform.
+func child pol, rform, bool -> pol, rform.
 child P (fand A _) ff P A.
 child P (fand _ B) tt P B.
 child P (for A _) ff P A.
@@ -70,133 +75,226 @@ child P (for _ B) tt P B.
 child P (fimp A _) ff Q A :- flip P Q.
 child P (fimp _ B) tt P B.
 
-% [beta-node P R]: R^P is a β node.
-pred beta-node i:pol, i:rform.
-beta-node p0 (fand _ _).
-beta-node p1 (for _ _).
-beta-node p1 (fimp _ _).
+% Node kinds (icheck's kind_at).
+kind nkind type.
+type k-lit, k-true, k-alpha, k-beta, k-none nkind.
+
+func kind-of pol, rform -> nkind.
+kind-of _ (fatom _) k-lit :- !.
+kind-of p0 ftop k-true :- !.
+kind-of p1 fbot k-true :- !.
+kind-of p1 (fand _ _) k-alpha :- !.
+kind-of p0 (for _ _) k-alpha :- !.
+kind-of p0 (fimp _ _) k-alpha :- !.
+kind-of p0 (fand _ _) k-beta :- !.
+kind-of p1 (for _ _) k-beta :- !.
+kind-of p1 (fimp _ _) k-beta :- !.
+kind-of _ _ k-none.
+
+func kind-at rpos -> nkind.
+kind-at X K :- at X P G, kind-of P G K.
 
 % ------------------------------------------------------- ground prefixes
 
-% [ground P G]: G is the prefix P, constants by position, unbound
-% variables empty.
-pred ground i:pre, o:gstr.
-ground P G :- chars P [] Cs, std.map-filter Cs const-pos G.
+% [rpos Q X]: the nanoi position Q (leaf first) as an icheck position.
+func rpos pos -> rpos.
+rpos Q X :- std.map {std.rev Q} bit X.
 
-pred const-pos i:pre, o:rpos.
-const-pos (pc Q _ _) X :- std.rev Q Q1, std.map Q1 bit X.
-
-% [bit D B]: the direction D as a boolean.
-pred bit i:dir, o:bool.
+func bit dir -> bool.
 bit left ff.
 bit right tt.
 
+% [ground S G]: the prefix S, once unified, as constants (positions);
+% variables left free are empty.
+func ground pstr -> gstr.
+ground S G :- constants {flat S} G.
+
+func constants pstr -> gstr.
+constants [] [].
+constants [C|S] G :- var C, !, constants S G.
+constants [pc Q _|S] [X|G] :- rpos Q X, constants S G.
+
+% [subst-of Vs S]: the values of the prefix variables Vs of an instance.
+func subst-of list val -> subst.
+subst-of [] [].
+subst-of [pv N V|Vs] [pr X G|S] :- !, rpos N X, ground [V] G, subst-of Vs S.
+subst-of [_|Vs] S :- subst-of Vs S.
+
 % [look S Q G]: G is the value at Q of the substitution S (icheck's look).
-pred look i:subst, i:rpos, o:gstr.
+func look subst, rpos -> gstr.
 look [pr Q G|_] Q G :- !.
 look [_|S] Q G :- look S Q G.
 look [] _ [].
 
-% [gpre R S X G]: G is the ground prefix of the node at X (icheck's gpre).
-pred gpre i:rform, i:subst, i:rpos, o:gstr.
-gpre R S X G :- gpw R S [] X G.
+% [gpre S X G]: the ground prefix of the node at X (icheck's gpre): the
+% symbols that the nodes above X give their children.
+func gpre subst, rpos -> gstr.
+gpre S X G :- gpw S [] X G.
 
-pred gpw i:rform, i:subst, i:rpos, i:rpos, o:gstr.
-gpw _ _ _ [] [].
-gpw R S Pre [D|X] G :-
-  seg R S Pre G1, std.append Pre [D] Pre1, gpw R S Pre1 X G2,
-  std.append G1 G2 G.
+func gpw subst, rpos, rpos -> gstr.
+gpw _ _ [] [].
+gpw S Pre [D|X] G :-
+  std.append {seg S Pre} {gpw S {std.append Pre [D]} X} G.
 
-% [seg R S Q G]: the prefix symbol that the node at Q gives its children.
-pred seg i:rform, i:subst, i:rpos, o:gstr.
-seg R _ Q [Q] :- at-pos R Q p0 (fimp _ _), !.
-seg R S Q G :- at-pos R Q p1 (fimp _ _), !, look S Q G.
-seg _ _ _ [].
+% [seg S Q G]: the prefix symbol the node at Q gives its children.
+func seg subst, rpos -> gstr.
+seg _ Q [Q] :- at Q p0 (fimp _ _), !.
+seg S Q G :- at Q p1 (fimp _ _), !, look S Q G.
+seg _ _ [].
 
 % ------------------------------------------------------- certificates
 
-% A literal of the path: its position and substitution.
-kind entry type.
-type entry rpos -> subst -> entry.
+% A literal of the icheck path: position, substitution, nanoi prefix (to
+% find the literal a reduction connects to).
+kind step type.
+type step rpos -> subst -> pstr -> step.
+
+% Earlier literals of the clauses above, for the lemmas: the literal (its
+% node), its nanoi prefix, its certificate.
+pred lemma-cert o:pol, o:rform, o:pstr, o:cert.
 
 % [icert F C T]: T is the icheck certificate of the nanoi certificate C
 % of F.
 pred icert i:form, i:cert, o:icert.
-icert F C T :- atoms F [] As, reify As F R, conv R [] [] [] C T.
+icert F (c-start (cc I Vs _ Ps)) T :-
+  atoms F [] As, reify As F R,
+  tree R => down [] {rpos I} {subst-of Vs} [Ps] [] T.
 
-% [conv R Path X S C T]: T is C at the position X with substitution S.
-pred conv i:rform, i:list entry, i:rpos, i:subst, i:cert, o:icert.
-conv _ _ _ _ c-axiom itrue.
-conv R Path X S (c-alpha D C) (ialpha B T) :-
-  bit D B, std.append X [B] X1, conv R Path X1 S C T.
-conv R Path X S (c-nu V (c-beta C0 C1)) T :-
-  ground V G, branches R Path X S G C0 C1 T.
-conv R Path X S (c-beta C0 C1) T :- branches R Path X S [] C0 C1 T.
-conv R Path X S (c-red Ro W) (iconn V Y SY []) :-
-  link R X S Ro W V Y SY.
-conv R Path X S (c-ext Ro W) (iconn V Y SY Ts) :-
-  link R X S Ro W V Y SY, Path1 = [entry X [pr X V|S]|Path],
-  siblings R Path1 [] SY Ro Ts.
+% [down X I S Gs Path T]: T proves the clause at I below the matrix at X,
+% in the instance S with the element certificates Gs (groups: a clause and
+% the e-clause levels below it).
+pred down i:rpos, i:rpos, i:subst, i:list (list cert), i:list step, o:icert.
+down I I S Gs Path T :- !, node I S Gs Path T.
+down X I S Gs Path T :-
+  std.length X N, std.nth N I D, std.append X [D] X1,
+  down X1 I S Gs Path T1, pass X D S T1 T.
 
-% [branches R Path X S G C0 C1 T]: the β node at X, value G.
-pred branches i:rform, i:list entry, i:rpos, i:subst, i:gstr, i:cert, i:cert,
-  o:icert.
-branches R Path X S G C0 C1 (ibeta G T0 T1) :-
-  std.append X [ff] X0, std.append X [tt] X1,
-  conv R Path X0 [pr X G|S] C0 T0, conv R Path X1 [pr X G|S] C1 T1.
+% [pass X D S T1 T]: T proves the node at X from the proof T1 of its child
+% D, between a matrix and its clause: an α node, or the β node of a ¬ of
+% polarity 1 (nanoCoP-i's ¬ has one child, icheck's ⊥ child is true).
+func pass rpos, bool, subst, icert -> icert.
+pass X D _ T1 (ialpha D T1) :- kind-at X k-alpha, !.
+pass X ff S T1 (ibeta V T1 itrue) :-
+  kind-at X k-beta, kind-at {std.append X [tt]} k-true, look S X V.
 
-% [link R X S Ro W V Y SY]: the literal at X (substitution S) is
-% connected to the one at Y (substitution SY) reached by Ro; V is the
-% value of the variable of the literal at X.
-pred link i:rform, i:rpos, i:subst, i:list step, i:pre, o:gstr, o:rpos,
-  o:subst.
-link R X _ Ro W V Y SY :-
-  walk Ro [] [] Y SY0, ground W GW, at-pos R X P _,
-  own P X Y GW SY0 V SY.
+% [node X S Gs Path T]: T proves the node at X of the clause: an element
+% with its certificate, or both children of a β node, or a true node, or
+% the child of an α node that a spliced clause comes from.
+pred node i:rpos, i:subst, i:list (list cert), i:list step, o:icert.
+node X S Gs Path T :- element-at Gs X C Before, !,
+  lemmas Before Ls, Ls => cert X S Path C T.
+node X S Gs Path (ibeta V T0 T1) :- kind-at X k-beta, !,
+  look S X V, node {std.append X [ff]} S Gs Path T0,
+  node {std.append X [tt]} S Gs Path T1.
+node X _ _ _ itrue :- kind-at X k-true, !.
+node X S Gs Path (ialpha D T) :- kind-at X k-alpha,
+  std.mem [ff, tt] D, node {std.append X [D]} S Gs Path T, !.
 
-% [own P X Y GW SY0 V SY]: the own symbols: the variable of the literal
-% of polarity 1 is GW followed by the constant of the other one.
-pred own i:pol, i:rpos, i:rpos, i:gstr, i:subst, o:gstr, o:subst.
-own p1 _ Y GW SY V SY :- std.append GW [Y] V.
-own p0 X Y GW SY0 [] [pr Y V|SY0] :- std.append GW [X] V.
+% [element-at Gs X C Before]: C, in a group of Gs, is the certificate of
+% the element at X, after the certificates Before of its group.
+pred element-at i:list (list cert), i:rpos, o:cert, o:list cert.
+element-at Gs X C Before :- std.mem Gs G, split-at G X Before C.
 
-% [walk Ro X0 S0 Y SY]: the route Ro from X0 ends at Y; SY gives the
-% values of the copies taken.
-pred walk i:list step, i:rpos, i:subst, o:rpos, o:subst.
-walk [] X S X S.
-walk [go D|Ro] X S Y SY :- bit D B, std.append X [B] X1, walk Ro X1 S Y SY.
-walk [go-beta D _|Ro] X S Y SY :- walk [go D|Ro] X S Y SY.
-walk [go-nu V|Ro] X S Y SY :- ground V G, walk Ro X [pr X G|S] Y SY.
+pred split-at i:list cert, i:rpos, o:list cert, o:cert.
+split-at [C|_] X [] C :- cert-pos C X, !.
+split-at [D|Cs] X [D|Before] C :- split-at Cs X Before C.
 
-% [siblings R Path X SY Ro Ts]: Ts proves the β-clause of the walk Ro
-% from X (icheck's isibs): the other child of each β node that no literal
-% of Path covers.
-pred siblings i:rform, i:list entry, i:rpos, i:subst, i:list step,
+% [cert-pos C X]: C is the certificate of the element at X.
+pred cert-pos i:cert, i:rpos.
+cert-pos (c-mat J _) X :- rpos J X.
+cert-pos (c-lem Q _) X :- rpos Q X.
+cert-pos (c-red Q _ _) X :- rpos Q X.
+cert-pos (c-ext Q _ _ _ _) X :- rpos Q X.
+
+% [lemmas Cs Ls]: the literals closed by Cs are lemmas for the elements
+% after them (Otten's Lem).
+func lemmas list cert -> list prop.
+lemmas [] [].
+lemmas [C|Cs] [L|Ls] :- as-lemma C L, !, lemmas Cs Ls.
+lemmas [_|Cs] Ls :- lemmas Cs Ls.
+
+% [as-lemma C L]: L records the literal closed by C.
+pred as-lemma i:cert, o:prop.
+as-lemma (c-red Q _ E as C) (lemma-cert P A Pre C) :-
+  rpos Q X, at X P A, sides P E Pre _.
+as-lemma (c-ext Q _ _ E _ as C) (lemma-cert P A Pre C) :-
+  rpos Q X, at X P A, sides P E Pre _.
+
+% [sides P E Pre Pre']: the prefixes of the literal of polarity P and of
+% the other one, in the equation S·W = T.
+func sides pol, eqn -> pstr, pstr.
+sides p1 (eqn S _ T) S T.
+sides p0 (eqn S _ T) T S.
+
+% [cert X S Path C T]: T proves the element at X, in the instance S, with
+% its certificate C.
+pred cert i:rpos, i:subst, i:list step, i:cert, o:icert.
+cert _ S Path (c-mat J (cc I Vs _ Ps)) T :-
+  down {rpos J} {rpos I} {std.append {subst-of Vs} S} [Ps] Path T.
+cert X S Path (c-lem _ Pre) T :-
+  at X P A, lemma-cert P A Pre' C, Pre' == Pre, !, cert X S Path C T.
+cert X S Path (c-red _ Q E) (iconn V Y SY []) :-
+  at X P _, sides P E Pre Pre', at {rpos Q} PY AY,
+  std.mem Path (step Y SP PreP), PreP == Pre', at Y PY AY, !,
+  own P X Y E SP V SY, isibs [step X [pr X V|S] Pre|Path] SY [] Y [].
+cert X S Path (c-ext _ Q (cc _ _ _ Cs) E Way) (iconn V Y SY Ts) :-
+  rpos Q Y, at X P _, sides P E Pre _,
+  own P X Y E {subst-of Way} V SY, Path1 = [step X [pr X V|S] Pre|Path],
+  nodes {isibs Path1 SY [] Y} SY {groups Y Cs} Path1 Ts.
+
+% [nodes Xs S Gs Path Ts]: Ts prove the nodes Xs.
+pred nodes i:list rpos, i:subst, i:list (list cert), i:list step,
   o:list icert.
-siblings _ _ _ _ [] [].
-siblings R Path X SY [go-nu _|Ro] Ts :- siblings R Path X SY Ro Ts.
-siblings R Path X SY [St|Ro] Ts :-
-  (St = go D ; St = go-beta D _), bit D B, std.append X [B] X1,
-  siblings R Path X1 SY Ro Ts1,
-  if (at-pos R X P G, beta-node P G, not (covered R Path SY X1))
-     (St = go-beta _ C, std.append X [{neg-bit B}] X2,
-      conv R Path X2 SY C T, Ts = [T|Ts1])
-     (Ts = Ts1).
+nodes [] _ _ _ [].
+nodes [X|Xs] S Gs Path [T|Ts] :- node X S Gs Path T, nodes Xs S Gs Path Ts.
 
-pred neg-bit i:bool, o:bool.
+% [own P X Y E Base V SY]: the values of the connection E between X (of
+% polarity P) and Y: the variable of the literal of polarity 1 is W·c, c
+% the constant of the other one (nanoCoP-i's prefixes have no own symbol;
+% icheck's have).  V is that of X, SY is the instance Base of Y.
+func own pol, rpos, rpos, eqn, subst -> gstr, subst.
+own p1 _ Y (eqn _ W _) Base V Base :- std.append {ground [W]} [Y] V.
+own p0 X Y (eqn _ W _) Base [] [pr Y V|Base] :- std.append {ground [W]} [X] V.
+
+% [isibs Path SY Pre Y Xs]: the extension clause of a connection to the
+% instance SY of the literal at Pre·Y (icheck's isibs): at each β node, the
+% other child, unless a literal of Path lies below the child taken with
+% the same ground prefix there.
+func isibs list step, subst, rpos, rpos -> list rpos.
+isibs _ _ _ [] [].
+isibs Path SY Pre [D|Y] Xs :-
+  std.append Pre [D] X1, isibs Path SY X1 Y Rest,
+  if (kind-at Pre k-beta, not (covered Path SY X1))
+     (neg-bit D E, std.append Pre [E] X2, Xs = [X2|Rest])
+     (Xs = Rest).
+
+func neg-bit bool -> bool.
 neg-bit ff tt.
 neg-bit tt ff.
 
-% [covered R Path SY X]: a literal of Path lies below X, with the same
-% ground prefix at X as the instance SY.
-pred covered i:rform, i:list entry, i:subst, i:rpos.
-covered R Path SY X :-
-  std.mem Path (entry E SE), prefix-of X E, gpre R SE X G, gpre R SY X G, !.
+% [covered Path SY X]: a literal of Path lies below X, with the ground
+% prefix of the instance SY at X.
+pred covered i:list step, i:subst, i:rpos.
+covered Path SY X :-
+  std.mem Path (step E SE _), prefix-of X E, gpre SE X G, gpre SY X G, !.
 
 % [prefix-of X E]: the position X is above E.
 pred prefix-of i:rpos, i:rpos.
 prefix-of [] _.
 prefix-of [D|X] [D|E] :- prefix-of X E.
+
+% [groups Y Cs Gs]: the element certificates Cs of an e-clause, by clause:
+% the clause itself, then the levels below it on the way to Y.
+func groups rpos, list cert -> list (list cert).
+groups Y Cs [Os|Gs] :- split-way Y Cs Os Gs.
+
+% [split-way Y Cs Os Gs]: Os are the certificates of Cs off the way to Y,
+% Gs the groups of the level on it.
+func split-way rpos, list cert -> list cert, list (list cert).
+split-way _ [] [] [].
+split-way Y [c-mat J (cc _ _ _ Ps)|Cs] Os Gs :- prefix-of {rpos J} Y, !,
+  split-way Y Cs Os Gs1, std.append {groups Y Ps} Gs1 Gs.
+split-way Y [C|Cs] [C|Os] Gs :- split-way Y Cs Os Gs.
 
 % ------------------------------------------------------- Rocq syntax
 
