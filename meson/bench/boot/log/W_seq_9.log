@@ -1,0 +1,49 @@
+WHY mathcomp.boot.seq.unzip1_map_nth_zip equation
+WHY mathcomp.boot.seq.unzip2_map_nth_zip equation
+WHY mathcomp.boot.seq.zip_uniql view
+WHY mathcomp.boot.seq.zip_uniqr view
+WHY mathcomp.boot.seq.perm_zip_sym connected
+WHY mathcomp.boot.seq.perm_zip1 view
+WHY mathcomp.boot.seq.perm_zip2 other(is_true)
+WHY mathcomp.boot.seq.eqseq_all bool
+WHY mathcomp.boot.seq.eq_map_all bool
+WHY mathcomp.boot.seq.size_flatten equation
+WHY mathcomp.boot.seq.flatten_cat equation
+WHY mathcomp.boot.seq.size_reshape equation
+WHY mathcomp.boot.seq.nth_reshape hidden forall
+WHY mathcomp.boot.seq.flattenK equation
+WHY mathcomp.boot.seq.reshapeKr bool
+WHY mathcomp.boot.seq.reshapeKl bool
+WHY mathcomp.boot.seq.flatten_rcons equation
+WHY mathcomp.boot.seq.flatten_seq1 equation
+WHY mathcomp.boot.seq.count_flatten equation
+WHY mathcomp.boot.seq.filter_flatten equation
+WHY mathcomp.boot.seq.rev_flatten equation
+WHY mathcomp.boot.seq.nth_shape equation
+WHY mathcomp.boot.seq.eq_from_flatten_shape equation
+WHY mathcomp.boot.seq.reshape_rcons hidden forall
+WHY mathcomp.boot.seq.flatten_indexP bool
+WHY mathcomp.boot.seq.reshape_indexP bool
+WHY mathcomp.boot.seq.reshape_offsetP hidden forall
+WHY mathcomp.boot.seq.reshape_indexK hidden forall
+WHY mathcomp.boot.seq.flatten_indexKl hidden forall
+WHY mathcomp.boot.seq.flatten_indexKr hidden forall
+WHY mathcomp.boot.seq.nth_flatten bool
+WHY mathcomp.boot.seq.reshape_leq view
+WHY mathcomp.boot.seq.map_flatten equation
+WHY mathcomp.boot.seq.flatten_map1 equation
+WHY mathcomp.boot.seq.undup_flatten_nseq hidden forall
+WHY mathcomp.boot.seq.sumn_flatten equation
+WHY mathcomp.boot.seq.map_reshape equation
+WHY mathcomp.boot.seq.perm_flatten view
+WHY mathcomp.boot.seq.prefixE bool
+WHY mathcomp.boot.seq.prefix_refl bool
+WHY mathcomp.boot.seq.prefix0s other(is_true)
+WHY mathcomp.boot.seq.prefix_catr hidden forall
+WHY mathcomp.boot.seq.prefix_prefix hidden forall
+WHY mathcomp.boot.seq.prefix_trans view
+WHY mathcomp.boot.seq.prefixs1 bool
+WHY mathcomp.boot.seq.catl_prefix view
+WHY mathcomp.boot.seq.prefix_catl view
+WHY mathcomp.boot.seq.suffixE bool
+WHY mathcomp.boot.seq.suffix_rev hidden forall

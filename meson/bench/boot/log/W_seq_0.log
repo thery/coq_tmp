@@ -1,0 +1,45 @@
+WHY mathcomp.boot.seq.size0nil equation
+WHY mathcomp.boot.seq.size_behead equation
+WHY mathcomp.boot.seq.size_ncons equation
+WHY mathcomp.boot.seq.size_nseq hidden forall
+WHY mathcomp.boot.seq.cat_nseq equation
+WHY mathcomp.boot.seq.nseqD equation
+WHY mathcomp.boot.seq.cats0 equation
+WHY mathcomp.boot.seq.catA equation
+WHY mathcomp.boot.seq.size_cat equation
+WHY mathcomp.boot.seq.cat_nilp bool
+WHY mathcomp.boot.seq.cats1 equation
+WHY mathcomp.boot.seq.lastI equation
+WHY mathcomp.boot.seq.size_rcons hidden forall
+WHY mathcomp.boot.seq.size_belast equation
+WHY mathcomp.boot.seq.last_cat equation
+WHY mathcomp.boot.seq.belast_cat equation
+WHY mathcomp.boot.seq.belast_rcons equation
+WHY mathcomp.boot.seq.nth_default equation
+WHY mathcomp.boot.seq.if_nth equation
+WHY mathcomp.boot.seq.nth_nil equation
+WHY mathcomp.boot.seq.nth_seq1 equation
+WHY mathcomp.boot.seq.last_nth equation
+WHY mathcomp.boot.seq.nth_last equation
+WHY mathcomp.boot.seq.nth_behead equation
+WHY mathcomp.boot.seq.nth_cat equation
+WHY mathcomp.boot.seq.nth_rcons equation
+WHY mathcomp.boot.seq.nth_rcons_default connected
+WHY mathcomp.boot.seq.nth_ncons equation
+WHY mathcomp.boot.seq.nth_nseq equation
+WHY mathcomp.boot.seq.eq_from_nth equation
+WHY mathcomp.boot.seq.size_set_nth hidden forall
+WHY mathcomp.boot.seq.set_nth_nil equation
+WHY mathcomp.boot.seq.nth_set_nth hidden forall
+WHY mathcomp.boot.seq.set_set_nth view
+WHY mathcomp.boot.seq.size_filter equation
+WHY mathcomp.boot.seq.has_count bool
+WHY mathcomp.boot.seq.size_filter_gt0 bool
+WHY mathcomp.boot.seq.count_size connected
+WHY mathcomp.boot.seq.all_count hidden forall
+WHY mathcomp.boot.seq.filter_all other(is_true)
+WHY mathcomp.boot.seq.has_find bool
+WHY mathcomp.boot.seq.find_size other(is_true)
+WHY mathcomp.boot.seq.find_cat equation
+WHY mathcomp.boot.seq.has_nseq bool
+WHY mathcomp.boot.seq.all_nseq bool

@@ -1,0 +1,15 @@
+WHY mathcomp.boot.seq.suffix_suffix equation
+WHY mathcomp.boot.seq.suffix_trans view
+WHY mathcomp.boot.seq.suffix_rcons bool
+WHY mathcomp.boot.seq.suffix_catl bool
+WHY mathcomp.boot.seq.suffix_catr view
+WHY mathcomp.boot.seq.catl_suffix view
+WHY mathcomp.boot.seq.suffix_cons equation
+WHY mathcomp.boot.seq.infix0s other(is_true)
+WHY mathcomp.boot.seq.infix_indexss equation
+File "./bench/boot/log/W_seq_10.v", line 13, characters 90-329:
+Error:
+Anomaly
+"File "pretyping/evarconv.ml", line 162, characters 33-39: Assertion failed."
+Please report at http://rocq-prover.org/bugs/.
+

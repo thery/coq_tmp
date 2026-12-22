@@ -1,0 +1,33 @@
+WHY mathcomp.boot.seq.size_allpairs_dep equation
+WHY mathcomp.boot.seq.allpairs0r equation
+WHY mathcomp.boot.seq.allpairs_rcons equation
+WHY mathcomp.boot.seq.map_allpairs equation
+WHY mathcomp.boot.seq.size_allpairs equation
+WHY mathcomp.boot.seq.allpairs_f_dep view
+WHY mathcomp.boot.seq.eq_in_allpairs_dep hidden forall
+WHY mathcomp.boot.seq.perm_allpairs_dep view
+WHY mathcomp.boot.seq.mem_allpairs_dep view
+WHY mathcomp.boot.seq.allpairs_uniq_dep view
+WHY mathcomp.boot.seq.perm_allpairs_catr view
+WHY mathcomp.boot.seq.perm_allpairs_consr view
+WHY mathcomp.boot.seq.allpairs_rconsr why-timeout
+WHY mathcomp.boot.seq.eq_in_allpairs hidden forall
+WHY mathcomp.boot.seq.allpairs_uniq bool
+WHY mathcomp.boot.seq.allrel0l conversion
+WHY mathcomp.boot.seq.allrel0r other(is_true)
+WHY mathcomp.boot.seq.allrel_cons2 hidden forall
+WHY mathcomp.boot.seq.allrel1r hidden forall
+WHY mathcomp.boot.seq.allrel_catr hidden forall
+WHY mathcomp.boot.seq.allrel_maskl view
+WHY mathcomp.boot.seq.allrel_maskr view
+WHY mathcomp.boot.seq.allrel_filterl equation
+WHY mathcomp.boot.seq.allrel_filterr equation
+WHY mathcomp.boot.seq.allrel_allpairsE bool
+WHY mathcomp.boot.seq.sub_in_allrel view
+WHY mathcomp.boot.seq.eq_in_allrel view
+WHY mathcomp.boot.seq.allrelC bool
+WHY mathcomp.boot.seq.allrel_mapr bool
+WHY mathcomp.boot.seq.allrelT bool
+WHY mathcomp.boot.seq.allrel_relI hidden forall
+WHY mathcomp.boot.seq.allrel_revr bool
+WHY mathcomp.boot.seq.eq_allrel_memr bool

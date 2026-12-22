@@ -1,0 +1,50 @@
+WHY mathcomp.boot.seq.index_cat bool
+WHY mathcomp.boot.seq.index_ltn bool
+WHY mathcomp.boot.seq.in_take bool
+WHY mathcomp.boot.seq.index_nth bool
+WHY mathcomp.boot.seq.nthK view
+WHY mathcomp.boot.seq.index_head equation
+WHY mathcomp.boot.seq.index_last hidden forall
+WHY mathcomp.boot.seq.nth_uniq hidden forall
+WHY mathcomp.boot.seq.mem_rot hidden forall
+WHY mathcomp.boot.seq.drop_index bool
+WHY mathcomp.boot.seq.index_pivot hidden forall
+WHY mathcomp.boot.seq.take_pivot hidden forall
+WHY mathcomp.boot.seq.rev_pivot equation
+WHY mathcomp.boot.seq.eqseq_pivot2l view
+WHY mathcomp.boot.seq.eqseq_pivot2r hidden forall
+WHY mathcomp.boot.seq.eqseq_pivotl view
+WHY mathcomp.boot.seq.eqseq_pivotr bool
+WHY mathcomp.boot.seq.uniq_eqseq_pivotl view
+WHY mathcomp.boot.seq.uniq_eqseq_pivotr bool
+WHY mathcomp.boot.seq.rot_index hidden forall
+WHY mathcomp.boot.seq.inE bool
+WHY mathcomp.boot.seq.set_nthE hidden forall
+WHY mathcomp.boot.seq.count_set_nth view
+WHY mathcomp.boot.seq.count_set_nth_ltn view
+WHY mathcomp.boot.seq.count_set_nthF hidden forall
+WHY mathcomp.boot.seq.set_nth_default equation
+WHY mathcomp.boot.seq.headI equation
+WHY mathcomp.boot.seq.nth_rcons_cat_find view
+WHY mathcomp.boot.seq.nth_incr_nth hidden forall
+WHY mathcomp.boot.seq.size_incr_nth equation
+WHY mathcomp.boot.seq.incr_nth_inj hidden forall
+WHY mathcomp.boot.seq.incr_nthC hidden forall
+WHY mathcomp.boot.seq.perm_sym view
+WHY mathcomp.boot.seq.perm_catC view
+WHY mathcomp.boot.seq.perm_cat2l view
+WHY mathcomp.boot.seq.perm_catl view
+WHY mathcomp.boot.seq.perm_cons bool
+WHY mathcomp.boot.seq.perm_cat2r hidden forall
+WHY mathcomp.boot.seq.perm_catr view
+WHY mathcomp.boot.seq.perm_cat connected
+WHY mathcomp.boot.seq.perm_catAC view
+WHY mathcomp.boot.seq.perm_catCA view
+WHY mathcomp.boot.seq.perm_catACA view
+WHY mathcomp.boot.seq.perm_rot hidden forall
+WHY mathcomp.boot.seq.perm_rev view
+WHY mathcomp.boot.seq.perm_filter view
+WHY mathcomp.boot.seq.perm_filterC view
+WHY mathcomp.boot.seq.perm_size view
+WHY mathcomp.boot.seq.perm_mem view
+WHY mathcomp.boot.seq.perm_small_eq view

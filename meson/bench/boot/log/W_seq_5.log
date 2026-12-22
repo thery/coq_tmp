@@ -1,0 +1,50 @@
+WHY mathcomp.boot.seq.uniq_leq_size hidden forall
+WHY mathcomp.boot.seq.leq_size_uniq other(phantom)
+WHY mathcomp.boot.seq.uniq_size_uniq view
+WHY mathcomp.boot.seq.uniq_min_size view
+WHY mathcomp.boot.seq.eq_uniq view
+WHY mathcomp.boot.seq.uniq_perm view
+WHY mathcomp.boot.seq.perm_undup other(is_true)
+WHY mathcomp.boot.seq.count_mem_uniq view
+WHY mathcomp.boot.seq.eq_count_undup hidden forall
+WHY mathcomp.boot.seq.catCA_perm_subst equation
+WHY mathcomp.boot.seq.rotr_size_cat hidden forall
+WHY mathcomp.boot.seq.rotrK view
+WHY mathcomp.boot.seq.take_rev view
+WHY mathcomp.boot.seq.rev_take hidden forall
+WHY mathcomp.boot.seq.drop_rev view
+WHY mathcomp.boot.seq.rev_drop hidden forall
+WHY mathcomp.boot.seq.rev_rotr equation
+WHY mathcomp.boot.seq.rev_rot hidden forall
+WHY mathcomp.boot.seq.rotD hidden forall
+WHY mathcomp.boot.seq.rot_add_mod hidden forall
+WHY mathcomp.boot.seq.rot_minn connected
+WHY mathcomp.boot.seq.leq_rot_add bool
+WHY mathcomp.boot.seq.rot_addC hidden forall
+WHY mathcomp.boot.seq.rot_rot_add equation
+WHY mathcomp.boot.seq.rot_rot equation
+WHY mathcomp.boot.seq.rot_rotr equation
+WHY mathcomp.boot.seq.rotr_rotr equation
+WHY mathcomp.boot.seq.mask_false equation
+WHY mathcomp.boot.seq.mask_true equation
+WHY mathcomp.boot.seq.mask0 equation
+WHY mathcomp.boot.seq.mask1 equation
+WHY mathcomp.boot.seq.mask_cons equation
+WHY mathcomp.boot.seq.size_mask equation
+WHY mathcomp.boot.seq.mask_cat equation
+WHY mathcomp.boot.seq.mask_rcons equation
+WHY mathcomp.boot.seq.all_mask view
+WHY mathcomp.boot.seq.has_mask_cons bool
+WHY mathcomp.boot.seq.has_mask bool
+WHY mathcomp.boot.seq.rev_mask equation
+WHY mathcomp.boot.seq.mask_rot equation
+WHY mathcomp.boot.seq.takeEmask equation
+WHY mathcomp.boot.seq.dropEmask hidden forall
+WHY mathcomp.boot.seq.mem_mask_cons bool
+WHY mathcomp.boot.seq.mem_mask bool
+WHY mathcomp.boot.seq.in_mask view
+WHY mathcomp.boot.seq.mask_uniq view
+WHY mathcomp.boot.seq.mem_mask_rot hidden forall
+WHY mathcomp.boot.seq.sub0seq other(is_true)
+WHY mathcomp.boot.seq.subseq_refl other(is_true)
+WHY mathcomp.boot.seq.mask_subseq view

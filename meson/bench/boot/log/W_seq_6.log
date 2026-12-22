@@ -1,0 +1,49 @@
+WHY mathcomp.boot.seq.subseq_trans view
+WHY mathcomp.boot.seq.cat_subseq view
+WHY mathcomp.boot.seq.suffix_subseq connected
+WHY mathcomp.boot.seq.mem_subseq view
+WHY mathcomp.boot.seq.sub1seq bool
+WHY mathcomp.boot.seq.size_subseq view
+WHY mathcomp.boot.seq.size_subseq_leqif view
+WHY mathcomp.boot.seq.subseq_anti view
+WHY mathcomp.boot.seq.subseq_cons other(is_true)
+WHY mathcomp.boot.seq.subseq_uniq view
+WHY mathcomp.boot.seq.undup_subseq other(is_true)
+WHY mathcomp.boot.seq.subseq_rev view
+WHY mathcomp.boot.seq.subseq_cat2l bool
+WHY mathcomp.boot.seq.subseq_cat2r bool
+WHY mathcomp.boot.seq.subseq_rot view
+WHY mathcomp.boot.seq.remE equation
+WHY mathcomp.boot.seq.rem_id view
+WHY mathcomp.boot.seq.perm_to_rem hidden forall
+WHY mathcomp.boot.seq.size_rem equation
+WHY mathcomp.boot.seq.rem_subseq bool
+WHY mathcomp.boot.seq.rem_mem view
+WHY mathcomp.boot.seq.rem_filter view
+WHY mathcomp.boot.seq.mem_rem_uniq hidden forall
+WHY mathcomp.boot.seq.mem_rem_uniqF hidden forall
+WHY mathcomp.boot.seq.count_rem view
+WHY mathcomp.boot.seq.count_mem_rem view
+WHY mathcomp.boot.seq.map_nseq equation
+WHY mathcomp.boot.seq.map_cat equation
+WHY mathcomp.boot.seq.size_map equation
+WHY mathcomp.boot.seq.behead_map equation
+WHY mathcomp.boot.seq.nth_map equation
+WHY mathcomp.boot.seq.map_rcons equation
+WHY mathcomp.boot.seq.last_map equation
+WHY mathcomp.boot.seq.belast_map equation
+WHY mathcomp.boot.seq.filter_map equation
+WHY mathcomp.boot.seq.find_map equation
+WHY mathcomp.boot.seq.has_map bool
+WHY mathcomp.boot.seq.all_map bool
+WHY mathcomp.boot.seq.all_mapT hidden forall
+WHY mathcomp.boot.seq.count_map equation
+WHY mathcomp.boot.seq.map_take equation
+WHY mathcomp.boot.seq.map_drop equation
+WHY mathcomp.boot.seq.map_rot equation
+WHY mathcomp.boot.seq.map_rotr hidden forall
+WHY mathcomp.boot.seq.map_rev equation
+WHY mathcomp.boot.seq.map_mask equation
+WHY mathcomp.boot.seq.inj_map hidden forall
+WHY mathcomp.boot.seq.inj_in_map view
+WHY mathcomp.boot.seq.odflt_onth equation
