@@ -1,19 +1,19 @@
 (* Constructive completeness and finite model property of IEL and IEL^-,
    admissibility of the reflection rule.
 
-   Transcription in mathcomp style of the file constructiveCompleteness.v
-   of C. Hagemeier and D. Kirst, "Constructive and Mechanised Meta-Theory
-   of IEL and Similar Modal Logics" (Coq development, github uds-psl/
-   intuitionistic-epistemic-logic, branch extension).  Private comparison
-   copy, not to be published.
+   Main results: [completeness] (every semantic consequence is derivable,
+   without excluded middle), [ielHasFmp] (a non-derivable sequent has a
+   finite countermodel), [reflectionAdmissible] (from [⊢ K A] infer
+   [⊢ A]).  The worlds of the canonical model are the consistent, prime
+   and deductively closed sets of subformulas of the input: a subtype of a
+   finite type, hence a [finType], which makes the model finite
+   ([canonicalFinite]) without enumerating candidate worlds.  The
+   Lindenbaum extension is [IExtend.extend] of rules.v; the case
+   analyses on derivability use the decision procedure of decide.v.
+   Relies on forms.v, rules.v, nd.v, models.v, sc.v and decide.v.
 
-   The worlds of the canonical model are the sets of subformulas of the
-   input that are consistent, prime and deductively closed: a subtype of
-   a finite type, hence a finite type, which makes the model finite
-   without any enumeration of candidate worlds.
-
-   The Lindenbaum extension is the generic [IExtend.extend] of
-   iel_rules.v.
+   Follows constructiveCompleteness.v of Hagemeier and Kirst, see
+   README.md (private comparison copy, not to be published).
 
    Definitions:
                   wf D X == X is a consistent, prime, deductively closed

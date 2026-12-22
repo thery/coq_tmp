@@ -1,20 +1,21 @@
 (* The classical modal logic K: the multiset calculus G3K of Negri and von
-   Plato, its structural properties, inversion and cut elimination, and
-   its agreement with the set calculus [gk3c]; generic structural
-   properties of multi-succedent calculi.
+   Plato, and generic structural properties of multi-succedent calculi.
 
-   Transcription in mathcomp style of the files permutationSCforK.v and
-   structuralProperties.v (second half) of C. Hagemeier and D. Kirst,
-   "Constructive and Mechanised Meta-Theory of IEL and Similar Modal
-   Logics" (Coq development, github uds-psl/intuitionistic-epistemic-logic,
-   branch extension).  Private comparison copy, not to be published.
+   Main results: [lkh_iff] (the multiset calculus with heights is [gk3ch]
+   of gk3c.v at the same height), hence [gk3c_equi_lk], the
+   height-preserving inversions ([inversionIR], [inversionAR1], ...) and
+   cut elimination ([cutElimination']).  The calculus is a rule table on
+   rules.v: a rule of [gk3c] applied to a focused principal formula, which
+   the premises no longer contain.  The first sections prove, for any
+   relation with weakening, contraction and exchange, that derivability
+   only depends on the sets of formulas ([Weakening], [contraction]); the
+   right-hand lemmas come from the left-hand ones by exchanging the sides.
+   Relies on forms.v, rules.v and gk3c.v (the calculus it is proved
+   equivalent to).
 
-   The multiset calculus is a rule table on iel_rules.v: it uses the
-   rules of [gk3c] (iel_gk3c.v, a genuine dependency: the two calculi are
-   compared), each applied to a focused principal formula that is removed
-   from its side in the premises.  It is shown to be [gk3ch] at the same
-   height; its structural properties, inversion lemmas and cut
-   elimination then come from there.
+   Follows permutationSCforK.v and the second half of
+   structuralProperties.v of Hagemeier and Kirst, see README.md (private
+   comparison copy, not to be published).
 
    Definitions:
            focus g == the formulas of the sequent g, tagged by their side
@@ -32,6 +33,7 @@ Unset Printing Implicit Defensive.
 
 Implicit Types (A B C D L : seq form) (a b c : form).
 
+(* Structural properties of a relation [ent h A B] with heights. *)
 Section ClassicalProperties.
 
 Variable ent : nat -> seq form -> seq form -> Prop.
@@ -289,7 +291,7 @@ Qed.
 Lemma multiStep n m A B : lkh n A B -> n <= m -> lkh m A B.
 Proof. by move=> H nm; apply: derivh_leq nm H. Qed.
 
-(* Derivability with heights only depends on the sets of formulas. *)
+(* Weakening on both sides preserves heights. *)
 Lemma lkh_sub n A B A' B' : lkh n A B -> {subset A <= A'} ->
   {subset B <= B'} -> lkh n A' B'.
 Proof. by move=> /lkh_iff H AA BB; apply/lkh_iff/(gk3chW H). Qed.
@@ -310,7 +312,7 @@ Proof. by move=> H; apply: (lkh_sub H) => // v vA; rewrite inE vA orbT. Qed.
 Lemma rightWeakening A B w n : lkh n A B -> lkh n A (w :: B).
 Proof. by move=> H; apply: (lkh_sub H) => // v vB; rewrite inE vB orbT. Qed.
 
-(* The rules, with the principal formula in front. *)
+(* The axioms, at any height. *)
 Lemma lkhA n k A B : Var k \in A -> Var k \in B -> lkh n A B.
 Proof.
 move=> Ha Hb; apply: (derivh_leq (leq0n n)); apply: ruleh0.
@@ -339,6 +341,7 @@ Local Ltac lrule f := intros; apply: (@lkh_rule _ _ f);
       first [left; exact/map_f/mem_head|right; exact/map_f/mem_head]
   |exact: mem_head|rewrite /unfocus /= ?eqxx].
 
+(* The rules, with the principal formula in front: [lkOIL] .. [lkOKI]. *)
 Lemma lkOIL n A B a b :
   lkh n A (a :: B) -> lkh n (b :: A) B -> lkh n.+1 (a ⊃ b :: A) B.
 Proof. by lrule (a ⊃ b, true). Qed.

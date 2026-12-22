@@ -1,31 +1,27 @@
-(* The sequent calculus of IEL: weakening, inversion, cut elimination,
-   agreement with natural deduction, disjunction property.
+(* The cut-free sequent calculus of IEL and IEL^-: weakening, cut
+   elimination, agreement with natural deduction, disjunction property,
+   height-preserving inversion.
 
-   Transcription in mathcomp style of the first half of the file
-   decidability.v (and of the context functions of toolbox.v) of
-   C. Hagemeier and D. Kirst, "Constructive and Mechanised Meta-Theory of
-   IEL and Similar Modal Logics" (Coq development, github uds-psl/
-   intuitionistic-epistemic-logic, branch extension).  Private comparison
-   copy, not to be published.
+   Main results: [gen_cut] (cut is admissible), [ndgen_iff] (the sequent
+   calculus derives what natural deduction derives), [disjunction_ND],
+   [inversionAnd] and the other inversions.  The calculus is a rule table
+   on rules.v: the rules of IEL are shapes, a premise being a context
+   operation and a succedent ([None] for the succedent of the conclusion),
+   so that a left rule only depends on its principal formula.  Weakening
+   and inversion are transports of derivations ([liftable_sub],
+   [genh_inv]); cut is an induction on the cut formula ([subf_ind]), then
+   on the two derivations ([gen_ind], [cut_right]).  Relies on forms.v,
+   rules.v and nd.v (the calculus it is proved equivalent to).
 
-   Rules are data: a calculus is a function [prems] giving, for each
-   sequent, the list of the premise lists of the rules that conclude it.
-   Derivability, heights and the transport of derivations along a
-   relation ([liftable]) are defined once for all calculi; weakening and
-   height-preserving inversion are instances of the transport.  The rules
-   of IEL are shapes: a premise is a context operation and a succedent
-   ([None] for the succedent of the conclusion), so that a left rule only
-   depends on its principal formula.
+   Follows the first half of decidability.v of Hagemeier and Kirst, see
+   README.md (private comparison copy, not to be published).
 
    Definitions:
-         derivable prems s == s has a derivation with the rules prems
-         derivh prems n s == the same, with a derivation of height <= n
-      liftable prems R == derivations can be transported along R
-    capp box (L, b) G == L ++ G if b, L ++ box G otherwise
-        rshapes D u == the right rules for u (and the rule of IEL for D)
-       lshapes u a == the left rules for a (and the axioms)
-         gen D G s == the cut-free sequent calculus
-      genh D n G s == the same, with derivations of height at most n *)
+      capp box (L, b) G == L ++ G if b, L ++ box G otherwise
+            rshapes D u == the right rules for u (and the rule of IEL for D)
+            lshapes u a == the left rules for a (and the axioms)
+              gen D G s == the cut-free sequent calculus
+           genh D n G s == the same, with derivations of height at most n *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import iel_forms iel_nd iel_rules.
@@ -48,6 +44,8 @@ move=> boxW GO v; rewrite !mem_cat => /orP[->//|].
 by case: o.2 => [/GO|/(boxW _ _ GO)] ->; rewrite orbT.
 Qed.
 
+(* A premise: formulas added to the context, whether the context is kept
+   ([true]) or unboxed ([false]), and the succedent ([None]: unchanged). *)
 Definition premise := (seq form * bool * option form)%type.
 
 Definition rshapes D u : seq (seq premise) :=
@@ -70,6 +68,8 @@ Definition lshapes u a : seq (seq premise) :=
   | K _ => [::]
   end.
 
+(* The rules concluding [G ⊢ u]: right rules of [u], left rules of the
+   formulas of [G]. *)
 Definition shapes D G u := rshapes D u ++ flatten [seq lshapes u a | a <- G].
 
 Definition iinst (g : seq form * form) (p : premise) :=
@@ -128,6 +128,7 @@ move=> aG Hsh; rewrite mem_cat; apply/orP; right.
 by apply/flatten_mapP; exists a.
 Qed.
 
+(* The right rules, and the rule [K ⊥ ⊢ u] of IEL, are in the table. *)
 Lemma rIR G s t : [:: ([:: s], true, Some t)] \in shapes D G (s ⊃ t).
 Proof. by apply: shapesR; case: D; rewrite !inE eqxx ?orbT. Qed.
 
@@ -147,6 +148,7 @@ Proof. by apply: shapesR; case: D; rewrite !inE eqxx ?orbT. Qed.
 Lemma rKB G u : D = normal -> [:: ([::], true, Some (K ⊥))] \in shapes D G u.
 Proof. by move=> ED; apply: shapesR; rewrite ED mem_head. Qed.
 
+(* The rules of the sequent calculus: [genV] .. [genKB]. *)
 Lemma genV G k : Var k \in G -> gen G (Var k).
 Proof.
 by move=> Hk; apply: (gen_rule (sh := [::]) (shapesL Hk _)); rewrite //= eqxx.
@@ -183,6 +185,7 @@ Proof. by move=> H; apply: gen_rule (rKI _ _) _. Qed.
 Lemma genKB G s : D = normal -> gen G (K ⊥) -> gen G s.
 Proof. by move=> ED H; apply: gen_rule (rKB _ _ ED) _. Qed.
 
+(* Same succedent, larger context. *)
 Definition Rsub (g g' : seq form * form) := g.2 = g'.2 /\ {subset g.1 <= g'.1}.
 
 (* The rules of a context are rules of a larger context. *)
@@ -209,10 +212,11 @@ Proof. by move=> H GO; apply: derivh_lift liftable_sub _ H. Qed.
 Lemma genW G O s : gen G s -> {subset G <= O} -> gen O s.
 Proof. by move=> H GO; apply: derivable_lift liftable_sub _ H. Qed.
 
+(* The sequent calculus is monotone. *)
 Lemma gen_mono : Monotonicity gen.
 Proof. by move=> G O s GO H; apply: genW H GO. Qed.
 
-(* Initial sequents hold for all formulas. *)
+(* Every formula of the context is derivable. *)
 Lemma genA : Reflexivity gen.
 Proof.
 move=> G s; elim: s G => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] G Hs.
@@ -473,10 +477,11 @@ Variable D : dtype.
 Local Notation gen := (gen D).
 Local Notation genh := (genh D).
 
-(* Increasing the bound preserves derivability. *)
+(* Increasing the bound by one preserves derivability. *)
 Lemma genhS n G s : genh n G s -> genh n.+1 G s.
 Proof. exact: derivhS. Qed.
 
+(* Increasing the bound preserves derivability. *)
 Lemma genhInc n1 n2 G s : genh n1 G s -> n1 <= n2 -> genh n2 G s.
 Proof. by move=> H le; apply: derivh_leq le H. Qed.
 
@@ -497,6 +502,7 @@ Qed.
 Lemma genh_ax G u : [::] \in shapes D G u -> genh 0 G u.
 Proof. exact: (@ruleh0 _ _ _ _ (G, u)). Qed.
 
+(* The rules with heights: [genhV] .. [genhKB]. *)
 Lemma genhV G k : Var k \in G -> genh 0 G (Var k).
 Proof. by move=> Hk; apply/genh_ax/(shapesL Hk); rewrite /= eqxx. Qed.
 
@@ -533,6 +539,7 @@ Proof. by move=> H; apply: genh_rule (rKI _ _ _) _. Qed.
 Lemma genhKB n G s : D = normal -> genh n G (K ⊥) -> genh n.+1 G s.
 Proof. by move=> ED H; apply: genh_rule (rKB _ _ ED) _. Qed.
 
+(* Same succedent, context without [B] and containing [L]. *)
 Definition Rrem B (L : seq form) (g g' : seq form * form) :=
   [/\ g.2 = g'.2, {subset g.1 <= B :: g'.1} & {subset L <= g'.1}].
 

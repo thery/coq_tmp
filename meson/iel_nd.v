@@ -1,13 +1,21 @@
 (* Natural deduction for IEL and IEL^-.
 
-   Transcription in mathcomp style of the file nd.v of C. Hagemeier and
-   D. Kirst, "Constructive and Mechanised Meta-Theory of IEL and Similar
-   Modal Logics" (Coq development, github uds-psl/intuitionistic-epistemic-
-   logic, branch extension).  Private comparison copy, not to be published.
+   The calculus [nd D G s] for contexts and its extension [ndT D T s] to
+   theories (predicates on formulas); weakening and transport between IEL
+   and IEL^- ([nd_trans], [ielmReducesIEL]), Krupski's rule
+   ([ndKKrupski]), the Lindenbaum construction for theories, up to double
+   negation ([Lindenbaum]), and sample derivations of IEL ([t6] ..
+   [t9]).  Relies on forms.v and rules.v ([sub_cons], [bound_seq]).
 
-   Contexts are sequences, theories are predicates [form -> Prop].  The
-   derivation type [minus] is IEL^-, [normal] is IEL (with intuitionistic
-   reflection K s -> ¬¬ s). *)
+   Follows nd.v of Hagemeier and Kirst, see README.md (private comparison
+   copy, not to be published).
+
+   Definitions:
+          dtype == minus (IEL^-) or normal (IEL, with intuitionistic
+                   reflection K s -> ¬ ¬ s)
+        nd D G s == natural deduction
+       ndT D T s == derivation from a finite part of the theory T
+       maxT T phi == the Lindenbaum extension of T avoiding phi *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From Meson Require Import iel_forms iel_rules.
@@ -22,6 +30,7 @@ Definition theory := form -> Prop.
 
 Implicit Types (D : dtype) (G O : seq form) (T U : theory) (s t u : form).
 
+(* Natural deduction: [ndIntRefl] is the rule of IEL only. *)
 Inductive nd D : seq form -> form -> Prop :=
 | ndA G s : s \in G -> nd D G s
 | ndE G s : nd D G ⊥ -> nd D G s
@@ -127,7 +136,7 @@ by apply: H; [apply: ndW D1 _|apply: ndW D2 _];
   [apply: sub_catl|apply: sub_catr].
 Qed.
 
-(* The rules of natural deduction hold for theories. *)
+(* The rules of natural deduction hold for theories: [ndtA] .. [ndtIntRefl]. *)
 Lemma ndtA s : T s -> ndT D T s.
 Proof. by exists [:: s]; [move=> u; rewrite inE => /eqP->|mem]. Qed.
 
@@ -397,7 +406,7 @@ apply/ndT_empty/ndII/(ndIE (s := ¬ ⊥)); first by apply: ndIntRefl => //; mem.
 by apply: ndII; mem.
 Qed.
 
-(* Knowledge and falsity do not hold together. *)
+(* A formula cannot be both known and false. *)
 Lemma IELTruthB s : ndTn empty (¬ (K s ∧ ¬ s)).
 Proof.
 apply/ndT_empty/ndII/(ndIE (s := ¬ ¬ s)).
@@ -483,7 +492,7 @@ apply/ndT_empty/ndCI; first by apply/ndII/nK_n; mem.
 exact: IELTruthC_nd.
 Qed.
 
-(* A formula cannot be neither known nor known false. *)
+(* A formula cannot be both unknown and with an unknown negation. *)
 Lemma t9 s : ndTn empty (¬ ((¬ K s) ∧ ¬ (K (¬ s)))).
 Proof.
 apply/ndT_empty/ndII/(ndIE (s := ¬ s)).

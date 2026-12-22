@@ -1,19 +1,30 @@
-(* Calculi as rule tables: the part of the sequent calculi of IEL and K
-   that does not depend on the calculus.
+(* Calculi as rule tables, and Lindenbaum extensions: the part of the
+   development that does not depend on the logic.
 
-   A calculus is a function [prems] giving, for each sequent, the list of
-   the premise lists of the rules that conclude it.  Derivability,
-   heights, induction, case analysis, the transport of derivations along
-   a relation ([liftable]) and decision by a least fixed point are
-   defined once for all calculi.
+   A calculus is a function [prems] giving, for each sequent, the premise
+   lists of the rules that conclude it.  Derivability, heights, induction
+   ([rule_ind]), case analysis ([ruleE]), the transport of derivations
+   along a relation ([derivh_lift]) and decision by a least fixed point
+   ([LfixP], [Lfix_code]) are defined once for all calculi.  The file also
+   contains the finite sets of a list ([rep], [ctx]), and two Lindenbaum
+   extensions: [CExtend] for classical calculi (structure [lcalc], worlds
+   [mcTheory]) and [IExtend] for intuitionistic ones.  Relies on mathcomp
+   only; it does not know the formulas of IEL.
 
    Definitions:
-         derivable prems s == s has a derivation with the rules prems
-          derivh prems n s == the same, with a derivation of height <= n
+        derivable prems s == s has a derivation with the rules prems
+         derivh prems n s == the same, with a derivation of height <= n
          liftable prems R == derivations can be transported along R
-   rprems shapes inst == the rules of a table of shapes
-     Lfix prems f code == the codes of the derivable sequents, as a
-                          least fixed point *)
+       rprems shapes inst == the rules of a table of shapes
+        Lfix prems f code == the codes of the derivable sequents, as a
+                             least fixed point
+                    rep G == the set of the elements of U in G
+                    ctx A == the context of a set A
+                    lcalc == a classical calculus with negation and falsity
+            CExtend.extend == add each formula or its negation
+            IExtend.extend == add each formula unless it derives the
+                              excluded one
+               mcTheory U == maximal consistent sets on U and negations *)
 
 From mathcomp Require Import all_boot.
 
@@ -21,10 +32,11 @@ Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
+(* [allp P s]: every element of [s] satisfies [P], as a conjunction. *)
 Fixpoint allp (T : Type) (P : T -> Prop) s :=
   if s is x :: s' then P x /\ allp P s' else True.
 
-(* A property of all the elements of a list is a conjunction. *)
+(* [allp] is membership-wise. *)
 Lemma allpP (T : eqType) (P : T -> Prop) s :
   allp P s <-> forall x, x \in s -> P x.
 Proof.
@@ -53,9 +65,12 @@ Variables (S : eqType) (prems : S -> seq (seq S)).
 
 Implicit Types (s : S) (ps : seq S) (R : S -> S -> Prop).
 
+(* A sequent is derivable when a rule concludes it from derivable
+   premises. *)
 Inductive derivable s : Prop :=
   Derivable ps of ps \in prems s & (forall p, p \in ps -> derivable p).
 
+(* The same with a derivation of height at most [n]. *)
 Fixpoint derivh n s : Prop :=
   exists2 ps, ps \in prems s &
     forall p, p \in ps -> if n is m.+1 then derivh m p else False.
@@ -80,6 +95,9 @@ elim=> {}s ps Hps _ /(bound_seq (@derivh_leq)) [n Hn].
 by exists n.+1, ps.
 Qed.
 
+(* [R] is liftable when, for [R s s'] and a rule concluding [s], either a
+   premise of the rule is related to [s'], or a rule concluding [s'] has
+   each premise related to a premise of the rule of [s]. *)
 Definition liftable R := forall s s' ps, R s s' -> ps \in prems s ->
   (exists2 p, p \in ps & R p s') \/
   exists2 ps', ps' \in prems s' &
@@ -191,6 +209,8 @@ Hypotheses (le_refl : forall x, le x x)
   (inU_f : forall y : T, inU (f y))
   (closed : forall x ps p, inU x -> ps \in prems x -> p \in ps -> inU p).
 
+(* One step: the codes of the sequents concluded by a rule whose premises
+   have their codes in [X]. *)
 Definition fstep (X : {set T}) :=
   [set t : T | has (all (fun p => code p \in X)) (prems (f t))].
 
@@ -240,7 +260,7 @@ Implicit Types (C L G O : seq X) (x B : X).
 Lemma sub_cons x G : {subset G <= x :: G}.
 Proof. by move=> v Hv; rewrite inE Hv orbT. Qed.
 
-(* Inclusion in an extended context. *)
+(* Extending two contexts by the same element preserves inclusion. *)
 Lemma sub_cons2 G O x : {subset G <= O} -> {subset x :: G <= x :: O}.
 Proof.
 by move=> GO u; rewrite !inE => /predU1P[->|/GO->]; rewrite ?eqxx ?orbT.
@@ -270,7 +290,7 @@ move=> xG; apply: perm_trans (_ : perm_eq _ (C ++ x :: rem x G)) _.
 by rewrite -cat1s perm_catCA.
 Qed.
 
-(* The same as an inclusion. *)
+(* Moving an element of a context to the front, as an inclusion. *)
 Lemma sub_front C G x : x \in G -> {subset C ++ G <= x :: C ++ rem x G}.
 Proof. by move=> /(perm_front C) /perm_mem p v; rewrite p. Qed.
 
@@ -354,6 +374,7 @@ Local Notation lbot := (@lbot C).
 
 Implicit Types (G O L : seq X) (a b F : X).
 
+(* The axioms of [lcalc]. *)
 Lemma lprfP G s : reflect (lprf G s) (lprfb G s).
 Proof. by move: G s; case: C => ? ? ? ? ? P. Qed.
 
@@ -445,20 +466,6 @@ move=> nA H /(extend_adds_all O F)[//|nb].
 by case: (extend_does_not_derive (L := L) nA); apply: lprf_neg (lprfA nb) H.
 Qed.
 
-(* A formula of the list not derived by the extension derives the
-   excluded formula with it. *)
-Lemma extend_does_not_derive_cons O L F b : ~ lprf O F -> b \in L ->
-  ~ lprf (extend O F L) b -> lprf (b :: extend O F L) F.
-Proof.
-move=> nA; elim: L => //= a L IH; rewrite inE => /predU1P[<-|bL] nb.
-  case: (extend_two_possibilites (extend O F L) F b) => -[E H].
-    by apply: lprfW H _ => v; rewrite E !inE => /orP[->|->]; rewrite ?orbT.
-  by case: nb; rewrite E; apply/lprfA/mem_head.
-have sub := @single_extend_subcontext F (extend O F L) a.
-apply: (lprfW (IH bL _)); first by move=> /lprfW /(_ sub).
-exact: sub_cons2.
-Qed.
-
 (* An extension adds formulas of the list and their negations. *)
 Lemma extend_sub G F L : {subset extend G F L <= G ++ negateAll L}.
 Proof.
@@ -467,7 +474,6 @@ rewrite /single_extend mem_cat.
 case: lprfb; rewrite !inE => /predU1P[->|/IH]; rewrite ?eqxx ?orbT //;
   by rewrite mem_cat => /orP[]->; rewrite ?orbT.
 Qed.
-
 
 (* The worlds of the canonical model on the formulas of [U] and their
    negations: the consistent sets that contain each formula of [U] or its
@@ -487,29 +493,29 @@ Definition mcTheory : finType := {Y : {set S} | wf Y}.
 
 Implicit Types (w : mcTheory).
 
-Definition T w := ctx (val w).
+Definition thy w := ctx (val w).
 
 (* The formulas of [U] are in [NU]. *)
 Lemma U'_NU a : a \in U -> a \in NU.
 Proof. by move=> aU; apply/negateAll_in_iff; left. Qed.
 
 (* A world is made of formulas of [NU]. *)
-Lemma Tsubs w : {subset T w <= NU}.
+Lemma Tsubs w : {subset thy w <= NU}.
 Proof. by move=> v /mapP[x _ ->]; apply: valP. Qed.
 
 (* A world is consistent. *)
-Lemma Tcons w : ~ lprf (T w) lbot.
+Lemma Tcons w : ~ lprf (thy w) lbot.
 Proof. by have /andP[/lprfP] := valP w. Qed.
 
 (* A world contains each formula of [U] or its negation. *)
-Lemma Tmax w a : a \in U -> a \in T w \/ lneg a \in T w.
+Lemma Tmax w a : a \in U -> a \in thy w \/ lneg a \in thy w.
 Proof.
 move=> aU; have /andP[_ /forallP/(_ (SeqSub (U'_NU aU)))] := valP w.
 by rewrite /= aU -mem_ctx /= => /orP[]; [left|right].
 Qed.
 
 (* A world contains the formulas of [NU] that it derives. *)
-Lemma Tdedclos w a : a \in NU -> lprf (T w) a -> a \in T w.
+Lemma Tdedclos w a : a \in NU -> lprf (thy w) a -> a \in thy w.
 Proof.
 case/negateAll_in_iff=> [aU|[b -> bU]] H.
   by case: (Tmax w aU) => // /lprfA /lprf_bot /(_ H) /Tcons.
@@ -536,23 +542,23 @@ Definition Lindenbaum G F (H : {subset G <= NU}) (H' : ~ lprf G F) :
   mcTheory := exist wf _ (Lindenbaum_wf H H').
 
 (* The Lindenbaum world is the extension. *)
-Lemma T_Lindenbaum G F H H' : T (@Lindenbaum G F H H') =i extend G F U.
+Lemma thy_Lindenbaum G F H H' : thy (@Lindenbaum G F H H') =i extend G F U.
 Proof. exact/ctx_repE/lindenbaum_subset2. Qed.
 
 (* The Lindenbaum world contains the context. *)
-Lemma Lindenbaum_sub G F H H' : {subset G <= T (@Lindenbaum G F H H')}.
-Proof. by move=> v /(extend_subset U F); rewrite T_Lindenbaum. Qed.
+Lemma Lindenbaum_sub G F H H' : {subset G <= thy (@Lindenbaum G F H H')}.
+Proof. by move=> v /(extend_subset U F); rewrite thy_Lindenbaum. Qed.
 
 (* The Lindenbaum world does not derive the excluded formula. *)
-Lemma Lindenbaum_nd G F H H' : ~ lprf (T (@Lindenbaum G F H H')) F.
+Lemma Lindenbaum_nd G F H H' : ~ lprf (thy (@Lindenbaum G F H H')) F.
 Proof.
 move=> /lprfW D; apply: (extend_does_not_derive (L := U) H').
-by apply: D => v; rewrite T_Lindenbaum.
+by apply: D => v; rewrite thy_Lindenbaum.
 Qed.
 
 End Worlds.
 
-(* Derivability is stable. *)
+(* Derivability is stable under double negation. *)
 Lemma prf_stable G F : ~ ~ lprf G F -> lprf G F.
 Proof. by case: (lprfP G F). Qed.
 

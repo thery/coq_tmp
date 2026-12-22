@@ -1,10 +1,14 @@
-(* Kripke models of IEL and IEL^-, soundness.
+(* Kripke models of IEL and IEL^-, and soundness of natural deduction.
 
-   Transcription in mathcomp style of the file models.v (and of the
-   soundness part of modelsClassicalCompleteness.v) of C. Hagemeier and
-   D. Kirst, "Constructive and Mechanised Meta-Theory of IEL and Similar
-   Modal Logics" (Coq development, github uds-psl/intuitionistic-epistemic-
-   logic, branch extension).  Private comparison copy, not to be published.
+   Main results: forcing is monotone ([eval_monotone]), natural deduction
+   is sound ([soundness], [ndSound]) and consistent ([ndConsistent]).  The
+   model [set_model] on sets of formulas is the common shape of the
+   canonical models of fmp.v and semcut.v.  Relies on forms.v, rules.v
+   ([ctx]) and nd.v.
+
+   Follows models.v and the soundness part of
+   modelsClassicalCompleteness.v of Hagemeier and Kirst, see README.md
+   (private comparison copy, not to be published).
 
    Definitions:
           model == a Kripke model: worlds, a preorder [cogn], a relation
@@ -24,6 +28,8 @@ Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
+(* A Kripke model: [cogn] is the intuitionistic order, [verif] the
+   accessibility of [K]. *)
 Record model := Model {
   world : Type;
   cogn : world -> world -> Prop;
@@ -64,11 +70,6 @@ Definition entails D G s :=
 Definition entailsT D T s :=
   forall M, model_constraint D M -> forall w : world M, evalT T w -> evalK s w.
 
-(* [verif] is transitive. *)
-Lemma verif_trans M (w1 w2 w3 : world M) :
-  verif w1 w2 -> verif w2 w3 -> verif w1 w3.
-Proof. by move/vericont; apply: transvalid. Qed.
-
 (* Forcing is monotone along [cogn]. *)
 Lemma eval_monotone M s (w w' : world M) : cogn w w' -> evalK s w -> evalK s w'.
 Proof.
@@ -84,10 +85,6 @@ Qed.
 (* Forcing of a context is monotone. *)
 Lemma monotone_ctx M G (w w' : world M) :
   cogn w w' -> evalK' G w -> evalK' G w'.
-Proof. by move=> ww' H s /H; apply: eval_monotone. Qed.
-
-(* Forcing of a theory is monotone. *)
-Lemma monotone_thy M T (w w' : world M) : cogn w w' -> evalT T w -> evalT T w'.
 Proof. by move=> ww' H s /H; apply: eval_monotone. Qed.
 
 (* Soundness of natural deduction for contexts. *)

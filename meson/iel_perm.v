@@ -1,18 +1,18 @@
-(* A sequent calculus for IEL on multisets: permutation, weakening,
+(* A multiset sequent calculus for IEL: permutation, weakening,
    contraction, height-preserving inversion, cut elimination.
 
-   Transcription in mathcomp style of the files permutationScIEL.v and
-   structuralProperties.v of C. Hagemeier and D. Kirst, "Constructive and
-   Mechanised Meta-Theory of IEL and Similar Modal Logics" (Coq
-   development, github uds-psl/intuitionistic-epistemic-logic, branch
-   extension).  Private comparison copy, not to be published.
+   Main results: [ielgmd_iff] (the multiset calculus with heights is the
+   set calculus [genh] of sc.v at the same height), hence [ielgm_gen] and
+   [ielgm_nd], and the structural properties ([ielgmWeakening],
+   [contraction], [inversionAnd'], ...) and cut elimination ([cutElim]),
+   transported from sc.v.  Contexts are sequences up to [perm_eq]: the
+   [perm_eq] lemmas of mathcomp replace the permutation solver of the
+   original.  Relies on forms.v, rules.v, nd.v and sc.v (the calculus it
+   is proved equivalent to).
 
-   Contexts are sequences up to [perm_eq] (their file uses a permutation
-   solver, here the [perm_eq] lemmas of mathcomp suffice).  The structural
-   properties are not proved by induction on the multiset calculus: the
-   calculus with heights is translated to and from the set calculus [genh]
-   of iel_sc.v at the same height, where weakening, contraction and
-   inversion hold, and cut elimination comes from [gen_cut].
+   Follows permutationScIEL.v and structuralProperties.v (first half) of
+   Hagemeier and Kirst, see README.md (private comparison copy, not to be
+   published).
 
    Definitions:
       IELGM G a == the multiset calculus
@@ -28,6 +28,8 @@ Unset Printing Implicit Defensive.
 
 Implicit Types (G E L : seq form) (a b c : form).
 
+(* The multiset calculus: the context of a premise is given up to
+   permutation ([perm_eq] arguments). *)
 Inductive IELGM : seq form -> form -> Prop :=
 | ielgmA k G : Var k \in G -> IELGM G (Var k)
 | ielgmBotVar G a : ⊥ \in G -> IELGM G a
@@ -46,6 +48,7 @@ Inductive IELGM : seq form -> form -> Prop :=
     perm_eq G' (E ++ map K L) -> IELGM G' (K a)
 | ielgmKB G a : IELGM G (K ⊥) -> IELGM G a.
 
+(* The same, with heights; [ielgmdStep] raises the height. *)
 Inductive IELGMd : nat -> seq form -> form -> Prop :=
 | ielgmdA k G : Var k \in G -> IELGMd 0 G (Var k)
 | ielgmdBotVar G a : ⊥ \in G -> IELGMd 0 G a

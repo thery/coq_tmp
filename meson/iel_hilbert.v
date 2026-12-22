@@ -1,19 +1,19 @@
 (* The classical modal logics KT and KD: Hilbert systems and their
-   completeness for reflexive, respectively serial, Kripke models, assuming
-   that derivability is decidable.
+   completeness for reflexive, respectively serial, Kripke models,
+   assuming that derivability is decidable.
 
-   Transcription in mathcomp style of the files kt.v and kd.v of
-   C. Hagemeier and D. Kirst, "Constructive and Mechanised Meta-Theory of
-   IEL and Similar Modal Logics" (Coq development, github uds-psl/
-   intuitionistic-epistemic-logic, branch extension).  Private comparison
-   copy, not to be published.
+   Main results: [deduction_thm] and [completeness], for both logics at
+   once: the logic is a parameter ([laxiom L], [frame L]).  Decidability
+   of derivability is a section hypothesis ([prf_dec]), as in the
+   original; the lemmas admitted there (double negation elimination,
+   [unK_in_iff], ex falso, the case analysis on a formula and its
+   negation) are proved.  The formulas are their own ([hform], with a box
+   and no [K]); the worlds of the canonical model are the [mcTheory] of
+   rules.v, through the classical calculus [hil_lcalc].  Relies on
+   rules.v only.
 
-   Their two files differ only in the modal axiom and the frame
-   condition; they are merged here into one development parametrised by
-   the logic.  Decidability of derivability is a section hypothesis
-   ([prf_dec]), as in their files.  The lemmas they admitted (double
-   negation elimination, [unK_in_iff], ex falso, the case analysis on a
-   formula and its negation) are proved.
+   Follows kt.v and kd.v of Hagemeier and Kirst, see README.md (private
+   comparison copy, not to be published).
 
    Definitions:
       hform == the formulas: implication, falsity, variables, box
@@ -79,6 +79,8 @@ Implicit Types (L : logic) (G O : seq hform) (p q r s a b : hform).
 (* The modal axiom of a logic. *)
 Definition laxiom L p := if L is KT then Box p ⊃ p else Box p ⊃ Diamond p.
 
+(* The Hilbert system: propositional axioms, distribution of the box,
+   the axiom of the logic, modus ponens and necessitation. *)
 Inductive prf L : seq hform -> hform -> Prop :=
 | ax G p : p \in G -> prf L G p
 | pl1 G p q : prf L G (p ⊃ q ⊃ p)
@@ -335,7 +337,7 @@ case/negateAll_in_iff=> [/scl_closed//|[b -> bU] v].
 by rewrite !inE => /orP[] /eqP->; rewrite ?botU'.
 Qed.
 
-Definition subsetVerif w1 w2 := {subset unK (T w1) <= T w2}.
+Definition subsetVerif w1 w2 := {subset unK (thy w1) <= thy w2}.
 
 (* The subformulas of an implication of [U'] are in [U']. *)
 Lemma U'_scl_closed_imp x y : x ⊃ y \in U' -> x \in U' /\ y \in U'.
@@ -355,11 +357,11 @@ move=> /NU_subf sub; split; apply: U'_NU; apply: sub;
 Qed.
 
 (* The unboxed formulas of a world are in [NU]. *)
-Lemma unK_NU w : {subset unK (T w) <= NU}.
+Lemma unK_NU w : {subset unK (thy w) <= NU}.
 Proof. by move=> v; rewrite unK_in_iff => /Tsubs /negAllKClosed. Qed.
 
 (* The canonical model satisfies the frame condition. *)
-Lemma canonical_frame : frame (KModel subsetVerif (fun w k => Var k \in T w)).
+Lemma canonical_frame : frame (KModel subsetVerif (fun w k => Var k \in thy w)).
 Proof.
 rewrite /frame; case E: {1}L => /= w.
   move=> a; rewrite unK_in_iff => Ha.
@@ -367,19 +369,19 @@ rewrite /frame; case E: {1}L => /= w.
   have lE : laxiom L a = Box a ⊃ a by rewrite /laxiom E.
   by rewrite -lE; apply: lax.
 have lE : laxiom L ⊥ = Box ⊥ ⊃ Diamond ⊥ by rewrite /laxiom E.
-have nb : ~ prf (unK (T w)) ⊥.
+have nb : ~ prf (unK (thy w)) ⊥.
   move=> /admissibility_K Hb; apply: (@Tcons _ _ w).
   apply: mp (hilbert_dni (nec (p_imp_p _ ⊥))) _.
   by apply: mp Hb; rewrite -lE; apply: lax.
 by exists (Lindenbaum (@unK_NU w) nb) => v /Lindenbaum_sub.
 Qed.
 
-Definition canonical := KModel subsetVerif (fun w k => Var k \in T w).
+Definition canonical := KModel subsetVerif (fun w k => Var k \in thy w).
 
 (* Truth lemma: a formula of [NU] holds in a world of the canonical model
    if and only if it belongs to it. *)
 Lemma truth_lemma x : x \in NU ->
-  forall t : canonical, evalK x t <-> x \in T t.
+  forall t : canonical, evalK x t <-> x \in thy t.
 Proof.
 elim: x => [a IHa b IHb||k|a IHa] xNU w /=.
 - have [aNU bNU] := negAllImoClosed xNU.
@@ -390,15 +392,15 @@ elim: x => [a IHa b IHb||k|a IHa] xNU w /=.
     case: (Tmax w aU) => [/(IHa aNU w)//|naT].
     apply/(Tdedclos xNU)/deduction_thm/hil_exfalso.
     by apply: mp (ax _) (ax (mem_head _ _)); rewrite inE naT orbT.
-  case: (boolP (b \in T w)) => [/(IHb bNU)|nb]; first by left.
+  case: (boolP (b \in thy w)) => [/(IHb bNU)|nb]; first by left.
   right=> /(IHa aNU) aT; case/negP: nb.
   exact/(Tdedclos bNU)/(mp (ax ab) (ax aT)).
 - by split=> // bT; apply: (@Tcons _ _ w) (ax bT).
 - by [].
 have aNU : a \in NU by apply: negAllKClosed.
 split=> [H|Ka w' ww']; last by apply/IHa/ww' => //; rewrite unK_in_iff.
-case: (boolP (Box a \in T w)) => // nK; exfalso.
-have na : ~ prf (unK (T w)) a.
+case: (boolP (Box a \in thy w)) => // nK; exfalso.
+have na : ~ prf (unK (thy w)) a.
   by move=> /admissibility_K /(Tdedclos xNU); apply/negP.
 apply: (Lindenbaum_nd (H := @unK_NU w) (H' := na)); apply/ax/IHa => //.
 by apply: H => v /Lindenbaum_sub.

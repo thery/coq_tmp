@@ -1,15 +1,14 @@
-(* Strong completeness for theories, LEM and MP.
-
-   Transcription in mathcomp style of the files modelsClassicalCompleteness.v
-   and modelsMPCompleteness.v of C. Hagemeier and D. Kirst, "Constructive
-   and Mechanised Meta-Theory of IEL and Similar Modal Logics" (Coq
-   development, github uds-psl/intuitionistic-epistemic-logic, branch
-   extension).  Private comparison copy, not to be published.
+(* Strong completeness of IEL for theories, and its strength: LEM and MP.
 
    Strong completeness for arbitrary theories holds under LEM
    ([StrongCompleteness]) and implies it ([st2lem]); for enumerable theories
    it implies Markov's principle ([fenum2MP]).  LEM is a hypothesis of the
-   theorems, never an axiom.
+   theorems, never an axiom.  Relies on forms.v, nd.v (Lindenbaum
+   construction for theories) and models.v.
+
+   Follows modelsClassicalCompleteness.v and modelsMPCompleteness.v of
+   Hagemeier and Kirst, see README.md (private comparison copy, not to be
+   published).
 
    Definitions:
          mcTheory D == the worlds of the canonical model: deductively
@@ -32,6 +31,24 @@ Definition DN := forall P : Prop, ~ ~ P -> P.
 (* Excluded middle gives double negation elimination. *)
 Lemma LEM2DN : LEM -> DN.
 Proof. by move=> lem P nnP; case: (lem P) => // /nnP. Qed.
+
+(* Implication elimination in a model. *)
+Lemma evalKimp M s t (w : world M) :
+  evalK s w -> evalK (s ⊃ t) w -> evalK t w.
+Proof. by move=> Hs /(_ w (cogn_refl _) Hs). Qed.
+
+(* Knowledge elimination along [verif]. *)
+Lemma evalKdistr M s (w w' : world M) :
+  evalK (K s) w -> verif w w' -> evalK s w'.
+Proof. by move=> H /H. Qed.
+
+(* Soundness for the theory of a context. *)
+Lemma ndSoundIELCtx D G s : nd D G s -> entailsT D (ctx2thy G) s.
+Proof. by move=> /ndTEq; apply: ndSound. Qed.
+
+(* Soundness for theories. *)
+Lemma ndSoundIEL D T s : ndT D T s -> entailsT D T s.
+Proof. exact: ndSound. Qed.
 
 Section Canonical.
 
@@ -135,7 +152,7 @@ elim: s A => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] A /=.
 - by [].
 Qed.
 
-(* The canonical_model model satisfies the constraint of D. *)
+(* The canonical model satisfies the constraint of [D]. *)
 Lemma canonical_constraint : model_constraint D (canonical_model D).
 Proof. by case: D => //; apply: canonicalIEL. Qed.
 
@@ -151,24 +168,6 @@ have /(truth_lemma dn) HA : evalK s (A : world (canonical_model D)).
   exact/(truth_lemma dn)/max_subset.
 by apply: (does_not_derive nT); apply: ndtA.
 Qed.
-
-(* Implication elimination in a model. *)
-Lemma evalKimp M s t (w : world M) :
-  evalK s w -> evalK (s ⊃ t) w -> evalK t w.
-Proof. by move=> Hs /(_ w (cogn_refl _) Hs). Qed.
-
-(* Knowledge elimination along [verif]. *)
-Lemma evalKdistr M s (w w' : world M) :
-  evalK (K s) w -> verif w w' -> evalK s w'.
-Proof. by move=> H /H. Qed.
-
-(* Soundness for the theory of a context. *)
-Lemma ndSoundIELCtx D G s : nd D G s -> entailsT D (ctx2thy G) s.
-Proof. by move=> /ndTEq; apply: ndSound. Qed.
-
-(* Soundness for theories. *)
-Lemma ndSoundIEL D T s : ndT D T s -> entailsT D T s.
-Proof. exact: ndSound. Qed.
 
 Section CompletenessLEM.
 

@@ -1,14 +1,23 @@
-(* Syntax of IEL.
+(* Syntax of IEL: formulas, contexts and subformulas.
 
-   Transcription in mathcomp style of the file forms.v of C. Hagemeier and
-   D. Kirst, "Constructive and Mechanised Meta-Theory of IEL and Similar
-   Modal Logics" (Coq development, github uds-psl/intuitionistic-epistemic-
-   logic, branch extension).  Private comparison copy, not to be published.
+   Formulas [form] (with the modality [K], "known") and the formulas
+   [formIPC] of intuitionistic propositional logic are [countType]s
+   through mathcomp's generic trees, which gives decidable equality
+   ([form_eq_dec]) and an enumeration [decode] ([decode_surj]).  The file
+   also defines the unboxing of a context ([remNotK], [unK]), the
+   subformula closure ([scl]) and the properties of an entailment relation
+   ([Properties] section).  Relies on mathcomp only.
 
-   The formulas form a [countType] through mathcomp's generic trees: this
-   gives decidable equality ([form_eq_dec]) and the enumeration [decode]
-   with [decode_surj], which replace the files gentree.v and the
-   countability part of forms.v. *)
+   Follows forms.v (and part of toolbox.v) of Hagemeier and Kirst, see
+   README.md (private comparison copy, not to be published).
+
+   Definitions:
+        remNotK G == the formulas s such that K s is in G
+            unK G == G followed by remNotK G
+           subf s == the immediate subformulas of s
+      sf_closed G == G is closed under immediate subformulas
+           scl1 s == the subformulas of s (with repetitions)
+            scl G == the subformulas of the formulas of G *)
 
 From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
@@ -17,6 +26,7 @@ Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
+(* The formulas of IEL; [K s] reads "s is known". *)
 Inductive form :=
 | K of form
 | Imp of form & form
@@ -44,6 +54,7 @@ Notation "A ∨ B" := (Or A B) (at level 50, left associativity) : iel_scope.
 Notation "¬ A" := (Imp A Bot) (at level 35, right associativity) : iel_scope.
 Notation "A <--> B" := (And (Imp A B) (Imp B A)) (at level 57) : iel_scope.
 
+(* The encoding into generic trees, for the [countType] instance. *)
 Fixpoint enc f : GenTree.tree nat :=
   match f with
   | K a => GenTree.Node 0 [:: enc a]
@@ -101,14 +112,6 @@ HB.instance Definition _ := Countable.copy formIPC (can_type encIK).
 Lemma formI_eq_dec (x y : formIPC) : {x = y} + {x <> y}.
 Proof. by case: (eqVneq x y) => [->|/eqP]; [left|right]. Qed.
 
-(* The number of connectives of a formula. *)
-Fixpoint fsize f :=
-  match f with
-  | K a => (fsize a).+1
-  | Imp a b | And a b | Or a b => (fsize a + fsize b).+1
-  | _ => 0
-  end.
-
 (* The enumeration of formulas. *)
 Definition decode n := odflt Bot (unpickle n).
 
@@ -139,7 +142,7 @@ Implicit Types (G O : seq form).
 (* The formulas [s] such that [K s] is in a context. *)
 Definition remNotK G := pmap (fun f => if f is K s then Some s else None) G.
 
-(* The unboxed formulas of a context. *)
+(* Membership in [remNotK G]. *)
 Lemma remNotK_in_iff G s : (s \in remNotK G) = (K s \in G).
 Proof.
 rewrite mem_pmap; apply/mapP/idP => [[[] // x Hx [->]] //|Hs].
@@ -154,7 +157,7 @@ Proof. by move=> GO s; rewrite !remNotK_in_iff => /GO. Qed.
    its unboxed formulas. *)
 Definition unK G := G ++ remNotK G.
 
-(* The formulas of [unK G]. *)
+(* Membership in [unK G]. *)
 Lemma unK_in_iff G s : (s \in unK G) = (s \in G) || (K s \in G).
 Proof. by rewrite mem_cat remNotK_in_iff. Qed.
 
@@ -168,9 +171,11 @@ Qed.
 Lemma unK_sub G : {subset G <= unK G}.
 Proof. by move=> s; rewrite unK_in_iff => ->. Qed.
 
+(* The formulas of a context that are not boxes. *)
 Definition notK G := [seq f <- G | if f is K _ then false else true].
 
-(* A context splits into its unboxed part and its boxed part. *)
+(* A context is, up to permutation, its formulas that are not boxes
+   followed by its boxes. *)
 Lemma unK_justKNoK G : perm_eq G (notK G ++ map K (remNotK G)).
 Proof.
 elim: G => // -[a|a b|a b|a b||k] G IH //=; rewrite ?perm_cons //.
@@ -234,6 +239,8 @@ elim: G => [u //|a G IH]; rewrite /scl /=.
 by apply: sf_closed_app; [apply: scl1_closed|apply: IH].
 Qed.
 
+(* Properties of an entailment relation [E] between contexts and formulas:
+   the structural rules and the characterisations of the connectives. *)
 Section Properties.
 
 Variable E : seq form -> form -> Prop.

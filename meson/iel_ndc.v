@@ -1,15 +1,17 @@
 (* The classical modal logic K: natural deduction, its agreement with the
    sequent calculus, decidability, Kripke semantics and completeness.
 
-   Transcription in mathcomp style of the file completenessK.v of
-   C. Hagemeier and D. Kirst, "Constructive and Mechanised Meta-Theory of
-   IEL and Similar Modal Logics" (Coq development, github uds-psl/
-   intuitionistic-epistemic-logic, branch extension).  Private comparison
-   copy, not to be published.
+   Main results: [gk3cCut_iff_ndc] (a single-succedent sequent is
+   derivable iff natural deduction derives it), [ndcP] (decision
+   procedure) and [completeness] (for all Kripke models).  The worlds of
+   the canonical model are the maximal consistent sets of subformulas of
+   the input and their negations: the finite type [mcTheory] of rules.v,
+   obtained by declaring [ndc] a classical calculus ([ndc_lcalc]).  Relies
+   on forms.v, rules.v and gk3c.v (the calculus it is proved equivalent
+   to).
 
-   The worlds of the canonical model are the maximal consistent sets of
-   subformulas of the input and of their negations: a finite type, the
-   generic [mcTheory] of iel_rules.v, shared with iel_hilbert.v.
+   Follows completenessK.v of Hagemeier and Kirst, see README.md (private
+   comparison copy, not to be published).
 
    Definitions:
         ndc A s == natural deduction for K
@@ -17,7 +19,7 @@
          neg B == the negations of the formulas of B
        kmodel == the Kripke models for K
    entailsK A s == s holds in every world of every model where A holds
-   negateAll L == the formulas of L and their negations (iel_rules.v) *)
+   negateAll L == the formulas of L and their negations (rules.v) *)
 
 From mathcomp Require Import all_boot.
 From Meson Require Import iel_forms iel_rules iel_gk3c.
@@ -34,6 +36,7 @@ Local Ltac subs := let H := fresh in move=> H;
   rewrite /= ?(inE, mem_cat) in H *; repeat (case/orP: H => H);
   by rewrite H ?orbT.
 
+(* Classical natural deduction for K; [ndcC] is proof by contradiction. *)
 Inductive ndc : seq form -> form -> Prop :=
 | ndcA A s : s \in A -> ndc A s
 | ndcC A s : ndc (¬ s :: A) ⊥ -> ndc A s
@@ -400,7 +403,7 @@ by rewrite !inE => /orP[] /eqP->; rewrite ?botU'.
 Qed.
 
 (* A world is prime. *)
-Lemma TUPrime w a b : a ∨ b \in T w -> a \in T w \/ b \in T w.
+Lemma TUPrime w a b : a ∨ b \in thy w -> a \in thy w \/ b \in thy w.
 Proof.
 move=> ab; have /NU_subf sub := Tsubs ab.
 have [|na] := Tmax w (sub _ (mem_head _ _)); first by left.
@@ -411,8 +414,8 @@ exact: ndcIE (ndcA (sub_cons _ nb)) (ndcA (mem_head _ _)).
 Qed.
 
 Definition canonical : kmodel :=
-  KModel (fun w1 w2 : mcTheory U' => {subset remNotK (T w1) <= T w2})
-         (fun w k => Var k \in T w).
+  KModel (fun w1 w2 : mcTheory U' => {subset remNotK (thy w1) <= thy w2})
+         (fun w k => Var k \in thy w).
 
 (* Falsity derives everything. *)
 Lemma hil_exfalso G : ndc G ⊥ -> forall F, ndc G F.
@@ -431,25 +434,26 @@ Qed.
 
 (* Truth lemma: a formula of [NU] holds in a world of the canonical model
    if and only if it belongs to it. *)
-Lemma truth_lemma x : x \in NU -> forall t : canonical, evalK x t <-> x \in T t.
+Lemma truth_lemma x : x \in NU ->
+  forall t : canonical, evalK x t <-> x \in thy t.
 Proof.
 elim: x => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] xNU w /=;
   have sub := NU_subf xNU.
 - have aNU : a \in NU by apply: negAllKClosed.
   split=> [H|Ka w' ww']; last by apply/IHa/ww' => //; rewrite remNotK_in_iff.
-  case: (boolP (K a \in T w)) => // nK; exfalso.
-  have na : ~ ndc (remNotK (T w)) a.
+  case: (boolP (K a \in thy w)) => // nK; exfalso.
+  have na : ~ ndc (remNotK (thy w)) a.
     by move=> /admissibility_K /(Tdedclos xNU); apply/negP.
-  have RU : {subset remNotK (T w) <= NU}.
+  have RU : {subset remNotK (thy w) <= NU}.
     by move=> v; rewrite remNotK_in_iff => /Tsubs /negAllKClosed.
   apply: (Lindenbaum_nd (H := RU) (H' := na)); apply/ndcA/IHa => //.
   by apply: H => v /Lindenbaum_sub.
 - have [aNU bNU] := negAllImoClosed xNU.
   split=> [H|ab /(IHa aNU w) aT]; last first.
     by apply/(IHb bNU)/(Tdedclos bNU)/(ndcIE (ndcA ab) (ndcA aT)).
-  case: (boolP (b \in T w)) => [bT|nb].
+  case: (boolP (b \in thy w)) => [bT|nb].
     by apply/(Tdedclos xNU)/ndcII/ndcA; rewrite inE bT orbT.
-  case: (boolP (a \in T w)) => [aT|na].
+  case: (boolP (a \in thy w)) => [aT|na].
     by case/negP: nb; apply/(IHb bNU)/H/(IHa aNU).
   case: (Tmax w (sub _ (mem_head _ _))) => [aT|naT]; first by rewrite aT in na.
   apply/(Tdedclos xNU)/ndcII/ndcE/(ndcIE (s := a)); apply: ndcA => //.

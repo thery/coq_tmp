@@ -1,20 +1,19 @@
-(* The classical modal logic K: a multi-succedent sequent calculus, with
+(* The classical modal logic K: a multi-succedent sequent calculus with
    weakening, height-preserving inversion, cut elimination and
    decidability.
 
-   Transcription in mathcomp style of the file decidabilityK.v of
-   C. Hagemeier and D. Kirst, "Constructive and Mechanised Meta-Theory of
-   IEL and Similar Modal Logics" (Coq development, github uds-psl/
-   intuitionistic-epistemic-logic, branch extension).  Private comparison
-   copy, not to be published.
-
-   The calculus is a rule table (iel_rules.v): a premise adds formulas to
+   Main results: [gk3cW] (weakening), [gk3ch_inv] (one height-preserving
+   inversion for all the rules, with instances [inversionIL] ..
+   [inversionOL2]), [cutElimination] and [gk3cP] (decision procedure).
+   The calculus is a rule table on rules.v: a premise adds formulas to
    both sides of the conclusion, or, for the right rule of [K], keeps the
-   unboxed antecedent and a single succedent.  Weakening and inversion
-   are transports of derivations, cut elimination is an induction on the
-   cut formula then on the derivations, and decidability is the generic
-   least fixed point on the finite type of pairs of sets of
-   subformulas.
+   unboxed antecedent and a single succedent.  Cut elimination is an
+   induction on the cut formula, then on the derivations; decidability is
+   the least fixed point of rules.v on pairs of sets of subformulas.
+   Relies on forms.v and rules.v only.
+
+   Follows decidabilityK.v of Hagemeier and Kirst, see README.md (private
+   comparison copy, not to be published).
 
    Definitions:
           kleft B a == the left rules of a (and the axioms)
@@ -32,6 +31,9 @@ Unset Printing Implicit Defensive.
 
 Implicit Types (A B L CA CB LA LB : seq form) (s t u : form).
 
+(* A premise: formulas added on the left and on the right, and whether
+   the conclusion is kept ([true]) or replaced by its unboxed antecedent
+   and an empty succedent ([false]). *)
 Definition kprem := (seq form * seq form * bool)%type.
 
 Definition kinst (g : seq form * seq form) (p : kprem) :=
@@ -57,6 +59,7 @@ Definition kright b : seq (seq kprem) :=
   | _ => [::]
   end.
 
+(* The rules concluding a sequent. *)
 Definition kshapes (g : seq form * seq form) :=
   flatten [seq kleft g.2 a | a <- g.1] ++ flatten [seq kright b | b <- g.2].
 
@@ -94,6 +97,7 @@ Proof.
 by move=> bB H; rewrite mem_cat; apply/orP; right; apply/flatten_mapP; exists b.
 Qed.
 
+(* The rules of the calculus: [gk3cC] .. [gk3cKI]. *)
 Lemma gk3cC A B k : Var k \in A -> Var k \in B -> gk3c A B.
 Proof.
 move=> Ha Hb; apply: (gk3c_rule (sh := [::])) => //.
@@ -134,6 +138,7 @@ Proof. by move=> Hk H; apply: (gk3c_rule (@kR A B _ _ Hk (mem_head _ _))). Qed.
 Lemma gk3_height A B : gk3c A B <-> exists n, gk3ch n A B.
 Proof. exact: derivableP. Qed.
 
+(* Both sides grow. *)
 Definition Rsub2 (g g' : seq form * seq form) :=
   {subset g.1 <= g'.1} /\ {subset g.2 <= g'.2}.
 
@@ -198,7 +203,7 @@ elim: s A B => [a IH|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] A B sA sB.
 exact: gk3cC sA sB.
 Qed.
 
-(* Sequents with the same sets of formulas are equivalent. *)
+(* Permuting both sides preserves derivability. *)
 Lemma gk3cPerm A B A' B' : gk3c A B -> perm_eq A A' -> perm_eq B B' ->
   gk3c A' B'.
 Proof.
@@ -214,7 +219,8 @@ Proof. by move=> H A' AA; apply: gk3cW H _ _ AA _. Qed.
 Lemma gk3_monor A B : gk3c A B -> forall B', {subset B <= B'} -> gk3c A B'.
 Proof. by move=> H B' BB; apply: gk3cW H _ _ _ BB. Qed.
 
-(* A formula is propositional and composite. *)
+(* A formula whose main connective is an implication, a conjunction or a
+   disjunction. *)
 Definition compound c := if c is (_ ⊃ _ | _ ∧ _ | _ ∨ _) then true else false.
 
 (* The rules of a sequent included in [(CA ++ A', CB ++ B')], with no
@@ -240,6 +246,7 @@ case/orP=> [bC|bB'] Hb; first by apply: Or32; apply: (@kR CA CB _ _ bC).
 by apply: Or31; apply: (@kR A' B' _ _ bB').
 Qed.
 
+(* Both sides lose the formulas [CA], [CB] and contain [LA], [LB]. *)
 Definition Rinv CA CB LA LB (g g' : seq form * seq form) :=
   [/\ {subset g.1 <= CA ++ g'.1}, {subset g.2 <= CB ++ g'.2},
       {subset LA <= g'.1} & {subset LB <= g'.2}].
@@ -365,6 +372,7 @@ Lemma gk3c_hp A B A' B' :
   (forall h, gk3ch h A B -> gk3ch h A' B') -> gk3c A B -> gk3c A' B'.
 Proof. by move=> HP /gk3_height[h /HP H]; apply/gk3_height; exists h. Qed.
 
+(* [s] can be cut. *)
 Definition cut_for s :=
   forall A B, gk3c A (s :: B) -> gk3c (s :: A) B -> gk3c A B.
 

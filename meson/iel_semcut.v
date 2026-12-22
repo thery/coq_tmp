@@ -1,18 +1,17 @@
 (* Semantic cut elimination for the sequent calculus of IEL and IEL^-
-   (after Su and Sano): the cut-free sequent calculus is complete for the
-   Kripke semantics, hence closed under cut.
+   (after Su and Sano).
 
-   Transcription in mathcomp style of the file semanticCutElimination.v of
-   C. Hagemeier and D. Kirst, "Constructive and Mechanised Meta-Theory of
-   IEL and Similar Modal Logics" (Coq development, github uds-psl/
-   intuitionistic-epistemic-logic, branch extension).  Private comparison
-   copy, not to be published.
+   Main results: [completeness] (the cut-free sequent calculus is complete
+   for the Kripke semantics), hence [semaCut] (a natural deduction has a
+   cut-free sequent derivation) and [semaCut'] (cut is admissible), with
+   no use of the syntactic cut elimination of sc.v.  The worlds are the
+   pairs of a set of subformulas and a subformula that the set does not
+   derive, every other subformula being in the set or making it derive
+   that formula: a finite type.  Relies on forms.v, rules.v, nd.v,
+   models.v, sc.v (the calculus and its rules) and decide.v.
 
-   The worlds are the pairs of a set of subformulas and a subformula that
-   the set does not derive in the sequent calculus, while every other
-   subformula is either in the set or makes it derive the formula: a
-   finite type.  Nothing here uses the syntactic cut elimination of
-   iel_sc.v.
+   Follows semanticCutElimination.v of Hagemeier and Kirst, see README.md
+   (private comparison copy, not to be published).
 
    Definitions:
          wf D p == the pair p is a world

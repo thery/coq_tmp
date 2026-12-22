@@ -1,26 +1,21 @@
-(* Decidability of IEL through the sequent calculus.
+(* Decidability of IEL and IEL^-, through the sequent calculus.
 
-   Transcription in mathcomp style of the second half of the file
-   decidability.v of C. Hagemeier and D. Kirst, "Constructive and
-   Mechanised Meta-Theory of IEL and Similar Modal Logics" (Coq
-   development, github uds-psl/intuitionistic-epistemic-logic, branch
-   extension).  Private comparison copy, not to be published.
+   Main results: [genP] and [ndP], boolean decision procedures with their
+   [reflect] views, hence [nd_stable] (derivability is stable under double
+   negation).  The sequents over the subformulas [U] of the input, coded
+   as pairs of a set of elements of [U] and an element of [U], form a
+   finite type; the derivable ones are the least fixed point [Lfix] of
+   rules.v.  The membership lemmas for [U] ([s0U], [unK_U], ...) are also
+   used by fmp.v and semcut.v.  Relies on forms.v, rules.v, nd.v and
+   sc.v (the decision of [nd] goes through [ndgen_iff]).
 
-   The goals of the sequent calculus over the subformulas [U] of the
-   input are the pairs of a set of elements of [U] and an element of [U]:
-   a finite type.  The derivable goals are the least fixed point
-   [Lambda] of a monotone step function, computed by the [fixset] of
-   mathcomp; the decision procedure is a boolean with a [reflect] view.
+   Follows the second half of decidability.v of Hagemeier and Kirst, see
+   README.md (private comparison copy, not to be published).
 
    Definitions:
-          subf s == the immediate subformulas of s
-     sf_closed G == G is closed under immediate subformulas
-          scl1 s == the subformulas of s (with repetitions)
-           scl G == the subformulas of the formulas of G
-          rep G  == the set of elements of U in G
-          ctx A  == the context of the set A
-       genb D G s == the decision procedure for gen D G s
-        ndb D G s == the decision procedure for nd D G s *)
+          U A0 s0 == the subformulas of s0, K ⊥ and A0
+        genb D G s == the decision procedure for gen D G s
+         ndb D G s == the decision procedure for nd D G s *)
 
 From mathcomp Require Import all_boot.
 From Meson Require Import iel_forms iel_nd iel_rules iel_sc.
@@ -31,9 +26,7 @@ Unset Printing Implicit Defensive.
 
 Implicit Types (D : dtype) (G O : seq form) (s t u : form).
 
-
-
-
+(* The formulas of a premise. *)
 Definition pforms (p : premise) := p.1.1 ++ oapp (fun w => [:: w]) [::] p.2.
 
 (* The formulas of the premises of a right rule are subformulas. *)
@@ -62,7 +55,7 @@ Definition U := scl [:: s0, K ⊥ & A0].
 Lemma subfU s : s \in U -> {subset subf s <= U}.
 Proof. exact: scl_closed. Qed.
 
-(* The immediate subformulas of an element of [U] are in [U]. *)
+(* The same, as a boolean. *)
 Lemma subfU_all s : s \in U -> all (mem U) (subf s).
 Proof. by move=> /subfU sub; apply/allP. Qed.
 
@@ -89,6 +82,7 @@ Qed.
 
 Local Notation T := (seq_sub U).
 
+(* Coding sequents of [U] as elements of a finite type. *)
 Definition x0 : T := SeqSub s0U.
 
 Definition f (g : {set T} * T) := (ctx g.1, val g.2).

@@ -1,15 +1,15 @@
 (* Embeddings of IEL into type theory and into IPC, finiteness notions,
-   the knowability paradox and Percival's criticism, and the remaining
-   tools on contexts.
+   the knowability paradox and Percival's criticism.
 
-   Transcription in mathcomp style of the files embeddingCoq.v,
-   embeddingIPC.v, finiteness.v, percival.v and toolbox.v of C. Hagemeier
-   and D. Kirst, "Constructive and Mechanised Meta-Theory of IEL and Similar
-   Modal Logics" (Coq development, github uds-psl/intuitionistic-epistemic-
-   logic, branch extension).  Private comparison copy, not to be published.
+   Main results: [ndCorrect] (a derivation is a function between the
+   type-theoretic readings, K read as inhabitation), [embedding] (IEL
+   derivations become IPC derivations), [CF] (Church-Fitch paradox) and
+   [pc1] .. [pc3].  The premises of the paradoxes are section hypotheses,
+   so nothing is assumed globally.  Relies on forms.v and nd.v.
 
-   Their file percival.v states its premises as axioms; here they are
-   section variables and hypotheses, so nothing is assumed globally.
+   Follows embeddingCoq.v, embeddingIPC.v, finiteness.v and percival.v of
+   Hagemeier and Kirst, see README.md (private comparison copy, not to be
+   published).
 
    Definitions:
    ndt G s == type-valued natural deduction for IEL
@@ -258,16 +258,3 @@ Lemma pc3 P : ~ (~ K P /\ ~ K (~ P)).
 Proof. by case=> /pc1 nP /pc1; apply. Qed.
 
 End Percival.
-
-(* The unboxed context is the context followed by its boxed formulas. *)
-Lemma unK_decomp G : perm_eq (G ++ remNotK G) (unK G).
-Proof. by []. Qed.
-
-(* Lexicographic induction on pairs of natural numbers. *)
-Lemma le_wf_ind (P : nat -> nat -> Prop) :
-  (forall n m, (forall p q, p < n -> P p q) -> (forall q, q < m -> P n q) ->
-     P n m) -> forall n m, P n m.
-Proof.
-move=> Hrec n; elim/ltn_ind: n => n IHn m; elim/ltn_ind: m => m IHm.
-by apply: Hrec => [p q /IHn|q /IHm].
-Qed.
