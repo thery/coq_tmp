@@ -14,15 +14,19 @@
 
 namespace dp {
 
+% A clause of the set, as its sorted literals.
 :index (20) "DTree"
 pred clause o:list form.
 
+% The literal L occurs in the clause C.
 :index (3) "DTree"
 pred in-clause o:form, o:list form.
 
+% The clauses containing L are gone (L is true, pure or eliminated).
 :index (3) "DTree"
 pred removes o:form.
 
+% The literal L is gone from its clauses (L is false).
 :index (3) "DTree"
 pred deletes o:form.
 
