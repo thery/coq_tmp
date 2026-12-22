@@ -163,10 +163,17 @@ let skip_balanced st =
   go 0
 
 (* Free variables of a formula, in order of first occurrence. *)
+(* Maps and sets of variable names: formulas may bind thousands of
+   variables (HWV066+1). *)
+module SMap = Map.Make (String)
+module SSet = Set.Make (String)
+
 let free_vars f =
-  let acc = ref [] in
+  let acc = ref [] and seen = ref SSet.empty in
   let rec tm bound = function
-    | Var v -> if not (List.mem v bound || List.mem v !acc) then acc := v :: !acc
+    | Var v ->
+      if not (SSet.mem v bound || SSet.mem v !seen) then
+        (seen := SSet.add v !seen; acc := v :: !acc)
     | Fun (_, ts) -> List.iter (tm bound) ts in
   let rec fm bound = function
     | Pred (_, ts) -> List.iter (tm bound) ts
@@ -174,8 +181,8 @@ let free_vars f =
     | True | False -> ()
     | Not a -> fm bound a
     | Bin (_, a, b) -> fm bound a; fm bound b
-    | Quant (_, vs, a) -> fm (vs @ bound) a in
-  fm [] f; List.rev !acc
+    | Quant (_, vs, a) -> fm (List.fold_right SSet.add vs bound) a in
+  fm SSet.empty f; List.rev !acc
 
 (* A statement of a file. *)
 type stmt =

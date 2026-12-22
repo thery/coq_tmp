@@ -44,7 +44,7 @@ let () =
       | [] -> RawData.mkGlobal k
       | x :: xs -> RawData.mkAppGlobal k x xs in
     let rec tm env = function
-      | Var v -> RawData.mkBound (List.assoc v env)
+      | Var v -> RawData.mkBound (SMap.find v env)
       | Fun (f, ts) -> app (Hashtbl.find sym (f, false, List.length ts)) (List.map (tm env) ts) in
     let rec fm d env = function
       | Pred (p, ts) -> app (Hashtbl.find sym (p, true, List.length ts)) (List.map (tm env) ts)
@@ -58,8 +58,8 @@ let () =
       | Quant (_, [], a) -> fm d env a
       | Quant (q, v :: vs, a) ->
         app (c (if q then "all" else "ex"))
-          [ RawData.mkLam (fm (d + 1) ((v, d) :: env) (Quant (q, vs, a))) ] in
-    let t = fm depth [] f in
+          [ RawData.mkLam (fm (d + 1) (SMap.add v d env) (Quant (q, vs, a))) ] in
+    let t = fm depth SMap.empty f in
     let t3 = time () in
     Printf.eprintf "LOAD %s tptp %.2f total %.2f\n%!" pname (t1 -. t0) (t3 -. t0);
     st, t, [] in

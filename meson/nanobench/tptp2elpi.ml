@@ -34,7 +34,7 @@ let print_problem oc pname { comments; goal; syms } =
       pr "type %s %s%s.\n" (name x) args (if p then "form" else "ind")) syms;
   let counter = ref 0 in
   let rec tm env = function
-    | Var v -> (try List.assoc v env with Not_found -> fail "free variable %s" v)
+    | Var v -> (try SMap.find v env with Not_found -> fail "free variable %s" v)
     | Fun (f, []) -> name (f, false, 0)
     | Fun (f, ts) ->
       "(" ^ String.concat " " (name (f, false, List.length ts) :: List.map (tm env) ts) ^ ")" in
@@ -57,8 +57,8 @@ let print_problem oc pname { comments; goal; syms } =
       incr counter;
       let x = Printf.sprintf "x%d" !counter in
       out "("; out (if q then "all " else "ex "); out x; out "\\ ";
-      fm ((v, x) :: env) (Quant (q, vs, a)); out ")" in
-  fm [] goal;
+      fm (SMap.add v x env) (Quant (q, vs, a)); out ")" in
+  fm SMap.empty goal;
   pr "\nbench-problem %S\n  %s.\n" pname (Buffer.contents buf)
 
 let () =
