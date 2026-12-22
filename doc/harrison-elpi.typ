@@ -116,7 +116,7 @@ the hypotheses per atom (`tautology (prime 7)`: 129 418 Elpi goals, 40 137
 of them `eval`). The goal is now built once and only run per valuation.
 CPU time of the procedure (`tools/bench.sh`, median of 3): `tautology
 (prime 7)` 0.036 → 0.011 s, `tautology (ramsey 3 3 6)` 1.22 → 0.28 s, now
-faster than OCaml's 0.39 s, whose valuation is a chain of closures looked
+as fast as OCaml (0.31 to 0.39 s), whose valuation is a chain of closures looked
 up atom by atom. `eval` takes the list of the true atoms. 173 → 185 lines.
 
 Sets are sorted lists without duplicates, ordered by Elpi's `cmp_term`
@@ -587,7 +587,7 @@ set of support with that other procedure; `tools/ocaml/bench.ml` now
 defines the set-of-support version and times it. On p46 both make about
 the same number of given-clause steps (88 in Elpi, 106 in OCaml, which
 orders its clauses differently), and the OCaml set of support takes 0.11 s
-where its plain version takes 1.1 to 1.6 s: the Elpi version is about 18
+where its plain version takes 1.1 to 1.6 s: the Elpi version is 18 to 23
 times slower than OCaml, not 2. In Elpi, 1.8 s of the 2.2 s go to
 `incorporate`, about 1.9 ms per new clause, which is tested for
 subsumption against the given clause and the 200 to 230 unused clauses
@@ -833,153 +833,205 @@ copied the closure `Ps` at each contrapositive (lib.elpi's rule).
 
 = Timings and line counts
 
-Times in seconds, wall-clock medians of 5 runs on the same machine. OCaml
-is Harrison's code compiled by `ocamlopt`. "Port" is the Elpi code as the
-porting agent left it (3 runs, from the first cleaning's measurements);
-"first" is the first cleaning (commit `a950132`) and "second" the second
-pass, measured in the same run, alternating, under load 13 to 17 on 14
-cores. OCaml was measured in that run for the first-order and completion
-rows; the propositional rows keep the OCaml times of the first cleaning's
-run (load 5 to 14), so their ratios are pessimistic. Under this load the
-first cleaning's times are 1 to 1.9 times those measured in its own run
-(`davisputnam p29` 4.3 → 8.5 s): only the columns of one run compare, and
-differences under about 30 % are noise.
+*Method* (`tools/bench.sh`). CPU time (user + system) of processes, Elpi
+and Harrison's code compiled by `ocamlopt` measured in the same run,
+alternating, each figure the median of 5 rounds. For each side, `F` is a
+process that only builds the problem (startup, for Elpi the parsing,
+compilation and checking of the program, then the generation or parsing
+of the formula) and `P` the time of one run of the procedure, `(T(R) - F)
+/ R` for a process running it `R` times. "Procedure" is `P` Elpi / `P`
+OCaml, "total" is `(F + P)` Elpi / `(F + P)` OCaml, the time of a run from
+the command line. `F` is under 1 ms for OCaml and 0.17 to 0.26 s for Elpi
+(of which, as Elpi reports it, parsing 0.035 s, compilation 0.10 s, type
+checking 0.05 s and determinacy checking 0.05 s for the 2 000 lines
+loaded). "Second" is the Elpi code at the start of this pass (commit
+`3307054`), "third" at its end, measured with the same script on the same
+day, load 4 to 7 on 14 cores; differences under about 15 % are noise.
+OCaml's resolution is the set-of-support version (see Resolution): the
+second pass compared with a procedure without set of support.
 
 #table(
   columns: 6,
-  [*Example*], [*OCaml*], [*port*], [*first*], [*second*], [*second / OCaml*],
-  [`tautology (prime 7)`], [0.005], [0.046], [0.061], [0.035], [7],
-  [`tautology (ramsey 3 3 6)`], [0.35], [0.98], [1.47], [1.58], [4.5],
-  [`dptaut (prime 11)`], [0.047], [5.8], [0.50], [0.23], [4.8],
-  [`dplltaut (prime 11)`], [0.013], [0.25], [0.091], [0.106], [8],
-  [`dplltaut (prime 9)` (false)], [0.015], [0.23], [0.123], [0.054], [3.6],
-  [`dplltaut (prime 13)`], [0.015], [0.24], [0.106], [0.087], [5.8],
-  [`dplltaut (prime 17)`], [0.126], [2.3], [0.19], [0.145], [1.2],
-  [`dptaut (ramsey 3 3 6)`], [0.33], [27.9], [1.34], [1.09], [3.3],
-  [`dplltaut (ramsey 3 3 6)`], [0.012], [0.064], [0.116], [0.093], [7.8],
-  [`gilmore p45`], [0.27], [19.1], [0.46], [0.45], [1.6],
-  [`davisputnam p29`], [2.19], [20.1], [8.5], [7.3], [3.3],
-  [`davisputnam p36`], [0.108], [1.9], [0.18], [0.24], [2.2],
-  [`tab p34`], [0.120], [1.05], [0.93], [0.99], [8.2],
-  [`tab p45`], [0.123], [0.58], [0.67], [0.57], [4.6],
-  [`tab p55`], [0.74], [3.9], [3.30], [2.75], [3.7],
-  [`resolution p34`], [0.008], [0.21], [0.22], [0.21], [26],
-  [`resolution p46`], [2.14], [6.0], [4.19], [4.42], [2.1],
-  [`meson p38`], [0.094], [0.102], [0.117], [0.113], [1.2],
-  [`meson p42`], [0.090], [0.114], [0.181], [0.150], [1.7],
-  [`meson p43`], [0.123], [0.101], [0.150], [0.191], [1.6],
-  [`meson p45`], [0.176], [0.121], [0.227], [0.142], [0.8],
-  [`meson p46`], [0.083], [0.105], [0.144], [0.149], [1.8],
-  [`complete` (group theory)], [0.26], [1.74], [0.99], [0.70], [2.7],
-  [`complete_and_simplify` (group theory)], [0.23], [1.81], [0.77], [0.58], [2.5],
+  [*Example*], [*OCaml* (s)], [*Elpi second*], [*Elpi third*], [*procedure*], [*total*],
+  [`tautology (prime 7)`], [0.0042], [0.036], [0.0133], [3.2], [61],
+  [`tautology (ramsey 3 3 6)`], [0.31], [1.22], [0.285], [0.9], [1.7],
+  [`dptaut (prime 11)`], [0.051], [0.196], [0.146], [2.9], [6.2],
+  [`dplltaut (prime 11)`], [0.0136], [0.070], [0.048], [3.5], [17.5],
+  [`dplltaut (prime 9)` (false)], [0.0128], [—], [0.047], [3.6], [17.7],
+  [`dplltaut (prime 13)`], [0.0122], [0.058], [0.048], [3.9], [24],
+  [`dplltaut (prime 17)`], [0.099], [0.178], [0.149], [1.5], [3.6],
+  [`dptaut (ramsey 3 3 6)`], [0.30], [0.74], [0.675], [2.3], [3.0],
+  [`dplltaut (ramsey 3 3 6)`], [0.0086], [0.046], [0.045], [5.2], [34],
+  [`gilmore p45`], [0.173], [0.28], [0.31], [1.8], [3.3],
+  [`davisputnam p29`], [1.45], [3.55], [3.19], [2.2], [2.4],
+  [`davisputnam p36`], [0.074], [0.156], [0.158], [2.1], [5.6],
+  [`tab p34`], [0.081], [0.56], [0.31], [3.8], [6.9],
+  [`tab p45`], [0.080], [0.35], [0.187], [2.3], [5.1],
+  [`tab p55`], [0.42], [1.95], [0.86], [2.0], [2.6],
+  [`resolution p34`], [0.0072], [0.154], [0.150], [21], [53],
+  [`resolution p46`], [0.090], [2.79], [2.04], [23], [25],
+  [`meson p38`], [0.058], [0.082], [0.067], [1.2], [4.6],
+  [`meson p42`], [0.049], [0.097], [0.096], [2.0], [5.4],
+  [`meson p43`], [0.077], [0.080], [0.074], [1.0], [3.7],
+  [`meson p45`], [0.125], [0.104], [0.100], [0.8], [2.4],
+  [`meson p46`], [0.067], [0.083], [0.073], [1.1], [4.8],
+  [`complete` (group theory)], [0.154], [0.455], [0.375], [2.4], [3.6],
+  [`complete_and_simplify` (group theory)], [0.152], [0.38], [0.425], [2.8], [3.9],
 )
 
-The wall-clock medians above are too noisy to show changes under 30 %.
-The second pass was also measured by CPU time, repeating a run `R` times
-in one process (user time, minus the time of a run with `R = 0`, divided
-by `R`), alternating the two versions, under the same load:
+(`dplltaut (prime 9)` is false: the benchmark driver of the start of the
+pass stopped at the first failure, so it has no second-pass figure.
+`complete_and_simplify` did not change: 0.38 against 0.425 s is noise, as
+alternated runs of the two versions of `rewrite.elpi` show.)
 
-#table(
-  columns: 3,
-  [*Example*], [*first → second (s per run)*], [*change*],
-  [`dptaut (prime 11)`], [0.7–1.2 → 0.36], [2 to 3 × faster],
-  [`dplltaut (ramsey 3 3 6)`], [0.13–0.14 → 0.05–0.07], [about 2 × faster],
-  [`dplltaut (prime 17)`], [0.23–0.39 → 0.18–0.23], [about 1.4 × faster],
-  [`dplltaut (prime 11)`], [about equal], [defcnf faster, DPLL 1.5 × slower],
-  [`davisputnam p29`], [7–10 → 6–7.4], [1.2 to 1.3 × faster],
-  [`davisputnam p36`], [0.18 → 0.24], [1.3 × slower],
-  [`tab p34`], [0.67–1.21 → 0.60–0.98], [about 1.2 × faster],
-  [`complete`, numbering only (wall)], [0.95–1.14 → 0.70–0.80], [1.3 × faster],
-  [`complete`, with `rewrite` (wall)], [0.79–0.90 → 0.48–0.51], [1.7 × faster],
-  [`complete_and_simplify` (wall)], [0.69–0.72 → 0.39–0.46], [1.7 × faster],
-)
-
-`davisputnam p36` is slower: it does the same 893 assumptions as the first
-cleaning, but keeping the table costs about 80 µs per assumption (a
-`findall` and the map operations for the removed clauses), more than the
-counting it saves on this problem, where unit propagation does most of the
-work; it also makes 63 pure-literal and splitting steps instead of 39, as
-the pure-literal rule now covers negative-only atoms.
+*Under 2 times OCaml* (procedure): `tautology (ramsey 3 3 6)`, `dplltaut
+(prime 17)`, `gilmore p45`, `tab p55` (2.0), the five MESON problems
+(p42 at 2.0). *Not under 2 times*: the short propositional runs (2.3 to
+5.2), the first-order Davis–Putnam (2.1, 2.2), `tab p34` and `p45` (3.8,
+2.3), completion (2.4, 2.8), resolution (21, 23). *Total* times are
+above 2 times OCaml everywhere but `tautology (ramsey 3 3 6)`: the 0.2 s
+of Elpi startup alone is 15 to 50 times the whole OCaml run of the short
+examples.
 
 == Where the time goes
 
-*The cost of one step.* An Elpi predicate call costs about 1 µs: a loop of
-one million iterations (`loop N :- M is N - 1, loop M`) takes 1.1 to 1.6 s.
-A builtin call costs more: `std.int.map.add` 4 to 6 µs, `find` 2 to 3 µs,
-`is` 2 to 4 µs, measured under load, against about 0.5 µs for a call of
-an Elpi predicate with one clause. Compiled OCaml does such a step in
-nanoseconds. A procedure that performs the same steps as Harrison's code is
-therefore far slower in Elpi; it gets close to OCaml only where Elpi's
-built-in machinery (unification, clause indexing, `findall`, `cmp_term`,
-all in OCaml inside Elpi) does work that Harrison's code does in its own
-functions, as in MESON, Gilmore and resolution on p46.
+*The cost of one step.* An Elpi goal costs 0.2 to 0.5 µs (Elpi costs,
+below); compiled OCaml does a step of the same procedure in tens of
+nanoseconds. A procedure that performs the same steps as Harrison's code
+is therefore several times slower in Elpi; it gets close to OCaml only
+where Elpi's own machinery (unification, clause indexing, backtracking,
+all compiled OCaml inside Elpi) does work that Harrison's code does in its
+own functions: MESON, Gilmore, the truth tables since this pass.
 
-*The examples still above 2×* are of two kinds.
+*What this pass changed* (call counts from Elpi's trace,
+`-trace-on tty stdout -trace-only user:curgoal`, counted by predicate):
 
-- *Short runs* (OCaml under 0.02 s: `tautology (prime 7)`, `dplltaut` on
-  prime 9 to 13 and ramsey, `resolution p34`) pay fixed costs that are
-  small in OCaml: parsing, the definitional CNF (now built clause by clause,
-  about 0.025 to 0.05 s for `prime 11`'s 51 definitions, measured by CPU
-  repetition) and the numbering of the literals.
-- *Tight search loops.* `tab p34` makes 251 769 calls of `tableau`, the
-  same search as OCaml, at about 3 µs each; the unary bound removed two
-  builtin calls per universal formula, not the cost of the call, the
-  `std.append` and the hypothetical clause of each step. The first-order
-  Davis–Putnam on p29 visits 157 841 clauses and makes 219 000 decrements
-  of the table, each a builtin map operation of 2 to 5 µs. Resolution on
-  p46 makes 163 290 signature tests between unused clauses and 63 808
-  subsumption tests (instrumented run); a signature made of booleans
-  instead of sorted names was tried and was not faster. Completion still
-  spends about 0.28 s in its 1 030 critical-pair computations and about
-  0.44 s orienting 1 607 pairs (instrumented run, load 13): each orientation
-  normalises both sides with the rules as clauses, then compares them with
-  the path order, a walk of about 2.5 µs per node.
+- *Truth tables*: a goal per formula, on one unification variable per
+  atom, instead of a walk of the formula with hypothetical valuations
+  (`tautology (prime 7)` made 129 418 goals, 40 137 of them `eval`).
+- *Tableaux*: clause selection by the connective, literals indexed by sign
+  and relation, a queue for the formulas: `tab p34` went from 1 057 125
+  goals to about 680 000, for the same 103 042 literal steps as OCaml.
+- *Definitional CNF*: no filtering of the clauses of a definition when
+  its literals are on different atoms (15 of the 60 ms of `dplltaut
+  (prime 11)`).
+- *Davis–Putnam*: one status hypothesis per literal instead of two
+  predicates (p29: 3.55 → 3.19 s).
+- *Resolution*: the comparison with OCaml is now with the same procedure.
 
-*Three Elpi costs found by the profiling*, each measured on a small
-program, and the rule followed in the code:
+*What keeps the others above 2 times.*
 
-- `std.findall` copies its whole goal for every solution. With the data of
-  the relation in the goal (a clause set, a DNF), collecting `n` solutions
-  over data of size `m` costs `n m`. `solutions` in `lib.elpi` puts the
-  relation in a hypothetical clause `solution K x :- P x` and runs `findall`
-  on `solution K X`, whose goal is small. This made the old Davis–Putnam and
-  Gilmore quadratic.
-- Applying a lambda copies its body, data captured included: 1 000
-  applications of a lambda that captures a list of 32 terms of 4 096 nodes
-  take 14 s, against 0.12 s for a partial application of a named predicate.
-  Higher-order arguments that are applied often (continuations, filters) are
-  partial applications.
-- Binding an output argument in a clause head walks the bound term: with
-  `replace Cl [C|Cs] [Cl|Cs] :- subsumes Cl C, !.`, every position of the
-  list walked its rest before the test failed (12.7 s of 15 s in
-  `resolution p46`). On 200 positions of a list of large terms, binding the
-  output in the head took 96 s, binding it after the cut 4 s. Outputs are
-  bound after the test.
+- *Tableaux* (`tab p34`, 3.8): 354 805 calls of `expand`, 103 038 `=>`
+  and 116 000 lookups of a complementary literal, about 0.45 µs per goal;
+  OCaml does the whole step in 0.2 µs. Under 2 times needs fewer than one
+  Elpi goal per tableau step.
+- *Davis–Putnam* (p29, p36: 2.1 to 2.2). The occurrence table costs
+  three builtin calls per literal of each removed clause (on p36: 8 992
+  `std.int.map.find`, 6 578 `add`, 8 912 `is`, about 3 µs for a find and
+  an add, 1.4 µs for an `is`), about half of the procedure. The second
+  pass's slowdown of p36 against the first cleaning (which counted
+  occurrences at each step instead) is not repaired: on this problem unit
+  propagation does most of the work, and the table is updated at each
+  propagated literal.
+- *Short DPLL runs* (`dplltaut`, 3.5 to 5.2): out of 48 ms for `prime
+  11`, the definitional CNF takes about 6 ms and loading its 194 clauses
+  into the program 22 ms (about 110 µs per clause: codes of the literals,
+  five hypotheses, the occurrence table), more than OCaml's whole 13.6 ms.
+- *Completion* (2.4, 2.8): of 0.47 s for `complete` (instrumented run),
+  0.23 s orient 1 606 pending pairs (rewriting 0.16 s: the rules are
+  clauses, so each rewriting step is a discrimination-tree lookup and a
+  renaming of the rule) and 0.18 s compute 522 critical-pair lists.
+- *Resolution* (21, 23): on p46 Elpi makes 88 given-clause steps, OCaml
+  106, but `incorporate` takes 1.8 of the 2.2 s: 163 290 signature tests
+  of which 63 808 pass and lead to a subsumption test by unification
+  (660 succeed), about 23 µs each, against an OCaml step of about 1 µs.
+  Two changes were tried and measured, and dropped as they gave nothing:
+  keeping with each unused clause a rigid instance (variables as
+  constants) so that no `pi` is needed per test, and a signature with the
+  function symbols as well as the predicates (fewer tests passed, the
+  signatures cost more: 2.0 → 2.6 s).
+- *Startup*: 0.17 to 0.26 s to parse, compile and check the program, which
+  dominates every total ratio.
 
-In the first cleaning, `tableaux.elpi` and `rewrite.elpi` only gained index declarations and a
-closing clause written as an indexed query; neither changed their times
-measurably.
+== Elpi costs
+
+Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
+200 000 iterations (2 000 for the last four), median of 5, under load 5;
+"extra" is the time added to an iteration of the empty loop.
+
+#table(
+  columns: 2,
+  [*Operation*], [*µs*],
+  [call of a one-clause predicate (iteration of the empty loop)], [0.20],
+  [extra: call of a fact], [0.11],
+  [extra: call of a fact and a cut], [0.14],
+  [extra: unification `X = tt`], [0.13],
+  [extra: call selecting 1 of 8 clauses by first-argument indexing], [0.15],
+  [iteration: 4 failing clause heads with cuts, then the 5th], [0.61],
+  [extra: `not` of a failing call], [0.46],
+  [loop iteration with `M is N - 1`], [1.37],
+  [extra: `std.int.map.find` (100 keys)], [0.46],
+  [extra: `std.int.map.find` and `add`], [3.0],
+  [extra: `=>` of a fact, then a lookup], [0.61],
+  [same, each in the scope of the previous ones (200 000 deep)], [2.7],
+  [extra: `std.findall` of 10 solutions, small goal], [31],
+  [same, goal holding a list of 1 000 numbers], [795],
+  [extra: call of a partial application holding 1 000 numbers], [0.21],
+  [extra: call of a lambda capturing 1 000 numbers], [285],
+)
+
+Requests for Elpi that these measurements support, in the order of their
+effect on the examples:
+
++ *Cheaper `is` and map builtins.* `is` costs about 6 calls of a
+  predicate, `std.int.map.add` about 12; Davis–Putnam spends half its time
+  in them. An increment or a decrement as a dedicated builtin, or a
+  mutable integer table local to a search branch, would serve.
++ *`=>` in deep scopes.* Adding a hypothesis costs 0.6 µs, but 2.7 µs at
+  the bottom of 200 000 nested ones; Davis–Putnam and the tableaux run
+  under thousands.
++ *`findall` without copying the goal.* 3 µs per solution with a small
+  goal, 80 µs when the goal holds 1 000 numbers: `findall` copies its whole
+  goal for each solution (see `solutions` in `lib.elpi` for the
+  work-around).
++ *Beta-reduction without copying captured data.* A lambda that captures
+  1 000 numbers costs 285 µs per application, a partial application 0.2 µs.
++ *Startup.* 0.2 s for 2 000 lines (parsing 0.035, compilation 0.10, type
+  checking 0.05, determinacy checking 0.05 s), the whole OCaml run of most
+  examples being under 0.1 s; a cache of the compiled program would make
+  the total ratios close to the procedure ones.
+
+A last cost, measured in the second pass and followed as a rule in the code:
+binding an output argument in a clause head before a test walks the bound
+term even when the test then fails. With `replace Cl [C|Cs] [Cl|Cs] :-
+subsumes Cl C, !.`, each position of the list walked its rest (12.7 s of
+15 s in `resolution p46` then); on 200 positions of a list of large terms,
+binding in the head took 96 s, binding after the cut 4 s. Outputs are bound
+after the tests.
+
+== Line counts
 
 Lines without blank lines and comments (OCaml without its example sections;
-Elpi before → after the cleaning):
+Elpi: port → first cleaning → second pass → third pass; the third pass moved
+the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
 
 #table(
   columns: 4,
   [*File*], [*OCaml*], [*Elpi*], [*Examples passing*],
-  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+32 → 48 `lib.elpi`)], [—],
-  [`prop.ml`], [152], [156 → 173], [19/19],
+  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47)], [—],
+  [`prop.ml`], [152], [156 → 173 → 179], [19/19],
   [`propexamples.ml`], [73], [81 → 81], [6/6],
-  [`defcnf.ml`], [46], [25 → 37 → 46], [defcnf part of `dp`],
-  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 137], [13/13],
-  [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64], [—],
+  [`defcnf.ml`], [46], [25 → 37 → 46 → 47], [defcnf part of `dp`],
+  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 137 → 138], [13/13],
+  [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64 → 82], [—],
   [`skolem.ml`], [87], [54], [5/5],
-  [`herbrand.ml`], [58], [50 → 54], [9/9],
+  [`herbrand.ml`], [58], [50 → 54 → 49], [9/9],
   [`unif.ml`], [22], [2], [4/4],
-  [`tableaux.ml`], [51], [34 → 35 → 46], [125/125],
-  [`resolution.ml`], [103], [55 → 71], [11/11],
+  [`tableaux.ml`], [51], [34 → 35 → 46 → 32], [125/125],
+  [`resolution.ml`], [103], [55 → 71 → 69], [11/11],
   [`meson.ml`], [57], [35], [59/59],
   [`cong.ml`], [34], [21], [4/4],
-  [`rewrite.ml`], [12], [10 → 11 → 16], [1/1],
+  [`rewrite.ml`], [12], [10 → 11 → 16 → 14], [1/1],
   [`order.ml`], [21], [19 → 24], [completion tests],
   [`completion.ml`], [81], [58 → 62 → 83], [9/9],
 )

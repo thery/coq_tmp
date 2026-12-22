@@ -1,0 +1,142 @@
+% Micro-benchmarks of Elpi operations (doc, section "Elpi costs"):
+% elpi -test tools/costs.elpi prints the time of one operation in µs,
+% each the median of 5 runs of a loop of N iterations, minus the time of the
+% empty loop (a unary counter, one call per iteration) when marked "extra".
+
+kind nat type.
+type z nat.
+type s nat -> nat.
+
+func nat int -> nat.
+nat 0 z :- !.
+nat N (s M) :- nat {calc (N - 1)} M.
+
+% The time of G, in seconds.
+pred time-of i:prop, o:float.
+time-of G T :- gettimeofday T0, (G, ! ; true), gettimeofday T1, T is T1 - T0.
+
+func median list float -> float.
+median L M :- sort L S, std.nth 2 S M.
+
+func sort list float -> list float.
+sort [] [].
+sort [X|Xs] S :- sort Xs S1, insert X S1 S.
+
+func insert float, list float -> list float.
+insert X [Y|Ys] [Y|S] :- X > Y, !, insert X Ys S.
+insert X Ys [X|Ys].
+
+% The median of 5 times of G.
+pred median-time i:prop, o:float.
+median-time G M :- time-of G T1, time-of G T2, time-of G T3, time-of G T4, time-of G T5,
+  median [T1, T2, T3, T4, T5] M.
+
+pred report i:string, i:float, i:int.
+report Name T N :- Us is T * 1000000.0 / int_to_real N, print Name Us.
+
+% Loops of N iterations.
+pred empty i:nat.
+empty z.
+empty (s N) :- empty N.
+
+pred with-is i:int.
+with-is 0 :- !.
+with-is N :- M is N - 1, with-is M.
+
+pred with-call i:nat.
+with-call z.
+with-call (s N) :- one, with-call N.
+pred one.
+one.
+
+pred with-cut i:nat.
+with-cut z.
+with-cut (s N) :- one, !, with-cut N.
+
+pred with-not i:nat.
+with-not z.
+with-not (s N) :- not (zero (s N)), with-not N.
+pred zero i:nat.
+zero z.
+
+pred with-eq i:nat, o:bool.
+with-eq z _.
+with-eq (s N) X :- X = tt, with-eq N X.
+
+% Clause selection by first-argument indexing among 8 clauses, or by
+% trying 4 heads that fail before the one that matches.
+kind color type.
+type c1, c2, c3, c4, c5, c6, c7, c8 color.
+pred pick i:color.
+pick c1. pick c2. pick c3. pick c4. pick c5. pick c6. pick c7. pick c8.
+pred indexed i:nat.
+indexed z.
+indexed (s N) :- pick c5, indexed N.
+pred heads i:list color, i:nat.
+heads [c1|_] _ :- !.
+heads [c2|_] _ :- !.
+heads [c3|_] _ :- !.
+heads [c4|_] _ :- !.
+heads [_|_] z :- !.
+heads L (s N) :- heads L N.
+pred by-heads i:nat.
+by-heads N :- heads [c5] N.
+
+pred with-map i:nat, i:std.int.map int.
+with-map z _.
+with-map (s N) M :- std.int.map.find 50 M V, std.int.map.add 50 V M M1, with-map N M1.
+
+pred with-find i:nat, i:std.int.map int.
+with-find z _.
+with-find (s N) M :- std.int.map.find 50 M _, with-find N M.
+
+% A hypothetical fact added, then looked up, at each iteration: in the
+% scope of the facts of the previous iterations or not.
+pred fact i:int.
+pred with-hyp i:nat.
+with-hyp z.
+with-hyp (s N) :- (fact 3 => fact 3), with-hyp N.
+pred with-nested-hyp i:nat.
+with-nested-hyp z.
+with-nested-hyp (s N) :- fact 3 => (fact 3, with-nested-hyp N).
+
+% findall on a goal holding a list of K numbers (copied for each of the
+% 10 solutions), or on a small goal.
+pred digit o:int, i:list int.
+digit D _ :- std.mem [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] D.
+pred findall-big i:nat, i:list int.
+findall-big z _.
+findall-big (s N) L :- std.findall (digit _ L) _, findall-big N L.
+pred findall-small i:nat.
+findall-small z.
+findall-small (s N) :- std.findall (digit _ []) _, findall-small N.
+
+% A lambda capturing a list of K numbers applied, against a partial
+% application of a named predicate.
+pred lam-loop i:nat, i:(pred).
+lam-loop z _.
+lam-loop (s N) G :- G, lam-loop N G.
+pred holds i:list int.
+holds _.
+
+main :-
+  N = 200000, nat N Nn,
+  median-time (empty Nn) E, report "call of a one-clause predicate (empty loop)" E N,
+  median-time (with-is N) T1, report "loop with is (whole iteration)" T1 N,
+  median-time (with-call Nn) T2, report "extra: call of a fact" {calc (T2 - E)} N,
+  median-time (with-cut Nn) T3, report "extra: call of a fact and a cut" {calc (T3 - E)} N,
+  median-time (with-not Nn) T4, report "extra: not of a failing call" {calc (T4 - E)} N,
+  median-time (with-eq Nn _) T5, report "extra: unification X = tt" {calc (T5 - E)} N,
+  median-time (indexed Nn) T6, report "extra: call selecting 1 of 8 clauses by indexing" {calc (T6 - E)} N,
+  median-time (by-heads Nn) T7, report "whole iteration: 4 failing heads with cuts, then the 5th" T7 N,
+  std.fold {std.iota 100} {std.int.map.empty} (i\ m\ m1\ std.int.map.add i i m m1) Map,
+  median-time (with-find Nn Map) T8, report "extra: std.int.map.find (100 keys)" {calc (T8 - E)} N,
+  median-time (with-map Nn Map) T9, report "extra: std.int.map.find and add (100 keys)" {calc (T9 - E)} N,
+  median-time (with-hyp Nn) T10, report "extra: => of a fact, then a lookup" {calc (T10 - E)} N,
+  median-time (with-nested-hyp Nn) T10b, report "extra: => of a fact, then a lookup, nested" {calc (T10b - E)} N,
+  N2 = 2000, nat N2 Nn2, median-time (empty Nn2) E2,
+  median-time (findall-small Nn2) T11, report "extra: findall of 10 solutions, small goal" {calc (T11 - E2)} N2,
+  std.iota 1000 L1000,
+  median-time (findall-big Nn2 L1000) T12, report "extra: findall of 10 solutions, goal holding 1000 numbers" {calc (T12 - E2)} N2,
+  median-time (lam-loop Nn2 (holds L1000)) T13, report "extra: partial application holding 1000 numbers" {calc (T13 - E2)} N2,
+  median-time (lam-loop Nn2 (sigma X\ X = L1000, holds X)) T14, report "extra: lambda capturing 1000 numbers" {calc (T14 - E2)} N2.
