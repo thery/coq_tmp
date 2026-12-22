@@ -110,39 +110,45 @@ Qed.
    calculus of the same height. *)
 Lemma genh_ielgmd n G a : genh normal n G a -> IELGMd n G a.
 Proof.
-elim: n G a => [|n IHn] G a H.
-  case: {-1}0 _ _ / H (erefl 0) => // [G' k Hk|G' u Hu] _.
-    exact: ielgmdA.
-  exact: ielgmdBotVar.
-case: {-1}n.+1 _ _ / H (erefl n.+1) => //.
-- by move=> m G0 s t H [Em]; subst m; apply/ielgmdIR/IHn.
-- move=> m G0 s t u Hi H1 H2 [Em]; subst m; have p := perm_to_rem Hi.
-  apply: (ielgmdIL (G := rem (s ⊃ t) G0) p _ p (IHn _ _ H1)) => //.
+have ax G' u : [::] \in shapes normal G' u -> IELGMd 0 G' u.
+  rewrite mem_cat => /orP[|/flatten_mapP[[b|s t|s t|s t||k] aG]] //=.
+  - by case: u => //= *; rewrite !inE.
+  - by move=> _; apply: ielgmdBotVar.
+  by case: eqP => // -> _; apply: ielgmdA.
+elim: n G a => [|n IHn] G u /genhE[sh Hsh].
+  by move=> Esh; subst sh; apply: ax.
+have [Esh _|] := eqVneq sh [::].
+  by subst sh; apply/ielgmdStep/IHn/(genhInc (genh_ax Hsh)).
+move: Hsh; rewrite mem_cat => /orP[|/flatten_mapP[[b|s t|s t|s t||k] aG]] //=;
+  rewrite ?inE; last 2 first.
+- by move=> ->.
+- by case: eqP => // _; rewrite inE => ->.
+2-4: move=> /eqP-> _ /=.
+- case/orP=> [/eqP-> _|Hsh _]; first by move=> /= [/IHn H _]; apply: ielgmdKB.
+  move: Hsh; case: u => //= [s|s t|s t|s t]; rewrite ?inE.
+  + move=> /eqP-> /= [/IHn H _]; apply: (ielgmdKI H _ (unK_justKNoK G)).
+    apply: perm_trans (perm_cat (unK_justKNoK G) (perm_refl _)) _.
+    by rewrite -catA perm_cat2l perm_catC.
+  + by move=> /eqP-> /= [/IHn H _]; apply: ielgmdIR.
+  + by move=> /eqP-> /= [/IHn H1 [/IHn H2 _]]; apply: ielgmdAR.
+  by case/orP=> /eqP-> /= [/IHn H _]; [apply: ielgmdOR1|apply: ielgmdOR2].
+- move=> /= [/IHn H1 [H2 _]]; have p := perm_to_rem aG.
+  apply: (ielgmdIL (G := rem (s ⊃ t) G) p _ p H1) => //.
   apply/IHn/(inversionIL (s := s) (mem_head _ _))/(genhW H2) => v.
   by rewrite !inE (perm_mem p) inE; case/or3P=> ->; rewrite ?orbT.
-- move=> m G0 s t u Ha H [Em]; subst m; have p := perm_to_rem Ha.
-  apply: (ielgmdAL (G := rem (s ∧ t) G0) (perm_refl _) p); apply: IHn.
-  have /inversionAnd H' : genh normal n [:: s ∧ t, s, t & rem (s ∧ t) G0] u.
+- move=> /= [H _]; have p := perm_to_rem aG.
+  apply: (ielgmdAL (G := rem (s ∧ t) G) (perm_refl _) p); apply: IHn.
+  have /inversionAnd H' : genh normal n [:: s ∧ t, s, t & rem (s ∧ t) G] u.
     by apply: (genhW H) => v; rewrite !inE (perm_mem p) inE;
       case/or4P=> ->; rewrite ?orbT.
   by apply: (genhW H') => v; rewrite !inE; case/or4P=> [->|->|->|/orP[]->];
     rewrite ?orbT.
-- move=> m G0 s t H1 H2 [Em]; subst m.
-  exact: ielgmdAR (IHn _ _ H1) (IHn _ _ H2).
-- move=> m G0 s t u Ho H1 H2 [Em]; subst m; have p := perm_to_rem Ho.
-  have sub x : {subset x :: G0 <= [:: s ∨ t, x & rem (s ∨ t) G0]}.
-    by move=> v; rewrite !inE (perm_mem p) inE; case/or3P=> ->; rewrite ?orbT.
-  apply: (ielgmdOL (G := rem (s ∨ t) G0) (perm_refl _) (perm_refl _) p).
-    exact/IHn/(inversionOR1 (t := t) (mem_head _ _))/(genhW H1 (sub s)).
-  exact/IHn/(inversionOR2 (s := s) (mem_head _ _))/(genhW H2 (sub t)).
-- by move=> m G0 s t H [Em]; subst m; apply/ielgmdOR1/IHn.
-- by move=> m G0 s t H [Em]; subst m; apply/ielgmdOR2/IHn.
-- move=> m G0 s H [Em]; subst m.
-  apply: (ielgmdKI (IHn _ _ H) _ (unK_justKNoK G0)).
-  apply: perm_trans (perm_cat (unK_justKNoK G0) (perm_refl _)) _.
-  by rewrite -catA perm_cat2l perm_catC.
-- by move=> m G0 s H [Em]; subst m; apply/ielgmdStep/IHn.
-by move=> m G0 s _ H [Em]; subst m; apply/ielgmdKB/IHn.
+move=> /= [H1 [H2 _]]; have p := perm_to_rem aG.
+have sub x : {subset x :: G <= [:: s ∨ t, x & rem (s ∨ t) G]}.
+  by move=> v; rewrite !inE (perm_mem p) inE; case/or3P=> ->; rewrite ?orbT.
+apply: (ielgmdOL (G := rem (s ∨ t) G) (perm_refl _) (perm_refl _) p).
+  exact/IHn/(inversionOR1 (t := t) (mem_head _ _))/(genhW H1 (sub s)).
+exact/IHn/(inversionOR2 (s := s) (mem_head _ _))/(genhW H2 (sub t)).
 Qed.
 
 (* The multiset calculus with heights is the set calculus with heights. *)

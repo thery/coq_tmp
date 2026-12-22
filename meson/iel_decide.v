@@ -141,179 +141,146 @@ Proof. by move=> GU; apply: rep_eq => v; rewrite !mem_cat ctx_repE. Qed.
 
 End Rep.
 
+Section FixDecide.
+
+(* Decision of a calculus by a least fixed point on a finite type [T] of
+   codes for the sequents of a closed universe [inU]. *)
+Variables (S : eqType) (prems : S -> seq (seq S)) (le : S -> S -> Prop).
+Variables (T : finType) (f : T -> S) (code : S -> T) (inU : pred S).
+
+Hypotheses (le_refl : forall x, le x x)
+  (le_trans : forall x y z, le x y -> le y z -> le x z)
+  (mono : liftable prems le)
+  (codeP : forall x, inU x -> le x (f (code x)) /\ le (f (code x)) x)
+  (inU_f : forall y : T, inU (f y))
+  (closed : forall x ps p, inU x -> ps \in prems x -> p \in ps -> inU p).
+
+Definition fstep (X : {set T}) :=
+  [set t : T | has (all (fun p => code p \in X)) (prems (f t))].
+
+Definition Lfix := fixset fstep.
+
+(* The step function is monotone. *)
+Lemma fstep_mono : {homo fstep : X Y / X \subset Y}.
+Proof.
+move=> X Y /subsetP XY; apply/subsetP => t; rewrite !inE.
+by apply: sub_has => ps; apply: sub_all => p /XY.
+Qed.
+
+(* The fixed point is the set of the codes of derivable sequents. *)
+Lemma LfixP (t : T) : reflect (derivable prems (f t)) (t \in Lfix).
+Proof.
+apply: (iffP idP) => [|H].
+  case/fix_order_proof => n; elim: n t => [|n IH] t; first by rewrite inE.
+  rewrite /= inE => /hasP[ps Hps /allP H]; apply: (Derivable Hps) => p Hp.
+  have [_ le2] := codeP (closed (inU_f t) Hps Hp).
+  exact: derivable_lift mono le2 (IH _ (H _ Hp)).
+move: H; suff /[apply] /(_ t (le_refl _)) : forall x, derivable prems x ->
+  forall t : T, le x (f t) -> t \in Lfix by [].
+move=> {t} x; elim=> {}x ps Hps _ IH t le_st.
+case: (mono le_st Hps) => [[p Hp lep]|[ps' Hps' H']]; first exact: IH Hp _ lep.
+rewrite /Lfix -(fixsetK fstep_mono) inE -/Lfix; apply/hasP; exists ps' => //.
+apply/allP => p' Hp'; have [p Hp lepp'] := H' _ Hp'.
+exact: IH Hp _ (le_trans lepp' (codeP (closed (inU_f t) Hps' Hp')).1).
+Qed.
+
+End FixDecide.
+
+Definition pforms (p : premise) := p.1.1 ++ oapp (fun w => [:: w]) [::] p.2.
+
+(* The formulas of the premises of a right rule are subformulas. *)
+Lemma rshapes_subf D u p : p \in flatten (rshapes D u) ->
+  {subset pforms p <= K ⊥ :: subf u}.
+Proof.
+case: D; case: u => [c|c d|c d|c d||k]; rewrite /= ?inE //.
+all: by do ?case/orP; move/eqP=> ->; apply/allP; rewrite /= ?inE ?eqxx ?orbT.
+Qed.
+
+(* The formulas of the premises of a left rule are subformulas. *)
+Lemma lshapes_subf u a p : p \in flatten (lshapes u a) ->
+  {subset pforms p <= subf a}.
+Proof.
+case: a => [c|c d|c d|c d||k]; rewrite /= ?inE //; last by case: ifP.
+all: by do ?case/orP; move/eqP=> ->; apply/allP; rewrite /= ?inE ?eqxx ?orbT.
+Qed.
+
 Section Decidability.
 
 Variables (D : dtype) (A0 : seq form) (s0 : form).
 
 Definition U := scl [:: s0, K ⊥ & A0].
 
-(* The subformulas of the input are closed under subformulas. *)
-Lemma U_sfc : sf_closed U.
+(* The immediate subformulas of an element of [U] are in [U]. *)
+Lemma subfU s : s \in U -> {subset subf s <= U}.
 Proof. exact: scl_closed. Qed.
 
 Local Notation T := (seq_sub U).
 
-Definition goal := ({set T} * T)%type.
+Definition x0 : T := SeqSub (scl_incl' (mem_head s0 _)).
 
-Implicit Types (A : {set T}) (X : {set goal}).
+Definition f (g : {set T} * T) := (ctx g.1, val g.2).
+Definition code (g : seq form * form) := (rep U g.1, insubd x0 g.2).
+Definition inU (g : seq form * form) := all (mem U) g.1 && (g.2 \in U).
 
-Local Notation rep := (rep U).
-
-(* The goal of a context and a formula, if the formula is in [U]. *)
-Definition ing A s X := if insub s is Some x then (A, x) \in X else false.
-
-Definition step X (g : goal) :=
-  let: (A, u) := g in
-  [|| match val u with
-      | Var _ => u \in A
-      | Imp s t => ing (rep (s :: ctx A)) t X
-      | And s t => ing A s X && ing A t X
-      | Or s t => ing A s X || ing A t X
-      | K s => ing (rep (unK (ctx A))) s X
-      | Bot => false
-      end,
-      [exists v in A,
-        match val v with
-        | Bot => true
-        | Imp s t => ing A s X && ((rep (t :: ctx A), u) \in X)
-        | And s t => (rep [:: s, t & ctx A], u) \in X
-        | Or s t => ((rep (s :: ctx A), u) \in X) &&
-                    ((rep (t :: ctx A), u) \in X)
-        | _ => false
-        end] |
-      if D is normal then ing A (K ⊥) X else false].
-
-Definition Lambda := fixset (fun X => [set g | step X g]).
-
-(* The step function is monotone. *)
-Lemma step_mono : {homo (fun X => [set g | step X g]) : X Y / X \subset Y}.
-Proof.
-move=> X Y /subsetP XY; apply/subsetP => -[A u]; rewrite !inE /=.
-have ingXY B s : ing B s X -> ing B s Y.
-  by rewrite /ing; case: insub => // x /XY.
-case/or3P=> [H|/existsP[v /andP[vA H]]|]; last 1 first.
-- by case: (D) => // /ingXY ->; rewrite !orbT.
-- apply/orP; left; case: (val u) H => //= [a /ingXY//|a b /ingXY//|
-    a b /andP[/ingXY-> /ingXY->]//|a b /orP[/ingXY->|/ingXY->]//].
-  by rewrite orbT.
-apply/or3P/Or32/existsP; exists v; rewrite vA /=.
-by case: (val v) H => //= [a b /andP[/ingXY-> /XY->]|a b /XY|
-  a b /andP[/XY-> /XY->]].
-Qed.
-
-(* A goal is in a set if it is the goal of an element. *)
-Lemma ingE A x X : ing A (val x) X = ((A, x) \in X).
-Proof. by rewrite /ing valK. Qed.
-
-(* Derivable goals of the fixed point are derivable sequents. *)
-Lemma lambda_gen A x : (A, x) \in Lambda -> gen D (ctx A) (val x).
-Proof.
-case/fix_order_proof=> n; elim: n A x => [|n IH] A x; first by rewrite inE.
-rewrite /= inE; set X := iter n _ _.
-have IHi B s : ing B s X -> gen D (ctx B) s.
-  by rewrite /ing; case: insubP => // y _ <- /IH.
-have IHr L y : (rep L, y) \in X -> gen D L (val y).
-  by move=> /IH /genW; apply; apply: ctx_rep.
-have IHri L s : ing (rep L) s X -> gen D L s.
-  by move=> /IHi /genW; apply; apply: ctx_rep.
-case/or3P=> [|/existsP[v /andP[vA]]|].
-- rewrite -[ssval x]/(val x); case E: (val x) => [a|a b|a b|a b||k] //.
-  + by move/IHri; apply: genKI.
-  + by move/IHri; apply: genIR.
-  + by case/andP=> /IHi Ha /IHi Hb; apply: genAR.
-  + by case/orP=> /IHi H; [apply: genOR1|apply: genOR2].
-  + by move=> Hx; apply: genV; rewrite -E mem_ctx.
-- rewrite -mem_ctx in vA; case E: (val v) vA => [a|a b|a b|a b||k] vA //.
-  + by case/andP=> /IHi Ha /IHr Hb; apply: genIL vA Ha Hb.
-  + by move/IHr; apply: genAL vA.
-  + by case/andP=> /IHr Ha /IHr Hb; apply: genOL vA Ha Hb.
-  + by move=> _; apply: genF.
-move=> H; have ED : D = normal by move: H; case: (D).
-by rewrite ED in H; apply: (genKB _ ED (IHi _ _ H)).
-Qed.
-
-(* A formula of [U] all of whose elements give goals is a goal. *)
-Lemma ingI A s X : s \in U -> (forall y, val y = s -> (A, y) \in X) ->
-  ing A s X.
-Proof. by move=> sU H; rewrite /ing; case: insubP => [y _ /H|/negP]. Qed.
-
-(* Unboxing the context of the representation of a context of [U]. *)
-Lemma rep_unK_ctx G : {subset G <= U} -> rep (unK (ctx (rep G))) = rep (unK G).
-Proof. by move=> GU; apply: rep_eq => v; rewrite !unK_in_iff !ctx_repE. Qed.
-
-(* The immediate subformulas of an element of [U] are in [U]. *)
-Lemma subfU s : s \in U -> {subset subf s <= U}.
-Proof. exact: U_sfc. Qed.
-
-(* Derivable sequents over [U] are goals of the fixed point. *)
-Lemma gen_lambda G x : {subset G <= U} -> gen D G (val x) ->
-  (rep G, x) \in Lambda.
+(* The premises of a rule on formulas of [U] are on formulas of [U]. *)
+Lemma closedU g ps p : inU g -> ps \in prems D g -> p \in ps -> inU p.
 Proof.
 have KbU : K ⊥ \in U by apply: scl_incl'; rewrite !inE eqxx orbT.
-move=> + H; move Eu : (val x) H => u H; elim: H x Eu => {G u} [G k Hk|G u Hu|
-  G s t _ IH|G s t u Hi _ IH1 _ IH2|G s t u Ha _ IH|G s t _ IH1 _ IH2|
-  G s t u Ho _ IH1 _ IH2|G s t _ IH|G s t _ IH|G s _ IH|G s E _ IH] x Ex GU;
-  rewrite /Lambda -(fixsetK step_mono) inE /= -/Lambda -[ssval x]/(val x).
-- by apply/or3P/Or31; rewrite Ex inE Ex.
-- by apply/or3P/Or32/existsP; exists (SeqSub (GU _ Hu)); rewrite inE Hu.
-- have /subfU sub := valP x; rewrite Ex in sub.
-  apply/or3P/Or31; rewrite Ex (rep_cat_ctx [:: s] GU).
-  apply: ingI (sub _ _) _ => [|y Ey]; first by rewrite !inE eqxx orbT.
-  by apply: IH Ey _ => v; rewrite inE => /predU1P[->|/GU//]; apply/sub/mem_head.
-- have /subfU sub := GU _ Hi.
-  apply/or3P/Or32/existsP; exists (SeqSub (GU _ Hi)); rewrite inE Hi /=.
-  apply/andP; split.
-    by apply: ingI (sub _ (mem_head _ _)) _ => y /IH1; apply.
-  rewrite (rep_cat_ctx [:: t] GU); apply: IH2 Ex _ => v.
-  by rewrite inE => /predU1P[->|/GU//]; apply: sub; rewrite !inE eqxx orbT.
-- have /subfU sub := GU _ Ha.
-  apply/or3P/Or32/existsP; exists (SeqSub (GU _ Ha)); rewrite inE Ha /=.
-  rewrite (rep_cat_ctx [:: s; t] GU); apply: IH Ex _ => v.
-  rewrite !inE => /or3P[/eqP->|/eqP->|/GU//]; apply: sub;
-    by rewrite !inE eqxx ?orbT.
-- have /subfU sub := valP x; rewrite Ex in sub.
-  apply/or3P/Or31; rewrite Ex; apply/andP; split.
-    by apply: ingI (sub _ (mem_head _ _)) _ => y /IH1; apply.
-  by apply: ingI (sub _ _) _ => [|y /IH2]; [rewrite !inE eqxx orbT|apply].
-- have /subfU sub := GU _ Ho.
-  apply/or3P/Or32/existsP; exists (SeqSub (GU _ Ho)); rewrite inE Ho /=.
-  rewrite (rep_cat_ctx [:: s] GU) (rep_cat_ctx [:: t] GU).
-  apply/andP; split; [apply: IH1 Ex _|apply: IH2 Ex _] => v;
-    rewrite inE => /predU1P[->|/GU//]; apply: sub;
-    by rewrite !inE eqxx ?orbT.
-- have /subfU sub := valP x; rewrite Ex in sub.
-  apply/or3P/Or31; rewrite Ex; apply/orP; left.
-  by apply: ingI (sub _ (mem_head _ _)) _ => y /IH; apply.
-- have /subfU sub := valP x; rewrite Ex in sub.
-  apply/or3P/Or31; rewrite Ex; apply/orP; right.
-  by apply: ingI (sub _ _) _ => [|y /IH]; [rewrite !inE eqxx orbT|apply].
-- have /subfU sub := valP x; rewrite Ex in sub.
-  apply/or3P/Or31; rewrite Ex (rep_unK_ctx GU).
-  apply: ingI (sub _ (mem_head _ _)) _ => y /IH; apply => v.
-  rewrite unK_in_iff => /orP[/GU//|/GU/subfU]; apply; exact: mem_head.
-- apply/or3P/Or33; rewrite E.
-  by apply: ingI KbU _ => y /IH; apply.
+case: g => G u /andP[/allP /= GU uU] /mapP[sh Hsh ->] /mapP[[[L b] v] Hp ->].
+suff /= LvU : {subset pforms (L, b, v) <= U}.
+  clear Hp; apply/andP; split.
+    apply/allP => w; rewrite /= mem_cat => /orP[wL|].
+      by apply: LvU; rewrite mem_cat wL.
+    case: b {LvU} => /= [/GU//|]; rewrite unK_in_iff => /orP[/GU//|/GU/subfU].
+    by apply; apply: mem_head.
+  by case: v LvU => [w|//] /(_ w); rewrite mem_cat inE eqxx orbT; apply.
+move: Hsh; rewrite mem_cat => /orP[Hr|/flatten_mapP[a /GU/subfU aU] Hl] w.
+  have /rshapes_subf sub : (L, b, v) \in flatten (rshapes D u).
+    by apply/flattenP; exists sh.
+  by move=> /sub; rewrite inE => /predU1P[->//|/(subfU uU)].
+have /lshapes_subf sub : (L, b, v) \in flatten (lshapes u a).
+  by apply/flattenP; exists sh.
+by move=> /sub/aU.
+Qed.
+
+(* The code of a sequent of [U] has the same formulas. *)
+Lemma codeP g : inU g -> Rsub g (f (code g)) /\ Rsub (f (code g)) g.
+Proof.
+case: g => G u /andP[/allP GU uU]; rewrite /f /code /= val_insubd uU.
+by have E := ctx_repE GU; split; split=> // w; rewrite E.
+Qed.
+
+(* A coded sequent is a sequent of [U]. *)
+Lemma inU_f (t : {set T} * T) : inU (f t).
+Proof.
+apply/andP; split; last exact: valP.
+by apply/allP => w /mapP[x _ ->]; apply: valP.
 Qed.
 
 (* The fixed point decides the input sequent. *)
-Lemma lambdaP : reflect (gen D A0 s0) (ing (rep A0) s0 Lambda).
+Lemma lfixP : reflect (gen D A0 s0) (code (A0, s0) \in Lfix (prems D) f code).
 Proof.
-apply: (iffP idP) => [|H].
-  rewrite /ing; case: insubP => // y _ <- /lambda_gen /genW; apply.
-  exact: ctx_rep.
-apply: ingI => [|y Ey]; first by apply: scl_incl'; rewrite mem_head.
-apply: gen_lambda; last by rewrite Ey.
-by apply: scl_incl => v vA; rewrite !inE vA !orbT.
+have inU0 : inU (A0, s0).
+  rewrite /inU /= scl_incl' ?mem_head // andbT; apply/allP => w wA.
+  by apply: scl_incl'; rewrite !inE wA !orbT.
+have [le1 le2] := codeP inU0.
+have Rsub_refl g : Rsub g g by split.
+have Rsub_trans g1 g2 g3 : Rsub g1 g2 -> Rsub g2 g3 -> Rsub g1 g3.
+  by move=> [E12 H12] [E23 H23]; split=> [|w /H12/H23 //]; rewrite E12.
+have := LfixP Rsub_refl Rsub_trans (@liftable_sub D) codeP inU_f closedU.
+move=> /(_ (code (A0, s0))) H; apply: (iffP H).
+  exact: (derivable_lift (@liftable_sub D) le2).
+exact: (derivable_lift (@liftable_sub D) le1).
 Qed.
 
 End Decidability.
 
-Definition genb D G s := ing (rep (U G s) G) s (Lambda D G s).
+Definition genb D G s := code G s (G, s) \in Lfix (prems D) (@f G s) (code G s).
 Definition ndb := genb.
 
 (* The sequent calculus is decidable. *)
 Lemma genP D G s : reflect (gen D G s) (genb D G s).
-Proof. exact: lambdaP. Qed.
+Proof. exact: lfixP. Qed.
 
 (* Natural deduction is decidable. *)
 Lemma ndP D G s : reflect (nd D G s) (ndb D G s).

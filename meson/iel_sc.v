@@ -8,17 +8,27 @@
    intuitionistic-epistemic-logic, branch extension).  Private comparison
    copy, not to be published.
 
-   Contexts are sequences used as sets.  Cut elimination ([gen_cut]) is
-   proved by induction on the cut formula, then on the two derivations,
-   without derivation heights; the height-bounded calculus [genh] is
-   kept for its own results (weakening, inversion).
+   Rules are data: a calculus is a function [prems] giving, for each
+   sequent, the list of the premise lists of the rules that conclude it.
+   Derivability, heights and the transport of derivations along a
+   relation ([liftable]) are defined once for all calculi; weakening and
+   height-preserving inversion are instances of the transport.  The rules
+   of IEL are shapes: a premise is a context operation and a succedent
+   ([None] for the succedent of the conclusion), so that a left rule only
+   depends on its principal formula.
 
    Definitions:
-     remNotK G == the formulas s such that K s is in G
-        unK G == G and remNotK G: the context of the premise of the
-                 right rule for K
-     gen D G s == the cut-free sequent calculus
-   genh D n G s == the same, with derivations of height at most n *)
+         derivable prems s == s has a derivation with the rules prems
+         derivh prems n s == the same, with a derivation of height <= n
+      liftable prems R == derivations can be transported along R
+           remNotK G == the formulas s such that K s is in G
+              unK G == G and remNotK G: the context of the premise of the
+                       right rule for K
+    capp box (L, b) G == L ++ G if b, L ++ box G otherwise
+        rshapes D u == the right rules for u (and the rule of IEL for D)
+       lshapes u a == the left rules for a (and the axioms)
+         gen D G s == the cut-free sequent calculus
+      genh D n G s == the same, with derivations of height at most n *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import iel_forms iel_nd.
@@ -26,6 +36,83 @@ From Meson Require Import iel_forms iel_nd.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+
+Fixpoint allp (T : Type) (P : T -> Prop) s :=
+  if s is x :: s' then P x /\ allp P s' else True.
+
+(* A property of all the elements of a list is a conjunction. *)
+Lemma allpP (T : eqType) (P : T -> Prop) s :
+  allp P s <-> forall x, x \in s -> P x.
+Proof.
+elim: s => //= x s IH; split=> [[Px /IH H] y /predU1P[->|/H]//|H].
+by split; [apply/H/mem_head|apply/IH => y /predU1r/H].
+Qed.
+
+Section Derivations.
+
+Variables (S : eqType) (prems : S -> seq (seq S)).
+
+Implicit Types (s : S) (ps : seq S) (R : S -> S -> Prop).
+
+Inductive derivable s : Prop :=
+  Derivable ps of ps \in prems s & (forall p, p \in ps -> derivable p).
+
+Fixpoint derivh n s : Prop :=
+  exists2 ps, ps \in prems s &
+    forall p, p \in ps -> if n is m.+1 then derivh m p else False.
+
+(* Increasing the height by one preserves derivability. *)
+Lemma derivhS n s : derivh n s -> derivh n.+1 s.
+Proof.
+by elim: n s => [|n IH] s [ps Hps H]; exists ps => // p /H // /IH.
+Qed.
+
+(* Increasing the height preserves derivability. *)
+Lemma derivh_leq n m s : n <= m -> derivh n s -> derivh m s.
+Proof. by move=> /subnK <-; elim: (m - n) => // k IH /IH /derivhS. Qed.
+
+(* A sequent is derivable if and only if it has a derivation of some
+   height. *)
+Lemma derivableP s : derivable s <-> exists n, derivh n s.
+Proof.
+split=> [|[n]]; last first.
+  by elim: n s => [|n IH] s [ps Hps H]; apply: Derivable Hps _ => p /H // /IH.
+elim=> {}s ps Hps _ IH.
+suff [n Hn] : exists n, forall p, p \in ps -> derivh n p.
+  by exists n.+1, ps.
+elim: ps {Hps} IH => [|p ps IHps] IH; first by exists 0.
+have [n1 H1] := IH p (mem_head _ _).
+have [n2 H2] : exists n, forall q, q \in ps -> derivh n q.
+  by apply: IHps => q Hq; apply: IH; rewrite inE Hq orbT.
+exists (maxn n1 n2) => q /predU1P[->|/H2];
+  [apply: derivh_leq H1|apply: derivh_leq]; by rewrite ?leq_maxl ?leq_maxr.
+Qed.
+
+Definition liftable R := forall s s' ps, R s s' -> ps \in prems s ->
+  (exists2 p, p \in ps & R p s') \/
+  exists2 ps', ps' \in prems s' &
+    forall p', p' \in ps' -> exists2 p, p \in ps & R p p'.
+
+(* Derivations of a given height are transported along a liftable
+   relation. *)
+Lemma derivh_lift R n s s' : liftable R -> R s s' -> derivh n s -> derivh n s'.
+Proof.
+move=> HR; elim: n s s' => [|n IH] s s' Rs [ps Hps H];
+  case: (HR _ _ _ Rs Hps) => [[p /H Hp Rp]|[ps' Hps' H']] //.
+- by exists ps' => // p' /H' [p /H].
+- exact/derivhS/(IH _ _ Rp).
+by exists ps' => // p' /H' [p /H Hp Rp]; apply: IH Rp Hp.
+Qed.
+
+(* Derivations are transported along a liftable relation. *)
+Lemma derivable_lift R s s' : liftable R -> R s s' -> derivable s ->
+  derivable s'.
+Proof.
+move=> HR Rs /derivableP[n /(derivh_lift HR Rs) H].
+by apply/derivableP; exists n.
+Qed.
+
+End Derivations.
 
 Implicit Types (D : dtype) (G O : seq form) (s t u : form).
 
@@ -59,19 +146,28 @@ Definition notK G := [seq f <- G | if f is K _ then false else true].
 Lemma remNotK_subset G O : {subset G <= O} -> {subset remNotK G <= remNotK O}.
 Proof. by move=> GO s; rewrite !remNotK_in_iff => /GO. Qed.
 
-(* [remNotK] respects permutations. *)
-Lemma remNotK_perm G O : perm_eq G O -> perm_eq (remNotK G) (remNotK O).
-Proof. by move=> GO; apply: perm_pmap. Qed.
-
-(* [unK] respects permutations. *)
-Lemma unK_perm G O : perm_eq G O -> perm_eq (unK G) (unK O).
-Proof. by move=> GO; rewrite perm_cat // remNotK_perm. Qed.
-
 (* A context splits into its unboxed part and its boxed part. *)
 Lemma unK_justKNoK G : perm_eq G (notK G ++ map K (remNotK G)).
 Proof.
 elim: G => // -[a|a b|a b|a b||k] G IH //=; rewrite ?perm_cons //.
 by rewrite perm_sym -cat1s perm_catCA /= perm_cons perm_sym.
+Qed.
+
+(* Inclusion in an extended context. *)
+Lemma sub_cons2 G O x : {subset G <= O} -> {subset x :: G <= x :: O}.
+Proof.
+by move=> GO u; rewrite !inE => /predU1P[->|/GO->]; rewrite ?eqxx ?orbT.
+Qed.
+
+(* Inclusion in an extended context. *)
+Lemma sub_cons x G : {subset G <= x :: G}.
+Proof. by move=> v Hv; rewrite inE Hv orbT. Qed.
+
+(* Inclusion in a context extended with the cut formula. *)
+Lemma sub_cut B G O x : {subset G <= B :: O} -> {subset x :: G <= B :: x :: O}.
+Proof.
+move=> GO u; rewrite !inE => /predU1P[->|/GO]; first by rewrite eqxx orbT.
+by rewrite inE => /orP[->|->]; rewrite ?orbT.
 Qed.
 
 Section Properties.
@@ -91,63 +187,193 @@ Definition CharOr :=
 
 End Properties.
 
-Inductive gen D : seq form -> form -> Prop :=
-| genV G k : Var k \in G -> gen D G (Var k)
-| genF G u : ⊥ \in G -> gen D G u
-| genIR G s t : gen D (s :: G) t -> gen D G (s ⊃ t)
-| genIL G s t u : s ⊃ t \in G -> gen D G s -> gen D (t :: G) u -> gen D G u
-| genAL G s t u : s ∧ t \in G -> gen D [:: s, t & G] u -> gen D G u
-| genAR G s t : gen D G s -> gen D G t -> gen D G (s ∧ t)
-| genOL G s t u : s ∨ t \in G -> gen D (s :: G) u -> gen D (t :: G) u ->
-    gen D G u
-| genOR1 G s t : gen D G s -> gen D G (s ∨ t)
-| genOR2 G s t : gen D G t -> gen D G (s ∨ t)
-| genKI G s : gen D (unK G) s -> gen D G (K s)
-| genKB G s : D = normal -> gen D G (K ⊥) -> gen D G s.
+Definition capp box (o : seq form * bool) G := o.1 ++ if o.2 then G else box G.
+Arguments capp box !o G /.
+
+(* A context operation with a monotone box is monotone. *)
+Lemma capp_sub box o G O :
+  (forall G O, {subset G <= O} -> {subset box G <= box O}) ->
+  {subset G <= O} -> {subset capp box o G <= capp box o O}.
+Proof.
+move=> boxW GO v; rewrite !mem_cat => /orP[->//|].
+by case: o.2 => [/GO|/(boxW _ _ GO)] ->; rewrite orbT.
+Qed.
+
+Definition premise := (seq form * bool * option form)%type.
+
+Definition rshapes D u : seq (seq premise) :=
+  (if D is normal then [:: [:: ([::], true, Some (K ⊥))]] else [::]) ++
+  match u with
+  | s ⊃ t => [:: [:: ([:: s], true, Some t)]]
+  | s ∧ t => [:: [:: ([::], true, Some s); ([::], true, Some t)]]
+  | s ∨ t => [:: [:: ([::], true, Some s)]; [:: ([::], true, Some t)]]
+  | K s => [:: [:: ([::], false, Some s)]]
+  | _ => [::]
+  end.
+
+Definition lshapes u a : seq (seq premise) :=
+  match a with
+  | Var _ => if u == a then [:: [::]] else [::]
+  | ⊥ => [:: [::]]
+  | s ⊃ t => [:: [:: ([::], true, Some s); ([:: t], true, None)]]
+  | s ∧ t => [:: [:: ([:: s; t], true, None)]]
+  | s ∨ t => [:: [:: ([:: s], true, None); ([:: t], true, None)]]
+  | K _ => [::]
+  end.
+
+Definition shapes D G u := rshapes D u ++ flatten [seq lshapes u a | a <- G].
+
+Definition inst G u (sh : seq premise) :=
+  [seq (capp unK p.1 G, odflt u p.2) | p <- sh].
+
+Definition prems D (g : seq form * form) :=
+  [seq inst g.1 g.2 sh | sh <- shapes D g.1 g.2].
+
+Definition gen D G u := derivable (prems D) (G, u).
+Definition genh D n G u := derivh (prems D) n (G, u).
 
 Section Gen.
 
 Variable D : dtype.
 
 Local Notation gen := (gen D).
+Local Notation genh := (genh D).
 
-(* Inclusion in an extended context. *)
-Lemma sub_cons2 G O x : {subset G <= O} -> {subset x :: G <= x :: O}.
+Definition gens G u (sh : seq premise) :=
+  allp (fun p => gen (capp unK p.1 G) (odflt u p.2)) sh.
+Definition genhs n G u (sh : seq premise) :=
+  allp (fun p => genh n (capp unK p.1 G) (odflt u p.2)) sh.
+
+(* A rule whose premises are derivable. *)
+Lemma gen_rule G u sh : sh \in shapes D G u -> gens G u sh -> gen G u.
 Proof.
-by move=> GO u; rewrite !inE => /predU1P[->|/GO->]; rewrite ?eqxx ?orbT.
+move=> Hsh /allpP H; apply: (Derivable (ps := inst G u sh)).
+  exact: map_f.
+by move=> _ /mapP[p /H Hp ->].
 Qed.
 
-(* Inclusion in an extended context. *)
-Lemma sub_cons x G : {subset G <= x :: G}.
-Proof. by move=> v Hv; rewrite inE Hv orbT. Qed.
-
-(* Inclusion in a context extended in the middle. *)
-Lemma sub_mid x O O' : {subset x :: O' <= x :: O ++ O'}.
+(* A rule whose premises are derivable with height [n]. *)
+Lemma genh_rule n G u sh : sh \in shapes D G u -> genhs n G u sh ->
+  genh n.+1 G u.
 Proof.
-by move=> v; rewrite !inE mem_cat => /orP[->|->]; rewrite ?orbT.
+move=> Hsh /allpP H; exists (inst G u sh); first exact: map_f.
+by move=> _ /mapP[p /H Hp ->].
 Qed.
+
+(* Induction on derivations: a property preserved by every rule holds for
+   every derivable sequent. *)
+Lemma gen_ind (P : seq form -> form -> Prop) :
+  (forall G u sh, sh \in shapes D G u -> gens G u sh ->
+     allp (fun p => P (capp unK p.1 G) (odflt u p.2)) sh -> P G u) ->
+  forall G u, gen G u -> P G u.
+Proof.
+move=> HP; suff H g : derivable (prems D) g -> P g.1 g.2 by move=> G u /H.
+elim=> -[G u] _ /mapP[sh Hsh ->] H IH; apply: HP Hsh _ _; apply/allpP => p.
+  by move=> /(map_f (fun p => (capp unK p.1 G, odflt u p.2))) /H.
+by move=> /(map_f (fun p => (capp unK p.1 G, odflt u p.2))) /IH.
+Qed.
+
+(* A derivable sequent is the conclusion of a rule with derivable
+   premises. *)
+Lemma genE G u : gen G u -> exists2 sh, sh \in shapes D G u & gens G u sh.
+Proof. by move: G u; apply: gen_ind => G u sh Hsh H _; exists sh. Qed.
+
+(* The right rules and the left rules of the formulas of the context are
+   rules. *)
+Lemma shapesR G u sh : sh \in rshapes D u -> sh \in shapes D G u.
+Proof. by move=> H; rewrite mem_cat H. Qed.
+
+Lemma shapesL G u a sh : a \in G -> sh \in lshapes u a -> sh \in shapes D G u.
+Proof.
+move=> aG Hsh; rewrite mem_cat; apply/orP; right.
+by apply/flatten_mapP; exists a.
+Qed.
+
+Lemma rIR G s t : [:: ([:: s], true, Some t)] \in shapes D G (s ⊃ t).
+Proof. by apply: shapesR; case: D; rewrite !inE eqxx ?orbT. Qed.
+
+Lemma rAR G s t :
+  [:: ([::], true, Some s); ([::], true, Some t)] \in shapes D G (s ∧ t).
+Proof. by apply: shapesR; case: D; rewrite !inE eqxx ?orbT. Qed.
+
+Lemma rOR1 G s t : [:: ([::], true, Some s)] \in shapes D G (s ∨ t).
+Proof. by apply: shapesR; case: D; rewrite !inE eqxx ?orbT. Qed.
+
+Lemma rOR2 G s t : [:: ([::], true, Some t)] \in shapes D G (s ∨ t).
+Proof. by apply: shapesR; case: D; rewrite !inE eqxx ?orbT. Qed.
+
+Lemma rKI G s : [:: ([::], false, Some s)] \in shapes D G (K s).
+Proof. by apply: shapesR; case: D; rewrite !inE eqxx ?orbT. Qed.
+
+Lemma rKB G u : D = normal -> [:: ([::], true, Some (K ⊥))] \in shapes D G u.
+Proof. by move=> ED; apply: shapesR; rewrite ED mem_head. Qed.
+
+Lemma genV G k : Var k \in G -> gen G (Var k).
+Proof.
+by move=> Hk; apply: (gen_rule (sh := [::]) (shapesL Hk _)); rewrite //= eqxx.
+Qed.
+
+Lemma genF G u : ⊥ \in G -> gen G u.
+Proof. by move=> Hb; apply: gen_rule (shapesL Hb (mem_head _ _)) _. Qed.
+
+Lemma genIR G s t : gen (s :: G) t -> gen G (s ⊃ t).
+Proof. by move=> H; apply: gen_rule (rIR _ _ _) _. Qed.
+
+Lemma genIL G s t u : s ⊃ t \in G -> gen G s -> gen (t :: G) u -> gen G u.
+Proof. by move=> Hi H1 H2; apply: gen_rule (shapesL Hi (mem_head _ _)) _. Qed.
+
+Lemma genAL G s t u : s ∧ t \in G -> gen [:: s, t & G] u -> gen G u.
+Proof. by move=> Ha H; apply: gen_rule (shapesL Ha (mem_head _ _)) _. Qed.
+
+Lemma genAR G s t : gen G s -> gen G t -> gen G (s ∧ t).
+Proof. by move=> H1 H2; apply: gen_rule (rAR _ _ _) _. Qed.
+
+Lemma genOL G s t u : s ∨ t \in G -> gen (s :: G) u -> gen (t :: G) u ->
+  gen G u.
+Proof. by move=> Ho H1 H2; apply: gen_rule (shapesL Ho (mem_head _ _)) _. Qed.
+
+Lemma genOR1 G s t : gen G s -> gen G (s ∨ t).
+Proof. by move=> H; apply: gen_rule (rOR1 _ _ _) _. Qed.
+
+Lemma genOR2 G s t : gen G t -> gen G (s ∨ t).
+Proof. by move=> H; apply: gen_rule (rOR2 _ _ _) _. Qed.
+
+Lemma genKI G s : gen (unK G) s -> gen G (K s).
+Proof. by move=> H; apply: gen_rule (rKI _ _) _. Qed.
+
+Lemma genKB G s : D = normal -> gen G (K ⊥) -> gen G s.
+Proof. by move=> ED H; apply: gen_rule (rKB _ _ ED) _. Qed.
+
+Definition Rsub (g g' : seq form * form) := g.2 = g'.2 /\ {subset g.1 <= g'.1}.
+
+(* The rules of a context are rules of a larger context. *)
+Lemma shapes_sub G O u :
+  {subset G <= O} -> {subset shapes D G u <= shapes D O u}.
+Proof.
+move=> GO sh; rewrite !mem_cat => /orP[->//|/flatten_mapP[a /GO aO Ha]].
+by apply/orP; right; apply/flatten_mapP; exists a.
+Qed.
+
+(* Derivations are transported to larger contexts. *)
+Lemma liftable_sub : liftable (prems D) Rsub.
+Proof.
+move=> [G u] [O _] _ [/= <- GO] /mapP[sh /(shapes_sub GO) Hsh ->]; right.
+exists (inst O u sh); first exact: map_f.
+move=> _ /mapP[p Hp ->]; exists (capp unK p.1 G, odflt u p.2) => //.
+  exact: map_f.
+by split=> //; apply: capp_sub GO; apply: unK_incl.
+Qed.
+
+(* Weakening preserves the height. *)
+Lemma genhW n G O s : genh n G s -> {subset G <= O} -> genh n O s.
+Proof. by move=> H GO; apply: derivh_lift liftable_sub _ H. Qed.
 
 (* Weakening. *)
-Lemma gen_mono : Monotonicity gen.
-Proof.
-move=> G O s GO H; elim: H O GO => {G s} [G k Hk|G u Hu|G s t _ IH|
-  G s t u Hi _ IH1 _ IH2|G s t u Ha _ IH|G s t _ IH1 _ IH2|
-  G s t u Ho _ IH1 _ IH2|G s t _ IH|G s t _ IH|G s _ IH|G s E _ IH] O GO.
-- exact/genV/GO.
-- exact/genF/GO.
-- exact/genIR/IH/sub_cons2.
-- exact: genIL (GO _ Hi) (IH1 _ GO) (IH2 _ (sub_cons2 GO)).
-- exact: genAL (GO _ Ha) (IH _ (sub_cons2 (sub_cons2 GO))).
-- exact: genAR (IH1 _ GO) (IH2 _ GO).
-- exact: genOL (GO _ Ho) (IH1 _ (sub_cons2 GO)) (IH2 _ (sub_cons2 GO)).
-- exact/genOR1/IH.
-- exact/genOR2/IH.
-- exact/genKI/IH/unK_incl.
-- exact: genKB E (IH _ GO).
-Qed.
-
 Lemma genW G O s : gen G s -> {subset G <= O} -> gen O s.
-Proof. by move=> H GO; apply: gen_mono GO H. Qed.
+Proof. by move=> H GO; apply: derivable_lift liftable_sub _ H. Qed.
+
+Lemma gen_mono : Monotonicity gen.
+Proof. by move=> G O s GO H; apply: genW H GO. Qed.
 
 (* Initial sequents hold for all formulas. *)
 Lemma genA : Reflexivity gen.
@@ -170,6 +396,8 @@ Proof. by move=> H /perm_mem GO; apply: genW H _ => u; rewrite GO. Qed.
 
 End Gen.
 
+Arguments shapesL {D G u a sh}.
+
 Arguments genW {D G O s}.
 
 Section CutElimination.
@@ -177,102 +405,108 @@ Section CutElimination.
 Variable D : dtype.
 
 Local Notation gen := (gen D).
+Local Notation gens := (gens D).
 
-(* Inclusion in a context extended with the cut formula. *)
-Lemma sub_cut B G O x : {subset G <= B :: O} -> {subset x :: G <= B :: x :: O}.
+(* An extended context is included in the extended context with the cut
+   formula. *)
+Lemma sub_cat_cut B L G O : {subset G <= B :: O} ->
+  {subset L ++ G <= B :: L ++ O}.
 Proof.
-move=> GO u; rewrite !inE => /predU1P[->|/GO]; first by rewrite eqxx orbT.
+move=> GO v; rewrite !(inE, mem_cat) => /orP[->|/GO]; rewrite ?orbT //.
 by rewrite inE => /orP[->|->]; rewrite ?orbT.
 Qed.
 
-(* Cut on [B] when [B] is not principal in the right premise: the
-   principal cases are the hypotheses [pImp], [pAnd], [pOr] and [pK]. *)
-Lemma cut_right B G O A :
-  (if B is Var _ then false else B != ⊥) ->
-  (forall s t O' A', B = s ⊃ t -> {subset G <= O'} ->
-     gen O' s -> gen (t :: O') A' -> gen O' A') ->
-  (forall s t O' A', B = s ∧ t -> {subset G <= O'} ->
-     gen [:: s, t & O'] A' -> gen O' A') ->
-  (forall s t O' A', B = s ∨ t -> {subset G <= O'} ->
-     gen (s :: O') A' -> gen (t :: O') A' -> gen O' A') ->
-  (forall s O' A', B = K s -> {subset G <= O'} ->
-     gen (s :: unK O') A' -> gen (unK O') A') ->
-  gen O A -> forall O', {subset O <= B :: O'} -> {subset G <= O'} ->
-  gen O' A.
+(* The unboxed context, with the cut formula unboxed when it is a box. *)
+Lemma unK_cut B G O : {subset G <= B :: O} ->
+  {subset unK G <= B :: remNotK [:: B] ++ unK O}.
 Proof.
-move=> hB pImp pAnd pOr pK H; elim: H => {O A} [O k Hk|O u Hu|O s t _ IH|
-  O s t u Hi _ IH1 _ IH2|O s t u Ha _ IH|O s t _ IH1 _ IH2|
-  O s t u Ho _ IH1 _ IH2|O s t _ IH|O s t _ IH|O s _ IH|O s E _ IH]
-  O' OO' GO'.
-- by apply: genV; move: (OO' _ Hk); rewrite inE => /predU1P[EB|//];
-    rewrite -EB in hB.
-- by apply: genF; move: (OO' _ Hu); rewrite inE => /predU1P[EB|//];
-    rewrite -EB eqxx in hB.
-- by apply/genIR/IH; [apply: sub_cut|move=> v /GO' Hv; rewrite inE Hv orbT].
-- have H1 := IH1 _ OO' GO'.
-  have H2 : gen (t :: O') u.
-    by apply: IH2 (sub_cut OO') _ => v /GO' Hv; rewrite inE Hv orbT.
-  case/predU1P: (OO' _ Hi) => [EB|Hi']; first exact: pImp (esym EB) GO' H1 H2.
-  exact: genIL Hi' H1 H2.
-- have H1 : gen [:: s, t & O'] u.
-    by apply: IH (sub_cut (sub_cut OO')) _ => v /GO' Hv; rewrite !inE Hv !orbT.
-  case/predU1P: (OO' _ Ha) => [EB|Ha']; first exact: pAnd (esym EB) GO' H1.
-  exact: genAL Ha' H1.
-- exact: genAR (IH1 _ OO' GO') (IH2 _ OO' GO').
-- have H1 : gen (s :: O') u.
-    by apply: IH1 (sub_cut OO') _ => v /GO' Hv; rewrite inE Hv orbT.
-  have H2 : gen (t :: O') u.
-    by apply: IH2 (sub_cut OO') _ => v /GO' Hv; rewrite inE Hv orbT.
-  case/predU1P: (OO' _ Ho) => [EB|Ho']; first exact: pOr (esym EB) GO' H1 H2.
-  exact: genOL Ho' H1 H2.
-- exact/genOR1/IH.
-- exact/genOR2/IH.
-- have sub v : v \in unK O -> (K v == B) || (v \in B :: unK O').
-    rewrite unK_in_iff inE unK_in_iff => /orP[/OO'|/OO'].
-      by rewrite inE => /orP[->|->]; rewrite ?orbT.
-    by rewrite inE => /orP[->|->]; rewrite ?orbT.
-  apply: genKI; case EB: B => [b|||||] in sub *.
-    apply: (pK _ _ _ EB GO'); apply: IH => [v /sub|v /GO'/unK_sub].
-      by rewrite EB !inE => /orP[/eqP[->]|/orP[->|->]]; rewrite ?eqxx ?orbT.
-    by rewrite inE => ->; rewrite orbT.
-  1-5: apply: (IH) => [v /sub|v /GO'/unK_sub];
-    by rewrite ?EB ?inE // => /orP[]; rewrite ?orbT.
-- exact: genKB E (IH _ OO' GO').
+move=> GO v; rewrite unK_in_iff => /orP[]/GO.
+all: by rewrite !(inE, mem_cat, unK_in_iff, remNotK_in_iff) => /orP[]->;
+  rewrite ?orbT.
+Qed.
+
+(* The rules of a context with [B] are the rules of the context without
+   [B] and the left rules of [B]. *)
+Lemma shapes_cons B G O u sh : {subset G <= B :: O} ->
+  sh \in shapes D G u -> sh \in shapes D O u \/ sh \in lshapes u B.
+Proof.
+move=> GO; rewrite !mem_cat => /orP[->|/flatten_mapP[a /GO]]; first by left.
+case/predU1P=> [->|aO Ha]; first by right.
+by left; apply/orP; right; apply/flatten_mapP; exists a.
+Qed.
+
+(* Cut on [B] in a right premise, given the principal cases: the left
+   rules of [B] and the right rule for [K] when [B] is a box. *)
+Lemma cut_right B G :
+  (forall u sh O, sh \in lshapes u B -> {subset G <= O} -> gens O u sh ->
+     gen O u) ->
+  (forall L O u, {subset G <= O} -> gen (L ++ remNotK [:: B] ++ unK O) u ->
+     gen (L ++ unK O) u) ->
+  forall O A, gen O A -> forall O', {subset O <= B :: O'} ->
+  {subset G <= O'} -> gen O' A.
+Proof.
+move=> pL pK; apply: gen_ind => O A sh Hsh _ /allpP IH O' OO' GO'.
+have prem p : p \in sh -> gen (capp unK p.1 O') (odflt A p.2).
+  move=> /IH {}IH; case: p => [[L []] v] /= in IH *; rewrite /capp /= in IH *.
+    by apply: IH => [|w /GO']; [exact: sub_cat_cut|rewrite mem_cat orbC => ->].
+  apply: (pK _ _ _ GO'); apply: IH => [|w /GO' /unK_sub].
+    exact: sub_cat_cut (unK_cut OO').
+  by rewrite !mem_cat => ->; rewrite !orbT.
+case: (shapes_cons OO' Hsh) => [/gen_rule|/pL]; apply.
+1,3: exact/allpP.
+exact: GO'.
+Qed.
+
+(* A context is included in its image by a context operation. *)
+Lemma capp_sup o G : {subset G <= capp unK o G}.
+Proof.
+move=> v vG; rewrite mem_cat.
+by case: o.2 => /=; rewrite ?(unK_sub vG) ?vG orbT.
 Qed.
 
 (* Cut is admissible. *)
 Lemma gen_cut : Cut gen.
 Proof.
 move=> G B; elim: {B}(fsize B).+1 {-2}B (ltnSn (fsize B)) G => // m IHm B.
-rewrite ltnS => sB G A HB; elim: HB A sB => {G B} [G k Hk|G u Hu|G s t Hst _|
-  G s t u Hi H1 _ _ IH|G s t u Ha _ IH|G s t Hs _ Ht _|
-  G s t u Ho _ IH1 _ IH2|G s t Hs _|G s t Ht _|G s Hs _|G s E HK _] A sB HA.
-- by apply: (genW HA) => v; rewrite inE => /predU1P[->|].
-- exact: genF.
-- have [ss st] : fsize s < m /\ fsize t < m.
-    by split; apply: leq_trans sB; rewrite /= ltnS ?leq_addr ?leq_addl.
-  apply: (@cut_right (s ⊃ t) G _ A _ _ _ _ _ HA G) => //.
-  move=> _ _ O' A' [<- <-] GO Hs Ht.
-  exact: (IHm _ st _ _ (IHm _ ss _ _ Hs (genW Hst (sub_cons2 GO))) Ht).
-- exact: (genIL Hi H1 (IH _ sB (genW HA (@sub_mid _ [:: _] _)))).
-- exact: (genAL Ha (IH _ sB (genW HA (@sub_mid _ [:: _; _] _)))).
-- have [ss st] : fsize s < m /\ fsize t < m.
-    by split; apply: leq_trans sB; rewrite /= ltnS ?leq_addr ?leq_addl.
-  apply: (@cut_right (s ∧ t) G _ A _ _ _ _ _ HA G) => //.
-  move=> _ _ O' A' [<- <-] GO H.
-  have GO' : {subset G <= t :: O'} by move=> v /GO Hv; rewrite inE Hv orbT.
-  exact: (IHm _ st _ _ (genW Ht GO) (IHm _ ss _ _ (genW Hs GO') H)).
-- exact: (genOL Ho (IH1 _ sB (genW HA (@sub_mid _ [:: _] _)))
-                   (IH2 _ sB (genW HA (@sub_mid _ [:: _] _)))).
-- have ss : fsize s < m by apply: leq_trans sB; rewrite /= ltnS leq_addr.
-  apply: (@cut_right (s ∨ t) G _ A _ _ _ _ _ HA G) => //.
-  by move=> _ _ O' A' [<- _] GO H _; apply: (IHm _ ss _ _ (genW Hs GO) H).
-- have st : fsize t < m by apply: leq_trans sB; rewrite /= ltnS leq_addl.
-  apply: (@cut_right (s ∨ t) G _ A _ _ _ _ _ HA G) => //.
-  by move=> _ _ O' A' [_ <-] GO _ H; apply: (IHm _ st _ _ (genW Ht GO) H).
-- apply: (@cut_right (K s) G _ A _ _ _ _ _ HA G) => //.
-  by move=> _ O' A' [<-] GO H; apply: (IHm _ sB _ _ (genW Hs (unK_incl GO)) H).
-- exact: genKB E HK.
+move=> sB G A HB; move: G B HB sB A.
+apply: gen_ind => G B sh + /allpP H /allpP IH sB A HA.
+rewrite mem_cat => /orP[|/flatten_mapP[a aG Hl]]; last first.
+  case: a aG Hl => [b|s t|s t|s t||k] aG Hl //=; last first.
+    move: Hl => /=; case: eqP => // EB _; apply: (genW HA) => v.
+    by rewrite inE EB => /predU1P[->|].
+  1-4: apply: (gen_rule (@shapesL D _ A _ _ aG Hl)); apply/allpP.
+  1-4: move=> -[o [w|]] Hp; first exact: H _ Hp.
+  1-4: have := IH _ Hp sB A; apply; apply: (genW HA); apply: sub_cons2.
+  1-4: exact: capp_sup.
+rewrite mem_cat => /orP[|Hr].
+  case ED: D => //; rewrite inE => /eqP Esh; subst sh; rewrite -ED.
+  by apply: (@genKB D G A ED); exact: (H _ (mem_head _ _)).
+have cr : (forall u sh O, sh \in lshapes u B -> {subset G <= O} ->
+    gens O u sh -> gen O u) ->
+  (forall L O u, {subset G <= O} -> gen (L ++ remNotK [:: B] ++ unK O) u ->
+    gen (L ++ unK O) u) -> gen G A.
+  by move=> pL pK; apply: (cut_right pL pK HA (fun _ x => x)).
+case: B sB IH H HA Hr cr => [b|s t|s t|s t||k] /= sB IH H HA //; rewrite ?inE.
+  move=> /eqP Esh cr; subst sh; apply: cr => // L O u GO Hb.
+  have Hu : gen (unK G) b := H _ (mem_head _ _).
+  apply: (IHm b sB); first by apply: (genW Hu) => w /(unK_incl GO) /sub_catr.
+  apply: (genW Hb) => w; rewrite !(inE, mem_cat).
+  by case/orP=> [->|/orP[]->]; rewrite ?orbT.
+all: have [ss st] : fsize s < m /\ fsize t < m by rewrite ltnS in sB;
+  split; apply: leq_ltn_trans sB; rewrite ?leq_addr ?leq_addl.
+- move=> /eqP Esh cr; subst sh; have Hst : gen (s :: G) t := H _ (mem_head _ _).
+  apply: cr => // u sh O; rewrite inE => /eqP-> GO [/= Hs [Ht _]].
+  apply: (IHm t st _ _ _ Ht); apply: (IHm s ss _ _ Hs).
+  by apply: (genW Hst); exact: sub_cons2.
+- move=> /eqP Esh cr; subst sh; have Hs : gen G s := H _ (mem_head _ _).
+  have Ht : gen G t by apply: (H ([::], true, Some t)); rewrite !inE eqxx orbT.
+  apply: cr => // u sh O; rewrite inE => /eqP-> GO [/= Hu _].
+  apply: (IHm t st); first by apply: (genW Ht).
+  by apply: (IHm s ss _ _ _ Hu); apply: (genW Hs) => w /GO; apply: sub_cons.
+case/orP=> /eqP Esh cr; subst sh; apply: cr => // u sh O.
+all: rewrite inE => /eqP-> GO [/= H1 [H2 _]].
+  exact: IHm s ss _ _ (genW (H _ (mem_head _ _)) GO) H1.
+exact: IHm t st _ _ (genW (H _ (mem_head _ _)) GO) H2.
 Qed.
 
 End CutElimination.
@@ -334,25 +568,30 @@ Qed.
 (* The sequent calculus is sound for natural deduction. *)
 Lemma gen2nd G s : gen G s -> nd D G s.
 Proof.
-elim=> {G s} [G k Hk|G u Hu|G s t _ IH|G s t u Hi _ IH1 _ IH2|
-  G s t u Ha _ IH|G s t _ IH1 _ IH2|G s t u Ho _ IH1 _ IH2|G s t _ IH|
-  G s t _ IH|G s _ IH|G s E _ IH].
-- exact: ndA.
+move: G s; apply: gen_ind => G u sh + _ IH.
+rewrite mem_cat => /orP[|/flatten_mapP[[b|s t|s t|s t||k] aG]] //=;
+  rewrite ?inE.
+2-5: move=> /eqP Esh; subst sh; move: IH => /= IH.
+- rewrite mem_cat => /orP[|].
+    case ED: D => //; rewrite inE => /eqP Esh; subst sh; case: IH => /= IH _.
+    by rewrite -ED; apply/ndE/(ndIE (ndIntRefl ED IH)); apply/ndII/ndA/mem_head.
+  case: u IH => [b|s t|s t|s t||k] IH //; rewrite ?inE.
+  4: by case/orP=> /eqP Esh; subst sh; case: IH => /= H _;
+    [apply: ndDIL|apply: ndDIR].
+  1-3: move=> /eqP Esh; subst sh; case: IH => /= H1 H2.
+  + apply: (ndW (G := G ++ map K (remNotK G))); last first.
+      move=> v; rewrite mem_cat => /orP[//|/mapP[w]].
+      by rewrite remNotK_in_iff => ? ->.
+    apply: (ndKKrupski (L1 := remNotK G)); apply: (ndW H1) => v.
+    by rewrite unK_in_iff !mem_cat -remNotK_in_iff => /orP[]->; rewrite ?orbT.
+  + exact: ndII.
+  by case: H2 => H2 _; apply: ndCI.
+- by case: IH => H1 [H2 _]; apply: ndIE (ndII H2) _; apply: ndIE H1; apply: ndA.
+- case: IH => IH _; have Ha := ndA D aG.
+  exact: ndIE (ndIE (ndII (ndII IH)) (ndCER Ha)) (ndCEL Ha).
+- by case: IH => H1 [H2 _]; apply: ndDE (ndA _ aG) (ndII H1) (ndII H2).
 - exact/ndE/ndA.
-- exact: ndII.
-- by apply: ndIE (ndII IH2) _; apply: ndIE IH1; apply: ndA.
-- have Hs := ndCEL (ndA D Ha); have Ht := ndCER (ndA D Ha).
-  exact: ndIE (ndIE (ndII (ndII IH)) Ht) Hs.
-- exact: ndCI.
-- exact: ndDE (ndA _ Ho) (ndII IH1) (ndII IH2).
-- exact: ndDIL.
-- exact: ndDIR.
-- apply: (ndW (G := G ++ map K (remNotK G))); last first.
-    move=> v; rewrite mem_cat; case/orP => // /mapP[w].
-    by rewrite remNotK_in_iff => ? ->.
-  apply: (ndKKrupski (L1 := remNotK G)); apply: (ndW IH) => v.
-  by rewrite unK_in_iff !mem_cat -remNotK_in_iff => /orP[]->; rewrite ?orbT.
-- by apply/ndE/(ndIE (ndIntRefl E IH)); apply/ndII/ndA/mem_head.
+by case: eqP => // -> _; apply: ndA.
 Qed.
 
 (* Natural deduction is sound for the sequent calculus. *)
@@ -398,15 +637,10 @@ Proof. by split=> [/nd2gen|/gen2nd]. Qed.
 (* Disjunction property of the sequent calculus. *)
 Lemma disjunction_SC s t : gen [::] (s ∨ t) -> gen [::] s \/ gen [::] t.
 Proof.
-move E1 : [::] => G; move E2 : (s ∨ t) => u H.
-case: H E1 E2 => //.
-- by move=> ? ? H E; rewrite -E in H.
-- by move=> ? ? ? ? H _ _ E; rewrite -E in H.
-- by move=> ? ? ? ? H _ E; rewrite -E in H.
-- by move=> ? ? ? ? H _ _ E; rewrite -E in H.
-- by move=> ? ? ? H _ [-> _]; left.
-- by move=> ? ? ? H _ [_ ->]; right.
-- by move=> ? ? E H _ _; left; apply: (genKB _ E H).
+case/genE=> sh; rewrite /shapes /= cats0 mem_cat => /orP[|].
+  case: D => //; rewrite inE => /eqP-> [/= H _].
+  by left; apply: (@genKB normal _ _ erefl).
+by rewrite !inE => /orP[]/eqP-> [/= H _]; [left|right].
 Qed.
 
 (* Disjunction property of natural deduction. *)
@@ -415,148 +649,97 @@ Proof. by move=> /nd2gen/disjunction_SC[] /gen2nd; [left|right]. Qed.
 
 End Characterisation.
 
-(* The sequent calculus with derivations of bounded height. *)
-Inductive genh D : nat -> seq form -> form -> Prop :=
-| genhV G k : Var k \in G -> genh D 0 G (Var k)
-| genhF G u : ⊥ \in G -> genh D 0 G u
-| genhIR n G s t : genh D n (s :: G) t -> genh D n.+1 G (s ⊃ t)
-| genhIL n G s t u : s ⊃ t \in G -> genh D n G s -> genh D n (t :: G) u ->
-    genh D n.+1 G u
-| genhAL n G s t u : s ∧ t \in G -> genh D n [:: s, t & G] u ->
-    genh D n.+1 G u
-| genhAR n G s t : genh D n G s -> genh D n G t -> genh D n.+1 G (s ∧ t)
-| genhOL n G s t u : s ∨ t \in G -> genh D n (s :: G) u ->
-    genh D n (t :: G) u -> genh D n.+1 G u
-| genhOR1 n G s t : genh D n G s -> genh D n.+1 G (s ∨ t)
-| genhOR2 n G s t : genh D n G t -> genh D n.+1 G (s ∨ t)
-| genhKI n G s : genh D n (unK G) s -> genh D n.+1 G (K s)
-| genhS n G s : genh D n G s -> genh D n.+1 G s
-| genhKB n G s : D = normal -> genh D n G (K ⊥) -> genh D n.+1 G s.
-
 Section Height.
 
 Variable D : dtype.
 
+Local Notation gen := (gen D).
 Local Notation genh := (genh D).
 
-(* Weakening preserves the height. *)
-Lemma genhW n G O s : genh n G s -> {subset G <= O} -> genh n O s.
-Proof.
-move=> H; elim: H O => {n G s} [G k Hk|G u Hu|n G s t _ IH|
-  n G s t u Hi _ IH1 _ IH2|n G s t u Ha _ IH|n G s t _ IH1 _ IH2|
-  n G s t u Ho _ IH1 _ IH2|n G s t _ IH|n G s t _ IH|n G s _ IH|n G s _ IH|
-  n G s E _ IH] O GO.
-- exact/genhV/GO.
-- exact/genhF/GO.
-- exact/genhIR/IH/sub_cons2.
-- exact: genhIL (GO _ Hi) (IH1 _ GO) (IH2 _ (sub_cons2 GO)).
-- exact: genhAL (GO _ Ha) (IH _ (sub_cons2 (sub_cons2 GO))).
-- exact: genhAR (IH1 _ GO) (IH2 _ GO).
-- exact: genhOL (GO _ Ho) (IH1 _ (sub_cons2 GO)) (IH2 _ (sub_cons2 GO)).
-- exact/genhOR1/IH.
-- exact/genhOR2/IH.
-- exact/genhKI/IH/unK_incl.
-- exact/genhS/IH.
-- exact: genhKB E (IH _ GO).
-Qed.
-
 (* Increasing the bound preserves derivability. *)
+Lemma genhS n G s : genh n G s -> genh n.+1 G s.
+Proof. exact: derivhS. Qed.
+
 Lemma genhInc n1 n2 G s : genh n1 G s -> n1 <= n2 -> genh n2 G s.
-Proof.
-move=> H /subnK <-; elim: (n2 - n1) => // k IH.
-by rewrite addSn; apply: genhS.
-Qed.
+Proof. by move=> H le; apply: derivh_leq le H. Qed.
 
 (* A sequent is derivable if and only if it has a derivation of bounded
    height. *)
-Lemma genh_iff_gen G s : gen D G s <-> exists n, genh n G s.
+Lemma genh_iff_gen G s : gen G s <-> exists n, genh n G s.
+Proof. exact: derivableP. Qed.
+
+(* Case analysis on a derivation of bounded height: the last rule is an
+   axiom at height 0, otherwise its premises have smaller height. *)
+Lemma genhE n G u : genh n G u -> exists2 sh, sh \in shapes D G u &
+  if n is m.+1 then genhs D m G u sh else sh = [::].
 Proof.
-split=> [|[n]]; last first.
-  elim=> {n G s} [G k Hk|G u Hu|n G s t _ IH|n G s t u Hi _ IH1 _ IH2|
-    n G s t u Ha _ IH|n G s t _ IH1 _ IH2|n G s t u Ho _ IH1 _ IH2|
-    n G s t _ IH|n G s t _ IH|n G s _ IH|n G s _ IH|n G s E _ IH].
-  - exact: genV.
-  - exact: genF.
-  - exact: genIR.
-  - exact: genIL Hi IH1 IH2.
-  - exact: genAL Ha IH.
-  - exact: genAR.
-  - exact: genOL Ho IH1 IH2.
-  - exact: genOR1.
-  - exact: genOR2.
-  - exact: genKI.
-  - exact: IH.
-  - exact: genKB _ E IH.
-have inc n1 n2 G1 G2 s1 s2 : genh n1 G1 s1 -> genh n2 G2 s2 ->
-    genh (maxn n1 n2) G1 s1 /\ genh (maxn n1 n2) G2 s2.
-  by move=> H1 H2; split; [apply: genhInc H1 (leq_maxl _ _)|
-                           apply: genhInc H2 (leq_maxr _ _)].
-elim=> {G s} [G k Hk|G u Hu|G s t _ [n IH]|G s t u Hi _ [n1 IH1] _ [n2 IH2]|
-  G s t u Ha _ [n IH]|G s t _ [n1 IH1] _ [n2 IH2]|
-  G s t u Ho _ [n1 IH1] _ [n2 IH2]|G s t _ [n IH]|G s t _ [n IH]|
-  G s _ [n IH]|G s E _ [n IH]].
-- by exists 0; apply: genhV.
-- by exists 0; apply: genhF.
-- by exists n.+1; apply: genhIR.
-- by have [H1 H2] := inc _ _ _ _ _ _ IH1 IH2; exists (maxn n1 n2).+1;
-    apply: genhIL Hi H1 H2.
-- by exists n.+1; apply: genhAL Ha IH.
-- by have [H1 H2] := inc _ _ _ _ _ _ IH1 IH2; exists (maxn n1 n2).+1;
-    apply: genhAR H1 H2.
-- by have [H1 H2] := inc _ _ _ _ _ _ IH1 IH2; exists (maxn n1 n2).+1;
-    apply: genhOL Ho H1 H2.
-- by exists n.+1; apply: genhOR1.
-- by exists n.+1; apply: genhOR2.
-- by exists n.+1; apply: genhKI.
-- by exists n.+1; apply: genhKB E IH.
+case: n => [|m] [_ /mapP[sh Hsh ->] H]; exists sh => //.
+  by case: sh {Hsh} H => // p sh /(_ _ (mem_head _ _)).
+by apply/allpP => p /(map_f (fun p => (capp unK p.1 G, odflt u p.2))) /H.
 Qed.
 
-(* Height-preserving removal of a left formula [B] from a context that
-   contains [L], when the left rule of [B] is admissible for such
-   contexts. *)
-Lemma genh_inv B (L : seq form) n G O C :
-  (match B with Var _ | K _ | Bot => false | _ => true end) ->
-  (forall s t m O' u, B = s ∧ t -> {subset L <= O'} ->
-     genh m [:: s, t & O'] u -> genh m O' u) ->
-  (forall s t m O' u, B = s ∨ t -> {subset L <= O'} ->
-     genh m (s :: O') u -> genh m (t :: O') u -> genh m O' u) ->
-  (forall s t m O' u, B = s ⊃ t -> {subset L <= O'} ->
-     genh m O' s -> genh m (t :: O') u -> genh m O' u) ->
-  genh n G C -> {subset G <= B :: O} -> {subset L <= O} -> genh n O C.
+(* An axiom has height 0. *)
+Lemma genh_ax G u : [::] \in shapes D G u -> genh 0 G u.
+Proof. by move=> H; exists [::] => //; apply: (map_f (inst G u) H). Qed.
+
+Lemma genhV G k : Var k \in G -> genh 0 G (Var k).
+Proof. by move=> Hk; apply/genh_ax/(shapesL Hk); rewrite /= eqxx. Qed.
+
+Lemma genhF G u : ⊥ \in G -> genh 0 G u.
+Proof. by move=> Hb; apply/genh_ax/(shapesL Hb (mem_head _ _)). Qed.
+
+Lemma genhIR n G s t : genh n (s :: G) t -> genh n.+1 G (s ⊃ t).
+Proof. by move=> H; apply: genh_rule (rIR _ _ _ _) _. Qed.
+
+Lemma genhIL n G s t u : s ⊃ t \in G -> genh n G s -> genh n (t :: G) u ->
+  genh n.+1 G u.
+Proof. by move=> Hi H1 H2; apply: genh_rule (shapesL Hi (mem_head _ _)) _. Qed.
+
+Lemma genhAL n G s t u : s ∧ t \in G -> genh n [:: s, t & G] u ->
+  genh n.+1 G u.
+Proof. by move=> Ha H; apply: genh_rule (shapesL Ha (mem_head _ _)) _. Qed.
+
+Lemma genhAR n G s t : genh n G s -> genh n G t -> genh n.+1 G (s ∧ t).
+Proof. by move=> H1 H2; apply: genh_rule (rAR _ _ _ _) _. Qed.
+
+Lemma genhOL n G s t u : s ∨ t \in G -> genh n (s :: G) u ->
+  genh n (t :: G) u -> genh n.+1 G u.
+Proof. by move=> Ho H1 H2; apply: genh_rule (shapesL Ho (mem_head _ _)) _. Qed.
+
+Lemma genhOR1 n G s t : genh n G s -> genh n.+1 G (s ∨ t).
+Proof. by move=> H; apply: genh_rule (rOR1 _ _ _ _) _. Qed.
+
+Lemma genhOR2 n G s t : genh n G t -> genh n.+1 G (s ∨ t).
+Proof. by move=> H; apply: genh_rule (rOR2 _ _ _ _) _. Qed.
+
+Lemma genhKI n G s : genh n (unK G) s -> genh n.+1 G (K s).
+Proof. by move=> H; apply: genh_rule (rKI _ _ _) _. Qed.
+
+Lemma genhKB n G s : D = normal -> genh n G (K ⊥) -> genh n.+1 G s.
+Proof. by move=> ED H; apply: genh_rule (rKB _ _ ED) _. Qed.
+
+Definition Rrem B (L : seq form) (g g' : seq form * form) :=
+  [/\ g.2 = g'.2, {subset g.1 <= B :: g'.1} & {subset L <= g'.1}].
+
+(* Height-preserving removal of a left formula [B], not a box, from a
+   context that contains [L], when each left rule of [B] has a premise
+   that only adds formulas of [L]. *)
+Lemma genh_inv B (L : seq form) n G O u : remNotK [:: B] = [::] ->
+  (forall v sh, sh \in lshapes v B ->
+     exists2 L', (L', true, None) \in sh & {subset L' <= L}) ->
+  genh n G u -> {subset G <= B :: O} -> {subset L <= O} -> genh n O u.
 Proof.
-move=> hB pAnd pOr pImp H; elim: H O => {n G C} [G k Hk|G u Hu|n G s t _ IH|
-  n G s t u Hi _ IH1 _ IH2|n G s t u Ha _ IH|n G s t _ IH1 _ IH2|
-  n G s t u Ho _ IH1 _ IH2|n G s t _ IH|n G s t _ IH|n G s _ IH|n G s _ IH|
-  n G s E _ IH] O GO LO.
-- by apply: genhV; case/predU1P: (GO _ Hk) => // EB; rewrite -EB in hB.
-- by apply: genhF; case/predU1P: (GO _ Hu) => // EB; rewrite -EB in hB.
-- apply/genhIR/IH; first exact: sub_cut.
-  by move=> v /LO; apply: sub_cons.
-- have H1 := IH1 _ GO LO.
-  have H2 : genh n (t :: O) u.
-    by apply: IH2 (sub_cut GO) _ => v /LO; apply: sub_cons.
-  case/predU1P: (GO _ Hi) => [EB|Hi']; last exact: genhIL Hi' H1 H2.
-  exact/genhS/(pImp _ _ _ _ _ (esym EB) LO H1 H2).
-- have H1 : genh n [:: s, t & O] u.
-    by apply: IH (sub_cut (sub_cut GO)) _ => v /LO /sub_cons /sub_cons.
-  case/predU1P: (GO _ Ha) => [EB|Ha']; last exact: genhAL Ha' H1.
-  exact/genhS/(pAnd _ _ _ _ _ (esym EB) LO H1).
-- exact: genhAR (IH1 _ GO LO) (IH2 _ GO LO).
-- have H1 : genh n (s :: O) u.
-    by apply: IH1 (sub_cut GO) _ => v /LO; apply: sub_cons.
-  have H2 : genh n (t :: O) u.
-    by apply: IH2 (sub_cut GO) _ => v /LO; apply: sub_cons.
-  case/predU1P: (GO _ Ho) => [EB|Ho']; last exact: genhOL Ho' H1 H2.
-  exact/genhS/(pOr _ _ _ _ _ (esym EB) LO H1 H2).
-- exact/genhOR1/IH.
-- exact/genhOR2/IH.
-- apply/genhKI/IH => v; last by move=> /LO /unK_sub.
-  move=> /[!unK_in_iff] /orP[/GO|/GO].
-    by rewrite !inE unK_in_iff => /orP[->|->]; rewrite ?orbT.
-  rewrite !inE unK_in_iff => /predU1P[EB|->]; last by rewrite !orbT.
-  by rewrite -EB in hB.
-- exact/genhS/IH.
-- exact: genhKB E (IH _ GO LO).
+move=> nK pB H GO LO; apply: (derivh_lift (R := Rrem B L)) H => //.
+move=> [G' v] [O' _] _ [/= <- GO' LO'] /mapP[sh Hsh ->].
+case: (shapes_cons GO' Hsh) => [HO|/pB[L' HL' L'L]]; last first.
+  left; exists (L' ++ G', v); first exact: (map_f _ HL').
+  split=> // w; rewrite mem_cat => /orP[/L'L/LO'|/GO'//]; exact: sub_cons.
+right; exists (inst O' v sh); first exact: map_f.
+move=> _ /mapP[p Hp ->]; exists (capp unK p.1 G', odflt v p.2).
+  exact: (map_f _ Hp).
+split=> // [|w /LO']; last exact: capp_sup.
+case: p.1 => L2 [] /=; first exact: sub_cat_cut.
+by apply: sub_cat_cut; move: (unK_cut GO'); rewrite nK.
 Qed.
 
 (* Height-preserving inversion of the left rule for conjunction. *)
@@ -564,10 +747,8 @@ Lemma inversionAnd G s t C n :
   genh n (s ∧ t :: G) C -> genh n [:: s, t & G] C.
 Proof.
 move=> H; apply: (genh_inv (B := s ∧ t) (L := [:: s; t])) H _ _ => //.
-- move=> _ _ m O' u [<- <-] LO H; apply: (genhW H) => v.
-  by rewrite !inE => /or3P[] // /eqP->; apply: LO; rewrite !inE eqxx ?orbT.
-- by move=> v; rewrite !inE => /orP[->|->]; rewrite ?orbT.
-- by move=> v; rewrite !inE => /orP[] ->; rewrite ?orbT.
+- by move=> v sh; rewrite inE => /eqP->; exists [:: s; t]; rewrite ?mem_head.
+all: by move=> w; rewrite !inE => /orP[]->; rewrite ?orbT.
 Qed.
 
 (* Height-preserving inversion of the left rule for disjunction, left
@@ -576,9 +757,8 @@ Lemma inversionOR1 G s t C n :
   s \in G -> genh n (s ∨ t :: G) C -> genh n G C.
 Proof.
 move=> sG H; apply: (genh_inv (B := s ∨ t) (L := [:: s])) H _ _ => //.
-- move=> _ _ m O' u [<- _] LO H _; apply: (genhW H) => v.
-  by rewrite inE => /predU1P[->|//]; apply: LO; rewrite mem_head.
-- by move=> v; rewrite inE => /eqP->.
+- by move=> v sh; rewrite inE => /eqP->; exists [:: s]; rewrite ?mem_head.
+by move=> w /[!inE] /eqP->.
 Qed.
 
 (* Height-preserving inversion of the left rule for disjunction, right
@@ -587,9 +767,9 @@ Lemma inversionOR2 G s t C n :
   t \in G -> genh n (s ∨ t :: G) C -> genh n G C.
 Proof.
 move=> tG H; apply: (genh_inv (B := s ∨ t) (L := [:: t])) H _ _ => //.
-- move=> _ _ m O' u [_ <-] LO _ H; apply: (genhW H) => v.
-  by rewrite inE => /predU1P[->|//]; apply: LO; rewrite mem_head.
-- by move=> v; rewrite inE => /eqP->.
+- move=> v sh; rewrite inE => /eqP->; exists [:: t] => //.
+  by rewrite !inE eqxx orbT.
+by move=> w /[!inE] /eqP->.
 Qed.
 
 (* Height-preserving inversion of the left rule for implication. *)
@@ -597,9 +777,9 @@ Lemma inversionIL G s t r n :
   t \in G -> genh n (s ⊃ t :: G) r -> genh n G r.
 Proof.
 move=> tG H; apply: (genh_inv (B := s ⊃ t) (L := [:: t])) H _ _ => //.
-- move=> _ _ m O' u [_ <-] LO _ H; apply: (genhW H) => v.
-  by rewrite inE => /predU1P[->|//]; apply: LO; rewrite mem_head.
-- by move=> v; rewrite inE => /eqP->.
+- move=> v sh; rewrite inE => /eqP->; exists [:: t] => //.
+  by rewrite !inE eqxx orbT.
+by move=> w /[!inE] /eqP->.
 Qed.
 
 End Height.
