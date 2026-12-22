@@ -1,6 +1,6 @@
 # Soundness of connection calculi in Rocq: feasibility study (22 December 2026)
 
-Status: phases A, B0, B1 done (see "Results" at the end); B2 not started.
+Status: phases A, B0, B1 done; B2-A (direct proof for Prop semantics): no-go (see "Results" at the end); B2 not started.
 Question: can meson check a
 connection proof itself (no conversion to a sequent proof), with a soundness
 theorem proved in Rocq, constructively for the intuitionistic version?
@@ -424,3 +424,54 @@ code not found.
   middle, Peirce, `¬¬A ⇒ A`, `(A⇒B)∨(B⇒A)`) get no certificate from the
   search; `em_rejected`: by `icheck_sound` and a two-world model, no
   certificate of `A ∨ ¬A` is accepted (closed).
+
+### Phase B2-A (done, 22 December 2026): no-go for a direct proof
+
+Question: prove `icheck f t -> fsem env benv f` directly (Prop-valued
+forcing, no completeness, no axiom). File: [tests/IConnProp.v](tests/IConnProp.v)
+(118 lines; `Print Assumptions`: closed).
+
+The argument of B1 was redone with Prop worlds: a world is a Prop `w`
+(hypotheses assumed so far), a node with polarity 1 is realised at `w`
+when `w -> G`, with polarity 0 when `(w -> G) -> R`, `R` being the
+answer of the refutation (the goal at the end). Each decision of B1:
+
+| decision in B1 | with Prop worlds | lemma |
+|---|---|---|
+| witness world of `(G⇒H)⁰` (`pick`) | avoided: the world `w /\ G` | `imp0_step` |
+| first realised child of `(G∧H)⁰` | avoided: excluded middle relative to `R` (`((X \/ (X -> R)) -> R) -> R`, intuitionistic) | `em_R`, `and0_step` |
+| first realised child of `(G⇒H)¹` | avoided, same way | `imp1_step` |
+| connection | same world, gives `R` | `conn_step` |
+| first realised child of `(G∨H)¹` | only when the world is the actual context (`True`), by case | `or1_root` |
+| the same at any other world | **blocked**: the step `(w -> X \/ Y) -> (((w -> X) \/ (w -> Y)) -> R) -> R` is equivalent to Dummett's law `(A -> B) \/ (B -> A)` | `or1_step_dummett` |
+| `⊥¹` never realised | blocked as a local step: a Prop world may explode (`w -> False` for `w := False`) | `bot1_step_false` |
+
+Dummett's law is not intuitionistic: `dummett_rejected` shows, with
+`icheck_sound` and a three-world model, that no certificate of it is
+accepted (and Rocq cannot prove it, by the same model).
+
+Smallest example: `(A ∨ B) ⇒ (B ∨ A)`. The hypothesis `(A ∨ B)¹` lives in
+the world of the root implication, `w = A ∨ B`, which is a hypothesis, not
+the actual context: from `w -> A ∨ B` no child can be chosen. Two accepted
+certificates (`or_comm_hyp_first`, `or_comm_goal_first`):
+- hypothesis first: `IBeta` on `(A ∨ B)¹`, both children connected;
+  this is exactly the blocked step;
+- goal first: `B⁰`, extension into `(A ∨ B)¹`, then `A¹` closed against
+  `A⁰`. A proof-term induction that follows the certificate would here
+  commit to the right disjunct `B` before the case split on `A ∨ B`,
+  which fails in the case `A`: the certificate order is not a sequent
+  proof order (the positive invariant of 2a fails for the same reason).
+
+Introducing the hypotheses of the outermost implications first makes
+their world the actual context and handles this example, but not a
+disjunction in a world created later, e.g. `((A∨B ⇒ B∨A) ⇒ C) ⇒ C`
+(certificate found by the search of tests/IConn.v; there `A ∨ B` lives
+in the world `((A∨B⇒B∨A)⇒C) /\ (A∨B)`). Making the step go through in
+general needs prime worlds (a world that contains `X ∨ Y` must contain
+`X` or `Y`), i.e. building a canonical model: that is the completeness
+of B2, not a direct proof.
+
+Not proved: that no other direct argument exists. What is checked is that
+the B1 argument read in Prop fails exactly at `(G∨H)¹` (and `⊥¹`) in a
+hypothetical world, and that the goal-first certificate rules out a
+proof-term induction in the certificate order.
