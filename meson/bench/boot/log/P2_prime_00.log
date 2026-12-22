@@ -94,3 +94,8 @@ Tactic call mathcomp.boot.prime.dvdn_divisors idP ran for 0.591 secs (0.585u,0.s
 Tactic call mathcomp.boot.prime.divisor1 noschema ran for 0.455 secs (0.451u,0.s) (failure)
 Tactic call mathcomp.boot.prime.totient_gt0 noschema ran for 1.414 secs (1.4u,0.s) (failure)
 Tactic call mathcomp.boot.prime.totient_gt0 idP ran for 1.065 secs (1.054u,0.s) (failure)
+Tactic call mathcomp.boot.prime.totient_pfactor noschema ran for 0.828 secs (0.82u,0.s) (failure)
+Tactic call mathcomp.boot.prime.totient_coprime noschema ran for 1.076 secs (1.067u,0.s) (failure)
+Tactic call mathcomp.boot.prime.totient_count_coprime noschema ran for 2.682 secs (2.66u,0.s) (failure)
+Tactic call mathcomp.boot.prime.totient_gt1 noschema ran for 1.101 secs (1.092u,0.s) (failure)
+Tactic call mathcomp.boot.prime.totient_gt1 idP ran for 0.964 secs (0.956u,0.s) (failure)

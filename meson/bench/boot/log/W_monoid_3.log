@@ -1,0 +1,16 @@
+WHY mathcomp.boot.monoid.SubChoice_isSubSemigroup.mulg_closed_subproof 
+hidden forall
+WHY mathcomp.boot.monoid.Builders_119.mulgA hidden forall
+WHY mathcomp.boot.monoid.isSubBaseUMagma.val1_subproof equation
+WHY mathcomp.boot.monoid.val1_subproof conversion
+WHY mathcomp.boot.monoid.SubChoice_isSubUMagma.umagma_closed_subproof 
+other(umagma_closed)
+WHY mathcomp.boot.monoid.Builders_129.mul1g hidden forall
+WHY mathcomp.boot.monoid.Builders_129.mulg1 hidden forall
+WHY mathcomp.boot.monoid.SubChoice_isSubMonoid.monoid_closed_subproof 
+other(umagma_closed)
+WHY mathcomp.boot.monoid.SubChoice_isSubGroup.group_closed_subproof 
+other(group_closed)
+WHY mathcomp.boot.monoid.Builders_152.umagma_closed hidden forall
+WHY mathcomp.boot.monoid.Builders_152.mulVg hidden forall
+WHY mathcomp.boot.monoid.Builders_152.mulgV hidden forall

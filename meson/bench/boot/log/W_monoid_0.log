@@ -1,0 +1,51 @@
+WHY mathcomp.boot.monoid.commute_refl other(commute)
+WHY mathcomp.boot.monoid.commute_sym other(commute)
+WHY mathcomp.boot.monoid.Magma_isSemigroup.mulgA hidden forall
+WHY mathcomp.boot.monoid.mulgA connected
+WHY mathcomp.boot.monoid.isSemigroup.mulgA hidden forall
+WHY mathcomp.boot.monoid.commuteM hidden forall
+WHY mathcomp.boot.monoid.expgb equation
+WHY mathcomp.boot.monoid.BaseUMagma_isUMagma.mul1g hidden forall
+WHY mathcomp.boot.monoid.BaseUMagma_isUMagma.mulg1 hidden forall
+WHY mathcomp.boot.monoid.Magma_isUMagma.mul1g hidden forall
+WHY mathcomp.boot.monoid.Magma_isUMagma.mulg1 hidden forall
+WHY mathcomp.boot.monoid.mul1g connected
+WHY mathcomp.boot.monoid.mulg1 connected
+WHY mathcomp.boot.monoid.expgS hidden forall
+WHY mathcomp.boot.monoid.expg1n hidden forall
+WHY mathcomp.boot.monoid.commute1 hidden forall
+WHY mathcomp.boot.monoid.Semigroup_isMonoid.mul1g hidden forall
+WHY mathcomp.boot.monoid.Semigroup_isMonoid.mulg1 hidden forall
+WHY mathcomp.boot.monoid.UMagma_isMonoid.mulgA hidden forall
+WHY mathcomp.boot.monoid.isMonoid.mulgA hidden forall
+WHY mathcomp.boot.monoid.isMonoid.mul1g hidden forall
+WHY mathcomp.boot.monoid.isMonoid.mulg1 hidden forall
+WHY mathcomp.boot.monoid.expgnDr hidden forall
+WHY mathcomp.boot.monoid.expgnA hidden forall
+WHY mathcomp.boot.monoid.iter_mulg hidden forall
+WHY mathcomp.boot.monoid.iter_mulg_1 hidden forall
+WHY mathcomp.boot.monoid.prodg_const equation
+WHY mathcomp.boot.monoid.prodg_const_nat equation
+WHY mathcomp.boot.monoid.prodgXr hidden forall
+WHY mathcomp.boot.monoid.commute_prod other(commute)
+WHY mathcomp.boot.monoid.prodgM_commute hidden forall
+WHY mathcomp.boot.monoid.prodgMl_commute hidden forall
+WHY mathcomp.boot.monoid.prodgMr_commute hidden forall
+WHY mathcomp.boot.monoid.commuteX other(commute)
+WHY mathcomp.boot.monoid.expgMn hidden forall
+WHY mathcomp.boot.monoid.Monoid_isStarMonoid.invgK hidden forall
+WHY mathcomp.boot.monoid.Monoid_isStarMonoid.invgM hidden forall
+WHY mathcomp.boot.monoid.invgK connected
+WHY mathcomp.boot.monoid.invgM connected
+WHY mathcomp.boot.monoid.isStarMonoid.mulgA hidden forall
+WHY mathcomp.boot.monoid.isStarMonoid.mul1g hidden forall
+WHY mathcomp.boot.monoid.isStarMonoid.invgK hidden forall
+WHY mathcomp.boot.monoid.isStarMonoid.invgM hidden forall
+WHY mathcomp.boot.monoid.Builders_42.invg1 hidden forall
+WHY mathcomp.boot.monoid.Builders_42.mulg1 hidden forall
+WHY mathcomp.boot.monoid.invg_inj conversion
+WHY mathcomp.boot.monoid.invg1 hidden forall
+WHY mathcomp.boot.monoid.invgF hidden forall
+WHY mathcomp.boot.monoid.prodgV hidden forall
+WHY mathcomp.boot.monoid.eqg_inv conversion
+WHY mathcomp.boot.monoid.invg_eq1 bool

@@ -1,0 +1,47 @@
+WHY mathcomp.boot.monoid.expVgn hidden forall
+WHY mathcomp.boot.monoid.commgEr hidden forall
+WHY mathcomp.boot.monoid.StarMonoid_isGroup.mulVg hidden forall
+WHY mathcomp.boot.monoid.mulVg connected
+WHY mathcomp.boot.monoid.Monoid_isGroup.mulVg hidden forall
+WHY mathcomp.boot.monoid.Monoid_isGroup.mulgV hidden forall
+WHY mathcomp.boot.monoid.Builders_54.invgK hidden forall
+WHY mathcomp.boot.monoid.Builders_54.mulKg hidden forall
+WHY mathcomp.boot.monoid.Builders_54.invgM hidden forall
+WHY mathcomp.boot.monoid.isGroup.mulgA hidden forall
+WHY mathcomp.boot.monoid.isGroup.mul1g hidden forall
+WHY mathcomp.boot.monoid.isGroup.mulg1 hidden forall
+WHY mathcomp.boot.monoid.isGroup.mulVg hidden forall
+WHY mathcomp.boot.monoid.isGroup.mulgV hidden forall
+WHY mathcomp.boot.monoid.mulgV hidden forall
+WHY mathcomp.boot.monoid.mulKg hidden forall
+WHY mathcomp.boot.monoid.mulVKg hidden forall
+WHY mathcomp.boot.monoid.mulgK hidden forall
+WHY mathcomp.boot.monoid.mulgVK hidden forall
+WHY mathcomp.boot.monoid.divg1 hidden forall
+WHY mathcomp.boot.monoid.divKg hidden forall
+WHY mathcomp.boot.monoid.mulgKA hidden forall
+WHY mathcomp.boot.monoid.divgKA hidden forall
+WHY mathcomp.boot.monoid.mulg1_eq hidden forall
+WHY mathcomp.boot.monoid.divg_eq hidden forall
+WHY mathcomp.boot.monoid.divg_eq1 hidden forall
+WHY mathcomp.boot.monoid.commuteV hidden forall
+WHY mathcomp.boot.monoid.expgnFr hidden forall
+WHY mathcomp.boot.monoid.expgnFl equation
+WHY mathcomp.boot.monoid.conjgCV hidden forall
+WHY mathcomp.boot.monoid.conjg1 hidden forall
+WHY mathcomp.boot.monoid.conj1g hidden forall
+WHY mathcomp.boot.monoid.conjMg hidden forall
+WHY mathcomp.boot.monoid.conjgM hidden forall
+WHY mathcomp.boot.monoid.conjVg hidden forall
+WHY mathcomp.boot.monoid.conjJg equation
+WHY mathcomp.boot.monoid.conjXg equation
+WHY mathcomp.boot.monoid.conjgK hidden forall
+WHY mathcomp.boot.monoid.conjgKV hidden forall
+WHY mathcomp.boot.monoid.conjg_eq1 hidden forall
+WHY mathcomp.boot.monoid.conjg_prod hidden forall
+WHY mathcomp.boot.monoid.commgC hidden forall
+WHY mathcomp.boot.monoid.commgCV hidden forall
+WHY mathcomp.boot.monoid.conjRg equation
+WHY mathcomp.boot.monoid.invgR hidden forall
+WHY mathcomp.boot.monoid.conjg_fix connected
+WHY mathcomp.boot.monoid.commg1_sym bool
