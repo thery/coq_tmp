@@ -112,7 +112,10 @@ Definition gsem gs := exists m, asem (nth FBot gs m).
 
 (* [flat] preserves the meaning of a formula. *)
 Lemma asem_flat b f : asem (flat b f) <-> @sem env benv b f.
-Proof. by elim: f b => //= [x IHx y IHy|x IHx y IHy|x IHx y IHy] b; rewrite IHx IHy. Qed.
+Proof.
+by elim: f b => //= [x IHx y IHy|x IHx y IHy|x IHx y IHy] b;
+  move: (IHx b) (IHy b); tauto.
+Qed.
 
 (* Adding a hypothesis that holds. *)
 Lemma hsem_rcons hs a : hsem hs -> asem a -> hsem (rcons hs a).

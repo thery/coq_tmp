@@ -6,10 +6,11 @@
    [mcheck] computes the clausal form of the negated goal and checks a
    connection tableau (model elimination refutation) given as a
    certificate.  The tactic uses [meson_dec] when all the atoms are
-   decidable (no axiom), [meson_sound] otherwise (one axiom,
-   [Classical_Prop.classic]). *)
+   decidable (no axiom), [MesonClassic.meson_sound] otherwise (one
+   axiom, [Classical_Prop.classic]).  No axiom is loaded here: [imeson]
+   (IMeson.v) depends on this file and must not load [Classical_Prop]
+   ([tauto] becomes classical when it is loaded). *)
 
-From Stdlib Require Import Classical_Prop.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 
 (* [~ A] and [A <-> B] are reified through their definitions
@@ -232,10 +233,6 @@ by rewrite in_nil.
 Qed.
 
 End Soundness.
-
-(* Any environments, with the axiom of excluded middle. *)
-Theorem meson_sound env benv f k ts : mcheck f k ts = true -> fsem env benv f.
-Proof. by apply: meson_sound_dec => i; apply: classic. Qed.
 
 (* [all_dec ps]: every proposition of [ps] is decided. *)
 Fixpoint all_dec (ps : seq Prop) : Prop :=

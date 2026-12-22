@@ -12,7 +12,7 @@
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrbool seq.
-From Meson Require Export Meson MesonLJ.
+From Meson Require Export MesonReify MesonLJ.
 
 Elpi Tactic imeson.
 Elpi Accumulate Db meson.options.
@@ -88,7 +88,7 @@ left ff I _ _ _ _ _ _ (botl I) :- !.
 left tt _ Todo S N G GI M P :- !, prove Todo S N G GI M P.
 left (and A B) I Todo S N G GI M (andl I P) :- !,
   N1 is N + 1, N2 is N + 2, prove [pr A N, pr B N1|Todo] S N2 G GI M P.
-left (or A B) I Todo S N G GI M (orl I P Q) :- !,
+left (or A B) I Todo S N G GI M (orl I P Q) :- !, step,
   N1 is N + 1, prove [pr A N|Todo] S N1 G GI M P, prove [pr B N|Todo] S N1 G GI M Q.
 left (at K) I _ _ _ (at K) GI _ (ax I GI) :- !.
 left (at K) I Todo (st As Ws Is Ds) N G GI M P :- !,

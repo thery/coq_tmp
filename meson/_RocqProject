@@ -3,6 +3,8 @@
 
 MesonCore.v
 MesonDec.v
+MesonClassic.v
+MesonReify.v
 Meson.v
 MesonFO.v
 MesonLJ.v
