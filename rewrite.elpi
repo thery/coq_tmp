@@ -23,19 +23,16 @@ rule-of (atom "=" [L, R]) (rw L R).
 pred rules i:list form, o:list prop.
 rules Eqs Rs :- std.map Eqs (e\ rule-of {generalize e}) Rs.
 
-% The normal form, rewriting top-down and repeatedly, under the rules in context.
+% The normal form, rewriting top-down and repeatedly, under the rules in
+% context: a rule at the root, or else the arguments normalised and then
+% the root again (Harrison's rewrite, which normalises the new term again
+% from the root, revisits arguments that are already normal).
 func rewrite term -> term.
-rewrite T R :- rewrite.step T R, !.
+rewrite T R :- rw T T1, !, rewrite T1 R.
+rewrite (fn F As) R :- !, std.map As rewrite Bs, rewrite.root (fn F Bs) R.
 rewrite T T.
 
-% The normal form of T when T is not normal (fails otherwise): a rule at
-% the root, or else the arguments normalised, if one of them changes, and
-% then the root again. Failing on normal terms spares the comparison of
-% the old and new arguments.
-func rewrite.step term -> term.
-rewrite.step T R :- rw T T1, !, rewrite T1 R.
-rewrite.step (fn F As) R :- rewrite.args As As1, rewrite (fn F As1) R.
-
-func rewrite.args list term -> list term.
-rewrite.args [A|As] [B|Bs] :- rewrite.step A B, !, std.map As rewrite Bs.
-rewrite.args [A|As] [A|Bs] :- rewrite.args As Bs.
+% The normal form of a term whose arguments are normal.
+func rewrite.root term -> term.
+rewrite.root T R :- rw T T1, !, rewrite T1 R.
+rewrite.root T T.

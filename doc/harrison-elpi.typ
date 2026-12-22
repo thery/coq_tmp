@@ -692,16 +692,18 @@ equations (`order.ml`).
   renaming of the clause variables is Elpi's, and the clauses are tried in
   the order of the equations, as in OCaml:
   ```
-  rewrite T R :- rewrite.step T R, !.
+  rewrite T R :- rw T T1, !, rewrite T1 R.
+  rewrite (fn F As) R :- !, std.map As rewrite Bs, rewrite.root (fn F Bs) R.
   rewrite T T.
-  rewrite.step T R :- rw T T1, !, rewrite T1 R.
-  rewrite.step (fn F As) R :- rewrite.args As As1, rewrite (fn F As1) R.
-  rewrite.args [A|As] [B|Bs] :- rewrite.step A B, !, std.map As rewrite Bs.
-  rewrite.args [A|As] [A|Bs] :- rewrite.args As Bs.
+  rewrite.root T R :- rw T T1, !, rewrite T1 R.
+  rewrite.root T T.
   ```
-  `rewrite.step` fails on a normal term, so whether the arguments changed
-  is known without comparing them with the old ones, as OCaml's
-  `if tm' = tm` does (the first cleaning compared them, at each level).
+  Once the arguments are normal only the root can still rewrite, so the
+  normal form is OCaml's, which instead rewrites the new term again from
+  the root (`if tm' = tm then tm else rewrite eqs tm'`). The second
+  pass made a step fail on normal terms, to avoid that comparison; this
+  third version is shorter and as fast (CPU time of `complete`, best of 7
+  alternated runs: 0.36 s before, 0.37 s after: no measurable change).
 - *The precedence is clauses* `bigger F G` built from the weight list, and
   the variables of the terms compared are marked by `var-c`: eigenvariables
   by hypotheses, the numbered variables of completion by a clause.
