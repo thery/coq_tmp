@@ -53,16 +53,13 @@ resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
 % Subsumption is one-way matching done by Elpi's clause selection. An unused
 % clause gets a number N and, while it is in the program, three kinds of
 % hypotheses: as a subsumer, the program clause
-%   pi x1 ... xn\ subsumer L1 N :- in-new L2, ..., in-new Lk, not (dead N)
+%   pi x1 ... xn\ subsumer L1 D N :- all-in [L2, ..., Lk] D, not (dead N)
 % (its variables renamed by Elpi at each use, L1 found by indexing); as a
 % subsumee, its rigid instance (variables replaced by distinct constants
 % fvar "0", fvar "1", ...) with each literal indexed (rlit). A clause that
 % leaves the unused list is marked dead; its hypotheses stay.
 :index (8) "DTree"
-pred subsumer i:form, o:int.
-% The rigid literals of the clause being incorporated.
-:index (8) "DTree"
-pred in-new o:form.
+pred subsumer i:form, i:list form, o:int.
 :index (8) "DTree"
 pred rlit o:form, o:int.
 pred rigid i:int, o:list form.
@@ -81,19 +78,20 @@ unused-hyps N Cl Ls [S, closure N Cl, rigid N Ls|Rs] :- subsumer-rule Cl N S, st
 
 func subsumer-rule inst (list form), int -> prop.
 subsumer-rule (bind C) N (pi x\ R x) :- pi x\ subsumer-rule (C x) N (R x).
-subsumer-rule (body [L|Ls]) N (subsumer L N :- all-in-new Ls, not (dead N)).
+subsumer-rule (body [L|Ls]) N (pi d\ subsumer L d N :- all-in Ls d, not (dead N)).
 
-pred all-in-new i:list form.
-all-in-new [].
-all-in-new [L|Ls] :- in-new L, all-in-new Ls.
+% Each of the literals unifies with a literal of D.
+pred all-in i:list form, i:list form.
+all-in [] _.
+all-in [L|Ls] D :- std.mem D L, all-in Ls D.
 
 % The rigid clause Ls is subsumed by an unused clause or the given clause
 % (still alive while its resolvents are incorporated).
 pred subsumed i:list form.
-subsumed Ls :- std.map Ls (l\ h\ h = in-new l) Hs, Hs => std.exists Ls subsumed-at, !.
+subsumed Ls :- std.exists Ls (subsumed-at Ls), !.
 
-pred subsumed-at i:form.
-subsumed-at L :- subsumer L _.
+pred subsumed-at i:list form, i:form.
+subsumed-at D L :- subsumer L D _.
 
 % The numbers of the unused clauses that the closure Cl subsumes.
 func subsumed-by inst (list form) -> list int.

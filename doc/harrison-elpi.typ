@@ -573,15 +573,15 @@ separate algorithm.
 - *Clause selection replaces the subsumption scan.* Each unused clause gets
   a number `N` and three kinds of hypotheses, added with `=>` when it is
   kept: as a subsumer, a program clause
-  `pi x1 ... xn\ subsumer L1 N :- in-new L2, ..., in-new Lk, not (dead N)`;
+  `pi x1 ... xn d\ subsumer L1 d N :- all-in [L2, ..., Lk] d, not (dead N)`;
   as a subsumee, its rigid instance (variables replaced by distinct
   constants `fvar "0"`, `fvar "1"`, …) with each literal indexed
   (`rlit L N`). A clause that leaves the unused list is marked `dead`.
-  Forward subsumption of a new clause `D` asks `subsumer L _` for each
-  literal `L` of its rigid instance, with its literals as `in-new` facts:
-  the discrimination tree on the first argument selects the clauses whose
-  first literal matches `L`, Elpi renames them and matches the others
-  against `in-new` (one-way, since `D` is rigid). Backward subsumption
+  Forward subsumption of a new clause `D` asks `subsumer L D _` for each
+  literal `L` of its rigid instance `D`: the discrimination tree on the
+  first argument selects the clauses whose first literal matches `L`, Elpi
+  renames them and matches the others against the literals of `D`
+  (one-way, since `D` is rigid). Backward subsumption
   asks, with a fresh instance of `D`, `rlit L1 N` and then the other
   literals in the rigid instance of `N`; the clause replaced is the one of
   least rank among those found. The order of the unused clauses is kept by
@@ -639,6 +639,11 @@ are printed at each step and compared on all the tests):
 - ranks instead of rebuilding the unused list in `replace` (253 of the 555
   kept clauses of p46 replace one, each rebuilding about 150 cells, and
   the others were appended): p46 0.58 → 0.39 s, p34 unchanged.
+- the new clause passed to the subsumer clauses as an argument instead of
+  added as `in-new` facts (adding 3 or 4 facts to a predicate with a
+  discrimination-tree index cost 5 to 16 µs per test, measured in place):
+  p46 0.60 → 0.46 s (alternated runs under load 7, `head` against the
+  change).
 
 Tried and dropped (no measurable gain): a two-list queue alone, with
 `replace` still rebuilding the list (0.68 s either way), and excluding
