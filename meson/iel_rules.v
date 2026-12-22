@@ -245,10 +245,7 @@ move=> GO u; rewrite !inE => /predU1P[->|/GO]; first by rewrite eqxx orbT.
 by rewrite inE => /orP[->|->]; rewrite ?orbT.
 Qed.
 
-(* The parts of a concatenation are included in it. *)
-Lemma sub_catl G O : {subset G <= G ++ O}.
-Proof. by move=> u; rewrite mem_cat => ->. Qed.
-
+(* The right part of a concatenation is included in it. *)
 Lemma sub_catr G O : {subset O <= G ++ O}.
 Proof. by move=> u; rewrite mem_cat orbC => ->. Qed.
 
@@ -304,27 +301,25 @@ Proof. by move=> AB; apply/subsetP => x; rewrite -!mem_ctx => /AB. Qed.
 Lemma rep_eq G O : G =i O -> rep G = rep O.
 Proof. by move=> GO; apply/setP => y; rewrite !inE GO. Qed.
 
-(* Extending the context of the representation of a context of [U]. *)
-Lemma rep_cat_ctx G (L : seq X) :
-  {subset G <= U} -> rep (L ++ ctx (rep G)) = rep (L ++ G).
-Proof. by move=> GU; apply: rep_eq => v; rewrite !mem_cat ctx_repE. Qed.
-
 End Rep.
 
 (* Lindenbaum extension of a context by a list of formulas, for a
    classical calculus given by its derivability [lprf], decided by [lprfb],
    with assumptions, weakening, case analysis on a formula and its
-   negation [lneg], and ex falso from a formula and its negation. *)
+   negation [lneg], falsity [lbot] obtained from a formula and its
+   negation, and ex falso. *)
 Structure lcalc := LCalc {
-  lform : eqType;
+  lform : countType;
   lneg : lform -> lform;
+  lbot : lform;
   lprf : seq lform -> lform -> Prop;
   lprfb : seq lform -> lform -> bool;
   _ : forall G s, reflect (lprf G s) (lprfb G s);
   _ : forall G s, s \in G -> lprf G s;
   _ : forall G O s, lprf G s -> {subset G <= O} -> lprf O s;
   _ : forall G a b, lprf (a :: G) b -> lprf (lneg a :: G) b -> lprf G b;
-  _ : forall G a b, lprf G (lneg a) -> lprf G a -> lprf G b }.
+  _ : forall G a, lprf G (lneg a) -> lprf G a -> lprf G lbot;
+  _ : forall G b, lprf G lbot -> lprf G b }.
 
 Module CExtend.
 
@@ -336,26 +331,35 @@ Local Notation X := (lform C).
 Local Notation lprf := (@lprf C).
 Local Notation lprfb := (@lprfb C).
 Local Notation lneg := (@lneg C).
+Local Notation lbot := (@lbot C).
 
 Implicit Types (G O L : seq X) (a b F : X).
 
 Lemma lprfP G s : reflect (lprf G s) (lprfb G s).
-Proof. by move: G s; case: C => ? ? ? ? P. Qed.
-
-Lemma lprfA G s : s \in G -> lprf G s.
 Proof. by move: G s; case: C => ? ? ? ? ? P. Qed.
 
+Lemma lprfA G s : s \in G -> lprf G s.
+Proof. by move: G s; case: C => ? ? ? ? ? ? P. Qed.
+
 Lemma lprfW G O s : lprf G s -> {subset G <= O} -> lprf O s.
-Proof. by move: G O s; case: C => ? ? ? ? ? ? P. Qed.
+Proof. by move: G O s; case: C => ? ? ? ? ? ? ? P. Qed.
 
 (* A formula derived both from a formula and from its negation is
    derived. *)
 Lemma lprf_case G a b : lprf (a :: G) b -> lprf (lneg a :: G) b -> lprf G b.
-Proof. by move: G a b; case: C => ? ? ? ? ? ? ? P. Qed.
+Proof. by move: G a b; case: C => ? ? ? ? ? ? ? ? P. Qed.
+
+(* A formula and its negation derive falsity. *)
+Lemma lprf_bot G a : lprf G (lneg a) -> lprf G a -> lprf G lbot.
+Proof. by move: G a; case: C => ? ? ? ? ? ? ? ? ? P. Qed.
+
+(* Falsity derives everything. *)
+Lemma lprf_exf G b : lprf G lbot -> lprf G b.
+Proof. by move: G b; case: C => ? ? ? ? ? ? ? ? ? ? P. Qed.
 
 (* A formula and its negation derive everything. *)
 Lemma lprf_neg G a b : lprf G (lneg a) -> lprf G a -> lprf G b.
-Proof. by move: G a b; case: C => ? ? ? ? ? ? ? ? P. Qed.
+Proof. by move=> H1 H2; apply/lprf_exf/(lprf_bot H1 H2). Qed.
 
 Fixpoint negateAll L :=
   if L is a :: L' then [:: a, lneg a & negateAll L'] else [::].
@@ -444,6 +448,94 @@ rewrite /single_extend mem_cat.
 case: lprfb; rewrite !inE => /predU1P[->|/IH]; rewrite ?eqxx ?orbT //;
   by rewrite mem_cat => /orP[]->; rewrite ?orbT.
 Qed.
+
+
+(* The worlds of the canonical model on the formulas of [U] and their
+   negations: the consistent sets that contain each formula of [U] or its
+   negation. *)
+Section Worlds.
+
+Variable U : seq X.
+
+Local Notation NU := (negateAll U).
+Local Notation S := (seq_sub NU).
+
+Definition wf (Y : {set S}) :=
+  ~~ lprfb (ctx Y) lbot &&
+  [forall x : S, (val x \in U) ==> (x \in Y) || (lneg (val x) \in ctx Y)].
+
+Definition mcTheory : finType := {Y : {set S} | wf Y}.
+
+Implicit Types (w : mcTheory).
+
+Definition T w := ctx (val w).
+
+(* The formulas of [U] are in [NU]. *)
+Lemma U'_NU a : a \in U -> a \in NU.
+Proof. by move=> aU; apply/negateAll_in_iff; left. Qed.
+
+(* A world is made of formulas of [NU]. *)
+Lemma Tsubs w : {subset T w <= NU}.
+Proof. by move=> v /mapP[x _ ->]; apply: valP. Qed.
+
+(* A world is consistent. *)
+Lemma Tcons w : ~ lprf (T w) lbot.
+Proof. by have /andP[/lprfP] := valP w. Qed.
+
+(* A world contains each formula of [U] or its negation. *)
+Lemma Tmax w a : a \in U -> a \in T w \/ lneg a \in T w.
+Proof.
+move=> aU; have /andP[_ /forallP/(_ (SeqSub (U'_NU aU)))] := valP w.
+by rewrite /= aU -mem_ctx /= => /orP[]; [left|right].
+Qed.
+
+(* A world contains the formulas of [NU] that it derives. *)
+Lemma Tdedclos w a : a \in NU -> lprf (T w) a -> a \in T w.
+Proof.
+case/negateAll_in_iff=> [aU|[b -> bU]] H.
+  by case: (Tmax w aU) => // /lprfA /lprf_bot /(_ H) /Tcons.
+by case: (Tmax w bU) => // /lprfA /(lprf_bot H) /Tcons.
+Qed.
+
+(* An extension of a part of [NU] is included in [NU]. *)
+Lemma lindenbaum_subset2 G F : {subset G <= NU} -> {subset extend G F U <= NU}.
+Proof. by move=> GU v /extend_sub; rewrite mem_cat => /orP[/GU|]. Qed.
+
+(* The extension of a part of [NU] not deriving [F] is a world. *)
+Lemma Lindenbaum_wf G F : {subset G <= NU} -> ~ lprf G F ->
+  wf (rep NU (extend G F U)).
+Proof.
+move=> GU nA; have E := ctx_repE (lindenbaum_subset2 (F := F) GU).
+apply/andP; split.
+  apply/lprfP => /lprfW H; apply: (extend_does_not_derive (L := U) nA).
+  by apply/lprf_exf/H => v; rewrite E.
+apply/forallP => x; apply/implyP => xU; rewrite inE E.
+exact/orP/extend_adds_all.
+Qed.
+
+Definition Lindenbaum G F (H : {subset G <= NU}) (H' : ~ lprf G F) :
+  mcTheory := exist wf _ (Lindenbaum_wf H H').
+
+(* The Lindenbaum world is the extension. *)
+Lemma T_Lindenbaum G F H H' : T (@Lindenbaum G F H H') =i extend G F U.
+Proof. exact/ctx_repE/lindenbaum_subset2. Qed.
+
+(* The Lindenbaum world contains the context. *)
+Lemma Lindenbaum_sub G F H H' : {subset G <= T (@Lindenbaum G F H H')}.
+Proof. by move=> v /(extend_subset U F); rewrite T_Lindenbaum. Qed.
+
+(* The Lindenbaum world does not derive the excluded formula. *)
+Lemma Lindenbaum_nd G F H H' : ~ lprf (T (@Lindenbaum G F H H')) F.
+Proof.
+move=> /lprfW D; apply: (extend_does_not_derive (L := U) H').
+by apply: D => v; rewrite T_Lindenbaum.
+Qed.
+
+End Worlds.
+
+(* Derivability is stable. *)
+Lemma prf_stable G F : ~ ~ lprf G F -> lprf G F.
+Proof. by case: (lprfP G F). Qed.
 
 End Lindenbaum.
 

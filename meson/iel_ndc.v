@@ -7,8 +7,9 @@
    intuitionistic-epistemic-logic, branch extension).  Private comparison
    copy, not to be published.
 
-   The worlds of the canonical model are the maximal consistent prime sets
-   of subformulas of the input and of their negations: a finite type.
+   The worlds of the canonical model are the maximal consistent sets of
+   subformulas of the input and of their negations: a finite type, the
+   generic [mcTheory] of iel_rules.v, shared with iel_hilbert.v.
 
    Definitions:
         ndc A s == natural deduction for K
@@ -365,17 +366,11 @@ apply/ndcOIR/ndcII/(ndcIE (s := a ∨ ¬ a)); first exact/ndcA/sub_cons/mem_head
 exact/ndcOIL/ndcA/mem_head.
 Qed.
 
-(* A formula and its negation derive everything. *)
-Lemma ndc_neg G a b : ndc G (¬ a) -> ndc G a -> ndc G b.
-Proof. by move=> H1 H2; apply/ndcE/(ndcIE H1). Qed.
-
 (* Natural deduction for K is a classical calculus with a Lindenbaum
    extension. *)
 Canonical ndc_lcalc :=
-  @LCalc _ (fun s => ¬ s) ndc ndcb ndcP ndcA ndcW a_does_not_matter ndc_neg.
-
-Local Notation negateAll := (@negateAll ndc_lcalc).
-Local Notation extend := (@extend ndc_lcalc).
+  @LCalc _ (fun s => ¬ s) ⊥ ndc ndcb ndcP ndcA ndcW a_does_not_matter
+    (fun G a => @ndcIE G a ⊥) ndcE.
 
 Section Canonical.
 
@@ -386,9 +381,8 @@ Implicit Types (F : form) (G O : seq form).
 Definition U' := scl [:: s0, ⊥ & A0].
 
 Local Notation NU := (negateAll U').
-Local Notation S := (seq_sub NU).
-Local Notation rep := (rep NU).
-Local Notation ctx := (ctx (U := NU)).
+
+Implicit Types (w : mcTheory U').
 
 (* The subformulas of the input are closed under subformulas. *)
 Lemma U'_sfc : sf_closed U'.
@@ -398,10 +392,6 @@ Proof. exact: scl_closed. Qed.
 Lemma botU' : ⊥ \in U'.
 Proof. by apply: scl_incl'; rewrite !inE eqxx orbT. Qed.
 
-(* The subformulas of the input are in [NU]. *)
-Lemma U'_NU a : a \in U' -> a \in NU.
-Proof. by move=> aU; apply/negateAll_in_iff; left. Qed.
-
 (* The immediate subformulas of an element of [NU] are in [U']. *)
 Lemma NU_subf a : a \in NU -> {subset subf a <= U'}.
 Proof.
@@ -409,138 +399,24 @@ case/negateAll_in_iff=> [/U'_sfc//|[b -> bU] v].
 by rewrite !inE => /orP[] /eqP->; rewrite ?botU'.
 Qed.
 
-Definition wf (X : {set S}) :=
-  [&& ~~ ndcb (ctx X) ⊥,
-      [forall x : S, (\val x \in U') ==>
-                     (x \in X) || (¬ \val x \in ctx X)] &
-      [forall x : S, (x \in X) ==>
-        if \val x is a ∨ b then (a \in ctx X) || (b \in ctx X) else true]].
-
-Definition mcTheory : finType := {X : {set S} | wf X}.
-
-Implicit Types (w : mcTheory).
-
-Definition T w := ctx (\val w).
-
-(* A world is made of formulas of [NU]. *)
-Lemma Tsubs w : {subset T w <= NU}.
-Proof. by move=> v /mapP[x _ ->]; apply: valP. Qed.
-
-(* A world is consistent. *)
-Lemma Tcons w : ~ ndc (T w) ⊥.
-Proof. by have /and3P[/ndcP] := valP w. Qed.
-
-(* A world contains each subformula or its negation. *)
-Lemma Tmax w a : a \in U' -> a \in T w \/ ¬ a \in T w.
-Proof.
-move=> aU; have /and3P[_ /forallP/(_ (SeqSub (U'_NU aU))) H _] := valP w.
-by move: H; rewrite /= aU -mem_ctx /= => /orP[]; [left|right].
-Qed.
-
 (* A world is prime. *)
 Lemma TUPrime w a b : a ∨ b \in T w -> a \in T w \/ b \in T w.
 Proof.
-move=> ab; have /and3P[_ _ /forallP/(_ (SeqSub (Tsubs ab)))] := valP w.
-by rewrite -mem_ctx /= ab => /orP[]; [left|right].
-Qed.
-
-(* A world contains the formulas of [NU] that it derives. *)
-Lemma Tdedclos w a : a \in NU -> ndc (T w) a -> a \in T w.
-Proof.
-case/negateAll_in_iff=> [aU|[b -> bU]] H.
-  case: (Tmax w aU) => // naT; case: (@Tcons w).
-  exact: ndcIE (ndcA naT) H.
-case: (Tmax w bU) => // bT; case: (@Tcons w).
-exact: ndcIE H (ndcA bT).
+move=> ab; have /NU_subf sub := Tsubs ab.
+have [|na] := Tmax w (sub _ (mem_head _ _)); first by left.
+have [|nb] := Tmax w (sub _ (mem_last a [:: b])); first by right.
+case: (@Tcons _ _ w); apply: ndcOE (ndcA ab) _ _.
+  exact: ndcIE (ndcA (sub_cons _ na)) (ndcA (mem_head _ _)).
+exact: ndcIE (ndcA (sub_cons _ nb)) (ndcA (mem_head _ _)).
 Qed.
 
 Definition canonical : kmodel :=
-  KModel (fun w1 w2 : mcTheory => {subset remNotK (T w1) <= T w2})
+  KModel (fun w1 w2 : mcTheory U' => {subset remNotK (T w1) <= T w2})
          (fun w k => Var k \in T w).
 
 (* Falsity derives everything. *)
 Lemma hil_exfalso G : ndc G ⊥ -> forall F, ndc G F.
 Proof. by move=> H F; apply: ndcE. Qed.
-
-(* A formula of the list not derived by the extension implies the
-   excluded formula. *)
-Lemma extend_does_not_derive_imp O L F b : ~ ndc O F -> b \in L ->
-  ~ ndc (extend O F L) b -> ndc (extend O F L) (b ⊃ F).
-Proof. by move=> nA bL /(extend_does_not_derive_cons nA bL)/ndcII. Qed.
-
-(* An extension is prime for the formulas of the list. *)
-Lemma extend_locally_prime L O F b c : ~ ndc O F ->
-  ndc (extend O F L) (b ∨ c) -> b \in L -> c \in L ->
-  b \in extend O F L \/ c \in extend O F L.
-Proof.
-move=> nA H bL cL.
-case: (boolP (b \in extend O F L)) => [|nb]; first by left.
-case: (boolP (c \in extend O F L)) => [|nc]; first by right.
-case: (extend_does_not_derive (L := L) nA); apply: ndcOE H _ _.
-  apply/ndc_imp/(extend_does_not_derive_imp nA bL) => /extend_locally_dclosed.
-  by move=> /(_ nA bL); apply/negP.
-apply/ndc_imp/(extend_does_not_derive_imp nA cL) => /extend_locally_dclosed.
-by move=> /(_ nA cL); apply/negP.
-Qed.
-
-(* An extension of subformulas is included in [NU]. *)
-Lemma lindenbaum_subset G F : {subset G <= U'} -> {subset extend G F U' <= NU}.
-Proof.
-move=> GU v /extend_sub; rewrite mem_cat.
-by case/orP=> // /GU /U'_NU.
-Qed.
-
-(* An extension of a part of [NU] is included in [NU]. *)
-Lemma lindenbaum_subset2 G F : {subset G <= NU} -> {subset extend G F U' <= NU}.
-Proof.
-by move=> GU v /extend_sub; rewrite mem_cat => /orP[/GU|].
-Qed.
-
-(* The extension of a consistent part of [NU] is a world. *)
-Lemma Lindenbaum_wf G F : {subset G <= NU} -> ~ ndc G F ->
-  wf (rep (extend G F U')).
-Proof.
-move=> GU nA; have E := ctx_repE (lindenbaum_subset2 (F := F) GU).
-have nE := extend_does_not_derive (L := U') nA.
-apply/and3P; split.
-- by apply/ndcP => /ndcW H; apply/nE/ndcE/H => v; rewrite E.
-- apply/forallP => x; apply/implyP => xU; rewrite inE E.
-  exact/orP/extend_adds_all.
-apply/forallP => x; apply/implyP; rewrite inE.
-have ab := NU_subf (valP x).
-case Ex: (\val x) ab => [|a b||a b||] // ab abE; rewrite !E.
-apply/orP/(extend_locally_prime nA); first exact/ndcA.
-  by apply/ab/mem_head.
-by apply: ab; rewrite !inE eqxx orbT.
-Qed.
-
-Definition Lindenbaum G F (H : {subset G <= NU}) (H' : ~ ndc G F) : mcTheory :=
-  exist wf _ (Lindenbaum_wf H H').
-
-(* The Lindenbaum world is the extension. *)
-Lemma T_Lindenbaum G F H H' : T (@Lindenbaum G F H H') =i extend G F U'.
-Proof. exact/ctx_repE/lindenbaum_subset2. Qed.
-
-(* The Lindenbaum world contains the context. *)
-Lemma Lindenbaum_sub G F H H' : {subset G <= T (@Lindenbaum G F H H')}.
-Proof. by move=> v /(extend_subset U' F); rewrite T_Lindenbaum. Qed.
-
-(* The Lindenbaum world does not derive the excluded formula. *)
-Lemma Lindenbaum_nd G F H H' : ~ ndc (T (@Lindenbaum G F H H')) F.
-Proof.
-move=> /ndcW D; apply: (extend_does_not_derive (L := U') H').
-by apply: D => v; rewrite T_Lindenbaum.
-Qed.
-
-(* The subformulas of an implication of [U'] are in [U']. *)
-Lemma U'_scl_closed_imp x y : x ⊃ y \in U' -> x \in U' /\ y \in U'.
-Proof.
-by move=> /U'_sfc sub; split; apply: sub; rewrite !inE eqxx ?orbT.
-Qed.
-
-(* The subformula of a box of [U'] is in [U']. *)
-Lemma U'_scl_closed_K x : K x \in U' -> x \in U'.
-Proof. by move=> /U'_sfc; apply; apply: mem_head. Qed.
 
 (* The subformula of a box of [NU] is in [NU]. *)
 Lemma negAllKClosed x : K x \in NU -> x \in NU.
@@ -566,7 +442,7 @@ elim: x => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] xNU w /=;
     by move=> /admissibility_K /(Tdedclos xNU); apply/negP.
   have RU : {subset remNotK (T w) <= NU}.
     by move=> v; rewrite remNotK_in_iff => /Tsubs /negAllKClosed.
-  apply: (@Lindenbaum_nd _ _ RU na); apply/ndcA/IHa => //.
+  apply: (Lindenbaum_nd (H := RU) (H' := na)); apply/ndcA/IHa => //.
   by apply: H => v /Lindenbaum_sub.
 - have [aNU bNU] := negAllImoClosed xNU.
   split=> [H|ab /(IHa aNU w) aT]; last first.
@@ -596,10 +472,6 @@ elim: x => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] xNU w /=;
 by [].
 Qed.
 
-(* Derivability is stable. *)
-Lemma prf_stable G F : ~ ~ ndc G F -> ndc G F.
-Proof. by case: (ndcP G F). Qed.
-
 (* Completeness for subformulas of the input. *)
 Lemma completeness' O F : F \in U' -> {subset O <= NU} -> entailsK O F ->
   ndc O F.
@@ -608,7 +480,7 @@ move=> AU OU H; apply: prf_stable => nA.
 pose w := Lindenbaum OU nA.
 have /(truth_lemma (U'_NU AU)) AT : evalK F (w : canonical).
   by apply: H => v vO; apply/(truth_lemma (OU _ vO))/Lindenbaum_sub.
-exact/(@Lindenbaum_nd _ _ OU nA)/ndcA.
+exact/(Lindenbaum_nd (H := OU) (H' := nA))/ndcA.
 Qed.
 
 End Canonical.
