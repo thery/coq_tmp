@@ -459,7 +459,7 @@ failure of a depth.
   ```
   tableau [A && B|Fs] N :- !, tableau [A, B|Fs] N.
   tableau [A || B|Fs] N :- !, tableau [A|Fs] N, tableau [B|Fs] N.
-  tableau [all P|Fs] N :- !, N > 0, N1 is N - 1,
+  tableau [all P|Fs] N :- !, N = s N1,
     std.append Fs [all P] Fs1, tableau [P X_|Fs1] N1.
   tableau [L|_] _ :- negate L NL, on-branch NL.
   tableau [L|Fs] N :- on-branch L => tableau Fs N.
@@ -467,11 +467,17 @@ failure of a depth.
 - *Search replaces continuations.* The second branch of a disjunction is just
   the next goal of the conjunction; if it fails, Elpi backtracks into the
   choices of the first branch, which is what OCaml's continuations do.
-  Iterative deepening is one generic predicate:
+  Iterative deepening is one generic predicate, also used by MESON:
   ```
-  deepen M G M :- G M, !.
-  deepen M G N :- M1 is M + 1, deepen M1 G N.
+  deepen M _ G M :- G M, !.
+  deepen M Next G N :- deepen {Next M} Next G N.
   ```
+- *Unary bounds.* The bound of `tableau` (and the number of copies of
+  Prawitz) is a unary number `s (s z)`: using an instantiation is the
+  pattern `N = s N1`, where `N > 0, N1 is N - 1` were two builtin calls
+  (about 2 µs each in Elpi 3.7.1) at each universal formula expanded.
+  Indexing `tableau` on the head of its list (`:index (2)`) was tried and
+  made `tab p34` about 1.5 times slower; it is not used.
 - *Prawitz with closures.* The DNF of `n` copies of the matrix is built under
   the binders of all the copies (combining the closures of the copies), then
   instantiated with fresh unknowns; `refute` picks, by backtracking, a
@@ -838,7 +844,7 @@ Elpi before → after the cleaning):
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50 → 54], [9/9],
   [`unif.ml`], [22], [2], [4/4],
-  [`tableaux.ml`], [51], [34 → 35], [125/125],
+  [`tableaux.ml`], [51], [34 → 35 → 46], [125/125],
   [`resolution.ml`], [103], [55 → 71], [11/11],
   [`meson.ml`], [57], [35], [59/59],
   [`cong.ml`], [34], [21], [4/4],

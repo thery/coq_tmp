@@ -63,7 +63,7 @@ expand2 Gs1 N1 Gs2 N2 N3 M :- mexpands Gs1 N1 R1, N2R1 is N2 + R1,
 % Least depth proving false from the clauses of the formula F.
 pred puremeson i:form, o:int.
 puremeson F N :- under {pnf F} simpcnf Cl, rules Cl Rs,
-  Rs => deepen 0 (n\ mexpand bot n _) N.
+  Rs => deepen 0 next-int (n\ mexpand bot n _) N.
 
 % Depths of the refutations of the disjuncts of the Skolemised negation of F.
 pred meson i:form, o:list int.
