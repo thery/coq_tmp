@@ -10,18 +10,23 @@ accumulate herbrand.
 accumulate problems.
 accumulate check.
 
-% Prover P succeeds on the problem Name; its count (instances, depth) is
-% printed next to the count N of the OCaml code, which enumerates the
-% Herbrand universe in another order (names of Skolem functions differ).
+% Prover P needs M ground instances on the problem Name, where the OCaml
+% code needs N: the counts differ on two problems, as the Herbrand universe
+% is enumerated in another order (the names of Skolem functions differ).
+pred needs-as i:(func form -> int), i:string, i:int, i:int.
+needs-as P Name N M :- problem Name S, P {parse S} R,
+  (R = M ; print "  " Name ": got" R "expected" M "(OCaml" N ")", fail).
+
+% Prover P needs the same number N of instances as the OCaml code.
 pred needs i:(func form -> int), i:string, i:int.
-needs P Name N :- problem Name S, P {parse S} M, print "  " Name ": Elpi" M ", OCaml" N.
+needs P Name N :- needs-as P Name N N.
 
 example "gilmore: exists x. forall y. P(x) ==> P(y)" (gilmore {parse "exists x. forall y. P(x) ==> P(y)"} _).
 example "gilmore p1" (needs gilmore "p1" 1).
 example "gilmore p24" (needs gilmore "p24" 1).
 example "gilmore p45" (needs gilmore "p45" 5).
-example "davisputnam p20" (needs davisputnam "p20" 19).
+example "davisputnam p20" (needs-as davisputnam "p20" 19 49).
 example "davisputnam p24" (needs davisputnam "p24" 1).
 example "davisputnam p36" (needs davisputnam "p36" 40).
 example "davisputnam p45" (needs davisputnam "p45" 5).
-example "davisputnam p29" (needs davisputnam "p29" 181).
+example "davisputnam p29" (needs-as davisputnam "p29" 181 112).
