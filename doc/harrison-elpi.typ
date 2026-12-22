@@ -642,8 +642,10 @@ are printed at each step and compared on all the tests):
 - the new clause passed to the subsumer clauses as an argument instead of
   added as `in-new` facts (adding 3 or 4 facts to a predicate with a
   discrimination-tree index cost 5 to 16 µs per test, measured in place):
-  p46 0.60 → 0.46 s (alternated runs under load 7, `head` against the
-  change).
+  p46 0.58 → 0.50 s (alternated runs, 9 rounds, load 7 to 9);
+- the used clauses passed to the resolvent search by head matching
+  instead of bound by `std.mem`: p46 0.55 → 0.49 s and 0.46 → 0.43 s in two
+  series of 9 alternated rounds.
 
 Tried and dropped (no measurable gain): a two-list queue alone, with
 `replace` still rebuilding the list (0.68 s either way), and excluding

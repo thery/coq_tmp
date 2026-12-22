@@ -137,9 +137,16 @@ least [pr R M|Ps] P :- least Ps (pr R1 M1), if (R < R1) (P = pr R M) (P = pr R1 
 pred resloop i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
   i:list (inst (list form)), i:queue, i:int.
 resloop Res Used (queue [R|F] B) Next :- !, slot R G, !, closure G Cl,
-  solutions (r\ sigma D\ std.mem [Cl|Used] D, Res Cl D r) News,
+  solutions (resolvent-with Res Cl [Cl|Used]) News,
   if (std.mem! News (body [])) true (gone G => resloop.add Res [Cl|Used] G {std.rev News} F B Next).
 resloop Res Used (queue [] B) Next :- std.rev B F, resloop Res Used (queue F []) Next.
+
+% A resolvent of C with one of the clauses Ds (each passed, not bound: binding
+% walks the closure).
+pred resolvent-with i:(pred i:inst (list form), i:inst (list form), o:inst (list form)),
+  i:inst (list form), i:list (inst (list form)), o:inst (list form).
+resolvent-with Res C [D|_] R :- Res C D R.
+resolvent-with Res C [_|Ds] R :- resolvent-with Res C Ds R.
 
 % Incorporate the new clauses (last first, as Harrison's itlist), then go on
 % without the given clause G; F and B are the queue.
