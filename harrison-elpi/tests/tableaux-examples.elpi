@@ -1,0 +1,149 @@
+% splittab on the problems of tableaux.ml; expected depths from Harrison's
+% OCaml code (gilmore_1 and gilmore_2 take over 20 s there and are left out).
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate defcnf.
+accumulate dp.
+accumulate herbrand.
+accumulate tableaux.
+accumulate problems.
+accumulate check.
+
+% splittab succeeds on the problem Name; its depths are printed next to the
+% OCaml ones Ds, which may differ: each disjunct is a list of formulas whose
+% order (OCaml's compare there, cmp_term here, on different Skolem names)
+% changes the order of expansion, hence the bound needed.
+pred depths i:string, i:list int.
+depths Name Ds :- problem Name S, splittab {parse S} Es, !, print "  " Name ": Elpi" Es ", OCaml" Ds.
+
+
+example "prawitz p20" (problem "p20" S, prawitz {parse S} 2).
+example "splittab p1" (depths "p1" []).
+example "splittab p2" (depths "p2" []).
+example "splittab p3" (depths "p3" []).
+example "splittab p4" (depths "p4" []).
+example "splittab p5" (depths "p5" []).
+example "splittab p6" (depths "p6" []).
+example "splittab p7" (depths "p7" []).
+example "splittab p8" (depths "p8" []).
+example "splittab p9" (depths "p9" []).
+example "splittab p10" (depths "p10" []).
+example "splittab p11" (depths "p11" []).
+example "splittab p12" (depths "p12" []).
+example "splittab p13" (depths "p13" []).
+example "splittab p14" (depths "p14" []).
+example "splittab p15" (depths "p15" []).
+example "splittab p16" (depths "p16" []).
+example "splittab p17" (depths "p17" []).
+example "splittab p18" (depths "p18" [2]).
+example "splittab p19" (depths "p19" [2]).
+example "splittab p20" (depths "p20" [4]).
+example "splittab p21" (depths "p21" [1, 2, 1]).
+example "splittab p22" (depths "p22" [1, 2]).
+example "splittab p23" (depths "p23" [1, 1]).
+example "splittab p24" (depths "p24" [4]).
+example "splittab p25" (depths "p25" [2, 3]).
+example "splittab p26" (depths "p26" [3, 3, 1, 2]).
+example "splittab p27" (depths "p27" [3]).
+example "splittab p28" (depths "p28" [1, 1, 3, 1]).
+example "splittab p29" (depths "p29" [2, 2, 1, 2]).
+example "splittab p30" (depths "p30" [2]).
+example "splittab p31" (depths "p31" [3]).
+example "splittab p32" (depths "p32" [3]).
+example "splittab p33" (depths "p33" [1, 1, 1]).
+example "splittab p34" (depths "p34" [5, 4, 5, 3, 3, 3, 2, 4, 6, 2, 3, 3, 4, 3, 3, 3, 3, 2, 2, 3, 6, 3, 2, 4, 3, 3, 3, 3, 3, 4, 4, 4]).
+example "splittab p35" (depths "p35" [2]).
+example "splittab p36" (depths "p36" [6]).
+example "splittab p37" (depths "p37" [4, 9]).
+example "splittab p38" (depths "p38" [3, 3, 3, 4]).
+example "splittab p39" (depths "p39" [1]).
+example "splittab p40" (depths "p40" [3]).
+example "splittab p41" (depths "p41" [3]).
+example "splittab p42" (depths "p42" [3]).
+example "splittab p43" (depths "p43" [5, 5]).
+example "splittab p44" (depths "p44" [3]).
+example "splittab p45" (depths "p45" [5]).
+example "splittab p46" (depths "p46" [4, 1]).
+example "splittab p55" (depths "p55" [6, 6]).
+example "splittab p57" (depths "p57" [3]).
+example "splittab p58" (depths "p58" [4]).
+example "splittab p59" (depths "p59" [3]).
+example "splittab p60" (depths "p60" [1, 1]).
+example "splittab gilmore_3" (depths "gilmore_3" [3]).
+example "splittab gilmore_4" (depths "gilmore_4" [7]).
+example "splittab gilmore_5" (depths "gilmore_5" [4]).
+example "splittab gilmore_6" (depths "gilmore_6" [3]).
+example "splittab gilmore_7" (depths "gilmore_7" [4]).
+example "splittab gilmore_8" (depths "gilmore_8" [7]).
+example "splittab gilmore_9" (depths "gilmore_9" [6]).
+example "splittab davis_putnam_example" (depths "davis_putnam_example" [7]).
+example "prawitz p19" (problem "p19" S, prawitz {parse S} 3).
+example "prawitz p24" (problem "p24" S, prawitz {parse S} 1).
+example "prawitz p39" (problem "p39" S, prawitz {parse S} 1).
+example "prawitz p42" (problem "p42" S, prawitz {parse S} 2).
+example "prawitz p44" (problem "p44" S, prawitz {parse S} 2).
+example "prawitz p59" (problem "p59" S, prawitz {parse S} 2).
+example "prawitz p60" (problem "p60" S, prawitz {parse S} 1).
+
+% tab: same bound as the OCaml code (one formula, no reordering).
+example "tab p1" (problem "p1" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p2" (problem "p2" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p3" (problem "p3" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p4" (problem "p4" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p5" (problem "p5" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p6" (problem "p6" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p7" (problem "p7" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p8" (problem "p8" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p9" (problem "p9" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p10" (problem "p10" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p11" (problem "p11" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p12" (problem "p12" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p13" (problem "p13" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p14" (problem "p14" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p15" (problem "p15" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p16" (problem "p16" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p17" (problem "p17" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
+example "tab p18" (problem "p18" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
+example "tab p19" (problem "p19" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
+example "tab p20" (problem "p20" S, tab {parse S} N, !, (N = 4 ; print "  got" N "expected" 4, fail)).
+example "tab p21" (problem "p21" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
+example "tab p22" (problem "p22" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
+example "tab p23" (problem "p23" S, tab {parse S} N, !, (N = 1 ; print "  got" N "expected" 1, fail)).
+example "tab p24" (problem "p24" S, tab {parse S} N, !, (N = 6 ; print "  got" N "expected" 6, fail)).
+example "tab p25" (problem "p25" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
+example "tab p26" (problem "p26" S, tab {parse S} N, !, (N = 5 ; print "  got" N "expected" 5, fail)).
+example "tab p27" (problem "p27" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab p28" (problem "p28" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab p29" (problem "p29" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
+example "tab p30" (problem "p30" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
+example "tab p31" (problem "p31" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab p32" (problem "p32" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab p33" (problem "p33" S, tab {parse S} N, !, (N = 1 ; print "  got" N "expected" 1, fail)).
+example "tab p34" (problem "p34" S, tab {parse S} N, !, (N = 5 ; print "  got" N "expected" 5, fail)).
+example "tab p35" (problem "p35" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
+example "tab p36" (problem "p36" S, tab {parse S} N, !, (N = 6 ; print "  got" N "expected" 6, fail)).
+example "tab p37" (problem "p37" S, tab {parse S} N, !, (N = 6 ; print "  got" N "expected" 6, fail)).
+example "tab p38" (problem "p38" S, tab {parse S} N, !, (N = 4 ; print "  got" N "expected" 4, fail)).
+example "tab p39" (problem "p39" S, tab {parse S} N, !, (N = 1 ; print "  got" N "expected" 1, fail)).
+example "tab p40" (problem "p40" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab p41" (problem "p41" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab p42" (problem "p42" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab p43" (problem "p43" S, tab {parse S} N, !, (N = 5 ; print "  got" N "expected" 5, fail)).
+example "tab p44" (problem "p44" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab p45" (problem "p45" S, tab {parse S} N, !, (N = 6 ; print "  got" N "expected" 6, fail)).
+example "tab p55" (problem "p55" S, tab {parse S} N, !, (N = 8 ; print "  got" N "expected" 8, fail)).
+example "tab p57" (problem "p57" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab p58" (problem "p58" S, tab {parse S} N, !, (N = 4 ; print "  got" N "expected" 4, fail)).
+example "tab p59" (problem "p59" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab p60" (problem "p60" S, tab {parse S} N, !, (N = 1 ; print "  got" N "expected" 1, fail)).
+example "tab gilmore_3" (problem "gilmore_3" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab gilmore_4" (problem "gilmore_4" S, tab {parse S} N, !, (N = 7 ; print "  got" N "expected" 7, fail)).
+example "tab gilmore_5" (problem "gilmore_5" S, tab {parse S} N, !, (N = 4 ; print "  got" N "expected" 4, fail)).
+example "tab gilmore_6" (problem "gilmore_6" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
+example "tab gilmore_7" (problem "gilmore_7" S, tab {parse S} N, !, (N = 4 ; print "  got" N "expected" 4, fail)).
+example "tab gilmore_8" (problem "gilmore_8" S, tab {parse S} N, !, (N = 7 ; print "  got" N "expected" 7, fail)).
+example "tab gilmore_9" (problem "gilmore_9" S, tab {parse S} N, !, (N = 6 ; print "  got" N "expected" 6, fail)).
+example "tab davis_putnam_example" (problem "davis_putnam_example" S, tab {parse S} N, !, (N = 7 ; print "  got" N "expected" 7, fail)).

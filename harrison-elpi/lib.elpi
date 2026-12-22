@@ -1,0 +1,60 @@
+% Finite sets as sorted lists without duplicates (Harrison's lib.ml),
+% ordered by Elpi's total order on terms cmp_term.
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+
+% Merge two sets.
+func union list A, list A -> list A.
+union [] L L :- !.
+union L [] L :- !.
+union [X|XS] [Y|YS] R :- cmp_term X Y C, union.aux C X XS Y YS R.
+
+func union.aux cmp, A, list A, A, list A -> list A.
+union.aux eq X XS _ YS [X|R] :- union XS YS R.
+union.aux lt X XS Y YS [X|R] :- union XS [Y|YS] R.
+union.aux gt X XS Y YS [Y|R] :- union [X|XS] YS R.
+
+% Turn a list into a set (merge sort).
+func setify list A -> list A.
+setify [] [] :- !.
+setify [X] [X] :- !.
+setify L S :-
+  std.length L N, H is N div 2, std.split-at H L A B,
+  setify A SA, setify B SB, union SA SB S.
+
+% Union of a list of sets.
+func unions list (list A) -> list A.
+unions LS S :- std.fold LS [] union S.
+
+% Membership, up to syntactic identity (never instantiates variables).
+func mem A, list A.
+mem X S :- std.exists S (y\ y == X), !.
+
+% Elements of the first set that are not in the second.
+func subtract list A, list A -> list A.
+subtract A B R :- std.filter A (x\ not (mem x B)) R.
+
+% Elements common to both sets.
+func intersect list A, list A -> list A.
+intersect A B R :- std.filter A (x\ mem x B) R.
+
+% Inclusion and strict inclusion of sets.
+func subset list A, list A.
+subset A B :- std.forall A (x\ mem x B).
+
+func psubset list A, list A.
+psubset A B :- subset A B, not (subset B A).
+
+% Image of a set under a function.
+func image (func A -> B), list A -> list B.
+image F L S :- std.map L F L1, setify L1 S.
+
+% Insertion of one element.
+func insert A, list A -> list A.
+insert X S R :- union [X] S R.
+
+% All the values X for which the relation P X holds, in search order.
+func solutions (pred o:A) -> list A.
+solutions P L :- std.findall (P X_) Sols, std.map Sols (s\ x\ s = P x) L.

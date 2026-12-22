@@ -1,0 +1,78 @@
+% meson on the problems of meson.ml; expected depths from Harrison's OCaml
+% code (gilmore_1, gilmore_2, gilmore_9 take over 20 s there and are left out).
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate defcnf.
+accumulate dp.
+accumulate herbrand.
+accumulate tableaux.
+accumulate meson.
+accumulate meson-problems.
+accumulate check.
+
+% meson finds the depths Ds on the problem Name.
+pred depths i:string, i:list int.
+depths Name Ds :- meson-problem Name S, meson {parse S} Es, !, (same-ints Es Ds ; print "  got" Es "expected" Ds, fail).
+
+example "meson prop_1" (depths "prop_1" []).
+example "meson prop_2" (depths "prop_2" []).
+example "meson prop_3" (depths "prop_3" []).
+example "meson prop_4" (depths "prop_4" []).
+example "meson prop_5" (depths "prop_5" []).
+example "meson prop_6" (depths "prop_6" []).
+example "meson prop_7" (depths "prop_7" []).
+example "meson prop_8" (depths "prop_8" []).
+example "meson prop_9" (depths "prop_9" []).
+example "meson prop_10" (depths "prop_10" []).
+example "meson prop_11" (depths "prop_11" []).
+example "meson prop_12" (depths "prop_12" []).
+example "meson prop_13" (depths "prop_13" []).
+example "meson prop_14" (depths "prop_14" []).
+example "meson prop_15" (depths "prop_15" []).
+example "meson prop_16" (depths "prop_16" []).
+example "meson prop_17" (depths "prop_17" []).
+example "meson p18" (depths "p18" [1]).
+example "meson p19" (depths "p19" [2]).
+example "meson p20" (depths "p20" [3]).
+example "meson p21" (depths "p21" [2, 3, 2]).
+example "meson p22" (depths "p22" [2, 2]).
+example "meson p23" (depths "p23" [2, 1]).
+example "meson p24" (depths "p24" [4]).
+example "meson p25" (depths "p25" [2, 3]).
+example "meson p26" (depths "p26" [5, 5, 1, 1]).
+example "meson p27" (depths "p27" [5]).
+example "meson p28" (depths "p28" [1, 2, 2, 2]).
+example "meson p29" (depths "p29" [3, 2, 2, 3]).
+example "meson p30" (depths "p30" [4]).
+example "meson p31" (depths "p31" [4]).
+example "meson p32" (depths "p32" [7]).
+example "meson p33" (depths "p33" [3, 3, 3]).
+example "meson p34" (depths "p34" [3, 3, 3, 1, 2, 2, 2, 1, 3, 2, 2, 1, 3, 2, 2, 1, 2, 1, 2, 1, 3, 1, 2, 1, 2, 1, 2, 1, 1, 1, 1, 1]).
+example "meson p35" (depths "p35" [1]).
+example "meson p36" (depths "p36" [3]).
+example "meson p37" (depths "p37" [1, 3]).
+example "meson p38" (depths "p38" [12, 12, 9, 9]).
+example "meson p39" (depths "p39" [4]).
+example "meson p40" (depths "p40" [6]).
+example "meson p41" (depths "p41" [6]).
+example "meson p42" (depths "p42" [12]).
+example "meson p43" (depths "p43" [11, 11]).
+example "meson p44" (depths "p44" [6]).
+example "meson p45" (depths "p45" [24]).
+example "meson p46" (depths "p46" [12, 2]).
+example "meson p55" (depths "p55" [8, 3]).
+example "meson p57" (depths "p57" [3]).
+example "meson p58" (depths "p58" [3]).
+example "meson p59" (depths "p59" [6]).
+example "meson p60" (depths "p60" [2, 3]).
+example "meson gilmore_3" (depths "gilmore_3" [4]).
+example "meson gilmore_4" (depths "gilmore_4" [8]).
+example "meson gilmore_5" (depths "gilmore_5" [4]).
+example "meson gilmore_6" (depths "gilmore_6" [2]).
+example "meson gilmore_7" (depths "gilmore_7" [8]).
+example "meson gilmore_8" (depths "gilmore_8" [4]).
+example "meson gilmore_9a" (depths "gilmore_9a" [7]).
+example "meson davis_putnam_example" (depths "davis_putnam_example" [8]).

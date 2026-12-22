@@ -1,0 +1,44 @@
+% Examples of prop.ml; expected results from Harrison's OCaml code.
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate check.
+
+func taut string.
+taut S :- tautology {parse S}.
+
+example "tautologies" (std.forall [
+  "p \\/ ~p", "(p \\/ q) /\\ ~(p /\\ q) ==> (~p <=> q)", "(p ==> q) \\/ (q ==> p)",
+  "p \\/ (q <=> r) <=> (p \\/ q <=> p \\/ r)", "p /\\ q <=> ((p <=> q) <=> p \\/ q)",
+  "(p ==> q) <=> (~q ==> ~p)", "(p ==> ~q) <=> (q ==> ~p)", "true <=> false ==> false",
+  "~p <=> p ==> false", "p /\\ q <=> (p ==> q ==> false) ==> false",
+  "p \\/ q <=> (p ==> false) ==> q",
+  "(p <=> q) <=> ((p ==> q) ==> (q ==> p) ==> false) ==> false",
+  "(p ==> p') /\\ (q ==> q') ==> (p /\\ q ==> p' /\\ q')",
+  "(p ==> p') /\\ (q ==> q') ==> (p \\/ q ==> p' \\/ q')", "((p ==> q) ==> p) ==> p"] taut).
+example "non-tautologies" (std.forall [
+  "p \\/ q ==> p", "p \\/ q ==> q \\/ (p <=> q)", "(p ==> q) <=> (q ==> p)", "p /\\ ~p"]
+  (s\ not (taut s))).
+% Run G under the valuation making exactly the atoms Ss true.
+pred under i:list string, i:prop.
+under [] G :- G.
+under [S|Ss] G :- parse S A, true-atom A => under Ss G.
+
+example "eval true" (under ["p", "r"] (eval {parse "p /\\ q ==> q /\\ r"})).
+example "eval false" (under ["p", "q"] (not (eval {parse "p /\\ q ==> q /\\ r"}))).
+example "psubst" (gives (psubst {parse "p"} {parse "p /\\ q"}) "p /\\ q /\\ p /\\ q" "(p /\\ q) /\\ q /\\ (p /\\ q) /\\ q").
+example "dual" (gives dual "p \\/ ~p" "p /\\ ~p").
+example "psimplify 1" (gives psimplify "(true ==> (x <=> false)) ==> ~(y \\/ false /\\ z)" "~x ==> ~y").
+example "psimplify 2" (gives psimplify "((x ==> y) ==> true) \\/ ~false" "true").
+example "nnf" (gives nnf "(p <=> q) <=> ~(r ==> s)" "(p /\\ q \\/ ~p /\\ ~q) /\\ r /\\ ~s \\/ (p /\\ ~q \\/ ~p /\\ q) /\\ (~r \\/ s)").
+example "nnf is equivalent" (sigma F\ parse "(p <=> q) <=> ~(r ==> s)" F, tautology (F <--> {nnf F})).
+example "nenf" (gives nenf "(p <=> q) <=> ~(r ==> s)" "(p <=> q) <=> r /\\ ~s").
+example "rawdnf" (gives rawdnf "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" "(p /\\ ~p \\/ (q /\\ r) /\\ ~p) \\/ p /\\ ~r \\/ (q /\\ r) /\\ ~r").
+example "dnf by truth table" (gives dnf-tt "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" "~p /\\ q /\\ r \\/ p /\\ ~q /\\ ~r \\/ p /\\ q /\\ ~r").
+example "purednf" (gives-sets purednf "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" [["p", "~p"], ["p", "~r"], ["q", "r", "~p"], ["q", "r", "~r"]]).
+example "simpdnf" (gives-sets simpdnf "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" [["p", "~r"], ["q", "r", "~p"]]).
+example "simpcnf" (gives-sets simpcnf "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" [["p", "q"], ["p", "r"], ["~p", "~r"]]).
+example "simpdnf 2" (gives-sets simpdnf "p /\\ q /\\ r /\\ s /\\ t /\\ u \\/ u /\\ v" [["p", "q", "r", "s", "t", "u"], ["u", "v"]]).
+example "simpcnf 2" (gives-sets simpcnf "p <=> (q <=> r)" [["p", "q", "r"], ["p", "~q", "~r"], ["q", "~p", "~r"], ["r", "~p", "~q"]]).
+example "dnf and cnf are equivalent" (sigma F\ parse "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" F,
+  tautology (F <--> {dnf F}), tautology (F <--> {cnf F})).

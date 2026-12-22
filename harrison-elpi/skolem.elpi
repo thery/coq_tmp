@@ -1,0 +1,89 @@
+% Simplification, prenex form and Skolemisation (Harrison's skolem.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% The propositional simplifier and NNF of prop.elpi are extended with
+% quantifier clauses (grafted before their default clauses): no renaming is
+% ever needed, as quantifiers are moved by moving Elpi binders.
+
+% A quantifier over a variable that does not occur is dropped: the pattern
+% all (x\ P), with P outside the scope of x, only matches such formulas.
+:before "psimplify1.default"
+psimplify1 (all (x\ P)) P :- !.
+:before "psimplify1.default"
+psimplify1 (ex (x\ P)) P :- !.
+
+:before "psimplify.default"
+psimplify (all P) G :- !, (pi x\ psimplify (P x) (Q x)), psimplify1 (all Q) G.
+:before "psimplify.default"
+psimplify (ex P) G :- !, (pi x\ psimplify (P x) (Q x)), psimplify1 (ex Q) G.
+
+:before "nnf.raw.default"
+nnf.raw (all P) (all Q) :- !, pi x\ nnf.raw (P x) (Q x).
+:before "nnf.raw.default"
+nnf.raw (ex P) (ex Q) :- !, pi x\ nnf.raw (P x) (Q x).
+:before "nnf.raw.default"
+nnf.raw (neg (all P)) (ex Q) :- !, pi x\ nnf.raw (neg (P x)) (Q x).
+:before "nnf.raw.default"
+nnf.raw (neg (ex P)) (all Q) :- !, pi x\ nnf.raw (neg (P x)) (Q x).
+
+% Pull the quantifiers of the two sides of a conjunction or disjunction to the
+% front; a common quantifier variable is shared (forall over /\, exists over \/).
+func pullquants form -> form.
+pullquants (all P && all Q) (all R) :- !, pi x\ pullquants (P x && Q x) (R x).
+pullquants (ex P || ex Q) (ex R) :- !, pi x\ pullquants (P x || Q x) (R x).
+pullquants F (Qu R) :- conn F C A B, pull-side A B C Qu P, !, pi x\ pullquants (P x) (R x).
+pullquants F F.
+
+% Body P of the quantifier Qu pulled out of A `C` B, left side first.
+pred pull-side i:form, i:form, i:(form -> form -> form), o:((term -> form) -> form), o:(term -> form).
+pull-side (all P) B C all (x\ C (P x) B).
+pull-side (ex P) B C ex (x\ C (P x) B).
+pull-side A (all P) C all (x\ C A (P x)).
+pull-side A (ex P) C ex (x\ C A (P x)).
+
+% Prenex normal form.
+func prenex form -> form.
+prenex (all P) (all Q) :- !, pi x\ prenex (P x) (Q x).
+prenex (ex P) (ex Q) :- !, pi x\ prenex (P x) (Q x).
+prenex (A && B) G :- !, pullquants ({prenex A} && {prenex B}) G.
+prenex (A || B) G :- !, pullquants ({prenex A} || {prenex B}) G.
+prenex F F.
+
+func pnf form -> form.
+pnf F G :- prenex {nnf F} G.
+
+% Number of existential quantifiers.
+func count-ex form -> int.
+count-ex (ex P) N :- !, (pi x\ count-ex (P x) M), N is M + 1.
+count-ex (all P) N :- !, pi x\ count-ex (P x) N.
+count-ex F N :- conn F _ A B, !, N is {count-ex A} + {count-ex B}.
+count-ex (neg A) N :- !, count-ex A N.
+count-ex _ 0.
+
+% N fresh constants for K, standing for the Skolem functions.
+pred fresh-names i:int, i:(pred i:list string).
+fresh-names 0 K :- !, K [].
+fresh-names N K :- N1 is N - 1, pi f\ fresh-names N1 (fs\ K [f|fs]).
+
+% Replace each existential by a Skolem function, taken from the supply Fs,
+% of the universal variables Xs in scope that it depends on.
+func skolem form, list term, list string -> list string, form.
+skolem (ex P) Xs [F|Fs] Fs1 G :- !,
+  std.filter Xs (x\ occurs x P) Args, skolem (P (fn F Args)) Xs Fs Fs1 G.
+skolem (all P) Xs Fs Fs1 (all Q) :- !, pi x\ skolem (P x) [x|Xs] Fs Fs1 (Q x).
+skolem F Xs Fs Fs2 G :- conn F C A B, std.mem! [(&&), (||)] C, !,
+  skolem A Xs Fs Fs1 A1, skolem B Xs Fs1 Fs2 B1, G = C A1 B1.
+skolem F _ Fs Fs F.
+
+% Skolemised NNF of F, given to K (free variables are taken as universal
+% when choosing Skolem arguments, as by Harrison's fv): the Skolem
+% functions are constants that only exist inside K.
+pred askolemize i:form, i:(pred i:form).
+askolemize F K :- nnf {generalize F} G, fresh-names {count-ex G} (fs\ sigma S\ skolem G [] fs _ S, K S).
+
+% Prenex form of askolemize: universal quantifiers then a quantifier-free matrix.
+pred skolemize i:form, i:(pred i:form).
+skolemize F K :- askolemize F (g\ K {pnf g}).

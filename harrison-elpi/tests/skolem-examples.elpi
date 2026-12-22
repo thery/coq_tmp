@@ -1,0 +1,29 @@
+% Examples of skolem.ml; expected results from Harrison's OCaml code.
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate check.
+
+% G matches the formula E up to the names of its free variables and of the
+% Skolem functions Sks: both become unknowns, unified with G.
+pred skolem-match i:form, i:string, i:list string.
+skolem-match G E Sks :- strip G M, unknowns {parse E} E1,
+  std.fold Sks E1 (n\ e\ e'\ sigma F\ (pi As Bs\ copy (fn n As) (fn F Bs) :- !, std.map As copy Bs) => copyf e e') E2,
+  M = E2.
+
+% Instantiate the universal prefix with unknowns.
+pred strip i:form, o:form.
+strip (all F) M :- !, strip (F _) M.
+strip M M.
+
+example "simplify" (gives psimplify "(forall x y. P(x) \\/ (P(y) /\\ false)) ==> exists z. Q" "(forall x. P(x)) ==> Q").
+example "nnf" (gives nnf "(forall x. P(x)) ==> ((exists y. Q(y)) <=> exists z. P(z) /\\ Q(z))"
+  "(exists x. ~P(x)) \\/ (exists y. Q(y)) /\\ (exists z. P(z) /\\ Q(z)) \\/ (forall y. ~Q(y)) /\\ (forall z. ~P(z) \\/ ~Q(z))").
+example "pnf" (gives pnf "(forall x. P(x) \\/ R(y)) ==> exists y z. Q(y) \\/ ~(exists z. P(z) /\\ Q(z))"
+  "exists x. forall z. ~P(x) /\\ ~R(y) \\/ Q(x) \\/ ~P(z) \\/ ~Q(z)").
+example "skolemize 1" (skolemize {parse "exists y. x < y ==> forall u. exists v. x * u < y * v"}
+  (g\ skolem-match g "~x < f_y(x) \\/ x * u < f_y(x) * f_v(u,x)" ["f_y", "f_v"])).
+example "skolemize 2" (skolemize {parse "forall x. P(x) ==> (exists y z. Q(y) \\/ ~(exists z. P(z) /\\ Q(z)))"}
+  (g\ skolem-match g "~P(x) \\/ Q(c_y) \\/ ~P(z) \\/ ~Q(z)" ["c_y"])).

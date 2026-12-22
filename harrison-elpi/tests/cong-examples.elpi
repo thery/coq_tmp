@@ -1,0 +1,13 @@
+% The examples of cong.ml.
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate cong.
+accumulate check.
+
+example "ccvalid f5 f3" (ccvalid {parse "f(f(f(f(f(c))))) = c /\\ f(f(f(c))) = c ==> f(c) = c \\/ f(g(c)) = g(f(c))"}).
+example "ccvalid f4 f2 not valid" (not (ccvalid {parse "f(f(f(f(c)))) = c /\\ f(f(c)) = c ==> f(c) = c"})).
+example "ccvalid f(a)=b" (ccvalid {parse "a = b ==> f(a) = f(b)"}).
+example "ccvalid not f(a)=a" (not (ccvalid {parse "f(f(a)) = a ==> f(a) = a"})).

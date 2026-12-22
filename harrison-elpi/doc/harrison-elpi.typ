@@ -1,0 +1,633 @@
+#set document(title: "Harrison's automated reasoning procedures in Elpi")
+#set page(numbering: "1")
+#set text(size: 10pt)
+#set heading(numbering: "1.1")
+#show raw.where(block: true): set block(fill: luma(245), inset: 6pt, radius: 3pt, width: 100%)
+
+#align(center)[
+  #text(size: 16pt, weight: "bold")[Harrison's automated reasoning procedures in Elpi]
+]
+
+This document describes an Elpi (λProlog) version of the procedures of John
+Harrison's _Handbook of Practical Logic and Automated Reasoning_ (Cambridge
+University Press, 2009). Harrison's OCaml code
+(#link("https://www.cl.cam.ac.uk/~jrh13/atp/"), © 2003–2007 John Harrison,
+BSD licence, kept in `LICENSE-Harrison.txt`) is used as the specification of
+what each procedure computes, not as a template: the Elpi files are written
+with Elpi's own means and do not follow the OCaml line by line.
+
+Each section follows the book's order and gives what the procedure computes,
+the OCaml approach in brief, the Elpi version with its key clauses, the tests,
+and what is left.
+
+All Elpi code runs with Elpi 3.7.1. Line counts exclude blank lines and
+comments. OCaml timings come from Harrison's code compiled with `ocamlopt`
+(OCaml 4.14.2) from a preprocessed copy (`tools/build-ocaml.sh`), Elpi timings
+from `elpi -test`; both on the same machine, under `nice -n 19`.
+
+= Formulas, parser and printer
+
+*What it computes.* The type of formulas of first-order logic, a parser for
+Harrison's concrete syntax (`forall x. P(x) ==> Q(f(x))`) and a printer.
+
+*OCaml.* A polymorphic type with `Forall of string * formula`; variables are
+strings, so later procedures need substitution, renaming and fresh-name
+generation. The parser is written with combinators over token lists and
+exceptions for backtracking.
+
+*Elpi.* Terms are `fn "f" [T1, ..., Tn]`; bound variables are Elpi binders
+(higher-order abstract syntax), propositional variables are atoms without
+arguments:
+
+```
+type all, ex (term -> form) -> form.
+type (&&), (||), (-->), (<-->) form -> form -> form.
+```
+
+`forall x. P(x)` is `all x\ atom "P" [x]`. Elpi's token families give
+the book's precedences for free: `<-->` < `-->` < `||` < `&&`, so formulas can
+also be written directly in Elpi, for example `all x\ atom "P" [x] --> atom "Q" [x]`.
+
+- *Binders (pi/HOAS) replace names.* The parser reads `forall x.` by
+  introducing a fresh Elpi constant for `x`, so the body is built under the
+  binder with no renaming code:
+  ```
+  quant Q E [X|I] O (Q G) :- pi x\ quant Q [bnd X x|E] I O (G x).
+  ```
+  Alpha-equivalence is Elpi's term equality; substitution of a term `T` for
+  a bound variable is the application `F T`.
+- *Backtracking replaces exceptions.* Where the OCaml parser does
+  `try ... with Failure _ ->`, the Elpi parser simply has alternative
+  clauses (for example an infix atom `(x + y) < z` is tried before a
+  parenthesised formula).
+- *Local hypotheses (`=>`) name bound variables when printing*: under each
+  binder the printer assumes `name-of x "x1"` and prints with it.
+
+Free variables of a source text are kept as `fvar "x"`; procedures that need
+them as unknowns turn them into Elpi unification variables.
+
+= Propositional logic
+
+*What it computes.* Evaluation of a formula in a valuation, truth-table
+tautology checking, simplification, negation normal form, and disjunctive
+and conjunctive normal forms as sets of sets of literals (`prop.ml`).
+
+*OCaml.* Valuations are functions from atoms to booleans; `onallvaluations`
+enumerates them by explicit recursion; DNF is computed by distributing sets
+of sets with `allpairs union`.
+
+*Elpi.*
+
+- *Local hypotheses (`=>`) replace valuation functions.* A valuation is the
+  set of hypotheses `true-atom A` in force; every other atom is false:
+  ```
+  eval (atom R As) :- true-atom (atom R As), !.
+  falsifiable [] F :- not (eval F).
+  falsifiable [A|As] F :- true-atom A => falsifiable As F.
+  falsifiable [_|As] F :- falsifiable As F.
+  tautology F :- not (falsifiable {atoms F} F).
+  ```
+- *Search replaces enumeration.* `falsifiable` enumerates valuations by
+  backtracking and stops at the first counter-model. The truth-table DNF
+  collects all solutions of `satisfying` with `findall`.
+- *Relations replace set-of-sets algebra.* A disjunct of the DNF is a choice
+  of one side of each disjunction, a clause of the CNF a choice of one side of
+  each conjunction; the normal forms are the sets of all solutions:
+  ```
+  disjunct (P && Q) D :- !, disjunct P D1, disjunct Q D2, union D1 D2 D.
+  disjunct (P || Q) D :- !, (disjunct P D ; disjunct Q D).
+  disjunct L [L].
+  ```
+  The same idea gives the atoms of a formula (`atom-of`, all solutions of a
+  relation walking the immediate subformulas `sub`).
+- Simplification and negation normal form are plain rewriting by clauses with
+  cuts, as in OCaml.
+
+Sets are sorted lists without duplicates, ordered by Elpi's `cmp_term`
+(`lib.elpi`); membership uses `==` so that it never instantiates variables.
+
+*Tests* (`tests/prop-examples.elpi`). All the examples of `prop.ml`: 19
+tautologies and non-tautologies, evaluation, substitution, duality,
+simplification, NNF, raw DNF, DNF by truth tables, DNF and CNF as sets. The
+expected values are those printed by the OCaml code; formulas are compared
+up to alpha-equivalence and sets of clauses as sets. All pass.
+
+= Generated propositional problems
+
+*What it computes.* Formulas stating Ramsey bounds, equivalence of ripple-carry
+and carry-select adders, and primality of a number through a multiplier
+circuit (`propexamples.ml`), used as larger tautology tests.
+
+*Elpi.* A bit vector is an Elpi function `int -> form` (a `func` relation);
+OCaml closures such as `fun i -> if i = 0 then False else c i` become
+lambda-abstractions `i\ f\ if (i = 0) (f = bot) (C i f)`. The `k`-element
+subsets used by `ramsey` are all the solutions of a relation `choose`.
+The generated formulas are identical to the OCaml ones (checked on
+`ramsey 3 3 4`, `ripplecarry 2` and `prime 7`).
+
+*Tests* (`tests/propexamples-examples.elpi`): see the timing table in the
+last section.
+
+= Definitional CNF
+
+*What it computes.* A CNF equisatisfiable with a formula, linear in its size,
+obtained by naming subformulas with new atoms (`defcnf.ml`); `defcnfs` keeps
+the top conjunctions and disjunctions unnamed.
+
+*OCaml.* New atoms are `p_1`, `p_2`, … from a counter, started above the
+largest index already used; definitions are kept in a finite map from
+formulas to atoms, threaded through the recursion with the counter.
+
+*Elpi.*
+
+- *Fresh constants (`pi`) replace the counter.* A new atom is an Elpi
+  constant `v` of type `form`, so no clash with existing atoms is possible
+  and no index has to be computed.
+- *Local hypotheses (`=>`) replace the finite map.* The definition is
+  assumed as `defined F v`; a later identical subformula finds it by a plain
+  query:
+  ```
+  define F Ds K :- defined F V, !, K V Ds.
+  define F Ds K :- pi v\ defined F v => K v {std.append {simpcnf (v <--> F)} Ds}.
+  ```
+- *Continuations.* The new constants exist only inside the scope of their
+  `pi`, so the clauses cannot be returned as a result: every procedure takes
+  a continuation `K` that receives them (`defcnfs F dpll` runs DPLL on the
+  definitional CNF of `F`).
+
+*Tests.* The book's example gives 10 clauses with `defcnf` and 5 with
+`defcnfs`, as in OCaml (the clauses themselves differ only by the names of
+the new atoms); equisatisfiability is checked on three formulas.
+
+*Left.* `defcnf3` (3-CNF variant) is not translated.
+
+= Davis–Putnam and DPLL
+
+*What it computes.* Satisfiability of a set of clauses by the Davis–Putnam
+procedure (one-literal rule, pure-literal rule, resolution elimination of an
+atom) and by DPLL (one-literal rule and case splits) (`dp.ml`).
+
+*OCaml.* The clause set is transformed and copied at each step; rules signal
+that they do not apply by raising exceptions caught with `try ... with`.
+`dpli` makes the DPLL backtracking explicit with a trail of guessed and
+deduced literals, `dplb` adds backjumping and clause learning.
+
+*Elpi.*
+
+- *Clause order replaces exceptions.* Davis–Putnam is one predicate whose
+  clauses are the rules in order, each committing with a cut when it applies.
+  Resolvents are all the solutions of a relation (`resolvent`).
+- *Local hypotheses and backtracking replace the trail.* In DPLL the
+  partial assignment is the set of hypotheses `assigned L`; a case split is
+  a disjunction, and Elpi's backtracking discards the assumptions of a
+  failed branch. The clause set is never copied or simplified:
+  ```
+  dpll Cls :- std.exists Cls (c\ open-lits c []), !, fail.
+  dpll Cls :- std.exists Cls (c\ open-lits c [U]), !, assigned U => dpll Cls.
+  dpll Cls :- std.exists Cls (c\ open-lits c [L|_]), !, negate L NL,
+    (assigned L => dpll Cls ; assigned NL => dpll Cls).
+  dpll _.
+  ```
+  This is what `dpli` computes with its explicit trail, so `dpli` needs no
+  separate version.
+- The split literal is the first open literal of the first open clause, not
+  the most frequent literal as in OCaml, and DPLL has no pure-literal rule.
+
+*Tests* (`tests/dp-examples.elpi`): 12 examples, all pass.
+
+*Left.* `dplb` (backjumping and learning) is not translated: Elpi's
+backtracking is chronological, and a non-chronological version would need the
+explicit trail again.
+
+= First-order terms and substitution
+
+*What it computes.* Free variables, substitution, universal closure and the
+function symbols of a formula (`fol.ml`).
+
+*OCaml.* Finite maps from variable names to terms, a `variant` function to
+rename bound variables away from free ones, and the computation of free
+variables at every step.
+
+*Elpi.*
+
+- *HOAS replaces substitution and renaming.* Instantiating `all F` with a
+  term `T` is the application `F T`; capture cannot happen, so `variant`
+  and the free-variable checks of the OCaml substitution have no counterpart.
+- *Local hypotheses (`=>`) give the remaining substitutions.* A generic
+  `copy` relation rebuilds a term; replacing the free variable `x` by `T` is
+  `copy` under the hypothesis `copy (fvar "x") T`, the usual λProlog idiom:
+  ```
+  bind-fvar N X F G :- (copy (fvar N) X :- !) => copyf F G.
+  ```
+  The universal closure (`generalize`) binds each free variable with a `pi`
+  and abstracts it: `(pi x\ bind-fvar n x f (B x)), g = all B`.
+- *Unification variables replace explicit variables.* `unknowns` turns the
+  free variables of a formula into Elpi unification variables; the provers
+  below then never manipulate substitutions.
+- *Relations collect.* Free variables and function symbols are all the
+  solutions of relations walking the formula (`on-args`), with `pi` to go
+  under binders.
+
+*Left.* The semantics of first-order formulas in finite interpretations
+(`holds`) is not translated.
+
+= Prenex form and Skolemisation
+
+*What it computes.* Simplification with quantifiers, negation normal form,
+prenex normal form and Skolem normal form (`skolem.ml`).
+
+*OCaml.* Quantifier clauses added to separate copies of `psimplify` and
+`nnf`; `pullquants` renames bound variables with `variant` to avoid capture;
+Skolem functions get names `f_y`, `c_y` made distinct from existing symbols.
+
+*Elpi.*
+
+- *Extensible predicates replace copies.* The quantifier clauses are
+  added to the propositional `psimplify`, `psimplify1` and `nnf.raw` of
+  `prop.elpi` with `:before "...default"`, instead of writing new versions.
+- *Higher-order patterns detect vacuous quantifiers.* The head
+  `psimplify1 (all (x\ P)) P` only matches when `x` does not occur in the
+  body, which replaces the free-variable test.
+- *Moving binders replaces renaming.* Pulling a quantifier out shares or
+  moves the Elpi binder, so no variable is ever renamed:
+  ```
+  pullquants (all P && all Q) (all R) :- !, pi x\ pullquants (P x && Q x) (R x).
+  ```
+- *Fresh constants (`pi`) replace fresh names.* Skolem functions are Elpi
+  constants introduced by `pi` (as many as there are existentials), so they
+  cannot clash with the symbols of the formula. Since they only exist inside
+  their `pi`, `askolemize` and `skolemize` pass the result to a
+  continuation; all the provers below run inside it. The arguments of a
+  Skolem function are the universal variables in scope that occur in the
+  existential body (builtin `occurs`).
+- `skolemize` keeps the universal prefix (`forall x1 ... xn. M`) instead of
+  removing it: the provers instantiate it by application.
+
+*Tests* (`tests/skolem-examples.elpi`): the five examples of `skolem.ml`
+pass; formulas are compared up to alpha-equivalence, Skolemised formulas up
+to the names of Skolem functions and free variables (by unification with the
+OCaml result in which these names become unknowns).
+
+= Herbrand methods
+
+*What it computes.* Gilmore's procedure and the first-order Davis–Putnam
+procedure: ground instances of the Skolemised negation over the Herbrand
+universe, enumerated by size, until they are propositionally unsatisfiable
+(`herbrand.ml`).
+
+*OCaml.* Ground instances are built by substituting tuples of ground terms
+for the free variables (finite maps); the Herbrand universe is enumerated by
+`groundterms`/`groundtuples`, the loop is a function with eight parameters.
+
+*Elpi.*
+
+- *Closures replace substitution.* The DNF (Gilmore) or CNF (Davis–Putnam)
+  of the matrix is computed once under the binders of the universal prefix,
+  which gives an Elpi closure `bind (x\ ... body R)`; a ground instance is
+  the application of this closure to a tuple of terms:
+  ```
+  under (all F) P (bind C) :- !, pi x\ under (F x) P (C x).
+  under M P (body R) :- P M R.
+  instance (bind C) [T|Ts] R :- instance (C T) Ts R.
+  ```
+- *Relations replace enumeration functions.* Ground terms and tuples of a
+  given size are the solutions of two mutually recursive relations
+  (`ground-term`, `ground-tuple`).
+- The ground clause sets are refuted with the DPLL of `dp.elpi`.
+
+*Tests* (`tests/herbrand-examples.elpi`): the examples of `herbrand.ml`
+(Gilmore on p1, p24, p45; Davis–Putnam on p20, p24, p29, p36, p45) all
+succeed. The numbers of ground instances agree with OCaml on 6 of the 8,
+and differ on p20 (49 against 19) and p29 (112 against 181): the Herbrand
+universe is enumerated in another order, as Skolem functions are Elpi
+constants ordered by `cmp_term` instead of names ordered by OCaml's
+`compare`.
+
+*Left.* `davisputnam'` (removal of useless instances) is not translated.
+
+= Unification
+
+*What it computes.* Most general unifiers of sets of term equations
+(`unif.ml`).
+
+*OCaml.* A unification algorithm on explicit substitutions with an
+occurs check (`istriv`) and a final normalisation (`solve`).
+
+*Elpi.* Nothing: Elpi's unification of first-order terms computes most
+general unifiers and performs the occurs check (`X = f(X)` fails), so it is
+sound for first-order logic and every procedure below uses it directly. The
+variables of a problem become Elpi unification variables (`unknowns`), and
+the unifier is their instantiation:
+
+```
+unify Eqs :- std.forall Eqs (e\ sigma S T\ e = pr S T, S = T).
+```
+
+*Tests* (`tests/unif-examples.elpi`): the three examples of `unif.ml` give
+the OCaml results, and the cyclic problem `f(x,g(y)) = f(y,x)` fails as in
+OCaml.
+
+= Prawitz procedure and tableaux
+
+*What it computes.* Refutation by unification on the DNF of more and more
+copies of the matrix (Prawitz), and free-variable tableaux with iterative
+deepening on the number of universal instantiations (`tableaux.ml`).
+
+*OCaml.* Instantiations are explicit environments threaded through
+continuations; free variables are fresh names `_k` from a counter;
+`tryfind` and exceptions implement the backtracking; `deepen` catches the
+failure of a depth.
+
+*Elpi.*
+
+- *Unification variables replace environments and counters.* Instantiating
+  `all P` is `P X` with a fresh Elpi variable; closing a branch unifies two
+  literals; backtracking undoes the bindings. The unification has the occurs
+  check, so the procedure is sound.
+- *Local hypotheses replace the list of literals of the branch.* A literal
+  is added to the branch with `on-branch L =>`, so it disappears when the
+  branch is left:
+  ```
+  tableau [A && B|Fs] N :- !, tableau [A, B|Fs] N.
+  tableau [A || B|Fs] N :- !, tableau [A|Fs] N, tableau [B|Fs] N.
+  tableau [all P|Fs] N :- !, N > 0, N1 is N - 1,
+    std.append Fs [all P] Fs1, tableau [P X_|Fs1] N1.
+  tableau [L|_] _ :- on-branch L1, complementary L L1.
+  tableau [L|Fs] N :- on-branch L => tableau Fs N.
+  ```
+- *Search replaces continuations.* The second branch of a disjunction is just
+  the next goal of the conjunction; if it fails, Elpi backtracks into the
+  choices of the first branch, which is what OCaml's continuations do.
+  Iterative deepening is one generic predicate:
+  ```
+  deepen M G M :- G M, !.
+  deepen M G N :- M1 is M + 1, deepen M1 G N.
+  ```
+- *Prawitz with closures.* The DNF of `n` copies of the matrix is built under
+  the binders of all the copies (combining the closures of the copies), then
+  instantiated with fresh unknowns; `refute` picks, by backtracking, a
+  complementary pair in every disjunct with one common instantiation.
+- Elpi detail: input modes (`i:`) match without instantiating the caller's
+  variables, so `complementary` is declared with output modes to unify.
+
+*Tests* (`tests/tableaux-examples.elpi`). `tab` gives the OCaml bound on all
+59 problems that OCaml solves within 10 s; `prawitz` gives the OCaml number
+of copies on its 8 examples; `splittab` succeeds on the 59 problems, with
+the same bounds as OCaml on most of them and different ones on a few
+(p24, p26, p28, p34, p37, p45, p46): there each disjunct is a list of
+formulas whose order, given by `cmp_term` here and by OCaml's `compare`
+there, changes the order of expansion.
+
+= Resolution
+
+*What it computes.* Refutation by binary resolution with factoring, with
+deletion of tautologies, forward and backward subsumption, and either a set
+of support (`resolution`) or positive resolution (`presolution`)
+(`resolution.ml`).
+
+*OCaml.* Clauses are lists of literals with named variables; renaming apart
+prefixes variable names; resolvents are built from all subsets of unifiable
+literals with explicit most general unifiers; matching for subsumption is a
+separate algorithm.
+
+*Elpi.*
+
+- *Closures replace renaming.* A clause is stored closed over its variables
+  (`bind (x\ ...)`); renaming apart is applying it to fresh unknowns. A new
+  resolvent is closed again by abstracting its remaining unknowns:
+  ```
+  close C (bind R) :- unknown-in C V, !,
+    pi x\ (pi Y\ copy Y x :- Y == V, !) => (std.map C copyf (C1 x), close (C1 x) (R x)).
+  close C (body C).
+  ```
+- *Unification replaces `mgu`.* A resolvent chooses (by backtracking over
+  `split`) a set of literals of each clause and unifies them with Elpi's
+  unification; all resolvents are the solutions of this relation:
+  ```
+  resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
+    split L1 [P|S1] Rest1, std.forall S1 (q\ q = P),
+    split L2 [N|S2] Rest2, complementary P N, std.forall S2 (q\ q = N),
+    close {nub {std.append Rest1 Rest2}} R.
+  ```
+- *`pi` replaces matching.* `C` subsumes `D` when a fresh instance of `C`
+  unifies into `D` taken with fresh constants for its variables (`pi`): the
+  unification can only instantiate `C`, so it is matching.
+- The given-clause loop keeps the order of the OCaml one (new clauses
+  incorporated from the right).
+
+*Tests* (`tests/resolution-examples.elpi`): `resolution` succeeds on the
+problems that the OCaml code solves within 30 s among those tried
+(davis_putnam_example, p18, p20, p24, p26, p29, p34, p36, p46) and
+`presolution` on p20 and p34; p38, p43, p45 and Łoś take over 30 s in OCaml
+and are not tested.
+
+= MESON
+
+*What it computes.* Model elimination in Loveland's MESON form: Prolog-style
+search over the contrapositives of the clauses with ancestor resolution,
+iterative deepening on the number of inferences, repetition checking and
+Harrison's divide-and-conquer splitting of the budget (`meson.ml`).
+
+*OCaml.* Contrapositives are data, renamed at each use with a counter;
+the instantiation is an explicit environment; continuations and exceptions
+implement the search.
+
+*Elpi.* MESON is Prolog with ancestor resolution, and Elpi is a Prolog:
+
+- *Program clauses replace rule data and renaming.* Each contrapositive
+  becomes an Elpi clause `pi x1 ... xn\ contra Concl Asms`, added with `=>`
+  for the proof; Elpi renames its variables at each use and unifies its head
+  with the goal (with occurs check).
+- *Local hypotheses replace the ancestor list*: `ancestor G =>` around the
+  proof of the assumptions of a rule.
+- *Search replaces continuations*; failure replaces the exceptions. The
+  whole prover:
+  ```
+  mexpand _ N _ :- N < 0, !, fail.
+  mexpand G _ _ :- ancestor A, A == G, !, fail.
+  mexpand G N N :- ancestor A, complementary G A.
+  mexpand G N M :- contra G Asms, N1 is N - {std.length Asms},
+    ancestor G => mexpands Asms N1 M.
+  ```
+  with `mexpands` splitting the goals and the budget in two halves as in
+  OCaml.
+- The contrapositives are computed once under the binders of the clause set
+  (a closure) and each is closed into its `pi` clause (`close-rule`).
+
+*Tests* (`tests/meson-examples.elpi`): the 59 problems of `meson.ml` that
+OCaml solves within 20 s give the OCaml depths (compared up to the order of
+the disjuncts).
+
+= Congruence closure
+
+*What it computes.* Validity of universal formulas built from equations, by
+congruence closure on the ground terms of each disjunct of the Skolemised
+negation (`cong.ml`).
+
+*OCaml.* A union-find structure (`equate`, `canonize`) in finite partial
+functions, with a map from each class to the applications that use it
+(predecessors); merging two classes re-examines the pairs of predecessors.
+
+*Elpi.*
+
+- *Unification replaces union-find.* Each subterm gets an Elpi unification
+  variable for its class (a hypothesis `class-of T C`); merging two classes
+  is unifying their variables, two terms are equivalent when their class
+  variables are identical (`==`).
+- *The signatures update themselves.* The signature of an application,
+  `fn F [C1, ..., Cn]` with the classes of its arguments, contains the class
+  variables, so a merge changes every signature using the merged classes;
+  congruence is a three-line fixpoint:
+  ```
+  congruence Sigs :- std.mem Sigs (pr C S), std.mem Sigs (pr D S1), S == S1,
+    not (C == D), !, C = D, congruence Sigs.
+  congruence _.
+  ```
+- *Tried and not kept: a CHR rule.* The congruence rule
+  `rule (same-sig C S) \ (same-sig D S1) | (S == S1) <=> (C = D)` works on
+  terms built outside any `pi`, but here the Skolem constants are
+  eigenvariables (`pi`-bound names, see Skolemisation), and Elpi's CHR
+  places the constraints it compares in disjoint name contexts, so two
+  signatures mentioning the same Skolem constant never compare equal. The
+  fixpoint above is as short and has no such restriction.
+
+*Tests* (`tests/cong-examples.elpi`): the two examples of `cong.ml` (valid
+and not valid) and two small ones.
+
+= Rewriting and orderings
+
+*What it computes.* Normal forms by top-down rewriting with a list of
+equations (`rewrite.ml`), and the lexicographic path order used to orient
+equations (`order.ml`).
+
+*OCaml.* `term_match` computes a matching substitution, applied with
+`tsubst`; the precedence is a function computed from a list of symbols.
+
+*Elpi.*
+
+- *Equations are program clauses.* `l = r` with variables `x1 ... xn`
+  becomes the clause `pi x1 ... xn\ rw l r`, added with `=>`. The first
+  argument of `rw` has input mode, and an input argument is matched, not
+  unified: a call `rw T R` is one-way matching of `l` against `T`, the
+  renaming of the clause variables is Elpi's, and the clauses are tried in
+  the order of the equations, as in OCaml:
+  ```
+  rewrite T R :- rw T T1, !, rewrite T1 R.
+  rewrite (fn F As) R :- std.map As rewrite As1, not (As1 == As), !,
+    rewrite (fn F As1) R.
+  rewrite T T.
+  ```
+- *The precedence is clauses* `bigger F G` built from the weight list, and
+  the variables of the terms compared are eigenvariables marked by `var-c`
+  hypotheses; "x occurs in s" is Elpi's `occurs`.
+
+*Tests* (`tests/rewrite-examples.elpi`, `tests/completion-examples.elpi`):
+3 × 2 + 4 in successor notation rewrites to 10; the book's checks that the
+path order refuses `f(x,x,x) > g(x,y)` and orients associativity.
+
+= Knuth–Bendix completion
+
+*What it computes.* Completion of a set of equations into a confluent,
+terminating rewrite system, with deferral of the equations that cannot be
+oriented, then interreduction (`completion.ml`).
+
+*OCaml.* Equations carry named variables, renamed apart by numbering
+(`renamepair`); critical pairs come from an explicit unification
+(`fullunify`) at each non-variable position (`overlaps`, `listcases`).
+
+*Elpi.*
+
+- *Closures replace renaming.* Equations are kept closed by their
+  quantifiers (`all x\ ...`). An instance by fresh unknowns renames apart;
+  normalising and orienting work under `pi`, the variables being
+  eigenvariables; a computed critical pair is closed again over its
+  remaining unknowns. Vacuous quantifiers are dropped with a matching
+  pattern: `all (_\ F)` only matches a body that does not use the variable.
+- *Unification and search replace `overlaps`.* A non-variable subterm and
+  its context (a λ-term `x\ C[x]`) are the solutions of a relation, and the
+  critical pairs are all its solutions where the subterm unifies with the
+  other left-hand side:
+  ```
+  overlap (fn F As) S (x\ fn F (C x)) :- overlap-args As S C.
+  overlap (fn F As) (fn F As) (x\ x).
+  crit1 E1 E2 Ps :- solutions (p\ sigma L1 R1 L2 R2 S C P\
+    instance-eq E1 L1 R1, instance-eq E2 L2 R2,
+    overlap L2 S C, L1 = S, close-eq (atom "=" [C R1, R2]) p) Ps.
+  ```
+  The input mode of `overlap` makes it fail on unknowns, which excludes the
+  variable positions.
+- The rules of the current system are the program clauses of the
+  equations, added with `=>` for each normalisation.
+
+*Tests* (`tests/completion-examples.elpi`): the critical pairs of
+`f(f(x)) = g(x)` (2, as OCaml); group theory completed without
+interreduction (32 equations, as OCaml) rewrites the book's test term to
+`z`; `complete_and_simplify` gives the same systems as OCaml, equation for
+equation, on group theory (10 equations), the inverse property (3), central
+groupoids (3), K&B example 9 (8) and example 7 (3).
+
+*Left.* The equality chapter's `equal.ml` (equality axioms for the other
+provers) and `paramodulation.ml` are not translated.
+
+= Timings and line counts
+
+Times in seconds; OCaml with Harrison's code compiled by `ocamlopt`.
+
+#table(
+  columns: 3,
+  [*Example*], [*OCaml*], [*Elpi*],
+  [`tautology (prime 7)`], [0.003], [0.04],
+  [`tautology (ramsey 3 3 6)`], [0.39], [1.27],
+  [`dptaut (prime 11)`], [0.055], [5.7],
+  [`dplltaut (prime 11)`], [0.015], [0.24],
+  [`dplltaut (prime 9)` (false)], [0.015], [0.17],
+  [`dplltaut (prime 13)`], [0.015], [0.20],
+  [`dplltaut (prime 17)`], [0.12], [2.0],
+  [`dptaut (ramsey 3 3 6)`], [0.31], [27.1],
+  [`dplltaut (ramsey 3 3 6)`], [0.012], [0.05],
+  [`gilmore p45`], [0.18], [22.0],
+  [`davisputnam p29`], [1.7], [32.6],
+  [`davisputnam p36`], [0.085], [2.2],
+  [`tab p34`], [0.092], [1.03],
+  [`tab p45`], [0.087], [0.59],
+  [`tab p55`], [0.57], [4.0],
+  [`resolution p34`], [0.006], [0.22],
+  [`resolution p46`], [1.4], [7.3],
+  [`meson p38`], [0.108], [0.124],
+  [`meson p42`], [0.111], [0.125],
+  [`meson p43`], [0.154], [0.112],
+  [`meson p45`], [0.212], [0.142],
+  [`meson p46`], [0.109], [0.124],
+  [`complete` (group theory)], [0.17], [2.0],
+  [`complete_and_simplify` (group theory)], [0.16], [1.8],
+)
+
+MESON, whose search is Elpi's own resolution on program clauses, runs at the speed of the OCaml code (0.6 to 1.4 times its time). The other first-order procedures are 2 to 120 times slower; Gilmore and Davis–Putnam spend their time in set operations on ground clause lists.
+
+The Davis–Putnam procedure is about 100 times slower in Elpi: it spends its
+time in set operations on clause lists (sorting with `cmp_term`, membership),
+which are built-in and compiled in OCaml. DPLL, which works by assumptions
+instead of rebuilding clause sets, is 4 to 16 times slower.
+
+Lines without blank lines and comments (OCaml without its example sections):
+
+#table(
+  columns: 4,
+  [*File*], [*OCaml*], [*Elpi*], [*Examples passing*],
+  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+35 `lib.elpi`)], [—],
+  [`prop.ml`], [152], [153], [19/19],
+  [`propexamples.ml`], [73], [81], [6/6],
+  [`defcnf.ml`], [46], [25], [defcnf part of `dp`],
+  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49], [12/12],
+  [`fol.ml`], [164 (with parser, printer, semantics)], [50], [—],
+  [`skolem.ml`], [87], [54], [5/5],
+  [`herbrand.ml`], [58], [50], [9/9],
+  [`unif.ml`], [22], [2], [4/4],
+  [`tableaux.ml`], [51], [34], [125/125],
+  [`resolution.ml`], [103], [55], [11/11],
+  [`meson.ml`], [57], [35], [59/59],
+  [`cong.ml`], [34], [21], [4/4],
+  [`rewrite.ml`], [12], [10], [1/1],
+  [`order.ml`], [21], [19], [completion tests],
+  [`completion.ml`], [81], [58], [9/9],
+)
