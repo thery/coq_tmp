@@ -1,0 +1,35 @@
+AXFOR mathcomp.boot.binomial.ffactE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.binomial.ffactn0 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.binomial.ffactnS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.binomial.ffactSS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.binomial.ffactn1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.binomial.binS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.binomial.bin_ffactd lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.binomial.mul_bin_left lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+File "./bench/boot/P_binomial.v", line 27, characters 69-98:
+Warning: Reference Pascal is deprecated since mathcomp 2.3.0.
+Use expnDn instead.
+[deprecated-reference-since-mathcomp-2.3.0,deprecated-since-mathcomp-2.3.0,deprecated-reference,deprecated,default]
+File "./bench/boot/P_binomial.v", line 27, characters 69-98:
+Warning: Reference Pascal is deprecated since mathcomp 2.3.0.
+Use expnDn instead.
+[deprecated-reference-since-mathcomp-2.3.0,deprecated-since-mathcomp-2.3.0,deprecated-reference,deprecated,default]
+AXFOR mathcomp.boot.binomial.Pascal lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
