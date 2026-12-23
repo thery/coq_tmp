@@ -1,0 +1,6 @@
+Tactic call tuple.map_tnth_enum.37 l1 ran for 0.034 secs (0.033u,0.s) (failure)
+Tactic call tuple.map_tnth_enum.37 alone ran for 2.223 secs (2.135u,0.006s) (failure)
+Tactic call tuple.map_tnth_enum.37 lemmas ran for 2.762 secs (2.737u,0.006s) (success)
+Tactic call tuple.tagged_tuple_bseqK.563 l1 ran for 0.027 secs (0.025u,0.s) (failure)
+Tactic call tuple.tagged_tuple_bseqK.563 alone ran for 2.806 secs (2.735u,0.009s) (failure)
+Tactic call tuple.tagged_tuple_bseqK.563 lemmas ran for 0.103 secs (0.101u,0.s) (success)
