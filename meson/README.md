@@ -27,8 +27,8 @@ lemmas, and level 1 proves the goal from them.
   quantified; their variables are found by unification. Premises that
   are universals (or definitions that unfold to one) are Skolemized,
   definitions are unfolded, `reflect` views and boolean equations are
-  read as equivalences, and equality is handled by Brand's method, then
-  by equality axioms, when needed (Tags, below). `rw_meson [..]` first
+  read as equivalences, and equality is handled by equality axioms, then
+  by Brand's method, when needed (Tags, below). `rw_meson [..]` first
   rewrites with the given equations (Usage, below).
 - Classical logic. When all the atoms of the propositional step are
   booleans the proof uses no axiom (`Print Assumptions` says `Closed under
@@ -113,20 +113,23 @@ giving the hypothesis `~ exists x, P x`, that is `forall x, ~ P x`. A
 premise that is a universal, or an atom that unfolds to one (tag
 `nounfold` below: `{in D &, P}`, `A =i B`, `transitive R`), is handled
 by Skolemization (Design, below). Equality is an atom in the first
-search; when it fails, a second search uses Brand's method and a third
-one the equality axioms (tag `noeq`, below). More examples, one per mechanism, are in
+search; when it fails, a second search uses the equality axioms; then
+come the searches with the other readings (boolean equations read as
+equivalences, a goal `b1 = b2` between booleans read as `b1 <-> b2`),
+and last one with Brand's method (tag `noeq`, below; Design,
+Equality). More examples, one per mechanism, are in
 `bench/FOExamples.v`.
 
-`rw_meson [lem1; ...; lemn]` is HOL Light's `REWRITE` then `MESON`: the
+`rw_meson [lem1; ...; lemn]` is HOL Light's `REWRITE` then `MESON`. It
+first tries `meson [lem1; ...; lemn]` on the goal as it is, so that it
+proves all that `meson` proves. If this fails, the
 given lemmas whose conclusion, after their variables and premises (and
 unfolding), is an equation `a = b` rewrite the goal from left to right,
 in at most 5 rounds of one `rewrite` per equation, stopping when a round
 changes nothing; equations whose right side is the left side with its
 variables permuted (`addnC`) are not used, and neither are those whose
 left side is a variable. Then `meson [lem1; ...; lemn]` (all the lemmas)
-proves the goal and the side goals of conditional equations. If this
-fails, `meson [lem1; ...; lemn]` is called on the goal as it was (a
-boolean equation is then read as an equivalence). Only the goal is
+proves the goal and the side goals of conditional equations. Only the goal is
 rewritten, not the hypotheses. Examples in `bench/RwMeson.v`. On the
 boot scan's failures of the classes equation (304) and bool (324),
 with the lemmas of the proof and 5 s, it proves 91 and 107 where
@@ -146,9 +149,10 @@ written after `meson` and before the lemma list (read by `read-tags` in
 | `unfold c1 .. cn` | only the constants c1 .. cn unfolded | |
 | `noviews` | `reflect P b` not read as `P <-> b` | views on |
 | `noconv` | atoms compared up to α (syntactic comparison) | Rocq's unification |
-| `noeq` | no search with equality (Brand's method, equality axioms) | second and third searches when `=` occurs |
+| `noeq` | no search with equality (Brand's method, equality axioms) | searches with equality, when `=` occurs |
 | `budget N` | N inference steps | 5000 |
 | `size N` | atoms of more than N nodes not refuted | 2000 |
+| `time N` | the searches fail after N seconds (Rocq's `timeout` can be lost, bench/BOOSTFIX.md) | no limit |
 
 For example `meson nounfold noconv [lem1; lem2].`, `meson budget 10 size
 500 []` or, at level 1, `meson budget 100.` (level 1 uses only `noconv`
@@ -281,7 +285,7 @@ Equality` that the tags replaced).
 
   Since the boot scan (bench/BOOSTFIX.md), a search with Brand's
   modification method (Brand 1975; Harrison's Handbook, section 4.8,
-  eqelim.ml) comes before the one with the equality axioms. The goal is
+  eqelim.ml) is the last one, after those with the equality axioms. The goal is
   refuted (`NNPP`); in every statement, an argument s inside an atom (not
   a side of an equation) whose type is the type of an equation is
   replaced by a new variable w with the premise `s = w` (E-modification,
@@ -292,10 +296,12 @@ Equality` that the tags replaced).
   reflexivity is the only axiom needed, with transitivity only when an
   equation is left in a positive position that is not a conclusion: no
   congruence axiom. The checker is unchanged. On the boot scan's
-  equation class it proves 30 of 211 where the equality axioms prove 9;
-  the equality axioms stay as the third search because they prove
-  associativity-commutativity problems (`addnCAC`, `minnCA`) that Brand's
-  method does not prove within the budget. Examples `t_canLR_in`,
+  equation class it proves 30 of 211 where the equality axioms prove 9.
+  It comes last: its failures are the slowest (1.7 s on average, against
+  1.4 s with the equality axioms and 0.7 s without equality), and, tried
+  before the equality axioms, it doubled the time of BENCH2
+  (bench/BOOSTFIX.md); the equality axioms prove associativity-commutativity problems (`addnCAC`,
+  `minnCA`) that Brand's method does not prove within the budget. Examples `t_canLR_in`,
   `t_inj` in `bench/BootFixes.v`.
 
 `Print Assumptions` on these examples shows `Classical_Prop.classic` only.

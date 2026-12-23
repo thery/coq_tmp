@@ -33,3 +33,10 @@ Proof. meson []. Qed.
 Lemma t_inj (T1 T2 : Type) (f : T1 -> T2) (g : T2 -> T1) (P : T1 -> Prop) x1 x2 :
   (forall x, P x -> g (f x) = x) -> P x1 -> P x2 -> f x1 = f x2 -> x1 = x2.
 Proof. meson []. Qed.
+
+(* The tag [time N]: the searches stop after N seconds (Rocq's [timeout]
+   may be lost inside Rocq's unification, bench/BOOSTFIX.md). *)
+Lemma t_time (P : nat -> Prop) (a : nat) : P a -> P a.
+Proof. meson time 5 []. Qed.
+Goal forall (P Q : nat -> Prop) (a : nat), P a -> Q a.
+Proof. intros P Q a H. Fail meson time 1 [H]. Abort.

@@ -90,7 +90,28 @@ Lists `list-rweq.txt`, `list-rwbool.txt`; results `results/rw-*`.
   goal first; when that fails it uses up the time before meson is tried
   on the original goal.
 - For meson, two files of the bool class (34 lemmas) were killed by the
-  wall-clock limit (430 s for 40 lemmas of 5 s), so `timeout 5` was not
-  obeyed somewhere. Rerun alone, the same file ends in 172 s, and the
-  lemma that was running when the file was killed stops at 5 s when run
-  alone: the hang is not reproduced. It was seen twice, in batches, in the bool class only.
+  wall-clock limit (430 s for 40 lemmas of 5 s): Rocq's `timeout 5` was
+  lost (below).
+
+## Rocq's timeout lost
+
+The two killed files were reproduced: the attempt
+`timeout 5 (meson [expn_gt0; is_true_true; lognE])` on
+prime.pfactor_dvdnn, repeated 30 times in one file, stopped at 5 s 23
+times and then ran on (over 300 s, killed). With gdb, a breakpoint on
+Rocq's timeout handler (`Control.timeout_handler`, lib/control.ml) shows
+where the alarm fell in that run: in `Evarconv.check_conv_record`, called
+by `check_key` inside `get_cs` (pretyping/evarconv.ml, Rocq 9.1.1, lines
+973-1005), whose `try ... with _ -> Inr false` catches every exception,
+`Control.Timeout` included. Rocq's unification of canonical structures
+(called by `coq.unify-eq` in meson's search) then just fails, the
+exception is gone, and meson goes on with all its remaining searches.
+The same `with _` is in Rocq 9.2.0 and in a master of October 2026; it
+should be `with e when CErrors.noncritical e`. It is not in meson, nor in
+Elpi or rocq-elpi (their handlers re-raise `Timeout`). The timing decides
+whether the alarm falls there, hence the runs that could not be repeated.
+
+In meson: the tag `time N` makes the searches fail after N seconds
+(checked every 256 steps, [deadline], Meson.v); it is not lost. And the
+searches whose budget is used up now stop at once (below), so a lost
+timeout costs a few seconds, not minutes.

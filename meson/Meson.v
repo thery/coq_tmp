@@ -15,7 +15,8 @@ From Meson Require Export MesonCore.
    [meson [..]], no second search with the equality axioms), [budget N]
    (the inference steps of a search, default 5000; Rocq's [timeout] can be
    lost inside Rocq's unification), [size N] (in [meson [..]], an atom
-   with more than N nodes is not refuted, default 2000). *)
+   with more than N nodes is not refuted, default 2000), [time N] (the
+   searches fail after N seconds; unlike Rocq's [timeout], it is not lost). *)
 Elpi Db meson.db lp:{{
 
 % The settings of a call: the constants that may be unfolded, views,
@@ -55,7 +56,7 @@ read-tags As S S As.
 % [unfold-names Args Cs Rest]: the constants named after the tag [unfold].
 pred unfold-names i:list argument, o:list constant, o:list argument.
 unfold-names [str N|As] [C|Cs] R :-
-  not (std.mem! ["nounfold", "unfold", "noviews", "noconv", "noeq", "budget", "size"] N), !,
+  not (std.mem! ["nounfold", "unfold", "noviews", "noconv", "noeq", "budget", "size", "time"] N), !,
   if (coq.locate N (const C)) true (coq.ltac.fail _ "meson: unfold:" N "is not a constant"),
   unfold-names As Cs R.
 unfold-names As [] As.
@@ -64,8 +65,21 @@ unfold-names As [] As.
 % (by default, everything on, a budget of 5000 and a term size of 2000),
 % Rest the other arguments.
 pred with-tags i:list argument, o:list argument, i:prop.
-with-tags Args Rest P :-
-  read-tags Args (settings unfold-all tt tt tt 5000 2000) S Rest, the-settings S => P.
+with-tags Args Rest P :- time-tag Args Args1 Ds,
+  read-tags Args1 (settings unfold-all tt tt tt 5000 2000) S Rest, [the-settings S|Ds] => P.
+
+% [time-tag Args Args1 Ds]: Args1 is Args without the tag [time N], and Ds
+% is [deadline D] for the time D, N seconds from now, when it is given.
+pred time-tag i:list argument, o:list argument, o:list prop.
+time-tag [str "time", int N|As] As [deadline D] :- !, gettimeofday T, D is T + int_to_real N.
+time-tag [A|As] [A|Bs] Ds :- !, time-tag As Bs Ds.
+time-tag [] [] [].
+
+% [deadline D]: the searches fail after the time D (tag [time N]): Rocq's
+% [timeout] is lost when it fires inside Rocq's unification (a catch-all
+% [with _] of pretyping/evarconv.ml, bench/BOOSTFIX.md), and the
+% searches then go on.
+pred deadline o:float.
 
 pred conv-unify.
 conv-unify :- the-settings (settings _ _ tt _ _ _).
@@ -95,7 +109,13 @@ pred budget-init o:int.
 budget-init L :- the-settings (settings _ _ _ _ B _), new_int N, L is N + B.
 
 pred step.
-step :- new_int N, budget-limit L, N =< L.
+step :- new_int N, budget-limit L, N =< L, in-time N.
+
+% [in-time N]: every 256 steps, the deadline, if any, is not passed.
+pred in-time i:int.
+in-time N :- not (N mod 256 = 0), !.
+in-time _ :- not (deadline _), !.
+in-time _ :- deadline D, gettimeofday T, T =< D.
 
 pred is-prop i:term.
 is-prop A :- coq.typecheck A {{ Prop }} ok.
@@ -169,24 +189,31 @@ unfold-connective B T T1 :-
 
 pred shared-head o:constant.
 
-% [with-shared Ss P]: P with [shared-head C] for the constants C that head
-% atoms of at least two of the statements Ss; if this fails, P.
-pred with-shared i:list term, i:prop.
-with-shared Ss P :-
+% [shared-modes Ss Ms]: [[shared-head C, ..], []] for the constants C that
+% head atoms of at least two of the statements Ss, [[]] if there is none.
+pred shared-modes i:list term, o:list (list prop).
+shared-modes Ss Ms :-
   std.map Ss (s\ hs\ heads-of ff s [] hs) Hss,
   std.fold Hss (pr [] []) (hs\ a\ b\ sigma Once Twice\ a = pr Once Twice,
     std.fold hs (pr Once Twice) (c\ p\ q\ sigma O T\ p = pr O T,
       if (std.mem! O c) (if (std.mem! T c) (q = p) (q = pr O [c|T])) (q = pr [c|O] T)) b) (pr _ Shared),
   std.map Shared (c\ h\ h = shared-head c) Hs,
-  if (Shared = []) P (if (quiet-failure => Hs => P) true P).
+  if (Shared = []) (Ms = [[]]) (Ms = [Hs, []]).
+
+% [with-shared Ss P]: P in the first mode of [shared-modes Ss]; if this
+% fails, P.
+pred with-shared i:list term, i:prop.
+with-shared Ss P :- shared-modes Ss Ms,
+  if (Ms = [Hs, _]) (if ([quiet-failure|Hs] => P) true P) P.
 
 % [heads-of B T Cs0 Cs]: Cs is Cs0 with the head constants of the atoms of
-% T (level B, as in [reify]), each once.
+% T (level B, as in [reify]) that unfold to a connective, each once (the
+% other atoms are the same in both modes of [shared-modes]).
 pred heads-of i:bool, i:term, i:list constant, o:list constant.
 heads-of B T C0 C :- connective B T _ Ss, !,
   std.fold Ss C0 (s\ c0\ c\ sigma B1 T1\ s = sub B1 T1 _, heads-of B1 T1 c0 c) C.
 heads-of _ (prod N T F) C0 C :- !, @pi-decl N T x\ heads-of ff (F x) C0 C.
-heads-of _ T C0 C :- head-const T H, not (std.mem! C0 H), !, C = [H|C0].
+heads-of B T C0 C :- head-const T H, not (std.mem! C0 H), unfold-connective B T _, !, C = [H|C0].
 heads-of _ _ C C.
 
 % [prop-hyps Ctx Hs]: the hypotheses of Ctx in Prop (proofs and statements).
@@ -361,13 +388,15 @@ start N (ext I Ts) :-
   refute-all C [] [] N1 _ Ts.
 
 % Iterative deepening on the number of subgoals; [Ok T] accepts the
-% tableau T (else the search goes on).
+% tableau T (else the search goes on).  It stops when the budget is used
+% up: the deeper levels would only enumerate the first extensions, each
+% failing at [step] (with Rocq's unification, this took seconds).
 pred max-depth o:int.
 max-depth 100.
 
 pred deepen i:int, i:(tab -> prop), o:tab.
 deepen N Ok T :- start N T, Ok T, !.
-deepen N Ok T :- max-depth M, N < M, N1 is N + 1, deepen N1 Ok T.
+deepen N Ok T :- max-depth M, N < M, step, N1 is N + 1, deepen N1 Ok T.
 
 % [search Rules Ok T]: T is a tableau accepted by Ok, with the clauses
 % given as Rules.  On failure the tactic fails with a message, or the
@@ -381,6 +410,7 @@ search Rules Ok T :-
 
 pred search-failed.
 search-failed :- quiet-failure, !, fail.
+search-failed :- deadline D, gettimeofday T, T > D, !, coq.ltac.fail _ "meson: time limit reached".
 search-failed :- new_int N, budget-limit L, N > L, !,
   the-settings (settings _ _ _ _ B _),
   coq.ltac.fail _ "meson: search budget exhausted, budget" B.

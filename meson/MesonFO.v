@@ -661,7 +661,7 @@ tmod 2 {{ @eq lp:Ty lp:S lp:T }} P (prod `w` Ty S1) (fun `w` Ty P1) :-
 % not its conclusion; [pos-eq Pol A]: an equation occurs in A with the
 % polarity Pol (tt: positive).
 pred pos-eq-spine i:term.
-pos-eq-spine (prod N T F) :- is-prop T, !, (pos-eq ff T ; pi x\ pos-eq-spine (F x)).
+pos-eq-spine (prod _ T F) :- is-prop T, !, (pos-eq ff T ; pi x\ pos-eq-spine (F x)).
 pos-eq-spine (prod N T F) :- !, @pi-decl N T x\ pos-eq-spine (F x).
 pos-eq-spine {{ @eq _ _ _ }} :- !, fail.
 pos-eq-spine A :- pos-eq tt A.
@@ -672,7 +672,7 @@ pos-eq P {{ ~ lp:A }} :- !, neg P Q, pos-eq Q A.
 pos-eq P {{ lp:A /\ lp:B }} :- !, (pos-eq P A ; pos-eq P B).
 pos-eq P {{ lp:A \/ lp:B }} :- !, (pos-eq P A ; pos-eq P B).
 pos-eq _ {{ lp:A <-> lp:B }} :- !, (pos-eq tt A ; pos-eq ff A ; pos-eq tt B ; pos-eq ff B).
-pos-eq P (prod N T F) :- is-prop T, !, ((neg P Q, pos-eq Q T) ; pi x\ pos-eq P (F x)).
+pos-eq P (prod _ T F) :- is-prop T, !, ((neg P Q, pos-eq Q T) ; pi x\ pos-eq P (F x)).
 
 pred neg i:bool, o:bool.
 neg tt ff.
@@ -727,7 +727,7 @@ abstract S W T W :- T == S, !.
 abstract S W (app [H|As]) (app [H|As1]) :- !,
   coq.typecheck H TH ok, abstract-args S W TH As As1.
 abstract S W (prod N T F) (prod N T1 F1) :- !,
-  if (pi x\ F x = F0) (abstract S W T T1) (T1 = T),
+  if (pi x\ F x = _) (abstract S W T T1) (T1 = T),
   @pi-decl N T x\ abstract S W (F x) (F1 x).
 abstract S W (fun N T F) (fun N T F1) :- !, @pi-decl N T x\ abstract S W (F x) (F1 x).
 abstract _ _ T T.
@@ -789,12 +789,11 @@ prove Ctx G Hs N SSs T :-
   search [unify-failures Failures|Rules] (t\ step, check-instances Ctx Hs SDs t Ps Os) _,
   split-term Ds Ctx Os Ps G T.
 
-% A first search without equality; unless the tag noeq is given, when
-% [=] occurs, a second one with Brand's method ([solve-eq]) if it fails,
-% and a third one with the equality axioms if this fails too: each method
-% proves problems that the other does not (bench/BOOSTFIX.md; with the
-% equality axioms from the start, their clauses use up the budget).  The first search
-% fails quietly, and the choice points before it are cut.
+% Several searches, one after the other ([solve-hs]): without equality,
+% then, unless the tag noeq is given and when [=] occurs, with the
+% equality axioms and with Brand's method ([solve-eq]); each method proves
+% problems that the others do not (bench/BOOSTFIX.md).  All but the last
+% search fail quietly.
 solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args Lemmas (solve-goal Goal Lemmas GL).
 
 % [stmt-hyps Ctx Hs]: the hypotheses of the context in Prop, and the
@@ -816,32 +815,89 @@ const-atom _ T :- not (name T).
 pred solve-goal i:goal, i:list argument, o:list sealed-goal.
 % The given lemmas without atoms other than variables of the statement
 % (contraNN, isT) are dropped: the search does propositional reasoning
-% itself, and their clauses only take up the budget.  When the boolean
-% equations give readings ([eqb-on]), a second search uses them if the
-% first one fails (they help on some problems and use up the budget on
-% others).
-solve-goal (goal Ctx _ _ _ _ as Goal) Args GL :-
+% itself, and their clauses only take up the budget.  The searches are
+% tried in turn ([solve-hs]) on the goal, then, for a goal [b1 = b2]
+% between booleans, on [b1 <-> b2] ([meson_eqb_goal]); with the
+% statements as they are, then with their boolean equations read as
+% equivalences ([eqb-on]); both help on some problems and use up the
+% budget on others.
+solve-goal (goal Ctx _ G _ _ as Goal) Args GL :-
   std.map Args lemma Ls0, std.filter Ls0 (l\ sigma S\ l = pr _ S, const-atom ff S) Ls,
   stmt-hyps Ctx Cs, std.append Ls Cs LCs,
   all-readings LCs Hs1, (eqb-on => all-readings LCs Hs2), !,
-  if (std.length Hs1 N, std.length Hs2 N) (solve-hs Goal LCs Hs1 T)
-     (if (quiet-failure => solve-hs Goal LCs Hs1 T) true (solve-hs Goal LCs Hs2 T)),
+  if (std.length Hs1 N, std.length Hs2 N) (Hss = [Hs1]) (Hss = [Hs1, Hs2]),
+  if (G = {{ @eq bool lp:X lp:Y }})
+     (Gs = [variant G (t\ t), variant {{ is_true lp:X <-> is_true lp:Y }} (t\ {{ meson_eqb_goal lp:X lp:Y lp:t }})])
+     (Gs = [variant G (t\ t)]),
+  solve-hs Ctx Gs LCs Hss T,
   refine T Goal GL.
+
+% A goal G1 to prove instead of G, with W, from a proof of G1 to one of G.
+kind variant type.
+type variant term -> (term -> term) -> variant.
 
 pred all-readings i:list (pair term term), o:list (pair term term).
 all-readings LCs Hs :- std.flatten {std.map LCs (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs.
 
-% [solve-hs Goal LCs Hs T]: the search with the statements LCs, read as Hs.
-pred solve-hs i:goal, i:list (pair term term), i:list (pair term term), o:term.
-solve-hs (goal _ _ G _ _ as Goal) LCs Hs T :-
-  std.unzip LCs _ Ss0, with-shared [G|Ss0] (
-  if (eq-on, std.unzip Hs _ Ss, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
-     (if (quiet-failure => solve-with Goal Hs T) true
-     (if (std.fold [G|Ss] [] eq-types Tys, not (Tys = []))
-         (if (quiet-failure => solve-eq Goal Tys Hs T) true
-             (solve-with Goal {std.append Hs {eq-axioms Syms} } T))
-         (solve-with Goal {std.append Hs {eq-axioms Syms} } T)))
-     (solve-with Goal Hs T)).
+% [solve-hs Ctx Gs LCs Hss T]: the searches for the goals Gs, with the
+% statements LCs read as each of Hss, in each mode of [shared-modes], one
+% after the other, each with the whole budget.  First the goal and the
+% statements as they are, without then with the equality axioms (the
+% searches before the boot scan); then the other goals, readings and modes,
+% without then with the equality axioms (first reading only); then
+% Brand's method.  The cheap searches that succeed most often come first
+% (bench/BOOSTFIX.md); the last one fails with the message.
+pred solve-hs i:list prop, i:list variant, i:list (pair term term), i:list (list (pair term term)), o:term.
+solve-hs Ctx [variant G W|Gs] LCs [Hs|Hss] T :-
+  std.unzip LCs _ Ss0, shared-modes [G|Ss0] Ms0, std.unzip Hs _ Ss,
+  indexed 1 Ms0 Ms, indexed 1 [variant G W|Gs] Vs, indexed 1 [Hs|Hss] Rs,
+  std.flatten {std.map Ms (m\ ps\ std.flatten {std.map Vs (v\ qs\
+    std.map Rs (hs\ p\ plain-try "plain" Ctx m v hs p) qs)} ps)} Plain,
+  if (eq-on, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
+     (EHs = {std.append Hs {eq-axioms Syms} },
+      std.flatten {std.map Ms (m\ ps\ std.map Vs (v\ p\ brand-try Ctx m v Ss Hs p) ps)} Brand,
+      std.flatten {std.map Ms (m\ ps\ std.map Vs (v\ p\ plain-try "cong" Ctx m v (pr 1 EHs) p) ps)} Cong,
+      Plain = [P1|Ps], Cong = [C1|Cs], std.flatten [[P1, C1], Ps, Cs, Brand] Tries)
+     (Tries = Plain),
+  run-tries Tries T.
+
+% [indexed N Xs Ps]: the elements of Xs paired with their rank, from N.
+pred indexed i:int, i:list A, o:list (pair int A).
+indexed _ [] [].
+indexed N [X|Xs] [pr N X|Ps] :- N1 is N + 1, indexed N1 Xs Ps.
+
+% A search, with its name, given the term to prove.
+kind try type.
+type try string -> (term -> prop) -> try.
+
+pred try-name i:string, i:int, i:int, i:int, o:string.
+try-name K M V R S :- S is K ^ "/m" ^ {std.any->string M} ^ "/g" ^ {std.any->string V} ^ "/r" ^ {std.any->string R}.
+
+pred plain-try i:string, i:list prop, i:pair int (list prop), i:pair int variant, i:pair int (list (pair term term)), o:try.
+plain-try K Ctx (pr Mi M) (pr Vi (variant G W)) (pr Ri Hs) (try S (t\ sigma T1\ (M => solve-with (goal Ctx _ G _ []) Hs T1), t = W T1)) :-
+  try-name K Mi Vi Ri S.
+
+pred brand-try i:list prop, i:pair int (list prop), i:pair int variant, i:list term, i:list (pair term term), o:try.
+brand-try Ctx (pr Mi M) (pr Vi (variant G W)) Ss Hs (try S (t\ sigma Tys T1\ std.fold [G|Ss] [] eq-types Tys, not (Tys = []),
+  (M => solve-eq (goal Ctx _ G _ []) Tys Hs T1), t = W T1)) :- try-name "brand" Mi Vi 1 S.
+
+% [run-tries Ps T]: the first search of Ps that succeeds, the last one with
+% the failure message.  With the environment variable MESON_PROFILE set,
+% every search is run and timed (bench/BOOSTFIX.md).
+pred run-tries i:list try, o:term.
+run-tries Ps T :- getenv "MESON_PROFILE" (some _), !, profile-tries Ps none T.
+run-tries [try _ P] T :- !, P T.
+run-tries [try _ P|Ps] T :- if (quiet-failure => P T) true (run-tries Ps T).
+
+pred profile-tries i:list try, i:option term, o:term.
+profile-tries [] (some T) T :- !.
+profile-tries [] none _ :- coq.ltac.fail _ "meson: no proof (profile)".
+profile-tries [try S P|Ps] A T :-
+  new_int N0, gettimeofday T0,
+  if (quiet-failure => P T1) (R = "ok") (R = "fail"),
+  gettimeofday T2, new_int N1, Steps is N1 - N0, Ms is (T2 - T0) * 1000.0,
+  coq.say "TRY" S R Steps Ms,
+  if (A = none, R = "ok") (profile-tries Ps (some T1) T) (profile-tries Ps A T).
 
 % [solve-eq Goal Tys Hs T]: the second search, with Brand's method: the goal G
 % is refuted (its negation is a hypothesis h, the goal is False), the
@@ -883,13 +939,9 @@ Ltac meson_ex_goal :=
 
 (* [meson tags [..]]: [u], [f] and [m] are the Elpi tactics, given the tags,
    that unfold the goal, search with the lemmas and close the propositional
-   goal left; a goal [b1 = b2] between booleans, when meson fails on it, is
-   proved as [b1 <-> b2] ([meson_eqb_goal]). *)
+   goal left. *)
 Ltac meson_go u f m := intros; repeat (u; intros); meson_ex_goal;
-  lazymatch goal with
-  | |- @eq bool _ _ =>
-      tryif (f; meson_close m) then idtac else (apply meson_eqb_goal; f; meson_close m)
-  | _ => f; meson_close m end.
+  f; meson_close m.
 Tactic Notation "meson" ident_list(t) "[" constr_list_sep(ls, ";") "]" :=
   meson_go ltac:(elpi meson_unfold_goal ltac_string_list:(t))
     ltac:(elpi meson_fo ltac_string_list:(t) ltac_term_list:(ls)) ltac:(elpi meson ltac_string_list:(t)).
@@ -912,8 +964,8 @@ Tactic Notation "meson" ident_list(t) integer(n) ident_list(t2) integer(n2) iden
    equation [a = b], not permutative, rewrite the goal left to right
    ([rw_meson_rewrite]); [meson [l1; ..; ln]] is then called on the goal
    and on the side goals of the conditional equations (with all the
-   lemmas).  If this fails, [meson [l1; ..; ln]] is called on the goal
-   as it was (a boolean equation is then read as an equivalence). *)
+   lemmas).  Before, [meson [l1; ..; ln]] is tried on the goal as it is:
+   rw_meson proves all that meson proves. *)
 Ltac rw_meson_rw1 l := rewrite l.
 
 Elpi Tactic rw_meson_rewrite.
@@ -964,6 +1016,6 @@ Ltac rw_meson_go f :=
   meson_go ltac:(elpi meson_unfold_goal) f ltac:(elpi meson).
 Tactic Notation "rw_meson" "[" constr_list_sep(ls, ";") "]" :=
   intros;
-  tryif (elpi rw_meson_rewrite ltac_term_list:(ls);
-         solve [done | rw_meson_go ltac:(elpi meson_fo ltac_term_list:(ls))])
-  then idtac else rw_meson_go ltac:(elpi meson_fo ltac_term_list:(ls)).
+  first [ rw_meson_go ltac:(elpi meson_fo ltac_term_list:(ls))
+        | elpi rw_meson_rewrite ltac_term_list:(ls);
+          solve [done | rw_meson_go ltac:(elpi meson_fo ltac_term_list:(ls))] ].
