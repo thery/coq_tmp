@@ -896,12 +896,14 @@ brand-try Ctx (pr Mi M) (pr Vi (variant G W)) Ss Hs (try S (t\ sigma Tys T1\ std
   (M => solve-eq (goal Ctx _ G _ []) Tys Hs T1), t = W T1)) :- try-name "brand" Mi Vi 1 S.
 
 % [run-tries Ps T]: the first search of Ps that succeeds, the last one with
-% the failure message.  With the environment variable MESON_PROFILE set,
-% every search is run and timed (bench/BOOSTFIX.md).
+% the failure message; none after the deadline (tag time), since the
+% preparation of a search takes time before its first step.  With the
+% environment variable MESON_PROFILE set, every search is run and timed
+% (bench/BOOSTFIX.md).
 pred run-tries i:list try, o:term.
 run-tries Ps T :- getenv "MESON_PROFILE" (some _), !, profile-tries Ps none T.
-run-tries [try _ P] T :- !, P T.
-run-tries [try _ P|Ps] T :- if (quiet-failure => P T) true (run-tries Ps T).
+run-tries [try _ P] T :- !, if in-time (P T) (coq.ltac.fail _ "meson: time limit reached").
+run-tries [try _ P|Ps] T :- if (in-time, quiet-failure => P T) true (run-tries Ps T).
 
 pred profile-tries i:list try, i:option term, o:term.
 profile-tries [] (some T) T :- !.
