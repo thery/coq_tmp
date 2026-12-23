@@ -927,6 +927,26 @@ proof found"). The unification tests already check `f(x,g(y)) = f(y,x)`.
   `split-at`. Alternated runs against the start of the pass (median of 5):
   `meson p42` 0.115 → 0.059 s, `p43` 0.079 → 0.047 s; passing the goal
   counts down `mexpands` as well gave nothing measurable and was dropped.
+- *Resolution p34: same work, slower steps.* Counters added to
+  Harrison's code and to the Elpi code give the same search on p34: 32
+  refutations, 192 input clauses, 126 given clauses, 1 010 (OCaml) and
+  1 026 (Elpi) pairs of clauses resolved, 406 and 409 resolvents, 350 and
+  353 incorporations (the small differences come from the set of support
+  bookkeeping). The ratio is a cost per operation: OCaml spends 1.9 ms in
+  the clause conversion and 4.6 ms in the loops, Elpi about 31 and 58 ms.
+  Per disjunct (one example, µs, loops of 500): `pnf` 164, `psimplify`
+  49, the CNF clauses as solutions of `clause` 128, `setify` 43,
+  `simplify-sets` 220, closing the clauses 151, against 60 µs for the
+  whole conversion in OCaml.
+- *Clauses closed by distributing the closure.* The CNF is computed under
+  the binders of the prefix (a closure of a list of clauses); each clause
+  was then instantiated by unknowns, its unknowns collected and abstracted
+  again (`close`, 25 µs per clause). `distribute` (`fol.elpi`) turns the
+  closure of the list into the list of closures directly, dropping the
+  binders that a clause does not use (pattern `_\ I`); the binders are in
+  prefix order instead of order of occurrence, which only renames the
+  rigid constants. Same counts as above; `resolution p34` 0.126 → 0.096 s
+  (alternated, against the start of the pass).
 
 = Timings and line counts
 
