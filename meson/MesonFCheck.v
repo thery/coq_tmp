@@ -367,9 +367,7 @@ elim/term_ind': t => [//|f ts IH|q ts IH] /= H; last by apply: H.
 congr F; have {}H : forall u, tsize u <= sumn (map tsize ts) -> ski u = ski' u.
   by move=> u Hu; apply: H; rewrite (leq_trans Hu).
 elim: ts IH H => //= u ts IHts [Hu Hus] H.
-rewrite Hu ?IHts // => v Hv; apply: H; rewrite (leq_trans Hv) //.
-  exact: leq_addl.
-exact: leq_addr.
+by rewrite Hu ?IHts // => v Hv; apply: H; rewrite (leq_trans Hv) ?leq_addr ?leq_addl.
 Qed.
 
 Variable n : node.
@@ -474,10 +472,10 @@ Proof. by rewrite /stepF /evf => ->. Qed.
 Lemma onF_ext s s' x :
   (forall r, size r < size x -> look s r = look s' r) -> onF s x <-> onF s' x.
 Proof.
-rewrite /onF; elim/last_ind: x => [//|x d IH] Hs; rewrite !onw_rcons /= IH.
-  rewrite (@stepF_ext s s') // /genv (@envs_ext _ s s') // => r Hr.
-  by apply: Hs; rewrite size_rcons (ltn_trans Hr).
-by move=> r Hr; apply: Hs; rewrite size_rcons ltnS ltnW.
+rewrite /onF; elim/last_ind: x => [//|x d IH] Hs; rewrite !onw_rcons /=.
+have Hx r : size r < size x -> look s r = look s' r.
+  by move=> Hr; apply: Hs; rewrite size_rcons ltnS ltnW.
+by rewrite IH // (@stepF_ext s s') // /genv (@envs_ext _ s s').
 Qed.
 
 (* Giving a value to the γ node at [x] does not move [x]. *)
