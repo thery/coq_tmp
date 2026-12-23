@@ -175,6 +175,24 @@ from Rocq 9.2 or Elpi 4; which of the two it is was not separated. 3
 problems proved in the old file time out now (AGT002+2, ALG199+1,
 ALG200+1, all with includes).
 
+*Correction and fix (branch nanoi-regress).* Only AGT002+2 has includes;
+ALG199+1 and ALG200+1 have none. The old file was made at 3afe5ae6 by the
+first nanoi (eager prefix equations, one 10 s run), not by the faithful
+port of nanoCoP-i. Neither the translator nor the port is the cause: the old
+nanoi proves all three with the new translator (5.5 s each), the new
+nanoi times out with the old one; the loss appears at d26c4a55 (the
+faithful rewrite). Cause: `with-index` called `std.findall (leaf-of Cs _ _)`,
+which copies the whole matrix `Cs` once per literal (24 s on ALG200+1,
+1428 literals), so the 1-2 s stages never reached the search. Fixed
+(b0f2a28e): same steps (equal to nanoCoP-i's counts where measured), same
+certificates on the 46 tests. Rerun of the 200 (`runi.sh`, 2 jobs on cores
+12-13, load 5-9): 153 proved (was 149): AGT002+2 and ALG200+1 back, plus
+AGT004+2, AGT015+1, AGT017+1, NUM297+1, NUM299+1, NUM315+1; 4 lost
+(GEJ010+1, GEJ019+2, SET008+3, SET629+3), which need 0.9-2.3 s of CPU at a
+stage of 1-2 s with the same steps and times before and after the fix
+(load noise). ALG199+1 still times out: its stages 2-4 need 1.07-1.46 s
+for a 1 s limit (nanoCoP-i: 0.37-0.44 s, same steps).
+
 Times: BENCH level 1 run on cores 0-3 just after each other gave 9.70 s
 (9.1.1) and 5.48 s (9.2) for the attempts in all, the reverse of
 RESULTS92.md's 1.24 times slower on 9.2; the load moved between 3 and 8
