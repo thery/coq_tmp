@@ -11,7 +11,7 @@ accumulate check.
 
 % Print the problem Name and the depths that meson finds on it (one per part
 % of its negation), which are Ds up to order.
-pred depths i:string, i:list int.
+pred depths string, list int.
 depths Name Ds :- meson-problem Name S, show-problem Name {parse S}, meson {parse S} Es, !,
   print {calc ("meson: " ^ {meson-text Es})},
   (same-ints Es Ds ; print "  got" Es "expected" Ds, fail).
@@ -25,7 +25,7 @@ meson-text Ds S :- S is "valid, its negation splits into " ^ {std.any->string {s
 
 % Print the formula S, prove it with meson and print the depth of the
 % refutation of each part of its negation.
-pred proved-by i:(pred i:form, o:list int), i:string.
+pred proved-by (pred form -> list int), string.
 proved-by P S :- show-formula "Formula" {parse S}, P {parse S} Ds, !,
   print {calc ({std.any->string P} ^ ": " ^ {meson-text Ds})}.
 

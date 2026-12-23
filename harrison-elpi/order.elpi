@@ -7,37 +7,41 @@
 % The variables of the terms compared are marked by var-c (hypotheses for
 % eigenvariables, a clause for the numbered variables of completion.elpi),
 % and the precedence on function symbols is a set of bigger clauses added
-% with =>.
+% with ==>.
 
 % X stands for a variable.
-pred var-c i:term.
+pred var-c term.
 
 % Function symbol F is above G in the precedence.
-pred bigger i:string, i:string.
+pred bigger string, string.
 
 % The precedence clauses of a weight list: later symbols are bigger.
-pred precedence i:list string, o:list prop.
+pred precedence list string -> list (pred).
 precedence [] [].
-precedence [W|Ws] Ps :- precedence Ws Ps1, std.map Ws (v\ p\ p = bigger v W) Ps0, std.append Ps0 Ps1 Ps.
+precedence [W|Ws] Ps :- precedence Ws Ps1, std.map Ws (bigger-rule W) Ps0, std.append Ps0 Ps1 Ps.
+
+% The clause: V is bigger than W.
+func bigger-rule string, string -> (pred).
+bigger-rule W V (bigger V W).
 
 % Harrison's weight: same symbol with more arguments, or bigger symbol.
-pred heavier i:string, i:int, i:string, i:int.
+pred heavier string, int, string, int.
 heavier F N G M :- F = G, !, N > M.
 heavier F _ G _ :- bigger F G.
 
 % S > T in the lexicographic path order.
-pred lpo-gt i:term, i:term.
+pred lpo-gt term, term.
 lpo-gt S X :- var-c X, !, not (S == X), occurs-in X S.
 lpo-gt (fn _ As) T :- std.exists As (lpo-le T), !.
 lpo-gt (fn F As) (fn G Bs) :- std.forall Bs (lpo-gt (fn F As)),
   (F = G, lpo-lex As Bs ; heavier F {std.length As} G {std.length Bs}), !.
 
-pred lpo-ge i:term, i:term.
+pred lpo-ge term, term.
 lpo-ge S T :- S == T, !.
 lpo-ge S T :- lpo-gt S T.
 
 % Lexicographic extension of lpo-gt to argument lists of the same length.
-pred lpo-lex i:list term, i:list term.
+pred lpo-lex list term, list term.
 lpo-lex [A|As] [B|Bs] :- lpo-gt A B, !, std.length As N, std.length Bs N.
 lpo-lex [A|As] [B|Bs] :- A == B, lpo-lex As Bs.
 
@@ -46,5 +50,5 @@ func occurs-in term, term.
 occurs-in X T :- X == T, !.
 occurs-in X (fn _ As) :- std.exists As (occurs-in X), !.
 
-pred lpo-le i:term, i:term.
+pred lpo-le term, term.
 lpo-le T S :- lpo-ge S T.

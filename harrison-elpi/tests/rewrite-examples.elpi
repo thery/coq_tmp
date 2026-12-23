@@ -8,21 +8,25 @@ accumulate check.
 
 % Rewriting the term S with the equations Eqs, each used from left to right,
 % gives the normal form N: prints the rules, the term and its normal form.
-pred rewrites-to i:list string, i:string, i:string.
+pred rewrites-to list string, string, string.
 rewrites-to Eqs S N :- rewriting Eqs S R, R = {parset N}.
 
 % Rewrite the term S with the equations Eqs, each used from left to right:
 % prints the rules, the term and its normal form.
-pred normal-form i:list string, i:string.
+pred normal-form list string, string.
 normal-form Eqs S :- rewriting Eqs S _.
 
 % Like normal-form, giving the normal form R.
-pred rewriting i:list string, i:string, o:term.
+pred rewriting list string, string -> term.
 rewriting Eqs S R :- std.map Eqs parse Fs, rules Fs Rs,
-  print "Rules (each equation used from left to right):", std.forall Eqs (e\ print "  " {rex.replace " = " " → " e}),
+  print "Rules (each equation used from left to right):", std.forall Eqs show-rule,
   T = {parset S}, print {calc ("Term: " ^ {ppt T})},
-  (Rs => rewrite T R),
+  (Rs ==> rewrite T R),
   print {calc ("rewrite (to normal form): " ^ {ppt R})}.
+
+% Print the equation E as a rule.
+pred show-rule string.
+show-rule E :- print "  " {rex.replace " = " " → " E}.
 
 example "rewrite 3 * 2 + 4" (rewrites-to
   ["0 + x = x", "S(x) + y = S(x + y)", "0 * x = 0", "S(x) * y = y + x * y"]

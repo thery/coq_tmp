@@ -8,19 +8,19 @@ accumulate cong.
 accumulate check.
 
 % The formula S is (B = tt) or is not (B = ff) valid, by congruence closure.
-pred cc i:string, i:bool.
+pred cc string, bool.
 cc S B :- F = {parse S}, cc.show F,
   answers ccvalid F B "ccvalid (congruence closure)" "valid: the goal follows from the equations"
     "not valid: the equations do not force the goal".
 
 % What is assumed and what is to be proved.
-pred cc.show i:form.
+pred cc.show form.
 cc.show (A --> G) :- !, show-formula "Equations assumed" A, show-formula "Goal" G.
 cc.show F :- show-formula "Formula" F.
 
 % Print the formula S (the equations assumed and the goal) and whether the
 % decision procedure P (ccvalid) finds that it is valid.
-pred decided-by i:(pred i:form), i:string.
+pred decided-by (pred form), string.
 decided-by P S :- F = {parse S}, cc.show F,
   answers P F _ {std.any->string P} "valid: the goal follows from the equations"
     "not valid: the equations do not force the goal".

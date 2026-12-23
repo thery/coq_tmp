@@ -4,7 +4,7 @@ An Elpi (λProlog) version of the procedures of John Harrison's *Handbook of
 Practical Logic and Automated Reasoning* (Cambridge University Press, 2009).
 Harrison's OCaml code (https://www.cl.cam.ac.uk/~jrh13/atp/, © 2003–2007
 John Harrison, BSD licence, see `LICENSE-Harrison.txt`) is the specification;
-the Elpi files use Elpi's own means (binders, unification variables, `=>`,
+the Elpi files use Elpi's own means (binders, unification variables, `==>`,
 search, constraints) rather than following the OCaml line by line.
 
 The full description, procedure by procedure, with the Elpi features used,
@@ -26,4 +26,32 @@ need no escapes: `parse "p ∧ q ⇒ q ∨ r"`.
   the steps of Harrison's resolution (`ocaml/rescount.ml`).
   The OCaml sources are downloaded into `ocaml-src/` (not versioned).
 
-Requires Elpi 3.7.1 (`opam env --root=/home/thery/opam-rocq.9.1.0 --switch=native`).
+## Elpi syntax
+
+The code is written in Elpi 4 syntax (the rules, with quotes of the Elpi
+manual, are in `ELPI4.md`):
+
+- signatures without modes: `pred p A, B -> C.` (inputs before `->`,
+  outputs after; `pred p -> A.` when all are outputs), `func` for the
+  deterministic ones; `(pred)` for the type of a goal or a rule;
+- types and constructors with `data` and `symb`: `data form.`,
+  `symb (&&) : form -> form -> form.`;
+- local hypotheses with `==>` (`H ==> G`, several as a list `[H1, H2] ==> G`),
+  and `=!=>` where the hypothesis ends with a cut: `copy (fvar N) X =!=> copy F G`.
+- no anonymous predicates as arguments of `std.map`, `std.forall`,
+  `std.fold`, `solutions`, ...: each is a named predicate with a signature,
+  e.g. `std.forall Eqs unify-pair` with `unify-pair (pr S T) :- S = T.`
+  Lambdas remain for binders (`pi x\`, the bodies of `all` and `ex`, terms
+  with a hole) and for the continuations given to `askolemize`, `skolemize`
+  and the definitional CNF, whose argument only exists under the binders
+  those open.
+
+One predicate, `herbloop.next` (herbrand.elpi), keeps the old `i:` / `o:`
+markers: it has an output before its last input, which `->` cannot express.
+
+Requires Elpi 4.1.1 (`opam env --root=/home/thery/opam-rocq.9.1.0 --switch=alectryon`).
+The elements of sets are ordered by `compare` (lib.elpi), the order of
+OCaml's compare on Harrison's types, so that results do not depend on Elpi's
+internal order of constants (which changed between Elpi 3.7.1 and 4.1.1).
+`doc/harrison-elpi.typ` still describes the Elpi 3.7.1 version (syntax of
+its code excerpts, and timings).

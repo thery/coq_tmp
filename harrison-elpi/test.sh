@@ -1,7 +1,8 @@
 #!/bin/sh
 # Run the Elpi example files given as arguments (default: all tests/*-examples.elpi);
 # full logs (with what each example prints) in tests/logs/.
-eval $(opam env --root=/home/thery/opam-rocq.9.1.0 --switch=native 2>/dev/null)
+# Elpi 4.1.1 (opam switch alectryon).
+eval $(opam env --root=/home/thery/opam-rocq.9.1.0 --switch=alectryon 2>/dev/null)
 cd "$(dirname "$0")"
 ulimit -v 8000000 2>/dev/null
 mkdir -p tests/logs

@@ -6,63 +6,83 @@ accumulate check.
 
 % S is (B = tt) or is not (B = ff) a tautology: prints "S: a tautology" or
 % "S: not a tautology".
-pred taut i:bool, i:string.
+pred taut bool, string.
 taut B S :- answers tautology {parse S} B {pp {parse S}} "a tautology" "not a tautology".
 
 % Each formula of Ss is a tautology (printed as by taut).
-pred all-tautologies i:list string.
+pred all-tautologies list string.
 all-tautologies Ss :- std.forall Ss (taut tt).
 
 % No formula of Ss is a tautology (printed as by taut).
-pred no-tautologies i:list string.
+pred no-tautologies list string.
 no-tautologies Ss :- std.forall Ss (taut ff).
 
 % The value of F is B when exactly the atoms Ss are true: prints the formula,
 % the atoms set true and the value.
-pred value-for i:string, i:list string, i:bool.
-value-for F Ss B :- answers (f\ eval f {std.map Ss parse}) {parse F} B
+pred value-for string, list string, bool.
+value-for F Ss B :- answers (true-with {std.map Ss parse}) {parse F} B
   {calc ({pp {parse F}} ^ " with " ^ {std.string.concat ", " Ss} ^ " true, the others false")} "true" "false".
+
+% F is true when exactly the atoms Ts are true.
+func true-with list form, form.
+true-with Ts F :- eval F Ts.
 
 % Each pair (pr U A) is a formula U written with symbols and the same formula
 % A in Harrison's ASCII notation: both read as the same formula; prints
 % "U reads as ...".
-pred ascii-reads-as i:list (pair string string).
-ascii-reads-as Ps :- std.forall Ps (p\ sigma U A\ p = pr U A, {parse U} = {parse A},
-  print {calc (U ^ " reads as " ^ {pp {parse U}})}).
+pred ascii-reads-as list (pair string string).
+ascii-reads-as Ps :- std.forall Ps reads-as.
+
+pred reads-as pair string string.
+reads-as (pr U A) :- {parse U} = {parse A}, print {calc (U ^ " reads as " ^ {pp {parse U}})}.
 
 % The formula A, in Harrison's ASCII notation, is printed S with symbols:
 % prints the input and S.
-pred printed-with-symbols i:string, i:string.
+pred printed-with-symbols string, string.
 printed-with-symbols A S :- show-formula "Input" {parse A},
-  pp-unicode => (pp {parse A} S, print {calc ("printed with symbols: " ^ S)}).
+  pp-unicode ==> (pp {parse A} S, print {calc ("printed with symbols: " ^ S)}).
 
 % psubst P := Q maps In to Out (see gives).
-pred psubst-gives i:string, i:string, i:string, i:string.
+pred psubst-gives string, string, string, string.
 psubst-gives P Q In Out :- gives {calc ("psubst " ^ P ^ " := " ^ Q)} (psubst {parse P} {parse Q}) In Out.
 
 % Each procedure of Ps (nnf, dnf, ...) maps S to an equivalent formula:
 % prints the input, each result and "the input ⇔ its ...: a tautology".
-pred equivalent-forms i:list (func form -> form), i:string.
+pred equivalent-forms list (func form -> form), string.
 equivalent-forms Ps S :- F = {parse S},
-  std.forall Ps (p\ sigma G\ p F G, tautology (F <--> G)),
+  std.forall Ps (equivalent-by F),
   show-formula "Input" F,
-  std.forall Ps (p\ sigma G\ p F G, show-formula {std.any->string p} G),
-  std.map Ps (p\ t\ t is "the input ⇔ its " ^ {std.any->string p}) Ts,
+  std.forall Ps (show-by F),
+  std.map Ps equivalence-text Ts,
   if (Ps = [_]) (V = "a tautology") (if (Ps = [_, _]) (V = "both tautologies") (V = "all tautologies")),
   print {calc ({std.string.concat ", " Ts} ^ ": " ^ V)}.
 
+% P maps F to an equivalent formula.
+pred equivalent-by form, (func form -> form).
+equivalent-by F P :- P F G, tautology (F <--> G).
+
+% Print what P maps F to.
+pred show-by form, (func form -> form).
+show-by F P :- P F G, show-formula {std.any->string P} G.
+
+func equivalence-text (func form -> form) -> string.
+equivalence-text P T :- T is "the input ⇔ its " ^ {std.any->string P}.
+
 % Print the formula S, its atoms with the Elpi variables that stand for
 % their values, and the goal that valuation-goal makes of it.
-pred valuation-goal-of i:string.
+pred valuation-goal-of string.
 valuation-goal-of S :- F = {parse S}, show-formula "Formula" F, atoms F As,
   valuation-goal As F Vs G,
-  std.map2 As Vs (a\ v\ t\ t is "the value of " ^ {pp a} ^ " is " ^ {std.any->string v}) Ts,
+  std.map2 As Vs value-text Ts,
   print {calc ("Atoms: " ^ {std.string.concat ", " Ts})},
   print {calc ("Goal: " ^ {std.any->string G})}.
 
+func value-text form, bool -> string.
+value-text A V T :- T is "the value of " ^ {pp A} ^ " is " ^ {std.any->string V}.
+
 % Print the formula S and whether the tautology checker P finds that it is
 % a tautology.
-pred decided-by i:(pred i:form), i:string.
+pred decided-by (pred form), string.
 decided-by P S :- F = {parse S}, show-formula "Formula" F,
   answers P F _ {std.any->string P} "a tautology, true in every valuation"
     "not a tautology, false in some valuation".

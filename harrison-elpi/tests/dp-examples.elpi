@@ -13,33 +13,40 @@ func def-name form -> string.
 pp.form _ _ V S :- def-name V S.
 
 % The clause set Cls, made by Label, has N clauses.
-pred size-is i:string, i:int, i:clauses.
+pred size-is string, int, clauses.
 size-is Label N Cls :- std.length Cls M,
   def-names Names,
-  Names => (print {calc (Label ^ ": " ^ {std.any->string M} ^ " clauses " ^ {pp-sets Cls})}, M = N).
+  Names ==> (print {calc (Label ^ ": " ^ {std.any->string M} ^ " clauses " ^ {pp-sets Cls})}, M = N).
 
 % The names p_1, p_2, ... of the atoms defined so far, as def-name rules.
-pred def-names o:list prop.
+pred def-names -> list (pred).
 def-names Names :- std.findall (defined _ _) Ds, std.rev Ds Ds1,
-  std.map2 Ds1 {std.iota {std.length Ds1}} (d\ i\ c\ sigma V I S\ d = defined _ V,
-    I is i + 1, S is "p_" ^ {std.any->string I}, c = def-name V S) Names.
+  std.map2 Ds1 {std.iota {std.length Ds1}} def-name-rule Names.
+
+% The rule naming p_(I+1) the atom V of the definition D.
+func def-name-rule (pred), int -> (pred).
+def-name-rule (defined _ V) I (def-name V S) :- I1 is I + 1, S is "p_" ^ {std.any->string I1}.
 
 % Clauses of the input S by defcnf and defcnfs: their number is N.
-pred cnf-size i:string, i:(pred i:form, i:(pred i:clauses)), i:string, i:int.
+pred cnf-size string, (pred form, (pred clauses)), string, int.
 cnf-size Label Def S N :- show-formula "Input" {parse S}, Def {parse S} (size-is Label N).
 
 % Print the input S and the clauses that Def (defcnf or defcnfs) makes of
 % it, one per line.
-pred clauses-by i:(pred i:form, i:(pred i:clauses)), i:string.
+pred clauses-by (pred form, (pred clauses)), string.
 clauses-by Def S :- show-formula "Input" {parse S},
-  Def {parse S} (cls\ sigma Names\ def-names Names, Names => (
+  Def {parse S} (cls\ sigma Names\ def-names Names, Names ==> (
     print {calc ({std.any->string Def} ^ ": " ^ {count {std.length cls} "clause" "clauses"})},
-    std.forall cls (c\ print {calc ("   " ^ {pp-sets [c]})}))).
+    std.forall cls show-clause)).
+
+% Print the clause C, indented.
+pred show-clause list form.
+show-clause C :- print {calc ("   " ^ {pp-sets [C]})}.
 
 % Print the clauses Ss (lists of literals) and whether DPLL finds a
 % valuation that makes them all true.
-pred dpll-on i:list (list string).
-dpll-on Ss :- std.map Ss (c\ cl\ std.map c parse cl) Cls,
+pred dpll-on list (list string).
+dpll-on Ss :- std.map Ss parse-all Cls,
   print {calc ("Clauses: " ^ {pp-sets Cls})},
   (dpll Cls, !, V = "satisfiable, some valuation makes all the clauses true"
   ; V = "unsatisfiable, no valuation makes all the clauses true"),
@@ -47,30 +54,48 @@ dpll-on Ss :- std.map Ss (c\ cl\ std.map c parse cl) Cls,
 
 % definition-cnf v (p op q) are the clauses of simpcnf (v ⇔ p op q) for
 % op = ∧, ∨, ⇔ and p, q among the literals Ls: prints the number of cases.
-pred definitions-as-simpcnf i:list string.
+pred definitions-as-simpcnf list string.
 definitions-as-simpcnf Ls :- std.map Ls parse Fs,
-  pi v\ std.forall [(&&), (||), (<-->)] (op\ std.forall Fs (p\ std.forall Fs (q\
-    sigma A B\ definition-cnf v (op p q) A, simpcnf (v <--> op p q) B, A == B))),
+  pi v\ std.forall [(&&), (||), (<-->)] (definition-agrees v Fs),
   std.length Ls N, M is 3 * N * N,
   print {calc ("definition-cnf v (p op q) = simpcnf (v ⇔ p op q) for op = ∧, ∨, ⇔ and p, q among " ^
     {std.string.concat ", " Ls} ^ " (" ^ {std.any->string M} ^ " cases)")}.
 
+% definition-cnf V (P Op Q) = simpcnf (V <--> P Op Q) for P, Q in Fs.
+pred definition-agrees form, list form, (form -> form -> form).
+definition-agrees V Fs Op :- std.forall Fs (definition-agrees.left V Fs Op).
+
+pred definition-agrees.left form, list form, (form -> form -> form), form.
+definition-agrees.left V Fs Op P :- std.forall Fs (definition-agrees.both V Op P).
+
+pred definition-agrees.both form, (form -> form -> form), form, form.
+definition-agrees.both V Op P Q :- definition-cnf V (Op P Q) A, simpcnf (V <--> Op P Q) B, A == B.
+
 % Truth tables, dpllsat and dpsat agree on the satisfiability of each
 % formula of Ss: prints each formula and the common answer.
-pred same-satisfiability i:list string.
-same-satisfiability Ss :- std.forall Ss (s\ sigma F\ parse s F,
+pred same-satisfiability list string.
+same-satisfiability Ss :- std.forall Ss same-satisfiability.one.
+
+pred same-satisfiability.one string.
+same-satisfiability.one S :- parse S F,
   (satisfiable F, dpllsat F, dpsat F, print {calc ({pp F} ^ ": satisfiable (truth tables, dpllsat, dpsat)")}
-  ; not (satisfiable F), not (dpllsat F), not (dpsat F), print {calc ({pp F} ^ ": unsatisfiable (truth tables, dpllsat, dpsat)")})).
+  ; not (satisfiable F), not (dpllsat F), not (dpsat F), print {calc ({pp F} ^ ": unsatisfiable (truth tables, dpllsat, dpsat)")}).
 
 % dptaut and dplltaut both find that each formula of Ss is a tautology.
-pred dp-tautologies i:list string.
-dp-tautologies Ss :- std.forall Ss (s\ sigma F\ parse s F, dptaut F, dplltaut F,
-  print {calc ({pp F} ^ ": a tautology (dptaut, dplltaut)")}).
+pred dp-tautologies list string.
+dp-tautologies Ss :- std.forall Ss dp-tautology.
+
+pred dp-tautology string.
+dp-tautology S :- parse S F, dptaut F, dplltaut F,
+  print {calc ({pp F} ^ ": a tautology (dptaut, dplltaut)")}.
 
 % dptaut and dplltaut both find that no formula of Ss is a tautology.
-pred dp-non-tautologies i:list string.
-dp-non-tautologies Ss :- std.forall Ss (s\ sigma F\ parse s F, not (dptaut F), not (dplltaut F),
-  print {calc ({pp F} ^ ": not a tautology (dptaut, dplltaut)")}).
+pred dp-non-tautologies list string.
+dp-non-tautologies Ss :- std.forall Ss dp-non-tautology.
+
+pred dp-non-tautology string.
+dp-non-tautology S :- parse S F, not (dptaut F), not (dplltaut F),
+  print {calc ({pp F} ^ ": not a tautology (dptaut, dplltaut)")}.
 
 % The formulas generated by propexamples.elpi, by name.
 func generated-formula string -> form.
@@ -81,13 +106,13 @@ generated-formula "prime 17" F :- prime 17 F.
 generated-formula "ramsey 3 3 6" F :- ramsey 3 3 6 F.
 
 % How the tautology checkers are printed.
-func checker-name (pred i:form) -> string.
+func checker-name (pred form) -> string.
 checker-name dptaut "dptaut (Davis-Putnam)".
 checker-name dplltaut "dplltaut (DPLL)".
 
 % The checker P finds that the formula generated as Name is (B = tt) or is
 % not (B = ff) a tautology: prints the formula and the answer.
-pred taut i:(pred i:form), i:string, i:bool.
+pred taut (pred form), string, bool.
 taut P Name B :- generated-formula Name F, show-problem Name F,
   answers P F B {checker-name P} "a tautology" "not a tautology".
 

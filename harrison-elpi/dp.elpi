@@ -25,11 +25,11 @@ namespace dp {
 
 % A clause of the set.
 :index (20) "DTree"
-pred clause o:list int.
+pred clause -> list int.
 
 % The clauses containing the literal L (the last hypothesis is the current
 % list; code 0 lists the clauses with at most one literal).
-pred with o:int, o:list (list int).
+pred with -> int, list (list int).
 
 func with-list int -> list (list int).
 with-list L Cs :- with-base L B, with-added L B Cs.
@@ -42,30 +42,30 @@ with-base _ [].
 % would copy the lists of its literals: they are recorded as one hypothesis
 % added L C per literal L instead, read by a findall once the hypothesis
 % grown says there are some.
-pred added o:int, o:list int.
+pred added -> int, list int.
 pred grown.
 
 func with-added int, list (list int) -> list (list int).
 with-added L B Cs :- grown, !, std.findall (added L C_) As, std.map As added-clause As1, append As1 B Cs.
 with-added _ B B.
 
-func added-clause prop -> list int.
+func added-clause (pred) -> list int.
 added-clause (added _ C) C.
 
 % The clauses containing L are gone (removed: L is true, pure or
 % eliminated), or L is gone from its clauses (deleted: L is false); one
 % indexed query tells both.
-kind status type.
-type removed, deleted status.
-pred status o:int, o:status.
+data status.
+symb removed, deleted : status.
+pred status -> int, status.
 
-pred deleted i:int.
+pred deleted int.
 deleted L :- status L deleted.
 
 % The code of a literal, and the last code given to an atom.
 :index (12) "DTree"
-pred code o:form, o:int.
-pred last-code o:int.
+pred code -> form, int.
+pred last-code -> int.
 last-code 0.
 
 % The opposite of a literal (a fact for each code given).
@@ -82,7 +82,7 @@ remaining [L|Ls] R :- status L S, !, S = deleted, remaining Ls R.
 remaining [L|Ls] [L|R] :- remaining Ls R.
 
 % The clause C is not removed and has at most one literal left: R.
-pred short i:list int, o:list int.
+pred short list int -> list int.
 short [] [].
 short [L|Ls] R :- status L S, !, S = deleted, short Ls R.
 short [L|Ls] [L] :- std.forall Ls deleted.
@@ -117,18 +117,18 @@ remove-occurrence L N T T1 :- N1 is N - 1, std.int.map.add L N1 T T1.
 
 % The rule applied when the one-literal and pure-literal rules do not:
 % resolution (Davis-Putnam) or case split (DPLL).
-kind strategy type.
-type resolution, splitting strategy.
+data strategy.
+symb resolution, splitting : strategy.
 
 % Prove K with the literal L made true, and then the clauses containing its
 % negation that are left with one literal (one-literal rule); fails on a
 % clause left with none. K gets the occurrence table.
-pred assume i:int, i:(pred i:table), i:table.
+pred assume int, (pred table), table.
 assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T2,
-  (status L removed, status NL deleted) => units {with-list NL} K T2.
+  [status L removed, status NL deleted] ==> units {with-list NL} K T2.
 
 % Prove K with the unit clauses of Cs made true.
-pred units i:list (list int), i:(pred i:table), i:table.
+pred units list (list int), (pred table), table.
 units [] K T :- K T.
 units [C|Cs] K T :- short C R, !, R = [U], assume U (units Cs K) T.
 units [_|Cs] K T :- units Cs K T.
@@ -136,13 +136,13 @@ units [_|Cs] K T :- units Cs K T.
 % The current clause set, closed under the one-literal rule and with table
 % T, is satisfiable: remove the pure literals, or else apply S to the best
 % atom; an empty table means an empty clause set.
-pred sat i:strategy, i:table.
+pred sat strategy, table.
 sat S T :- choose S {std.int.map.bindings T} none C, sat.next S C T.
 
-kind choice type.
-type none choice.
-type pure list int -> choice.        % the pure literals so far
-type best int -> int -> choice.      % the atom (as its positive literal) of lowest score so far, its score
+data choice.
+symb none : choice.
+symb pure : list int -> choice.       % the pure literals so far
+symb best : int -> int -> choice.     % the atom (as its positive literal) of lowest score so far, its score
 
 % Scan the table, by increasing literals: the pure literals if any, else the
 % atom of lowest score (the later one on ties, as OCaml's minimize), where the score
@@ -162,21 +162,21 @@ func score strategy, int, int -> int.
 score resolution M N X :- X is M * N - M - N.
 score splitting M N X :- X is 0 - M - N.
 
-pred sat.next i:strategy, i:choice, i:table.
+pred sat.next strategy, choice, table.
 sat.next _ none _.
 sat.next S (pure Ls) T :- remove-pure Ls (sat S) T.
 sat.next S (best P _) T :- apply S P T.
 
 % Prove K with the clauses of the pure literals Ls removed.
-pred remove-pure i:list int, i:(pred i:table), i:table.
+pred remove-pure list int, (pred table), table.
 remove-pure [] K T :- K T.
-remove-pure [L|Ls] K T :- remove-clauses L T T1, status L removed => remove-pure Ls K T1.
+remove-pure [L|Ls] K T :- remove-clauses L T T1, status L removed ==> remove-pure Ls K T1.
 
 % Apply the strategy to the atom P (its positive literal).
-pred apply i:strategy, i:int, i:table.
+pred apply strategy, int, table.
 apply resolution P T :- opposite P NP, sides P Cs, sides NP Ds,
   remove-clauses P T T1, remove-clauses NP T1 T2,
-  (status P removed, status NP removed, grown) => add {solutions (resolvent Cs Ds)} [] T2.
+  [status P removed, status NP removed, grown] ==> add {solutions (resolvent Cs Ds)} [] T2.
 apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
 
 % The current clauses containing L, without L.
@@ -196,7 +196,7 @@ without X [X|Ls] Ls :- !.
 without X [L|Ls] [L|R] :- without X Ls R.
 
 % A resolvent of a clause of Cs and a clause of Ds that is not a tautology.
-pred resolvent i:list (list int), i:list (list int), o:list int.
+pred resolvent list (list int), list (list int) -> list int.
 resolvent Cs Ds R :- std.mem Cs C, std.mem Ds D, merge C D R.
 
 % The union of the clauses C and D, if they have no opposite literals
@@ -209,46 +209,46 @@ merge [L|C] [M|D] R :- L < M, !, not (opposite L M), R = [L|R1], merge C [M|D] R
 merge [L|C] [M|D] R :- not (opposite M L), R = [M|R1], merge [L|C] D R1.
 
 % Record the resolvents Rs that are new (New so far), then go on with Davis-Putnam.
-pred add i:list (list int), i:list (list int), i:table.
+pred add list (list int), list (list int), table.
 add [] New T :- units New (sat resolution) T.
 add [R|Rs] New T :- clause R, remaining R R, !, add Rs New T.
-add [R|Rs] New T :- record-added R Hs, Hs => add Rs [R|New] {add-occurrences R T}.
+add [R|Rs] New T :- record-added R Hs, Hs ==> add Rs [R|New] {add-occurrences R T}.
 
 % The facts recording the clause C. A clause with at most one literal is
 % also recorded under the code 0, which is no literal: before any
 % assumption, the one-literal rule starts from these.
-func record list int -> list prop.
+func record list int -> list (pred).
 record C [clause C | Hs] :- std.map C (occurrence C) Occ,
   if (C = [_, _|_]) (Hs = Occ) (occurrence C 0 O, Hs = [O|Occ]).
 
 % The facts recording a resolvent C (see added).
-func record-added list int -> list prop.
+func record-added list int -> list (pred).
 record-added C [clause C | Hs] :- std.map C (added-fact C) Occ,
   if (C = [_, _|_]) (Hs = Occ) (Hs = [added 0 C|Occ]).
 
-func added-fact list int, int -> prop.
+func added-fact list int, int -> (pred).
 added-fact C L (added L C).
 
-func occurrence list int, int -> prop.
+func occurrence list int, int -> (pred).
 occurrence C L (with L [C|Cs]) :- with-list L Cs.
 
 % Run K with the clauses of Cls that are new added to the program, with
 % the table T of the clauses already there changed accordingly.
-pred add-clauses i:clauses, i:table, i:(pred i:table).
+pred add-clauses clauses, table, (pred table).
 add-clauses [] T K :- K T.
 add-clauses [C|Cs] T K :- codes C [] (add-clause Cs T K).
 
-pred add-clause i:clauses, i:table, i:(pred i:table), i:list int.
+pred add-clause clauses, table, (pred table), list int.
 add-clause Cs T K C :- clause C, !, add-clauses Cs T K.
-add-clause Cs T K C :- record C Hs, Hs => add-clauses Cs {add-occurrences C T} K.
+add-clause Cs T K C :- record C Hs, Hs ==> add-clauses Cs {add-occurrences C T} K.
 
 % K applied to the clause of the literals Ls: their codes inserted in the
 % clause Acc, codes being given to the atoms met for the first time.
-pred codes i:list form, i:list int, i:(pred i:list int).
+pred codes list form, list int, (pred list int).
 codes [] C K :- K C.
 codes [L|Ls] Acc K :- code L N, !, codes Ls {insert N Acc} K.
 codes [L|Ls] Acc K :- (L = neg P ; P = L), !, last-code N0, !, N is N0 + 2, N1 is N + 1,
-  (code P N, code (neg P) N1, (opposite N N1 :- !), (opposite N1 N :- !), last-code N) =>
+  [code P N, code (neg P) N1, (opposite N N1 :- !), (opposite N1 N :- !), last-code N] ==>
     codes [L|Ls] Acc K.
 
 func insert int, list int -> list int.
@@ -259,16 +259,16 @@ insert X [Y|Ys] [Y|R] :- insert X Ys R.
 
 % The clause set of the program, with occurrence table T, is satisfiable
 % with strategy S.
-pred satisfiable i:strategy, i:table.
+pred satisfiable strategy, table.
 satisfiable S T :- units {with-list 0} (sat S) T.
 
 }
 
 % Clause set Cls is satisfiable by Davis-Putnam (dp) or DPLL (dpll).
-pred dp i:clauses.
+pred dp clauses.
 dp Cls :- dp.add-clauses Cls {std.int.map.empty} (dp.satisfiable dp.resolution).
 
-pred dpll i:clauses.
+pred dpll clauses.
 dpll Cls :- dp.add-clauses Cls {std.int.map.empty} (dp.satisfiable dp.splitting).
 
 % Satisfiability and tautology through definitional CNF.

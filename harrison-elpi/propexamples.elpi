@@ -11,7 +11,7 @@ typeabbrev bits (func int -> form).
 typeabbrev bits2 (func int, int -> form).
 
 % A K-element sublist of a list (all of them on backtracking, in Harrison's order).
-pred choose i:int, i:list A, o:list A.
+pred choose int, list A -> list A.
 choose 0 _ [] :- !.
 choose K [X|Xs] [X|S] :- K1 is K - 1, choose K1 Xs S.
 choose K [_|Xs] S :- choose K Xs S.
@@ -35,15 +35,22 @@ index2 X I J (atom N []) :- N is X ^ "_" ^ int_to_string I ^ "_" ^ int_to_string
 % R(s,t) <= n: any colouring of the edges of K_n has a red s-clique or a blue t-clique.
 func ramsey int, int, int -> form.
 ramsey S T N (Red || Blue) :- range 1 N Vs,
-  list-disj {solutions (clique S Vs (e\ f\ f = e))} Red,
-  list-disj {solutions (clique T Vs (e\ f\ f = neg e))} Blue.
+  list-disj {solutions (clique S Vs red-edge)} Red,
+  list-disj {solutions (clique T Vs blue-edge)} Blue.
+
+% The edge atom E coloured red (E) or blue (not E).
+func red-edge form -> form.
+red-edge E E.
+
+func blue-edge form -> form.
+blue-edge E (neg E).
 
 % Conjunction of Col applied to the edges of a K-subset of Vs.
-pred clique i:int, i:list int, i:(func form -> form), o:form.
+pred clique int, list int, (func form -> form) -> form.
 clique K Vs Col C :- choose K Vs G, list-conj {std.map {solutions (edge G)} Col} C.
 
 % The atom p_i_j of an edge of the vertex set G.
-pred edge i:list int, o:form.
+pred edge list int -> form.
 edge G A :- choose 2 G [I, J], index2 "p" I J A.
 
 % Half and full adders.
@@ -59,14 +66,22 @@ fa X Y Z S C ((S <--> Sum) && (C <--> Carry)) :- halfsum {halfsum X Y} Z Sum, ca
 % N-bit ripple carry adder with carry in C 0 and carry out C N.
 func ripplecarry bits, bits, bits, bits, int -> form.
 ripplecarry X Y C Out N F :-
-  conjoin (i\ f\ sigma I1\ I1 is i + 1, fa {X i} {Y i} {C i} {Out i} {C I1} f) N F.
+  conjoin (ripplecarry.bit X Y C Out) N F.
+
+% The full adder of bit I.
+func ripplecarry.bit bits, bits, bits, bits, int -> form.
+ripplecarry.bit X Y C Out I F :- I1 is I + 1, fa {X I} {Y I} {C I} {Out I} {C I1} F.
 
 % Carry in fixed to false (ripplecarry0) or true (ripplecarry1).
 func ripplecarry0 bits, bits, bits, bits, int -> form.
-ripplecarry0 X Y C Out N F :- psimplify {ripplecarry X Y (i\ f\ if (i = 0) (f = bot) (C i f)) Out N} F.
+ripplecarry0 X Y C Out N F :- psimplify {ripplecarry X Y (carry-in bot C) Out N} F.
 
 func ripplecarry1 bits, bits, bits, bits, int -> form.
-ripplecarry1 X Y C Out N F :- psimplify {ripplecarry X Y (i\ f\ if (i = 0) (f = top) (C i f)) Out N} F.
+ripplecarry1 X Y C Out N F :- psimplify {ripplecarry X Y (carry-in top C) Out N} F.
+
+% The carries C with the carry in (bit 0) fixed to B.
+func carry-in form, bits, int -> form.
+carry-in B C I F :- if (I = 0) (F = B) (C I F).
 
 func mux form, form, form -> form.
 mux Sel In0 In1 ((neg Sel && In0) || (Sel && In1)).
@@ -80,11 +95,15 @@ func carryselect bits, bits, bits, bits, bits, bits, bits, bits, int, int -> for
 carryselect X Y C0 C1 S0 S1 C S N K F :- K1 is min N K,
   Fm = ((({ripplecarry0 X Y C0 S0 K1} && {ripplecarry1 X Y C1 S1 K1})
         && ((({C K1}) <--> {mux {C 0} {C0 K1} {C1 K1}})
-        && {conjoin (i\ f\ f = ({S i} <--> {mux {C 0} {S0 i} {S1 i}})) K1}))),
+        && {conjoin (carryselect.sum S C S0 S1) K1}))),
   if (K1 < K) (F = Fm)
      (N1 is N - K, F = (Fm && G),
       carryselect (offset K X) (offset K Y) (offset K C0) (offset K C1)
                   (offset K S0) (offset K S1) (offset K C) (offset K S) N1 K G).
+
+% Bit I of the sum is selected by the carry in.
+func carryselect.sum bits, bits, bits, bits, int -> form.
+carryselect.sum S C S0 S1 I F :- F = ({S I} <--> {mux {C 0} {S0 I} {S1 I}}).
 
 % Carry-select and ripple carry adders agree.
 func mk_adder_test int, int -> form.
@@ -92,26 +111,48 @@ mk_adder_test N K F :-
   carryselect (index "x") (index "y") (index "c0") (index "c1") (index "s0") (index "s1")
               (index "c") (index "s") N K CS,
   ripplecarry0 (index "x") (index "y") (index "c2") (index "s2") N R,
-  conjoin (i\ f\ f = ({index "s" i} <--> {index "s2" i})) N Eq,
+  conjoin (same-bit (index "s") (index "s2")) N Eq,
   F = (((CS && neg {index "c" 0}) && R) --> (({index "c" N} <--> {index "c2" N}) && Eq)).
 
+% Bit I of X and bit I of Y are equal.
+func same-bit bits, bits, int -> form.
+same-bit X Y I ({X I} <--> {Y I}).
 % Ripple carry stage separating off the lowest bit Z of the result.
 func rippleshift bits, bits, bits, form, bits, int -> form.
-rippleshift U V C Z W N F :- N1 is N - 1,
-  ripplecarry0 U V (i\ f\ sigma J\ if (i = N) (W N1 f) (J is i + 1, C J f))
-                   (i\ f\ sigma J\ if (i = 0) (f = Z) (J is i - 1, W J f)) N F.
+rippleshift U V C Z W N F :-
+  ripplecarry0 U V (rippleshift.carry N W C) (rippleshift.out Z W) N F.
+
+% The carries: C shifted by one, W N-1 at the top.
+func rippleshift.carry int, bits, bits, int -> form.
+rippleshift.carry N W C I F :- if (I = N) (W {calc (N - 1)} F) (J is I + 1, C J F).
+
+% The outputs: Z at the bottom, then W shifted by one.
+func rippleshift.out form, bits, int -> form.
+rippleshift.out Z W I F :- if (I = 0) (F = Z) (J is I - 1, W J F).
 
 % Naive N-bit multiplier by repeated ripple carry.
 func multiplier bits2, bits2, bits2, bits, int -> form.
 multiplier X _ _ Out 1 F :- !, F = (({Out 0} <--> {X 0 0}) && neg {Out 1}).
 multiplier X U V Out N F :- N1 is N - 1,
-  rippleshift (i\ f\ if (i = N1) (f = bot) (sigma J\ J is i + 1, X 0 J f)) (X 1) (V 2) {Out 1} (U 2) N Shift,
+  rippleshift (multiplier.row X N1) (X 1) (V 2) {Out 1} (U 2) N Shift,
   if (N = 2) (Rest = (({Out 2} <--> {U 2 0}) && ({Out 3} <--> {U 2 1})))
-     (std.map {range 2 N1} (k\ f\ sigma K1\ K1 is k + 1,
-        rippleshift (U k) (X k) (V K1) {Out k} (i\ g\ if (k = N1) (sigma J\ J is N + i, Out J g) (U K1 i g)) N f) Rs,
+     (std.map {range 2 N1} (multiplier.stage X U V Out N) Rs,
       list-conj Rs Rest),
   psimplify (({Out 0} <--> {X 0 0}) && (Shift && Rest)) F.
 
+% Row 0 of X shifted by one, false at the top bit N1.
+func multiplier.row bits2, int, int -> form.
+multiplier.row X N1 I F :- if (I = N1) (F = bot) (J is I + 1, X 0 J F).
+
+% The ripple carry stage K.
+func multiplier.stage bits2, bits2, bits2, bits, int, int -> form.
+multiplier.stage X U V Out N K F :- K1 is K + 1,
+  rippleshift (U K) (X K) (V K1) {Out K} (multiplier.carry U Out N K) N F.
+
+% Its carries: the outputs from bit N on at the last stage, else row K+1 of U.
+func multiplier.carry bits2, bits, int, int, int -> form.
+multiplier.carry U Out N K I G :- N1 is N - 1, K1 is K + 1,
+  if (K = N1) (J is N + I, Out J G) (U K1 I G).
 % Number of bits and i-th bit of a natural number.
 func bitlength int -> int.
 bitlength 0 0 :- !.
@@ -123,10 +164,18 @@ bit N X :- bit {calc (N - 1)} {calc (X div 2)}.
 
 % The bits X agree with the number M on N bits.
 func congruent_to bits, int, int -> form.
-congruent_to X M N F :- conjoin (i\ f\ if (bit i M) (X i f) (sigma A\ X i A, f = neg A)) N F.
+congruent_to X M N F :- conjoin (congruent_to.bit X M) N F.
+
+% Bit I of X, or its negation, as bit I of M is 1 or 0.
+func congruent_to.bit bits, int, int -> form.
+congruent_to.bit X M I F :- if (bit I M) (X I F) (X I A, F = neg A).
 
 % Tautology iff P is prime: no product of two smaller numbers equals P.
 func prime int -> form.
 prime P (neg (Mul && Cong)) :- bitlength P N,
-  multiplier (i\ j\ f\ f = ({index "x" i} && {index "y" j})) (index2 "u") (index2 "v") (index "out") {calc (N - 1)} Mul,
+  multiplier prime.product (index2 "u") (index2 "v") (index "out") {calc (N - 1)} Mul,
   congruent_to (index "out") P {calc (max N (2 * N - 2))} Cong.
+
+% The partial product x_I and y_J.
+func prime.product int, int -> form.
+prime.product I J ({index "x" I} && {index "y" J}).

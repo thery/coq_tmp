@@ -3,16 +3,16 @@
 % each the median of 5 runs of a loop of N iterations, minus the time of the
 % empty loop (a unary counter, one call per iteration) when marked "extra".
 
-kind nat type.
-type z nat.
-type s nat -> nat.
+data nat.
+symb z : nat.
+symb s : nat -> nat.
 
 func nat int -> nat.
 nat 0 z :- !.
 nat N (s M) :- nat {calc (N - 1)} M.
 
 % The time of G, in seconds.
-pred time-of i:prop, o:float.
+pred time-of (pred) -> float.
 time-of G T :- gettimeofday T0, (G, ! ; true), gettimeofday T1, T is T1 - T0.
 
 func median list float -> float.
@@ -27,127 +27,127 @@ insert X [Y|Ys] [Y|S] :- X > Y, !, insert X Ys S.
 insert X Ys [X|Ys].
 
 % The median of 5 times of G.
-pred median-time i:prop, o:float.
+pred median-time (pred) -> float.
 median-time G M :- time-of G T1, time-of G T2, time-of G T3, time-of G T4, time-of G T5,
   median [T1, T2, T3, T4, T5] M.
 
-pred report i:string, i:float, i:int.
+pred report string, float, int.
 report Name T N :- Us is T * 1000000.0 / int_to_real N, print Name Us.
 
 % Loops of N iterations.
-pred empty i:nat.
+pred empty nat.
 empty z.
 empty (s N) :- empty N.
 
-pred with-is i:int.
+pred with-is int.
 with-is 0 :- !.
 with-is N :- M is N - 1, with-is M.
 
-pred with-call i:nat.
+pred with-call nat.
 with-call z.
 with-call (s N) :- one, with-call N.
 pred one.
 one.
 
-pred with-cut i:nat.
+pred with-cut nat.
 with-cut z.
 with-cut (s N) :- one, !, with-cut N.
 
-pred with-not i:nat.
+pred with-not nat.
 with-not z.
 with-not (s N) :- not (zero (s N)), with-not N.
-pred zero i:nat.
+pred zero nat.
 zero z.
 
-pred with-eq i:nat, o:bool.
+pred with-eq nat -> bool.
 with-eq z _.
 with-eq (s N) X :- X = tt, with-eq N X.
 
 % Clause selection by first-argument indexing among 8 clauses, or by
 % trying 4 heads that fail before the one that matches.
-kind color type.
-type c1, c2, c3, c4, c5, c6, c7, c8 color.
-pred pick i:color.
+data color.
+symb c1, c2, c3, c4, c5, c6, c7, c8 : color.
+pred pick color.
 pick c1. pick c2. pick c3. pick c4. pick c5. pick c6. pick c7. pick c8.
-pred indexed i:nat.
+pred indexed nat.
 indexed z.
 indexed (s N) :- pick c5, indexed N.
-pred heads i:list color, i:nat.
+pred heads list color, nat.
 heads [c1|_] _ :- !.
 heads [c2|_] _ :- !.
 heads [c3|_] _ :- !.
 heads [c4|_] _ :- !.
 heads [_|_] z :- !.
 heads L (s N) :- heads L N.
-pred by-heads i:nat.
+pred by-heads nat.
 by-heads N :- heads [c5] N.
 
-pred with-map i:nat, i:std.int.map int.
+pred with-map nat, std.int.map int.
 with-map z _.
 with-map (s N) M :- std.int.map.find 50 M V, std.int.map.add 50 V M M1, with-map N M1.
 
-pred with-find i:nat, i:std.int.map int.
+pred with-find nat, std.int.map int.
 with-find z _.
 with-find (s N) M :- std.int.map.find 50 M _, with-find N M.
 
 % A hypothetical fact added, then looked up, at each iteration: in the
 % scope of the facts of the previous iterations or not.
-pred fact i:int.
-pred with-hyp i:nat.
+pred fact int.
+pred with-hyp nat.
 with-hyp z.
-with-hyp (s N) :- (fact 3 => fact 3), with-hyp N.
-pred with-nested-hyp i:nat.
+with-hyp (s N) :- (fact 3 ==> fact 3), with-hyp N.
+pred with-nested-hyp nat.
 with-nested-hyp z.
-with-nested-hyp (s N) :- fact 3 => (fact 3, with-nested-hyp N).
+with-nested-hyp (s N) :- fact 3 ==> (fact 3, with-nested-hyp N).
 
 % findall on a goal holding a list of K numbers (copied for each of the
 % 10 solutions), or on a small goal.
-pred digit o:int, i:list int.
-digit D _ :- std.mem [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] D.
-pred findall-big i:nat, i:list int.
+pred digit list int -> int.
+digit _ D :- std.mem [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] D.
+pred findall-big nat, list int.
 findall-big z _.
-findall-big (s N) L :- std.findall (digit _ L) _, findall-big N L.
-pred findall-small i:nat.
+findall-big (s N) L :- std.findall (digit L _) _, findall-big N L.
+pred findall-small nat.
 findall-small z.
-findall-small (s N) :- std.findall (digit _ []) _, findall-small N.
+findall-small (s N) :- std.findall (digit [] _) _, findall-small N.
 
 % A lambda capturing a list of K numbers applied, against a partial
 % application of a named predicate.
-pred lam-loop i:nat, i:(pred).
+pred lam-loop nat, (pred).
 lam-loop z _.
 lam-loop (s N) G :- G, lam-loop N G.
-pred holds i:list int.
+pred holds list int.
 holds _.
 
 % Rebuilding a list (copy, as std.append does) of 100 elements, each small or
 % holding a list of 200 numbers, against walking it.
-pred copy-list i:nat, i:list (list int).
+pred copy-list nat, list (list int).
 copy-list z _.
 copy-list (s N) L :- copy-list.aux L _, copy-list N L.
-pred copy-list.aux i:list (list int), o:list (list int).
+pred copy-list.aux list (list int) -> list (list int).
 copy-list.aux [] [].
 copy-list.aux [X|Xs] [X|Ys] :- copy-list.aux Xs Ys.
 % The same without occurs check (:nooc), as the data-building predicates of
 % the procedures.
-pred copy-list-nooc i:nat, i:list (list int).
+pred copy-list-nooc nat, list (list int).
 copy-list-nooc z _.
 copy-list-nooc (s N) L :- copy-list-nooc.aux L _, copy-list-nooc N L.
 :nooc
-pred copy-list-nooc.aux i:list (list int), o:list (list int).
+pred copy-list-nooc.aux list (list int) -> list (list int).
 copy-list-nooc.aux [] [].
 copy-list-nooc.aux [X|Xs] [X|Ys] :- copy-list-nooc.aux Xs Ys.
 % Binding a fresh variable to a list of 20 000 numbers, against passing the
 % list as an argument.
-pred bind-big i:nat, i:list int.
+pred bind-big nat, list int.
 bind-big z _.
 bind-big (s N) L :- (X = L, X = X, fail ; true), bind-big N L.
-pred bind-big-nooc i:nat, i:list int.
+pred bind-big-nooc nat, list int.
 bind-big-nooc z _.
 bind-big-nooc (s N) L :- (unsound_unif X L, X = X, fail ; true), bind-big-nooc N L.
-pred pass-big i:nat, i:list int.
+pred pass-big nat, list int.
 pass-big z _.
 pass-big (s N) L :- (holds L, fail ; true), pass-big N L.
-pred walk-list i:nat, i:list (list int).
+pred walk-list nat, list (list int).
 walk-list z _.
 walk-list (s N) L :- std.forall L (x\ true), walk-list N L.
 
@@ -157,12 +157,12 @@ walk-list (s N) L :- std.forall L (x\ true), walk-list N L.
 % with a clause variable X instead of the spill.
 func one -> int.
 one 1.
-pred use i:int, i:list int.
+pred use int, list int.
 use _ _.
-pred spill-in-if i:nat, i:list int.
+pred spill-in-if nat, list int.
 spill-in-if z _.
 spill-in-if (s N) L :- if fail true (use {one} L), spill-in-if N L.
-pred var-in-if i:nat, i:list int.
+pred var-in-if nat, list int.
 var-in-if z _.
 var-in-if (s N) L :- if fail true (one X, use X L), var-in-if N L.
 
@@ -179,8 +179,8 @@ main :-
   std.fold {std.iota 100} {std.int.map.empty} (i\ m\ m1\ std.int.map.add i i m m1) Map,
   median-time (with-find Nn Map) T8, report "extra: std.int.map.find (100 keys)" {calc (T8 - E)} N,
   median-time (with-map Nn Map) T9, report "extra: std.int.map.find and add (100 keys)" {calc (T9 - E)} N,
-  median-time (with-hyp Nn) T10, report "extra: => of a fact, then a lookup" {calc (T10 - E)} N,
-  median-time (with-nested-hyp Nn) T10b, report "extra: => of a fact, then a lookup, nested" {calc (T10b - E)} N,
+  median-time (with-hyp Nn) T10, report "extra: ==> of a fact, then a lookup" {calc (T10 - E)} N,
+  median-time (with-nested-hyp Nn) T10b, report "extra: ==> of a fact, then a lookup, nested" {calc (T10b - E)} N,
   N2 = 2000, nat N2 Nn2, median-time (empty Nn2) E2,
   median-time (findall-small Nn2) T11, report "extra: findall of 10 solutions, small goal" {calc (T11 - E2)} N2,
   std.iota 1000 L1000,
