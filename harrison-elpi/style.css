@@ -239,10 +239,14 @@ details.src pre.code { margin: 0; border-radius: 0; border: 0; border-top: 1px s
 /* the query is editable: a small pencil in the bar (the notice is in "About this page") */
 .runner .bar .pen { color: var(--muted); font-size: .9rem; margin-right: -4px; }
 .runner:focus-within .bar .pen { color: var(--accent); }
-/* the Monaco editor that replaces the text area (app.js): the same cues */
-.runner .editor { display: block; width: 100%; min-height: 42px; outline: 1px solid transparent; outline-offset: -1px; transition: outline-color .15s; }
-.runner .editor:hover { outline-color: color-mix(in srgb, var(--accent) 25%, transparent); }
-.runner .editor:focus-within { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: -2px; }
+/* the Monaco editor that replaces the text area (app.js): an input field inside the box, with
+   a thin border, apart from the output below; the same cues on hover and focus */
+.runner .editor { display: block; box-sizing: border-box; width: auto; min-height: 42px; margin: 10px 10px 10px; border: 1px solid var(--rule);
+  border-radius: 8px; overflow: hidden; background: var(--code-bg); transition: border-color .15s, box-shadow .15s; }
+.runner .editor:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--rule)); }
+.runner .editor:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent); }
+/* under the first box: what the editor shows */
+.editor-note { margin: -.6rem 0 1rem; font-size: .86rem; color: var(--ink2); }
 .monaco-hover { font-size: .8rem; }
 .btn { border: 0; border-radius: 999px; padding: .45em 1.1em; font: 650 .82rem "Text"; cursor: pointer; display: inline-flex; align-items: center; gap: .45em; transition: transform .1s, filter .2s, opacity .2s; }
 .btn:active { transform: scale(.96); }

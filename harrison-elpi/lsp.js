@@ -1,9 +1,16 @@
 // lsp.js: the language server of Elpi (elpi-webrunner/elpi-lsp-web.js) in a
-// Web Worker, for the query boxes: errors underlined as you type, types on hover.
+// Web Worker, for the query boxes: errors underlined as you type, types inline
+// and on hover, where a name is defined, the other occurrences of a variable.
+//
+// The server of elpi-webrunner 4.1.3 answers hover, definition, documentHighlight
+// and semanticTokens (and sends diagnostics); it has no inlay hints, completion
+// or code lens ("unsupported request"). The types shown inline are its hover
+// answers: for each variable of the box (first occurrence) and for the predicate
+// of each goal, the type the hover gives, unless it is a name of Elpi's own library.
 //
 // The server checks documents, that is programs, and there are no files: a
 // program of several files is checked when the client has opened all of them.
-// So the server is started at the first focus or hover of a box; the box opens
+// So each box opens, when it first comes near the screen (or gets the focus),
 // the file it runs against and the files that file accumulates, directly or not
 // (file:///elpi/PATH, PATH as in files.json), each once; and the box becomes a
 // small program of its own, next to the file it runs against:
@@ -83,8 +90,8 @@ function openFile(list, path) {
 
 // main: the file the box runs against (a path of files.json or its bare name);
 // unicode: the box runs its query under pp-unicode.
-// Returns {update(text), hover(line, character)}; onDiagnostics gets the
-// diagnostics in the coordinates of the box.
+// Returns {update(text), hover, highlights, types}; onDiagnostics gets the
+// diagnostics in the coordinates of the box. Positions are those of the box.
 export function box(main, unicode, onDiagnostics) {
   let uri = null, opening = null, version = 0, timer = null, last = null;
   const texts = new Map();     // version -> the box's text, to map the diagnostics of that version
@@ -122,6 +129,46 @@ export function box(main, unicode, onDiagnostics) {
     texts.set(++version, last);
     post({ method: 'textDocument/didChange', params: { textDocument: { uri, version }, contentChanges: [{ text: doc(last) }] } });
   }
+  // the server's document holds TEXT (sent now, not after the pause)
+  async function at(text) {
+    last = text;
+    clearTimeout(timer);
+    await open();
+    sync();
+  }
+  const ask = (method, line, character) =>
+    send(method, { textDocument: { uri }, position: { line: line + PREFIX_LINES, character } });
+  const shift = r => r && { start: { ...r.start, line: r.start.line - PREFIX_LINES }, end: { ...r.end, line: r.end.line - PREFIX_LINES } };
+  // where the name at (line, character) is defined: {file, line} (line from 1), or
+  // {builtin: true} for Elpi's own library, or null (a variable of the box, a string…)
+  async function definition(line, character) {
+    const d = await ask('textDocument/definition', line, character);
+    const t = Array.isArray(d) ? d[0] : d;
+    if (!t || !t.uri) return null;
+    if (t.uri.startsWith('elpi-builtin:')) return { builtin: true, file: t.uri.replace(/^.*\//, '') };
+    if (t.uri === uri) return null;
+    return { file: t.uri.replace('file:///elpi/', ''), line: t.range.start.line + 1 };
+  }
+  // the hover's text: its first block is `NAME : TYPE`
+  const typeOf = value => {
+    const m = /^```elpi-hover\n([\s\S]*?)\n```/.exec(value || '');
+    const i = m ? m[1].indexOf(' : ') : -1;
+    if (i < 0) return null;
+    let t = m[1].slice(i + 3).trim();
+    // (pred …) -> pred …, when the parentheses enclose the whole type
+    if (t.startsWith('(') && t.endsWith(')')) {
+      let depth = 0, whole = true;
+      for (let k = 0; k < t.length - 1; k++) { depth += t[k] === '(' ? 1 : t[k] === ')' ? -1 : 0; if (!depth) { whole = false; break; } }
+      if (whole) t = t.slice(1, -1);
+    }
+    return t;
+  };
+  const hoverAt = async (line, character) => {
+    const r = await ask('textDocument/hover', line, character);
+    if (!r || !r.contents) return null;
+    const c = r.contents;
+    return { value: typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => x.value ?? x).join('\n\n') : c.value, range: shift(r.range) };
+  };
   return {
     // the text changed (or the box got the focus): check it again, after a short pause
     update(text) {
@@ -129,16 +176,55 @@ export function box(main, unicode, onDiagnostics) {
       clearTimeout(timer);
       timer = setTimeout(async () => { await open(); sync(); }, 250);
     },
+    // the hover of the server, with the place where the name is defined
     async hover(text, line, character) {
-      if (last === null) last = text;
-      await open();
-      const r = await send('textDocument/hover', { textDocument: { uri }, position: { line: line + PREFIX_LINES, character } });
-      if (!r || !r.contents) return null;
-      const c = r.contents;
-      const value = typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => x.value ?? x).join('\n\n') : c.value;
-      const range = r.range && { start: { ...r.range.start, line: r.range.start.line - PREFIX_LINES },
-                                 end: { ...r.range.end, line: r.range.end.line - PREFIX_LINES } };
-      return { value, range };
+      await at(text);
+      const [h, d] = await Promise.all([hoverAt(line, character), definition(line, character)]);
+      if (!h || !h.value) return null;
+      const where = !d ? '' : d.builtin ? `\n\n*Defined in Elpi's standard library (${d.file}).*`
+        : `\n\n*Defined in ${d.file}, line ${d.line}.*`;
+      return { value: h.value.replace(/^```elpi-hover\n/, '```elpi\n') + where, range: h.range };
+    },
+    // the other occurrences of the name at (line, character) in the box: [{range, kind}]
+    async highlights(text, line, character) {
+      await at(text);
+      const hs = await ask('textDocument/documentHighlight', line, character);
+      return (hs || []).filter(h => h.range.start.line >= PREFIX_LINES).map(h => ({ kind: h.kind, range: shift(h.range) }));
+    },
+    // the types shown inline: [{line, character, label}], the position being the end of the name
+    async types(text, cancelled = () => false) {
+      await at(text);
+      const out = [], seen = new Set();
+      // goal: the next name is the predicate of a goal; brackets: the ones open around it,
+      // 'goal' for a parenthesis around goals, 'term' otherwise
+      let goal = true;
+      const brackets = [];
+      const lines = text.split('\n');
+      for (const [line, l] of lines.entries()) {
+        const re = /"(?:[^"\\]|\\.)*"|%.*$|([A-Z][A-Za-z0-9_']*)|([a-z][A-Za-z0-9_.'?-]*[A-Za-z0-9_'?]|[a-z])(\\)?|(=!=>|==>|=>|:-|[,;])|([([{])|([)\]}])|\S/g;
+        for (const m of l.matchAll(re)) {
+          if (cancelled()) return null;
+          const [tok, v, name, binder, sep, opening, closing] = m;
+          let want = false;
+          if (v && !seen.has(v)) { seen.add(v); want = true; }
+          else if (name && !binder && goal) want = true;
+          if (want) {
+            const character = m.index;
+            const h = await hoverAt(line, character);
+            const type = h && typeOf(h.value);
+            // a name: only if it is defined in the page's files (not Elpi's library, nor unknown)
+            const d = !v && type && await definition(line, character);
+            if (type && (v || (d && !d.builtin)))
+              out.push({ line, character: character + tok.length, label: type });
+          }
+          // a goal starts the box, and follows , ; ==> => among goals, or a parenthesis where a goal is expected
+          if (sep) goal = !brackets.length || brackets.at(-1) === 'goal';
+          else if (opening) { goal = goal && tok === '('; brackets.push(goal ? 'goal' : 'term'); }
+          else if (closing) { brackets.pop(); goal = false; }
+          else goal = false;
+        }
+      }
+      return out;
     },
   };
 }

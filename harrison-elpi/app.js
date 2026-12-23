@@ -141,11 +141,17 @@ function makeRunner(el) {
     ta.replaceWith(host);
     editor = M.editor.create(host, { ...EDITOR_OPTIONS, value: ta.value, ariaLabel: `${el.dataset.title || 'Try it'}: a query on ${main}` });
     checkers.set(editor.getModel().uri.toString(), checker);
-    const height = () => { host.style.height = Math.max(editor.getContentHeight(), 42) + 'px'; };
+    const height = () => { host.style.height = Math.max(editor.getContentHeight() + 2, 42) + 'px'; };
     editor.onDidContentSizeChange(height); height();
+    // line numbers only when the query has several lines
+    const numbers = () => editor.updateOptions({ lineNumbers: editor.getModel().getLineCount() > 1 ? 'on' : 'off' });
+    editor.onDidChangeModelContent(numbers); numbers();
+    // the types are shown once the box has been on the screen (this starts the language server)
+    host._checker = checker;
+    visible.observe(host);
     // an action, not addCommand: a command would run in the last editor created
     editor.addAction({ id: 'elpi-run', label: 'Run the query', keybindings: [M.KeyMod.CtrlCmd | M.KeyCode.Enter], run });
-    // the language server starts at the first focus of a box
+    // the text is checked again at each change
     editor.onDidChangeModelContent(() => checker.update(editor.getValue()));
     editor.onDidFocusEditorText(() => checker.update(editor.getValue()));
   });
@@ -158,21 +164,31 @@ function makeRunner(el) {
 // Loaded after the page; the query boxes switch to it when it is there.
 let M = null;
 const checkers = new Map();    // model uri -> the box's checker (lsp.js)
+let typesChanged = null;        // fires when a box gets its types (Monaco's Emitter)
+const visible = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) {
+    visible.unobserve(e.target);
+    e.target._checker.shown = true;
+    typesChanged?.fire();
+  }
+}, { rootMargin: '200px 0px' });
 const EDITOR_OPTIONS = {
   language: 'elpi', fontFamily: '"Mono", ui-monospace, monospace', fontSize: 13.5, lineHeight: 21,
-  minimap: { enabled: false }, lineNumbers: 'off', glyphMargin: false, folding: false, lineDecorationsWidth: 16,
+  minimap: { enabled: false }, lineNumbers: 'off', lineNumbersMinChars: 2, glyphMargin: false, folding: false, lineDecorationsWidth: 12,
   scrollBeyondLastLine: false, wordWrap: 'on', wrappingIndent: 'indent', renderLineHighlight: 'none',
   overviewRulerLanes: 0, hideCursorInOverviewRuler: true, overviewRulerBorder: false,
   scrollbar: { vertical: 'hidden', horizontal: 'hidden', alwaysConsumeMouseWheel: false, handleMouseWheel: false },
   padding: { top: 10, bottom: 10 }, fixedOverflowWidgets: true, automaticLayout: true, contextmenu: false,
-  occurrencesHighlight: 'off', selectionHighlight: false, matchBrackets: 'near', tabSize: 2,
+  occurrencesHighlight: 'singleFile', selectionHighlight: false, matchBrackets: 'near', tabSize: 2,
   unicodeHighlight: { ambiguousCharacters: false, invisibleCharacters: false, nonBasicASCII: false },
+  inlayHints: { enabled: 'on', fontSize: 11.5, fontFamily: '"Mono", ui-monospace, monospace', padding: false },
   quickSuggestions: false, suggestOnTriggerCharacters: false, wordBasedSuggestions: 'off',
 };
-// the colours of hl.js (style.css, --hl-*)
+// the colours of hl.js (style.css, --hl-*); muted (--muted) for the types shown inline and the
+// line numbers, hl (--accent) for the other occurrences of a name
 const COLOURS = {
-  light: { kw: 'a4317e', str: '2e7d32', com: '8a8f9c', var: '7a3fe0', num: 'c2560c', op: '3b4cca', attr: 'b26a00', ink: '26303f', bg: 'fbfaf7' },
-  dark:  { kw: 'f28fce', str: '9fdc8f', com: '6c7593', var: 'c3a6ff', num: 'ffb37a', op: '93a6ff', attr: 'f2c14e', ink: 'dfe3f0', bg: '12152a' },
+  light: { kw: 'a4317e', str: '2e7d32', com: '8a8f9c', var: '7a3fe0', num: 'c2560c', op: '3b4cca', attr: 'b26a00', ink: '26303f', bg: 'fbfaf7', muted: '7a8396', hl: '3b4cca' },
+  dark:  { kw: 'f28fce', str: '9fdc8f', com: '6c7593', var: 'c3a6ff', num: 'ffb37a', op: '93a6ff', attr: 'f2c14e', ink: 'dfe3f0', bg: '12152a', muted: '8790a8', hl: '8c9bff' },
 };
 function monacoTheme() { M?.editor.setTheme(root.dataset.theme === 'dark' ? 'elpi-dark' : 'elpi-light'); }
 const monacoReady = (async () => {
@@ -205,9 +221,13 @@ const monacoReady = (async () => {
         { token: 'string', foreground: c.str }, { token: 'comment', foreground: c.com, fontStyle: 'italic' },
         { token: 'variable', foreground: c.var }, { token: 'number', foreground: c.num },
         { token: 'operator', foreground: c.op, fontStyle: 'bold' }, { token: 'attribute', foreground: c.attr, fontStyle: 'bold' }],
-      colors: { 'editor.background': '#' + c.bg, 'editor.foreground': '#' + c.ink, 'focusBorder': '#00000000' } });
+      colors: { 'editor.background': '#' + c.bg, 'editor.foreground': '#' + c.ink, 'focusBorder': '#00000000',
+        'editorInlayHint.foreground': '#' + c.muted, 'editorInlayHint.background': '#00000000',
+        'editorLineNumber.foreground': '#' + c.muted + '99', 'editorLineNumber.activeForeground': '#' + c.muted,
+        'editor.wordHighlightBackground': '#' + c.hl + '24', 'editor.wordHighlightStrongBackground': '#' + c.hl + '38',
+        'editor.wordHighlightBorder': '#00000000', 'editor.wordHighlightStrongBorder': '#00000000' } });
   monacoTheme();
-  // hover: the type of a name, from the language server
+  // hover: the type of a name and where it is defined, from the language server
   M.languages.registerHoverProvider('elpi', { async provideHover(model, pos) {
     const checker = checkers.get(model.uri.toString());
     if (!checker) return null;
@@ -217,6 +237,28 @@ const monacoReady = (async () => {
       return { contents: [{ value: h.value }], range: h.range && new M.Range(h.range.start.line + 1, h.range.start.character + 1,
         h.range.end.line + 1, h.range.end.character + 1) };
     } catch { return null; }
+  } });
+  // the types shown inline (lsp.js: the hover's type of each variable and of the predicate of each goal)
+  typesChanged = new M.Emitter();
+  M.languages.registerInlayHintsProvider('elpi', { onDidChangeInlayHints: typesChanged.event,
+    async provideInlayHints(model, range, token) {
+      const checker = checkers.get(model.uri.toString());
+      if (!checker?.shown) return { hints: [], dispose() {} };
+      try {
+        const ts = await checker.types(model.getValue(), () => token.isCancellationRequested);
+        return { hints: (ts || []).map(t => ({ label: ': ' + t.label, kind: M.languages.InlayHintKind.Type,
+          position: { lineNumber: t.line + 1, column: t.character + 1 } })), dispose() {} };
+      } catch { return { hints: [], dispose() {} }; }
+    } });
+  // the other occurrences of the name under the cursor
+  M.languages.registerDocumentHighlightProvider('elpi', { async provideDocumentHighlights(model, pos) {
+    const checker = checkers.get(model.uri.toString());
+    if (!checker) return [];
+    try {
+      const hs = await checker.highlights(model.getValue(), pos.lineNumber - 1, pos.column - 1);
+      return hs.map(h => ({ kind: h.kind === 3 ? M.languages.DocumentHighlightKind.Write : M.languages.DocumentHighlightKind.Read,
+        range: new M.Range(h.range.start.line + 1, h.range.start.character + 1, h.range.end.line + 1, h.range.end.character + 1) }));
+    } catch { return []; }
   } });
   document.fonts?.ready.then(() => M.editor.remeasureFonts());
 })();
