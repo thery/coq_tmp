@@ -58,22 +58,25 @@ rigidify-term X N M :- var X, !, S is int_to_string N, X = fvar S, M is N + 1.
 rigidify-term (fn _ As) N M :- !, rigidify-terms As N M.
 rigidify-term _ N N.
 
-% The closure of a rigid clause over its rigid variables.
-func close-rigid list form -> inst (list form).
-close-rigid C R :- std.fold C [] rigid-vars-literal Rev, close-rigid.over {std.rev Rev} [] C R.
+% The number of rigid variables of a rigid clause (numbered from 0 on).
+func rigid-count list form -> int.
+rigid-count Ls K :- std.fold Ls 0 rigid-count-literal K.
 
-func close-rigid.over list string, list (pair string term), list form -> inst (list form).
-close-rigid.over [] Sub C (body D) :- std.map C (subst-rigid-literal Sub) D.
-close-rigid.over [V|Vs] Sub C (bind R) :- pi x\ close-rigid.over Vs [pr V x|Sub] C (R x).
+func rigid-count-literal form, int -> int.
+rigid-count-literal (neg A) K M :- !, rigid-count-literal A K M.
+rigid-count-literal (atom _ As) K M :- std.fold As K rigid-count-term M.
 
-% The names of the rigid variables, last met first.
-func rigid-vars-literal form, list string -> list string.
-rigid-vars-literal (neg A) Vs R :- !, rigid-vars-literal A Vs R.
-rigid-vars-literal (atom _ As) Vs R :- std.fold As Vs rigid-vars-term R.
+func rigid-count-term term, int -> int.
+rigid-count-term (fvar S) K M :- !, I is string_to_int S + 1, if (I > K) (M = I) (M = K).
+rigid-count-term (fn _ As) K M :- std.fold As K rigid-count-term M.
 
-func rigid-vars-term term, list string -> list string.
-rigid-vars-term (fvar S) Vs R :- !, if (std.mem! Vs S) (R = Vs) (R = [S|Vs]).
-rigid-vars-term (fn _ As) Vs R :- std.fold As Vs rigid-vars-term R.
+% The program clauses of the rigid clause Ls, numbered N, with its K rigid
+% variables abstracted, in one walk: as a subsumer and as lits.
+func rigid-rules int, int, int, list (pair string term), list form -> prop, prop.
+rigid-rules I K N Sub Ls (pi x\ S x) (pi x\ L x) :- I < K, !, V is int_to_string I, J is I + 1,
+  pi x\ rigid-rules J K N [pr V x|Sub] Ls (S x) (L x).
+rigid-rules _ _ N Sub Ls (pi d\ subsumer L1 d N :- all-in Ls1 d, not (dead N)) (lits N [L1|Ls1]) :-
+  std.map Ls (subst-rigid-literal Sub) [L1|Ls1].
 
 func subst-rigid-literal list (pair string term), form -> form.
 subst-rigid-literal Sub (neg A) (neg B) :- !, subst-rigid-literal Sub A B.
@@ -107,17 +110,14 @@ func rigid-instance inst (list form), int -> list form.
 rigid-instance (bind C) N R :- V is int_to_string N, M is N + 1, rigid-instance (C (fvar V)) M R.
 rigid-instance (body R) _ R.
 
-% The hypotheses of the unused clause N.
-func unused-hyps int, inst (list form), list form -> list prop.
-unused-hyps N Cl Ls [S, I, rigid N Ls|Rs] :- subsumer-rule Cl N S, lits-rule Cl N I, std.map Ls (l\ r\ r = rlit l N) Rs.
+% The hypotheses of the unused rigid clause Ls numbered N, I its lits rule.
+func unused-hyps int, list form -> prop, list prop.
+unused-hyps N Ls I [S, I, rigid N Ls|Rs] :- rigid-rules 0 {rigid-count Ls} N [] Ls S I,
+  std.map Ls (l\ r\ r = rlit l N) Rs.
 
 func lits-rule inst (list form), int -> prop.
 lits-rule (bind C) N (pi x\ R x) :- pi x\ lits-rule (C x) N (R x).
 lits-rule (body L) N (lits N L).
-
-func subsumer-rule inst (list form), int -> prop.
-subsumer-rule (bind C) N (pi x\ R x) :- pi x\ subsumer-rule (C x) N (R x).
-subsumer-rule (body [L|Ls]) N (pi d\ subsumer L d N :- all-in Ls d, not (dead N)).
 
 % Each of the literals unifies with a literal of D.
 pred all-in i:list form, i:list form.
@@ -132,9 +132,10 @@ subsumed Ls :- std.exists Ls (subsumed-at Ls), !.
 pred subsumed-at i:list form, i:form.
 subsumed-at D L :- subsumer L D _.
 
-% The numbers of the unused clauses that the closure Cl subsumes.
-func subsumed-by inst (list form) -> list int.
-subsumed-by Cl Ns :- fresh-instance Cl Ls, solutions (subsumed-by.one Ls) Ns.
+% The numbers of the unused clauses that the clause Ls (with unknowns)
+% subsumes; most often none, which one call tells without a findall.
+func subsumed-by list form -> list int.
+subsumed-by Ls Ns :- if (not (subsumed-by.one Ls _)) (Ns = []) (solutions (subsumed-by.one Ls) Ns).
 
 pred subsumed-by.one i:list form, o:int.
 subsumed-by.one [L|Ls] N :- rlit L N, rigid N R, std.forall Ls (std.mem R), not (gone N).
@@ -159,7 +160,7 @@ type queue list int -> list int -> queue.
 pred incorporate i:list form, i:int, o:list prop, o:list int.
 incorporate Ls N Hs Push :-
   if (trivial Ls ; subsumed Ls) (Hs = [], Push = [])
-     (close-rigid Ls Cl, unused-hyps N Cl Ls Hs0, subsumed-by Cl Ns, replace Ns N Hs0 Hs Push).
+     (unused-hyps N Ls I Hs0, (I => lits N Inst), subsumed-by Inst Ns, replace Ns N Hs0 Hs Push).
 
 pred replace i:list int, i:int, i:list prop, o:list prop, o:list int.
 replace [] N Hs [rank N N, slot N N|Hs] [N] :- !.
@@ -208,7 +209,7 @@ resloop.start Res Us Cls :- std.length Cls K, std.iota K Ns,
   Next is K + KU, HUs => Hs => resloop Res NUs (queue Ns []) Next.
 
 func unused-of.hyps inst (list form), int -> list prop.
-unused-of.hyps Cl N [rank N N, slot N N|Hs] :- unused-hyps N Cl {rigid-instance Cl 0} Hs.
+unused-of.hyps Cl N [rank N N, slot N N|Hs] :- unused-hyps N {rigid-instance Cl 0} _ Hs.
 
 % Positive resolution: one of the two clauses has only positive literals.
 pred presolvent i:int, i:int, o:list form.

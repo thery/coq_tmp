@@ -992,6 +992,20 @@ clauses.
   list and binding them. With the spills above: `resolution p46` 0.65 →
   0.44 s, p34 unchanged (95 against 98 ms) (in one process, median of 5
   alternated rounds, load 6).
+- *Kept clauses built from the rigid form* (resolution). A kept resolvent
+  was closed (its rigid variables collected, the list reversed, one binder
+  per variable), and its two program clauses were then built from the
+  closure, each walk applying the closure once per binder. The subsumer
+  and `lits` clauses are now built together from the rigid clause in one
+  substitution walk (`rigid-rules`), the instance for backward subsumption
+  is a call of the new `lits` clause, and backward subsumption first asks
+  whether any clause is subsumed (one call, usually failing) before
+  collecting them with a `findall`. Timed in place on p34 (353
+  incorporations, 20 repetitions each), building the clause took 27 µs and
+  the `findall` of backward subsumption 29 µs, against 14 µs for the
+  failing call. Whole runs: p34 0.108 → 0.104 s, p46 0.64 → 0.58 s (7
+  alternated rounds, load 9.5 to 10, so near noise); the code lost the
+  closing of rigid clauses (`close-rigid` and three helpers).
 - *Completion: the pending list and the critical pairs.* Timed in place
   (one run of `complete`, group theory): orienting the 1 606 pending pairs
   233 ms (rewriting 212 ms), the critical pairs of the 29 new rules 186 ms,
