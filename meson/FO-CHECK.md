@@ -1,0 +1,182 @@
+# A first-order checker for nano and nanoi certificates (design, 23 December 2026)
+
+Status: design only, nothing implemented. Waiting for a go.
+
+Goal: every first-order proof found by `nano` (classical, branch
+meson-nanofaith, `nano/nano.elpi`) and by `nanoi` (intuitionistic, branch
+meson-nanoi, `nano/nanoi.elpi`) is checked by Rocq. Today neither has a
+first-order checker: `icheck` (MesonIConn.v) and `ncheck` (MesonNC.v) are
+propositional.
+
+## 1. One checker, two semantics
+
+Both provers produce the same kind of proof: a non-clausal connection proof
+on the formula tree, with copies of clauses (instances) and Skolem terms for
+the δ positions. nanoi adds prefixes. The checker is therefore **one walk**
+(the one of MesonNC.v / MesonIConn.v, extended with quantifier nodes and
+terms) used twice:
+
+| | classical (`nano`) | intuitionistic (`nanoi`) |
+|---|---|---|
+| nodes | α, β, literals, γ (∀¹, ∃⁰), δ (∀⁰, ∃¹) | the same |
+| instance | position + term substitution | position + term substitution + prefix substitution (as `icheck`) |
+| connection | atoms equal after substitution | atoms equal after substitution, ground prefixes equal (as `icheck`) |
+| δ term | Skolem term `sk i args` | the same, plus its prefix; prefix constants also carry the term arguments |
+| extra side condition | none | domain condition: the prefix of each Skolem term in the value of a term variable is an initial part of the variable's prefix (nanoi's `addco`) |
+| semantics | Tarski, Prop-valued, domain any inhabited type | Kripke models with cumulative domains, Prop-valued |
+| lemmas | facts `IConnL`/`ILem` (as in MesonIConn.v) | the same |
+
+What is shared: syntax of terms and formulas, positions and `sub`, the
+instances and their substitutions, the walk, the extension clause computed
+by `isibs` (covering), the lemma facts, the Skolem interpretation lemma
+(section 4), the reification and the Elpi translation of the certificates.
+What differs: the prefixes and the domain condition, and the model in the
+soundness proof (one world or a Kripke frame).
+
+## 2. What a certificate must contain
+
+Ground data only: the checker does no unification, it compares.
+
+- For each clause instance: its position and the values of the term
+  variables of the γ positions above it in the instance (σQ), as ground
+  terms over the function symbols of the problem and the Skolem terms
+  `sk i [t1; ...; tn]` (`i` the δ position, `tj` the values of the term
+  variables in scope there). Variables left free by the search are set to
+  any closed term (a constant of the problem, or a fresh `sk` of arity 0
+  for an empty signature).
+- nanoi: as `icheck`, the values of the prefix variables (ground prefixes);
+  a prefix constant is named by its position **and the values of the term
+  variables in scope** (the witness world of `(A ⇒ B)⁰` depends on them);
+  Skolem terms carry their ground prefix.
+- The rules: start, decomposition (α choice / β split), connection
+  (reduction and extension in one rule, extension clause computed), lemma
+  facts. These are `icheck`'s constructors with terms in `IConn` (the
+  instance `sy` gets its term substitution).
+
+No reduction ordering, no occurs check: the terms of the certificate are
+finite ground trees, the Skolem term of a δ node names its arguments, and
+the soundness argument (section 4) only needs the subterm order of the
+finitely many Skolem terms that occur. (MesonIConn.v already showed that
+`icheck` needs no admissibility check for prefixes.)
+
+Elpi side: nano's certificate (`c-start`, `c-dec`, `c-ext ... I K Xs ...`)
+records the clauses and their variable instances; after the search they are
+bound. The translation is `toicheck`'s (positions, instances, isibs, lemma
+marks), extended with terms; the lesson of 23 December applies: make a
+ground copy first (Skolem terms and prefix constants carry their arguments,
+a DAG; never compare them with `==` or bind them to outputs before).
+
+## 3. The checkers and their soundness statements
+
+```
+fcheck  : form -> fcert -> bool      (* classical *)
+ficheck : form -> fcert -> bool      (* intuitionistic: fcheck + prefixes + domain condition *)
+
+Theorem fcheck_sound f t : fcheck f t ->
+  forall (D : Type) (d0 : D) (I : interp D), holds I f.        (* uses classic *)
+
+Theorem ficheck_sound f t : ficheck f t ->
+  forall (K : kripke) (w : K), forces K w f.                    (* uses classic in the proof *)
+
+Corollary ficheck_prop f t : ficheck f t -> holds I f.         (* one-world model; classic *)
+```
+
+`holds` is the meaning of the reified formula in Prop (atoms are Rocq
+propositions applied to Rocq terms, as the goals meson reifies).
+
+Plainly, about axioms:
+- classical: `classic` is needed (∀ over an infinite domain is not
+  decidable); meson's first-order tactic (MesonFO.v) already uses it.
+- intuitionistic: `ficheck_sound` is about Kripke models, proved with
+  `classic` in the metatheory. It does **not** give an axiom-free Rocq
+  proof of the goal: Prop is not a Kripke model (phase B2-A, the (G∨H)¹
+  step is Dummett's law), and the completeness route of phase B2 does not
+  exist for first order (no finite model property; first-order completeness
+  is not constructive). What the user gets for nanoi first order is (a)
+  validity in every Kripke model, checked by the kernel, and (b) a
+  Rocq proof of the goal with `classic` (the one-world corollary). A Rocq
+  proof without axioms needs the conversion to a sequent proof term
+  (DESIGN-INT.md), which this design does not provide.
+
+## 4. Soundness argument
+
+The proof of MesonNC.v (classical, boolean valuation, refuted path) and of
+MesonIConn.v (Kripke, realised path, worlds of ground prefixes) is kept;
+what changes:
+
+1. **Realised, in Prop.** A node is realised when it is true (polarity 1)
+   or false (polarity 0) under the valuation of its instance, at the world
+   of its prefix for nanoi. At a β node the path takes a realised child,
+   chosen with `classic` (finite Kripke models gave a boolean choice; with
+   arbitrary domains forcing is not decidable).
+2. **γ nodes** (∀¹, ∃⁰): realised for all values, so the instance given by
+   σQ is realised. nanoi: the value must exist at the world of the
+   variable's prefix (cumulative domains): it is built from Skolem terms
+   whose prefixes are initial parts (the domain condition) and from
+   constants of the base world.
+3. **δ nodes** (∀⁰, ∃¹) and **prefix constants**: interpreted by witnesses.
+   There is no choice axiom: the certificate holds finitely many ground
+   Skolem terms and prefix-constant instances. A lemma, by induction on
+   this list sorted by size, gives an interpretation that maps each to a
+   witness when one exists (`classic` decides existence; each step is a
+   Prop `exists` elimination, allowed since the goal is `False`). Then a
+   realised δ node has a realised child, as for the `pick` of
+   MesonIConn.v.
+4. Connections, isibs and covering, lemma facts: unchanged (the facts now
+   name ground atoms: predicate, argument terms, world).
+
+## 5. Reuse of the existing work
+
+| piece | from | reuse |
+|---|---|---|
+| formula tree, positions, `sub`, kinds, `isibs`, covering, refuted path | MesonNC.v (358 lines) | extended with γ/δ nodes; same proof structure |
+| prefixes, `gpre`/`lpre`, worlds `wd`, witness worlds, lemma facts `IConnL`/`ILem` | MesonIConn.v (501 lines) | kept; constants get term arguments |
+| boolean valuation from `atom_dec` (`ex_val`) | MesonNC.v | not usable for quantified formulas: replaced by `classic` |
+| Herbrand instances + Skolem case split in a tactic | MesonFO.v | the idea of section 4.3 (there done by `meson_skolem` case splits in generated proofs, here inside one lemma) |
+| translation of certificates (ground copy, positions, instances, isibs, lemma marks) | nano/toicheck.elpi (meson-nanoi) | extended with terms; a second front end for nano's certificate |
+| B2-A (direct Prop proof is a no-go) | tests/IConnProp.v | tells what the intuitionistic theorem can and cannot say (section 3) |
+
+## 6. Size (estimates, anchored on measured files)
+
+Measured anchors: MesonNC.v 358 lines (classical propositional checker and
+soundness), MesonIConn.v 501 lines (intuitionistic propositional with
+lemmas), toicheck.elpi about 500 lines. The figures below are estimates by
+analogy, not measurements.
+
+| part | Rocq | Elpi |
+|---|---|---|
+| terms, substitution, evaluation, Skolem interpretation lemma | 150 | |
+| classical `fcheck` + `fcheck_sound` (MesonNC with γ/δ, Prop path) | 400 | |
+| reification of first-order goals to the reflected syntax | 50 | 150 |
+| nano certificate → `fcheck` certificate | | 350 |
+| intuitionistic `ficheck` + `ficheck_sound` (Kripke with domains) | 550 | |
+| nanoi certificate → `ficheck` certificate (extends toicheck) | | 200 |
+| total | about 1150 | about 700 |
+
+## 7. Order
+
+1. Terms and the Skolem interpretation lemma (shared, small, checks the
+   choice-free argument first: **go/no-go** for the whole plan).
+2. Classical `fcheck` + soundness; nano's translation; tests on Pelletier
+   1-46 (nano's `problems.elpi`) and the nano benchmark proofs.
+3. Intuitionistic `ficheck` + soundness on Kripke models with cumulative
+   domains; nanoi's translation; tests on the 10 first-order theorems of
+   `problems-i.elpi` and the ILTP first-order proofs of nanoi.
+4. Tactic front ends (reify the goal, run the prover, check by
+   reflection), classical first.
+
+## 8. Risks
+
+- Section 4.3 inside the reflection proof: the witness interpretation must
+  be stable when later Skolem terms are added (they depend only on smaller
+  terms): to be checked first (step 1).
+- nanoi: cumulative domains and the domain condition: the exact form of
+  Otten's condition for terms with nested Skolem terms (prefix of each
+  Skolem subterm vs the variable's prefix) has to match `addco`; a
+  mismatch makes certificates fail, not accept.
+- Equality: TPTP problems with equality get axioms added by the
+  translator (as today); no special treatment.
+- Certificate size: copies multiply instances; lemma facts already avoid
+  the expansion that blew up SYJ202+1.005.
+- The intuitionistic result is not an axiom-free Rocq proof (section 3).
+  If the user needs that, only the conversion route remains.

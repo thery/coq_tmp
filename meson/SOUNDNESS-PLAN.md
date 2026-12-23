@@ -4,7 +4,8 @@ Status: phases A, B0, B1 done; B2-A (direct proof for Prop semantics): no-go (se
 Question: can meson check a
 connection proof itself (no conversion to a sequent proof), with a soundness
 theorem proved in Rocq, constructively for the intuitionistic version?
-Companion files: [DESIGN-INT.md](DESIGN-INT.md), [LITERATURE.md](LITERATURE.md).
+Companion files: [DESIGN-INT.md](DESIGN-INT.md), [LITERATURE.md](LITERATURE.md),
+[FO-CHECK.md](FO-CHECK.md) (design of a first-order checker for nano and nanoi).
 
 Each claim is marked **[checked]** (derived here and checked step by step on
 paper), **[source]** (read in the cited paper), or **[guess]** (not checked).
