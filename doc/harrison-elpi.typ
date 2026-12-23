@@ -990,7 +990,7 @@ stay under 23 bits.
 *Decision: machine integers with an overflow check* (`num.elpi`). Every
 operation that can overflow (sum, difference, product, negation, reading a
 numeral) is checked, and an overflow stops the program with the error
-"arithmetic overflow: A * B does not fit in Elpi's 63-bit integers": never a
+`arithmetic overflow: A * B does not fit in Elpi's 63-bit integers`: never a
 wrong result. Rationals are pairs numerator / positive denominator without
 common factor, reduced by gcd before multiplying. The three examples above
 stop with that error; a library of big numbers in Elpi (lists of digits)
@@ -1038,8 +1038,8 @@ matches the atoms whose first variable is `x`.
 
 *Tests* (`tests/cooper-examples.elpi`): all 51 examples of `cooper.ml`
 outside comments (5 + 4 of the text, 42 more), results identical to OCaml's.
-The two "stamp problem" examples with `exists l` take 24 s and 82 s in Elpi
-(0.74 s and 2.85 s in OCaml): the formula after the last elimination has
+The two "stamp problem" examples with `exists l` take 20 s and 83 s in Elpi
+(0.74 s and 2.85 s in OCaml; test runs, not pinned): the formula after the last elimination has
 122 000 atoms, and the final `evalc` alone takes 6 s.
 
 = Complex quantifier elimination
@@ -1115,6 +1115,14 @@ polynomial left, which returns false for that case.
   continuations, called from there.
 - Harrison's merge sort (`hsort`) is kept to choose the polynomial of
   highest degree: among several, the one it puts first.
+- Memory: while a choice point is left, Elpi keeps every binding on its
+  trail, so all intermediate results stay in memory. `casesplit` (on its
+  list of polynomials) and `onatoms` of prop.elpi (on the formula) are
+  indexed so that no clause is left to try: the rotation example of
+  `geom.ml` ran out of 4 GB in 3 minutes before; after, it takes 63 MB and
+  452 s (OCaml: 8 MB and 14 s). For the same reason the tests run each procedure
+  in a search of its own (`alone`, a `std.findall`), as the harness keeps a
+  choice point around each example.
 - The group example: `completion.elpi` gives closed equations; `grpform`
   opens the binders and names the variables in order of first occurrence,
   as Harrison's names are, then `generalize` and `relativize`. With
@@ -1150,6 +1158,40 @@ results identical to OCaml's, and so are the traces of Buchberger's
 algorithm (the 465 lines "N basis elements and M pairs"). The procedure is
 fast on these examples in both languages: the longest takes 0.44 s in Elpi
 (0.003 s in OCaml).
+
+= Geometry theorem proving
+
+*What it computes* (`geom.ml`). Geometric predicates (collinear,
+parallel, perpendicular, equal lengths, midpoint, intersection) as
+polynomial equations on the coordinates of the points; checks that they
+are invariant under translation, rotation, scaling and shearing (by
+`grobner_decide`); `originate` puts the first point at the origin and the
+second on the x axis; Wu's method (`wu`) triangulates the hypotheses
+(`triangulate`) and reduces the conclusion by the triangular set
+(`pprove`), giving the nondegeneracy conditions under which the theorem
+holds (Simson's line, Pappus).
+
+*OCaml and Elpi.* A point `a` is a free variable; its coordinates are the
+free variables `a_x` and `a_y`, names made by string concatenation in both
+languages. Harrison's substitutions (`subst` with finite partial functions)
+are lists of local copy rules:
+```
+coordinate.atom (atom A Args) G :- coordination A S, !,
+  std.map2 {std.iota {std.length Args}} Args coordinate.rules Rss, std.flatten Rss Rs,
+  (Rs =!=> copyf {parse S} G), !.
+```
+`wu` uses the canonical polynomials of `complex.elpi` (`pdivide`,
+`coefficients`, `head`) in the order of variables given by the user.
+
+*Tests* (`tests/geom-examples.elpi`): all the examples of `geom.ml`: the
+coordinate form, the 28 invariance checks, the real quantifier elimination
+of the rotation example, the three `originate` examples and Wu's method on
+Simson's theorem (twice) and Pappus' theorem; results identical to OCaml's
+(the nondegeneracy conditions as the same list). Times: the rotation
+example 452 s in Elpi against 14 s in OCaml, Wu's method on Simson's
+theorem without zeros 39 s against 1.7 s. A first version of `wu` missed
+that Harrison's `union` turns its arguments into sets: it repeated
+conditions; the test caught it.
 
 = Third-pass cleaning
 
@@ -1724,6 +1766,33 @@ subsumes Cl C, !.`, each position of the list walked its rest (12.7 s of
 binding in the head took 96 s, binding after the cut 4 s. Outputs are bound
 after the tests.
 
+
+*Chapter 5* (`tools/bench.sh`, median of 3, pinned on one efficiency core,
+load under 4 on 14 cores; the problems in `tests/qe-problems.elpi`, the
+Elpi driver `tools/bench-ch5.elpi`; times of one run of the procedure in
+seconds):
+
+#table(
+  columns: 4,
+  [*Example*], [*OCaml* (s)], [*Elpi* (s)], [*procedure*],
+  [`aedecide` (group, decidable.ml)], [0.85], [10.8], [12.7],
+  [`integer_qelim` (stamp problem, cooper.ml)], [1.09], [21.6], [19.7],
+  [`complex_qelim` (quadratic, complex.ml)], [0.119], [3.62], [30.5],
+  [`polynate` (Lagrange 8 squares, complex.ml)], [0.0146], [0.478], [32.7],
+  [`real_qelim` (quadratic, real.ml)], [0.268], [8.43], [31.5],
+  [`grobner_decide` (resultant, grobner.ml)], [0.0025], [0.696], [276],
+  [`wu` (Simson, geom.ml)], [0.0396], [1.13], [28.5],
+)
+
+Chapter 5 is arithmetic: `cooper`, `complex`, `real`, `grobner` and `geom`
+spend their time on small integers and rationals (each an Elpi goal or
+several, about 1 µs each, where OCaml takes a few nanoseconds) and on
+numerals read from and written to decimal strings (about 15 µs an
+operation). The procedures are 13 to 33 times slower than OCaml's, and
+`grobner_decide`, whose work is almost only monomial arithmetic (sums of
+exponents, comparisons), 276 times. No tuning pass was made on these
+files.
+
 == Line counts
 
 Lines without blank lines and comments (OCaml without its example sections;
@@ -1749,4 +1818,11 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`rewrite.ml`], [12], [10 → 11 → 16 → 14], [1/1],
   [`order.ml`], [21], [19 → 24], [completion tests],
   [`completion.ml`], [81], [58 → 62 → 83 → 85], [9/9],
+  [`decidable.ml`], [91], [141], [16/16],
+  [`qelim.ml`], [67], [82], [31/31],
+  [`cooper.ml`], [164], [148 (+ `num.elpi` 80)], [51/51],
+  [`complex.ml`], [144], [157], [71/71],
+  [`real.ml`], [100], [166], [11/11],
+  [`grobner.ml`], [98], [134], [20/20],
+  [`geom.ml`], [71], [91], [36/36],
 )

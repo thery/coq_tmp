@@ -1,0 +1,64 @@
+% Examples of geom.ml; expected results from Harrison's OCaml code
+% (tools/ocaml/geom.ml): all the examples outside comments.
+accumulate "../geom".
+accumulate "../real".
+accumulate qe-check.
+
+% The invariance of each predicate under a transformation (by
+% grobner-decide), Expected "true" or "false".
+pred invariance string, (func form -> form), string, string.
+invariance Label Inv Name Expected :- Inv {coordination-form Name} F,
+  std.time (if (alone (grobner-decide F)) (R = "true") (R = "false")) T,
+  print "  time of" Label Name T, print Label Name ":" R, R = Expected.
+
+% grobner-decide on the coordinate form of In, with its first point at the
+% origin and its second on the x axis.
+pred originated string, string.
+originated In Expected :- show-formula "Input" {parse In},
+  std.time (if (alone (grobner-decide {originate {parse In}})) (R = "true") (R = "false")) T,
+  print "  time of originate" T, print "grobner_decide:" R, R = Expected.
+
+% Wu's method: the nondegeneracy conditions, Harrison's (Expected).
+pred wu-check string, list string, list string, list string.
+wu-check In Vars Zeros Expected :- show-formula "Input" {parse In},
+  std.time (alone (wu {parse In} Vars Zeros R)) T, print "  time of wu" T,
+  std.forall R (show-formula "condition"),
+  std.map Expected parse E0, std.map E0 negative-numerals E, R == E.
+
+example "coordinate" (qe "coordinate" coordinate "collinear(a,b,c) ⇒ collinear(b,a,c)" "(a_x - b_x) * (b_y - c_y) = (a_y - b_y) * (b_x - c_x) ⇒ (b_x - a_x) * (a_y - c_y) = (b_y - a_y) * (a_x - c_x)").
+example "translation collinear" (invariance "translation" invariant-under-translation "collinear" "true").
+example "translation parallel" (invariance "translation" invariant-under-translation "parallel" "true").
+example "translation perpendicular" (invariance "translation" invariant-under-translation "perpendicular" "true").
+example "translation lengths_eq" (invariance "translation" invariant-under-translation "lengths_eq" "true").
+example "translation is_midpoint" (invariance "translation" invariant-under-translation "is_midpoint" "true").
+example "translation is_intersection" (invariance "translation" invariant-under-translation "is_intersection" "true").
+example "translation =" (invariance "translation" invariant-under-translation "=" "true").
+example "rotation collinear" (invariance "rotation" invariant-under-rotation "collinear" "true").
+example "rotation parallel" (invariance "rotation" invariant-under-rotation "parallel" "true").
+example "rotation perpendicular" (invariance "rotation" invariant-under-rotation "perpendicular" "true").
+example "rotation lengths_eq" (invariance "rotation" invariant-under-rotation "lengths_eq" "true").
+example "rotation is_midpoint" (invariance "rotation" invariant-under-rotation "is_midpoint" "true").
+example "rotation is_intersection" (invariance "rotation" invariant-under-rotation "is_intersection" "true").
+example "rotation =" (invariance "rotation" invariant-under-rotation "=" "true").
+example "scaling collinear" (invariance "scaling" invariant-under-scaling "collinear" "true").
+example "scaling parallel" (invariance "scaling" invariant-under-scaling "parallel" "true").
+example "scaling perpendicular" (invariance "scaling" invariant-under-scaling "perpendicular" "true").
+example "scaling lengths_eq" (invariance "scaling" invariant-under-scaling "lengths_eq" "true").
+example "scaling is_midpoint" (invariance "scaling" invariant-under-scaling "is_midpoint" "true").
+example "scaling is_intersection" (invariance "scaling" invariant-under-scaling "is_intersection" "true").
+example "scaling =" (invariance "scaling" invariant-under-scaling "=" "true").
+example "shearing collinear" (invariance "shearing" invariant-under-shearing "collinear" "true").
+example "shearing parallel" (invariance "shearing" invariant-under-shearing "parallel" "true").
+example "shearing perpendicular" (invariance "shearing" invariant-under-shearing "perpendicular" "false").
+example "shearing lengths_eq" (invariance "shearing" invariant-under-shearing "lengths_eq" "false").
+example "shearing is_midpoint" (invariance "shearing" invariant-under-shearing "is_midpoint" "true").
+example "shearing is_intersection" (invariance "shearing" invariant-under-shearing "is_intersection" "true").
+example "shearing =" (invariance "shearing" invariant-under-shearing "=" "true").
+example "real_qelim" (qe "real_qelim" real-qelim "∀x y. ∃s c. s^2 + c^2 = 1 ∧ s * x + c * y = 0" "true").
+example "originate 1" (originated "is_midpoint(m,a,c) ∧ perpendicular(a,c,m,b) ⇒ lengths_eq(a,b,b,c)" "true").
+example "originate 2" (originated "parallel(a,b,d,c) ∧ parallel(a,d,b,c) ∧ is_intersection(e,a,c,b,d) ⇒ lengths_eq(a,e,e,c)" "false").
+example "originate 3" (originated "parallel(a,b,d,c) ∧ parallel(a,d,b,c) ∧ is_intersection(e,a,c,b,d) ∧ ¬collinear(a,b,c) ⇒ lengths_eq(a,e,e,c)" "true").
+
+example "wu simson" (wu-check "lengths_eq(o,a,o,b) ∧ lengths_eq(o,a,o,c) ∧ lengths_eq(o,a,o,d) ∧ collinear(e,b,c) ∧ collinear(f,a,c) ∧ collinear(g,a,b) ∧ perpendicular(b,c,d,e) ∧ perpendicular(a,c,d,f) ∧ perpendicular(a,b,d,g) ⇒ collinear(e,f,g)" ["g_y", "g_x", "f_y", "f_x", "e_y", "e_x", "d_y", "d_x", "c_y", "c_x", "b_y", "b_x", "o_x"] ["a_x", "a_y", "o_y"] ["¬(((0 + b_x * (0 + b_x * 1)) + b_y * (0 + b_y * 1)) + c_x * ((0 + b_x * -2) + c_x * 1)) + c_y * ((0 + b_y * -2) + c_y * 1) = 0", "¬(0 + b_x * (0 + b_x * 1)) + b_y * (0 + b_y * 1) = 0", "¬(0 + b_x * -1) + c_x * 1 = 0", "¬(0 + c_x * (0 + c_x * 1)) + c_y * (0 + c_y * 1) = 0", "¬0 + b_x * 1 = 0", "¬0 + c_x * 1 = 0", "¬-1 = 0"]).
+example "wu simson 2" (wu-check "lengths_eq(o,a,o,b) ∧ lengths_eq(o,a,o,c) ∧ lengths_eq(o,a,o,d) ∧ collinear(e,b,c) ∧ collinear(f,a,c) ∧ collinear(g,a,b) ∧ perpendicular(b,c,d,e) ∧ perpendicular(a,c,d,f) ∧ perpendicular(a,b,d,g) ⇒ collinear(e,f,g)" ["g_y", "g_x", "f_y", "f_x", "e_y", "e_x", "d_y", "d_x", "c_y", "c_x", "b_y", "b_x", "o_x", "a_x", "a_y", "o_y"] [] ["¬(((0 + a_y * (0 + a_y * 1)) + a_x * (0 + a_x * 1)) + b_x * ((0 + a_x * -2) + b_x * 1)) + b_y * ((0 + a_y * -2) + b_y * 1) = 0", "¬(((0 + a_y * (0 + a_y * 1)) + a_x * (0 + a_x * 1)) + c_x * ((0 + a_x * -2) + c_x * 1)) + c_y * ((0 + a_y * -2) + c_y * 1) = 0", "¬(((0 + b_x * (0 + b_x * 1)) + b_y * (0 + b_y * 1)) + c_x * ((0 + b_x * -2) + c_x * 1)) + c_y * ((0 + b_y * -2) + c_y * 1) = 0", "¬(0 + a_x * -1) + b_x * 1 = 0", "¬(0 + a_x * -1) + c_x * 1 = 0", "¬(0 + b_x * -1) + c_x * 1 = 0", "¬-1 = 0"]).
+example "wu pappus" (wu-check "collinear(a1,b2,d) ∧ collinear(a2,b1,d) ∧ collinear(a2,b3,e) ∧ collinear(a3,b2,e) ∧ collinear(a1,b3,f) ∧ collinear(a3,b1,f) ⇒ collinear(d,e,f)" ["f_y", "f_x", "e_y", "e_x", "d_y", "d_x", "b3_y", "b2_y", "b1_y", "a3_x", "a2_x", "a1_x"] ["a1_y", "a2_y", "a3_y", "b1_x", "b2_x", "b3_x"] ["¬(0 + b1_y * (0 + a1_x * 1)) + b2_y * (0 + a2_x * -1) = 0", "¬(0 + b1_y * (0 + a1_x * 1)) + b3_y * (0 + a3_x * -1) = 0", "¬(0 + b2_y * (0 + a2_x * 1)) + b3_y * (0 + a3_x * -1) = 0", "¬0 + a1_x * -1 = 0", "¬0 + a2_x * -1 = 0"]).

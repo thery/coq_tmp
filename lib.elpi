@@ -228,3 +228,8 @@ next-int N M :- M is N + 1.
 
 func next-nat nat -> nat.
 next-nat N (s N).
+
+% F applied N times (Harrison's funpow).
+func funpow int, (func A -> A), A -> A.
+funpow 0 _ X X :- !.
+funpow N F X Y :- N1 is N - 1, funpow N1 F {F X} Y.

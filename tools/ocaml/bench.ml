@@ -27,5 +27,16 @@ let () =
     | "complete" -> fun () ->
         ignore (complete (lpo_ge (weight ["1"; "*"; "i"])) (group, [], unions (allpairs critical_pairs group group)))
     | "complete_and_simplify" -> fun () -> ignore (complete_and_simplify ["1"; "*"; "i"] group)
+    | "aedecide" -> let f = fo () in fun () -> ignore (aedecide f)
+    | "integer_qelim" -> let f = fo () in fun () -> ignore (integer_qelim f)
+    | "complex_qelim" -> let f = fo () in fun () -> ignore (complex_qelim f)
+    | "polytest" -> (match fo () with
+        | Atom(R("=",[t;_])) -> fun () -> ignore (polynate (fvt t) t)
+        | _ -> failwith "polytest")
+    | "real_qelim" -> let f = fo () in fun () -> ignore (real_qelim f)
+    | "grobner_decide" -> let f = fo () in fun () -> ignore (grobner_decide f)
+    | "wu" -> let f = fo () in fun () -> ignore (wu f
+        ["g_y"; "g_x"; "f_y"; "f_x"; "e_y"; "e_x"; "d_y"; "d_x"; "c_y"; "c_x"; "b_y"; "b_x"; "o_x"]
+        ["a_x"; "a_y"; "o_y"])
     | _ -> failwith "unknown prover" in
   for _ = 1 to r do job () done;;

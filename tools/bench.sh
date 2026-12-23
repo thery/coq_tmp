@@ -37,17 +37,28 @@ meson|p43|10|10
 meson|p45|10|10
 meson|p46|10|10
 complete|group|2|5
-complete_and_simplify|group|2|5'
+complete_and_simplify|group|2|5
+aedecide|group|1|1
+integer_qelim|stamp|1|3
+complex_qelim|quadratic|2|20
+polytest|lagrange8|5|200
+real_qelim|real-quadratic|1|10
+grobner_decide|resultant|5|500
+wu|simson|2|50'
 cpu() { /usr/bin/time -f '%U %S' "$@" 2>&1 >/dev/null | tail -1 | awk '{print $1 + $2}'; }
 echo "$examples" | grep -- "$pat" | while IFS='|' read p a re ro; do
-  if [ $p = meson ]; then key=meson-problem; else key=problem; fi
-  formula=$(grep -h "^$key \"$a\" " tests/problems.elpi tests/meson-problems.elpi | sed 's/^[a-z-]*problem "[^"]*" "//; s/"\.$//; s/\\\\/\\/g')
+  case $p in
+    meson) key=meson-problem; driver=tools/bench.elpi;;
+    aedecide|*_qelim|polytest|grobner_decide|wu) key=qe-problem; driver=tools/bench-ch5.elpi;;
+    *) key=problem; driver=tools/bench.elpi;;
+  esac
+  formula=$(grep -h "^$key \"$a\" " tests/problems.elpi tests/meson-problems.elpi tests/qe-problems.elpi | sed 's/^[a-z-]*problem "[^"]*" "//; s/"\.$//; s/\\\\/\\/g')
   i=0
   while [ $i -lt $reps ]; do
     fo0=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" 0 "$formula")
     foR=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" $ro "$formula")
-    fe0=$(cpu nice -n 19 elpi -exec bench tools/bench.elpi -- $p "$a" 0)
-    feR=$(cpu nice -n 19 timeout 1800 elpi -exec bench tools/bench.elpi -- $p "$a" $re)
+    fe0=$(cpu nice -n 19 elpi -exec bench $driver -- $p "$a" 0)
+    feR=$(cpu nice -n 19 timeout 1800 elpi -exec bench $driver -- $p "$a" $re)
     echo "$fo0 $foR $ro $fe0 $feR $re"
     i=$((i + 1))
   done | awk -v name="$p $a" '

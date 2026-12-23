@@ -27,14 +27,16 @@ top, `tests/`, `tools/`). See `ELPI4.md`, section 4.
   Chapter 5 (decidable problems): `decidable.elpi` (AE fragment, miniscoping,
   syllogisms, finite models, monadic formulas), `qelim.elpi` (quantifier
   elimination, dense linear orders), `num.elpi` (integers and rationals on
-  63-bit integers, checked for overflow), `cooper.elpi` (Presburger arithmetic), `complex.elpi` (complex quantifier
-  elimination), `real.elpi` (real quantifier elimination, Cohen–Hörmander), `grobner.elpi`
-  (Gröbner bases).
+  63-bit integers, checked for overflow), `cooper.elpi` (Presburger
+  arithmetic), `complex.elpi` (complex quantifier elimination), `real.elpi`
+  (real quantifier elimination, Cohen–Hörmander), `grobner.elpi` (Gröbner
+  bases), `geom.elpi` (geometry theorem proving, Wu's method).
 - `tests/*-examples.elpi`: the book's examples, checked against the results of the OCaml code; each one prints what it runs and what it gets (helpers in `tests/check.elpi`); run one with `elpi -test tests/prop-examples.elpi`, all with `./test.sh` (full output in `tests/logs/`).
 - `tools/`: building Harrison's OCaml code from a preprocessed copy
   (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,
   run with `ocaml-run.sh NAME`), line counts (`count.sh`) and timings of
-  Elpi against the compiled OCaml (`bench.sh`, with `bench.elpi` and
+  Elpi against the compiled OCaml (`bench.sh`, with `bench.elpi`,
+  `bench-ch5.elpi` for chapter 5 on `tests/qe-problems.elpi`, and
   `ocaml/bench.ml`), and micro-benchmarks of Elpi operations (`costs.elpi`), and counts of
   the steps of Harrison's resolution (`ocaml/rescount.ml`).
   `num-sizes.sh` measures the sizes of the numbers met by Harrison's chapter 5

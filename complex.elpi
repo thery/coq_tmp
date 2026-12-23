@@ -145,11 +145,6 @@ pdivide.aux Vars A N P K S K1 R :- head Vars S B, degree Vars S M,
 func shift1 term, term -> term.
 shift1 X P (fn "+" [fn "0" [], fn "*" [X, P]]).
 
-% F applied N times.
-func funpow int, (func A -> A), A -> A.
-funpow 0 _ X X :- !.
-funpow N F X Y :- N1 is N - 1, funpow N1 F {F X} Y.
-
 % ---------------------------------------------------------------------------
 % Signs, known as local hypotheses.
 

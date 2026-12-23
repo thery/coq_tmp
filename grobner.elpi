@@ -90,10 +90,6 @@ mpoly-mul [H1|T1] L2 R :- mpoly-add {mpoly-mmul H1 L2} {mpoly-mul T1 L2} R.
 func mpoly-pow list term, mpoly, int -> mpoly.
 mpoly-pow Vars L N R :- funpow N (mpoly-mul L) {mpoly-const Vars (q 1 1)} R.
 
-func funpow int, (func A -> A), A -> A.
-funpow 0 _ X X :- !.
-funpow N F X Y :- N1 is N - 1, funpow N1 F {F X} Y.
-
 func mpoly-inv mpoly -> mpoly.
 mpoly-inv [mono C M] [mono {q.inv C} M] :- std.forall M is-zero, !.
 mpoly-inv _ _ :- halt "mpoly_inv: non-constant polynomial".
