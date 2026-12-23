@@ -12,7 +12,7 @@ pred eqs i:list string, o:list form.
 eqs Ss Fs :- std.map Ss parse Fs.
 
 % The equation E, its universal variables named x1, x2, ..., as
-% "l Sep r" (Sep is "=" for an equation, "->" for a rewrite rule).
+% "l Sep r" (Sep is "=" for an equation, "→" for a rewrite rule).
 func pp-eq string, int, form -> string.
 pp-eq Sep N (all F) S :- !, N1 is N + 1, X is "x" ^ {std.any->string N1}, pp-eq Sep N1 (F (fvar X)) S.
 pp-eq Sep _ (atom "=" [L, R]) S :- S is {ppt L} ^ " " ^ Sep ^ " " ^ {ppt R}.
@@ -32,7 +32,7 @@ pred completes i:list string, i:list string, i:list string.
 completes Ws Ss Out :- show "Input equations:" "=" {eqs Ss},
   print {calc ("Order of the symbols: " ^ {std.string.concat " < " Ws})},
   complete-and-simplify Ws {eqs Ss} R,
-  show {calc ("Rewrite system obtained by completion: " ^ {count {std.length R} "rule" "rules"})} "->" R,
+  show {calc ("Rewrite system obtained by completion: " ^ {count {std.length R} "rule" "rules"})} "→" R,
   same-eqs R Out.
 
 example "lpo: not f(x,x,x) > g(x,y)" ([bigger "f" "g"] => pi x y\ (var-c x => var-c y =>

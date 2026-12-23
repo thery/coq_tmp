@@ -18,7 +18,7 @@ pred cc.show i:form.
 cc.show (A --> G) :- !, show-formula "Equations assumed" A, show-formula "Goal" G.
 cc.show F :- show-formula "Formula" F.
 
-example "ccvalid f5 f3" (cc "f(f(f(f(f(c))))) = c /\\ f(f(f(c))) = c ==> f(c) = c \\/ f(g(c)) = g(f(c))" tt).
-example "ccvalid f4 f2 not valid" (cc "f(f(f(f(c)))) = c /\\ f(f(c)) = c ==> f(c) = c" ff).
-example "ccvalid f(a)=b" (cc "a = b ==> f(a) = f(b)" tt).
-example "ccvalid not f(a)=a" (cc "f(f(a)) = a ==> f(a) = a" ff).
+example "ccvalid f5 f3" (cc "f(f(f(f(f(c))))) = c ∧ f(f(f(c))) = c ⇒ f(c) = c ∨ f(g(c)) = g(f(c))" tt).
+example "ccvalid f4 f2 not valid" (cc "f(f(f(f(c)))) = c ∧ f(f(c)) = c ⇒ f(c) = c" ff).
+example "ccvalid f(a)=b" (cc "a = b ⇒ f(a) = f(b)" tt).
+example "ccvalid not f(a)=a" (cc "f(f(a)) = a ⇒ f(a) = a" ff).

@@ -29,5 +29,5 @@ example "presolution p34" (solves presolution "p34").
 % The occurs check makes P(x, f(x)) and ~P(y, y) not resolve: no clause is
 % left to give and the search fails (OCaml: "No proof found").
 example "resolution fails without occurs-check unifier"
-  (sigma F\ parse "(forall x. P(x, f(x))) ==> exists y. P(y, y)" F, show-formula "Formula" F,
+  (sigma F\ parse "(∀x. P(x, f(x))) ⇒ ∃y. P(y, y)" F, show-formula "Formula" F,
    not (resolution F), print "resolution: no proof, the search runs out of clauses to resolve").

@@ -29,18 +29,18 @@ cnf-size Label Def S N :- show-formula "Input" {parse S}, Def {parse S} (size-is
 pred taut i:string, i:(pred i:form), i:string, i:form, i:bool.
 taut Label P Name F B :- show-problem Name F, answers P F B Label "a tautology" "not a tautology".
 
-example "defcnf: 10 clauses" (cnf-size "defcnf (definitional CNF)" defcnf "(p \\/ (q /\\ ~r)) /\\ s" 10).
-example "defcnfs: 5 clauses" (cnf-size "defcnfs (definitional CNF, conjunctions kept)" defcnfs "(p \\/ (q /\\ ~r)) /\\ s" 5).
+example "defcnf: 10 clauses" (cnf-size "defcnf (definitional CNF)" defcnf "(p ∨ (q ∧ ¬r)) ∧ s" 10).
+example "defcnfs: 5 clauses" (cnf-size "defcnfs (definitional CNF, conjunctions kept)" defcnfs "(p ∨ (q ∧ ¬r)) ∧ s" 5).
 example "definition clauses are those of simpcnf" (pi v\ std.forall [(&&), (||), (<-->)] (op\
-  std.forall {std.map ["p", "~p", "q", "~q"] parse} (p\ std.forall {std.map ["p", "~p", "q", "~q"] parse} (q\
+  std.forall {std.map ["p", "¬p", "q", "¬q"] parse} (p\ std.forall {std.map ["p", "¬p", "q", "¬q"] parse} (q\
     sigma A B\ definition-cnf v (op p q) A, simpcnf (v <--> op p q) B, A == B))),
-  print "definition-cnf v (p op q) = simpcnf (v <=> p op q) for op = /\\, \\/, <=> and p, q among p, ~p, q, ~q (48 cases)").
-example "defcnf is equisatisfiable" (std.forall ["p /\\ ~p", "(p ==> q) /\\ p /\\ ~q", "p \\/ (q <=> ~p)"]
+  print "definition-cnf v (p op q) = simpcnf (v ⇔ p op q) for op = ∧, ∨, ⇔ and p, q among p, ¬p, q, ¬q (48 cases)").
+example "defcnf is equisatisfiable" (std.forall ["p ∧ ¬p", "(p ⇒ q) ∧ p ∧ ¬q", "p ∨ (q ⇔ ¬p)"]
   (s\ sigma F\ parse s F, (satisfiable F, dpllsat F, dpsat F, print {calc ({pp F} ^ ": satisfiable (truth tables, dpllsat, dpsat)")}
     ; not (satisfiable F), not (dpllsat F), not (dpsat F), print {calc ({pp F} ^ ": unsatisfiable (truth tables, dpllsat, dpsat)")}))).
-example "tautologies" (std.forall ["p \\/ ~p", "(p ==> q) \\/ (q ==> p)", "((p ==> q) ==> p) ==> p"]
+example "tautologies" (std.forall ["p ∨ ¬p", "(p ⇒ q) ∨ (q ⇒ p)", "((p ⇒ q) ⇒ p) ⇒ p"]
   (s\ sigma F\ parse s F, dptaut F, dplltaut F, print {calc ({pp F} ^ ": a tautology (dptaut, dplltaut)")})).
-example "non-tautologies" (std.forall ["p \\/ q ==> p", "p /\\ ~p"]
+example "non-tautologies" (std.forall ["p ∨ q ⇒ p", "p ∧ ¬p"]
   (s\ sigma F\ parse s F, not (dptaut F), not (dplltaut F), print {calc ({pp F} ^ ": not a tautology (dptaut, dplltaut)")})).
 example "dptaut (prime 11)" (taut "dptaut (Davis-Putnam)" dptaut "prime 11" {prime 11} tt).
 example "dplltaut (prime 11)" (taut "dplltaut (DPLL)" dplltaut "prime 11" {prime 11} tt).

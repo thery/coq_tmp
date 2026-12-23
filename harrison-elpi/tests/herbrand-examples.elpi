@@ -24,7 +24,7 @@ needs-as P Name N M :- problem Name S, show-problem Name {parse S}, P {parse S} 
 pred needs i:(func form -> int), i:string, i:int.
 needs P Name N :- needs-as P Name N N.
 
-example "gilmore: exists x. forall y. P(x) ==> P(y)" (sigma F N\ parse "exists x. forall y. P(x) ==> P(y)" F, show-formula "Formula" F,
+example "gilmore: ∃x. ∀y. P(x) ⇒ P(y)" (sigma F N\ parse "∃x. ∀y. P(x) ⇒ P(y)" F, show-formula "Formula" F,
   gilmore F N, print {calc ("gilmore: valid, proved after trying " ^ {count N "ground instance" "ground instances"})}).
 example "gilmore p1" (needs gilmore "p1" 1).
 example "gilmore p24" (needs gilmore "p24" 1).

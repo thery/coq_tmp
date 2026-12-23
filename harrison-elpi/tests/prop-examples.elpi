@@ -9,16 +9,16 @@ pred taut i:bool, i:string.
 taut B S :- answers tautology {parse S} B {pp {parse S}} "a tautology" "not a tautology".
 
 example "tautologies" (std.forall [
-  "p \\/ ~p", "(p \\/ q) /\\ ~(p /\\ q) ==> (~p <=> q)", "(p ==> q) \\/ (q ==> p)",
-  "p \\/ (q <=> r) <=> (p \\/ q <=> p \\/ r)", "p /\\ q <=> ((p <=> q) <=> p \\/ q)",
-  "(p ==> q) <=> (~q ==> ~p)", "(p ==> ~q) <=> (q ==> ~p)", "true <=> false ==> false",
-  "~p <=> p ==> false", "p /\\ q <=> (p ==> q ==> false) ==> false",
-  "p \\/ q <=> (p ==> false) ==> q",
-  "(p <=> q) <=> ((p ==> q) ==> (q ==> p) ==> false) ==> false",
-  "(p ==> p') /\\ (q ==> q') ==> (p /\\ q ==> p' /\\ q')",
-  "(p ==> p') /\\ (q ==> q') ==> (p \\/ q ==> p' \\/ q')", "((p ==> q) ==> p) ==> p"] (taut tt)).
+  "p ∨ ¬p", "(p ∨ q) ∧ ¬(p ∧ q) ⇒ (¬p ⇔ q)", "(p ⇒ q) ∨ (q ⇒ p)",
+  "p ∨ (q ⇔ r) ⇔ (p ∨ q ⇔ p ∨ r)", "p ∧ q ⇔ ((p ⇔ q) ⇔ p ∨ q)",
+  "(p ⇒ q) ⇔ (¬q ⇒ ¬p)", "(p ⇒ ¬q) ⇔ (q ⇒ ¬p)", "true ⇔ false ⇒ false",
+  "¬p ⇔ p ⇒ false", "p ∧ q ⇔ (p ⇒ q ⇒ false) ⇒ false",
+  "p ∨ q ⇔ (p ⇒ false) ⇒ q",
+  "(p ⇔ q) ⇔ ((p ⇒ q) ⇒ (q ⇒ p) ⇒ false) ⇒ false",
+  "(p ⇒ p') ∧ (q ⇒ q') ⇒ (p ∧ q ⇒ p' ∧ q')",
+  "(p ⇒ p') ∧ (q ⇒ q') ⇒ (p ∨ q ⇒ p' ∨ q')", "((p ⇒ q) ⇒ p) ⇒ p"] (taut tt)).
 example "non-tautologies" (std.forall [
-  "p \\/ q ==> p", "p \\/ q ==> q \\/ (p <=> q)", "(p ==> q) <=> (q ==> p)", "p /\\ ~p"]
+  "p ∨ q ⇒ p", "p ∨ q ⇒ q ∨ (p ⇔ q)", "(p ⇒ q) ⇔ (q ⇒ p)", "p ∧ ¬p"]
   (taut ff)).
 
 % The value of F is B when exactly the atoms Ss are true.
@@ -26,28 +26,28 @@ pred value-for i:string, i:list string, i:bool.
 value-for F Ss B :- answers (f\ eval f {std.map Ss parse}) {parse F} B
   {calc ({pp {parse F}} ^ " with " ^ {std.string.concat ", " Ss} ^ " true, the others false")} "true" "false".
 
-example "eval true" (value-for "p /\\ q ==> q /\\ r" ["p", "r"] tt).
-example "eval false" (value-for "p /\\ q ==> q /\\ r" ["p", "q"] ff).
-example "unicode notation" (std.forall [pr "p ∧ ¬q ⇒ r ∨ ⊥" "p /\\ ~q ==> r \\/ false", pr "∀x. ∃y. P(x) ⇔ Q(y)" "forall x. exists y. P(x) <=> Q(y)", pr "⊤ ∨ p" "true \\/ p"] (p\ sigma U A\ p = pr U A, {parse U} = {parse A}, print {calc (U ^ " reads as " ^ {pp {parse U}})})).
-example "unicode printing" (show-formula "Input" {parse "~(p /\\ q) ==> (forall x y. P(x) \\/ false)"},
-  pp-unicode => (pp {parse "~(p /\\ q) ==> (forall x y. P(x) \\/ false)"} S, S = "¬(p ∧ q) ⇒ (∀x1 x2. P(x1) ∨ ⊥)",
+example "eval true" (value-for "p ∧ q ⇒ q ∧ r" ["p", "r"] tt).
+example "eval false" (value-for "p ∧ q ⇒ q ∧ r" ["p", "q"] ff).
+example "Harrison's ASCII notation is read too" (std.forall [pr "p ∧ ¬q ⇒ r ∨ ⊥" "p /\\ ~q ==> r \\/ false", pr "∀x. ∃y. P(x) ⇔ Q(y)" "forall x. exists y. P(x) <=> Q(y)", pr "⊤ ∨ p" "true \\/ p"] (p\ sigma U A\ p = pr U A, {parse U} = {parse A}, print {calc (U ^ " reads as " ^ {pp {parse U}})})).
+example "printing with symbols" (show-formula "Input" {parse "~(p /\\ q) ==> (forall x y. P(x) \\/ false)"},
+  pp-unicode => (pp {parse "¬(p ∧ q) ⇒ (∀x y. P(x) ∨ false)"} S, S = "¬(p ∧ q) ⇒ (∀x1 x2. P(x1) ∨ ⊥)",
   print {calc ("printed with symbols: " ^ S)})).
-example "psubst" (gives "psubst p := p /\\ q" (psubst {parse "p"} {parse "p /\\ q"}) "p /\\ q /\\ p /\\ q" "(p /\\ q) /\\ q /\\ (p /\\ q) /\\ q").
-example "dual" (gives "dual" dual "p \\/ ~p" "p /\\ ~p").
-example "psimplify 1" (gives "psimplify" psimplify "(true ==> (x <=> false)) ==> ~(y \\/ false /\\ z)" "~x ==> ~y").
-example "psimplify 2" (gives "psimplify" psimplify "((x ==> y) ==> true) \\/ ~false" "true").
-example "nnf" (gives "nnf" nnf "(p <=> q) <=> ~(r ==> s)" "(p /\\ q \\/ ~p /\\ ~q) /\\ r /\\ ~s \\/ (p /\\ ~q \\/ ~p /\\ q) /\\ (~r \\/ s)").
-example "nnf is equivalent" (sigma F\ parse "(p <=> q) <=> ~(r ==> s)" F, tautology (F <--> {nnf F}),
-  show-formula "Input" F, show-formula "nnf" {nnf F}, print "the input <=> its nnf: a tautology").
-example "nenf" (gives "nenf" nenf "(p <=> q) <=> ~(r ==> s)" "(p <=> q) <=> r /\\ ~s").
-example "rawdnf" (gives "rawdnf" rawdnf "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" "(p /\\ ~p \\/ (q /\\ r) /\\ ~p) \\/ p /\\ ~r \\/ (q /\\ r) /\\ ~r").
-example "dnf by truth table" (gives "dnf by truth table" dnf-tt "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" "~p /\\ q /\\ r \\/ p /\\ ~q /\\ ~r \\/ p /\\ q /\\ ~r").
-example "purednf" (gives-sets "purednf (disjuncts)" purednf "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" [["p", "~p"], ["p", "~r"], ["q", "r", "~p"], ["q", "r", "~r"]]).
-example "simpdnf" (gives-sets "simpdnf (disjuncts)" simpdnf "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" [["p", "~r"], ["q", "r", "~p"]]).
-example "simpcnf" (gives-sets "simpcnf (clauses)" simpcnf "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" [["p", "q"], ["p", "r"], ["~p", "~r"]]).
-example "simpdnf 2" (gives-sets "simpdnf (disjuncts)" simpdnf "p /\\ q /\\ r /\\ s /\\ t /\\ u \\/ u /\\ v" [["p", "q", "r", "s", "t", "u"], ["u", "v"]]).
-example "simpcnf 2" (gives-sets "simpcnf (clauses)" simpcnf "p <=> (q <=> r)" [["p", "q", "r"], ["p", "~q", "~r"], ["q", "~p", "~r"], ["r", "~p", "~q"]]).
-example "dnf and cnf are equivalent" (sigma F\ parse "(p \\/ q /\\ r) /\\ (~p \\/ ~r)" F,
+example "psubst" (gives "psubst p := p ∧ q" (psubst {parse "p"} {parse "p ∧ q"}) "p ∧ q ∧ p ∧ q" "(p ∧ q) ∧ q ∧ (p ∧ q) ∧ q").
+example "dual" (gives "dual" dual "p ∨ ¬p" "p ∧ ¬p").
+example "psimplify 1" (gives "psimplify" psimplify "(true ⇒ (x ⇔ false)) ⇒ ¬(y ∨ false ∧ z)" "¬x ⇒ ¬y").
+example "psimplify 2" (gives "psimplify" psimplify "((x ⇒ y) ⇒ true) ∨ ¬false" "true").
+example "nnf" (gives "nnf" nnf "(p ⇔ q) ⇔ ¬(r ⇒ s)" "(p ∧ q ∨ ¬p ∧ ¬q) ∧ r ∧ ¬s ∨ (p ∧ ¬q ∨ ¬p ∧ q) ∧ (¬r ∨ s)").
+example "nnf is equivalent" (sigma F\ parse "(p ⇔ q) ⇔ ¬(r ⇒ s)" F, tautology (F <--> {nnf F}),
+  show-formula "Input" F, show-formula "nnf" {nnf F}, print "the input ⇔ its nnf: a tautology").
+example "nenf" (gives "nenf" nenf "(p ⇔ q) ⇔ ¬(r ⇒ s)" "(p ⇔ q) ⇔ r ∧ ¬s").
+example "rawdnf" (gives "rawdnf" rawdnf "(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)" "(p ∧ ¬p ∨ (q ∧ r) ∧ ¬p) ∨ p ∧ ¬r ∨ (q ∧ r) ∧ ¬r").
+example "dnf by truth table" (gives "dnf by truth table" dnf-tt "(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)" "¬p ∧ q ∧ r ∨ p ∧ ¬q ∧ ¬r ∨ p ∧ q ∧ ¬r").
+example "purednf" (gives-sets "purednf (disjuncts)" purednf "(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)" [["p", "¬p"], ["p", "¬r"], ["q", "r", "¬p"], ["q", "r", "¬r"]]).
+example "simpdnf" (gives-sets "simpdnf (disjuncts)" simpdnf "(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)" [["p", "¬r"], ["q", "r", "¬p"]]).
+example "simpcnf" (gives-sets "simpcnf (clauses)" simpcnf "(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)" [["p", "q"], ["p", "r"], ["¬p", "¬r"]]).
+example "simpdnf 2" (gives-sets "simpdnf (disjuncts)" simpdnf "p ∧ q ∧ r ∧ s ∧ t ∧ u ∨ u ∧ v" [["p", "q", "r", "s", "t", "u"], ["u", "v"]]).
+example "simpcnf 2" (gives-sets "simpcnf (clauses)" simpcnf "p ⇔ (q ⇔ r)" [["p", "q", "r"], ["p", "¬q", "¬r"], ["q", "¬p", "¬r"], ["r", "¬p", "¬q"]]).
+example "dnf and cnf are equivalent" (sigma F\ parse "(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)" F,
   tautology (F <--> {dnf F}), tautology (F <--> {cnf F}),
   show-formula "Input" F, show-formula "dnf" {dnf F}, show-formula "cnf" {cnf F},
-  print "the input <=> its dnf, the input <=> its cnf: both tautologies").
+  print "the input ⇔ its dnf, the input ⇔ its cnf: both tautologies").
