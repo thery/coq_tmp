@@ -1086,6 +1086,47 @@ OCaml) and example 32 (3.6 s; 0.12 s): Elpi's arithmetic on numerals costs
 about 15 microseconds an operation (reading the decimal string, the checked
 operation, writing it back).
 
+= Real quantifier elimination: Cohen–Hörmander
+
+*What it computes* (`real.ml`). Quantifier elimination for the real
+numbers. For `exists x. P`, the sign matrix of the polynomials of `P` (their
+signs at their roots and on the intervals between them) is built
+recursively: the polynomial `p` of highest degree is replaced by its
+derivative `p'` and the remainders of `p` by `p'` and by the others, whose
+matrix is computed first (after case splits on the signs of their head
+coefficients); the signs of `p` are deduced from it (`dedmatrix`). `P`
+holds for some `x` if it holds on some row.
+
+*OCaml.* Continuations everywhere: `casesplit` and `matrix` take the
+continuation that receives the finished matrix; an impossible matrix
+raises `Failure` in `inferisign`, caught by the innermost `matrix` with no
+polynomial left, which returns false for that case.
+
+*Elpi.*
+
+- Signs as in `complex.elpi`: local hypotheses for the rest of the case.
+- The continuations that take a matrix are partial applications of named
+  predicates (`dedmatrix (matrix.cont I Cont)`, `insert-column N S Cont`),
+  and an impossible matrix is a failure:
+  ```
+  matrix _ [] Cont F :- !, if (Cont [[]] F0) (F = F0) (F = bot).
+  ```
+  which catches exactly what Harrison's `try` catches: the failures of the
+  continuations, called from there.
+- Harrison's merge sort (`hsort`) is kept to choose the polynomial of
+  highest degree: among several, the one it puts first.
+- The group example: `completion.elpi` gives closed equations; `grpform`
+  opens the binders and names the variables in order of first occurrence,
+  as Harrison's names are, then `generalize` and `relativize`. With
+  another order of the quantifiers, one conjunct needs numbers past 63 bits
+  (it stops with "arithmetic overflow").
+
+*Tests* (`tests/real-examples.elpi`): the 10 examples of `real.ml` and the
+group example; all results identical to OCaml's. Elpi is 20 to 45 times
+slower (for example 5.6 s against 0.26 s for the quadratic, 6.7 s against
+0.18 s for the group example). Not ported: the variant with `monicize`
+defined in an interactive section of `real.ml` (not in the batch build).
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,

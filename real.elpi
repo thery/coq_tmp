@@ -1,0 +1,276 @@
+% Real quantifier elimination (Harrison's real.ml): the Cohen-Hörmander
+% algorithm.
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Polynomials and known signs as in complex.elpi (signs are local
+% hypotheses, case splits run continuations under one more of them). A
+% sign matrix is a list of rows, one per point or interval of the real
+% line, each the list of the signs of the polynomials there. The
+% continuations that take a matrix are relations: an impossible matrix
+% (Harrison's Failure from inferisign) is a failure, which the innermost
+% `matrix` with no polynomial left turns into false, as Harrison's
+% `try ... with Failure _ -> False`.
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate qelim.
+accumulate num.
+accumulate cooper.
+accumulate complex.
+
+% ---------------------------------------------------------------------------
+% Derivative with respect to the first variable.
+
+func poly-diffn term, int, term -> term.
+poly-diffn X N (fn "+" [C, fn "*" [Y, Q]]) R :- Y == X, !, N1 is N + 1,
+  R = fn "+" [{poly-cmul (q N 1) C}, fn "*" [X, {poly-diffn X N1 Q}]].
+poly-diffn _ N P R :- poly-cmul (q N 1) P R.
+
+func poly-diff list term, term -> term.
+poly-diff [V|_] (fn "+" [_, fn "*" [X, Q]]) R :- X == V, !, poly-diffn X 1 Q R.
+poly-diff _ _ (fn "0" []).
+
+% ---------------------------------------------------------------------------
+% Signs of a formula, and deduction of the sign matrix of p' and the
+% remainders of the other polynomials by p from the matrix of those
+% polynomials.
+
+% The signs that make the relation R true.
+func rel-signs string -> list sign.
+rel-signs "=" [sign.zero].
+rel-signs "<=" [sign.zero, sign.neg].
+rel-signs ">=" [sign.zero, sign.pos].
+rel-signs "<" [sign.neg].
+rel-signs ">" [sign.pos].
+
+% The formula F holds at a point where the polynomials have the signs of
+% Pmat (pairs polynomial - sign).
+func testform list (pair term sign), form.
+testform _ top.
+testform Pmat (neg P) :- not (testform Pmat P).
+testform Pmat (P && Q) :- testform Pmat P, testform Pmat Q.
+testform Pmat (P || Q) :- (testform Pmat P ; testform Pmat Q), !.
+testform Pmat (P --> Q) :- (not (testform Pmat P) ; testform Pmat Q), !.
+testform Pmat (P <--> Q) :- if (testform Pmat P) (testform Pmat Q) (not (testform Pmat Q)).
+testform Pmat (atom A [P, _]) :- std.lookup! Pmat P S, std.mem! {rel-signs A} S.
+
+% The sign at a root of p of the remainder of q by p is that of q: Pd and Qd
+% are the signs of the p's and of the remainders at one point.
+func inferpsign list sign, list sign -> list sign.
+inferpsign Pd Qd [S|Pd] :- index-of sign.zero Pd I, !, std.nth I Qd S.
+inferpsign Pd _ [sign.nonzero|Pd].
+
+% The position of X in L (fails if absent).
+func index-of A, list A -> int.
+index-of X [X|_] 0 :- !.
+index-of X [_|L] N :- index-of X L M, N is M + 1.
+
+% Drop the intervals between points where no polynomial vanishes.
+func condense list (list sign) -> list (list sign).
+condense [Int, Pt|Other] R :- !, condense Other Rest,
+  if (std.mem! Pt sign.zero) (R = [Int, Pt|Rest]) (R = Rest).
+condense Ps Ps.
+
+% The signs of p' and of the new polynomial on the intervals between its
+% roots (fails on an inconsistent or indeterminate matrix).
+func inferisign list (list sign) -> list (list sign).
+inferisign [[L|Ls], [_|Ints], [R|Rs]|Xs] Res :- !,
+  inferisign.case L R [L|Ls] Ints [[R|Rs]|Xs] Res.
+inferisign Ps Ps.
+
+func inferisign.case sign, sign, list sign, list sign, list (list sign) -> list (list sign).
+inferisign.case sign.zero sign.zero _ _ _ _ :- !, fail.            % inconsistent
+inferisign.case sign.nonzero _ _ _ _ _ :- !, fail.                 % indeterminate
+inferisign.case _ sign.nonzero _ _ _ _ :- !, fail.
+inferisign.case sign.zero R X Ints Pts [X, [R|Ints]|Rest] :- !, inferisign Pts Rest.
+inferisign.case L sign.zero X Ints Pts [X, [L|Ints]|Rest] :- !, inferisign Pts Rest.
+inferisign.case S S X Ints Pts [X, [S|Ints]|Rest] :- !, inferisign Pts Rest.
+inferisign.case L R X Ints Pts [X, [L|Ints], [sign.zero|Ints], [R|Ints]|Rest] :- inferisign Pts Rest.
+
+% The sign matrix of the polynomials from that of their derivative-
+% remainder set, passed to Cont.
+func dedmatrix (func list (list sign) -> form), list (list sign) -> form.
+dedmatrix Cont Mat F :- Mat = [Row|_], std.length Row N, L is N div 2,
+  std.map Mat (dedmatrix.split L) Mat0, condense Mat0 Mat1,
+  Mat1 = [[_, S1|_]|_], swap tt S1 S0, std.last Mat1 [_, S2|_],
+  std.append [[S0]|Mat1] [[S2]] Mat2,
+  inferisign Mat2 Mat3a, Mat3a = [_|Mat3b], butlast Mat3b Mat3,
+  std.map Mat3 drop-second Mat4, condense Mat4 Mat5, Cont Mat5 F.
+
+func dedmatrix.split int, list sign -> list sign.
+dedmatrix.split L Row R :- std.split-at L Row Pd Qd, inferpsign Pd Qd R.
+
+func drop-second list A -> list A.
+drop-second [X, _|L] [X|L].
+
+func butlast list A -> list A.
+butlast [_] [] :- !.
+butlast [X|L] [X|R] :- butlast L R.
+
+% ---------------------------------------------------------------------------
+% Case splits and the main recursion.
+
+% The pseudo-remainder of S by P, its sign corrected so that it has the
+% sign of S at the roots of P.
+func pdivide-pos list term, term, term -> term.
+pdivide-pos Vars S P R :- head Vars P A, pdivide Vars S P K R0, findsign A Sg,
+  if (Sg = sign.zero) (halt "pdivide_pos: zero head coefficient")
+  (if (Sg = sign.pos ; 0 is K mod 2) (R = R0)
+   (if (Sg = sign.neg) (poly-neg R0 R) (poly-mul Vars A R0 R))).
+
+% Case split of a nonzero polynomial into positive and negative.
+func split-sign term, (func -> form) -> form.
+split-sign P Cont F :- findsign P sign.nonzero, !, Fm = atom ">" [P, fn "0" []],
+  F = ((Fm && F1) || (neg Fm && F2)),
+  assertsign P sign.pos Cont F1, assertsign P sign.neg Cont F2.
+split-sign _ Cont F :- Cont F.
+
+func split-trichotomy term, (func -> form), (func -> form) -> form.
+split-trichotomy P Kz Kpn F :- split-zero P Kz (split-sign P Kpn) F.
+
+% Split on the signs of the coefficients of Pols, the polynomials of Dun
+% having nonzero head coefficients; Cont takes the matrix of the signs of
+% the polynomials of Dun then those of Pols.
+func casesplit list term, list term, list term, (func list (list sign) -> form) -> form.
+casesplit Vars Dun [] Cont F :- matrix Vars Dun Cont F.
+casesplit Vars Dun [P|Ops] Cont F :-
+  split-trichotomy {head Vars P}
+    (casesplit.zero Vars Dun P Ops Cont) (casesplit.nonzero Vars Dun P Ops Cont) F.
+
+func casesplit.zero list term, list term, term, list term, (func list (list sign) -> form) -> form.
+casesplit.zero Vars Dun P Ops Cont F :- is-constant Vars P, !, delconst Vars Dun P Ops Cont F.
+casesplit.zero Vars Dun P Ops Cont F :- casesplit Vars Dun [{behead Vars P}|Ops] Cont F.
+
+func casesplit.nonzero list term, list term, term, list term, (func list (list sign) -> form) -> form.
+casesplit.nonzero Vars Dun P Ops Cont F :- is-constant Vars P, !, delconst Vars Dun P Ops Cont F.
+casesplit.nonzero Vars Dun P Ops Cont F :- std.append Dun [P] Dun1, casesplit Vars Dun1 Ops Cont F.
+
+% A constant polynomial: its known sign is inserted in every row.
+func delconst list term, list term, term, list term, (func list (list sign) -> form) -> form.
+delconst Vars Dun P Ops Cont F :- findsign P S, std.length Dun N,
+  casesplit Vars Dun Ops (insert-column N S Cont) F.
+
+func insert-column int, sign, (func list (list sign) -> form), list (list sign) -> form.
+insert-column N S Cont M F :- std.map M (insertat N S) M1, Cont M1 F.
+
+func insertat int, A, list A -> list A.
+insertat 0 X L [X|L] :- !.
+insertat N X [H|T] [H|R] :- N1 is N - 1, insertat N1 X T R.
+
+% The sign matrix of Pols (nonzero head coefficients), from that of the
+% derivative and remainders of the polynomial of highest degree.
+func matrix list term, list term, (func list (list sign) -> form) -> form.
+matrix _ [] Cont F :- !, if (Cont [[]] F0) (F = F0) (F = bot).
+matrix Vars Pols Cont F :-
+  hsort (decreasing-degree Vars) Pols [P|_], poly-diff Vars P P',
+  index-of P Pols I, std.split-at I Pols P1 [_|P2], std.append [P'|P1] P2 Qs,
+  std.map Qs (pdivide-pos Vars P) Gs, std.append Qs Gs QGs,
+  casesplit Vars [] QGs (dedmatrix (matrix.cont I Cont)) F.
+
+% The column of p, first, back to its place I.
+func matrix.cont int, (func list (list sign) -> form), list (list sign) -> form.
+matrix.cont I Cont M F :- std.map M (move-head I) M1, Cont M1 F.
+
+func move-head int, list A -> list A.
+move-head I [H|T] L :- insertat I H T L.
+
+func decreasing-degree list term, term, term.
+decreasing-degree Vars P Q :- degree Vars P DP, degree Vars Q DQ, DP > DQ.
+
+% Harrison's merge sort (lib.ml), whose order of equal elements decides
+% which polynomial of highest degree is taken.
+func hsort (func A, A), list A -> list A.
+hsort _ [] [] :- !.
+hsort Ord L S :- std.map L singleton Ls, hsort.pairs Ord [] Ls S.
+
+func singleton A -> list A.
+singleton X [X].
+
+func hsort.pairs (func A, A), list (list A), list (list A) -> list A.
+hsort.pairs _ [S] [] S :- !.
+hsort.pairs Ord L [] S :- !, hsort.pairs Ord [] L S.
+hsort.pairs Ord L [S1] S :- !, hsort.pairs Ord [S1|L] [] S.
+hsort.pairs Ord L [S1, S2|Ss] S :- hmerge Ord S1 S2 M, hsort.pairs Ord [M|L] Ss S.
+
+func hmerge (func A, A), list A, list A -> list A.
+hmerge _ [] L L :- !.
+hmerge _ L [] L :- !.
+hmerge Ord [H1|T1] [H2|T2] [H|R] :- if (Ord H1 H2) (H = H1, hmerge Ord T1 [H2|T2] R)
+  (H = H2, hmerge Ord [H1|T1] T2 R).
+
+% ---------------------------------------------------------------------------
+% Elimination.
+
+% exists x. P: P holds at some row of the sign matrix of its polynomials.
+func basic-real-qelim list term, term, form -> form.
+basic-real-qelim Vars X P F :- atom-union atom-poly P Pols,
+  [sign-of (fn "1" []) sign.pos, sign-of (fn "0" []) sign.zero] ==>
+    casesplit [X|Vars] [] Pols (real-cont Pols P) F.
+
+func atom-poly form -> list term.
+atom-poly (atom _ [T, fn "0" []]) [T] :- !.
+atom-poly _ [].
+
+func real-cont list term, form, list (list sign) -> form.
+real-cont Pols P Mat F :- if (std.exists Mat (row-satisfies Pols P)) (F = top) (F = bot).
+
+func row-satisfies list term, form, list sign.
+row-satisfies Pols P Row :- std.zip Pols Row Pmat, testform Pmat P.
+
+% The set of the results of Fn on the atoms of F.
+func atom-union (func form -> list A), form -> list A.
+atom-union Fn F S :- atoms F As, std.map As Fn Ls, std.flatten Ls L, setify L S.
+
+func real-nfn form -> form.
+real-nfn F G :- psimplify {evalc numeral F} G.
+
+func real-qelim form -> form.
+real-qelim F G :- lift-qelim polyatom real-nfn basic-real-qelim F G1,
+  psimplify {evalc numeral G1} G.
+
+% With a disjunctive normal form before each elimination.
+func real-qelim' form -> form.
+real-qelim' F G :- lift-qelim polyatom complex-nfn basic-real-qelim F G1,
+  psimplify {evalc numeral G1} G.
+
+% ---------------------------------------------------------------------------
+% Group theory in the reals (end of real.ml).
+
+func grpterm term -> term.
+grpterm (fn "*" [S, T]) (fn "*" [{grpterm S}, fn "+" [fn "1" [], fn "*" [fn "2" [], {grpterm T}]]]) :- !.
+grpterm (fn "i" [T]) (fn "^" [{grpterm T}, fn "2" []]) :- !.
+grpterm (fn "1" []) (fn "2" []) :- !.
+grpterm X X.
+
+% An equation of group theory as an inequality over the reals greater than
+% 1. completion.elpi gives closed equations, Harrison's code equations with
+% free variables x0, x1, ... named after the variables' first occurrences
+% from left to right (on the ten equations of the example): the binders
+% are opened and their variables named so, then generalize and relativize
+% as Harrison's code.
+func grpform form -> form.
+grpform (all F) G :- !, pi x\ grpform (F x) G.
+grpform (atom "=" [S, T]) G :- occ-vars (fn "=" [S, T]) [] Xs,
+  std.map2 Xs {std.iota {std.length Xs}} name-var Rules,
+  (Rules =!=> copyf (atom ">" [{grpterm S}, {grpterm T}]) A), !,
+  generalize A F, !, relativize greater-than-one F G1,
+  G = G1.   % built inside the scope of the opened binders, then closed
+
+% The variables (eigenvariables) of T after those of Acc, in order of first
+% occurrence.
+func occ-vars term, list term -> list term.
+occ-vars (fn _ As) Acc R :- !, std.fold As Acc occ-vars R.
+occ-vars X Acc R :- if (std.mem! Acc X) (R = Acc) (std.append Acc [X] R).
+
+% The I-th variable is renamed the free variable x(I+1).
+func name-var term, int -> (pred).
+name-var X I (copy X (fvar N)) :- N is "x" ^ {std.any->string {calc (I + 1)}}.
+
+func greater-than-one term -> form.
+greater-than-one X (atom ">" [X, fn "1" []]).
