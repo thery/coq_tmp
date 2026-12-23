@@ -1097,7 +1097,15 @@ own functions: MESON, Gilmore, the truth tables since this pass.
   clauses takes 30 ms (`simpcnf`: `setify` and `simplify-sets` on 12
   clauses, 0.6 ms a disjunct), the loops 56 ms, where OCaml takes 7 ms in
   all. The 127 lines against 69 are the price: numbered clauses, three
-  kinds of hypotheses per clause, ranks and the queue.
+  kinds of hypotheses per clause, ranks and the queue. Fifth pass: on p34
+  Elpi and OCaml make the same search (counts in Fifth pass); per disjunct
+  the conversion still costs `pnf` about 165 µs and `simplify-sets` 220
+  µs (144 subset tests of 1.5 µs), and each of the 126 given-clause steps
+  about 460 µs (findall 40 µs, 16 to 20 µs per pair of clauses against
+  4.6 µs in OCaml, about 100 µs per incorporation), where OCaml takes 37
+  µs. A union step of `setify` (one clause selection, one `cmp_term`, one
+  indexed call) costs 1.5 µs; no single operation dominates: under 2 times
+  would need about eight times fewer Elpi goals per OCaml step.
 - *Startup*: 0.17 to 0.26 s to parse, compile and check the program, which
   dominates every total ratio.
 
@@ -1134,6 +1142,15 @@ Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
   [extra: binding a fresh variable to that list (`X = L`)], [3 400],
   [same, by `unsound_unif` (no occurs check)], [1.6],
 )
+
+An unexplained cost met in this pass: in `completion.elpi`, writing
+`std.append Cs {std.flatten Pss} Cs1` (a spilled call, in the else branch
+of an `if`, `Cs` holding the pending pairs) instead of `std.flatten Pss
+Ps1, std.append Cs Ps1 Cs1` made `complete` 3 times slower (4.24 against
+1.32 s for two runs, reproduced), with the same results. A trace shows the
+spilled call made once per new rule, after `Pss` is computed; a small test
+of a spilled call in an `if` branch holding a list of 1 000 numbers shows
+no extra cost. The cause is not found; the code keeps `std.flatten [Cs|Pss] Cs1`.
 
 Requests for Elpi that these measurements support, in the order of their
 effect on the examples:
