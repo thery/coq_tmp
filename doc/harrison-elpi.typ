@@ -931,7 +931,7 @@ proof found"). The unification tests already check `f(x,g(y)) = f(y,x)`.
   `meson p42` 0.115 → 0.059 s, `p43` 0.079 → 0.047 s; passing the goal
   counts down `mexpands` as well gave nothing measurable and was dropped.
 - *Resolution p34: same work, slower steps.* Counters added to
-  Harrison's code and to the Elpi code give the same search on p34: 32
+  Harrison's code (`tools/ocaml/rescount.ml`) and to the Elpi code give the same search on p34: 32
   refutations, 192 input clauses, 126 given clauses, 1 010 (OCaml) and
   1 026 (Elpi) pairs of clauses resolved, 406 and 409 resolvents, 350 and
   353 incorporations (the small differences come from the set of support
