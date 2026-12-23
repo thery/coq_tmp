@@ -213,6 +213,7 @@ const monacoReady = (async () => {
     ] },
   });
   M.languages.setLanguageConfiguration('elpi', { comments: { lineComment: '%' },
+    wordPattern: /[A-Za-z_][A-Za-z0-9_.'?-]*[A-Za-z0-9_'?]|[A-Za-z_]|-?\d+(?:\.\d+)?/,
     brackets: [['(', ')'], ['[', ']'], ['{', '}']],
     autoClosingPairs: [{ open: '(', close: ')' }, { open: '[', close: ']' }, { open: '{', close: '}' }, { open: '"', close: '"' }] });
   for (const [name, c] of Object.entries(COLOURS))
@@ -260,6 +261,29 @@ const monacoReady = (async () => {
         range: new M.Range(h.range.start.line + 1, h.range.start.character + 1, h.range.end.line + 1, h.range.end.character + 1) }));
     } catch { return []; }
   } });
+  // the full code of a file: go to the definition of a name (Ctrl/Cmd+click, F12), in
+  // this file (Monaco moves there) or in another (the opener below shows that file)
+  M.languages.registerDefinitionProvider('elpi', { async provideDefinition(model, pos) {
+    const view = checkers.get(model.uri.toString());
+    if (!view?.definition) return null;
+    try {
+      const d = await view.definition(pos.lineNumber - 1, pos.column - 1);
+      if (!d || d.builtin || !sources.has(d.file)) return null;
+      const r = d.range;
+      return { uri: M.Uri.parse('file:///elpi/' + d.file), range: new M.Range(r.start.line + 1, r.start.character + 1, r.end.line + 1, r.end.character + 1) };
+    } catch { return null; }
+  } });
+  M.editor.registerEditorOpener({ openCodeEditor(from, uri, sel) {
+    const p = linkPlace(uri.with({ fragment: '1' }));
+    if (!p || !sel) return false;
+    const r = sel.startLineNumber !== undefined ? sel : { startLineNumber: sel.lineNumber, startColumn: sel.column, endLineNumber: sel.lineNumber, endColumn: sel.column };
+    return goTo(p.file, r.startLineNumber, { start: { line: r.startLineNumber - 1, character: r.startColumn - 1 }, end: { line: r.endLineNumber - 1, character: r.endColumn - 1 } },
+      from.getModel()?.uri.path.slice(6));
+  } });
+  M.editor.registerLinkOpener({ open(uri) {
+    const p = linkPlace(uri);
+    return p ? goTo(p.file, p.line, null, lastViewer) : false;
+  } });
   document.fonts?.ready.then(() => M.editor.remeasureFonts());
 })();
 
@@ -303,24 +327,109 @@ async function examples(el) {
 }
 
 // --------------------------------------------------------------- sources
+// The full code of a file: a read-only Monaco editor (a highlighted <pre> until
+// Monaco is loaded), connected to the language server (lsp.file): pointing at a
+// name shows its type, its documentation and where it is defined; a click on a
+// name (or Ctrl/Cmd+click, or F12) goes to its definition, in this file or in the
+// full code of another chapter. Each jump is a step of the browser's history
+// (#code/FILE/LINE), so Back returns, as does the "← back" link above the code.
+let lastViewer = null;         // the file whose full code the mouse is over (the links of its hovers)
+const sources = new Map();     // file -> {el, open(): Promise<editor>, back}
 function source(el) {
   const f = el.dataset.file;
   el.innerHTML = `<summary>Full source <code>${f}</code><span class="meta">loading…</span></summary>`;
-  let text;
-  fetch('elpi/' + f).then(r => r.text()).then(t => {
+  const back = document.createElement('a');
+  back.className = 'code-back'; back.href = '#'; back.hidden = true;
+  back.onclick = e => { e.preventDefault(); history.back(); };
+  let text, editor = null, made = null;
+  const meta = () => { if (text) $('.meta', el).textContent = `${text.split('\n').length - 1} lines${el.open ? '' : ' · click to open'}`; };
+  const loaded = fetch('elpi/' + f).then(r => r.text()).then(t => {
     text = t;
-    $('.meta', el).textContent = `${t.split('\n').length - 1} lines · click to ${el.open ? 'close' : 'open'}`;
+    meta();
     if (el.open) fill();
   });
   const fill = () => {
-    if (!text || $('pre', el)) return;
+    if (!text || made) return made;
     const pre = document.createElement('pre');
     pre.className = 'code lines';
     pre.innerHTML = withLines(highlight(text.replace(/\n$/, '')));
-    el.append(pre);
+    el.append(back, pre);
+    made = monacoReady.then(() => {
+      const host = document.createElement('div'); host.className = 'code-view';
+      pre.replaceWith(host);
+      const model = M.editor.createModel(text.replace(/\n$/, ''), 'elpi', M.Uri.parse('file:///elpi/' + f));
+      const view = lsp.file(f);
+      checkers.set(model.uri.toString(), view);
+      editor = M.editor.create(host, { ...EDITOR_OPTIONS, model, readOnly: true, domReadOnly: true,
+        lineNumbers: 'on', lineNumbersMinChars: 3, wordWrap: 'off', inlayHints: { enabled: 'off' }, padding: { top: 8, bottom: 8 },
+        scrollbar: { vertical: 'auto', horizontal: 'auto', alwaysConsumeMouseWheel: false },
+        ariaLabel: `The full code of ${f}, read only` });
+      const height = () => { host.style.height = Math.min(editor.getContentHeight() + 2, 640) + 'px'; };
+      editor.onDidContentSizeChange(height); height();
+      host.addEventListener('mouseenter', () => { lastViewer = f; });
+      // a click on a name (not a variable) defined elsewhere goes to its definition
+      editor.onMouseUp(async e => {
+        const ev = e.event, pos = e.target.position;
+        if (!ev.leftButton || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || !pos) return;
+        if (e.target.type !== M.editor.MouseTargetType.CONTENT_TEXT || !editor.getSelection().isEmpty()) return;
+        const w = model.getWordAtPosition(pos);
+        if (!w || /^[A-Z_]/.test(w.word)) return;
+        const d = await view.definition(pos.lineNumber - 1, pos.column - 1).catch(() => null);
+        if (!d || d.builtin) return;
+        const r = d.range;
+        if (d.file === f && r.start.line === pos.lineNumber - 1 && r.start.character <= pos.column - 1 && pos.column - 1 <= r.end.character) return;
+        goTo(d.file, d.line, r, f);
+      });
+      return editor;
+    });
+    return made;
   };
-  el.addEventListener('toggle', () => { fill(); if (text) $('.meta', el).textContent = `${text.split('\n').length - 1} lines`; });
+  el.addEventListener('toggle', () => { if (el.open) fill(); meta(); });
+  sources.set(f, { el, back, async open() { el.open = true; await loaded; return fill(); }, top: () => editor ? editor.getVisibleRanges()[0]?.startLineNumber ?? 1 : 1 });
 }
+// shows LINE of FILE, marked (range: the name to select, in the server's coordinates);
+// from: the place to go back to, for the "← back" link
+let marked = null;
+async function show(file, line, range, from) {
+  const s = sources.get(file);
+  if (!s) return null;
+  const editor = await s.open();
+  for (const x of sources.values()) x.back.hidden = true;
+  if (from) { s.back.hidden = false; s.back.textContent = `← back to ${from.file}, line ${from.line}`; }
+  s.el.scrollIntoView({ block: 'start' });
+  editor.revealLineInCenter(line);
+  const r = range ? new M.Range(range.start.line + 1, range.start.character + 1, range.end.line + 1, range.end.character + 1)
+                  : new M.Range(line, 1, line, 1);
+  editor.setSelection(r);
+  marked?.clear();
+  marked = editor.createDecorationsCollection([{ range: new M.Range(line, 1, line, 1), options: { isWholeLine: true, className: 'code-target' } }]);
+  return editor;
+}
+// a jump from the full code of FROMFILE (if any): a new step of the history; the
+// current step remembers where the reader was (the first line shown, the page's scroll)
+function goTo(file, line, range, fromFile) {
+  if (!sources.has(file)) return false;
+  const src = sources.get(fromFile);
+  const from = src ? { file: fromFile, line: src.top() } : null;
+  if (from) history.replaceState({ code: { ...history.state?.code, file: fromFile, top: from.line, scroll: scrollY } }, '');
+  history.pushState({ code: { file, line, range, from } }, '', `#code/${file}/${line}`);
+  show(file, line, range, from);
+  return true;
+}
+// the page's scroll after Back is the one remembered here, not the browser's
+history.scrollRestoration = 'manual';
+addEventListener('popstate', async e => {
+  const c = e.state?.code;
+  if (!c) { for (const x of sources.values()) x.back.hidden = true; marked?.clear(); return; }
+  const editor = c.line ? await show(c.file, c.line, c.range, c.from) : await sources.get(c.file)?.open();
+  if (!c.line) { for (const x of sources.values()) x.back.hidden = true; marked?.clear(); }
+  if (editor && c.top) { editor.setScrollTop(editor.getTopForLineNumber(c.top)); scrollTo({ top: c.scroll, behavior: 'instant' }); }
+});
+// #code/FILE/LINE: the place of a definition (links of the hovers, the address of a jump)
+const codePlace = s => { const m = /^#code\/(.+)\/(\d+)$/.exec(s); return m && { file: m[1], line: +m[2] }; };
+// the links of the hovers are file:///elpi/FILE#LINE
+const linkPlace = uri => uri.scheme === 'file' && uri.path.startsWith('/elpi/') && /^\d+$/.test(uri.fragment)
+  ? { file: uri.path.slice(6), line: +uri.fragment } : null;
 
 // ------------------------------------------------------------------- TOC
 function toc() {
@@ -347,3 +456,5 @@ $$('.runner').forEach(makeRunner);
 $$('.examples').forEach(examples);
 $$('details.src').forEach(source);
 toc();
+// an address #code/FILE/LINE shows that line of the full code of FILE
+{ const p = codePlace(location.hash); if (p && sources.has(p.file)) { history.replaceState({ code: p }, ''); show(p.file, p.line); } }

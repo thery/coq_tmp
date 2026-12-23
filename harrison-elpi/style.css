@@ -225,6 +225,12 @@ details.src > summary::before { content: "›"; display: inline-block; transitio
 details.src[open] > summary::before { transform: rotate(90deg); }
 details.src > summary .meta { margin-left: auto; font: 500 .78rem "Mono"; color: var(--muted); }
 details.src pre.code { margin: 0; border-radius: 0; border: 0; border-top: 1px solid var(--rule); max-height: 640px; }
+/* the full code in a read-only Monaco editor (app.js): the line of a definition reached by a click, the link back */
+details.src .code-view { border-top: 1px solid var(--rule); }
+details.src .code-back { display: block; padding: .35rem 1.1rem; border-top: 1px solid var(--rule); font: 500 .8rem "Text"; color: var(--accent); text-decoration: none; }
+details.src .code-back:hover { text-decoration: underline; }
+details.src .code-back[hidden] { display: none; }
+.monaco-editor .code-target { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
 /* ------------------------------------------------------------- run panel */
 .runner { margin: 1.3rem 0; border-radius: 12px; border: 1px solid var(--rule); background: var(--card); overflow: hidden; box-shadow: 0 1px 0 var(--rule); }
@@ -247,6 +253,7 @@ details.src pre.code { margin: 0; border-radius: 0; border: 0; border-top: 1px s
 .runner .editor:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent); }
 /* under the first box: what the editor shows */
 .editor-note { margin: -.6rem 0 1rem; font-size: .86rem; color: var(--ink2); }
+details.src + .editor-note { margin-top: .5rem; }
 .monaco-hover { font-size: .8rem; }
 .btn { border: 0; border-radius: 999px; padding: .45em 1.1em; font: 650 .82rem "Text"; cursor: pointer; display: inline-flex; align-items: center; gap: .45em; transition: transform .1s, filter .2s, opacity .2s; }
 .btn:active { transform: scale(.96); }

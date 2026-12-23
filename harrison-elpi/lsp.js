@@ -40,6 +40,16 @@ function send(method, params) {
   });
 }
 
+// The requests for the types shown inline in the boxes (many, in the background,
+// for each box that comes near the screen) go one at a time, so that the server
+// answers the reader's own requests (hover, definition) after one of them at most.
+let background = Promise.resolve();
+function sendLater(method, params) {
+  const p = background.then(() => send(method, params));
+  background = p.catch(() => {});
+  return p;
+}
+
 function start() {
   if (ready) return ready;
   worker = new Worker('elpi-webrunner/elpi-lsp-web.js');
@@ -74,9 +84,11 @@ function normalize(p) {
 // Opens the file PATH and, first, the ones it accumulates (found next to it, then
 // at the top, as runner.js does); every file is opened once.
 const opened = new Map();      // path -> promise
+const fileTexts = new Map();   // path -> its text
 function openFile(list, path) {
   if (!opened.has(path)) opened.set(path, (async () => {
     const text = await fetch('elpi/' + path).then(r => r.text());
+    fileTexts.set(path, text);
     const dir = path.replace(/[^/]*$/, '');
     for (const m of text.matchAll(/^accumulate\s+(?:"([^"]+)"|([^\s"]+?))\s*\.(?:\s|$)/gm)) {
       const name = m[1] || m[2], u = name.endsWith('.elpi') ? name : name + '.elpi';
@@ -86,6 +98,23 @@ function openFile(list, path) {
     post({ method: 'textDocument/didOpen', params: { textDocument: { uri: 'file:///elpi/' + path, languageId: 'elpi', version: 1, text } } });
   })());
   return opened.get(path);
+}
+
+// The name at (line, character) of TEXT, or null.
+const NAME = /[A-Za-z_][A-Za-z0-9_.'?-]*[A-Za-z0-9_'?]|[A-Za-z_]/g;
+function nameAt(text, line, character) {
+  for (const m of (text.split('\n')[line] || '').matchAll(NAME))
+    if (m.index <= character && character <= m.index + m[0].length) return m[0];
+  return null;
+}
+// The server's range of a definition covers the whole declaration (its attributes,
+// e.g. :nooc on the line before, included): the range of NAME in it, if found.
+function narrow(path, range, name) {
+  const lines = (fileTexts.get(path) || '').split('\n');
+  for (let k = range.start.line; name && k <= range.end.line && k < lines.length; k++)
+    for (const m of lines[k].matchAll(NAME))
+      if (m[0] === name) return { start: { line: k, character: m.index }, end: { line: k, character: m.index + name.length } };
+  return range;
 }
 
 // main: the file the box runs against (a path of files.json or its bare name);
@@ -136,18 +165,19 @@ export function box(main, unicode, onDiagnostics) {
     await open();
     sync();
   }
-  const ask = (method, line, character) =>
-    send(method, { textDocument: { uri }, position: { line: line + PREFIX_LINES, character } });
+  const ask = (method, line, character, later) =>
+    (later ? sendLater : send)(method, { textDocument: { uri }, position: { line: line + PREFIX_LINES, character } });
   const shift = r => r && { start: { ...r.start, line: r.start.line - PREFIX_LINES }, end: { ...r.end, line: r.end.line - PREFIX_LINES } };
   // where the name at (line, character) is defined: {file, line} (line from 1), or
   // {builtin: true} for Elpi's own library, or null (a variable of the box, a string…)
-  async function definition(line, character) {
-    const d = await ask('textDocument/definition', line, character);
+  async function definition(line, character, later) {
+    const d = await ask('textDocument/definition', line, character, later);
     const t = Array.isArray(d) ? d[0] : d;
     if (!t || !t.uri) return null;
     if (t.uri.startsWith('elpi-builtin:')) return { builtin: true, file: t.uri.replace(/^.*\//, '') };
     if (t.uri === uri) return null;
-    return { file: t.uri.replace('file:///elpi/', ''), line: t.range.start.line + 1 };
+    const file = t.uri.replace('file:///elpi/', ''), r = narrow(file, t.range, nameAt(last ?? '', line, character));
+    return { file, line: r.start.line + 1 };
   }
   // the hover's text: its first block is `NAME : TYPE`
   const typeOf = value => {
@@ -163,8 +193,8 @@ export function box(main, unicode, onDiagnostics) {
     }
     return t;
   };
-  const hoverAt = async (line, character) => {
-    const r = await ask('textDocument/hover', line, character);
+  const hoverAt = async (line, character, later) => {
+    const r = await ask('textDocument/hover', line, character, later);
     if (!r || !r.contents) return null;
     const c = r.contents;
     return { value: typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => x.value ?? x).join('\n\n') : c.value, range: shift(r.range) };
@@ -210,10 +240,10 @@ export function box(main, unicode, onDiagnostics) {
           else if (name && !binder && goal) want = true;
           if (want) {
             const character = m.index;
-            const h = await hoverAt(line, character);
+            const h = await hoverAt(line, character, true);
             const type = h && typeOf(h.value);
             // a name: only if it is defined in the page's files (not Elpi's library, nor unknown)
-            const d = !v && type && await definition(line, character);
+            const d = !v && type && await definition(line, character, true);
             if (type && (v || (d && !d.builtin)))
               out.push({ line, character: character + tok.length, label: type });
           }
@@ -225,6 +255,40 @@ export function box(main, unicode, onDiagnostics) {
         }
       }
       return out;
+    },
+  };
+}
+
+// The full code of a library file (PATH as in files.json), read only: the server's
+// own document file:///elpi/PATH, opened with the files it accumulates. Positions
+// are those of the file. Returns {ready, hover, highlights, definition}.
+export function file(path) {
+  const uri = 'file:///elpi/' + path;
+  const ready = start().then(list => openFile(list, path));
+  const ask = async (method, line, character) => { await ready; return send(method, { textDocument: { uri }, position: { line, character } }); };
+  async function definition(line, character, later) {
+    const d = await ask('textDocument/definition', line, character, later);
+    const t = Array.isArray(d) ? d[0] : d;
+    if (!t || !t.uri) return null;
+    if (t.uri.startsWith('elpi-builtin:')) return { builtin: true, file: t.uri.replace(/^.*\//, '') };
+    const file = t.uri.replace('file:///elpi/', ''), range = narrow(file, t.range, nameAt(fileTexts.get(path) || '', line, character));
+    return { file, line: range.start.line + 1, range };
+  }
+  return {
+    ready,
+    definition,
+    async hover(_text, line, character) {
+      const [r, d] = await Promise.all([ask('textDocument/hover', line, character), definition(line, character)]);
+      const c = r && r.contents;
+      const value = !c ? null : typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => x.value ?? x).join('\n\n') : c.value;
+      if (!value) return null;
+      // the place of the definition is a link (app.js opens it in the viewer)
+      const where = !d ? '' : d.builtin ? `\n\n*Defined in Elpi's standard library (${d.file}).*`
+        : `\n\n*Defined in [${d.file}, line ${d.line}](file:///elpi/${d.file}#${d.line}).*`;
+      return { value: value.replace(/^```elpi-hover\n/, '```elpi\n') + where, range: r.range };
+    },
+    async highlights(_text, line, character) {
+      return (await ask('textDocument/documentHighlight', line, character)) || [];
     },
   };
 }
