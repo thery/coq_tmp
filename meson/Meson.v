@@ -190,15 +190,21 @@ unfold-connective B T T1 :-
 pred shared-head o:constant.
 
 % [shared-modes Ss Ms]: [[shared-head C, ..], []] for the constants C that
-% head atoms of at least two of the statements Ss, [[]] if there is none.
+% head atoms unfolding to a connective in at least two of the statements
+% Ss, [[]] if there is none.
 pred shared-modes i:list term, o:list (list prop).
 shared-modes Ss Ms :-
   std.map Ss (s\ hs\ heads-of ff s [] hs) Hss,
-  std.fold Hss (pr [] []) (hs\ a\ b\ sigma Once Twice\ a = pr Once Twice,
-    std.fold hs (pr Once Twice) (c\ p\ q\ sigma O T\ p = pr O T,
-      if (std.mem! O c) (if (std.mem! T c) (q = p) (q = pr O [c|T])) (q = pr [c|O] T)) b) (pr _ Shared),
+  std.fold Hss (pr [] []) (hs\ p0\ p\ std.fold hs p0 seen p) (pr _ Shared),
   std.map Shared (c\ h\ h = shared-head c) Hs,
   if (Shared = []) (Ms = [[]]) (Ms = [Hs, []]).
+
+% [seen C (pr Once Twice) P]: P adds C to the constants met once (Once) or
+% at least twice (Twice).
+pred seen i:constant, i:pair (list constant) (list constant), o:pair (list constant) (list constant).
+seen C (pr O T) (pr O T) :- std.mem! T C, !.
+seen C (pr O T) (pr O [C|T]) :- std.mem! O C, !.
+seen C (pr O T) (pr [C|O] T).
 
 % [with-shared Ss P]: P in the first mode of [shared-modes Ss]; if this
 % fails, P.
