@@ -8,7 +8,7 @@
    the lemmas and hypotheses it used (Herbrand's theorem), adds them to
    the context as ordinary hypotheses, proved by applying the lemma to
    the terms found, and the propositional [meson] of Meson.v proves the
-   goal from them, with its checker [meson_sound]. *)
+   goal from them, with its checker [meson_dec] or [meson_sound]. *)
 
 From elpi Require Import elpi.
 From Stdlib Require Import Classical_Prop.

@@ -31,8 +31,11 @@ lemmas, and level 1 proves the goal from them.
   by Brand's method, when needed (Tags, below). `rw_meson [..]` first
   rewrites with the given equations (Usage, below).
 - Classical logic. When all the atoms of the propositional step are
-  booleans the proof uses no axiom (`Print Assumptions` says `Closed under
-  the global context`): the atoms are decided. Otherwise it uses the axiom
+  decidable (booleans, `x = y` in an `eqType`, bounded or finite
+  quantifiers over decidable bodies, connectives of those, and any `P`
+  with a `MesonDec P` instance, [MesonDec.v](MesonDec.v)) the proof uses
+  no axiom (`Print Assumptions` says `Closed under the global context`):
+  the atoms are decided. Otherwise it uses the axiom
   `Classical_Prop.classic : forall P : Prop, P \/ ~ P` and nothing else
   (level 2 always uses it).
 - Every proof is checked by computation in Rocq: the search is not
@@ -57,6 +60,40 @@ lemmas, and level 1 proves the goal from them.
   in such a section; not investigated, probably the naming of section
   variables in Rocq-Elpi). The failures of the bench are analysed in BENCH2.md (equality inside
   functions, facts not given, budget).
+
+## imeson: intuitionistic, no axiom (level 1-int)
+
+`imeson` ([IMeson.v](IMeson.v), `From Meson Require Import IMeson.`)
+proves propositional goals in intuitionistic logic, with classical
+reasoning on the decidable atoms, and never uses an axiom (it does not
+even load `Classical_Prop`). An atom is decidable when Rocq finds an
+instance of `MesonDec P` ([MesonDec.v](MesonDec.v)): booleans, `x = y`
+in an `eqType`, `le` on `nat`, the connectives over decidable
+propositions, `forall n, n < m -> P n`, `exists2 n, n < m & P n`, and
+quantifiers over a `finType` with decidable bodies; users add instances
+with `#[export] Instance`. Each decidable atom `P` gives the hypothesis
+`P \/ ~ P`, proved by its instance (DESIGN-INT.md, choice (a)). The
+reification and the search for these proofs are those of `meson`
+([MesonReify.v](MesonReify.v)); `meson` uses them when all the atoms are
+decidable (`meson_dec`).
+
+The search (Elpi) builds a sequent proof in a multiple-conclusion LJ
+(Dragalin's calculus, the target of the Schmitt-Kreitz conversion of
+matrix proofs), checked by reflection by `MesonLJ.ljcheck`; the
+soundness theorem, with no axiom:
+
+```
+Theorem imeson_sound env benv ds (W : all_dec [seq atom env benv k | k <- ds]) f p :
+  ljcheck [seq dec_form k | k <- ds] [:: flat false f] p = true -> fsem env benv f.
+```
+
+The search is for now Dyckhoff's G4ip (contraction-free, invertible
+rules first), a temporary start: the planned connection search
+(nanoCoP-i) and its conversion to sequent proofs are not done yet. A
+decidable atom is split only when the invertible rules are exhausted.
+The tag `budget N` (default 5000; also `time N`, the tags of `meson`)
+counts the non-invertible choices and the splits of disjunctions. Tests: [tests/Int.v](tests/Int.v) (classically valid only
+formulas such as `A \/ ~ A` fail when `A` is not decidable).
 
 ## Usage
 
@@ -367,12 +404,14 @@ of the boolean `i` is `i.*2.+1`. The checker `mcheck` takes
 The tactic uses one of two theorems:
 
 ```
-Theorem meson_bool benv f k ts : mcheck f k ts = true -> fsem [::] benv f.
+Theorem meson_dec env benv (Henv : all_dec env) f k ts :
+  mcheck f k ts = true -> fsem env benv f.
 Theorem meson_sound env benv f k ts : mcheck f k ts = true -> fsem env benv f.
 ```
 
-`meson_bool`, when there is no atom in `Prop`, has no axiom;
-`meson_sound` uses `classic`.
+`meson_dec`, when every atom in `Prop` is decidable (`all_dec env`: a
+proof of `P \/ ~ P` for each, built from the `MesonDec` instances of
+[MesonDec.v](MesonDec.v)), has no axiom; `meson_sound` uses `classic`.
 
 **Certificate.** A connection tableau, that is a model elimination proof
 written as a tree: `k` is the start clause, and each of its literals is
@@ -389,8 +428,8 @@ translation from the tableau.
 
 **Soundness proof.** It is done once, for environments whose atoms are
 decided (`atom_dec : forall k, atom k \/ ~ atom k`, `meson_sound_dec`);
-`meson_sound` gets `atom_dec` from `classic`, `meson_bool` from the
-booleans. The formula is read with one semantics `sem` (the connectives of
+`meson_sound` gets `atom_dec` from `classic`, `meson_dec` from the
+witnesses and the booleans. The formula is read with one semantics `sem` (the connectives of
 `Prop` everywhere), equivalent to `fsem` (`bsemP`, `fsem_sem`); then every
 formula is decided (`sem_dec`). Assume the goal does not hold. Then all
 clauses of `cnf false false f` hold (`cnf_sound`, by cases on the decided
@@ -400,8 +439,9 @@ that holds, under a path of literals that hold, gives `False`
 on the decided refuted literal). The start clause holds, so one of its
 literals holds, hence `False`.
 
-**Untrusted part** ([Meson.v](Meson.v), in Elpi). The Elpi database
-`meson.db` holds what both levels share: the tags, the reification
+**Untrusted part** ([MesonReify.v](MesonReify.v), [Meson.v](Meson.v), in
+Elpi). The Elpi database `meson.db` (MesonReify.v, no axiom loaded) holds
+what both levels and `imeson` share: the tags, the reification
 (one table of connectives, for `Prop` and for `bool`), the clausal form,
 and the search. Reification of the goal and the hypotheses into a
 formula and two lists of atoms (propositions, booleans; an atom is
@@ -424,8 +464,8 @@ kept only if it leaves more budget than the previous ones (`cacheconts`
 in `meson.ml`), and iterative deepening goes up to 100, within the
 inference steps of the budget (tag `budget N`). The search returns a tableau (the same
 type at both levels), turned into the certificate `cert`. The tactic
-then applies `meson_bool`
-(no atom in `Prop`) or `meson_sound` and closes `mcheck f k ts = true` by
+then applies `meson_dec` (every atom in `Prop` decidable, with the
+witnesses of its `MesonDec` instances) or `meson_sound` (MesonClassic.v) and closes `mcheck f k ts = true` by
 `vm_compute; reflexivity`; the kernel checks it again at `Qed` (VM cast).
 
 ### Level 2
@@ -536,4 +576,5 @@ now reuses the search, the clausal form and the reification of level 1
 
 ## Next steps
 
-- An intuitionistic version, later.
+- The intuitionistic version: DESIGN-INT.md (plan) and the section
+  "imeson" above (what is done).

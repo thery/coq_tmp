@@ -72,3 +72,131 @@
 Keep our tiny reflexive format for meson itself. Support the 2025 TPTP
 format later for import/export (Connect++). Look at Miller's FPC work for
 the intuitionistic version.
+
+## Intuitionistic version (22 December 2026, for DESIGN-INT.md)
+
+Read (text checked): Otten 2005, Otten 2008, Otten 2016, Otten 2021,
+Besson 2021, Kunze 2016, Rocq's `Stdlib/rtauto/Rtauto.v`. The others were
+checked from their bibliographic records only (the abstract at most).
+
+Connection calculi with prefixes (Otten):
+- J. Otten, "Clausal Connection-Based Theorem Proving in Intuitionistic
+  First-Order Logic", TABLEAUX 2005, LNAI 3702, pp. 245-261,
+  https://www.leancop.de/papers/ileancop_tab05.pdf. Prefixed clausal matrix
+  (Table 2), σ<-Skolemization of term and prefix constants (Def. 10), so the
+  reduction ordering is checked by the occurs check plus a domain condition
+  (Lemma 1); clausal characterisation (Thm 3); prefixed connection calculus
+  (Fig. 4); prefix unification rules R1-R10 (Table 3); ileanCoP (Fig. 5).
+  Intro: "For intuitionistic logic a validity-preserving clausal form does
+  not exist".
+- J. Otten, "leanCoP 2.0 and ileanCoP 1.2: High Performance Lean Theorem
+  Proving in Classical and Intuitionistic Logic", IJCAR 2008, LNAI 5195,
+  pp. 283-291, https://www.leancop.de/papers/leancop20_ijcar08.pdf. Lemma rule
+  with identical literal and prefix (Fig. 2).
+- J. Otten, C. Kreitz, "T-String-Unification: Unifying Prefixes in
+  Non-Classical Proof Methods", TABLEAUX 1996, LNAI 1071, pp. 244-260 (the
+  prefix unification; cited from Otten 2005).
+- J. Otten, "Non-clausal Connection-based Theorem Proving in Intuitionistic
+  First-Order Logic", ARQNL 2016, CEUR-WS Vol-1770 (starts p. 9),
+  https://ceur-ws.org/Vol-1770/ARQNL2016_paper1.pdf. nanoCoP-i: prefixed
+  non-clausal matrix (Table 1), calculus (Fig. 1: start, reduction,
+  extension with e-clauses and β-clauses, decomposition), prefix unification
+  (Fig. 2). Says non-clausal proofs "can be more easily translated into
+  sequent proofs" than ileanCoP's.
+- J. Otten, "Non-clausal Connection Calculi for Non-classical Logics",
+  TABLEAUX 2017, LNCS 10501, pp. 209-227 (record only).
+- J. Otten, "The nanoCoP 2.0 Connection Provers for Classical, Intuitionistic
+  and Modal Logics", TABLEAUX 2021, LNCS 12842, pp. 236-249,
+  https://www.otten1.de/papers/nanocop20iM_tab21.pdf. ILTP v1.1.2 first-order
+  (2550 problems, 100 s): ileanCoP 1.2 782, nanoCoP-i 2.0 839, Slakje 1019
+  (slow reconstruction). Proof output section 3.6.
+  Provers: https://jens-otten.de/provers.html, https://www.leancop.de.
+- L. Wallen, Automated Deduction in Nonclassical Logics, MIT Press 1990 (the
+  matrix characterisation; cited from Otten).
+
+From matrix proofs to sequent proofs and proof assistants:
+- S. Schmitt, C. Kreitz, "Converting non-classical matrix proofs into
+  sequent-style systems", CADE-13 1996, LNAI 1104, pp. 418-432.
+- C. Kreitz, S. Schmitt, "A uniform procedure for converting matrix proofs
+  into sequent-style systems", Information and Computation 162(1-2):226-254,
+  2000 (record and abstract only).
+- S. Schmitt, L. Lorigo, C. Kreitz, A. Nogin, "JProver: Integrating
+  connection-based theorem proving into interactive proof assistants",
+  IJCAR 2001, LNAI 2083, pp. 421-426 (abstract: sequent-style proof objects,
+  NuPRL).
+- F. Kunze, "Towards the Integration of an Intuitionistic First-Order Prover
+  into Coq", HaTT 2016, EPTCS 210, pp. 30-35, https://arxiv.org/abs/1606.05948.
+  Proposes nanoCoP-i search, then the Schmitt-Kreitz conversion. Says the
+  clausal-to-non-clausal translation of ileanCoP was never implemented, and
+  argues against reflection for first-order terms (dependent types; checking
+  a certificate is about as hard as producing the sequent proof).
+- G. Ebner, "Herbrand constructivization for automated intuitionistic
+  theorem proving", TABLEAUX 2019, LNAI 11714, pp. 355-373 (Slakje; cited
+  from Otten 2021).
+
+Intuitionistic provers in Rocq, and others:
+- F. Besson, "Itauto: An Extensible Intuitionistic SAT Solver", ITP 2021,
+  LIPIcs 193, 9:1-9:18, doi:10.4230/LIPIcs.ITP.2021.9. Decidable atoms
+  declared by type classes (`DecP1`, `DecP2`), the decidability flag
+  propagated through the connectives, a decidable conclusion proved by
+  contradiction (`intro_impl`, section 2.2.3). It is the precedent for the
+  mixed setting.
+- rtauto (P. Corbineau), Rocq Stdlib `rtauto/Rtauto.v`: LJT proof
+  certificates checked by reflection, `Reflect` theorem, no axiom (410
+  lines). It is the model for the level 1-int checker.
+- P. Corbineau, "First-Order Reasoning in the Calculus of Inductive
+  Constructions", TYPES 2003, LNCS 3085, pp. 162-177 (`firstorder`).
+- R. Dyckhoff, "Contraction-free sequent calculi for intuitionistic logic",
+  J. Symbolic Logic 57:795-807, 1992 (LJT/G4ip, basis of `tauto`).
+- K. Claessen, D. Rosén, "SAT Modulo Intuitionistic Implications", LPAR-20
+  2015, LNCS 9450, pp. 622-637 (intuit).
+- S. McLaughlin, F. Pfenning, "Imogen: Focusing the Polarized Inverse Method
+  for Intuitionistic Propositional Logic", LPAR 2008, LNCS 5330, pp. 174-181.
+
+Excluded middle on some atoms:
+- H. Ishihara, "Classical propositional logic and decidability of variables
+  in intuitionistic propositional logic", LMCS 10(3), 2014,
+  https://arxiv.org/abs/1405.0091 (abstract only): which excluded-middle
+  instances for variables are enough.
+- S. Negri, J. von Plato, Structural Proof Theory, CUP 2001: the calculus
+  G3ip+Gem-at (excluded middle as a rule on atoms). We know it only from
+  citations (e.g. K. Irani, arXiv:2507.04449); the book was not read.
+- A. S. Troelstra, H. Schwichtenberg, Basic Proof Theory, CUP 2000 (G3ip).
+- We found no source for "connections between decidable literals ignore the
+  prefix constraint" (relaxed connections, DESIGN-INT.md (b)).
+
+Benchmark:
+- T. Raths, J. Otten, C. Kreitz, "The ILTP Problem Library for Intuitionistic
+  Logic", J. Automated Reasoning 38:261-271, 2007,
+  doi:10.1007/s10817-006-9060-z (TABLEAUX 2005 version: LNAI 3702,
+  pp. 333-337); http://www.iltp.de. v1.1.2: 2550 first-order problems with
+  intuitionistic status (Theorem / Non-Theorem) and ratings, plus
+  propositional problems.
+
+Conclusion: the non-clausal prefixed search of nanoCoP-i, an untrusted
+conversion to a sequent proof (Schmitt-Kreitz), a reflective G3ip checker in
+the style of rtauto for propositional logic, Elpi-built proof terms in first
+order (JProver, fpc-elpi), and decidable atoms through a type class (itauto).
+See DESIGN-INT.md.
+
+### Used in level 1-int (22 December 2026)
+
+- Checked calculus, multiple-conclusion LJ (`MesonLJ.v`): S. Schmitt,
+  C. Kreitz, "Deleting Redundancy in Proof Reconstruction", TABLEAUX 1998,
+  LNAI 1397, pp. 262-276,
+  https://www.cs.cornell.edu/info/people/kreitz/PDF/98tableaux-transform-redundancy.pdf
+  (text read, section 2.2): "We focus on conversion into multiple conclusion
+  sequent calculi (cf. [Fitting 1983])"; even there the reduction ordering
+  "is not complete wrt. rule non-permutabilities" and needs wait-labels
+  (their [17], Schmitt-Kreitz TABLEAUX 1995 for single-conclusion LJ). The
+  Information and Computation 2000 paper could not be fetched (site not
+  answering). M. C. Fitting, Proof Methods for Modal and Intuitionistic
+  Logic, Reidel 1983 (cited, not read); Troelstra & Schwichtenberg (above),
+  the multiple-conclusion G3im (Dragalin), not read here.
+- Temporary search: Dyckhoff 1992 (above), G4ip, with the invertible rules
+  applied first.
+- `tauto` and `intuition` become classical as soon as `Classical_Prop` is
+  loaded (measured: they prove the ILTP non-theorem LCL181+1, Pelletier 4,
+  when it is); the ILTP bench and `imeson` therefore never load it.
+- Benchmark: ILTP v1.1.2 propositional, 274 problems,
+  https://www.iltp.de/download/ILTP-v1.1.2-propositional.tar.gz (fetched).

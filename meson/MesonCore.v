@@ -5,11 +5,12 @@
    for the booleans, read with the boolean connectives inside [FBool].
    [mcheck] computes the clausal form of the negated goal and checks a
    connection tableau (model elimination refutation) given as a
-   certificate.  The tactic uses [meson_bool] when all the atoms are
-   booleans (no axiom), [meson_sound] otherwise (one axiom,
-   [Classical_Prop.classic]). *)
+   certificate.  The tactic uses [meson_dec] when all the atoms are
+   decidable (no axiom), [MesonClassic.meson_sound] otherwise (one
+   axiom, [Classical_Prop.classic]).  No axiom is loaded here: [imeson]
+   (IMeson.v) depends on this file and must not load [Classical_Prop]
+   ([tauto] becomes classical when it is loaded). *)
 
-From Stdlib Require Import Classical_Prop.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 
 (* [~ A] and [A <-> B] are reified through their definitions
@@ -239,7 +240,7 @@ move=> Hcls; apply: cert_certs_ind => [|k ts IH|| t IHt ts IHts] path.
   by move=> x; rewrite inE => /orP[/eqP->|/Hpath].
 Qed.
 
-(* A checked certificate proves the formula. *)
+(* A checked certificate proves the formula, when every atom is decided. *)
 Lemma meson_sound_dec f k ts : mcheck f k ts = true -> fsem env benv f.
 Proof.
 move=> /andP[kin Hts]; apply/fsem_sem; have [//|Hf] := sem_dec false f.
@@ -251,13 +252,16 @@ Qed.
 
 End Soundness.
 
-(* A checked certificate proves the formula, with the axiom [classic]. *)
-Theorem meson_sound env benv f k ts : mcheck f k ts = true -> fsem env benv f.
-Proof. by apply: meson_sound_dec => i; apply: classic. Qed.
+(* [all_dec ps]: every proposition of [ps] is decided. *)
+Fixpoint all_dec (ps : seq Prop) : Prop :=
+  if ps is p :: ps then (p \/ ~ p) /\ all_dec ps else True.
 
-(* A checked certificate proves the formula of boolean atoms, with no axiom. *)
-Theorem meson_bool benv f k ts : mcheck f k ts = true -> fsem [::] benv f.
+(* Decided propositions, any booleans: no axiom (booleans only: [env = [::]]). *)
+Theorem meson_dec env benv (Henv : all_dec env) f k ts :
+  mcheck f k ts = true -> fsem env benv f.
 Proof.
-apply: meson_sound_dec => i; rewrite /atom nth_nil.
-by case: (odd i) => //=; [case: (nth true benv i./2); [left|right] | left].
+apply: meson_sound_dec => i; rewrite /atom.
+case: (odd i); first by case: (nth true benv i./2); [left|right].
+elim: env (i./2) Henv => [j _|p env IH [|j] [Hp Henv] //=]; last exact: IH.
+by rewrite nth_nil; left.
 Qed.
