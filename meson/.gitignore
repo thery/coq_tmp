@@ -19,3 +19,4 @@ bench/_iltp*/
 bench/_out2_step0/
 tests/_scratch.v
 tests/_imc.v
+nanocheck/nano-rocq.elpi

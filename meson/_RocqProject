@@ -11,6 +11,9 @@ MesonLJ.v
 MesonNC.v
 MesonIConn.v
 IPCFmp.v
+MesonFTerm.v
+MesonFCheck.v
+MesonNano.v
 IMeson.v
 IMesonConn.v
 bench/Problems.v
@@ -30,3 +33,7 @@ tests/Int.v
 tests/NonClausal.v
 tests/IConn.v
 tests/IntConn.v
+tests/IConnProp.v
+tests/FCheck.v
+tests/Nano.v
+tests/NanoPelletier.v

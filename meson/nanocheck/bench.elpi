@@ -1,0 +1,43 @@
+% Driver for the TPTP problems translated by tptp2elpi (branch
+% meson-nanofaith, nanobench/tptp2elpi.ml): each problem file starts with
+% "accumulate bench." and gives [bench-problem Name F].  [rocq Entry]
+% prints a Rocq file checking with fcheck the certificate that nano finds
+% with the settings of the entry Entry (1-20) of nanoCoP's strategy
+% schedule (nanobench/run.sh); noeq entries need a file translated with
+% -noeq.
+
+accumulate tofcheck.
+
+type tptp-eq ind -> ind -> form.     % TPTP equality, a plain predicate
+
+pred bench-problem o:string, o:form.
+
+% [schedule Entry Set]: the settings of the entries of run.sh's SCHEDULE.
+pred schedule o:string, o:list opt.
+schedule "1" [cut, comp 7].
+schedule "2" [reo 22, conj, cut].
+schedule "3" [scut].
+schedule "4" [scut, cut].
+schedule "5" [scut].
+schedule "6" [reo 20, conj, cut].
+schedule "7" [reo 30, conj, scut, cut].
+schedule "8" [reo 34, conj, scut, cut].
+schedule "9" [reo 33, conj, scut, cut].
+schedule "10" [reo 64, cut].
+schedule "11" [reo 12, scut, cut].
+schedule "12" [reo 16, scut, cut].
+schedule "13" [reo 2, cut].
+schedule "14" [reo 5, cut].
+schedule "15" [reo 6, scut].
+schedule "16" [reo 8, scut].
+schedule "17" [reo 42, scut].
+schedule "18" [reo 48, cut].
+schedule "19" [reo 64, scut].
+schedule "20" [].
+
+pred rocq i:list string.
+rocq [Entry] :- schedule Entry Set, bench-problem _ F, rocq-header,
+  if (translate Set F R T) (rocq-example "p" R T) (out "(* no certificate *)\n").
+
+pred translate i:list opt, i:form, o:rform, o:fcert.
+translate Set F R T :- nano-set Set F C, !, fcert F C R T.

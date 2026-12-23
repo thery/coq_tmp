@@ -93,9 +93,65 @@ Checks:
   identical to a run of meson-wire itself (with every `Print
   Assumptions`: `iconn_sound` closed under the global context, `Fail
   Check Classical_Prop.classic` passes after `imeson_conn`).
+- ILTP v1.1.2 propositional, `imeson_conn` (`TACTICS=imeson_conn
+  OUT=bench/_iltp_conn`, `T=3 JOBS=1`): 32 ok, 9 budget, 224 timeout, 9
+  fail. The branch's own logs (its run of 249cc78, 2 jobs, loaded
+  machine): 31 ok, 4 budget, 230 timeout, 9 fail. The 10 problems that
+  differ all end between 1.8 and 3.0 s (timeout against budget, and
+  SYJ206+1.003 solved in 2.0 s). Rerun alone, pinned, with meson-wire
+  itself and with this tree: the same status for each of the 10 (9
+  budget, 1 ok), times within 2 %: the difference comes from the load of
+  the branch's run, not from the merge.
 
 ## 4. meson-nanofaith (nano: nanoCoP 2.0's search in λProlog; contains meson-nano, meson-nanobench)
 
 No conflict: the branch adds `nano/` and `nanobench/` (standalone Elpi
 and OCaml, they use no Rocq file) on top of meson-int; both directories
 are byte-identical to the branch's.
+
+- nano/test.sh (Elpi only): 57 ok, p38 TIMEOUT (60 s): the 58 outcomes
+  of the branch's README (run after the meson-sound merge below).
+- Not rerun: the nanobench runs (TPTP v6.4.0 FOF sample, TPTP v10.0.1
+  propositional): the unpacked TPTP problems were deleted (cleaning of
+  2026-12-23); the branch's result files are kept as they are.
+
+## 5. meson-sound (first-order checker fcheck, tactic nano, lemma rule in icheck)
+
+meson-sound contains phase A (already in meson-wire) and adds
+MesonIConn.v's lemma rule, MesonFTerm.v, MesonFCheck.v, MesonNano.v,
+nanocheck/, FO-CHECK.md and tests. Conflicts: .gitignore and
+_RocqProject (both sides kept), SOUNDNESS-PLAN.md status line (both
+facts: B2-A no-go, B2 done in IPCFmp.v). IPCFmp.v and IMesonConn.v,
+written on meson-wire's MesonIConn.v, compile unchanged with the lemma
+rule (`icheck_sound` keeps its statement).
+
+- `nano` sources now in this tree: Makefile `NANO ?= nano` (was the
+  meson-nanofaith worktree), nanocheck/test.sh and rocq.sh default
+  `NANO=../nano`; README updated.
+- nanocheck/test.sh: its default output file `/tmp/fcheck-test.v` is not
+  a Rocq module name (`rocq compile` stops: invalid character '-'); now
+  `/tmp/fcheck_test.v`.
+
+Checks:
+
+- Build (incremental): exit 0; `nanocheck/nano-rocq.elpi` made from
+  `nano/` is byte-identical to the one the branch makes from the
+  meson-nanofaith worktree.
+- tests/NonClausal.v, IConn.v, IConnProp.v, FCheck.v, Nano.v,
+  NanoPelletier.v: output identical to a run of meson-sound itself;
+  NanoPelletier.v: the 45 Pelletier problems that nano proves (p38: no
+  proof, as in the branch). tests/Step0.v, Int.v: the outputs of
+  meson-wire (meson-sound has the older test files, without the `Print
+  Assumptions` that meson-int added). tests/IConn.v, IntConn.v: identical
+  to meson-wire's.
+- nanocheck/test.sh: 45 of 46 translated, Rocq: all accepted, p38
+  timeout (FO-CHECK.md: the same).
+- Not rerun: the 140-problem TPTP sample of FO-CHECK.md (`rocq.sh`): the
+  TPTP v6.4.0 problems are no longer on disk.
+
+`Print Assumptions` of the main theorems after this merge: `meson_dec`,
+`imeson_sound`, `nmeson_sound_dec`, `nmeson_dec`, `icheck_sound`,
+`prv_sound`, `fmp_complete`, `icheck_fsem`, `iconn_sound`: closed under
+the global context; `meson_sound`, `fcheck_sound`, `nanof_sound`:
+`Classical_Prop.classic` only. No `Admitted` in any `.v` file of the
+tree (nor in the merged branches).
