@@ -109,13 +109,12 @@ pred budget-init o:int.
 budget-init L :- the-settings (settings _ _ _ _ B _), new_int N, L is N + B.
 
 pred step.
-step :- new_int N, budget-limit L, N =< L, in-time N.
+step :- new_int N, budget-limit L, N =< L, in-time.
 
-% [in-time N]: every 256 steps, the deadline, if any, is not passed.
-pred in-time i:int.
-in-time N :- not (N mod 256 = 0), !.
-in-time _ :- not (deadline _), !.
-in-time _ :- deadline D, gettimeofday T, T =< D.
+% [in-time]: the deadline, if any, is not passed.
+pred in-time.
+in-time :- deadline D, !, gettimeofday T, T =< D.
+in-time.
 
 pred is-prop i:term.
 is-prop A :- coq.typecheck A {{ Prop }} ok.
