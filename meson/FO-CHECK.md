@@ -1,6 +1,6 @@
 # A first-order checker for nano and nanoi certificates (design, 23 December 2026)
 
-Status: design only, nothing implemented. Waiting for a go.
+Status: being implemented (see section 9, progress).
 
 Goal: every first-order proof found by `nano` (classical, branch
 meson-nanofaith, `nano/nano.elpi`) and by `nanoi` (intuitionistic, branch
@@ -180,3 +180,29 @@ analogy, not measurements.
   the expansion that blew up SYJ202+1.005.
 - The intuitionistic result is not an axiom-free Rocq proof (section 3).
   If the user needs that, only the conversion route remains.
+
+## 9. Progress
+
+- **Step 1 done (go).** MesonFTerm.v (135 lines): terms `TVar`, `TFun`,
+  `TSk q ts` (q the position of the δ node, ts the values of the γ
+  variables above it), decidable equality, size, and `witness`: for a
+  finite list of terms and a property of an interpretation at a term that
+  reads the interpretation only at smaller terms, one interpretation
+  satisfies it at all the terms of the list.  No axiom (induction on the
+  size bound, the terms of one size updated one after the other).
+- **Classical checker done.** MesonFCheck.v (667 lines): first-order
+  formulas `fform` (de Bruijn variables), the walk of MesonNC.v with γ
+  and δ nodes (one child each), instances `(position, substitution of the
+  γ positions)`, environments `envs` (γ values and Skolem terms of the δ
+  nodes above), `isibs` with the covering test on environments and the
+  stop rule (a path literal in the sibling: only that sibling, nanoCoP's
+  step into the clause of a one-clause matrix), `fcheck`, and
+  `fcheck_sound`: a checked certificate of `f` gives `holds d0 F P [::] f`
+  for every domain `D`, element `d0`, functions `F` and predicates `P`.
+  `Print Assumptions fcheck_sound`: `classic` only.  Not in this version:
+  the lemma facts (`IConnL`/`ILem`); the translation expands nano's
+  lemmas instead.
+- What Rocq checks: the certificate against the reified formula `f`, and
+  `holds f` in every Tarski interpretation.  What it does not check (yet):
+  that `f` is the goal (no reification of Rocq goals in this step; the
+  benchmark formulas come from nano's TPTP translation).
