@@ -5,7 +5,7 @@
 % "accumulate bench." and gives one [bench-problem Name F] clause; [run]
 % runs it with nanoCoP's default settings [cut, comp 7].
 
-accumulate nano.
+accumulate "../nano/nano".
 
 symb tptp-eq : ind -> ind -> form.     % TPTP equality, a plain predicate
 

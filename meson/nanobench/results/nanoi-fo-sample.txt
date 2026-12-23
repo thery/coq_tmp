@@ -1,200 +1,200 @@
-Problems/AGT/AGT002+2.p Theorem proved 4.485721 4.87
-Problems/AGT/AGT015+1.p Theorem timeout - 13.51
-Problems/AGT/AGT017+1.p Theorem timeout - 13.56
-Problems/ALG/ALG199+1.p Theorem proved 8.484194 8.95
-Problems/AGT/AGT004+2.p Theorem timeout - 16.28
-Problems/ALG/ALG200+1.p Theorem proved 6.184803 6.91
-Problems/COM/COM003+1.p Theorem timeout - 14.08
-Problems/GEJ/GEJ001+2.p Theorem timeout - 13.17
-Problems/ALG/ALG201+1.p Theorem timeout - 16.00
-Problems/GEJ/GEJ005+3.p Theorem proved 3.699390 4.11
-Problems/GEJ/GEJ001+3.p Theorem timeout - 15.92
-Problems/GEJ/GEJ007+2.p Theorem proved 3.002683 3.38
-Problems/GEJ/GEJ004+3.p Theorem timeout - 12.22
-Problems/GEJ/GEJ006+1.p Theorem timeout - 10.88
-Problems/GEJ/GEJ009+3.p Theorem proved 1.723225 2.07
-Problems/GEJ/GEJ007+1.p Theorem timeout - 11.29
-Problems/GEJ/GEJ009+2.p Theorem proved 5.138080 5.61
-Problems/GEJ/GEJ008+2.p Theorem timeout - 11.14
-Problems/GEJ/GEJ010+1.p Theorem timeout - 11.75
-Problems/GEJ/GEJ017+1.p Theorem timeout - 12.97
-Problems/GEJ/GEJ010+2.p Theorem timeout - 15.97
-Problems/GEJ/GEJ017+2.p Theorem timeout - 14.52
-Problems/GEJ/GEJ019+2.p Theorem timeout - 13.03
-Problems/GEJ/GEJ041+2.p Theorem proved 0.470914 0.79
-Problems/GEJ/GEJ020+1.p Theorem timeout - 12.59
-Problems/GEJ/GEJ024+1.p Theorem timeout - 16.08
-Problems/GEJ/GEJ064+1.p Theorem proved 0.233031 0.55
-Problems/GEJ/GEJ067+1.p Theorem proved 0.296019 0.71
-Problems/GEJ/GEJ032+2.p Theorem timeout - 13.50
-Problems/GEJ/GEJ069+1.p Theorem proved 0.293744 0.78
-Problems/GEJ/GEJ071+1.p Theorem proved 0.844927 1.33
-Problems/GEJ/GEJ046+1.p Theorem timeout - 12.82
-Problems/GEJ/GEJ072+1.p Theorem proved 1.361513 1.83
-Problems/GEJ/GEJ077+1.p Theorem proved 0.234062 0.59
-Problems/GEJ/GEJ076+1.p Theorem proved 0.281340 0.67
-Problems/GEJ/GEJ074+1.p Theorem proved 1.375254 1.87
-Problems/GEJ/GEJ078+1.p Theorem proved 0.366047 0.70
-Problems/GEJ/GEJ084+1.p Theorem proved 0.353373 0.71
-Problems/GEJ/GEJ080+1.p Theorem proved 1.685008 2.17
-Problems/GEJ/GEJ094+1.p Theorem proved 1.129472 1.47
-Problems/GEJ/GEJ048+2.p Theorem timeout - 14.14
-Problems/GEJ/GEJ089+1.p Theorem proved 2.646593 3.04
-Problems/GEJ/GEJ090+1.p Theorem proved 2.705703 3.14
-Problems/GEJ/GEJ096+1.p Theorem proved 1.838289 2.25
-Problems/KRS/KRS137+1.p Theorem proved 0.178378 0.68
-Problems/KRS/KRS165+1.p Theorem proved 0.118593 0.35
-Problems/KRS/KRS166+1.p Theorem proved 0.260087 0.75
-Problems/KRS/KRS131+1.p Theorem proved 4.718291 5.06
-Problems/KRS/KRS168+1.p Theorem proved 0.847171 1.40
-Problems/KRS/KRS169+1.p Theorem proved 0.169992 0.39
-Problems/KRS/KRS170+1.p Theorem proved 0.192508 0.49
-Problems/KRS/KRS171+1.p Theorem proved 0.206156 0.56
-Problems/GPJ/GPJ001+2.p Theorem timeout - 11.76
-Problems/GEO/GEO112+1.p Theorem timeout - 12.74
-Problems/LCL/LCL230+1.p Non-Theorem timeout - 11.84
-Problems/LCL/LCL414+1.p Theorem timeout - 11.98
-Problems/MGT/MGT028+1.p Theorem proved 0.176955 0.63
-Problems/MGT/MGT002+1.p Theorem timeout - 12.65
-Problems/MGT/MGT016+1.p Theorem timeout - 17.01
-Problems/MGT/MGT046+1.p Theorem timeout - 16.13
-Problems/MGT/MGT048+1.p Theorem timeout - 13.10
-Problems/MGT/MGT036+3.p Theorem timeout - 20.02
-Problems/NLP/NLP117+1.p Theorem proved 0.841035 1.31
-Problems/MGT/MGT059+1.p Theorem timeout - 13.92
-Problems/NLP/NLP004+1.p Theorem timeout - 10.74
-Problems/NLP/NLP079+1.p Theorem timeout - 11.22
-Problems/NUM/NUM296+1.p Theorem timeout - 11.87
-Problems/NUM/NUM300+1.p Theorem proved 4.507940 4.92
-Problems/NUM/NUM297+1.p Theorem timeout - 14.30
-Problems/NUM/NUM299+1.p Theorem timeout - 12.51
-Problems/PUZ/PUZ060+1.p Theorem proved 0.273122 0.66
-Problems/PUZ/PUZ061+1.p Theorem proved 0.783598 1.20
-Problems/NUM/NUM301+1.p Theorem timeout - 12.84
-Problems/SET/SET044+1.p Theorem proved 0.130823 0.76
-Problems/SET/SET045+1.p Theorem proved 0.016528 0.28
-Problems/NUM/NUM322+1.p Theorem timeout - 11.53
-Problems/NUM/NUM315+1.p Theorem timeout - 15.92
-Problems/SET/SET008+3.p Theorem timeout - 13.77
-Problems/SET/SET047+1.p Theorem timeout - 12.00
-Problems/SET/SET081+1.p Theorem timeout - 12.86
-Problems/SET/SET574+3.p Theorem proved 0.783104 1.14
-Problems/SET/SET148+3.p Theorem timeout - 13.99
-Problems/SET/SET148+4.p Theorem timeout - 12.54
-Problems/SET/SET366+4.p Theorem timeout - 11.39
-Problems/SET/SET590+3.p Theorem proved 1.030268 1.39
-Problems/SET/SET605+3.p Theorem proved 0.217244 0.48
-Problems/SET/SET585+3.p Theorem proved 7.927300 8.29
-Problems/SET/SET581+3.p Theorem timeout - 11.57
-Problems/SYJ/SYJ001+1.009.p Theorem proved 0.861853 1.30
-Problems/SET/SET589+3.p Theorem timeout - 13.35
-Problems/SYJ/SYJ001+1.012.p Theorem proved 4.242136 4.81
-Problems/SET/SET629+3.p Theorem timeout - 12.35
-Problems/SYJ/SYJ002+1.002.p Theorem proved 0.007590 0.35
-Problems/SYJ/SYJ002+1.005.p Theorem proved 0.061938 0.43
-Problems/SYJ/SYJ002+1.008.p Theorem proved 0.211950 0.54
-Problems/SYJ/SYJ002+1.009.p Theorem proved 0.296513 0.50
-Problems/SET/SET704+4.p Theorem timeout - 14.96
-Problems/SYJ/SYJ002+1.010.p Theorem proved 0.887149 1.25
-Problems/SYJ/SYJ001+1.013.p Theorem proved 7.964654 8.52
-Problems/SYJ/SYJ002+1.012.p Theorem proved 3.983419 4.71
-Problems/SYJ/SYJ001+1.015.p Theorem timeout - 12.06
-Problems/SYJ/SYJ003+1.001.p Theorem proved 0.000552 0.27
-Problems/SYJ/SYJ003+1.003.p Theorem proved 0.012417 0.23
-Problems/SYJ/SYJ003+1.005.p Theorem proved 0.067434 0.39
-Problems/SYJ/SYJ002+1.015.p Theorem timeout - 12.04
-Problems/SYJ/SYJ002+1.017.p Theorem timeout - 11.45
-Problems/SYJ/SYJ004+1.002.p Theorem proved 0.511142 0.85
-Problems/SYJ/SYJ002+1.019.p Theorem timeout - 11.72
-Problems/SYJ/SYJ026+1.p Theorem proved 0.005142 0.36
-Problems/SYJ/SYJ018+1.p Theorem proved 3.665737 3.87
-Problems/SYJ/SYJ107+1.001.p Theorem proved 0.001679 0.17
-Problems/SYJ/SYJ103+1.p Theorem proved 0.000584 0.32
-Problems/SYJ/SYJ107+1.003.p Theorem proved 0.015677 0.18
-Problems/SYJ/SYJ107+1.002.p Theorem proved 0.013244 0.28
-Problems/SYJ/SYJ111+1.p Theorem proved 0.005271 0.33
-Problems/SYJ/SYJ115+1.p Theorem proved 0.039826 0.45
-Problems/SYJ/SYJ116+1.001.p Theorem proved 0.005622 0.25
-Problems/SYJ/SYJ119+1.p Theorem proved 0.003428 0.23
-Problems/SYJ/SYJ116+1.003.p Theorem proved 0.099870 0.50
-Problems/SYJ/SYJ120+1.p Theorem proved 0.004178 0.22
-Problems/SYJ/SYJ003+1.009.p Theorem timeout - 11.51
-Problems/SYJ/SYJ004+1.006.p Theorem timeout - 10.60
-Problems/SYJ/SYJ201+1.010.p Theorem timeout - 11.00
-Problems/SYJ/SYJ201+1.006.p Theorem timeout - 11.36
-Problems/SYJ/SYJ205+1.002.p Theorem proved 0.051272 0.41
-Problems/SYJ/SYJ203+1.010.p Theorem timeout - 11.30
-Problems/SYJ/SYJ204+1.010.p Theorem timeout - 15.88
-Problems/SYJ/SYJ208+1.006.p Non-Theorem timeout - 12.67
-Problems/SYJ/SYJ206+1.006.p Theorem timeout - 14.36
-Problems/SYJ/SYJ207+1.002.p Non-Theorem timeout - 14.20
-Problems/SYJ/SYJ210+1.010.p Non-Theorem timeout - 14.26
-Problems/SYN/SYN040+1.p Non-Theorem failed 0.069595 0.58
-Problems/SYN/SYN044+1.p Theorem proved 0.075188 0.51
-Problems/SYN/SYN045+1.p Theorem proved 0.006862 0.53
-Problems/SYJ/SYJ212+1.006.p Non-Theorem timeout - 12.85
-Problems/SYN/SYN048+1.p Non-Theorem failed 0.000713 0.25
-Problems/SYN/SYN047+1.p Non-Theorem failed 0.030929 0.54
-Problems/SYN/SYN055+1.p Theorem proved 0.012564 0.38
-Problems/SYN/SYN059+1.p Theorem proved 0.118108 0.51
-Problems/SYN/SYN064+1.p Non-Theorem failed 0.002503 0.32
-Problems/SYJ/SYJ212+1.010.p Non-Theorem timeout - 12.85
-Problems/SYN/SYN036+1.p Theorem timeout - 12.89
-Problems/SYN/SYN066+1.p Theorem proved 0.195257 0.67
-Problems/SYN/SYN068+1.p Theorem proved 0.021415 0.47
-Problems/SYN/SYN073+1.p Non-Theorem failed 0.012105 0.24
-Problems/SYN/SYN079+1.p Theorem proved 0.010773 0.32
-Problems/SYN/SYN069+1.p Theorem proved 0.215674 0.58
-Problems/SYN/SYN316+1.p Non-Theorem failed 0.001211 0.33
-Problems/SYN/SYN318+1.p Non-Theorem failed 0.092313 0.44
-Problems/SYN/SYN326+1.p Non-Theorem failed 0.019521 0.41
-Problems/SYN/SYN336+1.p Non-Theorem failed 0.011022 0.45
-Problems/SYN/SYN341+1.p Non-Theorem failed 0.003217 0.44
-Problems/SYN/SYN343+1.p Non-Theorem failed 0.022298 0.35
-Problems/SYN/SYN338+1.p Non-Theorem failed 0.001305 0.49
-Problems/SYN/SYN346+1.p Theorem proved 0.005473 0.46
-Problems/SYN/SYN356+1.p Theorem proved 4.849750 5.30
-Problems/SYN/SYN359+1.p Theorem proved 0.052580 0.32
-Problems/SYN/SYN360+1.p Theorem proved 0.012223 0.48
-Problems/SYN/SYN362+1.p Theorem proved 0.002634 0.39
-Problems/SYN/SYN369+1.p Non-Theorem failed 0.053854 0.48
-Problems/SYN/SYN375+1.p Theorem proved 0.389920 0.87
-Problems/SYN/SYN378+1.p Non-Theorem failed 0.004550 1.11
-Problems/SYN/SYN379+1.p Theorem proved 0.001551 0.34
-Problems/SYN/SYN078+1.p Theorem timeout - 11.81
-Problems/SYN/SYN382+1.p Theorem proved 0.004413 0.29
-Problems/SYN/SYN394+1.p Theorem proved 0.023490 0.46
-Problems/SYN/SYN352+1.p Non-Theorem timeout - 11.23
-Problems/SYN/SYN396+1.p Non-Theorem failed 0.003334 0.32
-Problems/SYN/SYN395+1.p Theorem proved 0.001395 0.56
-Problems/SYN/SYN404+1.p Theorem proved 0.000432 0.30
-Problems/SYN/SYN402+1.p Theorem proved 0.001642 0.55
-Problems/SYN/SYN412+1.p Theorem proved 0.006997 0.39
-Problems/SYN/SYN409+1.p Theorem proved 0.013209 0.57
-Problems/SYN/SYN721+1.p Theorem proved 0.024305 0.47
-Problems/SYN/SYN730+1.p Non-Theorem failed 0.014456 0.35
-Problems/SYN/SYN731+1.p Non-Theorem failed 0.002365 0.45
-Problems/SYN/SYN733+1.p Theorem proved 0.003201 0.23
-Problems/SYN/SYN916+1.p Non-Theorem failed 0.000142 0.37
-Problems/SYN/SYN919+1.p Theorem proved 0.365933 0.75
-Problems/SYN/SYN923+1.p Theorem proved 0.001712 0.46
-Problems/SYN/SYN924+1.p Theorem proved 0.006879 0.46
-Problems/SYN/SYN927+1.p Theorem proved 0.000464 0.44
-Problems/SYN/SYN937+1.p Theorem proved 0.001516 0.49
-Problems/SYN/SYN351+1.p Non-Theorem timeout - 18.36
-Problems/SYN/SYN940+1.p Non-Theorem failed 1.668420 2.05
-Problems/SYN/SYN941+1.p Non-Theorem failed 1.699863 2.13
-Problems/SYN/SYN944+1.p Theorem proved 0.019161 0.22
-Problems/SYN/SYN945+1.p Theorem proved 0.002584 0.36
-Problems/SYN/SYN946+1.p Theorem proved 0.000687 0.43
-Problems/SYN/SYN947+1.p Theorem proved 0.000558 0.36
-Problems/SYN/SYN949+1.p Theorem proved 0.055601 0.48
-Problems/SYN/SYN952+1.p Theorem proved 0.000493 0.49
-Problems/SYN/SYN415+1.p Theorem timeout - 10.86
-Problems/SYN/SYN961+1.p Theorem proved 0.001560 0.43
-Problems/SYN/SYN964+1.p Theorem proved 0.003305 0.35
-Problems/SYN/SYN970+1.p Theorem proved 0.004006 0.46
-Problems/SYN/SYN972+1.p Theorem proved 0.000554 0.21
-Problems/SYN/SYN979+1.p Theorem proved 0.006495 0.23
-Problems/SYN/SYN393+1.p Non-Theorem timeout - 14.54
-Problems/SYN/SYN943+1.p Theorem timeout - 11.16
+Problems/AGT/AGT004+2.p Theorem timeout 0 21.27 -
+Problems/AGT/AGT002+2.p Theorem timeout 0 21.27 -
+Problems/AGT/AGT015+1.p Theorem timeout 0 21.28 -
+Problems/AGT/AGT017+1.p Theorem timeout 0 21.28 -
+Problems/ALG/ALG200+1.p Theorem timeout 0 21.28 -
+Problems/ALG/ALG199+1.p Theorem timeout 0 21.28 -
+Problems/ALG/ALG201+1.p Theorem proved 3.215550 15.68 12
+Problems/GEJ/GEJ001+2.p Theorem proved 0.114782 0.34 1
+Problems/GEJ/GEJ001+3.p Theorem proved 0.018755 0.24 1
+Problems/GEJ/GEJ004+3.p Theorem proved 0.023035 0.25 1
+Problems/GEJ/GEJ005+3.p Theorem proved 0.083952 0.31 1
+Problems/GEJ/GEJ006+1.p Theorem proved 0.656746 0.88 1
+Problems/GEJ/GEJ007+1.p Theorem proved 0.943347 1.16 1
+Problems/GEJ/GEJ007+2.p Theorem proved 0.182581 0.40 1
+Problems/COM/COM003+1.p Theorem timeout 0 21.32 -
+Problems/GEJ/GEJ009+2.p Theorem proved 0.017439 0.24 1
+Problems/GEJ/GEJ009+3.p Theorem proved 0.014430 0.24 1
+Problems/GEJ/GEJ010+1.p Theorem proved 0.782397 7.13 6
+Problems/GEJ/GEJ010+2.p Theorem proved 1.670898 1.89 1
+Problems/GEJ/GEJ017+1.p Theorem proved 0.657709 0.88 1
+Problems/GEJ/GEJ017+2.p Theorem proved 0.364512 0.59 1
+Problems/GEJ/GEJ019+2.p Theorem proved 0.643820 6.99 6
+Problems/GEJ/GEJ020+1.p Theorem proved 0.128090 0.36 1
+Problems/GEJ/GEJ008+2.p Theorem timeout 0 21.34 -
+Problems/GEJ/GEJ024+1.p Theorem proved 1.023461 1.25 1
+Problems/GEJ/GEJ041+2.p Theorem proved 0.101835 0.33 1
+Problems/GEJ/GEJ032+2.p Theorem proved 0.512969 0.74 1
+Problems/GEJ/GEJ046+1.p Theorem proved 0.544064 0.77 1
+Problems/GEJ/GEJ064+1.p Theorem proved 0.251758 0.48 1
+Problems/GEJ/GEJ067+1.p Theorem proved 0.236834 0.46 1
+Problems/GEJ/GEJ048+2.p Theorem proved 1.609803 1.83 1
+Problems/GEJ/GEJ069+1.p Theorem proved 0.045797 0.27 1
+Problems/GEJ/GEJ071+1.p Theorem proved 0.246827 0.47 1
+Problems/GEJ/GEJ072+1.p Theorem proved 0.086735 0.31 1
+Problems/GEJ/GEJ076+1.p Theorem proved 0.046293 0.27 1
+Problems/GEJ/GEJ074+1.p Theorem proved 0.130749 0.36 1
+Problems/GEJ/GEJ077+1.p Theorem proved 0.045269 0.27 1
+Problems/GEJ/GEJ078+1.p Theorem proved 0.049501 0.27 1
+Problems/GEJ/GEJ080+1.p Theorem proved 0.087969 0.31 1
+Problems/GEJ/GEJ084+1.p Theorem proved 0.044502 0.26 1
+Problems/GEJ/GEJ089+1.p Theorem proved 0.142932 0.37 1
+Problems/GEJ/GEJ090+1.p Theorem proved 0.137529 0.36 1
+Problems/GEJ/GEJ096+1.p Theorem proved 0.394516 0.62 1
+Problems/GEJ/GEJ094+1.p Theorem proved 0.434552 0.66 1
+Problems/GPJ/GPJ001+2.p Theorem timeout 0 21.31 -
+Problems/GEO/GEO112+1.p Theorem timeout 0 21.32 -
+Problems/KRS/KRS137+1.p Theorem proved 0.007492 0.23 1
+Problems/KRS/KRS131+1.p Theorem proved 0.047379 0.27 1
+Problems/KRS/KRS165+1.p Theorem proved 0.008652 0.23 1
+Problems/KRS/KRS166+1.p Theorem proved 0.007873 0.23 1
+Problems/KRS/KRS168+1.p Theorem proved 0.010578 0.23 1
+Problems/KRS/KRS169+1.p Theorem proved 0.007748 0.23 1
+Problems/KRS/KRS170+1.p Theorem proved 0.008984 0.23 1
+Problems/KRS/KRS171+1.p Theorem proved 0.009113 0.23 1
+Problems/LCL/LCL414+1.p Theorem proved 0.018261 0.24 1
+Problems/LCL/LCL230+1.p Non-Theorem timeout 0 19.72 -
+Problems/MGT/MGT002+1.p Theorem timeout 0 20.55 -
+Problems/MGT/MGT028+1.p Theorem proved 0.038786 0.26 1
+Problems/MGT/MGT036+3.p Theorem proved 0.009426 0.24 1
+Problems/MGT/MGT046+1.p Theorem proved 0.416439 11.88 11
+Problems/MGT/MGT048+1.p Theorem proved 0.111677 0.34 1
+Problems/MGT/MGT059+1.p Theorem proved 0.137221 0.37 1
+Problems/NLP/NLP004+1.p Theorem proved 0.363861 2.62 2
+Problems/MGT/MGT016+1.p Theorem timeout 0 21.33 -
+Problems/NLP/NLP117+1.p Theorem proved 0.088237 0.31 1
+Problems/NLP/NLP079+1.p Theorem timeout 0 19.65 -
+Problems/NUM/NUM296+1.p Theorem proved 2.608759 15.20 12
+Problems/NUM/NUM297+1.p Theorem timeout 0 21.30 -
+Problems/NUM/NUM299+1.p Theorem timeout 0 21.30 -
+Problems/NUM/NUM300+1.p Theorem proved 2.812767 15.39 12
+Problems/NUM/NUM301+1.p Theorem proved 2.966109 15.53 12
+Problems/NUM/NUM322+1.p Theorem proved 2.616404 15.19 12
+Problems/PUZ/PUZ060+1.p Theorem proved 0.007770 0.23 1
+Problems/PUZ/PUZ061+1.p Theorem proved 0.009467 0.23 1
+Problems/SET/SET008+3.p Theorem proved 1.681705 1.91 1
+Problems/SET/SET044+1.p Theorem proved 0.006713 0.23 1
+Problems/SET/SET045+1.p Theorem proved 0.007857 0.23 1
+Problems/SET/SET047+1.p Theorem proved 0.123396 0.34 1
+Problems/NUM/NUM315+1.p Theorem timeout 0 21.31 -
+Problems/SET/SET148+3.p Theorem proved 0.039750 0.26 1
+Problems/SET/SET148+4.p Theorem proved 0.173189 4.46 4
+Problems/SET/SET366+4.p Theorem proved 0.273486 0.50 1
+Problems/SET/SET574+3.p Theorem proved 0.004287 0.21 1
+Problems/SET/SET581+3.p Theorem proved 0.259114 0.47 1
+Problems/SET/SET585+3.p Theorem proved 1.669105 1.89 1
+Problems/SET/SET589+3.p Theorem proved 0.021576 0.24 1
+Problems/SET/SET590+3.p Theorem proved 0.043868 0.26 1
+Problems/SET/SET605+3.p Theorem proved 0.086290 0.31 1
+Problems/SET/SET629+3.p Theorem proved 0.658234 4.95 4
+Problems/SET/SET704+4.p Theorem proved 0.790131 1.01 1
+Problems/SYJ/SYJ001+1.009.p Theorem proved 0.104283 0.33 1
+Problems/SYJ/SYJ001+1.012.p Theorem proved 0.290272 0.52 1
+Problems/SYJ/SYJ001+1.013.p Theorem proved 0.421356 0.65 1
+Problems/SYJ/SYJ001+1.015.p Theorem proved 0.823506 1.05 1
+Problems/SYJ/SYJ002+1.002.p Theorem proved 0.002242 0.22 1
+Problems/SYJ/SYJ002+1.005.p Theorem proved 0.017290 0.24 1
+Problems/SYJ/SYJ002+1.008.p Theorem proved 0.063078 0.28 1
+Problems/SYJ/SYJ002+1.009.p Theorem proved 0.087155 0.30 1
+Problems/SET/SET081+1.p Theorem timeout 0 21.32 -
+Problems/SYJ/SYJ002+1.010.p Theorem proved 0.145041 0.37 1
+Problems/SYJ/SYJ002+1.012.p Theorem proved 0.302396 0.52 1
+Problems/SYJ/SYJ002+1.015.p Theorem proved 0.691988 0.91 1
+Problems/SYJ/SYJ002+1.017.p Theorem proved 1.195831 1.43 1
+Problems/SYJ/SYJ003+1.001.p Theorem proved 0.000628 0.22 1
+Problems/SYJ/SYJ003+1.003.p Theorem proved 0.003107 0.22 1
+Problems/SYJ/SYJ003+1.005.p Theorem proved 0.014864 0.24 1
+Problems/SYJ/SYJ003+1.009.p Theorem proved 0.093345 0.32 1
+Problems/SYJ/SYJ004+1.002.p Theorem proved 0.002650 0.22 1
+Problems/SYJ/SYJ004+1.006.p Theorem proved 0.016389 0.23 1
+Problems/SYJ/SYJ002+1.019.p Theorem proved 2.122013 14.73 12
+Problems/SYJ/SYJ026+1.p Theorem proved 0.002428 0.23 1
+Problems/SYJ/SYJ103+1.p Theorem proved 0.000848 0.21 1
+Problems/SYJ/SYJ107+1.001.p Theorem proved 0.000761 0.22 1
+Problems/SYJ/SYJ107+1.002.p Theorem proved 0.001704 0.22 1
+Problems/SYJ/SYJ107+1.003.p Theorem proved 0.004787 0.23 1
+Problems/SYJ/SYJ111+1.p Theorem proved 0.001884 0.22 1
+Problems/SYJ/SYJ115+1.p Theorem proved 0.001561 0.23 1
+Problems/SYJ/SYJ116+1.001.p Theorem proved 0.001645 0.22 1
+Problems/SYJ/SYJ018+1.p Theorem proved 1.907123 14.44 12
+Problems/SYJ/SYJ116+1.003.p Theorem proved 0.009030 0.22 1
+Problems/SYJ/SYJ119+1.p Theorem proved 0.001815 0.22 1
+Problems/SYJ/SYJ120+1.p Theorem proved 0.001828 0.22 1
+Problems/SYJ/SYJ201+1.006.p Theorem timeout 0 21.30 -
+Problems/SYJ/SYJ201+1.010.p Theorem timeout 0 21.31 -
+Problems/SYJ/SYJ204+1.010.p Theorem proved 0.499532 0.73 1
+Problems/SYJ/SYJ205+1.002.p Theorem proved 0.011786 0.24 1
+Problems/SYJ/SYJ203+1.010.p Theorem timeout 0 18.19 -
+Problems/SYJ/SYJ206+1.006.p Theorem timeout 0 21.34 -
+Problems/SYJ/SYJ207+1.002.p Non-Theorem timeout 0 18.10 -
+Problems/SYJ/SYJ210+1.010.p Non-Theorem failed 0 0.73 1
+Problems/SYJ/SYJ208+1.006.p Non-Theorem timeout 0 21.33 -
+Problems/SYJ/SYJ212+1.006.p Non-Theorem failed 0 14.41 12
+Problems/SYJ/SYJ212+1.010.p Non-Theorem timeout 0 21.35 -
+Problems/SYN/SYN040+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN044+1.p Theorem proved 0.003492 0.23 1
+Problems/SYN/SYN045+1.p Theorem proved 0.002440 0.23 1
+Problems/SYN/SYN047+1.p Non-Theorem failed 0 0.23 1
+Problems/SYN/SYN048+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN055+1.p Theorem proved 0.003012 0.22 1
+Problems/SYN/SYN059+1.p Theorem proved 0.008715 0.23 1
+Problems/SYN/SYN064+1.p Non-Theorem failed 0 0.21 1
+Problems/SYN/SYN066+1.p Theorem proved 0.008535 0.23 1
+Problems/SYN/SYN068+1.p Theorem proved 0.002962 0.22 1
+Problems/SYN/SYN069+1.p Theorem proved 0.009751 0.23 1
+Problems/SYN/SYN073+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN078+1.p Theorem proved 0.023726 0.25 1
+Problems/SYN/SYN079+1.p Theorem proved 0.001279 0.23 1
+Problems/SYN/SYN316+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN318+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN326+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN336+1.p Non-Theorem failed 0 0.21 1
+Problems/SYN/SYN338+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN341+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN343+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN346+1.p Theorem proved 0.001864 0.23 1
+Problems/SYN/SYN351+1.p Non-Theorem failed 0 0.23 1
+Problems/SYN/SYN036+1.p Theorem timeout 0 21.31 -
+Problems/SYN/SYN356+1.p Theorem proved 0.006289 0.24 1
+Problems/SYN/SYN359+1.p Theorem proved 0.002717 0.23 1
+Problems/SYN/SYN360+1.p Theorem proved 0.001798 0.23 1
+Problems/SYN/SYN362+1.p Theorem proved 0.001193 0.23 1
+Problems/SYN/SYN369+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN375+1.p Theorem proved 0.007940 0.23 1
+Problems/SYN/SYN378+1.p Non-Theorem failed 0 0.22 1
+Problems/SYN/SYN379+1.p Theorem proved 0.001088 0.23 1
+Problems/SYN/SYN382+1.p Theorem proved 0.001667 0.23 1
+Problems/SYN/SYN352+1.p Non-Theorem timeout 0 15.79 -
+Problems/SYN/SYN394+1.p Theorem proved 0.001308 0.24 1
+Problems/SYN/SYN395+1.p Theorem proved 0.000929 0.23 1
+Problems/SYN/SYN396+1.p Non-Theorem failed 0 0.23 1
+Problems/SYN/SYN402+1.p Theorem proved 0.000481 0.24 1
+Problems/SYN/SYN404+1.p Theorem proved 0.000462 0.23 1
+Problems/SYN/SYN409+1.p Theorem proved 0.002025 0.24 1
+Problems/SYN/SYN412+1.p Theorem proved 0.001737 0.24 1
+Problems/SYN/SYN415+1.p Theorem proved 0.177515 0.41 1
+Problems/SYN/SYN721+1.p Theorem proved 0.002473 0.23 1
+Problems/SYN/SYN730+1.p Non-Theorem failed 0 0.23 1
+Problems/SYN/SYN731+1.p Non-Theorem failed 0 0.23 1
+Problems/SYN/SYN733+1.p Theorem proved 0.001814 0.24 1
+Problems/SYN/SYN916+1.p Non-Theorem failed 0 0.23 1
+Problems/SYN/SYN919+1.p Theorem proved 0.005212 0.24 1
+Problems/SYN/SYN923+1.p Theorem proved 0.001118 0.22 1
+Problems/SYN/SYN924+1.p Theorem proved 0.001859 0.23 1
+Problems/SYN/SYN927+1.p Theorem proved 0.000521 0.22 1
+Problems/SYN/SYN937+1.p Theorem proved 0.002156 0.23 1
+Problems/SYN/SYN940+1.p Non-Theorem failed 0 0.24 1
+Problems/SYN/SYN941+1.p Non-Theorem failed 0 0.24 1
+Problems/SYN/SYN943+1.p Theorem proved 0.016229 0.24 1
+Problems/SYN/SYN944+1.p Theorem proved 0.003924 0.23 1
+Problems/SYN/SYN945+1.p Theorem proved 0.000893 0.23 1
+Problems/SYN/SYN946+1.p Theorem proved 0.000738 0.22 1
+Problems/SYN/SYN947+1.p Theorem proved 0.000753 0.22 1
+Problems/SYN/SYN949+1.p Theorem proved 0.003767 0.23 1
+Problems/SYN/SYN952+1.p Theorem proved 0.000453 0.23 1
+Problems/SYN/SYN961+1.p Theorem proved 0.000845 0.23 1
+Problems/SYN/SYN964+1.p Theorem proved 0.000395 0.22 1
+Problems/SYN/SYN970+1.p Theorem proved 0.001372 0.23 1
+Problems/SYN/SYN972+1.p Theorem proved 0.000634 0.23 1
+Problems/SYN/SYN979+1.p Theorem proved 0.003115 0.23 1
+Problems/SYN/SYN393+1.p Non-Theorem timeout 0 21.33 -

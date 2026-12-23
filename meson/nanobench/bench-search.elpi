@@ -1,7 +1,7 @@
 % Driver of nano-search (nanorun -search): the query is [tptp-problem Name
 % F, run-problem Name Set F], tptp-problem being a builtin of nanorun.
 
-accumulate nano-search.
+accumulate "../nano/nano-search".
 
 symb tptp-eq : ind -> ind -> form.     % TPTP equality, a plain predicate
 

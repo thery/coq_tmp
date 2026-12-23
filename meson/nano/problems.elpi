@@ -1,6 +1,8 @@
 % Test problems: Pelletier's "Seventy-five problems for testing automatic
 % theorem provers" (JAR 1986), and invalid formulas.
 
+accumulate nano-core.  % the formulas (form)
+
 % [problem Name E F]: F is a test, expected to be E.
 data expect.
 symb valid, invalid : expect.

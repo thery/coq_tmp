@@ -3,7 +3,7 @@
 % of benchi).  [run Stage] prints "RESULT Name proved|failed Seconds" for
 % the stage Stage of Otten's schedule.
 
-accumulate nanoi-search.
+accumulate "../nano/nanoi-search".
 
 symb tptp-eq : ind -> ind -> form.     % TPTP equality, a plain predicate
 

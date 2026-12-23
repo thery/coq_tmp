@@ -69,7 +69,7 @@ attempt () {
     *,noeq,*) noeq=-noeq; st=$(echo "$st" | sed 's/noeq,\{0,1\}//; s/,$//') ;;
   esac
   r=$( (ulimit -s unlimited; ulimit -v "$MEM"; ulimit -t "$cpu"
-        cd "$here" && timeout "$wall" nice -n 19 "$WORK/nanorun" -I ../nano -I . \
+        cd "$here" && timeout "$wall" nice -n 19 "$WORK/nanorun" -I . \
           $noeq ${SEARCH:+-search} -set "$(echo "$st" | sed 's/,/, /g')" -root "$root" "$root/$p") 2>&1
        echo "rc=$?")
   printf '%s\n' "$r" >> "$WORK/log/$n.log"
@@ -106,7 +106,7 @@ one () {
       echo "$p $s transl - - -"; return
     fi
     r=$( (ulimit -s unlimited; ulimit -v "$MEM"; ulimit -t "$TIMEOUT"
-          cd "$here" && timeout $((3 * TIMEOUT + 30)) nice -n 19 elpi -I ../nano -I . -exec run "$out") 2>&1; echo "rc=$?")
+          cd "$here" && timeout $((3 * TIMEOUT + 30)) nice -n 19 elpi -I . -exec run "$out") 2>&1; echo "rc=$?")
     printf '%s\n' "$r" > "$WORK/log/$n.log"
     [ -n "$KEEP" ] || rm -f "$out"
     read -r res pt <<< "$(printf '%s\n' "$r" | verdict)"

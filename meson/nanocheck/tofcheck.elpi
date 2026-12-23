@@ -14,7 +14,7 @@
 % (matrix elements) or by literal (literals); nano's lemmas are expanded
 % (the proof of the literal reused is translated again at the new place).
 
-accumulate nano.
+accumulate "../nano/nano".
 
 % ------------------------------------------------------------- Rocq syntax
 

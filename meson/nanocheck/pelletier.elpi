@@ -2,10 +2,10 @@
 % or the ones named; a name "-N": the problem N is stated, without a
 % proof) as Rocq lemmas proved by the tactic nano
 % (MesonNano.v), on a type T with an element t0 and uninterpreted symbols:
-%   elpi -I NANO -I . -exec rocq-goals pelletier.elpi > ../tests/NanoPelletier.v
+%   elpi -exec rocq-goals pelletier.elpi > ../tests/NanoPelletier.v
 
-accumulate nano.
-accumulate problems.
+accumulate "../nano/nano".
+accumulate "../nano/problems".
 
 pred out string.
 out S :- output std_out S.

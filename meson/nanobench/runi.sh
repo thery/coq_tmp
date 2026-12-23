@@ -36,7 +36,7 @@ one () {
     tl=$((share * TIMEOUT / 111 + 1))
     r=$( (ulimit -v "$MEM"; ulimit -t "$tl"
           cd "$here" && timeout $((3 * tl + 30)) nice -n 19 \
-            elpi -I ../nano -I . -exec run "$out" -- "$k") 2>&1; echo "rc=$?")
+            elpi -I . -exec run "$out" -- "$k") 2>&1; echo "rc=$?")
     printf 'stage %s\n%s\n' "$k" "$r" >> "$WORK/log/$n.log"
     case "$r" in
       *"RESULT $n proved"*) res=proved; stage=$k

@@ -1,6 +1,8 @@
 % Test problems for nanoi: intuitionistic theorems, and classical theorems
 % that are not intuitionistic (they must not be proved).
 
+accumulate nanoi-core.  % the formulas (form)
+
 % [problem Name E F]: F is a test, expected to be E.
 data expect.
 symb valid, invalid : expect.

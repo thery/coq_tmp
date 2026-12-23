@@ -6,7 +6,7 @@
 % [rocq Stage] prints a Rocq file checking with icheck the certificate
 % found at that stage.
 
-accumulate toicheck.
+accumulate "../nano/toicheck".
 
 symb tptp-eq : ind -> ind -> form.     % TPTP equality, a plain predicate
 
