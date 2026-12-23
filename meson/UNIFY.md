@@ -247,3 +247,34 @@ Checks:
   run), a gain of meson-boostfix's meson; none lost. Axioms of the 30:
   `Classical_Prop.classic` (one sort `U : Type`, atoms in Prop with no
   `MesonDec` instance).
+
+## Final state (after merge 7)
+
+- Build from scratch: meson/ 100 s (38 files), epistemic-logic/ 114 s
+  (load 6-7), exit 0. Warnings: the same as in the merged branches
+  (Elpi flexible-clause and linear-variable warnings of MesonFO.v,
+  MesonNano.v and nano-rocq.elpi, two redundant canonical projections in
+  MesonFTerm.v, `rocq dep` not finding the generated nano-rocq.elpi).
+- tests/*.v (Step0, Int, NonClausal, IConn, IntConn, IConnProp, FCheck,
+  Nano, NanoPelletier): the outputs recorded above, unchanged.
+- BENCH level 1: 82/82, same status, certificate sizes and axioms per
+  problem as after merge 2. Times are not compared across these runs:
+  pinned to cores 0-3, the Pelletier total was 2.35 s before the merges,
+  1.09 s after merge 2 and 2.36 s at the end, with the load of the
+  machine going from 3 to 7.
+- `Print Assumptions` of the main theorems: as after merge 5. No
+  `Admitted` anywhere.
+
+What Rocq checks: the soundness theorems (`meson_dec`, `meson_sound`,
+`imeson_sound`, `nmeson_dec`, `icheck_sound`, `iconn_sound`,
+`fmp_complete`, `icheck_fsem`, `fcheck_sound`, `nanof_sound`) and every
+proof that a tactic produces (the certificate checked by `vm_compute`
+when the tactic runs and again by the kernel at `Qed`), and the
+epistemic-logic development. What it does not check: the Elpi searches
+(meson.db, imeson, imeson_conn, nano, the translation tofcheck.elpi):
+a wrong search only fails; the bench numbers are counts of attempts that
+succeeded under a time limit, which depend on the load near the limit.
+
+Left for later steps: metis, metis92, metis-bench* and the part of
+iel-induct that needs metis (step 4); meson-nanoi (step 2); meson92
+(step 3); meson-fo1/fo2 (dropped in step 3).
