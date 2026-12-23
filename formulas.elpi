@@ -52,7 +52,11 @@ char-class _ "p".
 
 % Split a string into the list of its characters.
 func explode string -> list string.
-explode S L :- N is size S, std.map {std.iota N} (i\ c\ c is substring S i 1) L.
+explode S L :- N is size S, std.map {std.iota N} (char-at S) L.
+
+% The character of S at position I.
+func char-at string, int -> string.
+char-at S I C :- C is substring S I 1.
 
 % Tokens of a list of characters.
 func lex list string -> list string.

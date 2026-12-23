@@ -23,7 +23,11 @@ pp.term _ (var-n N) S :- !, N1 is N + 1, S is "x" ^ {std.any->string N1}.
 
 % Print Title and the equations (or rules) Es, one per line.
 pred show string, string, list form.
-show Title Sep Es :- print Title, std.forall Es (e\ print {calc ("   " ^ {pp-eq Sep 0 e})}).
+show Title Sep Es :- print Title, std.forall Es (show-eq Sep).
+
+% Print the equation E, indented, with the sign Sep.
+pred show-eq string, form.
+show-eq Sep E :- print {calc ("   " ^ {pp-eq Sep 0 E})}.
 
 % Print the input equations Ss and the order of the symbols Ws (later ones
 % bigger), complete them and print the rewrite system, which must be the
@@ -48,14 +52,22 @@ completion Ws Ss R :- show "Input equations:" "=" {eqs Ss},
 % when false, the variables of T missing from S.
 pred lpo-greater list string, string, string, bool.
 lpo-greater Ws S T B :- precedence Ws Ps, parset S S1, parset T T1,
-  std.map {setify {solutions (fvar-in (fn "pair" [S1, T1]))}} (n\ h\ h = var-c (fvar n)) Vs,
+  std.map {setify {solutions (fvar-in (fn "pair" [S1, T1]))}} var-c-rule Vs,
   ((Ps ==> Vs ==> lpo-gt S1 T1), !, R = tt ; R = ff),
   if (Ws = []) (O = "") (O is ", " ^ {std.string.concat " < " Ws}),
-  std.filter {setify {solutions (fvar-in T1)}} (n\ not (fvar-in S1 n)) Missing,
+  std.filter {setify {solutions (fvar-in T1)}} (not-fvar-in S1) Missing,
   if (R = ff, not (Missing = [])) (W is " (" ^ {std.string.concat ", " Missing} ^ " does not occur on the left)") (W = ""),
   if (R = tt) (V = "true") (V = "false"),
   print {calc ("lpo (lexicographic path order" ^ O ^ "): " ^ S ^ " > " ^ T ^ " is " ^ V ^ W)},
   (R = B ; print "  got the other answer", fail).
+
+% The hypothesis: the free variable N is a variable.
+func var-c-rule string -> (pred).
+var-c-rule N (var-c (fvar N)).
+
+% N is not a free variable of T.
+pred not-fvar-in term, string.
+not-fvar-in T N :- not (fvar-in T N).
 
 % Print whether S > T in the lexicographic path order with the precedence Ws
 % (later symbols bigger) and, when not, the variables of T missing from S.
@@ -78,8 +90,8 @@ critical-pairs-and-completion Ws E :- critical-pairs-of E _, completion-of Ws [E
 pred completes-unreduced list string, list string, int, string, string.
 completes-unreduced Ws Ss N S T :- eqs Ss Es,
   show "Input equations:" "=" Es, print {calc ("Order of the symbols: " ^ {std.string.concat " < " Ws})},
-  precedence Ws Ps, (Ps ==> (std.map Es (e\ orient {generalize e}) Es1,
-  solutions (p\ sigma E1 E2 Cs\ std.mem Es1 E1, std.mem Es1 E2, critical-pairs E1 E2 Cs, std.mem Cs p) Cs0,
+  precedence Ws Ps, (Ps ==> (std.map Es orient-closed Es1,
+  solutions (critical-pair-of Es1) Cs0,
   complete Es1 [] {setify Cs0} R)), std.length R M,
   print {calc ("Rewrite system obtained by completion (not interreduced): " ^ {count M "rule" "rules"})}, M = N,
   S1 = {parset S}, rules-of R Rs, (Rs ==> rewrite S1 T1),
@@ -95,7 +107,11 @@ example "group complete, 32 equations, rewrite to z" (completes-unreduced ["1", 
 % to the order of the equations and the names and order of their variables.
 pred same-eqs list form, list string.
 same-eqs Es Ss :- std.length Es N, std.length Ss N,
-  std.forall Ss (s\ sigma F\ generalize {parse s} F, std.exists Es (variant F)), !.
+  std.forall Ss (has-variant Es), !.
+
+% The closure of the equation S is a variant of one of Es.
+pred has-variant list form, string.
+has-variant Es S :- generalize {parse S} F, std.exists Es (variant F).
 
 pred variant form, form.
 variant E F :- instance-of E F, instance-of F E.

@@ -26,9 +26,16 @@ between I J K :- I < J, I1 is I + 1, between I1 J K.
 
 % Constants of the Herbrand universe (c if there is none) and functions.
 func herbfuns form -> list term, list (pair string int).
-herbfuns F Cs Fs :- functions F All, std.partition All (p\ p = pr _ 0) Cs0 Fs,
-  std.map Cs0 (p\ t\ sigma C\ p = pr C _, t = fn C []) Cs1,
+herbfuns F Cs Fs :- functions F All, std.partition All arity-zero Cs0 Fs,
+  std.map Cs0 constant-term Cs1,
   if (Cs1 = []) (Cs = [fn "c" []]) (Cs = Cs1).
+
+% A function symbol of arity 0, and the constant it makes.
+pred arity-zero pair string int.
+arity-zero (pr _ 0).
+
+func constant-term pair string int -> term.
+constant-term (pr C _) (fn C []).
 
 % herbloop Add Sat S Cl Cs Fs L Tuples Tried N: add the instances of Cl for
 % the Tuples, then for the tuples of size L, L+1, ...; stop at the first
@@ -55,7 +62,7 @@ gilmore F N :- skolemize (neg {generalize F}) (g\ gilmore.run g N), !.
 
 pred gilmore.run form -> int.
 gilmore.run G N :- herbfuns G Cs Fs, under G simpdnf Cl,
-  herbloop gilmore.next (s\ not (s = [])) [[]] Cl Cs Fs 0 [] 0 N.
+  herbloop gilmore.next not-empty [[]] Cl Cs Fs 0 [] 0 N.
 
 func davisputnam form -> int.
 davisputnam F N :- skolemize (neg {generalize F}) (g\ davisputnam.run g N), !.
@@ -78,8 +85,12 @@ gilmore.add I S R :- std.filter {image setify I} non-trivial I1,
 % literals are hypotheses `clashes`, found by indexing.
 pred consistent-union list (list form), list (list form) -> list form.
 consistent-union As Bs R :- std.mem As A,
-  std.map A (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
+  std.map A clash-rule Hs,
   (Hs ==> (std.mem Bs B, clash-free B)), union A B R.
+
+% The hypothesis that the negation of the literal L clashes.
+func clash-rule form -> (pred).
+clash-rule L (clashes N) :- negate L N.
 
 % A literal whose negation is in the set being joined.
 :index (12) "DTree"

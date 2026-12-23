@@ -68,11 +68,15 @@ pred fresh-names int, (pred list string).
 fresh-names 0 K :- !, K [].
 fresh-names N K :- N1 is N - 1, pi f\ fresh-names N1 (fs\ K [f|fs]).
 
+% The term X occurs in the body P.
+func occurs-in-body (term -> form), term.
+occurs-in-body P X :- occurs X P.
+
 % Replace each existential by a Skolem function, taken from the supply Fs,
 % of the universal variables Xs in scope that it depends on.
 func skolem form, list term, list string -> list string, form.
 skolem (ex P) Xs [F|Fs] Fs1 G :- !,
-  std.filter Xs (x\ occurs x P) Args, skolem (P (fn F Args)) Xs Fs Fs1 G.
+  std.filter Xs (occurs-in-body P) Args, skolem (P (fn F Args)) Xs Fs Fs1 G.
 skolem (all P) Xs Fs Fs1 (all Q) :- !, pi x\ skolem (P x) [x|Xs] Fs Fs1 (Q x).
 skolem F Xs Fs Fs2 G :- conn F C A B, std.mem! [(&&), (||)] C, !,
   skolem A Xs Fs Fs1 A1, skolem B Xs Fs1 Fs2 B1, G = C A1 B1.

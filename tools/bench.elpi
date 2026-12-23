@@ -52,6 +52,6 @@ group Es :- std.map ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"] par
 
 % complete without interreduction, as the test of completion-examples.elpi.
 pred complete-group list form.
-complete-group Es :- precedence ["1", "*", "i"] Ps, Ps ==> (std.map Es (e\ orient {generalize e}) Es1,
-  solutions (p\ sigma E1 E2 Cs\ std.mem Es1 E1, std.mem Es1 E2, critical-pairs E1 E2 Cs, std.mem Cs p) Cs0,
+complete-group Es :- precedence ["1", "*", "i"] Ps, Ps ==> (std.map Es orient-closed Es1,
+  solutions (critical-pair-of Es1) Cs0,
   complete Es1 [] {setify Cs0} _).

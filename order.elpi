@@ -18,7 +18,11 @@ pred bigger string, string.
 % The precedence clauses of a weight list: later symbols are bigger.
 pred precedence list string -> list (pred).
 precedence [] [].
-precedence [W|Ws] Ps :- precedence Ws Ps1, std.map Ws (v\ p\ p = bigger v W) Ps0, std.append Ps0 Ps1 Ps.
+precedence [W|Ws] Ps :- precedence Ws Ps1, std.map Ws (bigger-rule W) Ps0, std.append Ps0 Ps1 Ps.
+
+% The clause: V is bigger than W.
+func bigger-rule string, string -> (pred).
+bigger-rule W V (bigger V W).
 
 % Harrison's weight: same symbol with more arguments, or bigger symbol.
 pred heavier string, int, string, int.

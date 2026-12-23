@@ -122,7 +122,7 @@ completing Eqs Def [E|Cs] R :- orient E E0, !,
 completing Eqs Def [E|Cs] R :- !, completing Eqs [E|Def] Cs R.
 completing Eqs [] [] Eqs :- !.
 completing Eqs Def [] R :- std.mem Def E, orient E _, !,
-  std.filter Def (d\ not (d == E)) Def1, completing Eqs Def1 [E] R.
+  std.filter Def (not-same E) Def1, completing Eqs Def1 [E] R.
 
 % The rewrite rules of closed equations.
 pred rules-of list form -> list (pred).
@@ -148,6 +148,14 @@ normalise-rhs (atom "=" [L, R]) (atom "=" [L, R1]) :- rewrite R R1.
 % complete them and interreduce the result.
 pred complete-and-simplify list string, list form -> list form.
 complete-and-simplify Ws Eqs R :- precedence Ws Ps, Ps ==> (
-  std.map Eqs (e\ orient {generalize e}) Eqs1,
-  solutions (p\ sigma E1 E2 Ps\ std.mem Eqs1 E1, std.mem Eqs1 E2, critical-pairs E1 E2 Ps, std.mem Ps p) Cs,
+  std.map Eqs orient-closed Eqs1,
+  solutions (critical-pair-of Eqs1) Cs,
   complete Eqs1 [] {setify Cs} R1, interreduce [] R1 R).
+
+% The equation E closed over its free variables, oriented.
+pred orient-closed form -> form.
+orient-closed E F :- orient {generalize E} F.
+
+% A critical pair of two equations of Eqs.
+pred critical-pair-of list form -> form.
+critical-pair-of Eqs P :- std.mem Eqs E1, std.mem Eqs E2, critical-pairs E1 E2 Ps, std.mem Ps P.

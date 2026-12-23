@@ -11,11 +11,23 @@ accumulate check.
 % name with its unknown (as unknowns-term in fol.elpi, keeping the names).
 pred problem-pairs list (pair string string) -> list (pair term term), list (pair string term).
 problem-pairs Ps Eqs Vs :-
-  std.map Ps (p\ ts\ sigma S T\ p = pr S T, ts = [{parset S}, {parset T}]) Tss,
+  std.map Ps parse-pair Tss,
   T = fn "eqs" {std.flatten Tss}, setify {solutions (fvar-in T)} Ns,
-  std.map Ns (n\ v\ sigma X\ v = pr n X) Vs,
-  std.fold Vs T (v\ t\ u\ sigma N X\ v = pr N X, copy (fvar N) X =!=> copy t u) (fn _ Ts),
+  std.map Ns with-unknown Vs,
+  std.fold Vs T replace-var (fn _ Ts),
   pairs Ts Eqs.
+
+% The two sides of a pair, parsed.
+func parse-pair pair string string -> list term.
+parse-pair (pr S T) [S1, T1] :- parset S S1, parset T T1.
+
+% The name N with a new unknown.
+func with-unknown string -> pair string term.
+with-unknown N (pr N _).
+
+% Replace the free variable N by its unknown X in T.
+pred replace-var pair string term, term -> term.
+replace-var (pr N X) T U :- copy (fvar N) X =!=> copy T U.
 
 func pairs list term -> list (pair term term).
 pairs [] [].
@@ -23,21 +35,35 @@ pairs [S, T|Ts] [pr S T|Eqs] :- pairs Ts Eqs.
 
 % Print the equations to solve.
 pred show-pairs list (pair string string).
-show-pairs Ps :- std.map Ps (p\ s\ sigma A B\ p = pr A B, s is A ^ " = " ^ B) Ss,
+show-pairs Ps :- std.map Ps pair-text Ss,
   print {calc ("Unify: " ^ {std.string.concat ", " Ss})}.
+
+func pair-text pair string string -> string.
+pair-text (pr A B) S :- S is A ^ " = " ^ B.
 
 % Print the unifier: each variable bound by unification with its value, the
 % variables left free keeping their names (the last of a group of variables
 % made equal names the group, as in the OCaml code).
 pred show-unifier list (pair string term).
-show-unifier Vs :- std.forall {std.rev Vs} (v\ sigma N X\ v = pr N X, if (var X) (X = fvar N) true),
-  std.filter Vs (v\ sigma N X\ v = pr N X, not (X == fvar N)) Bound,
-  std.map Bound (v\ s\ sigma N X\ v = pr N X, s is N ^ " := " ^ {ppt X}) Ss,
+show-unifier Vs :- std.forall {std.rev Vs} name-if-free,
+  std.filter Vs bound-pair Bound,
+  std.map Bound binding-text Ss,
   print {calc ("most general unifier: " ^ {std.string.concat ", " Ss})}.
+
+% The unknown X of the variable N, if still free, becomes the variable N.
+pred name-if-free pair string term.
+name-if-free (pr N X) :- if (var X) (X = fvar N) true.
+
+% The unknown of N was bound by unification.
+pred bound-pair pair string term.
+bound-pair (pr N X) :- not (X == fvar N).
+
+func binding-text pair string term -> string.
+binding-text (pr N X) S :- S is N ^ " := " ^ {ppt X}.
 
 % After unification each pair is the given term (unknowns renamed).
 pred unifies list (pair string string), string.
-unifies Ps Out :- show-pairs Ps, problem-pairs Ps Eqs Vs, unify Eqs, std.map Eqs (e\ t\ sigma S\ e = pr S _, t = S) Ts,
+unifies Ps Out :- show-pairs Ps, problem-pairs Ps Eqs Vs, unify Eqs, std.map Eqs fst Ts,
   unknowns-term {parset Out} R, fn "eqs" Ts = R, show-unifier Vs.
 
 % The pairs Ps have no unifier, for the reason Why: prints them and Why.

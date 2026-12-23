@@ -17,13 +17,21 @@
 
 % Every disjunct contains a negative literal ~P and a literal unifying with P.
 pred refute list (list form).
-refute Ds :- std.forall Ds (d\ sigma P\ std.mem d (neg P), std.mem d P).
+refute Ds :- std.forall Ds has-complements.
+
+% The disjunct D contains ~P and a literal unifying with P.
+pred has-complements list form.
+has-complements D :- std.mem D (neg P), std.mem D P.
 
 % Number of copies of the matrix needed to refute the negation of F.
 pred prawitz form -> int.
 prawitz F N :- skolemize (neg {generalize F}) (g\ sigma D\ under g simpdnf D,
-  deepen (s z) next-nat (n\ sigma Dn\ copies D n Dn, refute {fresh-instance Dn}) M,
+  deepen (s z) next-nat (prawitz.refutes D) M,
   nat-int M N).
+
+% N copies of the DNF D are refuted.
+pred prawitz.refutes inst (list (list form)), nat.
+prawitz.refutes D N :- copies D N Dn, refute {fresh-instance Dn}.
 
 % The DNF of the conjunction of N copies of the DNF D, as one closure.
 pred copies inst (list (list form)), nat -> inst (list (list form)).

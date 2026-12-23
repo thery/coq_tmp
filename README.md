@@ -38,6 +38,13 @@ manual, are in `ELPI4.md`):
   `symb (&&) : form -> form -> form.`;
 - local hypotheses with `==>` (`H ==> G`, several as a list `[H1, H2] ==> G`),
   and `=!=>` where the hypothesis ends with a cut: `copy (fvar N) X =!=> copy F G`.
+- no anonymous predicates as arguments of `std.map`, `std.forall`,
+  `std.fold`, `solutions`, ...: each is a named predicate with a signature,
+  e.g. `std.forall Eqs unify-pair` with `unify-pair (pr S T) :- S = T.`
+  Lambdas remain for binders (`pi x\`, the bodies of `all` and `ex`, terms
+  with a hole) and for the continuations given to `askolemize`, `skolemize`
+  and the definitional CNF, whose argument only exists under the binders
+  those open.
 
 One predicate, `herbloop.next` (herbrand.elpi), keeps the old `i:` / `o:`
 markers: it has an output before its last input, which `->` cannot express.

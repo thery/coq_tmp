@@ -12,4 +12,8 @@
 
 % Unify both sides of each pair.
 pred unify list (pair term term).
-unify Eqs :- std.forall Eqs (e\ sigma S T\ e = pr S T, S = T).
+unify Eqs :- std.forall Eqs unify-pair.
+
+% Unify the two sides of a pair.
+pred unify-pair pair term term.
+unify-pair (pr S T) :- S = T.

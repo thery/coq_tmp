@@ -34,13 +34,21 @@ iff _ H :- not H.
 
 % The goal G of F, on the variables Vs of the atoms As of F.
 func valuation-goal list form, form -> list bool, (pred).
-valuation-goal As F Vs G :- std.map As (_\ _\ true) Vs,
-  std.map2 As Vs (a\ v\ h\ h = atom-var a v) Hs, Hs ==> eval-goal F G.
+valuation-goal As F Vs G :- std.map As new-unknown Vs,
+  std.map2 As Vs atom-var-rule Hs, Hs ==> eval-goal F G.
+
+% The clause: the atom A has the variable V.
+func atom-var-rule form, bool -> (pred).
+atom-var-rule A V (atom-var A V).
 
 % Truth of F when the atoms of Ts are true and the others false.
 func eval form, list form.
 eval F Ts :- atoms F As, valuation-goal As F Vs G,
-  std.forall2 As Vs (a\ v\ if (mem a Ts) (v = tt) (v = ff)), G, !.
+  std.forall2 As Vs (value-in Ts), G, !.
+
+% V is true if the atom A is in Ts, false otherwise.
+func value-in list form, form, bool.
+value-in Ts A V :- if (mem A Ts) (V = tt) (V = ff).
 
 % Apply a function to every atom.
 func onatoms (func form -> form), form -> form.
@@ -84,7 +92,11 @@ satisfiable F :- not (unsatisfiable F).
 
 % Replace the atom P by the formula Q.
 func psubst form, form, form -> form.
-psubst P Q F G :- onatoms (a\ b\ if (a = P) (b = Q) (b = a)) F G.
+psubst P Q F G :- onatoms (subst-atom P Q) F G.
+
+% B is Q if the atom A is P, A otherwise.
+func subst-atom form, form, form -> form.
+subst-atom P Q A B :- if (A = P) (B = Q) (B = A).
 
 % Dual of a formula built with negation, conjunction and disjunction.
 func dual form -> form.

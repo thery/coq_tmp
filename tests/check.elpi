@@ -18,8 +18,12 @@ gives Label Proc In Out :- show-formula "Input" {parse In}, Proc {parse In} R, s
 func gives-sets string, (func form -> list (list form)), string, list (list string).
 gives-sets Label Proc In Out :- show-formula "Input" {parse In}, Proc {parse In} R,
   print {calc (Label ^ ": " ^ {pp-sets R})},
-  std.map Out (l\ r\ std.map l parse r) E,
+  std.map Out parse-all E,
   if (same-sets R E) true (print "  expected:" Out, fail).
+
+% Parse each string of a list.
+func parse-all list string -> list form.
+parse-all Ss Fs :- std.map Ss parse Fs.
 
 func same-sets list (list A), list (list A).
 same-sets A B :- image setify A A1, image setify B B1, A1 == B1.
@@ -29,7 +33,7 @@ pred main.
 main :-
   std.findall (example _ _) Es,
   std.map Es run Rs,
-  std.length Es N, std.filter Rs (x\ x = ff) Fs, std.length Fs NF,
+  std.length Es N, std.filter Rs is-ff Fs, std.length Fs NF,
   print N "examples," NF "failed",
   NF = 0.
 
@@ -67,13 +71,20 @@ func show-problem string, form.
 show-problem Name F :- print {calc ("Problem " ^ Name ^ ": " ^ {short {pp F}})}.
 
 % Print "Label: F" (cut if long).
+% A failed example.
+func is-ff bool.
+is-ff ff.
+
 func show-formula string, form.
 show-formula Label F :- print {calc (Label ^ ": " ^ {short {pp F}})}.
 
 % A list of sets of formulas (clauses, disjuncts) as {a, b}, {c}.
 func pp-sets list (list form) -> string.
-pp-sets Ss S :- std.map Ss (c\ s\ sigma Ts\ std.map c pp Ts,
-  s is "{" ^ {std.string.concat ", " Ts} ^ "}") Cs, std.string.concat ", " Cs S.
+pp-sets Ss S :- std.map Ss pp-set Cs, std.string.concat ", " Cs S.
+
+% A set of formulas as {a, b}.
+func pp-set list form -> string.
+pp-set C S :- std.map C pp Ts, S is "{" ^ {std.string.concat ", " Ts} ^ "}".
 
 % A list of integers as 1, 2, 3.
 func pp-ints list int -> string.

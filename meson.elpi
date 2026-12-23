@@ -20,13 +20,20 @@ pred ancestor -> form.
 % for the start goal false.
 pred contrapositive list form -> pair form (list form).
 contrapositive C (pr bot Asms) :- std.forall C negative, std.map C negate Asms.
-contrapositive C (pr L Asms) :- std.mem C L, std.filter C (l\ not (l == L)) Others,
+contrapositive C (pr L Asms) :- std.mem C L, std.filter C (not-same L) Others,
   std.map Others negate Asms.
 
 % Program clauses for the contrapositives of the closure of a set of clauses.
 pred contra-rules inst (list (list form)) -> list (pred).
-contra-rules Cl Rs :- under-inst Cl (cls\ cs\ solutions (c\ sigma C\ std.mem cls C, contrapositive C c) cs) Ps,
+contra-rules Cl Rs :- under-inst Cl contrapositives Ps,
   std.map {std.iota {inst-length Ps}} (close-contra Ps) Rs.
+
+% The contrapositives of the clauses Cls.
+pred contrapositives list (list form) -> list (pair form (list form)).
+contrapositives Cls Ps :- solutions (contrapositive-of Cls) Ps.
+
+pred contrapositive-of list (list form) -> pair form (list form).
+contrapositive-of Cls P :- std.mem Cls C, contrapositive C P.
 
 % Length of the list under the binders.
 func inst-length inst (list A) -> int.
@@ -64,8 +71,16 @@ expand2 Gs1 N1 Gs2 N2 N3 M :- mexpands Gs1 N1 R1, N2R1 is N2 + R1,
 % Least depth proving false from the clauses of the formula F.
 pred puremeson form -> int.
 puremeson F N :- under {pnf F} simpcnf.nnf Cl, contra-rules Cl Rs,
-  Rs ==> deepen 0 next-int (n\ mexpand bot n _) N.
+  Rs ==> deepen 0 next-int proves-false N.
+
+% False is proved with depth limit N.
+pred proves-false int.
+proves-false N :- mexpand bot N _.
 
 % Depths of the refutations of the disjuncts of the Skolemised negation of F.
 pred meson form -> list int.
-meson F Ns :- askolemize (neg {generalize F}) (g\ std.map {simpdnf g} (d\ puremeson {list-conj d}) Ns).
+meson F Ns :- askolemize (neg {generalize F}) (g\ std.map {simpdnf g} puremeson-conj Ns).
+
+% puremeson on the conjunction of the literals D.
+pred puremeson-conj list form -> int.
+puremeson-conj D N :- puremeson {list-conj D} N.

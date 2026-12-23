@@ -21,7 +21,11 @@ rule-of (atom "=" [L, R]) (rw L R).
 
 % The rules of a list of equations (with free variables).
 pred rules list form -> list (pred).
-rules Eqs Rs :- std.map Eqs (e\ rule-of {generalize e}) Rs.
+rules Eqs Rs :- std.map Eqs closed-rule Rs.
+
+% The rule of the equation E closed over its free variables.
+pred closed-rule form -> (pred).
+closed-rule E R :- rule-of {generalize E} R.
 
 % The normal form, rewriting top-down and repeatedly, under the rules in
 % context: a rule at the root, or else the arguments normalised and then

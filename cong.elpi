@@ -32,14 +32,33 @@ congruence _.
 % The ground literals Fs (equations and negated equations) are satisfiable.
 pred ccsatisfiable list form.
 ccsatisfiable Fs :- std.partition Fs positive Pos Neg,
-  solutions (t\ sigma L R E\ std.mem Fs E, (E = atom "=" [L, R] ; E = neg (atom "=" [L, R])),
-                             (subterm L t ; subterm R t)) Ts0,
-  setify Ts0 Ts, std.map Ts (_\ _\ true) Cs,
-  std.map2 Ts Cs (t\ c\ h\ h = class-of t c) Hs,
+  solutions (equation-subterm Fs) Ts0,
+  setify Ts0 Ts, std.map Ts new-unknown Cs,
+  std.map2 Ts Cs class-rule Hs,
   Hs ==> (std.map2 Ts Cs signature Sigs,
-         std.forall Pos (e\ sigma L R C\ e = atom "=" [L, R], class-of L C, class-of R C, congruence Sigs),
-         std.forall Neg (e\ sigma L R C D\ e = neg (atom "=" [L, R]), class-of L C, class-of R D, not (C == D))).
+         std.forall Pos (merge-sides Sigs),
+         std.forall Neg distinct-sides).
+
+% A subterm of a side of an equation or negated equation of Fs.
+pred equation-subterm list form -> term.
+equation-subterm Fs T :- std.mem Fs E, (E = atom "=" [L, R] ; E = neg (atom "=" [L, R])),
+  (subterm L T ; subterm R T).
+
+% The rule giving the class C of the term T.
+func class-rule term, term -> (pred).
+class-rule T C (class-of T C).
+
+% Merge the classes of the sides of the equation, then close by congruence.
+pred merge-sides list (pair term term), form.
+merge-sides Sigs (atom "=" [L, R]) :- class-of L C, class-of R C, congruence Sigs.
+
+% The sides of the negated equation are in different classes.
+pred distinct-sides form.
+distinct-sides (neg (atom "=" [L, R])) :- class-of L C, class-of R D, not (C == D).
 
 % F is valid: no disjunct of the DNF of its Skolemised negation is satisfiable.
 pred ccvalid form.
-ccvalid F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} (d\ not (ccsatisfiable d))).
+ccvalid F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} ccunsatisfiable).
+
+pred ccunsatisfiable list form.
+ccunsatisfiable Fs :- not (ccsatisfiable Fs).

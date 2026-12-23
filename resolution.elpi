@@ -113,7 +113,11 @@ rigid-instance (body R) _ R.
 % The hypotheses of the unused rigid clause Ls numbered N, I its lits rule.
 func unused-hyps int, list form -> (pred), list (pred).
 unused-hyps N Ls I [S, I, rigid N Ls|Rs] :- rigid-rules 0 {rigid-count Ls} N [] Ls S I,
-  std.map Ls (l\ r\ r = rlit l N) Rs.
+  std.map Ls (rlit-rule N) Rs.
+
+% The hypothesis: the literal L is in the rigid clause N.
+func rlit-rule int, form -> (pred).
+rlit-rule N L (rlit L N).
 
 func lits-rule inst (list form), int -> (pred).
 lits-rule (bind C) N (pi x\ R x) :- pi x\ lits-rule (C x) N (R x).
@@ -165,7 +169,11 @@ incorporate Ls N Hs Push :-
 pred replace list int, int, list (pred) -> list (pred), list int.
 replace [] N Hs [rank N N, slot N N|Hs] [N] :- !.
 replace Ns N Hs [rank N R, slot R N, dead M, gone M|Hs] [] :-
-  std.map Ns (m\ p\ sigma R\ rank m R, p = pr R m) Ps, least Ps (pr R M).
+  std.map Ns rank-pair Ps, least Ps (pr R M).
+
+% The clause M with its rank R.
+pred rank-pair int -> pair int int.
+rank-pair M (pr R M) :- rank M R.
 
 func least list (pair int int) -> pair int int.
 least [P] P :- !.
@@ -204,7 +212,7 @@ resloop.push [N] Res Used G Cs F B Next :- resloop.add Res Used G Cs F [N|B] Nex
 pred resloop.start (pred int, int -> list form),
   list (inst (list form)), list (inst (list form)).
 resloop.start Res Us Cls :- std.length Cls K, std.iota K Ns,
-  std.length Us KU, std.map {std.iota KU} (i\ j\ j is i + K) NUs,
+  std.length Us KU, std.map {std.iota KU} (plus K) NUs,
   std.flatten {std.map2 Cls Ns unused-of.hyps} Hs, std.map2 Us NUs lits-rule HUs,
   Next is K + KU, HUs ==> Hs ==> resloop Res NUs (queue Ns []) Next.
 
@@ -225,14 +233,23 @@ clauses-of F Cls :- under {pnf F} simpcnf.nnf Cl, distribute Cl Cls.
 % Refute each disjunct of the Skolemised negation of F; resolution uses the
 % set of support of the clauses with no positive literal.
 pred resolution form.
-resolution F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} (d\ sigma Cls Pos Neg\
-  clauses-of {list-conj d} Cls, std.partition Cls (c\ not (all-negative c)) Pos Neg,
-  resloop.start resolvent Pos Neg, !)).
+resolution F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} resolution.refutes).
+
+% Resolution refutes the conjunction of the literals D.
+pred resolution.refutes list form.
+resolution.refutes D :- clauses-of {list-conj D} Cls, std.partition Cls not-all-negative Pos Neg,
+  resloop.start resolvent Pos Neg, !.
+
+pred not-all-negative inst (list form).
+not-all-negative C :- not (all-negative C).
 
 pred all-negative inst (list form).
 all-negative (bind C) :- !, pi x\ all-negative (C x).
 all-negative (body L) :- std.forall L negative.
 
 pred presolution form.
-presolution F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} (d\ sigma Cls\
-  clauses-of {list-conj d} Cls, resloop.start presolvent [] Cls, !)).
+presolution F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} presolution.refutes).
+
+% Positive resolution refutes the conjunction of the literals D.
+pred presolution.refutes list form.
+presolution.refutes D :- clauses-of {list-conj D} Cls, resloop.start presolvent [] Cls, !.

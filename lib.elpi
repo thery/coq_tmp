@@ -125,6 +125,22 @@ pred compare.binder any.
 func unions list (list A) -> list A.
 unions LS S :- setify {flatten LS} S.
 
+% A new unknown (with std.map: one for each element of a list).
+func new-unknown A -> B.
+new-unknown _ _.
+
+% I + K.
+func plus int, int -> int.
+plus K I J :- J is I + K.
+
+% A non-empty list.
+func not-empty list A.
+not-empty [_|_].
+
+% Y is not the term X (syntactic identity, never instantiates variables).
+func not-same A, A.
+not-same X Y :- not (X == Y).
+
 % Membership, up to syntactic identity (never instantiates variables).
 func mem A, list A.
 mem X [Y|_] :- X == Y, !.
