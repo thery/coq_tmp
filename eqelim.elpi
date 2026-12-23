@@ -1,0 +1,119 @@
+% Equality elimination: Brand's transformation (Harrison's eqelim.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A clause is a closure over its variables (inst (list form), fol.elpi).
+% The new variables w that the E and T modifications introduce are new
+% binders around the clause (pi w\ ...), where OCaml picks a name not
+% already used (variant "w"); the result, a closure of closures, is
+% flattened by join-inst. The clauses then go to MESON (meson.elpi) as
+% they are.
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate meson.
+
+% A variable of a clause: a bound name, or a free variable (fvar).
+func is-var term.
+is-var (fvar _) :- !.
+is-var X :- name X.
+
+func is-nonvar term.
+is-nonvar T :- not (is-var T).
+
+% The first non-variable argument of a non-variable term.
+func find-nestnonvar term -> term.
+find-nestnonvar (fn _ As) T :- std.mem As T, is-nonvar T, !.
+
+% A non-variable subterm to replace in a literal: an argument of a
+% predicate, or one nested in a side of an equation.
+pred find-nvsubterm form -> term.
+find-nvsubterm (atom "=" [S, T]) R :- !, (find-nestnonvar S R, ! ; find-nestnonvar T R).
+find-nvsubterm (atom _ As) T :- !, std.mem As T, is-nonvar T, !.
+find-nvsubterm (neg P) T :- find-nvsubterm P T.
+
+% Replace the term T by X (Harrison's replace with t |=> x).
+func replace-term term, term, term -> term.
+replace-term T X T X :- !.
+replace-term T X (fn F As) (fn F Bs) :- !, std.map As (replace-term T X) Bs.
+replace-term _ _ U U.
+
+func replace-lit term, term, form -> form.
+replace-lit T X (neg P) (neg Q) :- !, replace-lit T X P Q.
+replace-lit T X (atom P As) (atom P Bs) :- std.map As (replace-term T X) Bs.
+
+% E-modification: each nested non-variable term t becomes a new variable
+% w, with the hypothesis t = w (as the literal ~(t = w)).
+pred modify-e list form -> inst (list form).
+modify-e Cl (bind R) :- std.mem Cl L, find-nvsubterm L T, !,
+  pi w\ modify-e [neg (atom "=" [T, w]) | {std.map Cl (replace-lit T w)}] (R w).
+modify-e Cl (body Cl).
+
+% S-modification: each equation s = t either way round (all combinations).
+pred modify-s list form -> list (list form).
+modify-s Cl Cls :- std.mem Cl (atom "=" [S, T]), !, E1 = atom "=" [S, T],
+  modify-s {filter Cl (not-same E1)} Sub,
+  std.map Sub (union [E1]) Cls1, std.map Sub (union [atom "=" [T, S]]) Cls2,
+  append Cls1 Cls2 Cls.
+modify-s Cl [Cl].
+
+% T-modification: an equation s = t becomes s = w with the hypothesis t = w,
+% w a new variable.
+pred modify-t list form -> inst (list form).
+modify-t [] (body []).
+modify-t [atom "=" [S, T]|Ls] (bind R) :- !,
+  pi w\ under-inst {modify-t Ls} (cons-eqs S T w) (R w).
+modify-t [L|Ls] R :- under-inst {modify-t Ls} (cons-lit L) R.
+
+func cons-eqs term, term, term, list form -> list form.
+cons-eqs S T W Ls [neg (atom "=" [T, W]), atom "=" [S, W] | Ls].
+
+func cons-lit form, list form -> list form.
+cons-lit L Ls [L|Ls].
+
+% A closure of closures as one closure.
+func join-inst inst (inst A) -> inst A.
+join-inst (bind C) (bind D) :- pi x\ join-inst (C x) (D x).
+join-inst (body I) I.
+
+% The E-, S- and T-modifications of the closure of a clause.
+pred modify-e-closure inst (list form) -> inst (list form).
+modify-e-closure C R :- join-inst {under-inst C modify-e} R.
+
+pred modify-s-closure inst (list form) -> list (inst (list form)).
+modify-s-closure C Cs :- distribute {under-inst C modify-s} Cs.
+
+pred modify-t-closure inst (list form) -> inst (list form).
+modify-t-closure C R :- join-inst {under-inst C modify-t} R.
+
+% Brand's transformation of a list of clause closures, with reflexivity.
+% (Harrison merges the S-modified clauses as a set; here they stay a list:
+% a duplicate clause only gives MESON the same rules twice.)
+pred brand list (inst (list form)) -> list (inst (list form)).
+brand Cls [bind (x\ body [atom "=" [x, x]]) | Cls3] :-
+  std.map Cls modify-e-closure Cls1, std.map Cls1 modify-s-closure Css,
+  flatten Css Cls2, std.map Cls2 modify-t-closure Cls3.
+
+% MESON on the Brand transformation of the clauses of F.
+pred bpuremeson form -> int.
+bpuremeson F N :- under {pnf F} simpcnf.nnf Cl, distribute Cl Cls, brand Cls Bs,
+  std.map Bs singleton-closure Bss, std.map Bss contra-rules Rss, flatten Rss Rs,
+  Rs ==> deepen 0 next-int proves-false N.
+
+pred singleton-closure inst (list form) -> inst (list (list form)).
+singleton-closure C D :- under-inst C singleton D.
+
+func singleton A -> list A.
+singleton X [X].
+
+% Depths of the refutations of the disjuncts of the Skolemised negation of F.
+pred bmeson form -> list int.
+bmeson F Ns :- askolemize (neg {generalize F}) (g\ std.map {simpdnf g} bpuremeson-conj Ns).
+
+pred bpuremeson-conj list form -> int.
+bpuremeson-conj D N :- bpuremeson {list-conj D} N.

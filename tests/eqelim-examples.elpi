@@ -1,0 +1,78 @@
+% Examples of eqelim.ml; expected results from Harrison's OCaml code
+% (tools/ocaml/eqelim.ml).
+accumulate "../formulas".
+accumulate "../prop".
+accumulate "../fol".
+accumulate "../skolem".
+accumulate "../meson".
+accumulate "../equal".
+accumulate "../eqelim".
+accumulate check.
+
+% The prover P (meson, bmeson or emeson) proves the formula S with the depths Ns.
+pred proves string, (pred form -> list int), string, list int.
+proves Label P S Ns :- F = {parse S}, show-formula "Formula" F, P F Ms,
+  print {calc (Label ^ ": proved, depths " ^ {pp-ints Ms})}, (Ms = Ns ; print "  expected:" Ns, fail).
+
+% MESON on the formula with the equality axioms.
+pred emeson form -> list int.
+emeson F Ns :- meson {equalitize F} Ns.
+
+% The modification M of the clause Cl gives the clauses Es (lists of
+% literals; a free variable w... of Es is a new variable of the clause).
+pred modifies string, (pred list form -> list (inst (list form))), list string, list (list string).
+modifies Label M Cl Es :- std.map Cl parse Ls, print {calc ("Clause: " ^ {pp-sets [Ls]})},
+  M Ls Rs, std.map Rs fresh-instance Is, print {calc (Label ^ ": " ^ {pp-sets Is})},
+  std.map Es parse-clause Ps, (permutation Is Ps ; print "  expected:" Es, fail).
+
+% The two lists of clauses unify, up to the order of the clauses (brand
+% keeps the S-modified clauses as a list, Harrison as a sorted set).
+pred permutation list (list form), list (list form).
+permutation [] [].
+permutation [C|Cs] Ps :- select Ps C Ps1, permutation Cs Ps1.
+
+pred select list A, A -> list A.
+select [X|Xs] X Xs.
+select [Y|Xs] X [Y|Ys] :- select Xs X Ys.
+
+% A clause with its variables w, w', w'' replaced by unknowns.
+pred parse-clause list string -> list form.
+parse-clause Ss Ls :- std.map Ss parse Ls0, new-ws Ls0 Ls.
+
+pred new-ws list form -> list form.
+new-ws Ls0 Ls :- [copy (fvar "w") W_ :- !, copy (fvar "w'") W1_ :- !, copy (fvar "w''") W2_ :- !] ==> std.map Ls0 copyf Ls.
+
+pred modify-e-all list form -> list (inst (list form)).
+modify-e-all Cl [C] :- modify-e Cl C.
+
+pred modify-s-all list form -> list (inst (list form)).
+modify-s-all Cl Cs :- modify-s Cl Ss, std.map Ss body-of Cs.
+
+pred modify-t-all list form -> list (inst (list form)).
+modify-t-all Cl [C] :- modify-t Cl C.
+
+pred brand-all list form -> list (inst (list form)).
+brand-all Cl Cs :- brand [body Cl] Cs.
+
+pred clause -> list string.
+clause ["f(x) = g(y)", "¬P(f(a),x)", "x = h(y)"].
+
+example "modify_E" (modifies "modify_E" modify-e-all {clause} [["¬f(a) = w", "f(x) = g(y)", "¬P(w,x)", "x = h(y)"]]).
+example "modify_S" (modifies "modify_S" modify-s-all {clause} [
+  ["x = h(y)", "f(x) = g(y)", "¬P(f(a),x)"], ["f(x) = g(y)", "h(y) = x", "¬P(f(a),x)"],
+  ["x = h(y)", "g(y) = f(x)", "¬P(f(a),x)"], ["g(y) = f(x)", "h(y) = x", "¬P(f(a),x)"]]).
+example "modify_T" (modifies "modify_T" modify-t-all {clause} [["¬g(y) = w'", "f(x) = w'", "¬P(f(a),x)", "¬h(y) = w", "x = w"]]).
+example "brand" (modifies "brand" brand-all {clause} [["w = w"],
+  ["¬h(y) = w''", "x = w''", "¬g(y) = w'", "f(x) = w'", "¬f(a) = w", "¬P(w,x)"],
+  ["¬h(y) = w''", "x = w''", "¬f(x) = w'", "g(y) = w'", "¬f(a) = w", "¬P(w,x)"],
+  ["¬g(y) = w''", "f(x) = w''", "¬x = w'", "h(y) = w'", "¬f(a) = w", "¬P(w,x)"],
+  ["¬f(x) = w''", "g(y) = w''", "¬x = w'", "h(y) = w'", "¬f(a) = w", "¬P(w,x)"]]).
+
+example "meson abelian" (proves "meson" meson "(∀x. P(1,x,x)) ∧ (∀x. P(x,x,1)) ∧ (∀u v w x y z. P(x,y,u) ∧ P(y,z,w) ⇒ (P(x,w,v) ⇔ P(u,z,v))) ⇒ ∀a b c. P(a,b,c) ⇒ P(b,a,c)" [13]).
+example "meson equivalence" (proves "meson" meson "(∀x. R(x,x)) ∧ (∀x y. R(x,y) ⇒ R(y,x)) ∧ (∀x y z. R(x,y) ∧ R(y,z) ⇒ R(x,z)) ⇔ (∀x y. R(x,y) ⇔ (∀z. R(x,z) ⇔ R(y,z)))" [4, 3, 9, 3, 2, 7]).
+example "bmeson ewd" (proves "bmeson" bmeson "(∀x. f(x) ⇒ g(x)) ∧ (∃x. f(x)) ∧ (∀x y. g(x) ∧ g(y) ⇒ x = y) ⇒ ∀y. g(y) ⇒ f(y)" [9]).
+example "emeson ewd" (proves "emeson" emeson "(∀x. f(x) ⇒ g(x)) ∧ (∃x. f(x)) ∧ (∀x y. g(x) ∧ g(y) ⇒ x = y) ⇒ ∀y. g(y) ⇒ f(y)" [6]).
+example "bmeson wishnu" (proves "bmeson" bmeson "(∃x. x = f(g(x)) ∧ ∀x'. x' = f(g(x')) ⇒ x = x') ⇔ (∃y. y = g(f(y)) ∧ ∀y'. y' = g(f(y')) ⇒ y = y')" [25, 25]).
+example "emeson wishnu" (proves "emeson" emeson "(∃x. x = f(g(x)) ∧ ∀x'. x' = f(g(x')) ⇒ x = x') ⇔ (∃y. y = g(f(y)) ∧ ∀y'. y' = g(f(y')) ⇒ y = y')" [16, 16]).
+example "bmeson group1" (proves "bmeson" bmeson "(∀x y z. x * (y * z) = (x * y) * z) ∧ (∀x. e * x = x) ∧ (∀x. i(x) * x = e) ⇒ ∀x. x * e = x" [17]).
+example "bmeson group2" (proves "bmeson" bmeson "(∀x y z. x * (y * z) = (x * y) * z) ∧ (∀x. e * x = x) ∧ (∀x. i(x) * x = e) ⇒ ∀x. x * i(x) = e" [19]).

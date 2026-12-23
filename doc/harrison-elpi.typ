@@ -1018,6 +1018,37 @@ groupoids (3), K&B example 9 (8) and example 7 (3).
 
 *Left.* The equality chapter's `paramodulation.ml` is not translated.
 
+= Equality elimination (Brand)
+
+*What it computes.* `eqelim.ml`: Brand's transformation, which turns the
+clauses of a formula with equality into clauses without the congruence
+axioms (E-, S- and T-modifications), and `bmeson`, MESON on the result.
+
+*OCaml.* Each modification picks a name for each new variable
+(`variant "w"`), and the S-modification merges its clauses as sets.
+
+*Elpi.*
+
+- *New variables are binders.* A clause is a closure over its variables;
+  the E- and T-modifications put each new variable `w` under a new
+  `pi w\` binder, and a closure of closures is flattened (`join-inst`).
+  No name has to be invented.
+- The S-modification (all orientations of the equations) is a list, not a
+  set: a duplicate clause would only give MESON the same rule twice; the
+  tests compare up to the order of the clauses.
+- The clauses then go to MESON (`meson.elpi`) as they are.
+
+*Tests* (`tests/eqelim-examples.elpi`, 12): the modifications and `brand`
+on one clause (as OCaml, up to the order of the clauses), the two MESON
+examples of the file (depths 13 and 4, 3, 9, 3, 2, 7), `bmeson` and
+`emeson` (MESON with the equality axioms) on ewd (9; 6), wishnu (25, 25;
+16, 16) and two group-theory problems (17, 19): depths identical to OCaml.
+`bmeson` is 3 times faster in Elpi than in OCaml on the long problems
+(wishnu 2.8 against 9.1 s, the group problems 7 against 18 s and 22
+against 62 s), not measured why.
+
+*Left.* Nothing.
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,
@@ -1621,4 +1652,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`prolog.ml`], [36], [69 (with `elpi-prolog`)], [10/10],
   [`skolems.ml`], [13], [13], [2/2],
   [`equal.ml`], [36], [54], [7/7],
+  [`eqelim.ml`], [49], [68], [12/12],
 )
