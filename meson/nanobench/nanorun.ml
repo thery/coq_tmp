@@ -3,7 +3,9 @@
    parser of tptp.ml and handed to Elpi as a term, so Elpi parses,
    compiles and type checks only nano.elpi and bench.elpi.
 
-   Usage: nanorun [-root DIR] [-noeq] [-set SETTINGS] [-I DIR]... FILE.p
+   Usage: nanorun [-root DIR] [-noeq] [-set SETTINGS] [-search] [-I DIR]... FILE.p
+   (-search: runs nano-search.elpi, the search alone, with bench-search.elpi;
+   no step count)
 
    The query is [tptp-problem Name F, run-problem Name [SETTINGS] F]
    (bench.elpi), SETTINGS in Elpi syntax (default "cut, comp 7"):
@@ -26,13 +28,14 @@ let cpu0 = ref 0.
 let () =
   let t0 = time () in
   let root = ref None and noeq = ref false and set = ref "cut, comp 7"
-  and file = ref None and dirs = ref [] in
+  and file = ref None and dirs = ref [] and search = ref false in
   Arg.parse
     [ "-root", Arg.String (fun d -> root := Some d), "DIR  TPTP root for includes";
       "-noeq", Arg.Set noeq, " no equality axioms";
       "-set", Arg.Set_string set, "SETTINGS  nanoCoP settings, e.g. \"reo 22, conj, cut\"";
+      "-search", Arg.Set search, " nano-search (no certificate, no step count)";
       "-I", Arg.String (fun d -> dirs := d :: !dirs), "DIR  where the .elpi files are" ]
-    (fun f -> file := Some f) "nanorun [-root DIR] [-noeq] [-set SETTINGS] [-I DIR]... FILE.p";
+    (fun f -> file := Some f) "nanorun [-root DIR] [-noeq] [-set SETTINGS] [-search] [-I DIR]... FILE.p";
   let file = match !file with Some f -> f | None -> prerr_endline "no file"; exit 2 in
   let root = Option.value !root ~default:(default_root file) in
   let pname = Filename.remove_extension (Filename.basename file) in
@@ -87,12 +90,14 @@ let () =
                     fun ~depth:_ -> incr steps), DocAbove) ] in
   let elpi = Setup.init ~builtins:[ Elpi.Builtin.std_builtins; builtin ]
       ~file_resolver:(Parse.std_resolver ~paths:(List.rev !dirs) ()) () in
-  let prog = Compile.program ~elpi (Parse.program ~elpi ~file:"bench.elpi") in
+  let prog = Compile.program ~elpi (Parse.program ~elpi ~file:(if !search then "bench-search.elpi" else "bench.elpi")) in
   let goal = Parse.goal ~elpi ~loc:(Ast.Loc.initial "nanorun")
       ~text:(Printf.sprintf
-                "tptp-problem Name F, (extended :- bench-step, !) => run-problem Name [%s] F."
+                (if !search then "tptp-problem Name F, run-problem Name [%s] F."
+                 else "tptp-problem Name F, (extended :- bench-step, !) => run-problem Name [%s] F.")
                 !set) in
   match Execute.once (Compile.optimize (Compile.query prog goal)) with
   | Success _ ->
-    Printf.printf "STEPS %d\nCPU %.3f\n" !steps (Sys.time () -. !cpu0)
+    if not !search then Printf.printf "STEPS %d\n" !steps;
+    Printf.printf "CPU %.3f\n" (Sys.time () -. !cpu0)
   | Failure | NoMoreSteps -> exit 1

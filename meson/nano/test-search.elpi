@@ -1,0 +1,27 @@
+% Test driver of nano-search (./test.sh with SEARCH=1): [one Name] runs
+% nano-search on a problem and prints its name, the verdict and the time;
+% [problems] lists the problems.
+
+accumulate nano-search.
+accumulate problems.
+
+% [verdict E R S]: S compares the result R with the expected one E.
+pred verdict i:expect, i:expect, o:string.
+verdict valid valid "ok".
+verdict invalid invalid "ok".
+verdict valid invalid "MISSED".
+verdict invalid valid "UNSOUND".
+
+pred one i:list string.
+one [Name] :- not (problem Name _ _), print Name "unknown problem".
+one [Name] :-
+  problem Name E F,
+  std.time (if (nano F) (R = valid) (R = invalid)) T,
+  verdict E R V,
+  print Name V T.
+
+pred problems i:list string.
+problems _ :- std.forall {std.findall (problem _ _ _)} print-name.
+
+pred print-name i:prop.
+print-name (problem N _ _) :- print "name" N.

@@ -11,6 +11,8 @@
 #         nanoCoP's default settings [cut, comp 7] only.
 #   SET   (term mode) one setting for the whole time, e.g. SET="noeq,scut"
 #         or SET="reo 22,conj,cut"; default: nanoCoP's strategy schedule.
+#   SEARCH=1  (term mode) runs ../nano/nano-search.elpi, the search alone
+#         (no certificate; no step column).
 #   TIMEOUT  seconds (default 10); JOBS parallel runs (default 4); WORK
 #   scratch directory (default ~/claudeExp/tptp/work); KEEP=1 keeps the
 #   translated problems in WORK/elpi (MODE=file); MEM memory limit in KB
@@ -18,7 +20,7 @@
 # Each run: nice -n 19, ulimit -v MEM, ulimit -t (CPU seconds).
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
-export MEM=${MEM:-8000000} MODE=${MODE:-term} TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work} SET
+export MEM=${MEM:-8000000} MODE=${MODE:-term} TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work} SET SEARCH
 eval "$(opam env --switch=native 2>/dev/null)"
 
 # nanoCoP's strategy schedule (nanocop.sh): settings, complete (y/n), share
@@ -68,7 +70,7 @@ attempt () {
   esac
   r=$( (ulimit -s unlimited; ulimit -v "$MEM"; ulimit -t "$cpu"
         cd "$here" && timeout "$wall" nice -n 19 "$WORK/nanorun" -I ../nano -I . \
-          $noeq -set "$(echo "$st" | sed 's/,/, /g')" -root "$root" "$root/$p") 2>&1
+          $noeq ${SEARCH:+-search} -set "$(echo "$st" | sed 's/,/, /g')" -root "$root" "$root/$p") 2>&1
        echo "rc=$?")
   printf '%s\n' "$r" >> "$WORK/log/$n.log"
   printf '%s\n' "$r" | verdict
