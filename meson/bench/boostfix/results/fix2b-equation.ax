@@ -1,9 +1,0 @@
-mathcomp.boot.binomial.ffact_factd  Classical_Prop.classic
-mathcomp.boot.div.divnBr  Classical_Prop.classic
-mathcomp.boot.div.leq_divM  Classical_Prop.classic
-mathcomp.boot.div.leq_mod  Classical_Prop.classic
-mathcomp.boot.fintype.enum_val_nth  Classical_Prop.classic
-mathcomp.boot.fintype.nth_image  Classical_Prop.classic
-mathcomp.boot.prime.trunc_log2_double  Classical_Prop.classic
-mathcomp.boot.prime.up_log2_double  Classical_Prop.classic
-mathcomp.boot.tuple.tnth_mktuple  Classical_Prop.classic

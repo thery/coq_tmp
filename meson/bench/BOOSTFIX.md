@@ -5,9 +5,10 @@ sorted the failures of meson on the mathcomp boot lemmas by cause. This
 file gives, for the three causes treated, the lemmas solved again with
 the scan's protocol: the scan's attempts (`meson`, `meson []`, `meson
 [lemmas of the proof]`), 5 s timeout, rerun by `bench/boostfix/rerun.sh`.
-The lists are `bench/boostfix/list-*.txt`, the results
-`bench/boostfix/results/*.res` (one line per lemma: name, attempt that
-succeeded or FAIL, time) and `.ax` (axioms of the proofs found).
+The lists are `bench/boostfix/list-*.txt`. The table below sums up the
+steps; only the results of the final state are kept, in
+`bench/boostfix/results/repair-*.res` (one line per lemma: name, attempt
+that succeeded or FAIL, time) and `.ax` (axioms of the proofs found).
 
 All the proofs found use no axiom or `Classical_Prop.classic` only.
 
