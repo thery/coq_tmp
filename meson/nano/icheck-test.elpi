@@ -6,9 +6,7 @@ accumulate problems-i.
 
 pred rocq i:list string.
 rocq _ :-
-  print "From mathcomp Require Import ssreflect ssrbool seq.",
-  print "From Meson Require Import MesonCore MesonNC MesonIConn.",
-  std.forall {std.findall (problem _ valid _)} example.
+  rocq-header, std.forall {std.findall (problem _ valid _)} example.
 
 pred example i:prop.
 example (problem Name _ F) :- nanoi F C, !, rocq-example {calc ("ex_" ^ Name)} F C.

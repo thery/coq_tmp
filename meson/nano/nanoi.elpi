@@ -96,14 +96,15 @@ pred setting o:setting.
 
 % [matrix Vs Q P F Pre N M]: M is the matrix of F^P with prefix Pre at the
 % position Q, under the variables Vs; N is its number of paths, a float:
-% Elpi's integers have 63 bits, Prolog's are unbounded.
+% Elpi's integers have 63 bits, Prolog's are unbounded.  nanoCoP-i has no ⊤
+% and ⊥ (doc/nanoi.typ).
 func matrix list val, pos, pol, form, pstr -> float, list clause.
 matrix _ Q P A Pre 1.0 [cla Q (bd [lit P A Pre Q])] :- % literal, l. 169-175
   not (connective A), !.
-matrix _ Q p0 top _ 1.0 [cla Q (bd [])] :- !.          % ⊤ and ⊥: not in
-matrix _ Q p1 bot _ 1.0 [cla Q (bd [])] :- !.          % nanoCoP-i (see
-matrix _ _ p0 bot _ 1.0 [] :- !.                       % doc/nanoi.typ)
-matrix _ _ p1 top _ 1.0 [] :- !.
+matrix _ Q p0 top _ 1.0 [cla Q (bd [])] :- !.          % ⊤^0: an empty clause
+matrix _ Q p1 bot _ 1.0 [cla Q (bd [])] :- !.          % ⊥^1: an empty clause
+matrix _ _ p0 bot _ 1.0 [] :- !.                       % ⊥^0: an empty matrix
+matrix _ _ p1 top _ 1.0 [] :- !.                       % ⊤^1: an empty matrix
 matrix Vs Q P (iff A B) Pre N M :- !,                  % l. 128-129
   matrix Vs Q P (and (imp A B) (imp B A)) Pre N M.
 matrix Vs Q p0 (neg A) Pre N M :- !,                   % ¬^0: a constant, l. 131-134
@@ -541,7 +542,7 @@ prove _ _ [] [].                                          % axiom, l. 50
 prove B K [mat J Cs|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % decomposition, l. 53-58
   std.mem Cs (cla I Bd), open Bd Vs Ds Body,
   enter B K J I Vs Body Ps, prove B K Es Qs.
-prove B K [sub J I Vs Ds Body|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % the same, copy given
+prove B K [sub J I Vs Ds Body|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % l. 53-58, copy given
   enter B K J I Vs Body Ps, prove B K Es Qs.
 prove B K [lit P A Pre Q|Es] [C|Cs] :- setting cut, !,    % l. 61-82, with cut (l. 80)
   regular [lit P A Pre Q|Es], close B P A Pre Q C, !,
@@ -588,10 +589,12 @@ within z ng _ :- hits S, open_safe S [], stash_in_safe S "hit", fail.
 % L (prove_ec, l. 85-95).
 pred e-clause i:copy, i:level, o:copy, o:pos, o:list val,
   o:list (pair ind pstr), o:list elem.
-e-clause Parent (lv I Vs _ _ (inside J L)) Parent' I' Vs' Ds' Es' :- % l. 87-92: the
-  latest Parent I K V, entered J K, Vs = V,               % path entered the latest
-  e-clause K L Parent' I' Vs' Ds' Es'.                    % instance, go down in it
-e-clause Parent (lv I Vs Ds Others N) Parent I Vs Ds Es :- % l. 94-95: a new instance
+% l. 87-92: the path entered the latest instance; go down in it
+e-clause Parent (lv I Vs _ _ (inside J L)) Parent' I' Vs' Ds' Es' :-
+  latest Parent I K V, entered J K, Vs = V,
+  e-clause K L Parent' I' Vs' Ds' Es'.
+% l. 94-95: a new instance
+e-clause Parent (lv I Vs Ds Others N) Parent I Vs Ds Es :-
   new-allowed Parent I Vs, rest-of N Others Es.
 
 % [latest P I K V]: K, with the variables V, is the latest instance of the

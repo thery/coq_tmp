@@ -283,9 +283,10 @@ certificate, after `solve` has bound the prefix variables:
   value in the world of its prefix" to the elements after it, and `ILem`
   closes a literal by a fact. A first pass (`mark`) walks nanoi's lemma
   scopes and marks the literals that a lemma reuses; those are proved by
-  `IConnL` (by `IConn` if their proof needs them on the path), and each
-  lemma use becomes `ILem`, or, when no fact closes it, the reused
-  certificate converted again at the current place. A reduction to a
+  `IConnL` (by `IConn` if their proof needs them on the path: no case on
+  the 18 tests and the 21 sample proofs), and each lemma use becomes
+  `ILem`, or, when no fact closes it, the reused certificate converted
+  again at the current place (one case: SYJ107+1.003). A reduction to a
   literal proved off the path is an `ILem` too.
 
 *Checked.* `icheck-test.elpi` prints a Rocq file for the 18 valid
@@ -394,7 +395,13 @@ small were needed to get there.
 - Speed (about 6 times slower than nanoCoP-i for the same steps).
 - First-order certificates have no checker (`icheck` is propositional);
   design in `FO-CHECK.md` (branch meson-sound), not implemented.
-- A lemma whose reused literal is proved after it in `icheck`'s order is
-  still expanded (none on SYJ202+1.005; not counted on the others).
-- The conversion is quadratic, not linear (`gpre` from the root).
+- A lemma that no fact closes (its reused literal comes after it in
+  `icheck`'s order) is still expanded: once on the 18 tests and the 21
+  sample proofs (SYJ107+1.003).
+- The conversion is not linear: `at`, `gpre` and `isibs` walk from the
+  root at each use. Making it linear means carrying the current node and
+  its ground prefix through the whole walk (`down`, `node`, `cert`), not a
+  small change. A local try, `isibs` keeping the path literals that still
+  cover the current node, was slower (SYJ204+1.012: 18.7 s against 13.2 s,
+  one run each, load 8) and was dropped.
 - The earlier full ILTP runs (first version of nanoi) were not redone.

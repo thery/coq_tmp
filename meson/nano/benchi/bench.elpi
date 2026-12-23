@@ -46,13 +46,13 @@ run [Stage] :-
 pred steps i:list string.
 steps [Stage] :-
   schedule Stage Set, problem-for Set Name F, new_safe Cl, new_safe Ca,
-  ((pi B P A Pre Q C\ close B P A Pre Q C :- stash_in_safe Cl 1, fail),
-   (pi B G B'\ within B G B' :- stash_in_safe Ca 1, fail)) => nanoi-with Set F _, !,
+  (((pi B P A Pre Q C\ close B P A Pre Q C :- stash_in_safe Cl 1, fail),
+    (pi B G B'\ within B G B' :- stash_in_safe Ca 1, fail)) => nanoi-with Set F _), !,
   print "STEPS" Name {std.length {open_safe Cl}} {std.length {open_safe Ca}}.
 
+% [rocq Stage]: prints a Rocq file checking with icheck the certificate
+% found at the stage Stage.
 pred rocq i:list string.
 rocq [Stage] :-
-  schedule Stage Set, problem-for Set Name F, nanoi-with Set F C, !,
-  print "From mathcomp Require Import ssreflect ssrbool seq.",
-  print "From Meson Require Import MesonCore MesonNC MesonIConn.",
-  rocq-example "ok" F C.
+  schedule Stage Set, problem-for Set _ F, nanoi-with Set F C, !,
+  rocq-header, rocq-example "ok" F C.
