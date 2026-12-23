@@ -387,6 +387,6 @@ small were needed to get there.
 - First-order certificates have no checker (`icheck` is propositional);
   design in `FO-CHECK.md` (branch meson-sound), not implemented.
 - A lemma whose reused literal is proved after it in `icheck`'s order is
-  still expanded (none in the 21 proofs of the sample).
+  still expanded (none on SYJ202+1.005; not counted on the others).
 - The conversion is quadratic, not linear (`gpre` from the root).
 - The earlier full ILTP runs (first version of nanoi) were not redone.
