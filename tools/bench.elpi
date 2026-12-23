@@ -12,8 +12,15 @@ accumulate "../resolution".
 accumulate "../meson".
 accumulate "../order".
 accumulate "../completion".
+accumulate "../stal".
+accumulate "../bdd".
+accumulate "../prolog".
+accumulate "../equal".
+accumulate "../eqelim".
+accumulate "../paramodulation".
 accumulate "../tests/problems".
 accumulate "../tests/meson-problems".
+accumulate "bench-problems".
 
 pred bench list string.
 bench [P, A, R] :- job P A G, bench.repeat {calc (string_to_int R)} G.
@@ -29,16 +36,35 @@ bench.repeat N G :- (not (not G) ; true), !, bench.repeat {calc (N - 1)} G.
 % The formulas of the generators of propexamples.
 pred generate string -> form.
 generate A F :- rex.split " " A ["prime", N], !, prime {calc (string_to_int N)} F.
+generate A F :- rex.split " " A ["mk_adder_test", N, K], !, mk_adder_test {calc (string_to_int N)} {calc (string_to_int K)} F.
 generate A F :- rex.split " " A ["ramsey", S, T, N], ramsey {calc (string_to_int S)} {calc (string_to_int T)} {calc (string_to_int N)} F.
 
 job "tautology" A (tautology F) :- generate A F.
 job "dptaut" A (dptaut F) :- generate A F.
 job "dplltaut" A (dplltaut F) :- generate A F.
+job "stalmarck" A (stalmarck F) :- generate A F.
 job "gilmore" A (gilmore F _) :- problem A S, parse S F.
 job "davisputnam" A (davisputnam F _) :- problem A S, parse S F.
 job "tab" A (tab F _) :- problem A S, parse S F.
 job "resolution" A (resolution F) :- problem A S, parse S F.
 job "meson" A (meson F _) :- meson-problem A S, parse S F.
+job "bddtaut" A (bddtaut F) :- generate A F.
+job "ebddtaut" A (ebddtaut F) :- generate A F.
+job "hornprove" A (hornprove F _) :- problem A S, parse S F.
+job "prolog" "sort" (prolog {sortrules} {sort-goal} _).
+job "elpi-prolog" "sort" (elpi-prolog {sortrules} {sort-goal} _).
+job "emeson" A (meson G _) :- problem A S, parse S F, equalitize F G.
+job "bmeson" A (bmeson F _) :- problem A S, parse S F.
+job "paramodulation" A (paramodulation F) :- problem A S, parse S F.
+
+pred sortrules -> list string.
+sortrules ["sort(X,Y) :- perm(X,Y),sorted(Y)", "sorted(nil)", "sorted(X::nil)",
+  "sorted(X::Y::Z) :- X <= Y, sorted(Y::Z)", "perm(nil,nil)",
+  "perm(X::Y,U::V) :- delete(U,X::Y,Z), perm(Z,V)", "delete(X,X::Y,Y)",
+  "delete(X,Y::Z,Y::W) :- delete(X,Z,W)", "0 <= X", "S(X) <= S(Y) :- X <= Y"].
+
+pred sort-goal -> string.
+sort-goal "sort(S(S(S(S(0))))::S(0)::0::S(S(0))::S(0)::nil,X)".
 
 job "complete" _ (complete-group Es) :- group Es.
 job "complete_and_simplify" _ (complete-and-simplify ["1", "*", "i"] Es _) :- group Es.

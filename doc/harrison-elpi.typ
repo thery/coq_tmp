@@ -1481,6 +1481,35 @@ conversion of 32 disjuncts (`pnf` 167 µs, `setify` 103, `simplify-sets`
 130, `cnf-sets` 51 per disjunct) and 126 given-clause steps; indexing the
 candidate pairs, the last structural change tried, made it slower.
 
+*Chapters 2 to 4, second batch* (Stålmarck, BDDs, Prolog, equality
+elimination, paramodulation; `tools/bench.sh`, median of 3, pinned on one
+E-core with `taskset`, load under 3; times of one run of the procedure, in
+seconds; Stålmarck's Elpi time includes the trigger tables, about 0.12 s,
+which OCaml computes when its module loads):
+
+#table(
+  columns: 4,
+  [*Example*], [*OCaml* (s)], [*Elpi* (s)], [*procedure*],
+  [`stalmarck (prime 11)`], [0.031], [0.40], [12.8],
+  [`stalmarck (mk_adder_test 4 2)`], [2.91], [22.3], [7.7],
+  [`stalmarck (ramsey 3 3 6)`], [3.65], [21.5], [5.9],
+  [`stalmarck (mk_adder_test 6 3)`], [7.21], [145.6], [20.2],
+  [`bddtaut (mk_adder_test 4 2)`], [0.336], [4.13], [12.3],
+  [`ebddtaut (prime 101)`], [0.117], [1.71], [14.7],
+  [`ebddtaut (mk_adder_test 9 5)`], [0.351], [3.34], [9.5],
+  [`hornprove p32`], [0.0005], [0.0025], [5.0],
+  [`prolog` sort (interpreter)], [0.0175], [0.058], [3.3],
+  [`elpi-prolog` sort (Elpi directly)], [0.0178 (interpreter)], [0.0215], [1.2],
+  [`emeson wishnu`], [0.617], [0.660], [1.1],
+  [`bmeson ewd`], [0.0046], [0.0075], [1.6],
+  [`bmeson wishnu`], [9.13], [2.85], [0.3],
+  [`bmeson` group, $x · e = x$], [18.3], [6.97], [0.4],
+  [`bmeson` group, $x · i(x) = e$], [62.0], [22.4], [0.4],
+  [`paramodulation` idempotent], [0.0105], [0.072], [6.9],
+  [`paramodulation ewd`], [0.0020], [0.044], [22],
+  [`paramodulation` congruence closure], [0.0110], [0.078], [7.1],
+)
+
 == Where the time goes
 
 *The cost of one step.* An Elpi goal costs 0.2 to 0.5 µs (Elpi costs,

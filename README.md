@@ -23,13 +23,13 @@ own, without `-I` or a list of files: `elpi -test tests/skolem-examples.elpi`,
 open any of them. The files must keep their relative places (library at the
 top, `tests/`, `tools/`). See `ELPI4.md`, section 4.
 
-- `*.elpi`: one file per chapter section (`formulas`, `prop`, ...), `lib.elpi` for finite sets.
+- `*.elpi`: one file per OCaml file of the book (`formulas`, `prop`, `propexamples`, `defcnf`, `dp`, `stal`, `bdd`, `fol`, `skolem`, `herbrand`, `unif`, `tableaux`, `resolution`, `prolog`, `meson`, `skolems`, `equal`, `cong`, `rewrite`, `order`, `completion`, `eqelim`, `paramodulation`), `lib.elpi` for finite sets.
 - `tests/*-examples.elpi`: the book's examples, checked against the results of the OCaml code; each one prints what it runs and what it gets (helpers in `tests/check.elpi`); run one with `elpi -test tests/prop-examples.elpi`, all with `./test.sh` (full output in `tests/logs/`).
 - `tools/`: building Harrison's OCaml code from a preprocessed copy
   (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,
   run with `ocaml-run.sh NAME`), line counts (`count.sh`) and timings of
   Elpi against the compiled OCaml (`bench.sh`, with `bench.elpi` and
-  `ocaml/bench.ml`), and micro-benchmarks of Elpi operations (`costs.elpi`), and counts of
+  `ocaml/bench.ml`, extra problems in `bench-problems.elpi`), and micro-benchmarks of Elpi operations (`costs.elpi`), and counts of
   the steps of Harrison's resolution (`ocaml/rescount.ml`).
   The OCaml sources are downloaded into `ocaml-src/` (not versioned).
 

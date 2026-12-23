@@ -23,6 +23,24 @@ dplltaut|prime 13|10|50
 dplltaut|prime 17|8|8
 dptaut|ramsey 3 3 6|2|3
 dplltaut|ramsey 3 3 6|10|50
+stalmarck|prime 11|10|50
+stalmarck|mk_adder_test 4 2|1|3
+stalmarck|ramsey 3 3 6|1|3
+stalmarck|mk_adder_test 6 3|1|1
+bddtaut|mk_adder_test 4 2|3|20
+ebddtaut|prime 101|5|50
+ebddtaut|mk_adder_test 9 5|3|20
+hornprove|p32|20|200
+prolog|sort|20|200
+elpi-prolog|sort|20|200
+emeson|wishnu|3|3
+bmeson|ewd|20|200
+bmeson|wishnu|2|1
+bmeson|group1|1|1
+bmeson|group2|1|1
+paramodulation|idempotent|5|20
+paramodulation|ewd|5|20
+paramodulation|cc|5|20
 gilmore|p45|3|3
 davisputnam|p29|1|1
 davisputnam|p36|5|10
@@ -41,7 +59,7 @@ complete_and_simplify|group|2|5'
 cpu() { /usr/bin/time -f '%U %S' "$@" 2>&1 >/dev/null | tail -1 | awk '{print $1 + $2}'; }
 echo "$examples" | grep -- "$pat" | while IFS='|' read p a re ro; do
   if [ $p = meson ]; then key=meson-problem; else key=problem; fi
-  formula=$(grep -h "^$key \"$a\" " tests/problems.elpi tests/meson-problems.elpi | sed 's/^[a-z-]*problem "[^"]*" "//; s/"\.$//; s/\\\\/\\/g')
+  formula=$(grep -h "^$key \"$a\" " tests/problems.elpi tests/meson-problems.elpi tools/bench-problems.elpi | sed 's/^[a-z-]*problem "[^"]*" "//; s/"\.$//; s/\\\\/\\/g')
   i=0
   while [ $i -lt $reps ]; do
     fo0=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" 0 "$formula")
