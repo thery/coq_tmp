@@ -35,24 +35,44 @@ completes Ws Ss Out :- show "Input equations:" "=" {eqs Ss},
   show {calc ("Rewrite system obtained by completion: " ^ {count {std.length R} "rule" "rules"})} "→" R,
   same-eqs R Out.
 
-example "lpo: not f(x,x,x) > g(x,y)" ([bigger "f" "g"] => pi x y\ (var-c x => var-c y =>
-  not (lpo-gt (fn "f" [x, x, x]) (fn "g" [x, y]))),
-  print "lpo (lexicographic path order, g < f): f(x,x,x) > g(x,y) is false (y does not occur on the left)").
-example "lpo x * y < (x * y) * z" (pi x y z\ (var-c x => var-c y => var-c z =>
-  lpo-gt (fn "*" [fn "*" [x, y], z]) (fn "*" [x, fn "*" [y, z]])),
-  print "lpo (lexicographic path order): (x * y) * z > x * (y * z) is true").
-example "critical pairs f(f(x)) = g(x)" (
-  generalize {parse "f(f(x)) = g(x)"} E, critical-pairs E E Ps, std.length Ps 2,
-  show "Critical pairs of f(f(x)) = g(x) with itself:" "=" Ps).
-example "group complete, 32 equations, rewrite to z" (eqs ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"] Es,
-  show "Input equations:" "=" Es, print "Order of the symbols: 1 < * < i",
-  precedence ["1", "*", "i"] Ps, (Ps => (std.map Es (e\ orient {generalize e}) Es1,
+% S > T is (B = tt) or is not (B = ff) true in the lexicographic path order
+% with the precedence Ws (later symbols bigger): prints the comparison and,
+% when false, the variables of T missing from S.
+pred lpo-greater i:list string, i:string, i:string, i:bool.
+lpo-greater Ws S T B :- precedence Ws Ps, parset S S1, parset T T1,
+  std.map {setify {solutions (fvar-in (fn "pair" [S1, T1]))}} (n\ h\ h = var-c (fvar n)) Vs,
+  ((Ps => Vs => lpo-gt S1 T1), !, R = tt ; R = ff),
+  if (Ws = []) (O = "") (O is ", " ^ {std.string.concat " < " Ws}),
+  std.filter {setify {solutions (fvar-in T1)}} (n\ not (fvar-in S1 n)) Missing,
+  if (R = ff, not (Missing = [])) (W is " (" ^ {std.string.concat ", " Missing} ^ " does not occur on the left)") (W = ""),
+  if (R = tt) (V = "true") (V = "false"),
+  print {calc ("lpo (lexicographic path order" ^ O ^ "): " ^ S ^ " > " ^ T ^ " is " ^ V ^ W)},
+  (R = B ; print "  got the other answer", fail).
+
+% The equation E has N critical pairs with itself: prints them.
+pred critical-pairs-of i:string, i:int.
+critical-pairs-of E N :- generalize {parse E} F, critical-pairs F F Ps, std.length Ps N,
+  show {calc ("Critical pairs of " ^ E ^ " with itself:")} "=" Ps.
+
+% Completing the equations Ss with the precedence Ws (later symbols bigger),
+% without interreduction, gives N rules, with which the term S rewrites to
+% the term T: prints the equations, the number of rules and the rewriting.
+pred completes-unreduced i:list string, i:list string, i:int, i:string, i:string.
+completes-unreduced Ws Ss N S T :- eqs Ss Es,
+  show "Input equations:" "=" Es, print {calc ("Order of the symbols: " ^ {std.string.concat " < " Ws})},
+  precedence Ws Ps, (Ps => (std.map Es (e\ orient {generalize e}) Es1,
   solutions (p\ sigma E1 E2 Cs\ std.mem Es1 E1, std.mem Es1 E2, critical-pairs E1 E2 Cs, std.mem Cs p) Cs0,
-  complete Es1 [] {setify Cs0} R)), std.length R N,
-  print {calc ("Rewrite system obtained by completion (not interreduced): " ^ {count N "rule" "rules"})}, N = 32,
-  S = {parset "i(x * i(x)) * (i(i((y * z) * u) * y) * i(u))"},
-  rules-of R Rs, (Rs => rewrite S T),
-  print {calc ("with these rules " ^ {ppt S} ^ " rewrites to " ^ {ppt T})}, T = fvar "z").
+  complete Es1 [] {setify Cs0} R)), std.length R M,
+  print {calc ("Rewrite system obtained by completion (not interreduced): " ^ {count M "rule" "rules"})}, M = N,
+  S1 = {parset S}, rules-of R Rs, (Rs => rewrite S1 T1),
+  print {calc ("with these rules " ^ {ppt S1} ^ " rewrites to " ^ {ppt T1})}, T1 = {parset T}.
+
+example "lpo: not f(x,x,x) > g(x,y)" (lpo-greater ["g", "f"] "f(x,x,x)" "g(x,y)" ff).
+example "lpo x * y < (x * y) * z" (lpo-greater [] "(x * y) * z" "x * (y * z)" tt).
+example "critical pairs f(f(x)) = g(x)" (critical-pairs-of "f(f(x)) = g(x)" 2).
+example "group complete, 32 equations, rewrite to z" (completes-unreduced ["1", "*", "i"]
+  ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"] 32
+  "i(x * i(x)) * (i(i((y * z) * u) * y) * i(u))" "z").
 % The closed equations Es are the equations Ss printed by the OCaml code, up
 % to the order of the equations and the names and order of their variables.
 pred same-eqs i:list form, i:list string.
