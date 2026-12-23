@@ -503,8 +503,9 @@ assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T
 apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
 </pre>
   <p>The split is literally an "or" (<code>;</code>): the second case runs only if the first fails. <code>units</code> applies the unit rule to the clauses that contained ¬L, the only ones that can have become units. <code>T</code> counts how often each literal occurs, to choose the variable to split on.</p>
-  <div class="runner" data-main="dp-examples.elpi"><textarea>dpll [[{parse "p"}, {parse "q"}], [{parse "¬p"}, {parse "q"}], [{parse "p"}, {parse "¬q"}], [{parse "¬p"}, {parse "¬q"}]]</textarea></div>
-  <p class="explain">Failure: the four clauses of the drawing are unsatisfiable. <code>dplltaut F</code> proves a tautology by showing that the definitional CNF of ¬F is unsatisfiable; try <code>dplltaut {prime 11}</code>: 11 is prime.</p>
+  <div class="runner" data-main="dp-examples.elpi"><textarea>Cls = [[{parse "p"}, {parse "q"}], [{parse "¬p"}, {parse "q"}], [{parse "p"}, {parse "¬q"}], [{parse "¬p"}, {parse "¬q"}]],
+(dpll Cls, print "satisfiable" ; print "unsatisfiable: no valuation makes the four clauses true")</textarea></div>
+  <p class="explain"><code>dpll</code> succeeds when the clauses can all be made true and fails otherwise; the four clauses of the drawing are unsatisfiable, so the query prints the second message. <code>dplltaut F</code> proves a tautology by showing that the definitional CNF of ¬F is unsatisfiable; try <code>dplltaut {prime 11}</code>: 11 is prime.</p>
   <div class="examples" data-file="dp" data-intro="Definitional CNF (the new atoms naming subformulas are printed p_1, p_2, …), then the Davis–Putnam and DPLL procedures deciding tautologies, among them the generated prime and Ramsey formulas."></div>
   <details class="src" data-file="dp.elpi"></details>
 </section>
@@ -912,8 +913,10 @@ rewrite T R :- rw T T1, !, rewrite T1 R.
 rewrite (fn F As) R :- !, std.map As rewrite Bs, rewrite.root (fn F Bs) R.
 rewrite T T.
 </pre>
-  <div class="runner" data-main="rewrite-examples.elpi"><textarea>std.map ["0 + x = x", "S(x) + y = S(x + y)", "0 * x = 0", "S(x) * y = y + x * y"] parse Fs,
-rules Fs Rs, (Rs => rewrite {parset "S(0) * S(S(0))"} R), print {ppt R}</textarea></div>
+  <div class="runner" data-main="rewrite-examples.elpi"><textarea>Eqs = ["0 + x = x", "S(x) + y = S(x + y)", "0 * x = 0", "S(x) * y = y + x * y"],
+print "Rules:", std.forall Eqs (e\ print "  " {rex.replace " = " " → " e}),
+T = {parset "S(0) * S(S(0))"}, print "Term:" {ppt T},
+std.map Eqs parse Fs, rules Fs Rs, (Rs => rewrite T R), print "Normal form:" {ppt R}</textarea></div>
   <div class="examples" data-file="rewrite" data-intro="Arithmetic in successor notation, computed by rewriting to a normal form."></div>
   <details class="src" data-file="rewrite.elpi"></details>
 </section>

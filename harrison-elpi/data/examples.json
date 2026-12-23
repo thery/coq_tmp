@@ -576,7 +576,7 @@
   "examples": [
    {
     "name": "rewrite 3 * 2 + 4",
-    "goal": "Eqs = [\"0 + x = x\", \"S(x) + y = S(x + y)\", \"0 * x = 0\", \"S(x) * y = y + x * y\"],\n  std.map Eqs parse Fs, rules Fs Rs,\n  print {calc (\"Rules: \" ^ {std.string.concat \", \" Eqs})},\n  T = {parset \"S(S(S(0))) * S(S(0)) + S(S(S(S(0))))\"}, print {calc (\"Term: \" ^ {ppt T})},\n  (Rs => rewrite T R),\n  print {calc (\"rewrite (to normal form): \" ^ {ppt R})},\n  R = {parset \"S(S(S(S(S(S(S(S(S(S(0))))))))))\"}"
+    "goal": "Eqs = [\"0 + x = x\", \"S(x) + y = S(x + y)\", \"0 * x = 0\", \"S(x) * y = y + x * y\"],\n  std.map Eqs parse Fs, rules Fs Rs,\n  print \"Rules (each equation used from left to right):\", std.forall Eqs (e\\ print \"  \" {rex.replace \" = \" \" -> \" e}),\n  T = {parset \"S(S(S(0))) * S(S(0)) + S(S(S(S(0))))\"}, print {calc (\"Term: \" ^ {ppt T})},\n  (Rs => rewrite T R),\n  print {calc (\"rewrite (to normal form): \" ^ {ppt R})},\n  R = {parset \"S(S(S(S(S(S(S(S(S(S(0))))))))))\"}"
    }
   ]
  },
