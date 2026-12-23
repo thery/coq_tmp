@@ -836,15 +836,19 @@ solve-goal (goal Ctx _ G _ _ as Goal) Args GL :-
   stmt-hyps Ctx Cs, std.append Ls Cs LCs,
   all-readings LCs Hs1, (eqb-on => all-readings LCs Hs2), !,
   if (std.length Hs1 N, std.length Hs2 N) (Hss = [Hs1]) (Hss = [Hs1, Hs2]),
-  if (G = {{ @eq bool lp:X lp:Y }})
-     (Gs = [variant G (t\ t), variant {{ is_true lp:X <-> is_true lp:Y }} (t\ {{ meson_eqb_goal lp:X lp:Y lp:t }})])
-     (Gs = [variant G (t\ t)]),
-  solve-hs Ctx Gs LCs Hss T,
+  solve-hs Ctx {goal-variants G} LCs Hss T,
   refine T Goal GL.
 
 % A goal G1 to prove instead of G, with W, from a proof of G1 to one of G.
 kind variant type.
 type variant term -> (term -> term) -> variant.
+
+% [goal-variants G Vs]: G, and [b1 <-> b2] when G is [b1 = b2] between
+% booleans.
+pred goal-variants i:term, o:list variant.
+goal-variants ({{ @eq bool lp:X lp:Y }} as G)
+    [variant G (t\ t), variant {{ is_true lp:X <-> is_true lp:Y }} (t\ {{ meson_eqb_goal lp:X lp:Y lp:t }})] :- !.
+goal-variants G [variant G (t\ t)].
 
 pred all-readings i:list (pair term term), o:list (pair term term).
 all-readings LCs Hs :- std.flatten {std.map LCs (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs.
@@ -863,12 +867,21 @@ solve-hs Ctx [variant G W|Gs] LCs [Hs|Hss] T :-
   indexed 1 Ms0 Ms, indexed 1 [variant G W|Gs] Vs, indexed 1 [Hs|Hss] Rs,
   each-goal Ms Vs (m\ v\ ts\ std.map Rs (plain-try "plain" Ctx m v) ts) Plain,
   if (eq-on, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
-     (EHs = {std.append Hs {eq-axioms Syms} },
-      each-goal Ms Vs (m\ v\ ts\ sigma C\ plain-try "cong" Ctx m v (pr 1 EHs) C, ts = [C]) Cong,
-      each-goal Ms Vs (m\ v\ ts\ sigma B\ brand-try Ctx m v Ss Hs B, ts = [B]) Brand,
-      Plain = [P1|Ps], Cong = [C1|Cs], std.flatten [[P1, C1], Ps, Cs, Brand] Tries)
+     (eq-tries Ctx Ms Vs Ss Hs Syms Plain Tries)
      (Tries = Plain),
   run-tries Tries T.
+
+% [eq-tries Ctx Ms Vs Ss Hs Syms Plain Tries]: the searches Plain without
+% equality, interleaved with those with the equality axioms for the
+% symbols Syms (the first ones after the first plain search), then those
+% with Brand's method.
+pred eq-tries i:list prop, i:list (pair int (list prop)), i:list (pair int variant), i:list term,
+  i:list (pair term term), i:list (pair term int), i:list try, o:list try.
+eq-tries Ctx Ms Vs Ss Hs Syms [P1|Ps] Tries :-
+  EHs = {std.append Hs {eq-axioms Syms} },
+  each-goal Ms Vs (m\ v\ ts\ sigma C\ plain-try "cong" Ctx m v (pr 1 EHs) C, ts = [C]) [C1|Cs],
+  each-goal Ms Vs (m\ v\ ts\ sigma B\ brand-try Ctx m v Ss Hs B, ts = [B]) Brand,
+  std.flatten [[P1, C1], Ps, Cs, Brand] Tries.
 
 % [each-goal Ms Vs F Ts]: the searches [F m v] for each mode m of Ms and
 % each goal v of Vs, in this order.
@@ -888,12 +901,19 @@ pred try-name i:string, i:int, i:int, i:int, o:string.
 try-name K M V R S :- S is K ^ "/m" ^ {std.any->string M} ^ "/g" ^ {std.any->string V} ^ "/r" ^ {std.any->string R}.
 
 pred plain-try i:string, i:list prop, i:pair int (list prop), i:pair int variant, i:pair int (list (pair term term)), o:try.
-plain-try K Ctx (pr Mi M) (pr Vi (variant G W)) (pr Ri Hs) (try S (t\ sigma T1\ (M => solve-with (goal Ctx _ G _ []) Hs T1), t = W T1)) :-
-  try-name K Mi Vi Ri S.
+% [plain-try K Ctx M V R Try]: the search named K in the mode M, for the goal
+% V, with the statements R (each with its rank).
+plain-try K Ctx (pr Mi M) (pr Vi (variant G W)) (pr Ri Hs) (try S P) :-
+  try-name K Mi Vi Ri S,
+  P = (t\ sigma T1\ (M => solve-with (goal Ctx _ G _ []) Hs T1), t = W T1).
 
 pred brand-try i:list prop, i:pair int (list prop), i:pair int variant, i:list term, i:list (pair term term), o:try.
-brand-try Ctx (pr Mi M) (pr Vi (variant G W)) Ss Hs (try S (t\ sigma Tys T1\ std.fold [G|Ss] [] eq-types Tys, not (Tys = []),
-  (M => solve-eq (goal Ctx _ G _ []) Tys Hs T1), t = W T1)) :- try-name "brand" Mi Vi 1 S.
+% [brand-try Ctx M V Ss Hs Try]: the search with Brand's method, when the
+% statements Ss have equations.
+brand-try Ctx (pr Mi M) (pr Vi (variant G W)) Ss Hs (try S P) :-
+  try-name "brand" Mi Vi 1 S,
+  P = (t\ sigma Tys T1\ std.fold [G|Ss] [] eq-types Tys, not (Tys = []),
+         (M => solve-eq (goal Ctx _ G _ []) Tys Hs T1), t = W T1).
 
 % [run-tries Ps T]: the first search of Ps that succeeds, the last one with
 % the failure message.  With the environment variable MESON_PROFILE set,
@@ -913,7 +933,7 @@ profile-tries [try S P|Ps] A T :-
   coq.say "TRY" S R Steps Ms,
   if (A = none, R = "ok") (profile-tries Ps (some T1) T) (profile-tries Ps A T).
 
-% [solve-eq Goal Tys Hs T]: the second search, with Brand's method: the goal G
+% [solve-eq Goal Tys Hs T]: the search with Brand's method: the goal G
 % is refuted (its negation is a hypothesis h, the goal is False), the
 % statements are modified by Brand's method ([flatten], [tmodify]) and
 % reflexivity is added ([brand-axioms]).
