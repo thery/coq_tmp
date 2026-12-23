@@ -14,55 +14,55 @@ typeabbrev clauses (list (list form)).
 
 % The literal V names the formula F.
 :index (4) "DTree"
-pred defined o:form, o:form.
+pred defined -> form, form.
 
 % Name the non-literal subformulas of F (in NNF with equivalences); K gets the
 % literal standing for F.
-pred maincnf i:form, i:(pred i:form).
+pred maincnf form, (pred form).
 maincnf (P && Q) K :- !, defstep (&&) P Q K.
 maincnf (P || Q) K :- !, defstep (||) P Q K.
 maincnf (P <--> Q) K :- !, defstep (<-->) P Q K.
 maincnf L K :- K L.
 
 % Name Op P Q, after naming P and Q.
-pred defstep i:(form -> form -> form), i:form, i:form, i:(pred i:form).
+pred defstep (form -> form -> form), form, form, (pred form).
 defstep Op P Q K :- maincnf P (defstep.right Op Q K).
 
 % The continuations are partial applications of named predicates: applying a
 % lambda copies its body with the formulas it captures (see lib.elpi).
-pred defstep.right i:(form -> form -> form), i:form, i:(pred i:form), i:form.
+pred defstep.right (form -> form -> form), form, (pred form), form.
 defstep.right Op Q K P :- maincnf Q (define-op Op P K).
 
-pred define-op i:(form -> form -> form), i:form, i:(pred i:form), i:form.
+pred define-op (form -> form -> form), form, (pred form), form.
 define-op Op P K Q :- define (Op P Q) K.
 
 % The name of F: the one of an identical formula met before, or a fresh one.
-pred define i:form, i:(pred i:form).
+pred define form, (pred form).
 define F K :- defined F V, !, K V.
-define F K :- pi v\ defined F v => K v.
+define F K :- pi v\ defined F v ==> K v.
 
 % As maincnf, but keeping the top conjunctions (andcnf) and the
 % disjunctions below them (orcnf) as they are.
-pred andcnf i:form, i:(pred i:form).
+pred andcnf form, (pred form).
 andcnf (P && Q) K :- !, andcnf P (andcnf.right Q K).
 andcnf F K :- orcnf F K.
 
-pred andcnf.right i:form, i:(pred i:form), i:form.
+pred andcnf.right form, (pred form), form.
 andcnf.right Q K P :- andcnf Q (join (&&) P K).
 
-pred orcnf i:form, i:(pred i:form).
+pred orcnf form, (pred form).
 orcnf (P || Q) K :- !, orcnf P (orcnf.right Q K).
 orcnf F K :- maincnf F K.
 
-pred orcnf.right i:form, i:(pred i:form), i:form.
+pred orcnf.right form, (pred form), form.
 orcnf.right Q K P :- orcnf Q (join (||) P K).
 
 % K applied to Op P Q.
-pred join i:(form -> form -> form), i:form, i:(pred i:form), i:form.
+pred join (form -> form -> form), form, (pred form), form.
 join Op P K Q :- K (Op P Q).
 
 % The clauses of a definition in scope.
-pred definition o:clauses.
+pred definition -> clauses.
 definition Cls :- defined F V, definition-cnf V F Cls.
 
 % The clauses of V <--> F, for F an operation on two literals: those that
@@ -83,11 +83,11 @@ definition-sets P Q Cs Cls :- setify {std.map Cs setify} Cs1,
 
 % Definitional CNF of F given to K, with the naming strategy Def
 % (maincnf for defcnf, andcnf for defcnfs).
-pred mk_defcnf i:(pred i:form, i:(pred i:form)), i:form, i:(pred i:clauses).
+pred mk_defcnf (pred form, (pred form)), form, (pred clauses).
 mk_defcnf Def F K :- Def {nenf F} (g\ K {unions [{simpcnf g} | {solutions definition}]}).
 
-pred defcnf i:form, i:(pred i:clauses).
+pred defcnf form, (pred clauses).
 defcnf F K :- mk_defcnf maincnf F K.
 
-pred defcnfs i:form, i:(pred i:clauses).
+pred defcnfs form, (pred clauses).
 defcnfs F K :- mk_defcnf andcnf F K.

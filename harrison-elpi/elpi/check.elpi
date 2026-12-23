@@ -5,7 +5,7 @@
 pp-unicode.
 
 % A named test goal.
-pred example o:string, o:prop.
+pred example -> string, (pred).
 
 % The procedure Proc, called Label, maps the formula In to Out: prints the
 % input and the result.
@@ -18,8 +18,12 @@ gives Label Proc In Out :- show-formula "Input" {parse In}, Proc {parse In} R, s
 func gives-sets string, (func form -> list (list form)), string, list (list string).
 gives-sets Label Proc In Out :- show-formula "Input" {parse In}, Proc {parse In} R,
   print {calc (Label ^ ": " ^ {pp-sets R})},
-  std.map Out (l\ r\ std.map l parse r) E,
+  std.map Out parse-all E,
   if (same-sets R E) true (print "  expected:" Out, fail).
+
+% Parse each string of a list.
+func parse-all list string -> list form.
+parse-all Ss Fs :- std.map Ss parse Fs.
 
 func same-sets list (list A), list (list A).
 same-sets A B :- image setify A A1, image setify B B1, A1 == B1.
@@ -29,11 +33,11 @@ pred main.
 main :-
   std.findall (example _ _) Es,
   std.map Es run Rs,
-  std.length Es N, std.filter Rs (x\ x = ff) Fs, std.length Fs NF,
+  std.length Es N, std.filter Rs is-ff Fs, std.length Fs NF,
   print N "examples," NF "failed",
   NF = 0.
 
-func run prop -> bool.
+func run (pred) -> bool.
 run (example Name G) R :- std.time (G, !, R = tt ; R = ff) T, !,
   if (R = ff) (print "FAILED:" Name) true,
   if (T > 0.01) (print "  time " Name T) true.
@@ -67,13 +71,20 @@ func show-problem string, form.
 show-problem Name F :- print {calc ("Problem " ^ Name ^ ": " ^ {short {pp F}})}.
 
 % Print "Label: F" (cut if long).
+% A failed example.
+func is-ff bool.
+is-ff ff.
+
 func show-formula string, form.
 show-formula Label F :- print {calc (Label ^ ": " ^ {short {pp F}})}.
 
 % A list of sets of formulas (clauses, disjuncts) as {a, b}, {c}.
 func pp-sets list (list form) -> string.
-pp-sets Ss S :- std.map Ss (c\ s\ sigma Ts\ std.map c pp Ts,
-  s is "{" ^ {std.string.concat ", " Ts} ^ "}") Cs, std.string.concat ", " Cs S.
+pp-sets Ss S :- std.map Ss pp-set Cs, std.string.concat ", " Cs S.
+
+% A set of formulas as {a, b}.
+func pp-set list form -> string.
+pp-set C S :- std.map C pp Ts, S is "{" ^ {std.string.concat ", " Ts} ^ "}".
 
 % A list of integers as 1, 2, 3.
 func pp-ints list int -> string.
@@ -81,7 +92,7 @@ pp-ints Ns S :- std.map Ns std.any->string Ts, std.string.concat ", " Ts S.
 
 % Run the test P on F, print "Label: Yes" or "Label: No" and check that the
 % answer is the expected one B (tt: P holds, ff: it does not).
-pred answers i:(pred i:form), i:form, i:bool, i:string, i:string, i:string.
+pred answers (pred form), form, bool, string, string, string.
 answers P F B Label Yes No :- (P F, !, R = tt ; R = ff),
   if (R = tt) (A = Yes) (A = No), print {calc (Label ^ ": " ^ A)},
   (R = B ; print "  got the other answer", fail).

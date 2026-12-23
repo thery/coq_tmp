@@ -20,13 +20,13 @@ generated Name S :- generated-formula Name F, show-formula Name F, F == {parse S
 
 % The formula generated as Name is (B = tt) or is not (B = ff) a tautology,
 % decided by truth tables: prints the formula and the answer.
-pred taut i:string, i:bool.
+pred taut string, bool.
 taut Name B :- generated-formula Name F, show-problem Name F,
   answers tautology F B "tautology (truth tables)" "a tautology" "not a tautology".
 
 % Print the formula ramsey S T N (among N people, S are all friends or T are
 % all strangers) and whether it is a tautology, decided by truth tables.
-pred ramsey-tautology i:int, i:int, i:int.
+pred ramsey-tautology int, int, int.
 ramsey-tautology S T N :- ramsey S T N F,
   Name is "ramsey " ^ {std.any->string S} ^ " " ^ {std.any->string T} ^ " " ^ {std.any->string N},
   show-formula Name F, People is {std.any->string N} ^ " people",

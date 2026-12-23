@@ -8,33 +8,37 @@ accumulate check.
 
 % G matches the formula E up to the names of its free variables and of the
 % Skolem functions Sks: both become unknowns, unified with G.
-pred skolem-match i:form, i:string, i:list string.
+pred skolem-match form, string, list string.
 skolem-match G E Sks :- strip G M, unknowns {parse E} E1,
-  std.fold Sks E1 (n\ e\ e'\ sigma F\ (pi As Bs\ copy (fn n As) (fn F Bs) :- !, std.map As copy Bs) => copyf e e') E2,
+  std.fold Sks E1 skolem-unknown E2,
   M = E2.
 
+% Replace the Skolem function N of E by a new unknown F.
+pred skolem-unknown string, form -> form.
+skolem-unknown N E E1 :- (pi As Bs\ copy (fn N As) (fn F_ Bs) :- !, std.map As copy Bs) ==> copyf E E1.
+
 % Instantiate the universal prefix with unknowns.
-pred strip i:form, o:form.
+pred strip form -> form.
 strip (all F) M :- !, strip (F _) M.
 strip M M.
 
 % Print the input S and its Skolemized form, which matches E (see skolem-match).
-pred skolemizes i:string, i:string, i:list string.
+pred skolemizes string, string, list string.
 skolemizes S E Sks :- show-formula "Input" {parse S},
   skolemize {parse S} (g\ show-formula "skolemize" g, skolem-match g E Sks).
 
 % Print the formula S, its free variables and its universal closure.
-pred closure-of i:string.
+pred closure-of string.
 closure-of S :- F = {parse S}, show-formula "Formula" F,
   print {calc ("Free variables: " ^ {std.string.concat ", " {fvars F}})},
   show-formula "Closure (generalize)" {generalize F}.
 
 % Print the formula S and the steps of its Skolemization: its negation
 % normal form, its prenex form and its Skolem form.
-pred skolem-steps i:string.
+pred skolem-steps string.
 skolem-steps S :- F = {parse S}, show-formula "Input" F,
   show-formula "nnf" {nnf F}, show-formula "pnf" {pnf F},
-  skolemize F (g\ show-formula "skolemize" g).
+  skolemize F (show-formula "skolemize").
 
 example "simplify" (gives "psimplify" psimplify "(∀x y. P(x) ∨ (P(y) ∧ false)) ⇒ ∃z. Q" "(∀x. P(x)) ⇒ Q").
 example "nnf" (gives "nnf" nnf "(∀x. P(x)) ⇒ ((∃y. Q(y)) ⇔ ∃z. P(z) ∧ Q(z))"

@@ -1,5 +1,5 @@
 % Finite sets as sorted lists without duplicates (Harrison's lib.ml),
-% ordered by Elpi's total order on terms cmp_term; all the solutions of a
+% ordered by compare (Harrison's order); all the solutions of a
 % relation; unary numbers and iterative deepening.
 %
 % Elpi translation of John Harrison, "Handbook of Practical Logic and
@@ -31,7 +31,7 @@
 func union list A, list A -> list A.
 union [] L L :- !.
 union L [] L :- !.
-union [X|XS] [Y|YS] R :- cmp_term X Y C, union.aux C X XS Y YS R.
+union [X|XS] [Y|YS] R :- compare X Y C, union.aux C X XS Y YS R.
 
 % No occurs check: binds only its fresh output, to a list of the input elements.
 :nooc
@@ -69,19 +69,87 @@ func merge-pairs list (list A) -> list (list A).
 merge-pairs [A, B|Ss] [C|Cs] :- !, union A B C, merge-pairs Ss Cs.
 merge-pairs Ss Ss.
 
+% The order of the elements of sets, written out here so that results do not
+% depend on an order hidden inside Elpi. It is the order of OCaml's compare on
+% Harrison's types: terms with different constructors are ordered by the
+% place of the constructor in its data declaration (compare.rank, given next
+% to the declarations, in Harrison's order), terms with the same constructor
+% by their arguments from left to right (under a binder, on a fresh name);
+% lists as words ([] first), numbers and strings in their usual order. A name
+% stands for a variable: before the terms built with constructors, after
+% numbers and strings (as a Skolem function, which Harrison names "f_x"),
+% names in their order of creation.
+func compare A, A -> cmp.
+compare X Y C :- compare.any X Y C.
+
+func compare.any any, any -> cmp.
+compare.any X Y eq :- X == Y, !.   % equal terms: a quick test first
+compare.any [X|Xs] [Y|Ys] C :- !, compare.any X Y C1, compare.next C1 Xs Ys C.
+compare.any [] [] eq :- !.
+compare.any [] _ lt :- !.
+compare.any X Y C :- is_cdata X _, is_cdata Y _, !, cmp_term X Y C.
+compare.any X Y C :- constant X H AX, constant Y H AY, !, compare.args H AX AY C.
+compare.any _ [] gt :- !.
+compare.any X Y C :- constant X HX _, constant Y HY _, !,
+  compare.rank HX RX, compare.rank HY RY, cmp_term RX RY C.
+compare.any X Y C :- name X, !, compare.name X Y C.
+compare.any X Y C :- name Y, compare.name Y X C1, compare.flip C1 C.
+
+% The arguments of two terms with the same constructor H.
+func compare.args any, list any, list any -> cmp.
+compare.args H [P] [Q] C :- compare.binder H, !, pi x\ compare.any (P x) (Q x) C.
+compare.args _ AX AY C :- compare.any AX AY C.
+
+% The order of two lists whose heads compare as C.
+func compare.next cmp, any, any -> cmp.
+compare.next eq Xs Ys C :- !, compare.any Xs Ys C.
+compare.next C _ _ C.
+
+% A name X against Y.
+func compare.name any, any -> cmp.
+compare.name X Y C :- name Y, !, cmp_term X Y C.
+compare.name _ Y gt :- is_cdata Y _, !.
+compare.name _ _ lt.
+
+func compare.flip cmp -> cmp.
+compare.flip lt gt.
+compare.flip eq eq.
+compare.flip gt lt.
+
+% The place of a constructor in its data declaration, and the constructors
+% whose argument is a binder (given by the files declaring them).
+func compare.rank any -> int.
+pred compare.binder any.
+
 % Union of a list of sets.
 func unions list (list A) -> list A.
 unions LS S :- setify {flatten LS} S.
+
+% A new unknown (with std.map: one for each element of a list).
+func new-unknown A -> B.
+new-unknown _ _.
+
+% I + K.
+func plus int, int -> int.
+plus K I J :- J is I + K.
+
+% A non-empty list.
+func not-empty list A.
+not-empty [_|_].
+
+% Y is not the term X (syntactic identity, never instantiates variables).
+func not-same A, A.
+not-same X Y :- not (X == Y).
 
 % Membership, up to syntactic identity (never instantiates variables).
 func mem A, list A.
 mem X [Y|_] :- X == Y, !.
 mem X [_|S] :- mem X S.
 
-% Inclusion of sets sorted by cmp_term, by a merge.
+% Inclusion of sets sorted by compare, by a merge.
 func ord-subset list A, list A.
 ord-subset [] _.
-ord-subset [X|Xs] [Y|Ys] :- cmp_term X Y C, ord-subset.aux C X Xs Ys.
+ord-subset [X|Xs] [Y|Ys] :- compare X Y C, ord-subset.aux C X Xs Ys.
 
 func ord-subset.aux cmp, A, list A, list A.
 ord-subset.aux eq _ Xs Ys :- ord-subset Xs Ys.
@@ -90,7 +158,7 @@ ord-subset.aux gt X Xs Ys :- ord-subset [X|Xs] Ys.
 % std.filter without occurs check: binds only its fresh output, to a sublist
 % of the input.
 :nooc
-func filter list A, (pred i:A) -> list A.
+func filter list A, (pred A) -> list A.
 filter [] _ [].
 filter [X|Xs] P [X|R] :- P X, !, filter Xs P R.
 filter [_|Xs] P R :- filter Xs P R.
@@ -120,38 +188,38 @@ func image (func A -> B), list A -> list B.
 image F L S :- std.map L F L1, setify L1 S.
 
 % All the values X for which the relation P X holds, in search order.
-func solutions (pred o:A) -> list A.
+func solutions (pred -> A) -> list A.
 solutions P L :- solution-depth D, !, K is D + 1,
-  (solution-depth K, (pi x\ solution K x :- P x)) =>
+  [solution-depth K, (pi x\ solution K x :- P x)] ==>
   (std.findall (solution K X_) Sols, std.map Sols solution-value L).
 
 % No occurs check: binds only its fresh output, to a copy made by findall.
 :nooc
-func solution-value prop -> A.
+func solution-value (pred) -> A.
 solution-value (solution _ X) X.
 
 % The solutions of the K-th nested call of solutions. std.findall copies its
 % goal for each solution: solution K X is small whatever data P holds.
-pred solution i:int, o:A.
+pred solution int -> A.
 
 % Number of calls of solutions in progress.
-pred solution-depth o:int.
+pred solution-depth -> int.
 solution-depth 0.
 
 % ---------------------------------------------------------------------------
 % Iterative deepening (tableaux.elpi, meson.elpi).
 
 % Unary numbers, for bounds: decreasing one is matching s N, no arithmetic.
-kind nat type.
-type z nat.
-type s nat -> nat.
+data nat.
+symb z : nat.
+symb s : nat -> nat.
 
 func nat-int nat -> int.
 nat-int z 0.
 nat-int (s M) N :- nat-int M N1, N is N1 + 1.
 
 % The least bound from M on, by Next, for which G succeeds.
-pred deepen i:A, i:(func A -> A), i:(pred i:A), o:A.
+pred deepen A, (func A -> A), (pred A) -> A.
 deepen M _ G M :- G M, !.
 deepen M Next G N :- deepen {Next M} Next G N.
 

@@ -12,16 +12,20 @@
 % One rewriting step at the root, with the first equation whose left-hand
 % side matches.
 :index (8) "DTree"
-pred rw i:term, o:term.
+pred rw term -> term.
 
 % The rule of an equation closed by its universal quantifiers.
-pred rule-of i:form, o:prop.
+pred rule-of form -> (pred).
 rule-of (all F) (pi x\ R x) :- !, pi x\ rule-of (F x) (R x).
 rule-of (atom "=" [L, R]) (rw L R).
 
 % The rules of a list of equations (with free variables).
-pred rules i:list form, o:list prop.
-rules Eqs Rs :- std.map Eqs (e\ rule-of {generalize e}) Rs.
+pred rules list form -> list (pred).
+rules Eqs Rs :- std.map Eqs closed-rule Rs.
+
+% The rule of the equation E closed over its free variables.
+pred closed-rule form -> (pred).
+closed-rule E R :- rule-of {generalize E} R.
 
 % The normal form, rewriting top-down and repeatedly, under the rules in
 % context: a rule at the root, or else the arguments normalised and then

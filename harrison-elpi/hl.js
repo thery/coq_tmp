@@ -1,9 +1,9 @@
 // hl.js: a small Elpi highlighter (comments, strings, keywords, attributes,
-// variables, numbers, the operators :- => \ ). highlight(text) -> HTML.
-const KW = new Set(['pred', 'func', 'kind', 'type', 'typeabbrev', 'pi', 'sigma', 'accumulate', 'namespace',
+// variables, numbers, the operators :- ==> =!=> \ ). highlight(text) -> HTML.
+const KW = new Set(['pred', 'func', 'data', 'symb', 'kind', 'type', 'typeabbrev', 'pi', 'sigma', 'accumulate', 'namespace',
   'mode', 'macro', 'is', 'not', 'if', 'std.findall', 'std.map', 'std.forall', 'std.mem', 'std.fold', 'fail', 'true']);
 const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-const TOKEN = /(%[^\n]*)|("(?:[^"\\]|\\.)*")|(:[a-z][a-z-]*\b)|(\b[A-Z_][A-Za-z0-9_']*)|(\b\d+(?:\.\d+)?\b)|(:-|=>|\\|\|\||&&|-->|<-->|\{|\}|!)|([a-z][A-Za-z0-9_.'-]*[A-Za-z0-9_'])|(\s+|.)/g;
+const TOKEN = /(%[^\n]*)|("(?:[^"\\]|\\.)*")|(:[a-z][a-z-]*\b)|(\b[A-Z_][A-Za-z0-9_']*)|(\b\d+(?:\.\d+)?\b)|(:-|=!=>|==>|=>|\\|\|\||&&|-->|<-->|\{|\}|!)|([a-z][A-Za-z0-9_.'-]*[A-Za-z0-9_'])|(\s+|.)/g;
 
 export function highlight(text) {
   let out = '', m;

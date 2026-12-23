@@ -84,7 +84,7 @@ function showResult(box, r, check) {
   if (r.msg && !r.stopped) h += `<pre class="msg">${esc(r.msg)}</pre>`;
   if (r.err && !r.ok) h += `<pre class="msg">${esc(r.err.trimEnd())}</pre>`;
   h += `<div class="head"><span class="chip ${cls}">${esc(mark)}</span>`;
-  if (!r.stopped) h += `<span class="time">${r.ms < 1000 ? r.ms.toFixed(1) + ' ms' : (r.ms / 1000).toFixed(2) + ' s'}${r.loadMs > 5 ? ` · program compiled in ${(r.loadMs / 1000).toFixed(2)} s` : ''}</span>`;
+  if (!r.stopped) h += `<span class="time">${r.ms < 1000 ? r.ms.toFixed(1) + ' ms' : (r.ms / 1000).toFixed(2) + ' s'}</span>`;
   h += '</div>';
   box.innerHTML = h;
   box.dataset.status = status;

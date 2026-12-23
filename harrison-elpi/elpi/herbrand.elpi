@@ -9,33 +9,40 @@
 % the closure (fol.elpi) to a tuple of ground terms.
 
 % Ground terms with N function symbols, from the constants Cs and functions Fs.
-pred ground-term i:list term, i:list (pair string int), i:int, o:term.
+pred ground-term list term, list (pair string int), int -> term.
 ground-term Cs _ 0 C :- std.mem Cs C.
 ground-term Cs Fs N (fn F Args) :- N > 0, std.mem Fs (pr F M), M > 0, N1 is N - 1,
   ground-tuple Cs Fs N1 M Args.
 
 % M ground terms with N function symbols in total.
-pred ground-tuple i:list term, i:list (pair string int), i:int, i:int, o:list term.
+pred ground-tuple list term, list (pair string int), int, int -> list term.
 ground-tuple _ _ 0 0 [].
 ground-tuple Cs Fs N M [T|Ts] :- M > 0, between 0 N K, ground-term Cs Fs K T,
   N1 is N - K, M1 is M - 1, ground-tuple Cs Fs N1 M1 Ts.
 
-pred between i:int, i:int, o:int.
+pred between int, int -> int.
 between I J I :- I =< J.
 between I J K :- I < J, I1 is I + 1, between I1 J K.
 
 % Constants of the Herbrand universe (c if there is none) and functions.
 func herbfuns form -> list term, list (pair string int).
-herbfuns F Cs Fs :- functions F All, std.partition All (p\ p = pr _ 0) Cs0 Fs,
-  std.map Cs0 (p\ t\ sigma C\ p = pr C _, t = fn C []) Cs1,
+herbfuns F Cs Fs :- functions F All, std.partition All arity-zero Cs0 Fs,
+  std.map Cs0 constant-term Cs1,
   if (Cs1 = []) (Cs = [fn "c" []]) (Cs = Cs1).
+
+% A function symbol of arity 0, and the constant it makes.
+pred arity-zero pair string int.
+arity-zero (pr _ 0).
+
+func constant-term pair string int -> term.
+constant-term (pr C _) (fn C []).
 
 % herbloop Add Sat S Cl Cs Fs L Tuples Tried N: add the instances of Cl for
 % the Tuples, then for the tuples of size L, L+1, ...; stop at the first
 % state S that is not Sat; N is the number of instances used. Add gives the
 % new state to a continuation, so that it can be kept in the program.
-pred herbloop i:(pred i:A, i:B, i:(pred i:B)), i:(pred i:B), i:B, i:inst A,
-  i:list term, i:list (pair string int), i:int, i:list (list term), i:int, o:int.
+pred herbloop (pred A, B, (pred B)), (pred B), B, inst A,
+  list term, list (pair string int), int, list (list term), int -> int.
 herbloop Add Sat S Cl Cs Fs L [] Tried N :- !, L1 is L + 1,
   herbloop Add Sat S Cl Cs Fs L1 {solutions (ground-tuple Cs Fs L {arity Cl})} Tried N.
 herbloop Add Sat S Cl Cs Fs L [T|Ts] Tried N :- Tried1 is Tried + 1,
@@ -43,7 +50,7 @@ herbloop Add Sat S Cl Cs Fs L [T|Ts] Tried N :- Tried1 is Tried + 1,
 
 % The continuation of herbloop, given the new state S: a partial application,
 % not a lambda, so that the tuples Ts are not copied at each step (lib.elpi).
-pred herbloop.next i:(pred i:A, i:B, i:(pred i:B)), i:(pred i:B), i:inst A,
+pred herbloop.next i:(pred A, B, (pred B)), i:(pred B), i:inst A,
   i:list term, i:list (pair string int), i:int, i:list (list term), i:int, o:int, i:B.
 herbloop.next Add Sat Cl Cs Fs L Ts Tried N S :-
   if (Sat S) (herbloop Add Sat S Cl Cs Fs L Ts Tried N) (N = Tried).
@@ -53,19 +60,19 @@ herbloop.next Add Sat Cl Cs Fs L Ts Tried N S :-
 func gilmore form -> int.
 gilmore F N :- skolemize (neg {generalize F}) (g\ gilmore.run g N), !.
 
-pred gilmore.run i:form, o:int.
+pred gilmore.run form -> int.
 gilmore.run G N :- herbfuns G Cs Fs, under G simpdnf Cl,
-  herbloop gilmore.next (s\ not (s = [])) [[]] Cl Cs Fs 0 [] 0 N.
+  herbloop gilmore.next not-empty [[]] Cl Cs Fs 0 [] 0 N.
 
 func davisputnam form -> int.
 davisputnam F N :- skolemize (neg {generalize F}) (g\ davisputnam.run g N), !.
 
-pred davisputnam.run i:form, o:int.
+pred davisputnam.run form -> int.
 davisputnam.run G N :- herbfuns G Cs Fs, under G simpcnf.nnf Cl,
   herbloop dp.add-clauses (dp.satisfiable dp.splitting) {std.int.map.empty} Cl Cs Fs 0 [] 0 N.
 
 % K applied to the DNF S joined with the DNF instance I.
-pred gilmore.next i:list (list form), i:list (list form), i:(pred i:list (list form)).
+pred gilmore.next list (list form), list (list form), (pred list (list form)).
 gilmore.next I S K :- K {gilmore.add I S}.
 
 % Conjoin a DNF instance to the DNF S: all unions of two disjuncts, non trivial.
@@ -76,14 +83,18 @@ gilmore.add I S R :- std.filter {image setify I} non-trivial I1,
 % The union of a set of As and a set of Bs (sets of ground literals, not
 % trivial) when it is not trivial: while A is chosen, the negations of its
 % literals are hypotheses `clashes`, found by indexing.
-pred consistent-union i:list (list form), i:list (list form), o:list form.
+pred consistent-union list (list form), list (list form) -> list form.
 consistent-union As Bs R :- std.mem As A,
-  std.map A (l\ h\ sigma N\ negate l N, h = clashes N) Hs,
-  (Hs => (std.mem Bs B, clash-free B)), union A B R.
+  std.map A clash-rule Hs,
+  (Hs ==> (std.mem Bs B, clash-free B)), union A B R.
+
+% The hypothesis that the negation of the literal L clashes.
+func clash-rule form -> (pred).
+clash-rule L (clashes N) :- negate L N.
 
 % A literal whose negation is in the set being joined.
 :index (12) "DTree"
-pred clashes o:form.
+pred clashes -> form.
 
 % No literal of the set clashes.
 func clash-free list form.

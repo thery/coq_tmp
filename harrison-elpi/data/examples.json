@@ -698,7 +698,7 @@
    },
    {
     "name": "splittab p22",
-    "goal": "depths-as \"p22\" [1, 2] [2, 1]"
+    "goal": "depths \"p22\" [1, 2]"
    },
    {
     "name": "splittab p23",
@@ -706,7 +706,7 @@
    },
    {
     "name": "splittab p24",
-    "goal": "depths-as \"p24\" [4] [6]"
+    "goal": "depths \"p24\" [4]"
    },
    {
     "name": "splittab p25",
@@ -714,7 +714,7 @@
    },
    {
     "name": "splittab p26",
-    "goal": "depths-as \"p26\" [3, 3, 1, 2] [3, 2, 3, 3]"
+    "goal": "depths \"p26\" [3, 3, 1, 2]"
    },
    {
     "name": "splittab p27",
@@ -722,11 +722,11 @@
    },
    {
     "name": "splittab p28",
-    "goal": "depths-as \"p28\" [1, 1, 3, 1] [1, 2, 1, 3]"
+    "goal": "depths \"p28\" [1, 1, 3, 1]"
    },
    {
     "name": "splittab p29",
-    "goal": "depths \"p29\" [2, 2, 1, 2]"
+    "goal": "depths-as \"p29\" [2, 2, 1, 2] [2, 1, 2, 2]"
    },
    {
     "name": "splittab p30",
@@ -746,7 +746,7 @@
    },
    {
     "name": "splittab p34",
-    "goal": "depths-as \"p34\" [5, 4, 5, 3, 3, 3, 2, 4, 6, 2, 3, 3, 4, 3, 3, 3, 3, 2, 2, 3, 6, 3, 2, 4, 3, 3, 3, 3, 3, 4, 4, 4]\n  [4, 4, 4, 4, 4, 3, 4, 3, 5, 3, 3, 5, 3, 3, 3, 3, 3, 5, 3, 3, 5, 4, 4, 3, 4, 3, 3, 5, 4, 3, 3, 4]"
+    "goal": "depths-as \"p34\" [5, 4, 5, 3, 3, 3, 2, 4, 6, 2, 3, 3, 4, 3, 3, 3, 3, 2, 2, 3, 6, 3, 2, 4, 3, 3, 3, 3, 3, 4, 4, 4]\n  [5, 4, 5, 2, 4, 2, 4, 3, 6, 3, 3, 3, 3, 3, 3, 2, 4, 3, 2, 2, 6, 2, 3, 3, 4, 3, 3, 3, 2, 2, 3, 3]"
    },
    {
     "name": "splittab p35",
@@ -758,7 +758,7 @@
    },
    {
     "name": "splittab p37",
-    "goal": "depths-as \"p37\" [4, 9] [2, 7]"
+    "goal": "depths-as \"p37\" [4, 9] [2, 10]"
    },
    {
     "name": "splittab p38",
@@ -794,7 +794,7 @@
    },
    {
     "name": "splittab p46",
-    "goal": "depths-as \"p46\" [4, 1] [4, 2]"
+    "goal": "depths \"p46\" [4, 1]"
    },
    {
     "name": "splittab p55",
@@ -826,7 +826,7 @@
    },
    {
     "name": "splittab gilmore_5",
-    "goal": "depths \"gilmore_5\" [4]"
+    "goal": "depths-as \"gilmore_5\" [4] [5]"
    },
    {
     "name": "splittab gilmore_6",

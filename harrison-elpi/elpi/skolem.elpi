@@ -38,7 +38,7 @@ pullquants F (Qu R) :- conn F C A B, pull-side A B C Qu P, !, pi x\ pullquants (
 pullquants F F.
 
 % Body P of the quantifier Qu pulled out of A `C` B, left side first.
-pred pull-side i:form, i:form, i:(form -> form -> form), o:((term -> form) -> form), o:(term -> form).
+pred pull-side form, form, (form -> form -> form) -> ((term -> form) -> form), (term -> form).
 pull-side (all P) B C all (x\ C (P x) B).
 pull-side (ex P) B C ex (x\ C (P x) B).
 pull-side A (all P) C all (x\ C A (P x)).
@@ -64,15 +64,19 @@ count-ex (neg A) N :- !, count-ex A N.
 count-ex _ 0.
 
 % N fresh constants for K, standing for the Skolem functions.
-pred fresh-names i:int, i:(pred i:list string).
+pred fresh-names int, (pred list string).
 fresh-names 0 K :- !, K [].
 fresh-names N K :- N1 is N - 1, pi f\ fresh-names N1 (fs\ K [f|fs]).
+
+% The term X occurs in the body P.
+func occurs-in-body (term -> form), term.
+occurs-in-body P X :- occurs X P.
 
 % Replace each existential by a Skolem function, taken from the supply Fs,
 % of the universal variables Xs in scope that it depends on.
 func skolem form, list term, list string -> list string, form.
 skolem (ex P) Xs [F|Fs] Fs1 G :- !,
-  std.filter Xs (x\ occurs x P) Args, skolem (P (fn F Args)) Xs Fs Fs1 G.
+  std.filter Xs (occurs-in-body P) Args, skolem (P (fn F Args)) Xs Fs Fs1 G.
 skolem (all P) Xs Fs Fs1 (all Q) :- !, pi x\ skolem (P x) [x|Xs] Fs Fs1 (Q x).
 skolem F Xs Fs Fs2 G :- conn F C A B, std.mem! [(&&), (||)] C, !,
   skolem A Xs Fs Fs1 A1, skolem B Xs Fs1 Fs2 B1, G = C A1 B1.
@@ -81,9 +85,9 @@ skolem F _ Fs Fs F.
 % Skolemised NNF of F, given to K (free variables are taken as universal
 % when choosing Skolem arguments, as by Harrison's fv): the Skolem
 % functions are constants that only exist inside K.
-pred askolemize i:form, i:(pred i:form).
+pred askolemize form, (pred form).
 askolemize F K :- nnf {generalize F} G, fresh-names {count-ex G} (fs\ sigma S\ skolem G [] fs _ S, K S).
 
 % Prenex form of askolemize: universal quantifiers then a quantifier-free matrix.
-pred skolemize i:form, i:(pred i:form).
+pred skolemize form, (pred form).
 skolemize F K :- askolemize F (g\ K {pnf g}).

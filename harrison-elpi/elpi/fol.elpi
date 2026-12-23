@@ -5,16 +5,17 @@
 % BSD licence, see LICENSE-Harrison.txt.
 %
 % Substitution needs no code: a bound variable is replaced by applying the
-% body, and a free variable fvar N is replaced by the λProlog idiom
-% `copy (fvar N) T => copy F G` (a local hypothesis overriding the default).
+% body, and a free variable fvar N is replaced by a local hypothesis,
+% `copy (fvar N) T =!=> copy F G`, that overrides the default rule (`=!=>`
+% adds a cut at its end).
 
 % Structural copy of terms and formulas, the base of all substitutions.
-pred copy i:term, o:term.
+pred copy term -> term.
 copy X Y :- var X, !, Y = X.
 copy (fn F As) (fn F Bs) :- !, std.map As copy Bs.
 copy X X.
 
-pred copyf i:form, o:form.
+pred copyf form -> form.
 copyf (atom R As) (atom R Bs) :- !, std.map As copy Bs.
 copyf (all F) (all G) :- !, pi x\ copyf (F x) (G x).
 copyf (ex F) (ex G) :- !, pi x\ copyf (F x) (G x).
@@ -23,7 +24,7 @@ copyf (neg A) (neg B) :- !, copyf A B.
 copyf F F.
 
 % Binary connectives: F is C A B.
-pred conn o:form, o:(form -> form -> form), o:form, o:form.
+pred conn -> form, (form -> form -> form), form, form.
 conn (A && B) (&&) A B.
 conn (A || B) (||) A B.
 conn (A --> B) (-->) A B.
@@ -33,48 +34,60 @@ conn (A <--> B) (<-->) A B.
 func fvars form -> list string.
 fvars F Ns :- setify {solutions (fvar-of F)} Ns.
 
-pred fvar-of i:form, o:string.
+pred fvar-of form -> string.
 fvar-of F N :- on-args F fvar-in N.
 
-pred fvar-in i:term, o:string.
+pred fvar-in term -> string.
 fvar-in (fvar N) N.
 fvar-in (fn _ As) N :- std.mem As T, fvar-in T N.
 
 % Universal closure: forall x1 ... xn. F with the free variables of F bound.
-pred generalize i:form, o:form.
+pred generalize form -> form.
 generalize F G :- fvars F Ns,
-  std.fold-right Ns F (n\ f\ g\ sigma B\ (pi x\ bind-fvar n x f (B x)), g = all B) G.
+  std.fold-right Ns F quantify G.
+
+% G is forall x. F with the free variable N replaced by x.
+pred quantify string, form -> form.
+quantify N F (all B) :- pi x\ bind-fvar N x F (B x).
 
 % Replace the free variable N by the term X.
-pred bind-fvar i:string, i:term, i:form, o:form.
-bind-fvar N X F G :- (copy (fvar N) X :- !) => copyf F G.
+pred bind-fvar string, term, form -> form.
+bind-fvar N X F G :- copy (fvar N) X =!=> copyf F G.
 
 % Replace every free variable by an Elpi unification variable (one per name).
-pred unknowns i:form, o:form.
-unknowns F G :- std.fold {fvars F} F (n\ f\ g\ sigma X\ bind-fvar n X f g) G.
+pred unknowns form -> form.
+unknowns F G :- std.fold {fvars F} F bind-unknown G.
+
+% Replace the free variable N by a new unknown.
+pred bind-unknown string, form -> form.
+bind-unknown N F G :- bind-fvar N _ F G.
 
 % Function symbols of a formula with their arities, as a set.
 func functions form -> list (pair string int).
 functions F S :- setify {solutions (function-of F)} S.
 
-pred function-of i:form, o:pair string int.
+pred function-of form -> pair string int.
 function-of F S :- on-args F function-in S.
 
 % R is an answer of P on an argument of an atom of F (under its binders).
-pred on-args i:form, i:(pred i:term, o:A), o:A.
+pred on-args form, (pred term -> A) -> A.
 on-args (atom _ As) P R :- std.mem As T, P T R.
 on-args (all F) P R :- pi x\ on-args (F x) P R.
 on-args (ex F) P R :- pi x\ on-args (F x) P R.
 on-args F P R :- sub F G, on-args G P R.
 
-pred function-in i:term, o:pair string int.
+pred function-in term -> pair string int.
 function-in (fn F As) (pr F N) :- std.length As N.
 function-in (fn _ As) S :- std.mem As T, function-in T S.
 
 % Unknowns for the free variables of a term.
-pred unknowns-term i:term, o:term.
+pred unknowns-term term -> term.
 unknowns-term T U :- setify {solutions (fvar-in T)} Ns,
-  std.fold Ns T (n\ t\ u\ sigma X\ (copy (fvar n) X :- !) => copy t u) U.
+  std.fold Ns T unknown-for U.
+
+% Replace the free variable N of the term T by a new unknown X.
+pred unknown-for string, term -> term.
+unknown-for N T U :- copy (fvar N) X_ =!=> copy T U.
 
 % The distinct unknowns (Elpi unification variables) of a list of literals,
 % in order of first occurrence.
@@ -96,12 +109,12 @@ unknowns-in-term _ Vs Vs.
 % instance is the application of the closure to terms, so no substitution
 % is ever built (herbrand.elpi, tableaux.elpi, resolution.elpi, meson.elpi).
 
-kind inst type -> type.
-type body A -> inst A.
-type bind (term -> inst A) -> inst A.
+data inst A.
+symb body : A -> inst A.
+symb bind : (term -> inst A) -> inst A.
 
 % P applied to the matrix of a universally quantified formula, under its binders.
-pred under i:form, i:(pred i:form, o:A), o:inst A.
+pred under form, (pred form -> A) -> inst A.
 under (all F) P (bind C) :- !, pi x\ under (F x) P (C x).
 under M P (body R) :- P M R.
 
@@ -120,7 +133,7 @@ fresh-instance (bind C) R :- fresh-instance (C X_) R.
 fresh-instance (body R) R.
 
 % P applied under the binders of a closure.
-pred under-inst i:inst A, i:(pred i:A, o:B), o:inst B.
+pred under-inst inst A, (pred A -> B) -> inst B.
 under-inst (bind C) P (bind D) :- pi x\ under-inst (C x) P (D x).
 under-inst (body A) P (body B) :- P A B.
 

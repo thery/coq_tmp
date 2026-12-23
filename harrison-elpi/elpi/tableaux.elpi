@@ -16,22 +16,30 @@
 % complements, for one common instantiation found by backtracking.
 
 % Every disjunct contains a negative literal ~P and a literal unifying with P.
-pred refute i:list (list form).
-refute Ds :- std.forall Ds (d\ sigma P\ std.mem d (neg P), std.mem d P).
+pred refute list (list form).
+refute Ds :- std.forall Ds has-complements.
+
+% The disjunct D contains ~P and a literal unifying with P.
+pred has-complements list form.
+has-complements D :- std.mem D (neg P), std.mem D P.
 
 % Number of copies of the matrix needed to refute the negation of F.
-pred prawitz i:form, o:int.
+pred prawitz form -> int.
 prawitz F N :- skolemize (neg {generalize F}) (g\ sigma D\ under g simpdnf D,
-  deepen (s z) next-nat (n\ sigma Dn\ copies D n Dn, refute {fresh-instance Dn}) M,
+  deepen (s z) next-nat (prawitz.refutes D) M,
   nat-int M N).
 
+% N copies of the DNF D are refuted.
+pred prawitz.refutes inst (list (list form)), nat.
+prawitz.refutes D N :- copies D N Dn, refute {fresh-instance Dn}.
+
 % The DNF of the conjunction of N copies of the DNF D, as one closure.
-pred copies i:inst (list (list form)), i:nat, o:inst (list (list form)).
+pred copies inst (list (list form)), nat -> inst (list (list form)).
 copies D (s z) D :- !.
 copies D (s N) C :- copies D N C1, combine gilmore.add D C1 C.
 
 % Op applied to the bodies of two closures, under the binders of both.
-pred combine i:(func A, A -> A), i:inst A, i:inst A, o:inst A.
+pred combine (func A, A -> A), inst A, inst A -> inst A.
 combine Op (bind C) D (bind R) :- !, pi x\ combine Op (C x) D (R x).
 combine Op (body A) (bind C) (bind R) :- !, pi x\ combine Op (body A) (C x) (R x).
 combine Op (body A) (body B) (body R) :- Op A B R.
@@ -44,40 +52,40 @@ combine Op (body A) (body B) (body R) :- Op A B R.
 % The literals of the current branch, by sign, indexed on the relation name:
 % the complement of a literal is found by unification with the facts of the
 % other sign for the same relation.
-pred pos-on-branch o:string, o:list term.
-pred neg-on-branch o:string, o:list term.
+pred pos-on-branch -> string, list term.
+pred neg-on-branch -> string, list term.
 
 % Expand F, then the formulas Fs, then the formulas Bs (a queue: Bs is in
 % reverse order, so that adding at the end is adding in front of Bs). The
 % clauses are selected by indexing on the connective of F.
-pred expand i:form, i:list form, i:list form, i:nat.
+pred expand form, list form, list form, nat.
 expand (A && B) Fs Bs N :- expand A [B|Fs] Bs N.
 expand (A || B) Fs Bs N :- expand A Fs Bs N, expand B Fs Bs N.
 expand (all P) Fs Bs (s N) :- expand (P X_) Fs [all P|Bs] N.
 expand (atom R As) _ _ _ :- neg-on-branch R As.
-expand (atom R As) Fs Bs N :- pos-on-branch R As => expand-next Fs Bs N.
+expand (atom R As) Fs Bs N :- pos-on-branch R As ==> expand-next Fs Bs N.
 expand (neg (atom R As)) _ _ _ :- pos-on-branch R As.
-expand (neg (atom R As)) Fs Bs N :- neg-on-branch R As => expand-next Fs Bs N.
+expand (neg (atom R As)) Fs Bs N :- neg-on-branch R As ==> expand-next Fs Bs N.
 
 % Expand the formulas Fs, then Bs (in reverse order).
-pred expand-next i:list form, i:list form, i:nat.
+pred expand-next list form, list form, nat.
 expand-next [F|Fs] Bs N :- expand F Fs Bs N.
 expand-next [] [B|Bs] N :- expand-rev Bs [B] N.
 
 % Expand the reverse of a list (passed, not bound: binding the reversed list
 % would walk all its formulas).
-pred expand-rev i:list form, i:list form, i:nat.
+pred expand-rev list form, list form, nat.
 expand-rev [B|Bs] Acc N :- expand-rev Bs [B|Acc] N.
 expand-rev [] [F|Fs] N :- expand F Fs [] N.
 
 % Least instantiation bound refuting the formulas Fs.
-pred tabrefute i:list form, o:int.
+pred tabrefute list form -> int.
 tabrefute Fs N :- deepen z next-nat (expand-next Fs []) M, nat-int M N.
 
 % Least bound proving F (its Skolemised negation refuted).
-pred tab i:form, o:int.
+pred tab form -> int.
 tab F N :- askolemize (neg {generalize F}) (g\ if (g = bot) (N = 0) (tabrefute [g] N)).
 
 % Refute each disjunct of the DNF of the negation separately.
-pred splittab i:form, o:list int.
+pred splittab form -> list int.
 splittab F Ns :- askolemize (neg {generalize F}) (g\ std.map {simpdnf g} tabrefute Ns).

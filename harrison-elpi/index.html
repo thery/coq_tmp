@@ -98,14 +98,14 @@
   <p class="idea">An Elpi program is a list of <dfn>clauses</dfn>. A clause is a fact, such as "ada is a parent of bea", or a rule, such as "X is an ancestor of Y if X is a parent of Y". You do not tell the computer what to do step by step. You ask a question, called a <dfn>query</dfn>, such as "of whom is ada an ancestor?". Elpi then searches for values of the unknowns that make the query true.</p>
 
   <h3>Facts, rules and queries</h3>
-  <p>The program below has three facts about parents and two rules. Rule 1: X is an ancestor of Y if X is a parent of Y. Rule 2: X is an ancestor of Z if X is a parent of some Y, and Y is an ancestor of Z. Words that start with a capital letter are <dfn>variables</dfn>: unknowns that Elpi tries to fill in. <code>:-</code> reads "if", and a comma reads "and". The <code>pred</code> lines declare each relation and the type of its arguments.</p>
+  <p>The program below has three facts about parents and two rules. Rule 1: X is an ancestor of Y if X is a parent of Y. Rule 2: X is an ancestor of Z if X is a parent of some Y, and Y is an ancestor of Z. Words that start with a capital letter are <dfn>variables</dfn>: unknowns that Elpi tries to fill in. <code>:-</code> reads "if", and a comma reads "and". The <code>pred</code> lines declare each relation and the types of its arguments. Here the arrow comes first: both arguments are outputs, so Elpi may fill in either of them (see "Functions as relations" below).</p>
 <pre class="elpi">
-pred parent o:string, o:string.
+pred parent -> string, string.
 parent "ada" "bea".
 parent "bea" "cid".
 parent "cid" "dan".
 
-pred ancestor o:string, o:string.
+pred ancestor -> string, string.
 ancestor X Y :- parent X Y.
 ancestor X Z :- parent X Y, ancestor Y Z.
 </pre>
@@ -176,8 +176,8 @@ ancestor X Z :- parent X Y, ancestor Y Z.
   <h3>Functions as relations: <code>pred</code> and <code>func</code></h3>
   <p>In Elpi a procedure is a relation between its inputs and its outputs. Each one is declared with the types of its arguments.</p>
   <ul>
-    <li><code>pred</code> declares a relation that may have many solutions. Each argument is marked <code>i:</code> (an input, given by the caller) or <code>o:</code> (an output).</li>
-    <li><code>func</code> declares a function: the inputs come before the arrow, the outputs after it. Elpi checks that a function has at most one solution.</li>
+    <li><code>pred</code> declares a relation that may have many solutions. Its argument types are separated by commas, and one arrow <code>-&gt;</code> separates the <em>inputs</em>, before it, from the <em>outputs</em>, after it. The caller gives the inputs; Elpi may fill in the outputs. For example <code>pred choose int, list A -&gt; list A</code> takes an integer and a list, and gives a list. With no arrow, every argument is an input; with the arrow first, as in <code>pred parent -&gt; string, string</code>, every argument is an output.</li>
+    <li><code>func</code> declares a function, written in the same way: the inputs before the arrow, the outputs after it. Elpi checks that a function has at most one solution.</li>
     <li><code>M is 2 * N</code> computes the arithmetic on the right and puts the result in M.</li>
     <li>Braces <code>{…}</code> call a function in place: <code>{double 4}</code> stands for its result, 8.</li>
   </ul>
@@ -197,14 +197,15 @@ double N M :- M is 2 * N.
     <li><code>%</code> starts a comment, up to the end of the line.</li>
   </ul>
 
-  <h3>Hypothetical reasoning: <code>=&gt;</code></h3>
-  <p><code>H =&gt; G</code> adds the clause H to the program, then proves G. The addition is <em>local</em>: H is removed as soon as G is proved, and also when Elpi backtracks out of G. The provers use it to keep a set of facts that grows and shrinks with the search: the literals of a branch, the clauses of a problem, the rules of a rewriting system. They need no list or table for these facts.</p>
+  <h3>Hypothetical reasoning: <code>==&gt;</code></h3>
+  <p><code>H ==&gt; G</code> adds the clause H to the program, then proves G. A list <code>[H1, H2] ==&gt; G</code> adds several clauses at once. The addition is <em>local</em>: H is removed as soon as G is proved, and also when Elpi backtracks out of G. The provers use it to keep a set of facts that grows and shrinks with the search: the literals of a branch, the clauses of a problem, the rules of a rewriting system. They need no list or table for these facts.</p>
+  <p><code>H =!=&gt; G</code> is the same, with a cut <code>!</code> put at the end of H: once the added rule has been used, Elpi does not try the other rules of the same relation. Chapter 6 uses it to change, for one goal, what a relation does on one value. (Older λProlog code writes <code>=&gt;</code> for <code>==&gt;</code>.)</p>
   <figure class="fig stepper">
     <svg viewBox="0 0 560 180" style="max-width:560px;margin:0 auto">
       <text x="20" y="22" class="t-sans t-small">program</text>
       <rect class="box" x="20" y="32" width="236" height="40" rx="9"/><text x="34" y="57">welcome X :- friend X.</text>
       <g data-step="1" data-until="3"><rect class="box k-sub" x="20" y="84" width="236" height="40" rx="9"/><text x="34" y="109" class="fill-sub b">friend "eve".</text>
-        <text x="138" y="146" class="t-sans t-small fill-sub" text-anchor="middle">added by =&gt;, for one goal</text></g>
+        <text x="138" y="146" class="t-sans t-small fill-sub" text-anchor="middle">added by ==&gt;, for one goal</text></g>
       <text x="320" y="22" class="t-sans t-small">goal</text>
       <rect class="box" x="320" y="32" width="220" height="40" rx="9"/><text x="334" y="57">welcome "eve"</text>
       <g data-until="1"><text x="518" y="58" class="mark-bad">✕</text></g>
@@ -220,18 +221,18 @@ double N M :- M is 2 * N.
     </div>
     <ol class="captions">
       <li>The program has one rule: X is welcome if X is a friend. There is no friend, so the query <code>welcome "eve"</code> fails.</li>
-      <li>The query <code>friend "eve" =&gt; welcome "eve"</code> first adds the fact <code>friend "eve"</code> to the program, for this goal only.</li>
+      <li>The query <code>friend "eve" ==&gt; welcome "eve"</code> first adds the fact <code>friend "eve"</code> to the program, for this goal only.</li>
       <li>Then it proves <code>welcome "eve"</code>: the rule asks for <code>friend "eve"</code>, and the added fact gives it.</li>
       <li>Once the goal is proved, the added fact is removed. The program is back to what it was, and <code>welcome "eve"</code> alone fails again.</li>
     </ol>
-    <figcaption><b>Local clauses.</b> <code>=&gt;</code> extends the program for one goal; leaving the goal, or backtracking, removes the extension.</figcaption>
+    <figcaption><b>Local clauses.</b> <code>==&gt;</code> extends the program for one goal; leaving the goal, or backtracking, removes the extension.</figcaption>
   </figure>
-  <div class="runner" data-main="intro.elpi"><textarea>friend "eve" => welcome "eve"</textarea></div>
+  <div class="runner" data-main="intro.elpi"><textarea>friend "eve" ==> welcome "eve"</textarea></div>
 
   <h3>Fresh names (<code>pi</code>) and binders (<code>x\ …</code>)</h3>
   <p>Two more constructions deal with names.</p>
   <ul>
-    <li><code>pi x\ G</code> makes a new constant x, different from every other constant of the program, and proves G with it. With <code>=&gt;</code>, <code>pi x\ H x =&gt; G x</code> reads "for any x such that H x, G x holds".</li>
+    <li><code>pi x\ G</code> makes a new constant x, different from every other constant of the program, and proves G with it. With <code>==&gt;</code>, <code>pi x\ H x ==&gt; G x</code> reads "for any x such that H x, G x holds".</li>
     <li><code>x\ t</code> is a term with a <dfn>binder</dfn>: a function of x. For example <code>x\ g x x</code> is the function that maps a to <code>g a a</code>. A function is applied to an argument by writing the argument after it, and Elpi puts the argument in place of x.</li>
   </ul>
   <p>Chapter 1 uses binders for the bound variables of formulas, such as x in ∀x. P(x). Then putting a term in place of a bound variable is an application, which Elpi does.</p>
@@ -247,13 +248,13 @@ double N M :- M is 2 * N.
   <header><div class="chnum">0</div><div><h2>A small toolbox <span class="file-tag">lib.elpi</span></h2><div class="sub">Sets, all the solutions of a relation, and iterative deepening</div></div></header>
   <p class="idea">Three general tools that all the chapters use: finite sets, the list of all the answers of a query, and search with a bound that grows.</p>
   <div class="defs">
-    <div class="def"><b>Sets</b>A set is a list sorted by Elpi's built-in order on terms, with no repetition: the set of 3, 1, 2, 1 is <code>[1, 2, 3]</code>. The union of two sets merges two sorted lists.</div>
+    <div class="def"><b>Sets</b>A set is a list sorted with no repetition: the set of 3, 1, 2, 1 is <code>[1, 2, 3]</code>. The union of two sets merges two sorted lists. The order is written in lib.elpi (<code>compare</code>): numbers and strings in their usual order, and constructors in the order of their declaration, as in Harrison's OCaml. The order matters because the provers try the literals of a set in that order: another order may change how deep a search goes, never whether a formula is proved.</div>
     <div class="def"><b>All solutions</b><code>solutions P L</code> puts in the list L every X for which <code>P X</code> holds, in the order in which the search finds them. For example, with P "is a child of ada", L is <code>["bea"]</code>.</div>
     <div class="def"><b>Iterative deepening</b>Run a search with the bound 0, then 1, then 2, and so on, until it succeeds. The bound limits the size of a proof. So the smallest proof is found first, and the search never runs for ever down one endless branch. <a class="wp" href="https://en.wikipedia.org/wiki/Iterative_deepening_depth-first_search" target="_blank" rel="noopener">(Wikipedia)</a></div>
   </div>
 <pre class="elpi">
 % The least bound from M on, by Next, for which G succeeds.
-pred deepen i:A, i:(func A -> A), i:(pred i:A), o:A.
+pred deepen A, (func A -> A), (pred A) -> A.
 deepen M _ G M :- G M, !.
 deepen M Next G N :- deepen {Next M} Next G N.
 </pre>
@@ -300,27 +301,27 @@ deepen M Next G N :- deepen {Next M} Next G N.
     <figcaption><b>Higher-order abstract syntax <a class="wp" href="https://en.wikipedia.org/wiki/Higher-order_abstract_syntax" target="_blank" rel="noopener">(Wikipedia)</a>.</b> The bound variables of formulas are Elpi's own bound variables.</figcaption>
   </figure>
   <h3>How it is written in Elpi</h3>
-  <p>The types of terms and formulas are declared once. <code>kind</code> declares a type; <code>type</code> declares a constructor and its type. The quantifiers <code>all</code> and <code>ex</code> take a function of type <code>term -&gt; form</code>:</p>
+  <p>The types of terms and formulas are declared once. <code>data</code> declares a type; <code>symb</code> declares a constructor, and its type after the colon. The quantifiers <code>all</code> and <code>ex</code> take a function of type <code>term -&gt; form</code>:</p>
 <pre class="elpi">
-kind term type.
-type fn   string -> list term -> term.   % function application f(t1,...,tn)
-type fvar string -> term.                % free variable as written in a source text
+data term.
+symb fn   : string -> list term -> term.   % function application f(t1,...,tn)
+symb fvar : string -> term.                % free variable as written in a source text
 
-kind form type.
-type bot, top form.
-type atom  string -> list term -> form.  % relation R(t1,...,tn)
-type neg   form -> form.
-type (&&)  form -> form -> form.
-type (||)  form -> form -> form.
-type (-->) form -> form -> form.
-type (<-->) form -> form -> form.
-type all, ex (term -> form) -> form.
+data form.
+symb bot, top : form.
+symb atom  : string -> list term -> form.  % relation R(t1,...,tn)
+symb neg   : form -> form.
+symb (&&)  : form -> form -> form.
+symb (||)  : form -> form -> form.
+symb (-->) : form -> form -> form.
+symb (<-->) : form -> form -> form.
+symb all, ex : (term -> form) -> form.
 </pre>
   <p>The parser reads text such as <code>forall x. P(x)</code>, cut into a list of words. The clause below handles the variable names after a quantifier. Its arguments: Q is the quantifier (<code>all</code> or <code>ex</code>); E is the list of names already bound, each as <code>bnd Name Constant</code>; <code>[X|I]</code> is the input, whose first word X is a variable name; O is the input left at the end; <code>Q G</code> is the formula read. The clause makes a new constant x with <code>pi</code>, adds <code>bnd X x</code> to E, and reads the rest. The body read for this x is <code>G x</code>, so G is the body as a function of x. On <code>forall x. P(x)</code>, G is <code>x\ atom "P" [x]</code>.</p>
 <pre class="elpi">
 quant Q E [X|I] O (Q G) :- pi x\ quant Q [bnd X x|E] I O (G x).
 </pre>
-  <p>An opening parenthesis may start a term, as in (x + 1) &lt; y, or a formula, as in (p ∧ q). The parser has one clause for each case. If the first clause fails, backtracking tries the second one. The printer gives the bound variables the names x1, x2… in order of depth: entering a quantifier, it adds a local fact such as <code>name-of x "x1"</code> with <code>=&gt;</code>.</p>
+  <p>An opening parenthesis may start a term, as in (x + 1) &lt; y, or a formula, as in (p ∧ q). The parser has one clause for each case. If the first clause fails, backtracking tries the second one. The printer gives the bound variables the names x1, x2… in order of depth: entering a quantifier, it adds a local fact such as <code>name-of x "x1"</code> with <code>==&gt;</code>.</p>
   <div class="runner" data-main="intro.elpi"><textarea>F = {parse "∀x. ∃y. x < y ⇒ P(f(x), y)"}, print {pp F}</textarea></div>
   <p class="explain">The answer F is the Elpi term, <code>all c0 \ ex c1 \ …</code>, where c0 and c1 are the bound variables. The printed line is the same formula in Harrison's ASCII notation, with the names x1 and x2 for the bound variables.</p>
   <details class="src" data-file="formulas.elpi"></details>
@@ -361,9 +362,9 @@ quant Q E [X|I] O (Q G) :- pi x\ quant Q [bnd X x|E] I O (G x).
   </figure>
 
   <h3>How it is written in Elpi: valuations are unification variables</h3>
-  <p>The formula is translated <em>once</em> into an Elpi goal, with one Elpi variable for each propositional variable. For example <code>p ∧ ¬q</code> becomes the goal <code>(P = tt, not (Q = tt))</code>: "P is true, and Q is not true". The connectives become Elpi's own "and" (comma), "or" (<code>;</code>) and <code>not</code>. A valuation is a choice of values for P and Q, and the value of the formula is whether the goal succeeds. <code>eval-goal F G</code> takes the formula F and gives the goal G, with one clause per connective. <code>atom-var A V</code> gives the Elpi variable V of the atom A.</p>
+  <p>The formula is translated <em>once</em> into an Elpi goal, with one Elpi variable for each propositional variable. For example <code>p ∧ ¬q</code> becomes the goal <code>(P = tt, not (Q = tt))</code>: "P is true, and Q is not true". The connectives become Elpi's own "and" (comma), "or" (<code>;</code>) and <code>not</code>. A valuation is a choice of values for P and Q, and the value of the formula is whether the goal succeeds. <code>eval-goal F G</code> takes the formula F and gives the goal G, with one clause per connective; <code>(pred)</code> is the type of goals. <code>atom-var A V</code> gives the Elpi variable V of the atom A.</p>
 <pre class="elpi">
-func eval-goal form -> prop.
+func eval-goal form -> (pred).
 eval-goal top true.
 eval-goal bot fail.
 eval-goal (atom R As) (V = tt) :- atom-var (atom R As) V, !.
@@ -375,15 +376,15 @@ eval-goal (P <--> Q) (iff G H) :- eval-goal P G, eval-goal Q H.
 </pre>
   <div class="runner" data-main="prop-examples.elpi"><textarea>valuation-goal-of "p ∧ ¬q"</textarea></div>
   <p class="explain"><code>valuation-goal-of</code> reads the formula, runs <code>valuation-goal</code> on it and prints what it gets. The value of p is an Elpi variable, printed X0, and the value of q is another one, X1; both still have no value. The goal is written with them: X0 = tt , not (X1 = tt).</p>
-  <p>To decide a tautology, search for a valuation that makes the formula false. <code>falsifiable Vs G</code> takes the list Vs of the Elpi variables and the goal G. Its clauses: when every variable has a value, check that G fails; otherwise give the first variable the value tt and go on, and if that fails, give it ff. Backtracking goes through the valuations one by one and stops at the first that makes the formula false. <code>tautology F</code> builds the goal and succeeds when no such valuation exists.</p>
+  <p>To decide a tautology, search for a valuation that makes the formula false. <code>falsifiable G Vs</code> takes the goal G and the list Vs of its Elpi variables. Its clauses: when every variable has a value, check that G fails; otherwise give the first variable the value tt and go on, and if that fails, give it ff. Backtracking goes through the valuations one by one and stops at the first that makes the formula false. <code>tautology F</code> builds the goal and succeeds when no such valuation exists.</p>
 <pre class="elpi">
-pred falsifiable o:list bool, i:prop.
-falsifiable [] G :- not G.
-falsifiable [V|Vs] G :- V = tt, falsifiable Vs G.
-falsifiable [V|Vs] G :- V = ff, falsifiable Vs G.
+pred falsifiable (pred) -> list bool.
+falsifiable G [] :- not G.
+falsifiable G [V|Vs] :- V = tt, falsifiable G Vs.
+falsifiable G [V|Vs] :- V = ff, falsifiable G Vs.
 
 func tautology form.
-tautology F :- valuation-goal {atoms F} F Vs G, not (falsifiable Vs G).
+tautology F :- valuation-goal {atoms F} F Vs G, not (falsifiable G Vs).
 </pre>
   <figure class="fig stepper">
     <script type="application/json" class="tree">{"gx": 26, "tree":
@@ -492,7 +493,7 @@ nnf.raw (neg (P --> Q)) (P1 && Q1) :- !, nnf.raw P P1, nnf.raw (neg Q) Q1.
   <h3>How it is written in Elpi</h3>
   <p>A vector of bits x<sub>0</sub>, x<sub>1</sub>… is a function from the index i to the formula for bit i: an Elpi function of type <code>func int -&gt; form</code>, built with a binder <code>i\ …</code>. <code>ramsey</code> needs every group of k people. <code>choose K L S</code> gives one subset S of K elements of the list L. Clause 1: the only subset of 0 elements is <code>[]</code>. Clause 2: keep the first element X, and choose K − 1 among the rest. Clause 3: skip X, and choose K among the rest. Backtracking through clauses 2 and 3 gives every subset, one after the other; <code>solutions</code> collects them.</p>
 <pre class="elpi">
-pred choose i:int, i:list A, o:list A.
+pred choose int, list A -> list A.
 choose 0 _ [] :- !.
 choose K [X|Xs] [X|S] :- K1 is K - 1, choose K1 Xs S.
 choose K [_|Xs] S :- choose K Xs S.
@@ -548,10 +549,10 @@ choose K [_|Xs] S :- choose K Xs S.
     <figcaption><b>Naming subformulas</b> (Tseitin's method). The table lists each definition and its clauses as they are made.</figcaption>
   </figure>
   <h3>How it is written in Elpi</h3>
-  <p>A new variable is a new Elpi constant v, made by <code>pi</code>, so it cannot clash with any existing name. The definitions are not kept in a table. Each one is a local fact <code>defined F v</code> ("v is the name of the part F"), added with <code>=&gt;</code>. <code>define F K</code> takes the part F and a continuation K (explained below). Clause 1: if F already has a name V, because the same part was met before, call K with V. Clause 2: otherwise make a new constant v, record <code>defined F v</code>, and call K with v.</p>
+  <p>A new variable is a new Elpi constant v, made by <code>pi</code>, so it cannot clash with any existing name. The definitions are not kept in a table. Each one is a local fact <code>defined F v</code> ("v is the name of the part F"), added with <code>==&gt;</code>. <code>define F K</code> takes the part F and a continuation K (explained below). Clause 1: if F already has a name V, because the same part was met before, call K with V. Clause 2: otherwise make a new constant v, record <code>defined F v</code>, and call K with v.</p>
 <pre class="elpi">
 define F K :- defined F V, !, K V.
-define F K :- pi v\ defined F v => K v.
+define F K :- pi v\ defined F v ==> K v.
 </pre>
   <p>The new constant exists only inside its <code>pi</code>. So the rest of the work cannot run after <code>define</code> returns: it is passed as the argument K, a <dfn>continuation</dfn>, and runs inside the <code>pi</code>. In the same way, <code>defcnf F K</code> computes the clauses of F and calls K with them.</p>
   <div class="runner" data-main="dp-examples.elpi"><textarea>clauses-by defcnf "(p ∨ (q ∧ ¬r)) ∧ s"</textarea></div>
@@ -602,12 +603,12 @@ define F K :- pi v\ defined F v => K v.
     <figcaption><b>DPLL.</b> Each box holds the clauses left; each branch label says which value was chosen and why. A cross marks a branch that fails.</figcaption>
   </figure>
   <h3>How it is written in Elpi</h3>
-  <p>The rules do not rewrite a list of clauses. The clauses are facts of the program, and making a literal true only <em>adds</em> facts with <code>=&gt;</code>. The fact <code>status L removed</code> says that L is true, so the clauses that contain L no longer count. The fact <code>status NL deleted</code> says that NL, the negation of L, is false, so it no longer counts inside the other clauses. When Elpi backtracks, the added facts disappear, and everything is undone at once.</p>
+  <p>The rules do not rewrite a list of clauses. The clauses are facts of the program, and making a literal true only <em>adds</em> facts with <code>==&gt;</code>. The fact <code>status L removed</code> says that L is true, so the clauses that contain L no longer count. The fact <code>status NL deleted</code> says that NL, the negation of L, is false, so it no longer counts inside the other clauses. When Elpi backtracks, the added facts disappear, and everything is undone at once.</p>
   <p>Literals are coded as numbers. For each literal L, a fact <code>with L Cs</code> lists the clauses Cs that contain L, so that finding them is a fast indexed lookup. A new clause adds a new <code>with</code> fact, which hides the old list.</p>
   <p><code>assume L K T</code> makes the literal L true. K is the continuation, the rest of the work; T is a table that counts how often each literal occurs, used to choose the variable to split on. The clause finds NL, the negation of L, updates T, adds the two <code>status</code> facts, and calls <code>units</code> on the clauses that contain NL: only they can have become units.</p>
 <pre class="elpi">
 assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T2,
-  (status L removed, status NL deleted) => units {with-list NL} K T2.
+  [status L removed, status NL deleted] ==> units {with-list NL} K T2.
 
 apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
 </pre>
@@ -642,12 +643,14 @@ apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat spl
     <div class="def"><b>Unknowns</b>The provers turn the variables of a problem into Elpi variables (unknowns), and let unification find their values.</div>
   </div>
   <h3>How it is written in Elpi</h3>
-  <p>A free variable named "x" is written <code>fvar "x"</code>. <code>bind-fvar N X F G</code> replaces the free variable named N by the term X in the formula F, and gives G. It copies F, with one local rule added by <code>=&gt;</code>: the copy of <code>fvar N</code> is X. This is the usual way of doing it in λProlog. <code>generalize F G</code> gives the closure G of F. It lists the free variables Ns of F; then, for each name n, it makes a new constant x with <code>pi</code>, puts x in place of n, and wraps the result as <code>all B</code>, with B the function of x.</p>
+  <p>A free variable named "x" is written <code>fvar "x"</code>. <code>bind-fvar N X F G</code> replaces the free variable named N by the term X in the formula F, and gives G. It copies F, with one local rule added by <code>=!=&gt;</code>: the copy of <code>fvar N</code> is X, and the cut that <code>=!=&gt;</code> adds stops the general rules of <code>copy</code> from being tried on <code>fvar N</code>. This is the usual way of doing it in λProlog. <code>generalize F G</code> gives the closure G of F. It lists the free variables Ns of F, and applies <code>quantify</code> to each name, starting from the last. <code>quantify N F G</code> makes a new constant x with <code>pi</code>, puts x in place of the free variable N in F, and gives <code>all B</code>, with B the function of x.</p>
 <pre class="elpi">
-bind-fvar N X F G :- (copy (fvar N) X :- !) => copyf F G.
+bind-fvar N X F G :- copy (fvar N) X =!=> copyf F G.
 
 generalize F G :- fvars F Ns,
-  std.fold-right Ns F (n\ f\ g\ sigma B\ (pi x\ bind-fvar n x f (B x)), g = all B) G.
+  std.fold-right Ns F quantify G.
+
+quantify N F (all B) :- pi x\ bind-fvar N x F (B x).
 </pre>
   <p><code>fvars F Vs</code> gives the list Vs of the free variables of F. It collects all the solutions of a relation that walks through the formula and goes under each binder with <code>pi</code>.</p>
   <div class="runner" data-main="skolem-examples.elpi"><textarea>closure-of "∀x. P(x, y) ∧ Q(z)"</textarea></div>
@@ -688,11 +691,11 @@ generalize F G :- fvars F Ns,
 <pre class="elpi">
 pullquants (all P && all Q) (all R) :- !, pi x\ pullquants (P x && Q x) (R x).
 </pre>
-  <p><code>skolem F Xs Fs Fs1 G</code> removes the ∃ of F and gives G. Xs is the list of the ∀ variables met so far; Fs is a supply of new function names, and Fs1 is what is left of it. The names are new constants made by <code>pi</code>, so they cannot clash with a symbol of the formula. Clause 1, for ∃: take the next name F, keep the variables of Xs that occur in the body (the built-in <code>occurs</code>), and put <code>fn F Args</code> in place of the bound variable. Clause 2, for ∀: make a new constant x, add it to Xs, and go on with the body.</p>
+  <p><code>skolem F Xs Fs Fs1 G</code> removes the ∃ of F and gives G. Xs is the list of the ∀ variables met so far; Fs is a supply of new function names, and Fs1 is what is left of it. The names are new constants made by <code>pi</code>, so they cannot clash with a symbol of the formula. Clause 1, for ∃: take the next name F, keep the variables of Xs that occur in the body (<code>occurs-in-body P X</code>, which calls the built-in <code>occurs</code>), and put <code>fn F Args</code> in place of the bound variable. Clause 2, for ∀: make a new constant x, add it to Xs, and go on with the body.</p>
   <p>Simplification and NNF need rules for the quantifiers. These are not new functions: they are clauses added in front of the propositional clauses of chapter 2, with the attribute <code>:before</code>.</p>
 <pre class="elpi">
 skolem (ex P) Xs [F|Fs] Fs1 G :- !,
-  std.filter Xs (x\ occurs x P) Args, skolem (P (fn F Args)) Xs Fs Fs1 G.
+  std.filter Xs (occurs-in-body P) Args, skolem (P (fn F Args)) Xs Fs Fs1 G.
 skolem (all P) Xs Fs Fs1 (all Q) :- !, pi x\ skolem (P x) [x|Xs] Fs Fs1 (Q x).
 </pre>
   <div class="runner" data-main="skolem-examples.elpi"><textarea>skolem-steps "∀x. P(x) ⇒ ∃y. Q(x, y)"</textarea></div>
@@ -774,7 +777,7 @@ ground-term Cs _ 0 C :- std.mem Cs C.
 ground-term Cs Fs N (fn F Args) :- N > 0, std.mem Fs (pr F M), M > 0, N1 is N - 1,
   ground-tuple Cs Fs N1 M Args.
 </pre>
-  <p>In the Davis–Putnam version, the clauses of each new instance are added to the program with <code>=&gt;</code>, and the rest of the loop runs with them, so the set of clauses is never rebuilt.</p>
+  <p>In the Davis–Putnam version, the clauses of each new instance are added to the program with <code>==&gt;</code>, and the rest of the loop runs with them, so the set of clauses is never rebuilt.</p>
   <div class="runner" data-main="herbrand-examples.elpi"><textarea>proved-by gilmore "∃x. ∀y. P(x) ⇒ P(y)"</textarea></div>
   <p class="explain"><code>proved-by gilmore</code> reads the formula F and runs <code>gilmore F N</code>, which proves F and gives N, the number of ground instances needed: 2, as in the drawing.</p>
   <div class="examples" data-file="herbrand" data-intro="Problems from Pelletier's list of test problems for provers, proved with Herbrand's theorem. The negation is Skolemised, and ground instances are added until they are contradictory, checked by truth tables (<code>gilmore</code>) or by Davis–Putnam (<code>davisputnam</code>). Each example prints how many instances it needed."></div>
@@ -831,9 +834,11 @@ ground-term Cs Fs N (fn F Args) :- N > 0, std.mem Fs (pr F M), M > 0, N1 is N - 
     <figcaption><b>Occurs-check failure.</b> Without the check, x would be bound to an infinite term g(g(g(…))), and a prover could "prove" false statements.</figcaption>
   </figure>
   <h3>How it is written in Elpi</h3>
-  <p>There is almost nothing to write: Elpi's <code>=</code> is unification, with the occurs check. The variables of a problem become Elpi variables, and the unifier is the values that Elpi gives them. <code>unify Eqs</code> takes a list of equations, each a pair <code>pr S T</code>, and unifies S and T for each one. The whole file is one line:</p>
+  <p>There is almost nothing to write: Elpi's <code>=</code> is unification, with the occurs check. The variables of a problem become Elpi variables, and the unifier is the values that Elpi gives them. <code>unify Eqs</code> takes a list of equations, each a pair <code>pr S T</code>, and unifies S and T for each one: <code>std.forall</code> applies <code>unify-pair</code> to every pair, and <code>unify-pair</code> is just <code>=</code>. The whole program is two lines:</p>
 <pre class="elpi">
-unify Eqs :- std.forall Eqs (e\ sigma S T\ e = pr S T, S = T).
+unify Eqs :- std.forall Eqs unify-pair.
+
+unify-pair (pr S T) :- S = T.
 </pre>
   <div class="runner" data-main="unif-examples.elpi"><textarea>unifier [pr "f(x, g(y))" "f(f(z), w)"]</textarea></div>
   <p class="explain">This is the first table. <code>unifier</code> takes the pairs of terms to make equal, turns their variables into Elpi variables and runs <code>unify</code>. It prints the unifier: x := f(z) and w := g(y). Replace the right side by <code>"f(y, x)"</code> to see the occurs check fail, as in the second table.</p>
@@ -891,7 +896,7 @@ unify Eqs :- std.forall Eqs (e\ sigma S T\ e = pr S T, S = T).
     <li><code>A || B</code> (A ∨ B): two goals in a row, one per branch. If the second branch cannot be closed, Elpi backtracks into the choices made for the first, for example its unifier.</li>
     <li><code>all P</code>: apply the body P to a new Elpi variable <code>X_</code>, the unknown. It needs one unit of the bound, <code>s N</code>.</li>
     <li>An atom whose opposite is on the branch: the branch is closed. <code>neg-on-branch R As</code> unifies the arguments.</li>
-    <li>Otherwise add the atom to the branch as a local fact <code>pos-on-branch R As</code>, with <code>=&gt;</code>, and go on. The fact disappears when the branch is left.</li>
+    <li>Otherwise add the atom to the branch as a local fact <code>pos-on-branch R As</code>, with <code>==&gt;</code>, and go on. The fact disappears when the branch is left.</li>
   </ul>
   <p>Iterative deepening (chapter 0) raises the bound N until a proof is found.</p>
 <pre class="elpi">
@@ -899,7 +904,7 @@ expand (A && B) Fs Bs N :- expand A [B|Fs] Bs N.
 expand (A || B) Fs Bs N :- expand A Fs Bs N, expand B Fs Bs N.
 expand (all P) Fs Bs (s N) :- expand (P X_) Fs [all P|Bs] N.
 expand (atom R As) _ _ _ :- neg-on-branch R As.
-expand (atom R As) Fs Bs N :- pos-on-branch R As => expand-next Fs Bs N.
+expand (atom R As) Fs Bs N :- pos-on-branch R As ==> expand-next Fs Bs N.
 </pre>
   <div class="runner" data-main="tableaux-examples.elpi"><textarea>proved-by tab "(∀x. P(x) ∨ Q(x)) ⇒ ∃x. P(x) ∨ Q(x)"</textarea></div>
   <p class="explain"><code>proved-by tab</code> reads the formula F and runs <code>tab F N</code>, which proves F and gives N, the number of ∀ rules used: 2, as in the drawing. The file also has Prawitz's procedure, an older method: it makes more and more copies of the formula, and looks for one unifier that makes them contradictory.</p>
@@ -952,11 +957,11 @@ expand (atom R As) Fs Bs N :- pos-on-branch R As => expand-next Fs Bs N.
   <p>Each kept clause, with number N, becomes an Elpi rule <code>pi x1 … xn\ lits N [L1, …, Lk]</code>: "for all x1 … xn, the literals of clause N are L1 … Lk". Each call <code>lits N L</code> gives the literals with new variables, as for any Elpi rule. So renaming apart is done by Elpi, and the unifier of a resolution step is Elpi's unification.</p>
   <p><code>pick L P Rest</code> chooses a literal P of the list L, and gives the other literals Rest. With <code>pick.with</code>, it may also unify P with more literals of L, which then leave Rest too: this is factoring. Backtracking gives every choice. <code>resolvent N1 N2 R</code> takes the clauses N1 and N2: it picks P in N1, picks in N2 a literal opposite to P (<code>pick-complementary</code>), and gives R, the other literals of both, without repetitions. The resolvents of two clauses are all the solutions of <code>resolvent</code>.</p>
 <pre class="elpi">
-pred pick i:list form, o:form, o:list form.
+pred pick list form -> form, list form.
 pick [X|Xs] X Rest :- pick.with Xs X Rest.
 pick [X|Xs] P [X|Rest] :- pick Xs P Rest.
 
-pred pick.with i:list form, o:form, o:list form.
+pred pick.with list form -> form, list form.
 pick.with [] _ [].
 pick.with [X|Xs] P Rest :- X = P, pick.with Xs P Rest.
 pick.with [X|Xs] P [X|Rest] :- pick.with Xs P Rest.
@@ -1016,12 +1021,12 @@ resolvent N1 N2 R :- lits N1 L1, lits N2 L2,
     <figcaption><b>Connections.</b> A MESON proof links opposite literals of the clauses (the arcs), with one unifier for all the links. The boxes under the drawing give the goals left at each step.</figcaption>
   </figure>
   <h3>How it is written in Elpi</h3>
-  <p>Elpi is a Prolog, so MESON takes four clauses. Each contrapositive becomes an Elpi rule <code>contra Goal Conditions K</code>, added with <code>=&gt;</code>: Goal is its head, Conditions the list of goals it needs, and K the number of these goals. Elpi renames the rule's variables at each use and unifies its head with the goal. The ancestors are local facts <code>ancestor A</code>. <code>mexpand G N M</code> proves the goal G with a budget of N, and gives M, the budget left. Iterative deepening (chapter 0) raises the first budget until a proof is found.</p>
+  <p>Elpi is a Prolog, so MESON takes four clauses. Each contrapositive becomes an Elpi rule <code>contra Goal Conditions K</code>, added with <code>==&gt;</code>: Goal is its head, Conditions the list of goals it needs, and K the number of these goals. Elpi renames the rule's variables at each use and unifies its head with the goal. The ancestors are local facts <code>ancestor A</code>. <code>mexpand G N M</code> proves the goal G with a budget of N, and gives M, the budget left. Iterative deepening (chapter 0) raises the first budget until a proof is found.</p>
 <pre class="elpi">
 mexpand _ N _ :- N < 0, !, fail.
 mexpand G _ _ :- ancestor A, A == G, !, fail.
 mexpand G N N :- ancestor A, complementary G A.
-mexpand G N M :- contra G Asms K, N1 is N - K, ancestor G => mexpands Asms N1 M.
+mexpand G N M :- contra G Asms K, N1 is N - K, ancestor G ==> mexpands Asms N1 M.
 </pre>
   <p>Clause 1 fails when the budget is used up. Clause 2 fails when the goal G is the same as one of its ancestors: that path would go round in a loop. Clause 3 is the ancestor rule: G is proved if an ancestor A is its opposite, after unification (<code>complementary G A</code>). Clause 4 is a Prolog step: take a rule <code>contra G Asms K</code>, take K from the budget (one unit for each condition), add G as an ancestor, and prove the conditions Asms. <code>mexpands</code> proves a list of goals, sharing the budget between the two halves of the list.</p>
   <div class="runner" data-main="meson-examples.elpi"><textarea>proved-by meson "(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)"</textarea></div>
@@ -1151,7 +1156,7 @@ congruence _.
     <figcaption><b>Rewriting to normal form.</b> Each row is the term after one rewrite, with the rule used and the values of its variables. The underlined part is the one rewritten at the next step.</figcaption>
   </figure>
   <h3>How it is written in Elpi</h3>
-  <p>Each equation becomes an Elpi rule <code>pi x\ rw l r</code>, added to the program with <code>=&gt;</code>. <code>rule-of E R</code> does this: for each ∀ of the equation E it adds a <code>pi</code>, and the equation l = r becomes <code>rw l r</code>. The first argument of <code>rw</code> is declared as an input, and Elpi <em>matches</em> input arguments: it may give values to the rule's variables, never to the term's. So a call <code>rw T T1</code> finds a rule whose left side matches T, renames the rule's variables, and gives in T1 the right side.</p>
+  <p>Each equation becomes an Elpi rule <code>pi x\ rw l r</code>, added to the program with <code>==&gt;</code>. <code>rule-of E R</code> does this: for each ∀ of the equation E it adds a <code>pi</code>, and the equation l = r becomes <code>rw l r</code>. The first argument of <code>rw</code> is declared as an input, and Elpi <em>matches</em> input arguments: it may give values to the rule's variables, never to the term's. So a call <code>rw T T1</code> finds a rule whose left side matches T, renames the rule's variables, and gives in T1 the right side.</p>
   <p><code>rewrite T R</code> gives the normal form R of T. Clause 1: if a rule applies to the whole term T, rewrite it to T1 and go on with T1. Clause 2: otherwise, if T is <code>fn F As</code>, rewrite each argument first (<code>std.map</code>), then try the rules at the top again (<code>rewrite.root</code>). Clause 3: a term with no rule to apply is its own normal form.</p>
 <pre class="elpi">
 rule-of (all F) (pi x\ R x) :- !, pi x\ rule-of (F x) (R x).
@@ -1176,7 +1181,7 @@ rewrite T T.
   </div>
   <p>For example (x * y) * z &gt; x * (y * z), by case (3). Both heads are *. The first arguments differ: x * y &gt; x, by case (1). And (x * y) * z is bigger than each argument of x * (y * z): bigger than x by case (1), and bigger than y * z by case (3) again. So the associativity equation is used from left to right: (x * y) * z → x * (y * z).</p>
   <h3>How it is written in Elpi</h3>
-  <p>The precedence is a set of facts <code>bigger F G</code> ("F comes before G"), added with <code>=&gt;</code>. The variables of the terms compared are new constants, each marked by a local fact <code>var-c x</code>. <code>lpo-gt S T</code> succeeds when S &gt; T. Clause 1: T is a variable X; S must be different from X and contain it. Clause 2 is case (1): some argument of S is ≥ T (<code>lpo-le T</code>). Clause 3 covers cases (2) and (3): S must be bigger than every argument of T; then either the heads are equal and the arguments compare left to right (<code>lpo-lex</code>), or the head F of S is heavier than the head G of T.</p>
+  <p>The precedence is a set of facts <code>bigger F G</code> ("F comes before G"), added with <code>==&gt;</code>. The variables of the terms compared are new constants, each marked by a local fact <code>var-c x</code>. <code>lpo-gt S T</code> succeeds when S &gt; T. Clause 1: T is a variable X; S must be different from X and contain it. Clause 2 is case (1): some argument of S is ≥ T (<code>lpo-le T</code>). Clause 3 covers cases (2) and (3): S must be bigger than every argument of T; then either the heads are equal and the arguments compare left to right (<code>lpo-lex</code>), or the head F of S is heavier than the head G of T.</p>
 <pre class="elpi">
 lpo-gt S X :- var-c X, !, not (S == X), occurs-in X S.
 lpo-gt (fn _ As) T :- std.exists As (lpo-le T), !.
@@ -1251,7 +1256,7 @@ crit1 E1 E2 Ps :- solutions (crit1.one E1 E2) Ps.
 crit1.one E1 E2 P :- instance-eq E1 L1 R1, instance-eq E2 L2 R2,
   overlap L2 S C, L1 = S, P = atom "=" [C R1, R2], number-eq P.
 </pre>
-  <p>Each new rule is added to the program with <code>=&gt;</code> for the rest of the completion, so rewriting always uses the current rules, and no list of rules is rebuilt.</p>
+  <p>Each new rule is added to the program with <code>==&gt;</code> for the rest of the completion, so rewriting always uses the current rules, and no list of rules is rebuilt.</p>
   <div class="runner" data-main="completion-examples.elpi"><textarea>critical-pairs-and-completion ["g", "f"] "f(f(y)) = g(y)"</textarea></div>
   <p class="explain">The query prints the critical pairs of the equation with itself, then the input, the order of the symbols (g &lt; f: f is the bigger one) and the completed system. The first critical pair is the one of the drawing, written the other way round and with x1 for x. The second one has the same term on both sides: it comes from the rule overlapping itself at the top.</p>
   <p>The best-known example: the three axioms of groups (1 * x = x, i(x) * x = 1, and associativity) complete to ten rules. Rewriting with these ten rules decides every equation between group expressions: two expressions are equal exactly when they have the same normal form.</p>
@@ -1269,7 +1274,7 @@ crit1.one E1 E2 P :- instance-eq E1 L1 R1, instance-eq E2 L2 R2,
   <div class="card" style="margin-bottom:60px">
     <h2>Credits</h2>
     <p><strong>The procedures</strong> are those of John Harrison, <em>Handbook of Practical Logic and Automated Reasoning</em>, Cambridge University Press, 2009. Harrison's original OCaml code is © 2003–2007 John Harrison, distributed under a BSD licence; its notice is kept with the Elpi files: <a href="elpi/LICENSE-Harrison.txt">LICENSE-Harrison.txt</a>. The Elpi files are a new version written from that code, and carry the same notice.</p>
-    <p><strong>Elpi</strong> is by Enrico Tassi and its contributors, here version 3.7.3 compiled to WebAssembly with wasm_of_ocaml. Fonts: Noto Serif, Noto Sans and Noto Sans Mono (<a href="fonts/LICENSE-Noto.txt">licence</a>).</p>
+    <p><strong>Elpi</strong> is by Enrico Tassi and its contributors, here version 4.1.1 compiled to WebAssembly with wasm_of_ocaml. Fonts: Noto Serif, Noto Sans and Noto Sans Mono (<a href="fonts/LICENSE-Noto.txt">licence</a>).</p>
     <p id="note-notation"><strong>Note 1, notation.</strong> Harrison's code does not use Unicode: it writes formulas in ASCII, <code>~ /\ \/ ==&gt; &lt;=&gt; forall exists true false</code>. This page writes them with symbols, <code>¬ ∧ ∨ ⇒ ⇔ ∀ ∃ ⊤ ⊥</code>, in its own queries and answers: the parser reads both, and the printer prints symbols only when asked (the fact <code>pp-unicode</code>, which the page adds to its queries). The test examples of each chapter use the symbols too, except two in the propositional chapter, which show that Harrison's ASCII notation is still read. <a href="#ref-notation">↩</a></p>
     <p><strong>Going further.</strong> The Elpi sources with their tests: <a href="https://github.com/thery/coq_tmp/tree/harrison-elpi/harrison-elpi">github.com/thery/coq_tmp, harrison-elpi</a>. Its document <code>doc/harrison-elpi.typ</code> compares the running times of the Elpi and OCaml versions, procedure by procedure.</p>
   </div>
