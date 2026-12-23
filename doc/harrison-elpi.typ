@@ -921,6 +921,12 @@ proof found"). The unification tests already check `f(x,g(y)) = f(y,x)`.
   `solutions` reads the answers with a `:nooc` predicate instead of a
   lambda with `=` (which always checks). Alternated runs (median of 5):
   `resolution p34` 0.136 → 0.114 s, `gilmore p45` 0.31 → 0.23 s.
+- *MESON*. Each contrapositive carries the number of its assumptions
+  (`contra Concl Asms K`) instead of `std.length` at each use (one `is` per
+  assumption), and the halves of a goal list are cut by a `:nooc`
+  `split-at`. Alternated runs against the start of the pass (median of 5):
+  `meson p42` 0.115 → 0.059 s, `p43` 0.079 → 0.047 s; passing the goal
+  counts down `mexpands` as well gave nothing measurable and was dropped.
 
 = Timings and line counts
 

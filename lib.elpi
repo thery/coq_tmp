@@ -95,6 +95,13 @@ filter [] _ [].
 filter [X|Xs] P [X|R] :- P X, !, filter Xs P R.
 filter [_|Xs] P R :- filter Xs P R.
 
+% std.split-at without occurs check: binds only its fresh outputs, to the
+% elements of the input.
+:nooc
+func split-at int, list A -> list A, list A.
+split-at 0 L [] L :- !.
+split-at N [X|Xs] [X|A] B :- M is N - 1, split-at M Xs A B.
+
 % Image of a set under a function.
 func image (func A -> B), list A -> list B.
 image F L S :- std.map L F L1, setify L1 S.
