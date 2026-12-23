@@ -61,7 +61,7 @@ func davisputnam form -> int.
 davisputnam F N :- skolemize (neg {generalize F}) (g\ davisputnam.run g N), !.
 
 pred davisputnam.run i:form, o:int.
-davisputnam.run G N :- herbfuns G Cs Fs, under G simpcnf Cl,
+davisputnam.run G N :- herbfuns G Cs Fs, under G simpcnf.nnf Cl,
   herbloop dp.add-clauses (dp.satisfiable dp.splitting) {std.int.map.empty} Cl Cs Fs 0 [] 0 N.
 
 % K applied to the DNF S joined with the DNF instance I.

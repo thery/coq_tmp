@@ -247,7 +247,12 @@ func purednf form -> list (list form).
 purednf F S :- setify {dnf-sets F []} S.
 
 func purecnf form -> list (list form).
-purecnf F S :- setify {cnf-sets {nnf F} []} S.
+purecnf F S :- purecnf.nnf {nnf F} S.
+
+% The same for F already in NNF and simplified (the matrix of a prenex
+% form: nnf would give it back unchanged).
+func purecnf.nnf form -> list (list form).
+purecnf.nnf F S :- setify {cnf-sets F []} S.
 
 % A conjunction (or disjunction) containing a literal and its negation.
 func trivial list form.
@@ -313,6 +318,12 @@ func simpcnf form -> list (list form).
 simpcnf bot [[]] :- !.
 simpcnf top [] :- !.
 simpcnf F S :- simplify-sets {purecnf F} S.
+
+% CNF of the matrix of a prenex form (see purecnf.nnf).
+func simpcnf.nnf form -> list (list form).
+simpcnf.nnf bot [[]] :- !.
+simpcnf.nnf top [] :- !.
+simpcnf.nnf F S :- simplify-sets {purecnf.nnf F} S.
 
 % CNF as a formula.
 func cnf form -> form.

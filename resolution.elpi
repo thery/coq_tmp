@@ -220,7 +220,7 @@ all-positive N :- lits N L, std.forall L positive.
 
 % The clauses of a formula, each closed over its own variables.
 pred clauses-of i:form, o:list (inst (list form)).
-clauses-of F Cls :- under {pnf F} simpcnf Cl, distribute Cl Cls.
+clauses-of F Cls :- under {pnf F} simpcnf.nnf Cl, distribute Cl Cls.
 
 % Refute each disjunct of the Skolemised negation of F; resolution uses the
 % set of support of the clauses with no positive literal.

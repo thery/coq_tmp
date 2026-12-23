@@ -1018,6 +1018,12 @@ clauses.
   alternated rounds, load 8), `gilmore p45` unchanged (0.283 against
   0.287 s). The indexing of `starts-with` (discrimination tree, or
   first-argument indexing at depth 1, 2 or 3) changes nothing.
+- *No second NNF.* `simpcnf` computes the NNF of its argument, as
+  Harrison's does; resolution, MESON and Davis–Putnam call it on the
+  matrix of a prenex form, which is already simplified and in NNF, so
+  `nnf` gave it back unchanged (61 µs per disjunct of p34). They call
+  `simpcnf.nnf`, the same without `nnf`. With the change above:
+  `resolution p34` 0.111 → 0.096 s (7 alternated rounds, load 8.5).
 - *Completion: the pending list and the critical pairs.* Timed in place
   (one run of `complete`, group theory): orienting the 1 606 pending pairs
   233 ms (rewriting 212 ms), the critical pairs of the 29 new rules 186 ms,
