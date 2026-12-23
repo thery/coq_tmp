@@ -30,6 +30,7 @@ overlap-args [A|As] S (x\ [A|C x]) :- overlap-args As S C.
 % unknowns, which are then bound to numbered variables in one walk; it is
 % closed over its variables only if it is kept as a rule.
 symb var-n : int -> term.
+compare.rank var-n 2.
 var-c (var-n _).
 
 % Bind the unknowns of E to numbered variables, in order of first occurrence.

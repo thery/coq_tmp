@@ -8,8 +8,8 @@
 % A propositional variable p is the atom atom "p" [].
 
 data term.
-symb fn   : string -> list term -> term.   % function application f(t1,...,tn)
 symb fvar : string -> term.                % free variable as written in a source text
+symb fn   : string -> list term -> term.   % function application f(t1,...,tn)
 
 data form.
 symb bot, top : form.
@@ -20,6 +20,24 @@ symb (||)  : form -> form -> form.
 symb (-->) : form -> form -> form.
 symb (<-->) : form -> form -> form.
 symb all, ex : (term -> form) -> form.
+
+% The order of sets (compare, lib.elpi): the constructors in the order of
+% their declarations above, which is the order of Harrison's OCaml types
+% term and formula; all and ex bind a variable.
+compare.rank fvar 0.
+compare.rank fn 1.
+compare.rank bot 0.
+compare.rank top 1.
+compare.rank atom 2.
+compare.rank neg 3.
+compare.rank (&&) 4.
+compare.rank (||) 5.
+compare.rank (-->) 6.
+compare.rank (<-->) 7.
+compare.rank all 8.
+compare.rank ex 9.
+compare.binder all.
+compare.binder ex.
 
 % ---------------------------------------------------------------------------
 % Lexer: maximal runs of alphanumeric or of symbolic characters, single

@@ -43,9 +43,8 @@ One predicate, `herbloop.next` (herbrand.elpi), keeps the old `i:` / `o:`
 markers: it has an output before its last input, which `->` cannot express.
 
 Requires Elpi 4.1.1 (`opam env --root=/home/thery/opam-rocq.9.1.0 --switch=alectryon`).
-Under Elpi 4.1.1, 10 of the 268 examples (`splittab` in
-`tests/tableaux-examples.elpi`) give other depth lists than the expected ones,
-which were obtained with Elpi 3.7.1: Elpi 4 orders terms differently
-(`cmp_term`), so our sets of literals come out in another order (see
-`ELPI4.md`). `doc/harrison-elpi.typ` still describes the Elpi 3.7.1 version
-(syntax of its code excerpts, and timings).
+The elements of sets are ordered by `compare` (lib.elpi), the order of
+OCaml's compare on Harrison's types, so that results do not depend on Elpi's
+internal order of constants (which changed between Elpi 3.7.1 and 4.1.1).
+`doc/harrison-elpi.typ` still describes the Elpi 3.7.1 version (syntax of
+its code excerpts, and timings).

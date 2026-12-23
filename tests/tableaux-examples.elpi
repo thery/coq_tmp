@@ -21,8 +21,10 @@ parts-text Ds S :- S is "valid, its negation splits into " ^ {std.any->string {s
 
 % Print the problem Name and the depths Es that splittab gives on it; the
 % OCaml depths Ds differ on a few problems: each disjunct is a list of
-% formulas whose order (OCaml's compare there, cmp_term here, on different
-% Skolem names) changes the order of expansion, hence the bound needed.
+% formulas whose order changes the order of expansion, hence the bound
+% needed. Our sets follow the order of OCaml's compare (lib.elpi), except
+% that Harrison's bound variables and Skolem functions have names, compared
+% as strings, where ours are Elpi binders and names, compared by creation.
 pred depths-as string, list int, list int.
 depths-as Name Ds Es :- problem Name S, show-problem Name {parse S}, splittab {parse S} Rs, !,
   print {calc ("splittab: " ^ {parts-text Rs})},
@@ -74,23 +76,23 @@ example "splittab p18" (depths "p18" [2]).
 example "splittab p19" (depths "p19" [2]).
 example "splittab p20" (depths "p20" [4]).
 example "splittab p21" (depths "p21" [1, 2, 1]).
-example "splittab p22" (depths-as "p22" [1, 2] [2, 1]).
+example "splittab p22" (depths "p22" [1, 2]).
 example "splittab p23" (depths "p23" [1, 1]).
-example "splittab p24" (depths-as "p24" [4] [6]).
+example "splittab p24" (depths "p24" [4]).
 example "splittab p25" (depths "p25" [2, 3]).
-example "splittab p26" (depths-as "p26" [3, 3, 1, 2] [3, 2, 3, 3]).
+example "splittab p26" (depths "p26" [3, 3, 1, 2]).
 example "splittab p27" (depths "p27" [3]).
-example "splittab p28" (depths-as "p28" [1, 1, 3, 1] [1, 2, 1, 3]).
-example "splittab p29" (depths "p29" [2, 2, 1, 2]).
+example "splittab p28" (depths "p28" [1, 1, 3, 1]).
+example "splittab p29" (depths-as "p29" [2, 2, 1, 2] [2, 1, 2, 2]).
 example "splittab p30" (depths "p30" [2]).
 example "splittab p31" (depths "p31" [3]).
 example "splittab p32" (depths "p32" [3]).
 example "splittab p33" (depths "p33" [1, 1, 1]).
 example "splittab p34" (depths-as "p34" [5, 4, 5, 3, 3, 3, 2, 4, 6, 2, 3, 3, 4, 3, 3, 3, 3, 2, 2, 3, 6, 3, 2, 4, 3, 3, 3, 3, 3, 4, 4, 4]
-  [4, 4, 4, 4, 4, 3, 4, 3, 5, 3, 3, 5, 3, 3, 3, 3, 3, 5, 3, 3, 5, 4, 4, 3, 4, 3, 3, 5, 4, 3, 3, 4]).
+  [5, 4, 5, 2, 4, 2, 4, 3, 6, 3, 3, 3, 3, 3, 3, 2, 4, 3, 2, 2, 6, 2, 3, 3, 4, 3, 3, 3, 2, 2, 3, 3]).
 example "splittab p35" (depths "p35" [2]).
 example "splittab p36" (depths "p36" [6]).
-example "splittab p37" (depths-as "p37" [4, 9] [2, 7]).
+example "splittab p37" (depths-as "p37" [4, 9] [2, 10]).
 example "splittab p38" (depths "p38" [3, 3, 3, 4]).
 example "splittab p39" (depths "p39" [1]).
 example "splittab p40" (depths "p40" [3]).
@@ -99,7 +101,7 @@ example "splittab p42" (depths "p42" [3]).
 example "splittab p43" (depths "p43" [5, 5]).
 example "splittab p44" (depths "p44" [3]).
 example "splittab p45" (depths-as "p45" [5] [6]).
-example "splittab p46" (depths-as "p46" [4, 1] [4, 2]).
+example "splittab p46" (depths "p46" [4, 1]).
 example "splittab p55" (depths "p55" [6, 6]).
 example "splittab p57" (depths "p57" [3]).
 example "splittab p58" (depths "p58" [4]).
@@ -107,7 +109,7 @@ example "splittab p59" (depths "p59" [3]).
 example "splittab p60" (depths "p60" [1, 1]).
 example "splittab gilmore_3" (depths "gilmore_3" [3]).
 example "splittab gilmore_4" (depths "gilmore_4" [7]).
-example "splittab gilmore_5" (depths "gilmore_5" [4]).
+example "splittab gilmore_5" (depths-as "gilmore_5" [4] [5]).
 example "splittab gilmore_6" (depths "gilmore_6" [3]).
 example "splittab gilmore_7" (depths "gilmore_7" [4]).
 example "splittab gilmore_8" (depths "gilmore_8" [7]).

@@ -217,3 +217,12 @@ tests/tableaux-examples.elpi give other depth lists under 4.1.1 than under
 3.7.1 (all 268 pass under 3.7.1; 258 under 4.1.1). The conversion itself changes nothing: under 4.1.1 the converted code prints
 the same lines as the old code (all 12 test files, times left aside), with
 the same warnings, and the same 10 examples fail.
+
+Since then the sets no longer use `cmp_term`: lib.elpi has its own order,
+`compare`, the order of OCaml's `compare` on Harrison's types (constructors
+in the order of their declaration, given next to it by `compare.rank`;
+arguments left to right). The `splittab` results now equal Harrison's on 54
+of the 59 problems (51 with the old code under Elpi 3.7.1, 48 under 4.1.1),
+and the order of the `meson` depths on 57 of 59 (55, 50). The other ones
+differ probably because Harrison's bound variables and Skolem functions have
+names compared as strings, where ours are Elpi binders (not checked).
