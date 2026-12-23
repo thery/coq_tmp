@@ -29,10 +29,10 @@ show Title Sep Es :- print Title, std.forall Es (e\ print {calc ("   " ^ {pp-eq 
 % bigger), complete them and print the rewrite system, which must be the
 % one Out of the OCaml code (see same-eqs).
 pred completes i:list string, i:list string, i:list string.
-completes Ws Ss Out :- show "Equations:" "=" {eqs Ss},
+completes Ws Ss Out :- show "Input equations:" "=" {eqs Ss},
   print {calc ("Order of the symbols: " ^ {std.string.concat " < " Ws})},
   complete-and-simplify Ws {eqs Ss} R,
-  show {calc ("complete (Knuth-Bendix completion): " ^ {count {std.length R} "rule" "rules"})} "->" R,
+  show {calc ("Rewrite system obtained by completion: " ^ {count {std.length R} "rule" "rules"})} "->" R,
   same-eqs R Out.
 
 example "lpo: not f(x,x,x) > g(x,y)" ([bigger "f" "g"] => pi x y\ (var-c x => var-c y =>
@@ -45,14 +45,14 @@ example "critical pairs f(f(x)) = g(x)" (
   generalize {parse "f(f(x)) = g(x)"} E, critical-pairs E E Ps, std.length Ps 2,
   show "Critical pairs of f(f(x)) = g(x) with itself:" "=" Ps).
 example "group complete, 32 equations, rewrite to z" (eqs ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"] Es,
-  show "Equations:" "=" Es, print "Order of the symbols: 1 < * < i",
+  show "Input equations:" "=" Es, print "Order of the symbols: 1 < * < i",
   precedence ["1", "*", "i"] Ps, (Ps => (std.map Es (e\ orient {generalize e}) Es1,
   solutions (p\ sigma E1 E2 Cs\ std.mem Es1 E1, std.mem Es1 E2, critical-pairs E1 E2 Cs, std.mem Cs p) Cs0,
   complete Es1 [] {setify Cs0} R)), std.length R N,
-  print {calc ("complete (Knuth-Bendix completion, no interreduction): " ^ {count N "rule" "rules"})}, N = 32,
+  print {calc ("Rewrite system obtained by completion (not interreduced): " ^ {count N "rule" "rules"})}, N = 32,
   S = {parset "i(x * i(x)) * (i(i((y * z) * u) * y) * i(u))"},
   rules-of R Rs, (Rs => rewrite S T),
-  print {calc ("with them " ^ {ppt S} ^ " rewrites to " ^ {ppt T})}, T = fvar "z").
+  print {calc ("with these rules " ^ {ppt S} ^ " rewrites to " ^ {ppt T})}, T = fvar "z").
 % The closed equations Es are the equations Ss printed by the OCaml code, up
 % to the order of the equations and the names and order of their variables.
 pred same-eqs i:list form, i:list string.
