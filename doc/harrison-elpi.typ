@@ -866,6 +866,60 @@ groupoids (3), K&B example 9 (8) and example 7 (3).
 *Left.* The equality chapter's `equal.ml` (equality axioms for the other
 provers) and `paramodulation.ml` are not translated.
 
+= Decidable subsets of first-order logic
+
+*What it computes* (`decidable.ml`, chapter 5 of the book). Validity in
+the AE fragment by ground instances over the constants (`aedecide`), the
+same after miniscoping (`wang`), the valid Aristotelian syllogisms, validity
+in all models of a given size (`decide_finite`), the finite model property
+procedure `decide_fmp` (MESON with a fixed depth, then a model of that
+size, alternately) and monadic formulas (`decide_monadic`, models of size
+$2^k$).
+
+*OCaml.* `aedecide` substitutes all tuples of constants into the clauses
+and calls DPLL; `miniscope` pushes each quantifier into the disjuncts of a
+DNF, with `fv` tests; `decide_finite` builds all interpretations (all
+functions and predicates on $1..n$ as finite maps) and evaluates the
+formula in each one.
+
+*Elpi.*
+
+- *Instances are applications.* The clauses of the Skolemised negation are
+  a closure (fol.elpi), each tuple of constants is applied to it; the
+  ground clause sets go to `dpll` of dp.elpi.
+- *Miniscoping moves the binder.* The DNF of the body `P x` is computed
+  under `pi x`; a literal that does not use `x` matches the pattern
+  `(_\ L)`, so the split is a clause head, not a free-variable test:
+  ```
+  split-uses (x\ [L0 | Ls x]) Yes [L0|No] :- !, split-uses Ls Yes No.
+  split-uses (x\ [L x | Ls x]) [L|Yes] No :- split-uses Ls Yes No.
+  ```
+- *Finite models are searched lazily.* An interpretation is a set of local
+  hypotheses `fun-value F Vs V` and `pred-value P Vs B`, one per symbol and
+  tuple of the domain, whose values are unknowns; the evaluation of the
+  formula chooses a value for an entry the first time it needs it, and
+  backtracking tries the others. `decide-finite N F` is
+  `not (Hs ==> holds N {generalize F} ff)`: the search for a countermodel,
+  where OCaml enumerates all interpretations ($2^(n^k)$ per predicate of
+  arity $k$) and evaluates each. Bound variables get their values as
+  hypotheses `value x V` under `pi x`.
+- The 256 syllogisms are the solutions of one clause (`syllogism`), and
+  their English reading is a match of the four premiss shapes.
+- `limited-meson` is `proves-false N` of meson.elpi under the
+  contrapositive clauses, without deepening.
+
+*Tests* (`tests/decidable-examples.elpi`, 16 examples, results identical to
+OCaml's): the Skolemised negation of Łoś's example has 4 constants and no
+other function; `aedecide` on Łoś's example and the three group/bigger
+examples (one not valid); miniscoping of p18 and of the book's formula
+(same DNF as OCaml; the order of the conjuncts and disjuncts differs, as
+Harrison's sets order bound variables by name and ours by creation);
+`wang`; the 15 valid syllogisms and the 24 with non-empty terms (same
+sentences in the same order); `decide_fmp` (one valid, one not);
+`decide_monadic`; the three MESON checks of the claimed equivalences (same
+depths). Left out: the prenex forms printed by the book only to show their
+size.
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,

@@ -1,0 +1,237 @@
+% Decidable subsets of first-order logic (Harrison's decidable.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% The ground instances of the AE fragment are the applications of the
+% clause closure of fol.elpi to tuples of constants. Miniscoping moves the
+% Elpi binder of a quantifier onto the disjuncts and conjuncts that use it:
+% a conjunct that does not use the bound variable matches the pattern
+% (_\ L). Finite models are searched lazily: the value of a function or a
+% predicate at a tuple of the domain is a unification variable, chosen only
+% when the evaluation needs it, and backtracking tries its other values;
+% the bound variables have their values as local hypotheses.
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate dp.
+accumulate herbrand.
+accumulate meson.
+
+% ---------------------------------------------------------------------------
+% The AE fragment: no function symbol after Skolemisation.
+
+% F is valid; F must be in the AE fragment (stops with an error otherwise).
+pred aedecide form.
+aedecide F :- skolemize (neg F) aedecide.refuted.
+
+% The Skolemised negation G has no ground model over its constants.
+pred aedecide.refuted form.
+aedecide.refuted G :- herbfuns G Cs Fs,
+  if (Fs = []) true (halt "aedecide: Not decidable"),
+  under G simpcnf.nnf Cl,
+  std.map {solutions (ground-tuple Cs [] 0 {arity Cl})} (instance Cl) Insts,
+  not (dpll {unions Insts}).
+
+% ---------------------------------------------------------------------------
+% Miniscoping.
+
+% Push the quantifier of the body P inwards: one existential per disjunct of
+% the DNF of P, over the conjuncts that use its variable.
+func pushquant (term -> form) -> form.
+pushquant (_\ P) P :- !.
+pushquant P R :- (pi x\ purednf {nnf (P x)} (Ds x)), separate-all Ds Fs, list-disj Fs R.
+
+% The disjuncts of the DNF, each with the quantifier moved in (the list
+% has the same shape for every x, so it is taken apart under the binder).
+func separate-all (term -> list (list form)) -> list form.
+separate-all (_\ []) [] :- !.
+separate-all (x\ [D x|Ds x]) [F|Fs] :- separate D F, separate-all Ds Fs.
+
+% exists x. D x, with the conjuncts that do not use x taken out.
+func separate (term -> list form) -> form.
+separate D F :- split-uses D Yes No,
+  if (Yes = []) (list-conj No F)
+     ((pi x\ conj-of Yes x (B x)),
+      if (No = []) (F = ex B) (F = (ex B && {list-conj No}))).
+
+% The literals of D that use x (as functions of x) and the others.
+func split-uses (term -> list form) -> list (term -> form), list form.
+split-uses (_\ []) [] [] :- !.
+split-uses (x\ [L0 | Ls x]) Yes [L0|No] :- !, split-uses Ls Yes No.
+split-uses (x\ [L x | Ls x]) [L|Yes] No :- split-uses Ls Yes No.
+
+% The conjunction of the literals Ls at x.
+func conj-of list (term -> form), term -> form.
+conj-of Ls X F :- std.map Ls (apply-to X) Fs, list-conj Fs F.
+
+func apply-to term, (term -> form) -> form.
+apply-to X L (L X).
+
+% Miniscoping of a formula in NNF.
+func miniscope form -> form.
+miniscope (neg P) (neg Q) :- !, miniscope P Q.
+miniscope (P && Q) (P1 && Q1) :- !, miniscope P P1, miniscope Q Q1.
+miniscope (P || Q) (P1 || Q1) :- !, miniscope P P1, miniscope Q Q1.
+miniscope (all P) (neg R) :- !, (pi x\ miniscope (P x) (Q x)), pushquant (x\ neg (Q x)) R.
+miniscope (ex P) R :- !, (pi x\ miniscope (P x) (Q x)), pushquant Q R.
+miniscope F F.
+
+% Wang's procedure: miniscoping, then the AE fragment.
+pred wang form.
+wang F :- aedecide {miniscope {nnf {psimplify F}}}.
+
+% ---------------------------------------------------------------------------
+% Aristotelian syllogisms.
+
+% The premiss of kind K (A, E, I, O) about the predicates P and Q.
+func premiss string, pair string string -> form.
+premiss "A" (pr P Q) (all x\ atom P [x] --> atom Q [x]).
+premiss "E" (pr P Q) (all x\ atom P [x] --> neg (atom Q [x])).
+premiss "I" (pr P Q) (ex x\ atom P [x] && atom Q [x]).
+premiss "O" (pr P Q) (ex x\ atom P [x] && neg (atom Q [x])).
+
+% A premiss in English.
+func anglicize-premiss form -> string.
+anglicize-premiss (all x\ atom P [x] --> neg (atom Q [x])) S :- !, S is "no " ^ P ^ " are " ^ Q.
+anglicize-premiss (all x\ atom P [x] --> atom Q [x]) S :- S is "all " ^ P ^ " are " ^ Q.
+anglicize-premiss (ex x\ atom P [x] && neg (atom Q [x])) S :- !, S is "some " ^ P ^ " are not " ^ Q.
+anglicize-premiss (ex x\ atom P [x] && atom Q [x]) S :- S is "some " ^ P ^ " are " ^ Q.
+
+func anglicize-syllogism form -> string.
+anglicize-syllogism (A && B --> C) S :-
+  S is "If " ^ {anglicize-premiss A} ^ " and " ^ {anglicize-premiss B} ^ ", then " ^ {anglicize-premiss C}.
+
+% The 256 syllogisms, in Harrison's order (first premiss, then second, then
+% conclusion; each kind in the order A, E, I, O, then the terms as listed).
+pred syllogism -> form.
+syllogism (P1 && P2 --> C) :-
+  std.mem ["A", "E", "I", "O"] K1, std.mem [pr "M" "P", pr "P" "M"] T1,
+  std.mem ["A", "E", "I", "O"] K2, std.mem [pr "S" "M", pr "M" "S"] T2,
+  std.mem ["A", "E", "I", "O"] K3,
+  premiss K1 T1 P1, premiss K2 T2 P2, premiss K3 (pr "S" "P") C.
+
+% The same with the assumption that the three terms are not empty.
+pred syllogism' -> form.
+syllogism' (A --> S) :- parse "(∃x. P(x)) ∧ (∃x. M(x)) ∧ (∃x. S(x))" A, syllogism S.
+
+% ---------------------------------------------------------------------------
+% Finite models.
+
+% The predicates of a formula with their arities, as a set.
+func predicates form -> list (pair string int).
+predicates F S :- setify {solutions (predicate-of F)} S.
+
+pred predicate-of form -> pair string int.
+predicate-of (atom P As) (pr P N) :- std.length As N.
+predicate-of (all F) S :- pi x\ predicate-of (F x) S.
+predicate-of (ex F) S :- pi x\ predicate-of (F x) S.
+predicate-of F S :- sub F G, predicate-of G S.
+
+% The interpretation, as local hypotheses: the value of the function F (or
+% of the predicate P) at the tuple Vs, an unknown until first needed; the
+% value of a bound variable.
+pred fun-value -> string, list int, int.
+pred pred-value -> string, list int, bool.
+pred value -> term, int.
+
+% The table of a symbol of arity K on 1..N, one unknown per tuple.
+func fun-table int, pair string int -> list (pred).
+fun-table N (pr F K) Hs :- std.map {tuples N K} (fun-entry F) Hs.
+func fun-entry string, list int -> (pred).
+fun-entry F Vs (fun-value F Vs V_).
+func pred-table int, pair string int -> list (pred).
+pred-table N (pr P K) Hs :- std.map {tuples N K} (pred-entry P) Hs.
+func pred-entry string, list int -> (pred).
+pred-entry P Vs (pred-value P Vs B_).
+
+% All tuples of length K of 1..N.
+func tuples int, int -> list (list int).
+tuples N K Ts :- solutions (tuple N K) Ts.
+pred tuple int, int -> list int.
+tuple _ 0 [] :- !.
+tuple N K [V|Vs] :- element N V, K1 is K - 1, tuple N K1 Vs.
+
+% V is in 1..N.
+pred element int -> int.
+element N V :- std.mem {std.iota N} I, V is I + 1.
+
+% The value of a term; an unknown entry of a table gets its value now (a
+% choice point).
+pred termval int, term -> int.
+termval _ X V :- value X V, !.
+termval N (fn F As) V :- std.map As (termval N) Vs, fun-value F Vs V0, !, V = V0,
+  if (var V) (element N V) true.
+
+% The truth value of a formula on the domain 1..N.
+pred holds int, form -> bool.
+holds _ bot ff.
+holds _ top tt.
+holds N (atom P As) B :- std.map As (termval N) Vs, pred-of P Vs B.
+holds N (neg P) B :- holds N P B1, bool-not B1 B.
+holds N (P && Q) B :- holds N P B1, if (B1 = ff) (B = ff) (holds N Q B).
+holds N (P || Q) B :- holds N P B1, if (B1 = tt) (B = tt) (holds N Q B).
+holds N (P --> Q) B :- holds N P B1, if (B1 = ff) (B = tt) (holds N Q B).
+holds N (P <--> Q) B :- holds N P B1, holds N Q B2, if (B1 = B2) (B = tt) (B = ff).
+holds N (all P) B :- holds-on N {std.iota N} P tt B.
+holds N (ex P) B :- holds-on N {std.iota N} P ff B.
+
+% The value of the predicate P at Vs, chosen now if still unknown.
+pred pred-of string, list int -> bool.
+pred-of P Vs B :- pred-value P Vs B0, !, B = B0, if (var B) (B = ff ; B = tt) true.
+
+% The body P at the elements I+1 of Is: B is Unit when P has the value Unit
+% at all of them (tt for all, ff for ex), the other value otherwise.
+pred holds-on int, list int, (term -> form), bool -> bool.
+holds-on _ [] _ Unit Unit.
+holds-on N [I|Is] P Unit B :- V is I + 1, (pi x\ value x V ==> holds N (P x) B1),
+  if (B1 = Unit) (holds-on N Is P Unit B) (B = B1).
+
+func bool-not bool -> bool.
+bool-not tt ff.
+bool-not ff tt.
+
+% F holds in all interpretations of size N: none makes its closure false.
+pred decide-finite int, form.
+decide-finite N F :- std.map {functions F} (fun-table N) Fs,
+  std.map {predicates F} (pred-table N) Ps,
+  std.flatten {std.append Fs Ps} Hs,
+  not (Hs ==> holds N {generalize F} ff).
+
+% MESON with the fixed depth limit N on each part of the negation of F.
+pred limited-meson int, form.
+limited-meson N F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} (limmeson N)).
+
+pred limmeson int, list form.
+limmeson N D :- under {pnf {list-conj D}} simpcnf.nnf Cl, contra-rules Cl Rs,
+  Rs ==> proves-false N, !.
+
+% Valid by MESON at depth N, or not valid by a countermodel of size N, for
+% N = 1, 2, ...; does not stop if F has only infinite countermodels.
+pred decide-fmp form.
+decide-fmp F :- decide-fmp.from 1 F.
+
+pred decide-fmp.from int, form.
+decide-fmp.from N F :- limited-meson N F, !.
+decide-fmp.from N F :- decide-finite N F, N1 is N + 1, decide-fmp.from N1 F.
+
+% Monadic formulas: valid iff valid in all models of size 2^k (k monadic
+% predicates); stops with an error outside the monadic fragment.
+pred decide-monadic form.
+decide-monadic F :- std.partition {predicates F} monadic Mon Other,
+  if ({functions F} = [], std.forall Other nullary) true
+     (halt "decide-monadic: Not in the monadic subset"),
+  std.length Mon K, decide-finite {pow2 K} F.
+
+func monadic pair string int.
+monadic (pr _ 1).
+func nullary pair string int.
+nullary (pr _ 0).
+
+func pow2 int -> int.
+pow2 0 1 :- !.
+pow2 K N :- K1 is K - 1, N is 2 * {pow2 K1}.

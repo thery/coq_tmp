@@ -7,7 +7,8 @@ cd "$(dirname "$0")/.."
 SRC=ocaml-src/x/OCaml
 FILES="initialization lib intro formulas prop propexamples defcnf dp fol skolem
        herbrand unif tableaux resolution prolog meson skolems equal cong rewrite
-       order completion"
+       order completion eqelim paramodulation decidable qelim cooper complex real grobner geom
+       interpolation combining"
 mkdir -p ocaml-build
 : > ocaml-build/atp.ml
 for f in $FILES; do ocaml tools/unquote.ml < $SRC/$f.ml >> ocaml-build/atp.ml; done

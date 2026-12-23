@@ -24,6 +24,8 @@ open any of them. The files must keep their relative places (library at the
 top, `tests/`, `tools/`). See `ELPI4.md`, section 4.
 
 - `*.elpi`: one file per chapter section (`formulas`, `prop`, ...), `lib.elpi` for finite sets.
+  Chapter 5 (decidable problems): `decidable.elpi` (AE fragment, miniscoping,
+  syllogisms, finite models, monadic formulas).
 - `tests/*-examples.elpi`: the book's examples, checked against the results of the OCaml code; each one prints what it runs and what it gets (helpers in `tests/check.elpi`); run one with `elpi -test tests/prop-examples.elpi`, all with `./test.sh` (full output in `tests/logs/`).
 - `tools/`: building Harrison's OCaml code from a preprocessed copy
   (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,
@@ -31,6 +33,8 @@ top, `tests/`, `tools/`). See `ELPI4.md`, section 4.
   Elpi against the compiled OCaml (`bench.sh`, with `bench.elpi` and
   `ocaml/bench.ml`), and micro-benchmarks of Elpi operations (`costs.elpi`), and counts of
   the steps of Harrison's resolution (`ocaml/rescount.ml`).
+  `num-sizes.sh` measures the sizes of the numbers met by Harrison's chapter 5
+  code on the book's examples (with `ocaml/numwatch.ml` and `ocaml/numsize.ml`).
   The OCaml sources are downloaded into `ocaml-src/` (not versioned).
 
 ## Elpi syntax
