@@ -1016,7 +1016,7 @@ interreduction (32 equations, as OCaml; checked) rewrites the book's test term t
 equation, on group theory (10 equations), the inverse property (3), central
 groupoids (3), K&B example 9 (8) and example 7 (3).
 
-*Left.* The equality chapter's `paramodulation.ml` is not translated.
+*Left.* Nothing (`equal.ml` and `paramodulation.ml`, once left, have their own sections).
 
 = Equality elimination (Brand)
 
@@ -1046,6 +1046,32 @@ examples of the file (depths 13 and 4, 3, 9, 3, 2, 7), `bmeson` and
 `bmeson` is 3 times faster in Elpi than in OCaml on the long problems
 (wishnu 2.8 against 9.1 s, the group problems 7 against 18 s and 22
 against 62 s), not measured why.
+
+*Left.* Nothing.
+
+= Paramodulation
+
+*What it computes.* `paramodulation.ml`: the given-clause loop of
+resolution with a second rule, paramodulation (rewriting a literal of one
+clause with an equation of another, at a subterm unified with one side).
+
+*OCaml.* `overlapl` and `overlapc` list the rewrites of a clause with an
+equation either way round; `paraloop` is the resolution loop with the new
+clauses of both rules.
+
+*Elpi.* A paramodulant is found by search, as the resolvents are: an
+equation of one clause and its direction (`pick-eq`), a literal of the
+other, a non-variable subterm of it (`overlap` of `completion.elpi`)
+unified with the side of the equation by Elpi's unification; the
+alternatives are the backtracking of `solutions`. The loop is the one of
+`resolution.elpi`, which now takes the rule as a predicate on the given
+clause and the list of used clauses, so that the new clauses come in
+Harrison's order (all the resolvents, then all the paramodulants).
+
+*Tests* (`tests/paramodulation-examples.elpi`, 4): the book's example and
+three more, all proved as by OCaml, with 13, 17, 15 and 16 given clauses
+(OCaml 12, 16, 15, 16; the input clauses come in another order, as in
+resolution). Neither proves wishnu within minutes.
 
 *Left.* Nothing.
 
@@ -1653,4 +1679,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`skolems.ml`], [13], [13], [2/2],
   [`equal.ml`], [36], [54], [7/7],
   [`eqelim.ml`], [49], [68], [12/12],
+  [`paramodulation.ml`], [35], [30], [4/4],
 )
