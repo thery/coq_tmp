@@ -186,3 +186,15 @@ load of 10, `ulimit -v 4000000`; results `results/repair-*`):
   attempts 3.78 s against 3.84 s before the boot scan (Pelletier 1.00 s
   against 0.73 s, mathcomp 0.50 against 0.32, Metis 1.37 against 1.51,
   bool 0.74 against 1.21).
+
+## The runaway attempts of the steps run
+
+The steps run (branch meson-steps, meson of 2bcd3f2) had 8 attempts under
+`timeout 5` that ran on for 89 s to over 600 s (bigop.telescope_sumn_in,
+fingraph.intro_adjunction, div.modnB, coprimeMr, coprimeP,
+fintype.card_le1_eqP, seq.rotD, perm_allpairs_dep). Rerun alone in the
+same context with the current meson (one job), all their attempts end
+within 5 s, most by the budget in under 3 s: the searches now stop when
+the budget is used up (repair above), where they went on through the
+deeper levels, long enough for the alarm of `timeout` to be lost in
+Rocq's unification.
