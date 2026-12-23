@@ -1053,8 +1053,17 @@ clauses.
   without occurs check. Same results on the tests; 7 alternated rounds
   (5 for the last three), load 7 to 10: `davisputnam p36` 0.21 → 0.12 s,
   `davisputnam p29` 3.64 → 3.17 s, `dplltaut (ramsey 3 3 6)` 44 → 24 ms,
-  `dplltaut (prime 11)` 42 → 36 ms, `dptaut (prime 11)` unchanged (194
-  against 210 ms: its time is in the resolution steps).
+  `dplltaut (prime 11)` 42 → 36 ms. The final runs showed the cost for
+  Davis–Putnam proper (`dptaut`, the resolution strategy): `dptaut
+  (ramsey 3 3 6)` 0.72 → 1.11 s, because each of its many resolvents
+  copied, when assumed, the lists of its literals, which grow with every
+  resolvent. Resolvents are now recorded as one hypothesis `added L C`
+  per literal, as before the change, read by a `findall` only once a
+  resolution step has assumed `grown`; the loaded clauses keep the lists.
+  Against the code before the change (5 alternated rounds, load 6.5):
+  `dptaut (ramsey 3 3 6)` 0.73 → 0.81 s and `dptaut (prime 11)` 0.142 →
+  0.176 s (a loss left: the base list read besides the `findall`),
+  `davisputnam p36` 0.168 → 0.110 s, `dplltaut (ramsey 3 3 6)` 46 → 36 ms.
 - *Tried and dropped* (same searches, measured with `tools/bench.sh`'s
   method, 5 to 7 alternated rounds): resolution candidates by indexing
   (each literal of a used clause a program clause `clit L N`, one query
@@ -1201,6 +1210,67 @@ times, `tab p45` (2.1), the first-order Davis–Putnam (2.3, 2.4),
 completion (2.3, 2.4), `tautology (prime 7)` and `dptaut` (2.7 to 3.3),
 the short DPLL runs (3.2 to 4.5), `tab p34` (3.9), `resolution p46`
 (about 4 to 6) and `resolution p34` (15).
+
+*Sixth pass* (all examples; `tools/bench.sh`, median of 5; "start" is the
+code at `dfa837d` measured at 12:20 to 12:25, "end" the code at `89bcfc7`
+measured just before, 12:16 to 12:20, load 8.5 to 9.7 on 14 cores with
+other jobs running; OCaml column from the end run, ratios against the OCaml
+of the same run):
+
+#table(
+  columns: 6,
+  [*Example*], [*OCaml* (s)], [*Elpi start*], [*Elpi end*], [*procedure*], [*total*],
+  [`tautology prime 7`], [0.0037], [0.0123], [0.0103], [3.4 → 2.8], [66.4 → 57.6],
+  [`tautology ramsey 3 3 6`], [0.2933], [0.3000], [0.3100], [0.9 → 1.1], [1.7 → 1.7],
+  [`dptaut prime 11`], [0.0510], [0.1760], [0.1600], [3.1 → 3.1], [7.2 → 8.0],
+  [`dplltaut prime 11`], [0.0122], [0.0400], [0.0300], [3.1 → 2.5], [22.7 → 18.9],
+  [`dplltaut prime 9`], [0.0138], [0.0455], [0.0375], [3.4 → 2.7], [22.1 → 23.0],
+  [`dplltaut prime 13`], [0.0148], [0.0460], [0.0470], [3.5 → 3.2], [16.6 → 22.1],
+  [`dplltaut prime 17`], [0.1087], [0.1175], [0.1013], [1.1 → 0.9], [3.0 → 2.8],
+  [`dptaut ramsey 3 3 6`], [0.2700], [0.7250], [0.9400], [2.8 → 3.5], [3.8 → 4.2],
+  [`dplltaut ramsey 3 3 6`], [0.0096], [0.0430], [0.0350], [4.8 → 3.6], [27.0 → 29.7],
+  [`gilmore p45`], [0.1767], [0.2967], [0.2300], [1.5 → 1.3], [2.9 → 2.7],
+  [`davisputnam p29`], [1.7600], [3.8500], [2.8800], [2.6 → 1.6], [2.8 → 1.8],
+  [`davisputnam p36`], [0.0810], [0.1720], [0.1180], [2.6 → 1.5], [6.4 → 3.8],
+  [`tab p34`], [0.0850], [0.3400], [0.3250], [4.5 → 3.8], [7.7 → 6.2],
+  [`tab p45`], [0.0675], [0.1500], [0.1733], [2.1 → 2.6], [4.9 → 5.7],
+  [`tab p55`], [0.4300], [0.8800], [0.9100], [2.0 → 2.1], [2.4 → 2.7],
+  [`resolution p34`], [0.0064], [0.1040], [0.1200], [13.9 → 18.8], [41.9 → 46.9],
+  [`resolution p46`], [0.1100], [0.5800], [0.6000], [5.8 → 5.5], [8.5 → 7.5],
+  [`meson p38`], [0.0650], [0.0620], [0.0810], [0.9 → 1.2], [4.3 → 5.2],
+  [`meson p42`], [0.0560], [0.0810], [0.0790], [1.3 → 1.4], [5.6 → 6.4],
+  [`meson p43`], [0.0780], [0.0450], [0.0680], [0.5 → 0.9], [3.8 → 4.5],
+  [`meson p45`], [0.1330], [0.0900], [0.0950], [0.7 → 0.7], [2.6 → 2.3],
+  [`meson p46`], [0.0680], [0.0700], [0.0680], [1.0 → 1.0], [4.9 → 4.5],
+  [`complete group`], [0.1700], [0.4550], [0.3900], [2.5 → 2.3], [3.8 → 3.7],
+  [`complete_and_simplify group`], [0.1520], [0.4600], [0.3450], [2.8 → 2.3], [4.2 → 3.8],
+)
+
+Runs one after the other under this load differ by 15 to 30 %: `tab p45`,
+`tab p55` and the MESON problems, which no change touches, move by that
+much (`meson p43` 0.045 against 0.068 s), and so do the OCaml times. The
+alternated runs given with each change measure the changes better; start
+against end, alternated (9 and 7 rounds, load 8): `resolution p34` 0.104
+against 0.104 s (the changes of this pass gave it nothing measurable in
+the end), `resolution p46` 0.45 → 0.40 s. Reliable gains of the pass:
+Davis–Putnam and DPLL (lists of clauses per literal: `davisputnam p29`
+2.6 → 1.6, `p36` 2.6 → 1.5, the short DPLL runs 3.1–4.8 → 2.5–3.6),
+completion (2.5 → 2.3, 2.8 → 2.3), `resolution p46`.
+
+After the sixth pass (procedure, end run above): under 2 times OCaml, the
+first-order Davis–Putnam (1.6, 1.5) besides MESON, `gilmore p45`,
+`tautology (ramsey 3 3 6)` and `dplltaut (prime 17)`; about 2, `tab p55`
+(2.0 to 2.1); not under 2 times, completion (2.3, 2.3), the short DPLL
+runs (2.5 to 3.6), `tautology (prime 7)` (2.8), `dptaut` (3.1, 3.5; the end run
+is before the `added` repair of the Davis–Putnam bullet, which brings
+`dptaut (ramsey 3 3 6)` back from 1.11 to 0.81 s, against 0.73 at the start), `tab p45` (2.1 to
+2.6), `tab p34` (3.8 to 4.5), `resolution p46` (5 to 6) and `resolution
+p34` (14 to 19). What remains is the cost of an Elpi goal (0.5 to 1 µs,
+against tens of nanoseconds for a step of compiled OCaml), not one
+operation: the remaining time of `resolution p34` is spread over the
+conversion of 32 disjuncts (`pnf` 167 µs, `setify` 103, `simplify-sets`
+130, `cnf-sets` 51 per disjunct) and 126 given-clause steps; indexing the
+candidate pairs, the last structural change tried, made it slower.
 
 == Where the time goes
 
@@ -1372,26 +1442,26 @@ after the tests.
 == Line counts
 
 Lines without blank lines and comments (OCaml without its example sections;
-Elpi: port → first cleaning → second pass → third pass (→ fourth pass for resolution and tableaux → fifth pass for `lib`, `prop`, `fol`, `resolution`; each `:nooc` attribute counts as a line); the third pass moved
+Elpi: port → first cleaning → second pass → third pass (→ fourth pass for resolution and tableaux → fifth pass for `lib`, `prop`, `fol`, `resolution` → sixth pass for `lib`, `prop`, `dp`, `resolution`, `completion`; each `:nooc` attribute counts as a line); the third pass moved
 the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
 
 #table(
   columns: 4,
   [*File*], [*OCaml*], [*Elpi*], [*Examples passing*],
-  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47 → 72)], [—],
-  [`prop.ml`], [152], [156 → 173 → 179 → 195], [19/19],
+  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47 → 72 → 80)], [—],
+  [`prop.ml`], [152], [156 → 173 → 179 → 195 → 207], [19/19],
   [`propexamples.ml`], [73], [81 → 81], [6/6],
   [`defcnf.ml`], [46], [25 → 37 → 46 → 47], [defcnf part of `dp`],
-  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 137 → 138], [13/13],
+  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 137 → 138 → 159], [13/13],
   [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64 → 82 → 83], [—],
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50 → 54 → 49], [9/9],
   [`unif.ml`], [22], [2], [4/4],
   [`tableaux.ml`], [51], [34 → 35 → 46 → 32 → 35], [125/125],
-  [`resolution.ml`], [103], [55 → 71 → 69 → 127 → 122], [12/12],
+  [`resolution.ml`], [103], [55 → 71 → 69 → 127 → 122 → 132], [12/12],
   [`meson.ml`], [57], [35], [59/59],
   [`cong.ml`], [34], [21], [4/4],
   [`rewrite.ml`], [12], [10 → 11 → 16 → 14], [1/1],
   [`order.ml`], [21], [19 → 24], [completion tests],
-  [`completion.ml`], [81], [58 → 62 → 83], [9/9],
+  [`completion.ml`], [81], [58 → 62 → 83 → 85], [9/9],
 )

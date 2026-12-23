@@ -32,8 +32,25 @@ pred clause o:list int.
 pred with o:int, o:list (list int).
 
 func with-list int -> list (list int).
-with-list L Cs :- with L Cs, !.
-with-list _ [].
+with-list L Cs :- with-base L B, with-added L B Cs.
+
+func with-base int -> list (list int).
+with-base L Cs :- with L Cs, !.
+with-base _ [].
+
+% The resolvents of Davis-Putnam (resolution strategy) are many and each one
+% would copy the lists of its literals: they are recorded as one hypothesis
+% added L C per literal L instead, read by a findall once the hypothesis
+% grown says there are some.
+pred added o:int, o:list int.
+pred grown.
+
+func with-added int, list (list int) -> list (list int).
+with-added L B Cs :- grown, !, std.findall (added L C_) As, std.map As added-clause As1, append As1 B Cs.
+with-added _ B B.
+
+func added-clause prop -> list int.
+added-clause (added _ C) C.
 
 % The clauses containing L are gone (removed: L is true, pure or
 % eliminated), or L is gone from its clauses (deleted: L is false); one
@@ -159,7 +176,7 @@ remove-pure [L|Ls] K T :- remove-clauses L T T1, status L removed => remove-pure
 pred apply i:strategy, i:int, i:table.
 apply resolution P T :- opposite P NP, sides P Cs, sides NP Ds,
   remove-clauses P T T1, remove-clauses NP T1 T2,
-  (status P removed, status NP removed) => add {solutions (resolvent Cs Ds)} [] T2.
+  (status P removed, status NP removed, grown) => add {solutions (resolvent Cs Ds)} [] T2.
 apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
 
 % The current clauses containing L, without L.
@@ -195,7 +212,7 @@ merge [L|C] [M|D] R :- not (opposite M L), R = [M|R1], merge [L|C] D R1.
 pred add i:list (list int), i:list (list int), i:table.
 add [] New T :- units New (sat resolution) T.
 add [R|Rs] New T :- clause R, remaining R R, !, add Rs New T.
-add [R|Rs] New T :- record R Hs, Hs => add Rs [R|New] {add-occurrences R T}.
+add [R|Rs] New T :- record-added R Hs, Hs => add Rs [R|New] {add-occurrences R T}.
 
 % The facts recording the clause C. A clause with at most one literal is
 % also recorded under the code 0, which is no literal: before any
@@ -203,6 +220,14 @@ add [R|Rs] New T :- record R Hs, Hs => add Rs [R|New] {add-occurrences R T}.
 func record list int -> list prop.
 record C [clause C | Hs] :- std.map C (occurrence C) Occ,
   if (C = [_, _|_]) (Hs = Occ) (occurrence C 0 O, Hs = [O|Occ]).
+
+% The facts recording a resolvent C (see added).
+func record-added list int -> list prop.
+record-added C [clause C | Hs] :- std.map C (added-fact C) Occ,
+  if (C = [_, _|_]) (Hs = Occ) (Hs = [added 0 C|Occ]).
+
+func added-fact list int, int -> prop.
+added-fact C L (added L C).
 
 func occurrence list int, int -> prop.
 occurrence C L (with L [C|Cs]) :- with-list L Cs.
