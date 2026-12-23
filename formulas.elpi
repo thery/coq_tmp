@@ -58,8 +58,8 @@ lex.run _ CS [] CS.
 kind binding type.
 type bnd string -> term -> binding.
 
-% Unicode notation, read as Harrison's ASCII syntax (his book predates
-% Unicode): written in strings, the ASCII connectives need their backslashes
+% Symbols, read as Harrison's ASCII syntax (his book typesets ¬ ∧ ∨ ...,
+% his code reads ASCII text): written in strings, the ASCII connectives need their backslashes
 % doubled ("p /\\ q"), the symbols do not ("p ∧ q"). (The replacement texts
 % of rex.replace escape backslashes once more.)
 func ascii string -> string.
