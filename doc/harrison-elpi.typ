@@ -1457,6 +1457,55 @@ Herbrand universe lists `c_x` first; ours are eigenvariables ordered by
 creation, `p`'s first. Checked: Harrison's code with `c_y` renamed `c_a`
 gives our result. Times: under 0.3 s for each example in Elpi.
 
+= Combining decision procedures: Nelson–Oppen
+
+*What it computes* (`combining.ml`). Validity in a combination of theories
+with disjoint signatures: linear integer or real arithmetic and
+uninterpreted functions (congruence closure). Each disjunct of the DNF of
+the negation is homogenised (a subterm of another language becomes a new
+variable `v_n` with its definition $v_n = t$), its literals are split by
+language, and the equalities between the shared variables are propagated:
+the naive version refutes every arrangement (partition) of the shared
+variables; the final one looks for a smallest disjunction of equations that
+some procedure proves, then refutes each case with the equation added
+(`nelop_refute`, with `findsubset`).
+
+*OCaml and Elpi.* A language is a triple of functions in OCaml; here a
+constant (`int-lang`, `real-lang`, `uninterpreted Ls` for the symbols the
+languages `Ls` leave) with rules `lang-fn`, `lang-pr` and `lang-dp`, the
+last calling `integer-qelim` (`cooper.elpi`), `real-qelim` (`real.elpi`) or
+`ccvalid` (`cong.elpi`). Harrison's continuation-passing homogenisation
+(`listify`, `homot`, `homol`, `homo`) is relational code threading the
+counter and the definitions: the same variable numbers and definitions
+(on the running example, the book's `v_1`, `v_2`, `v_3`). His searches with
+exceptions are backtracking cut at the first answer: `find` in `chooselang`
+is `std.mem Ls L, lang-fn L S, !`, and `findsubset` is
+```
+findsubset L P S :- std.length L N, between 0 N M, subset-of-size M L S, P S, !.
+```
+with `subset-of-size` giving the subsets of size `M` in the order of
+Harrison's `findasubset`. `predicates` comes from `decidable.elpi` (through
+`cooper.elpi`): `equal.elpi` defines it too, and Elpi refuses the two
+together (overlapping rules of a function), so it is not accumulated.
+
+`allpartitions` (the arrangements of the naive version; Bell numbers)
+first used `std.fold-right`: 20 s for the 21 147 partitions of 9 elements.
+The last step of `std.fold` and `std.fold-right` binds the output to the
+accumulator, and the occurs check of that binding walks the whole
+accumulator, at each of the many calls: quadratic. Harrison's
+`itlist f l acc` is now a loop over the reversed list with the accumulator
+as an input, in `:nooc` predicates: 0.35 s for 9 elements; with Harrison's
+`subtract` (a `setify` of the classes at each insertion, by the generic
+`compare`), 10 s for the 115 975 partitions of 10 elements.
+
+*Tests* (`tests/combining-examples.elpi`): the 25 examples of
+`combining.ml` (the two checks of the running example, the naive procedure,
+the Bell numbers 1 to 10, the 15 problems of `nelop`, the six
+non-convexity examples of real and integer quantifier elimination); all
+answers identical to OCaml's (two are not proved, in both: they need
+arrays, and lists). Times: under 0.4 s for each problem in Elpi; the Bell
+numbers 12 s.
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,
@@ -2126,4 +2175,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`grobner.ml`], [98], [134], [20/20],
   [`geom.ml`], [71], [91], [36/36],
   [`interpolation.ml`], [53], [94 (+ `dp_refine` of `herbrand.ml`)], [11/11],
+  [`combining.ml`], [119], [148], [25/25],
 )
