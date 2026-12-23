@@ -851,15 +851,19 @@ pred solve-hs i:list prop, i:list variant, i:list (pair term term), i:list (list
 solve-hs Ctx [variant G W|Gs] LCs [Hs|Hss] T :-
   std.unzip LCs _ Ss0, shared-modes [G|Ss0] Ms0, std.unzip Hs _ Ss,
   indexed 1 Ms0 Ms, indexed 1 [variant G W|Gs] Vs, indexed 1 [Hs|Hss] Rs,
-  std.flatten {std.map Ms (m\ ps\ std.flatten {std.map Vs (v\ qs\
-    std.map Rs (hs\ p\ plain-try "plain" Ctx m v hs p) qs)} ps)} Plain,
+  each-goal Ms Vs (m\ v\ ts\ std.map Rs (plain-try "plain" Ctx m v) ts) Plain,
   if (eq-on, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
      (EHs = {std.append Hs {eq-axioms Syms} },
-      std.flatten {std.map Ms (m\ ps\ std.map Vs (v\ p\ brand-try Ctx m v Ss Hs p) ps)} Brand,
-      std.flatten {std.map Ms (m\ ps\ std.map Vs (v\ p\ plain-try "cong" Ctx m v (pr 1 EHs) p) ps)} Cong,
+      each-goal Ms Vs (m\ v\ ts\ sigma C\ plain-try "cong" Ctx m v (pr 1 EHs) C, ts = [C]) Cong,
+      each-goal Ms Vs (m\ v\ ts\ sigma B\ brand-try Ctx m v Ss Hs B, ts = [B]) Brand,
       Plain = [P1|Ps], Cong = [C1|Cs], std.flatten [[P1, C1], Ps, Cs, Brand] Tries)
      (Tries = Plain),
   run-tries Tries T.
+
+% [each-goal Ms Vs F Ts]: the searches [F m v] for each mode m of Ms and
+% each goal v of Vs, in this order.
+pred each-goal i:list A, i:list B, i:(A -> B -> list try -> prop), o:list try.
+each-goal Ms Vs F Ts :- std.flatten {std.map Ms (m\ ts\ std.flatten {std.map Vs (F m)} ts)} Ts.
 
 % [indexed N Xs Ps]: the elements of Xs paired with their rank, from N.
 pred indexed i:int, i:list A, o:list (pair int A).
