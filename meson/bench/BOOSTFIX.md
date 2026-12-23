@@ -125,7 +125,8 @@ fail 9030 2088.9`: without equality, mode 1, goal 1, reading 1). From
 the profiles of the 41 view lemmas, the 30 equation lemmas, the 164 of
 the solved sample and the 254 solved problems of BENCH2, the time of
 any order of the searches can be computed exactly (the sum of the
-failures before the first success). Three causes:
+failures before the first success; profiles in `results/profile-*.txt`,
+taken before causes 2 and 3 were repaired, two runs at a time). Three causes:
 
 1. The order. With Brand's method before the equality axioms, every
    problem proved by the equality axioms (as before the boot scan) first
