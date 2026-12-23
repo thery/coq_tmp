@@ -96,15 +96,18 @@ of sets with `allpairs union`.
 - *Search replaces enumeration.* `falsifiable` enumerates valuations by
   backtracking and stops at the first counter-model. The truth-table DNF
   collects all solutions of `satisfying` with `findall`.
-- *Relations replace set-of-sets algebra.* A disjunct of the DNF is a choice
-  of one side of each disjunction, a clause of the CNF a choice of one side of
-  each conjunction; the normal forms are the sets of all solutions:
+- *Sets of sets by accumulation.* Up to the fourth pass a disjunct of the
+  DNF was a solution of a relation choosing one side of each disjunction
+  (`disjunct (P || Q) D :- disjunct P D ; disjunct Q D`), the DNF the set
+  of all solutions; the fifth pass computes the list directly, as
+  Harrison's `allpairs union`, since collecting the solutions with
+  `findall` cost 40 % more (one CNF of `resolution p34`: 205 → 133 µs):
   ```
-  disjunct (P && Q) D :- !, disjunct P D1, disjunct Q D2, union D1 D2 D.
-  disjunct (P || Q) D :- !, (disjunct P D ; disjunct Q D).
-  disjunct L [L].
+  dnf-sets (P && Q) Acc R :- !, allpairs-union {dnf-sets P []} {dnf-sets Q []} Acc R.
+  dnf-sets (P || Q) Acc R :- !, dnf-sets P {dnf-sets Q Acc} R.
+  dnf-sets L Acc [[L]|Acc].
   ```
-  The same idea gives the atoms of a formula (`atom-of`, all solutions of a
+  The relational idea gives the atoms of a formula (`atom-of`, all solutions of a
   relation walking the immediate subformulas `sub`).
 - Simplification and negation normal form are plain rewriting by clauses with
   cuts, as in OCaml.
@@ -947,6 +950,8 @@ proof found"). The unification tests already check `f(x,g(y)) = f(y,x)`.
   prefix order instead of order of occurrence, which only renames the
   rigid constants. Same counts as above; `resolution p34` 0.126 → 0.096 s
   (alternated, against the start of the pass).
+- *DNF and CNF sets computed, not collected* (see Propositional logic):
+  205 → 133 µs for one CNF of p34 (alternated in one process).
 
 = Timings and line counts
 
