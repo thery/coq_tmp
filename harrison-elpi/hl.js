@@ -22,8 +22,9 @@ export function highlight(text) {
   return out;
 }
 
-// One <span class="ln"> per line (line numbers by CSS counter).
-export function withLines(html) {
+// One <span class="ln"> per line (line numbers by CSS counter, or NUMBERS[i] for
+// line i when given: the real numbers of the lines of an excerpt, '' for a gap).
+export function withLines(html, numbers) {
   // close and reopen the spans that cross a line break
   const lines = [];
   let open = [];
@@ -34,7 +35,8 @@ export function withLines(html) {
     while ((m = re.exec(raw))) { if (m[0] === '</span>') st.pop(); else st.push(m[0]); }
     line += '</span>'.repeat(st.length);
     open = st;
-    lines.push(`<span class="ln">${line || ' '}</span>`);
+    const n = numbers ? ` data-n="${numbers[lines.length] ?? ''}"` : '';
+    lines.push(`<span class="ln"${n}>${line || ' '}</span>`);
   }
   return lines.join('');
 }

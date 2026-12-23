@@ -269,6 +269,7 @@ const monacoReady = (async () => {
     try {
       const d = await view.definition(pos.lineNumber - 1, pos.column - 1);
       if (!d || d.builtin || !sources.has(d.file)) return null;
+      fileModel(d.file, await fileText(d.file));   // Monaco needs the model of the place it goes to
       const r = d.range;
       return { uri: M.Uri.parse('file:///elpi/' + d.file), range: new M.Range(r.start.line + 1, r.start.character + 1, r.end.line + 1, r.end.character + 1) };
     } catch { return null; }
@@ -278,7 +279,7 @@ const monacoReady = (async () => {
     if (!p || !sel) return false;
     const r = sel.startLineNumber !== undefined ? sel : { startLineNumber: sel.lineNumber, startColumn: sel.column, endLineNumber: sel.lineNumber, endColumn: sel.column };
     return goTo(p.file, r.startLineNumber, { start: { line: r.startLineNumber - 1, character: r.startColumn - 1 }, end: { line: r.endLineNumber - 1, character: r.endColumn - 1 } },
-      from.getModel()?.uri.path.slice(6));
+      excerptOf.get(from)?.() ?? from.getModel()?.uri.path.slice(6));
   } });
   M.editor.registerLinkOpener({ open(uri) {
     const p = linkPlace(uri);
@@ -333,7 +334,12 @@ async function examples(el) {
 // name (or Ctrl/Cmd+click, or F12) goes to its definition, in this file or in the
 // full code of another chapter. Each jump is a step of the browser's history
 // (#code/FILE/LINE), so Back returns, as does the "← back" link above the code.
-let lastViewer = null;         // the file whose full code the mouse is over (the links of its hovers)
+let lastViewer = null;         // the code the mouse is over (the links of its hovers come back there): a file
+                               // (its full code) or an excerpt ({excerpt: true, el, file, line})
+const texts = new Map();       // file -> the promise of its text
+const fileText = f => { if (!texts.has(f)) texts.set(f, fetch('elpi/' + f).then(r => r.text())); return texts.get(f); };
+// the model of the full code of a file (made by the first one that needs it: the full code, or a jump to it)
+const fileModel = (f, text) => { const uri = M.Uri.parse('file:///elpi/' + f); return M.editor.getModel(uri) ?? M.editor.createModel(text.replace(/\n$/, ''), 'elpi', uri); };
 const sources = new Map();     // file -> {el, open(): Promise<editor>, back}
 function source(el) {
   const f = el.dataset.file;
@@ -343,7 +349,7 @@ function source(el) {
   back.onclick = e => { e.preventDefault(); history.back(); };
   let text, editor = null, made = null;
   const meta = () => { if (text) $('.meta', el).textContent = `${text.split('\n').length - 1} lines${el.open ? '' : ' · click to open'}`; };
-  const loaded = fetch('elpi/' + f).then(r => r.text()).then(t => {
+  const loaded = fileText(f).then(t => {
     text = t;
     meta();
     if (el.open) fill();
@@ -357,8 +363,9 @@ function source(el) {
     made = monacoReady.then(() => {
       const host = document.createElement('div'); host.className = 'code-view';
       pre.replaceWith(host);
-      const model = M.editor.createModel(text.replace(/\n$/, ''), 'elpi', M.Uri.parse('file:///elpi/' + f));
+      const model = fileModel(f, text);
       const view = lsp.file(f);
+      view.ready;              // the server checks the file now: the first hover comes sooner
       checkers.set(model.uri.toString(), view);
       editor = M.editor.create(host, { ...EDITOR_OPTIONS, model, readOnly: true, domReadOnly: true,
         lineNumbers: 'on', lineNumbersMinChars: 3, wordWrap: 'off', inlayHints: { enabled: 'off' }, padding: { top: 8, bottom: 8 },
@@ -395,8 +402,8 @@ async function show(file, line, range, from) {
   if (!s) return null;
   const editor = await s.open();
   for (const x of sources.values()) x.back.hidden = true;
-  if (from) { s.back.hidden = false; s.back.textContent = `← back to ${from.file}, line ${from.line}`; }
-  s.el.scrollIntoView({ block: 'start' });
+  if (from) { s.back.hidden = false; s.back.textContent = from.text ? '← back to the text' : from.excerpt ? `← back to the excerpt (${from.file}, line ${from.line})` : `← back to ${from.file}, line ${from.line}`; }
+  s.el.scrollIntoView({ block: 'start', behavior: 'instant' });   // a jump (the page's smooth scrolling would still run at Back)
   editor.revealLineInCenter(line);
   const r = range ? new M.Range(range.start.line + 1, range.start.character + 1, range.end.line + 1, range.end.character + 1)
                   : new M.Range(line, 1, line, 1);
@@ -405,13 +412,21 @@ async function show(file, line, range, from) {
   marked = editor.createDecorationsCollection([{ range: new M.Range(line, 1, line, 1), options: { isWholeLine: true, className: 'code-target' } }]);
   return editor;
 }
-// a jump from the full code of FROMFILE (if any): a new step of the history; the
-// current step remembers where the reader was (the first line shown, the page's scroll)
-function goTo(file, line, range, fromFile) {
+// a jump from FROM: the full code of a file (its name) or an excerpt or a name in the
+// text ({excerpt: true, el, file, line}, text: true for a name): a new step of the history; the current step remembers where the
+// reader was (the first line shown, the page's scroll; for an excerpt, its place on
+// the screen, since opening a full code above it moves it on the page)
+const BACK_TO = '.excerpt, code.named';   // the places of the text a jump comes back to
+function goTo(file, line, range, fromWhere) {
   if (!sources.has(file)) return false;
-  const src = sources.get(fromFile);
-  const from = src ? { file: fromFile, line: src.top() } : null;
-  if (from) history.replaceState({ code: { ...history.state?.code, file: fromFile, top: from.line, scroll: scrollY } }, '');
+  let from = null;
+  if (fromWhere?.excerpt) {
+    from = { excerpt: true, text: fromWhere.text, file: fromWhere.file, line: fromWhere.line };
+    history.replaceState({ code: { excerpt: $$(BACK_TO).indexOf(fromWhere.el), y: fromWhere.el.getBoundingClientRect().top } }, '');
+  } else if (sources.has(fromWhere)) {
+    from = { file: fromWhere, line: sources.get(fromWhere).top() };
+    history.replaceState({ code: { ...history.state?.code, file: fromWhere, top: from.line, scroll: scrollY } }, '');
+  }
   history.pushState({ code: { file, line, range, from } }, '', `#code/${file}/${line}`);
   show(file, line, range, from);
   return true;
@@ -420,6 +435,14 @@ function goTo(file, line, range, fromFile) {
 history.scrollRestoration = 'manual';
 addEventListener('popstate', async e => {
   const c = e.state?.code;
+  // back to an excerpt: the page where it was
+  if (c?.excerpt !== undefined) {
+    for (const x of sources.values()) x.back.hidden = true;
+    marked?.clear();
+    const el = $$(BACK_TO)[c.excerpt];
+    if (el) scrollBy({ top: el.getBoundingClientRect().top - c.y, behavior: 'instant' });
+    return;
+  }
   if (!c) { for (const x of sources.values()) x.back.hidden = true; marked?.clear(); return; }
   const editor = c.line ? await show(c.file, c.line, c.range, c.from) : await sources.get(c.file)?.open();
   if (!c.line) { for (const x of sources.values()) x.back.hidden = true; marked?.clear(); }
@@ -430,6 +453,131 @@ const codePlace = s => { const m = /^#code\/(.+)\/(\d+)$/.exec(s); return m && {
 // the links of the hovers are file:///elpi/FILE#LINE
 const linkPlace = uri => uri.scheme === 'file' && uri.path.startsWith('/elpi/') && /^\d+$/.test(uri.fragment)
   ? { file: uri.path.slice(6), line: +uri.fragment } : null;
+
+// -------------------------------------------------------------- excerpts
+// A piece of a source file, data-src="FILE:RANGES" (e.g. prop.elpi:169,175-177):
+// its text is taken from the file itself when the page loads, so that it is
+// always the file's, with the file's line numbers ('⋮' where lines are left out).
+// It is a highlighted <pre> first, and becomes a read-only Monaco editor when it
+// comes near the screen: the hovers, the other occurrences of a name and the
+// jumps to a definition are those of the full code of the file (the same document
+// of the language server, positions moved to the file's lines); a click on a name
+// defined elsewhere shows it in the full code of its file, with Back.
+const excerptOf = new WeakMap();   // editor -> () => {excerpt: true, el, file, line}, for the jumps
+let nextExcerpt = 1;
+const near = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting && e.target._make) { near.unobserve(e.target); e.target._make(); }
+}, { rootMargin: '600px 0px' });
+function excerpt(pre) {
+  const [file, ranges] = pre.dataset.src.split(':');
+  const numbers = [];          // the file's line (from 1) of each line of the excerpt, null for a gap
+  for (const r of ranges.split(',')) {
+    const [a, b = a] = r.split('-').map(Number);
+    if (numbers.length) numbers.push(null);
+    for (let n = a; n <= b; n++) numbers.push(n);
+  }
+  const wrap = document.createElement('div');
+  wrap.className = 'excerpt';
+  wrap.innerHTML = `<a class="cap" href="#code/${file}/${numbers[0]}" title="Show it in the full code of ${file}">${file}</a>`;
+  pre.replaceWith(wrap);
+  pre.className = 'code lines';
+  wrap.append(pre);
+  const here = () => ({ excerpt: true, el: wrap, file, line: numbers[0] });
+  $('.cap', wrap).onclick = e => { e.preventDefault(); goTo(file, numbers[0], null, here()); };
+  fileText(file).then(t => {
+    const lines = t.split('\n');
+    const text = numbers.map(n => n ? lines[n - 1] : '').join('\n');
+    pre.innerHTML = withLines(highlight(text), numbers.map(n => n ?? '⋮'));
+    wrap._make = () => monacoReady.then(() => make(text));
+    near.observe(wrap);
+  });
+  // the file's line (from 0) of the excerpt's line I (from 0), and back
+  const real = i => numbers[i] ? numbers[i] - 1 : null;
+  const mine = l => { const i = numbers.indexOf(l + 1); return i < 0 ? null : i; };
+  const moveRange = r => r && mine(r.start.line) !== null && mine(r.end.line) !== null
+    ? { start: { ...r.start, line: mine(r.start.line) }, end: { ...r.end, line: mine(r.end.line) } } : null;
+  function make(text) {
+    const base = lsp.file(file);
+    const view = {
+      async hover(_t, line, character) {
+        if (real(line) === null) return null;
+        const h = await base.hover(null, real(line), character);
+        return h && { value: h.value, range: moveRange(h.range) };
+      },
+      async highlights(_t, line, character) {
+        if (real(line) === null) return [];
+        return (await base.highlights(null, real(line), character)).map(h => ({ ...h, range: moveRange(h.range) })).filter(h => h.range);
+      },
+      definition: (line, character) => real(line) === null ? Promise.resolve(null) : base.definition(real(line), character),
+    };
+    const host = document.createElement('div'); host.className = 'code-view';
+    const model = M.editor.createModel(text, 'elpi', M.Uri.parse(`file:///elpi/${file}?excerpt=${nextExcerpt++}`));
+    checkers.set(model.uri.toString(), view);
+    const editor = M.editor.create(host, { ...EDITOR_OPTIONS, model, readOnly: true, domReadOnly: true,
+      lineNumbers: n => String(numbers[n - 1] ?? '⋮'), lineNumbersMinChars: 3, wordWrap: 'off', inlayHints: { enabled: 'off' },
+      padding: { top: 10, bottom: 10 }, scrollbar: { vertical: 'hidden', horizontal: 'auto', horizontalScrollbarSize: 8, alwaysConsumeMouseWheel: false },
+      ariaLabel: `${file}, lines ${ranges}, read only` });
+    excerptOf.set(editor, here);
+    editor.createDecorationsCollection(numbers.flatMap((n, i) => n ? [] : [{ range: new M.Range(i + 1, 1, i + 1, 1), options: { isWholeLine: true, className: 'excerpt-gap' } }]));
+    pre.replaceWith(host);
+    const height = () => { host.style.height = editor.getContentHeight() + 'px'; };
+    editor.onDidContentSizeChange(height); height();
+    host.addEventListener('mouseenter', () => { lastViewer = here(); });
+    // a click on a name (not a variable) defined elsewhere goes to its definition
+    editor.onMouseUp(async e => {
+      const ev = e.event, pos = e.target.position;
+      if (!ev.leftButton || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || !pos) return;
+      if (e.target.type !== M.editor.MouseTargetType.CONTENT_TEXT || !editor.getSelection().isEmpty()) return;
+      const w = model.getWordAtPosition(pos);
+      if (!w || /^[A-Z_]/.test(w.word) || real(pos.lineNumber - 1) === null) return;
+      const d = await view.definition(pos.lineNumber - 1, pos.column - 1).catch(() => null);
+      if (!d || d.builtin) return;
+      const r = d.range;
+      if (d.file === file && r.start.line === real(pos.lineNumber - 1) && r.start.character <= pos.column - 1 && pos.column - 1 <= r.end.character) return;
+      goTo(d.file, d.line, r, { ...here(), line: numbers[pos.lineNumber - 1] });
+    });
+    return editor;
+  }
+}
+
+// --------------------------------------------------------- names in the text
+// The code written in the text (<code>…</code>) is too short to be checked by the
+// language server; when it starts with a name declared in the sources
+// (data/decls.json, made by tools/extract.mjs: symb, data, typeabbrev, pred, func,
+// declared in one file only), pointing at it shows the declaration, its comment
+// and a link to it in the full code of its file.
+async function namesInText() {
+  const decls = await fetch('data/decls.json').then(r => r.json()).catch(() => ({}));
+  for (const c of $$('section.chapter code')) {
+    if (c.closest('pre, .runner, .examples, a')) continue;
+    const m = /^\(?([a-z][A-Za-z0-9_.'?-]*[A-Za-z0-9_'?]|[a-z]|&&|\|\||-->|<-->)\)?(?=\s|$|\()/.exec(c.textContent.trim());
+    if (m && decls[m[1]]) { c.classList.add('named'); c.dataset.name = m[1]; }
+  }
+  const tip = document.createElement('div');
+  tip.className = 'name-tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip');
+  document.body.append(tip);
+  let timer = null, current = null;
+  const hide = () => { clearTimeout(timer); timer = setTimeout(() => { tip.hidden = true; current = null; }, 250); };
+  const show = c => {
+    clearTimeout(timer);
+    if (current === c) return;
+    current = c;
+    const d = decls[c.dataset.name];
+    tip.innerHTML = `<pre>${highlight(d.sig)}</pre>${d.doc ? `<p>${esc(d.doc)}</p>` : ''}` +
+      `<p class="where">Declared in <a href="#code/${d.file}/${d.line}">${d.file}, line ${d.line}</a></p>`;
+    $('a', tip).onclick = e => { e.preventDefault(); tip.hidden = true; current = null; goTo(d.file, d.line, null, { excerpt: true, text: true, el: c, file: d.file, line: d.line }); };
+    tip.hidden = false;
+    const r = c.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = Math.max(8, Math.min(scrollX + r.left, scrollX + document.documentElement.clientWidth - w - 8)) + 'px';
+    tip.style.top = scrollY + r.bottom + 6 + 'px';
+  };
+  document.addEventListener('mouseover', e => {
+    const c = e.target.closest?.('code.named');
+    if (c) show(c);
+    else if (e.target.closest?.('.name-tip')) clearTimeout(timer);
+    else if (current) hide();
+  });
+}
 
 // ------------------------------------------------------------------- TOC
 function toc() {
@@ -447,7 +595,7 @@ function toc() {
 }
 
 // ------------------------------------------------------------------ boot
-for (const pre of $$('pre.elpi')) { pre.innerHTML = highlight(pre.textContent.replace(/^\n|\n\s*$/g, '')); pre.classList.add('code'); }
+$$('pre.elpi[data-src]').forEach(excerpt);
 buildTrees();
 for (const f of $$('figure.stepper')) stepper(f);
 const hero = $('.hero-art');
@@ -456,5 +604,6 @@ $$('.runner').forEach(makeRunner);
 $$('.examples').forEach(examples);
 $$('details.src').forEach(source);
 toc();
+namesInText();
 // an address #code/FILE/LINE shows that line of the full code of FILE
 { const p = codePlace(location.hash); if (p && sources.has(p.file)) { history.replaceState({ code: p }, ''); show(p.file, p.line); } }

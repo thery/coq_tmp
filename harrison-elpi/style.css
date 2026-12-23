@@ -52,6 +52,7 @@ h4 { font-size: 1.05rem; font-weight: 620; margin: 1.6rem 0 .4rem; color: var(--
 p { margin: .7rem 0; }
 code, kbd, pre, textarea, .mono { font-family: "Mono", ui-monospace, monospace; font-size: .86em; }
 :not(pre) > code { background: var(--bg2); padding: .08em .38em; border-radius: 5px; white-space: nowrap; }
+@media (max-width: 600px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }   /* narrow screens: long code in the text wraps */
 strong { font-weight: 650; }
 dfn { font-style: normal; font-weight: 650; color: var(--accent); }
 
@@ -118,7 +119,7 @@ section.chapter > header { display: flex; gap: 18px; align-items: flex-start; ma
 .def b { display: block; font: 650 .95rem "Display"; color: var(--accent); margin-bottom: .15rem; }
 .note { font-size: .92rem; color: var(--ink2); background: var(--bg); border-radius: 10px; padding: .7rem 1rem; border: 1px dashed var(--rule); }
 .how { display: grid; gap: 14px; margin: 1rem 0; }
-.how > div { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+.how > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; }
 .how .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--sub-bg); color: var(--sub); font: 700 .95rem "Mono"; }
 .how p { margin: .2rem 0; }
 
@@ -339,3 +340,22 @@ a.wp:hover { color: var(--accent); }
 .arr { font-family: "Text", sans-serif; font-size: 1.25em; line-height: 1; }
 svg .t-arr { font-family: "Text", sans-serif; font-size: 1.25em; }
 table.tt.compact { font-size: .8rem; } table.tt.compact td, table.tt.compact th { white-space: nowrap; padding: .3em .7em; }
+
+/* ------------------------------------------------------------- excerpts */
+/* a piece of a source file (app.js): a highlighted <pre>, then a read-only Monaco editor; the file's name links to its full code */
+.excerpt { position: relative; margin: 1rem 0; background: var(--code-bg); border: 1px solid var(--code-rule); border-radius: 12px; overflow: hidden; }
+.excerpt pre.code { margin: 0; border: 0; border-radius: 0; padding: 10px 0; }
+.excerpt pre.lines .ln[data-n]::before { content: attr(data-n); counter-increment: none; }
+.excerpt .cap { position: absolute; z-index: 5; top: 6px; right: 12px; font: 500 .7rem "Mono"; color: var(--muted); text-decoration: none; }
+.excerpt .cap:hover { color: var(--accent); text-decoration: underline; }
+.monaco-editor .excerpt-gap { background: linear-gradient(transparent calc(50% - 1px), var(--code-rule) calc(50% - 1px), var(--code-rule) calc(50% + 1px), transparent calc(50% + 1px)); }
+
+/* names in the text (app.js): the declaration of a name written in <code> */
+code.named { cursor: help; text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; }
+.name-tip { position: absolute; z-index: 50; max-width: min(560px, calc(100vw - 16px)); padding: 8px 12px; background: var(--card); color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, .15); font-size: .82rem; line-height: 1.45; }
+.name-tip[hidden] { display: none; }
+.name-tip pre { margin: 0; white-space: pre-wrap; font: .8rem "Mono"; }
+.name-tip p { margin: .4em 0 0; }
+.name-tip .where { font-style: italic; color: var(--muted); }
+.name-tip a { color: var(--accent); }

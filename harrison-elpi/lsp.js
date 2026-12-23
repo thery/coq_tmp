@@ -261,11 +261,19 @@ export function box(main, unicode, onDiagnostics) {
 
 // The full code of a library file (PATH as in files.json), read only: the server's
 // own document file:///elpi/PATH, opened with the files it accumulates. Positions
-// are those of the file. Returns {ready, hover, highlights, definition}.
+// are those of the file. Returns {ready, hover, highlights, definition}; one per
+// file (the full source and the excerpts of a file share it). Nothing is asked
+// of the server before the first request (the first hover, click…).
+const views = new Map();
 export function file(path) {
+  if (!views.has(path)) views.set(path, fileView(path));
+  return views.get(path);
+}
+function fileView(path) {
   const uri = 'file:///elpi/' + path;
-  const ready = start().then(list => openFile(list, path));
-  const ask = async (method, line, character) => { await ready; return send(method, { textDocument: { uri }, position: { line, character } }); };
+  let opening = null;
+  const ready = () => opening ??= start().then(list => openFile(list, path));
+  const ask = async (method, line, character) => { await ready(); return send(method, { textDocument: { uri }, position: { line, character } }); };
   async function definition(line, character, later) {
     const d = await ask('textDocument/definition', line, character, later);
     const t = Array.isArray(d) ? d[0] : d;
@@ -275,9 +283,14 @@ export function file(path) {
     return { file, line: range.start.line + 1, range };
   }
   return {
-    ready,
+    get ready() { return ready(); },
     definition,
     async hover(_text, line, character) {
+      // the name of a declaration: the hover made here (the server gives none, or
+      // for pred and func only the type, without the name and the comment)
+      await ready();
+      const own = declHover(path, line, character);
+      if (own) return own;
       const [r, d] = await Promise.all([ask('textDocument/hover', line, character), definition(line, character)]);
       const c = r && r.contents;
       const value = !c ? null : typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => x.value ?? x).join('\n\n') : c.value;
@@ -291,4 +304,64 @@ export function file(path) {
       return (await ask('textDocument/documentHighlight', line, character)) || [];
     },
   };
+}
+
+// ---------------------------------------------------------- declarations
+// The server (elpi-webrunner 4.1.3) gives no hover on the name of a declaration
+// itself (symb fn : …, data term), and only the type on the name of a pred or
+// func declaration (no name, no comment): there the hover is made here, from
+// the text of the files already opened: the declared type, the comments (the
+// lines of % just above, and the one at the end of the line), and for a data
+// type its constructors (the symb whose type ends with it).
+const DECL = /^(\s*)(symb|data|typeabbrev|pred|func)\s+/;
+// the names declared on LINE, with their columns: [{name, start, end, kind, type}]
+export function declared(line) {
+  const m = DECL.exec(line);
+  if (!m) return [];
+  const kind = m[2], rest = line.slice(m[0].length), at = m[0].length;
+  const body = rest.replace(/\s*%.*$/, '').replace(/\.\s*$/, '');
+  if (kind === 'symb') {
+    const colon = body.indexOf(' : ');
+    if (colon < 0) return [];
+    const type = body.slice(colon + 3).trim(), out = [];
+    for (const n of body.slice(0, colon).matchAll(/\(([^()\s]+)\)|[^\s,]+/g))
+      out.push({ name: n[1] || n[0], start: at + n.index, end: at + n.index + n[0].length, kind, type });
+    return out;
+  }
+  const n = /^[^\s(]+/.exec(body);
+  if (!n) return [];
+  const type = kind === 'data' ? 'type' : kind === 'typeabbrev' ? body.slice(n[0].length).trim()
+    : `${kind} ${body.slice(n[0].length).trim()}`;
+  return [{ name: n[0], params: kind === 'data' ? body.slice(n[0].length).trim() : '', start: at, end: at + n[0].length, kind, type }];
+}
+// the last type of A -> B -> C (outside parentheses): C
+function result(type) {
+  let depth = 0, last = 0;
+  for (let i = 0; i < type.length; i++) {
+    const c = type[i];
+    if (c === '(') depth++; else if (c === ')') depth--;
+    else if (!depth && type.startsWith('->', i)) last = i + 2;
+  }
+  return type.slice(last).trim();
+}
+function declHover(path, line, character) {
+  const lines = (fileTexts.get(path) || '').split('\n'), l = lines[line] || '';
+  const d = declared(l).find(d => d.start <= character && character <= d.end);
+  if (!d) return null;
+  const docs = [];
+  for (let k = line - 1; k >= 0 && /^\s*%/.test(lines[k]); k--) docs.unshift(lines[k].replace(/^\s*%\s?/, ''));
+  const tail = /%\s*(.*)$/.exec(l.replace(/"(?:[^"\\]|\\.)*"/g, '""'));
+  if (tail) docs.push(tail[1]);
+  let sig = d.kind === 'typeabbrev' ? `typeabbrev ${d.name} ${d.type}`
+    : d.kind === 'data' ? `${d.name}${d.params ? ' ' + d.params : ''} : type` : `${d.name} : ${d.type}`;
+  let extra = '';
+  if (d.kind === 'data') {
+    const cs = [];
+    for (const t of fileTexts.values()) for (const x of t.split('\n'))
+      for (const c of declared(x)) if (c.kind === 'symb' && result(c.type).split(/\s+/)[0] === d.name) cs.push(c.name);
+    if (cs.length) extra = `\n\nConstructors: ${cs.map(c => '`' + c + '`').join(', ')}.`;
+  }
+  return { value: '```elpi\n' + sig + '\n```' + (docs.length ? '\n\n' + docs.join(' ') : '') + extra +
+      `\n\n*Declared here: ${path}, line ${line + 1}.*`,
+    range: { start: { line, character: d.start }, end: { line, character: d.end } } };
 }
