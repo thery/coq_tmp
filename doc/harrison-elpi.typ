@@ -322,6 +322,48 @@ where most of the work is unit propagation lose (`davisputnam p36`).
 backtracking is chronological, and a non-chronological version would need the
 explicit trail again.
 
+= Stålmarck's method
+
+*What it computes.* Tautology checking by Stålmarck's dilemma method
+(`stal.ml`): the formula is turned into triplets (definitional CNF), the
+triggers of each connective propagate equivalences between literals, and
+the dilemma rule splits on a variable at increasing depth (`stalmarck`
+prints the level reached, as OCaml does).
+
+*OCaml.* Equivalence classes of literals in a union-find over finite
+partial functions; the trigger table of each connective computed once at
+module load; a branch is a copy of the union-find; the dilemma intersects
+the two branches' equivalences.
+
+*Elpi.*
+
+- *Union-find in unification variables.* Each atom has a cell, an Elpi
+  unification variable: unbound, the atom is a root; bound to `link S B`,
+  it points to the literal `B` with sign `S`. Union by rank (a hypothesis
+  `rank A K`). Merging two classes binds a cell; a contradiction
+  (`p` equal to `¬p`) makes `equate` fail, so a contradictory branch is
+  simply a failing goal.
+- *Triggers as delayed goals.* Each triplet watches the cells of its
+  roots with `declare_constraint`: when one is bound (a merge), the
+  triplet's triggers are tried again. Saturation is this propagation, with
+  no work list.
+- *Branches by backtracking.* A dilemma branch is the goal run after one
+  more equation; its result (the equivalences, as atom numbers) is saved
+  with Elpi's `safe` (`new_safe`, `stash_in_safe`), which survives
+  backtracking, and the bindings are undone by failing. `findall` cannot
+  be used: it copies its goal but does not undo the bindings of the
+  unification variables reached through hypotheses. The intersection of
+  the two branches is keyed in a `std.int.map`.
+- The triggers are computed as Harrison's (`triggers`, `consequences`,
+  `irredundant`; same output on his four examples).
+
+*Tests* (`tests/stal-examples.elpi`, 19): the triggers of the four
+connectives (as OCaml), and the level of 15 formulas, from `p ∨ ¬p` to
+`mk_adder_test 6 3`, `ramsey 3 3 6` and `prime 11`: the same as OCaml on
+all of them.
+
+*Left.* Nothing. Elpi is 6 to 20 times slower (see the timings).
+
 = First-order terms and substitution
 
 *What it computes.* Free variables, substitution, universal closure and the
@@ -1464,4 +1506,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`rewrite.ml`], [12], [10 → 11 → 16 → 14], [1/1],
   [`order.ml`], [21], [19 → 24], [completion tests],
   [`completion.ml`], [81], [58 → 62 → 83 → 85], [9/9],
+  [`stal.ml`], [122], [189], [19/19],
 )

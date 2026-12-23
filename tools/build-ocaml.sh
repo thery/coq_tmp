@@ -5,9 +5,9 @@ set -e
 eval $(opam env --root=/home/thery/opam-rocq.9.1.0 --switch=native 2>/dev/null)
 cd "$(dirname "$0")/.."
 SRC=ocaml-src/x/OCaml
-FILES="initialization lib intro formulas prop propexamples defcnf dp fol skolem
+FILES="initialization lib intro formulas prop propexamples defcnf dp stal bdd fol skolem
        herbrand unif tableaux resolution prolog meson skolems equal cong rewrite
-       order completion"
+       order completion eqelim paramodulation"
 mkdir -p ocaml-build
 : > ocaml-build/atp.ml
 for f in $FILES; do ocaml tools/unquote.ml < $SRC/$f.ml >> ocaml-build/atp.ml; done
