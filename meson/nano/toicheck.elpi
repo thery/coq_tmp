@@ -105,14 +105,19 @@ bit left ff.
 bit right tt.
 
 % [ground S G]: the prefix S, once unified, as constants (positions);
-% variables left free are empty.
+% variables left free are dropped.  Only positions are built: a prefix
+% constant carries the values of the variables in scope (a DAG whose tree
+% size grows exponentially with the proof), so no list of characters is
+% built (binding a variable to such a term walks it, occurs check).
 func ground pstr -> gstr.
-ground S G :- constants {flat S} G.
+ground S G :- gw S [] R, std.rev R G.
 
-func constants pstr -> gstr.
-constants [] [].
-constants [C|S] G :- var C, !, constants S G.
-constants [pc Q _|S] [X|G] :- rpos Q X, constants S G.
+% [gw S R0 R]: R is the reversed ground prefix of S, then R0.
+func gw pstr, gstr -> gstr.
+gw [] R R.
+gw [C|S] R0 R :- var C, !, gw S R0 R.
+gw [ps P|S] R0 R :- !, gw P R0 R1, gw S R1 R.
+gw [pc Q _|S] R0 R :- rpos Q X, gw S [X|R0] R.
 
 % [subst-of Vs S]: the values of the prefix variables Vs of an instance.
 func subst-of list val -> subst.
@@ -147,26 +152,58 @@ seg _ _ _ _ [].
 
 % ------------------------------------------------------- certificates
 
-% A literal of the icheck path: position, substitution, nanoi prefix (to
-% find the literal a reduction connects to).
+% The certificate with ground prefixes and icheck positions.  Its prefix
+% constants carry the values of the variables in scope, a DAG whose tree
+% size grows exponentially on some problems (SYJ205+1.020): a variable
+% bound to such a term, or a comparison with ==, walks the whole tree.  So
+% the prefixes are made ground once, by [ground], which never builds a
+% term holding a constant, and the rest of the translation reads only
+% the ground copy.
+kind gcert type.
+kind gclause type.
+kind geqn type.
+type gcc rpos -> subst -> list gcert -> gclause.
+type geq gstr -> gstr -> gstr -> geqn.       % S·W = T, ground
+type g-mat rpos -> gclause -> gcert.
+type g-lem rpos -> gstr -> gcert.
+type g-red rpos -> rpos -> geqn -> gcert.
+type g-ext rpos -> rpos -> gclause -> geqn -> subst -> gcert.
+
+% [gclause C G], [gcert C G]: the ground copy G of C.
+func gclause clause-cert -> gclause.
+gclause (cc I Vs _ Cs) (gcc X S Gs) :-
+  rpos I X, subst-of Vs S, std.map Cs gcert Gs.
+
+func gcert cert -> gcert.
+gcert (c-mat J C) (g-mat X G) :- rpos J X, gclause C G.
+gcert (c-lem Q Pre) (g-lem X G) :- rpos Q X, ground Pre G.
+gcert (c-red Q Q' E) (g-red X X' G) :- rpos Q X, rpos Q' X', geqn E G.
+gcert (c-ext Q Q' C E Way) (g-ext X X' G GE S) :-
+  rpos Q X, rpos Q' X', gclause C G, geqn E GE, subst-of Way S.
+
+func geqn eqn -> geqn.
+geqn (eqn S W T) (geq GS GW GT) :- ground S GS, ground [W] GW, ground T GT.
+
+% A literal of the icheck path: position, substitution, ground nanoi
+% prefix (to find the literal a reduction connects to).
 kind step type.
-type step rpos -> subst -> pstr -> step.
+type step rpos -> subst -> gstr -> step.
 
 % Earlier literals of the clauses above, for the lemmas: the literal (its
-% node), its nanoi prefix, its certificate.
-pred lemma-cert o:pol, o:rform, o:pstr, o:cert.
+% node), its ground nanoi prefix, its certificate.
+pred lemma-cert o:pol, o:rform, o:gstr, o:gcert.
 
 % [icert F C T]: T is the icheck certificate of the nanoi certificate C
 % of F.
 pred icert i:form, i:cert, o:icert.
-icert F (c-start (cc I Vs _ Ps)) T :-
-  atoms F [] As, reify As F R,
-  tree R => down [] {rpos I} {subst-of Vs} [Ps] [] T.
+icert F (c-start C) T :-
+  atoms F [] As, reify As F R, gclause C (gcc I S Ps),
+  tree R => down [] I S [Ps] [] T.
 
 % [down X I S Gs Path T]: T proves the clause at I below the matrix at X,
 % in the instance S with the element certificates Gs (groups: a clause and
 % the e-clause levels below it).
-pred down i:rpos, i:rpos, i:subst, i:list (list cert), i:list step, o:icert.
+pred down i:rpos, i:rpos, i:subst, i:list (list gcert), i:list step, o:icert.
 down I I S Gs Path T :- !, node I S Gs Path T.
 down X I S Gs Path T :-
   std.length X N, std.nth N I D, std.append X [D] X1,
@@ -183,7 +220,7 @@ pass X ff S T1 (ibeta V T1 itrue) :-
 % [node X S Gs Path T]: T proves the node at X of the clause: an element
 % with its certificate, or both children of a β node, or a true node, or
 % the child of an α node that a spliced clause comes from.
-pred node i:rpos, i:subst, i:list (list cert), i:list step, o:icert.
+pred node i:rpos, i:subst, i:list (list gcert), i:list step, o:icert.
 node X S Gs Path T :- element-at Gs X C Before, !,
   lemmas Before Ls, Ls => cert X S Path C T.
 node X S Gs Path (ibeta V T0 T1) :- kind-at X k-beta, !,
@@ -195,58 +232,56 @@ node X S Gs Path (ialpha D T) :- kind-at X k-alpha,
 
 % [element-at Gs X C Before]: C, in a group of Gs, is the certificate of
 % the element at X, after the certificates Before of its group.
-pred element-at i:list (list cert), i:rpos, o:cert, o:list cert.
+pred element-at i:list (list gcert), i:rpos, o:gcert, o:list gcert.
 element-at Gs X C Before :- std.mem Gs G, split-at G X Before C.
 
-pred split-at i:list cert, i:rpos, o:list cert, o:cert.
+pred split-at i:list gcert, i:rpos, o:list gcert, o:gcert.
 split-at [C|_] X [] C :- cert-pos C X, !.
 split-at [D|Cs] X [D|Before] C :- split-at Cs X Before C.
 
 % [cert-pos C X]: C is the certificate of the element at X.
-pred cert-pos i:cert, i:rpos.
-cert-pos (c-mat J _) X :- rpos J X.
-cert-pos (c-lem Q _) X :- rpos Q X.
-cert-pos (c-red Q _ _) X :- rpos Q X.
-cert-pos (c-ext Q _ _ _ _) X :- rpos Q X.
+pred cert-pos i:gcert, i:rpos.
+cert-pos (g-mat X _) X.
+cert-pos (g-lem X _) X.
+cert-pos (g-red X _ _) X.
+cert-pos (g-ext X _ _ _ _) X.
 
 % [lemmas Cs Ls]: the literals closed by Cs are lemmas for the elements
 % after them (Otten's Lem).
-func lemmas list cert -> list prop.
+func lemmas list gcert -> list prop.
 lemmas [] [].
 lemmas [C|Cs] [L|Ls] :- as-lemma C L, !, lemmas Cs Ls.
 lemmas [_|Cs] Ls :- lemmas Cs Ls.
 
 % [as-lemma C L]: L records the literal closed by C.
-pred as-lemma i:cert, o:prop.
-as-lemma (c-red Q _ E as C) (lemma-cert P A Pre C) :-
-  rpos Q X, at X P A, sides P E Pre _.
-as-lemma (c-ext Q _ _ E _ as C) (lemma-cert P A Pre C) :-
-  rpos Q X, at X P A, sides P E Pre _.
+pred as-lemma i:gcert, o:prop.
+as-lemma (g-red X _ E as C) (lemma-cert P A Pre C) :- at X P A, sides P E Pre _.
+as-lemma (g-ext X _ _ E _ as C) (lemma-cert P A Pre C) :- at X P A, sides P E Pre _.
 
 % [sides P E Pre Pre']: the prefixes of the literal of polarity P and of
 % the other one, in the equation S·W = T.
-func sides pol, eqn -> pstr, pstr.
-sides p1 (eqn S _ T) S T.
-sides p0 (eqn S _ T) T S.
+func sides pol, geqn -> gstr, gstr.
+sides p1 (geq S _ T) S T.
+sides p0 (geq S _ T) T S.
 
 % [cert X S Path C T]: T proves the element at X, in the instance S, with
 % its certificate C.
-pred cert i:rpos, i:subst, i:list step, i:cert, o:icert.
-cert _ S Path (c-mat J (cc I Vs _ Ps)) T :-
-  down {rpos J} {rpos I} {std.append {subst-of Vs} S} [Ps] Path T.
-cert X S Path (c-lem _ Pre) T :-
-  at X P A, lemma-cert P A Pre' C, Pre' == Pre, !, cert X S Path C T.
-cert X S Path (c-red _ Q E) (iconn V Y SY []) :-
-  at X P _, sides P E Pre Pre', at {rpos Q} PY AY,
-  std.mem Path (step Y SP PreP), PreP == Pre', at Y PY AY, !,
+pred cert i:rpos, i:subst, i:list step, i:gcert, o:icert.
+cert _ S Path (g-mat J (gcc I Vs Ps)) T :-
+  down J I {std.append Vs S} [Ps] Path T.
+cert X S Path (g-lem _ Pre) T :-
+  at X P A, lemma-cert P A Pre C, !, cert X S Path C T.
+cert X S Path (g-red _ Q E) (iconn V Y SY []) :-
+  at X P _, sides P E Pre Pre', at Q PY AY,
+  std.mem Path (step Y SP Pre'), at Y PY AY, !,
   own P X Y E SP V SY, isibs [step X [pr X V|S] Pre|Path] SY Y [].
-cert X S Path (c-ext _ Q (cc _ _ _ Cs) E Way) (iconn V Y SY Ts) :-
-  rpos Q Y, at X P _, sides P E Pre _,
-  own P X Y E {subst-of Way} V SY, Path1 = [step X [pr X V|S] Pre|Path],
+cert X S Path (g-ext _ Y (gcc _ _ Cs) E Way) (iconn V Y SY Ts) :-
+  at X P _, sides P E Pre _,
+  own P X Y E Way V SY, Path1 = [step X [pr X V|S] Pre|Path],
   nodes {isibs Path1 SY Y} SY {groups Y Cs} Path1 Ts.
 
 % [nodes Xs S Gs Path Ts]: Ts prove the nodes Xs.
-pred nodes i:list rpos, i:subst, i:list (list cert), i:list step,
+pred nodes i:list rpos, i:subst, i:list (list gcert), i:list step,
   o:list icert.
 nodes [] _ _ _ [].
 nodes [X|Xs] S Gs Path [T|Ts] :- node X S Gs Path T, nodes Xs S Gs Path Ts.
@@ -255,9 +290,9 @@ nodes [X|Xs] S Gs Path [T|Ts] :- node X S Gs Path T, nodes Xs S Gs Path Ts.
 % polarity P) and Y: the variable of the literal of polarity 1 is W·c, c
 % the constant of the other one (nanoCoP-i's prefixes have no own symbol;
 % icheck's have).  V is that of X, SY is the instance Base of Y.
-func own pol, rpos, rpos, eqn, subst -> gstr, subst.
-own p1 _ Y (eqn _ W _) Base V Base :- std.append {ground [W]} [Y] V.
-own p0 X Y (eqn _ W _) Base [] [pr Y V|Base] :- std.append {ground [W]} [X] V.
+func own pol, rpos, rpos, geqn, subst -> gstr, subst.
+own p1 _ Y (geq _ W _) Base V Base :- std.append W [Y] V.
+own p0 X Y (geq _ W _) Base [] [pr Y V|Base] :- std.append W [X] V.
 
 % [isibs Path SY Y Xs]: the extension clause of a connection to the
 % instance SY of the literal at Y (icheck's isibs): at each β node, the
@@ -292,14 +327,14 @@ prefix-of [D|X] [D|E] :- prefix-of X E.
 
 % [groups Y Cs Gs]: the element certificates Cs of an e-clause, by clause:
 % the clause itself, then the levels below it on the way to Y.
-func groups rpos, list cert -> list (list cert).
+func groups rpos, list gcert -> list (list gcert).
 groups Y Cs [Os|Gs] :- split-way Y Cs Os Gs.
 
 % [split-way Y Cs Os Gs]: Os are the certificates of Cs off the way to Y,
 % Gs the groups of the level on it.
-func split-way rpos, list cert -> list cert, list (list cert).
+func split-way rpos, list gcert -> list gcert, list (list gcert).
 split-way _ [] [] [].
-split-way Y [c-mat J (cc _ _ _ Ps)|Cs] Os Gs :- prefix-of {rpos J} Y, !,
+split-way Y [g-mat J (gcc _ _ Ps)|Cs] Os Gs :- prefix-of J Y, !,
   split-way Y Cs Os Gs1, std.append {groups Y Ps} Gs1 Gs.
 split-way Y [C|Cs] [C|Os] Gs :- split-way Y Cs Os Gs.
 

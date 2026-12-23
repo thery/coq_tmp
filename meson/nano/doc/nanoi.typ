@@ -276,10 +276,10 @@ certificate, after `solve` has bound the prefix variables:
 - an extension: `ts` proves `icheck`'s `isibs`, the other child at each β
   node on the way to `y` unless a path literal lies below with the same
   ground prefix; each is converted from the e-clause's certificates;
-- a reduction: `y` is the path literal with the same prefix (`==`) and
+- a reduction: `y` is the path literal with the same ground prefix and
   the complementary atom, and `isibs` is empty;
 - a lemma: the certificate of the earlier literal with the same atom and
-  prefix (`==`) is converted again at the current place. `icheck` has no
+  ground prefix is converted again at the current place. `icheck` has no
   lemma rule, so the result is the expanded proof.
 
 *Checked.* `icheck-test.elpi` prints a Rocq file for the 18 valid
@@ -339,15 +339,26 @@ On SYJ204+1.012 (8295 extensions, same steps) nanoi needs 1.75 s CPU, close
 to the 2.35 s of stage 1: in an earlier run under load 15 it missed stage 1
 and was proved at stage 12.
 
-*Rocq.* `benchi/rocq.sh` on the 21 proofs of the sample: 19 certificates are
-accepted by Rocq, none rejected, 2 are not produced. SYJ202+1.005 has 120
-lemma uses among 3123 certificate nodes; expanding them (`icheck` has no
-lemma rule) did not fit in 8 GB within 6 minutes. SYJ205+1.020 has no
-lemma, but its conversion used 7.3 GB and more than 290 s while the
-search uses 20 MB; SYJ205+1.012 and .014 convert in 1.7 s and 5.6 s. The
-cause was not found (the time is spread over the whole conversion, not in
-`isibs`, `gpre` or the ground values); a guess, not checked, is the size
-of the prefix terms bound by the final unification.
+*Rocq.* `benchi/rocq.sh` on the 21 proofs of the sample: 19 certificates were
+accepted by Rocq, none rejected, 2 not produced. SYJ202+1.005 has 120
+lemma uses among 3123 certificate nodes; expanding them (`icheck` had no
+lemma rule) did not fit in 8 GB within 6 minutes.
+
+*Prefix terms are DAGs.* SYJ205+1.020 has no lemma, but its conversion
+used 7.3 GB and more than 290 s while the search uses 20 MB. Cause,
+measured: a prefix constant carries the values of the prefix variables in
+scope (Otten's Skolem arguments), and those values hold constants that
+carry values in turn: after the final unification a prefix is a DAG whose
+tree size grows exponentially (conversion time ×4 for each step .012,
+.014, .016 while the icheck certificate grows by 25 %). Elpi walks the
+whole tree when it binds a variable to such a term (occurs check), when
+`flat` builds lists of constants, and in `==`. The translation now makes
+a ground copy of the certificate first (`gcert`: positions and ground
+prefixes only, built without ever binding a variable to a constant) and
+reads only that copy: SYJ205+1.012 / .014 / .016 / .020 convert in 0.04 /
+0.07 / 0.13 / 0.20 s (was 1.2 / 4.7 / 18.5 / >290 s); .020 uses 31 MB and
+is accepted by Rocq (1.7 s). Lemmas are found by the ground prefix (equal
+ground prefixes is what `icheck` checks).
 
 *Speed.* Measured on these problems nanoi is about 6 times slower than
 nanoCoP-i on SWI-Prolog for the same steps. Removing arithmetic from the
