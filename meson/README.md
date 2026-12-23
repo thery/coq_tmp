@@ -13,6 +13,10 @@ with iterative deepening), the third after nanoCoP:
   first-order checker of [FO-CHECK.md](FO-CHECK.md) (section "The tactic
   nano" below).
 
+Built with Rocq 9.2.1, rocq-elpi 3.7.0 on Elpi 4.1.1 and mathcomp 2.6
+(switch rocq92-tofix); the Elpi code is in Elpi 4 syntax
+([PORT92-UNIFIED.md](PORT92-UNIFIED.md)).
+
 The search is done in Elpi and produces a certificate; the certificate is
 checked in Rocq by computation, so nothing in the search has to be
 trusted. Level 2 reduces to level 1: it finds ground instances of the
