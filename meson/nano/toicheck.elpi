@@ -236,17 +236,17 @@ cert-pos (g-ext X _ _ _ _ _) X.
 % literal (its node), its ground nanoi prefix, its certificate.  A lemma
 % is found by its ground prefix: equal ground prefixes is what icheck
 % checks.
-pred lemma-cert o:pol, o:rform, o:gstr, o:gcert.
+pred lemma-cert -> pol, rform, gstr, gcert.
 
 % [with-lemmas Cs G]: G with the literals closed by Cs as lemmas, the
-% first of Cs first (=> puts a clause before those given earlier).
-pred with-lemmas i:list gcert, i:prop.
+% first of Cs first (==> puts a clause before those given earlier).
+pred with-lemmas list gcert, prop.
 with-lemmas Cs G :- lemma-scope {std.rev Cs} G.
 
-pred lemma-scope i:list gcert, i:prop.
+pred lemma-scope list gcert, prop.
 lemma-scope [] G :- G.
 lemma-scope [C|Cs] G :-
-  closed-by C P A Pre, !, (lemma-cert P A Pre C => lemma-scope Cs G).
+  closed-by C P A Pre, !, (lemma-cert P A Pre C ==> lemma-scope Cs G).
 lemma-scope [_|Cs] G :- lemma-scope Cs G.
 
 % [closed-by C P A Pre]: C closes the literal A^P with the ground prefix Pre.
@@ -257,17 +257,21 @@ closed-by (g-ext X _ _ E _ _) P A Pre :- at X P A, sides P E Pre _.
 % [mark-list Cs Before]: the literals that a lemma of nanoi reuses get the
 % mode [reused]; the walk follows nanoi's lemma scopes (the elements
 % before, in the clauses above).
-pred mark-list i:list gcert, i:list gcert.
+pred mark-list list gcert, list gcert.
 mark-list [] _.
 mark-list [C|Cs] Before :-
   with-lemmas Before (mark C), std.append Before [C] Before1,
   mark-list Cs Before1.
 
-pred mark i:gcert.
+pred mark gcert.
 mark (g-mat _ (gcc _ _ Ps)) :- mark-list Ps [].
-mark (g-ext _ Y (gcc _ _ Cs) _ _ _) :- std.forall {groups Y Cs} (g\ mark-list g []).
+mark (g-ext _ Y (gcc _ _ Cs) _ _ _) :- std.forall {groups Y Cs} mark-group.
 mark (g-lem X Pre) :- at X P A, lemma-cert P A Pre C, !, mode-of C reused.
 mark _.
+
+% [mark-group Cs]: the clause elements Cs, with no element before.
+pred mark-group list gcert.
+mark-group Cs :- mark-list Cs [].
 
 func mode-of gcert -> mode.
 mode-of (g-red _ _ _ M) M.
@@ -280,13 +284,13 @@ type fct int -> gstr -> bool -> fact.
 
 % [closes Fs X S]: a fact of Fs closes the literal at X in the instance S
 % (closes): a forced atom stays forced in the worlds above.
-pred closes i:list fact, i:rpos, i:subst.
+pred closes list fact, rpos, subst.
 closes Fs X S :-
   at X P (fatom K), gpre S X G, pol-bool P B, neg-bit B NB,
   std.mem Fs (fct K G' NB), (B = tt, init-of G G' ; B = ff, init-of G' G), !.
 
 % [init-of G H]: G is an initial part of H (gpref).
-pred init-of i:gstr, i:gstr.
+pred init-of gstr, gstr.
 init-of [] _.
 init-of [C|G] [C|H] :- init-of G H.
 
@@ -310,16 +314,16 @@ type step rpos -> subst -> gstr -> step.
 
 % [icert F C T]: T is the icheck certificate of the nanoi certificate C
 % of F (icheck: the root, polarity 0, empty path and prefix).
-pred icert i:form, i:cert, o:icert.
+pred icert form, cert -> icert.
 icert F (c-start C) T :-
   atoms F [] As, reify As F R, gclause C (gcc I S Ps),
-  tree R => (mark-list Ps [], down [] I S [Ps] [] [] T), !.
+  (tree R ==> (mark-list Ps [], down [] I S [Ps] [] [] T)), !.
 
 % [down X I S Gs Path Fs T]: T proves the clause at I below the matrix at
 % X, in the instance S with the element certificates Gs (groups: a clause
 % and the e-clause levels below it) and the facts Fs.
-pred down i:rpos, i:rpos, i:subst, i:list (list gcert), i:list step,
-  i:list fact, o:icert.
+pred down rpos, rpos, subst, list (list gcert), list step,
+  list fact -> icert.
 down I I S Gs Path Fs T :- !, node I S Gs Path Fs T.
 down X I S Gs Path Fs T :-
   std.length X N, std.nth N I D, std.append X [D] X1,
@@ -335,8 +339,8 @@ pass X ff S T1 (ibeta V T1 itrue) :-
   kind-at X k-beta, kind-at {std.append X [tt]} k-true, look S X V.
 
 % [node X S Gs Path Fs T]: T proves the node at X of the clause.
-pred node i:rpos, i:subst, i:list (list gcert), i:list step, i:list fact,
-  o:icert.
+pred node rpos, subst, list (list gcert), list step, list fact ->
+  icert.
 % an element: its certificate, with the lemmas of the elements before it
 node X S Gs Path Fs T :- element-at Gs X C Before, !,
   with-lemmas Before (cert X S Path Fs C T).
@@ -353,16 +357,16 @@ node X S Gs Path Fs (ialpha D T) :- kind-at X k-alpha,
 
 % [element-at Gs X C Before]: C, in a group of Gs, is the certificate of
 % the element at X, after the certificates Before of its group.
-pred element-at i:list (list gcert), i:rpos, o:gcert, o:list gcert.
+pred element-at list (list gcert), rpos -> gcert, list gcert.
 element-at Gs X C Before :- std.mem Gs G, split-at G X Before C.
 
-pred split-at i:list gcert, i:rpos, o:list gcert, o:gcert.
+pred split-at list gcert, rpos -> list gcert, gcert.
 split-at [C|_] X [] C :- cert-pos C X, !.
 split-at [D|Cs] X [D|Before] C :- split-at Cs X Before C.
 
 % [cert X S Path Fs C T]: T proves the element at X, in the instance S,
 % with its certificate C.
-pred cert i:rpos, i:subst, i:list step, i:list fact, i:gcert, o:icert.
+pred cert rpos, subst, list step, list fact, gcert -> icert.
 % decomposition: the clause taken in the nested matrix J
 cert _ S Path Fs (g-mat J (gcc I Vs Ps)) T :-
   down J I {std.append Vs S} [Ps] Path Fs T.
@@ -389,8 +393,8 @@ cert X S Path Fs (g-ext _ Y (gcc _ _ Cs) E Way _) T :-
 
 % [ext M X S Path Fs Y Cs E Way T]: the extension from X to Y, with the
 % e-clause certificates Cs, in the mode M.
-pred ext i:mode, i:rpos, i:subst, i:list step, i:list fact, i:rpos,
-  i:list gcert, i:geqn, i:subst, o:icert.
+pred ext mode, rpos, subst, list step, list fact, rpos,
+  list gcert, geqn, subst -> icert.
 ext M X S Path Fs Y Cs E Way T :-
   at X P (fatom K), sides P E Pre _, own P X Y E Way V SY,
   Path1 = {on-path M X [pr X V|S] Pre Path},
@@ -410,8 +414,8 @@ conn _ V Y SY Ts (iconn V Y SY Ts).
 
 % [nodes Xs S Gs Path Fs Ts]: Ts prove the nodes Xs, the lemma facts of
 % each for the next ones (icheck_all).
-pred nodes i:list rpos, i:subst, i:list (list gcert), i:list step,
-  i:list fact, o:list icert.
+pred nodes list rpos, subst, list (list gcert), list step,
+  list fact -> list icert.
 nodes [] _ _ _ _ [].
 nodes [X|Xs] S Gs Path Fs [T|Ts] :-
   node X S Gs Path Fs T, std.append {ilems X S T} Fs Fs1,
@@ -443,12 +447,12 @@ isw Path SY Pre P R [D|Y] Xs :-
 
 % [covered Path SY X]: a literal of Path lies below X, with the ground
 % prefix of the instance SY at X.
-pred covered i:list step, i:subst, i:rpos.
+pred covered list step, subst, rpos.
 covered Path SY X :-
   std.mem Path (step E SE _), prefix-of X E, gpre SE X G, gpre SY X G1, G1 = G, !.
 
 % [prefix-of X E]: the position X is above E (pref).
-pred prefix-of i:rpos, i:rpos.
+pred prefix-of rpos, rpos.
 prefix-of [] _.
 prefix-of [D|X] [D|E] :- prefix-of X E.
 
@@ -471,7 +475,11 @@ split-way Y [C|Cs] [C|Os] Gs :- split-way Y Cs Os Gs.
 func rocq-list list string -> string.
 rocq-list [] "[::]".
 rocq-list [S|Ss] R :-
-  std.fold Ss S (x\ a\ b\ b is a ^ "; " ^ x) R0, R is "[:: " ^ R0 ^ "]".
+  std.fold Ss S add-item R0, R is "[:: " ^ R0 ^ "]".
+
+% [add-item X L L']: L' is L, the items so far, then X (separated by ";").
+func add-item string, string -> string.
+add-item X L L1 :- L1 is L ^ "; " ^ X.
 
 func rocq-form rform -> string.
 rocq-form (fatom N) S :- S is "(FAtom " ^ {std.any->string N} ^ ")".
@@ -527,7 +535,7 @@ rocq-header :-
 
 % [rocq-example Name F C]: prints a Rocq example checking the certificate
 % C of F with icheck.
-pred rocq-example i:string, i:form, i:cert.
+pred rocq-example string, form, cert.
 rocq-example Name F C :-
   icert F C T, atoms F [] As, reify As F R,
   print "Example" Name ": icheck" {rocq-form R} {rocq-icert T} ".",

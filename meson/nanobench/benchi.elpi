@@ -10,11 +10,11 @@ accumulate toicheck.
 
 type tptp-eq ind -> ind -> form.     % TPTP equality, a plain predicate
 
-pred bench-problem o:string, o:form.
-pred bench-noeq o:string, o:form.
+pred bench-problem -> string, form.
+pred bench-noeq -> string, form.
 
 % [schedule Stage Set]: the settings of nanocopi.sh, in order.
-pred schedule o:string, o:list setting.
+pred schedule -> string, list setting.
 schedule "1" [cut, comp 6].
 schedule "2" [scut].
 schedule "3" [scut, cut].
@@ -29,11 +29,11 @@ schedule "11" [noeq, reo 64, cut].
 schedule "12" [].
 
 % [problem-for Set Name F]: the formula, without equality axioms for noeq.
-pred problem-for i:list setting, o:string, o:form.
+pred problem-for list setting -> string, form.
 problem-for Set Name F :- std.mem! Set noeq, bench-noeq Name F, !.
 problem-for _ Name F :- bench-problem Name F.
 
-pred run i:list string.
+pred run list string.
 run [Stage] :-
   schedule Stage Set, problem-for Set Name F,
   std.time (if (nanoi-with Set F _) (R = "proved") (R = "failed")) T,
@@ -43,16 +43,16 @@ run [Stage] :-
 % Closes Candidates": the literals the search tried to close and the
 % extension candidates it took from the database, a fingerprint of the
 % search (equal counts before and after a change that must not alter it).
-pred steps i:list string.
+pred steps list string.
 steps [Stage] :-
   schedule Stage Set, problem-for Set Name F, new_safe Cl, new_safe Ca,
-  (((pi B P A Pre Q C\ close B P A Pre Q C :- stash_in_safe Cl 1, fail),
-    (pi B G B'\ within B G B' :- stash_in_safe Ca 1, fail)) => nanoi-with Set F _), !,
+  ((pi B P A Pre Q C\ close B P A Pre Q C :- stash_in_safe Cl 1, fail) ==>
+   (pi B G B'\ within B G B' :- stash_in_safe Ca 1, fail) ==> nanoi-with Set F _), !,
   print "STEPS" Name {std.length {open_safe Cl}} {std.length {open_safe Ca}}.
 
 % [rocq Stage]: prints a Rocq file checking with icheck the certificate
 % found at the stage Stage.
-pred rocq i:list string.
+pred rocq list string.
 rocq [Stage] :-
   schedule Stage Set, problem-for Set _ F, nanoi-with Set F C, !,
   rocq-header, rocq-example "ok" F C.

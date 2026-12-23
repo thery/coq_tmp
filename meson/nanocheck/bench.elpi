@@ -10,10 +10,10 @@ accumulate tofcheck.
 
 type tptp-eq ind -> ind -> form.     % TPTP equality, a plain predicate
 
-pred bench-problem o:string, o:form.
+pred bench-problem -> string, form.
 
 % [schedule Entry Set]: the settings of the entries of run.sh's SCHEDULE.
-pred schedule o:string, o:list opt.
+pred schedule -> string, list opt.
 schedule "1" [cut, comp 7].
 schedule "2" [reo 22, conj, cut].
 schedule "3" [scut].
@@ -35,9 +35,9 @@ schedule "18" [reo 48, cut].
 schedule "19" [reo 64, scut].
 schedule "20" [].
 
-pred rocq i:list string.
+pred rocq list string.
 rocq [Entry] :- schedule Entry Set, bench-problem _ F, rocq-header,
   if (translate Set F R T) (rocq-example "p" R T) (out "(* no certificate *)\n").
 
-pred translate i:list opt, i:form, o:rform, o:fcert.
+pred translate list opt, form -> rform, fcert.
 translate Set F R T :- nano-set Set F C, !, fcert F C R T.

@@ -7,7 +7,7 @@
 % restricted backtracking, iterative deepening and settings, and his
 % T-string unification of the prefixes once the proof is found.  Its
 % Prolog devices are replaced by λProlog ones: binders for the variables of
-% a clause (a copy is an application), => for the literal database, the
+% a clause (a copy is an application), ==> for the literal database, the
 % path, the lemmas and the copies in use, the certificate for the prefix
 % equations, a safe for the pathlim flag (doc/nanoi.typ).
 %
@@ -39,7 +39,7 @@ type c-ext pos -> pos -> clause-cert -> eqn -> list val -> cert.
 
 % [solve C]: the domain conditions, then the equations of the proof C
 % (l. 41); C holds them, in the order of Otten's VarS and PreS.
-pred solve i:cert.
+pred solve cert.
 solve (c-start (cc _ _ Ds Cs)) :-
   std.append {vars Cs} {std.rev Ds} Vs, domain-all Vs, unify-all {equations Cs}.
 
@@ -69,7 +69,7 @@ equations [c-ext _ _ (cc _ _ _ Cs) E _|Rest] [E|Es] :-
 
 % [prove B K Es Cs]: Cs proves the elements Es of the instance K, with B
 % path extensions left.
-pred prove i:nat, i:copy, i:list elem, o:list cert.
+pred prove nat, copy, list elem -> list cert.
 prove _ _ [] [].                                          % axiom, l. 50
 prove B K [mat J Cs|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % decomposition, l. 53-58
   std.mem Cs (cla I Bd), open Bd Vs Ds Body,
@@ -78,20 +78,20 @@ prove B K [sub J I Vs Ds Body|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % l. 53-58,
   enter B K J I Vs Body Ps, prove B K Es Qs.
 prove B K [lit P A Pre Q|Es] [C|Cs] :- setting cut, !,    % l. 61-82, with cut (l. 80)
   regular [lit P A Pre Q|Es], close B P A Pre Q C, !,
-  lemma P A Pre => prove B K Es Cs.
+  lemma P A Pre ==> prove B K Es Cs.
 prove B K [lit P A Pre Q|Es] [C|Cs] :-                    % l. 61-82
   regular [lit P A Pre Q|Es], close B P A Pre Q C,
-  lemma P A Pre => prove B K Es Cs.
+  lemma P A Pre ==> prove B K Es Cs.
 
 % [enter B K J I Vs Es Ps]: the clause I (variables Vs) of the matrix J of
 % the instance K (PI gets I and J^K, l. 55).
-pred enter i:nat, i:copy, i:pos, i:pos, i:list val, i:list elem, o:list cert.
+pred enter nat, copy, pos, pos, list val, list elem -> list cert.
 enter B K J I Vs Es Ps :-
-  entered J K => on-clause I K => instance K I K Vs => prove B K Es Ps.
+  entered J K ==> on-clause I K ==> instance K I K Vs ==> prove B K Es Ps.
 
 % [close B P A Pre Q C]: the literal A^P (prefix Pre, position Q) is
 % closed by a lemma, a reduction or an extension.
-pred close i:nat, i:pol, i:form, i:pstr, i:pos, o:cert.
+pred close nat, pol, form, pstr, pos -> cert.
 close _ P A Pre Q (c-lem Q Pre) :-                        % lemma, l. 65-66
   lemma P A' Pre', A' == A, Pre' == Pre.
 close _ P A Pre Q (c-red Q Q' E) :-                       % reduction, l. 68-70
@@ -100,7 +100,7 @@ close B P A Pre Q (c-ext Q Q' (cc I Vs Ds Cs) E Way) :-   % extension, l. 72-78
   literal {flip P} {key A} X, fresh X (entry A Pre' Q' L G), within B G B',
   check P Pre Pre', e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
   way L Way,
-  pi k\ on-path P A Pre Q => on-clause I k => instance Parent I k Vs =>
+  pi k\ on-path P A Pre Q ==> on-clause I k ==> instance Parent I k Vs ==>
         prove B' k Es Cs.
 
 % [way L Vs]: the variables of all the clauses of the way L.
@@ -110,18 +110,19 @@ way (lv _ Vs _ _ (inside _ L)) Ws :- std.append Vs {way L} Ws.
 
 % ---------------------------------------------------------------- start rule
 
-% [start B M C]: the start clause proved with B extensions, then the prefix
-% equations solved (start rule, l. 35-41).
-pred start i:nat, i:mtx, o:cert.
-start B M C :-
-  start-clause M (cla I Bd), open Bd Vs Ds Es, C = c-start (cc I Vs Ds Cs),
-  (pi k\ on-clause I k => instance root I k Vs => prove B k Es Cs), solve C.
+% [start M C]: the start clause proved with the B extensions of
+% [path-limit B], then the prefix equations solved (start rule, l. 35-41).
+pred start mtx -> cert.
+start M C :-
+  path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
+  C = c-start (cc I Vs Ds Cs),
+  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Cs), solve C.
 
 % [nanoi-with Set F C]: C proves F with the settings Set (prove2, l. 30-32).
-pred nanoi-with i:list setting, i:form, o:cert.
+pred nanoi-with list setting, form -> cert.
 nanoi-with Set F C :-
-  with Set (matrix-of F M), with-index M (search Set 1 (b\ start b M C)).
+  with Set (matrix-of F M), with-index M (search Set 1 (start M C)).
 
 % [nanoi F C]: Otten's default settings [cut,comp(6)] (prove/2, l. 28).
-pred nanoi i:form, o:cert.
+pred nanoi form -> cert.
 nanoi F C :- nanoi-with [cut, comp 6] F C.

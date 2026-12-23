@@ -8,7 +8,7 @@
 accumulate nanoi.
 
 % [case Name S T N]: tunify S [] T has N solutions (a, b, c constants).
-pred case o:string, o:pstr, o:pstr, o:int.
+pred case -> string, pstr, pstr, int.
 case "aVb=Wb" [A, V_, B] [W_, B] 0 :- consts A B _.
 case "Wb=aVb" [W_, B] [A, V_, B] 0 :- consts A B _.
 case "aVbc=Wc" [A, V_, B, C] [W_, C] 1 :- consts A B C.
@@ -21,13 +21,13 @@ case "aVX=Wbc" [A, V_, X_] [W_, B, C] 3 :- consts A B C.
 case "VbX=aWc" [V_, B, X_] [A, W_, C] 1 :- consts A B C.
 
 % Three prefix constants.
-pred consts o:pre, o:pre, o:pre.
+pred consts -> pre, pre, pre.
 consts (pc [left] []) (pc [right] []) (pc [left, left] []).
 
-pred main i:list string.
+pred main list string.
 main _ :- std.forall {std.findall (case _ _ _ _)} check-case.
 
-pred check-case i:prop.
+pred check-case prop.
 check-case (case Name S T N) :-
   std.findall (tunify S [] T) L, std.length L M,
   if (M = N) (print Name "ok" M) (print Name "DIFFERENT" M "expected" N).

@@ -6,7 +6,7 @@
 % with the same settings (cut, scut, conj, reo(N), comp(N)).  Its Prolog
 % devices are replaced by λProlog ones: binders for the variables of a
 % clause (a copy is an application), pi-closed hypothetical clauses for
-% the literal index (asserted lit/4 facts), => for the path, the lemmata
+% the literal index (asserted lit/4 facts), ==> for the path, the lemmata
 % and the copies in use, a safe for the pathlim flag.
 %
 % This file: the rules, which build a certificate; the rest is in
@@ -31,47 +31,49 @@ type c-ext pol -> form -> int -> int -> list ind -> list cert -> cert.
 
 % [prove D Es Cs]: Cs proves the elements Es of a clause of copy D, the
 % path being of length D (prove/8, l. 47-74).
-pred prove i:int, i:list elem, o:list cert.
+pred prove int, list elem -> list cert.
 prove _ [] [].                                    % axiom, l. 48
 prove D [mat J Cls | Es] [c-dec I Vs C | Cs] :-   % decomposition, l. 51-55
   std.mem Cls Cl, open-clause Cl I Vs Fs,
-  (entered J D => in-clause I D Vs => prove D Fs C),
+  (entered J D ==> in-clause I D Vs ==> prove D Fs C),
   prove D Es Cs.
 prove D [lit P A | Es] [C | Cs] :-                % literal, l. 58-74
   not (irregular [lit P A | Es]),
   restricted (close D P A C),
-  (lemma P A => prove D Es Cs).
+  (lemma P A ==> prove D Es Cs).
 
 % [close D P A C]: C closes the literal A^P (l. 62-71).
-pred close i:int, i:pol, i:form, o:cert.
+pred close int, pol, form -> cert.
 close _ P A (c-lem P A) :- lemma P B, A == B.     % lemma, l. 62
 close _ P A (c-red Q A) :- flip P Q, path Q A.    % reduction, l. 64-65
 close D P A (c-ext Q A I K Vs Cs) :-              % extension, l. 67-71
   flip P Q, connect D Q A R, ext R 0 I Vs Es, extended,
   K is D + 1,
-  (path P A => copied I K => in-clause I K Vs => prove K Es Cs).
+  (path P A ==> copied I K ==> in-clause I K Vs ==> prove K Es Cs).
 
 % [extended]: called at each extension (nanoCoP's extension step); nanorun
-% adds a clause in front that counts them.
-pred extended.
+% adds a clause in front that counts them.  Its type stat marks it, for
+% elpi-erase, as a hook that the search alone (nano-search.elpi) drops.
+typeabbrev stat prop.
+type extended stat.
 extended.
 
 % -------------------------------------------------------------- start rule
 
-% [start Set M C]: the start rule (l. 34-39).
-pred start i:list opt, i:matrix, o:cert.
-start Set M (c-start I Vs Cs) :-
-  start-clause Set M Cl, open-clause Cl I Vs Es,
-  (in-clause I 0 Vs => prove 0 Es Cs).
+% [start M C]: the start rule (l. 34-39).
+pred start matrix -> cert.
+start M (c-start I Vs Cs) :-
+  start-clause M Cl, open-clause Cl I Vs Es,
+  (in-clause I 0 Vs ==> prove 0 Es Cs).
 
 % ------------------------------------------------------------ entry points
 
 % [nano-set Set F C]: C is a connection proof of F, searched with the
 % settings Set (prove2/3, l. 29-31).
-pred nano-set i:list opt, i:form, o:cert.
+pred nano-set list opt, form -> cert.
 nano-set Set F C :-
-  matrix Set F M, index M Fs, Fs => deepen M 1 Set (s\ start s M C).
+  matrix Set F M, index M Fs, Fs ==> deepen 1 Set (start M C).
 
 % [nano F C]: nanoCoP's prove/2 (l. 27): settings [cut, comp(7)].
-pred nano i:form, o:cert.
+pred nano form -> cert.
 nano F C :- nano-set [cut, comp 7] F C.

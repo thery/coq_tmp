@@ -4,12 +4,13 @@
 # ./test.sh [NAME...]   all problems, or the ones named
 # ./test.sh show NAME   prints a certificate
 # SEARCH=1 ./test.sh ... runs nano-search.elpi (no certificate) instead
+# ELPI: the elpi binary (default: elpi of the switch native, 3.7.1)
 cd "$(dirname "$0")" || exit 1
 eval "$(opam env --switch=native 2>/dev/null)"
 ulimit -v 8000000
 drv=test.elpi; [ -z "$SEARCH" ] || drv=test-search.elpi
 elpi_run () {
-  timeout "$1" nice -n 19 elpi -exec "$2" "$drv" -- "$3" 2>&1
+  timeout "$1" nice -n 19 "${ELPI:-elpi}" -exec "$2" "$drv" -- "$3" 2>&1
 }
 if [ "$1" = show ]; then
   elpi_run 300 show "$2" | grep -A1000 '^c-' | sed '/^$/,$d'

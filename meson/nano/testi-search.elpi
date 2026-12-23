@@ -6,22 +6,22 @@ accumulate nanoi-search.
 accumulate problems-i.
 
 % [verdict E R S]: S compares the result R with the expected one E.
-pred verdict i:expect, i:expect, o:string.
+pred verdict expect, expect -> string.
 verdict valid valid "ok".
 verdict invalid invalid "ok".
 verdict valid invalid "MISSED".
 verdict invalid valid "UNSOUND".
 
-pred one i:list string.
+pred one list string.
 one [Name] :- not (problem Name _ _), print Name "unknown problem".
 one [Name] :-
   problem Name E F,
-  std.time (if (bound 12 => nanoi F) (R = valid) (R = invalid)) T,
+  std.time (if (bound 12 ==> nanoi F) (R = valid) (R = invalid)) T,
   verdict E R V,
   print Name V T.
 
-pred problems i:list string.
+pred problems list string.
 problems _ :- std.forall {std.findall (problem _ _ _)} print-name.
 
-pred print-name i:prop.
+pred print-name prop.
 print-name (problem N _ _) :- print "name" N.

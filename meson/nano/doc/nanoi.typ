@@ -16,7 +16,7 @@ standalone Elpi interpreter (Elpi 3.7.1). The port is meant to be
 *faithful*: the same matrix, the same proof steps in the same order, the
 same strategy schedule, the same pruning and the same prefix unification.
 It is not a transliteration: the Prolog devices are replaced by λProlog
-and Elpi ones (binders, `=>`, clause indexing, safes). Faithfulness is
+and Elpi ones (binders, `==>`, clause indexing, safes). Faithfulness is
 measured, not claimed: on the problems below the extension and reduction
 steps of both provers are counted, and on two problems the full
 sequences of steps are compared (@results).
@@ -144,7 +144,7 @@ matrix Vs Q p1 (imp A B) Pre N [cla Q (bv Q v\ bd (Es v))] :-
 == Database, copies, path
 
 The database is a list of clauses `literal P K X` given to the search with
-`=>`. `X` is the literal's way, abstracted over the variables of all the
+`==>`. `X` is the literal's way, abstracted over the variables of all the
 clauses on it (`ax`, `av` binders); a database copy is `fresh X`, an
 application to new variables. `K` is the predicate symbol: Elpi indexes
 the first two arguments, as SWI-Prolog indexes the literal of `lit/4`.
@@ -152,7 +152,7 @@ the first two arguments, as SWI-Prolog indexes the literal of `lit/4`.
 Clause copies (Otten's `I^K`) are eigenvariables `pi k\`; the facts
 `on-clause I K` (`PI`), `entered J K` (`PI`, nested matrices) and
 `instance Parent I K Vs` (`MI`, the latest copy of a clause and its
-variables) are added with `=>`, as are the path (`on-path`) and the lemmas
+variables) are added with `==>`, as are the path (`on-path`) and the lemmas
 (`lemma`). The extension:
 
 ```
@@ -160,7 +160,7 @@ close B P A Pre Q (c-ext Q Q' (cc I Vs Ds Cs) E Way) :-
   literal {flip P} {key A} X, fresh X (entry A Pre' Q' L G), within B G B',
   check P Pre Pre', e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
   way L Way,
-  pi k\ on-path P A Pre Q => on-clause I k => instance Parent I k Vs =>
+  pi k\ on-path P A Pre Q ==> on-clause I k ==> instance Parent I k Vs ==>
         prove B' k Es Cs.
 ```
 
@@ -179,9 +179,10 @@ equation, each clause certificate its domains), and `solve` collects them
 in Otten's `PreS` and `VarS` order once the proof is found:
 
 ```
-start B M C :-
-  start-clause M (cla I Bd), open Bd Vs Ds Es, C = c-start (cc I Vs Ds Cs),
-  (pi k\ on-clause I k => instance root I k Vs => prove B k Es Cs), solve C.
+start M C :-
+  path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
+  C = c-start (cc I Vs Ds Cs),
+  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Cs), solve C.
 ```
 
 The first version of nanoi solved prefix equations eagerly, with a
@@ -200,15 +201,15 @@ solutions).
   columns: 2,
   [*nanoCoP-i (Prolog)*], [*nanoi (λProlog / Elpi)*],
   [`copy_term`, database retrieval for copies], [binders, copy = application to new variables],
-  [`lit/4` asserted, first-argument indexing], [`literal P K X` given with `=>`, `:index(1 1)` on polarity and predicate symbol],
+  [`lit/4` asserted, first-argument indexing], [`literal P K X` given with `==>`, `:index(1 1)` on polarity and predicate symbol],
   [clause indices and instance numbers `I^K`], [eigenvariables `pi k\`],
-  [`PI`, `MI` lists searched with `member`], [facts `on-clause`, `entered`, `instance` given with `=>`],
-  [`Path`, `Lem` arguments], [facts `on-path`, `lemma` given with `=>`],
+  [`PI`, `MI` lists searched with `member`], [facts `on-clause`, `entered`, `instance` given with `==>`],
+  [`Path`, `Lem` arguments], [facts `on-path`, `lemma` given with `==>`],
   [`assert(pathlim)`, `retract`], [a safe opened per path limit],
   [`length(Path,N), N < PathLim`], [a unary counter of extensions left],
   [`PreS`, `VarS` returned by every call], [held by the certificate, collected by `solve`],
   [`member(cut,Set) -> !`], [a clause with `setting cut, !` and a second clause without],
-  [`Set` argument], [facts `setting S` given with `=>`],
+  [`Set` argument], [facts `setting S` given with `==>`],
   [`findall` of the matrix clauses], [`std.findall` once, to build the database],
   [`unify_with_occurs_check`], [Elpi's unification (occurs check)],
 )

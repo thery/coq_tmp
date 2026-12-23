@@ -4,7 +4,7 @@
 % [problem Name E F]: F is a test, expected to be E.
 kind expect type.
 type valid, invalid expect.
-pred problem o:string, o:expect, o:form.
+pred problem -> string, expect, form.
 
 % ------------------------------------------------------------ propositional
 

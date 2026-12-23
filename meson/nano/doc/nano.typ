@@ -93,16 +93,16 @@ differently).
   columns: 3,
   [*nanoCoP (Prolog)*], [*nano (λProlog)*], [*why*],
   [`lit/4` facts asserted for each literal, with its β-clause (`assert_matrix`, l. 161-174); first-argument indexing; each retrieval copies the fact],
-  [one hypothetical clause `pi x1 .. xn\ literal P A G Route` per literal, added once with `=>`; `:index(1 1)` on polarity and predicate symbol],
+  [one hypothetical clause `pi x1 .. xn\ literal P A G Route` per literal, added once with `==>`; `:index(1 1)` on polarity and predicate symbol],
   [the `pi` of the clause renames its variables at each use: the copy is λProlog's, no `copy_term`],
   [path: a list argument, `member` + `unify_with_occurs_check` (reduction)],
-  [`path P A` facts added with `=>`, newest first as the list],
+  [`path P A` facts added with `==>`, newest first as the list],
   [scoped to the subproof, undone on backtracking; Elpi's unification has the occurs check],
   [lemmata: a list `Lem`, extended for the rest of the clause],
-  [`lemma P A => prove D Es Cs`],
+  [`lemma P A ==> prove D Es Cs`],
   [same scope by construction],
   [`PI` (indices on the path) and `MI` (matrix with the current copies), lists threaded through `prove` and `prove_ec` (l. 77-87)],
-  [`entered J K`, `in-clause I K Vs`, `copied I K` facts added with `=>`],
+  [`entered J K`, `in-clause I K Vs`, `copied I K` facts added with `==>`],
   [the current copy of a clause is the newest `copied` fact (or its enclosing clause's copy)],
   [copy number $K$ = length of `PI`],
   [$K$ = path length + 1],
@@ -129,18 +129,18 @@ The rules, as in `prove/8` (l. 47-74):
 ```
 prove D [mat J Cls | Es] [c-dec I Vs C | Cs] :-   % decomposition
   std.mem Cls Cl, open-clause Cl I Vs Fs,
-  (entered J D => in-clause I D Vs => prove D Fs C),
+  (entered J D ==> in-clause I D Vs ==> prove D Fs C),
   prove D Es Cs.
 prove D [lit P A | Es] [C | Cs] :-                % lemma, reduction, extension
   not (irregular [lit P A | Es]),
   restricted (close D P A C),
-  (lemma P A => prove D Es Cs).
+  (lemma P A ==> prove D Es Cs).
 
 close _ P A (c-lem P A) :- lemma P B, A == B.
 close _ P A (c-red Q A) :- flip P Q, path Q A.
 close D P A (c-ext Q A I K Vs Cs) :-
   flip P Q, connect D Q A R, ext R 0 I Vs Es, extended, K is D + 1,
-  (path P A => copied I K => in-clause I K Vs => prove K Es Cs).
+  (path P A ==> copied I K ==> in-clause I K Vs ==> prove K Es Cs).
 ```
 
 *The extension clause* (`prove_ec`, l. 77-87). The route of a literal

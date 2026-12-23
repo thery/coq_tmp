@@ -216,7 +216,7 @@ type ground, nonground grnd.
 % asserts lit/4 facts, l. 161-174); indexed on polarity and predicate.
 % The pair is the literal's key: its clause and its position there.
 :index(1 1)
-pred literal o:pol, o:form, o:grnd, o:pair int int, o:route.
+pred literal -> pol, form, grnd, pair int int, route.
 
 % [index M Fs]: Fs are the literal facts of M, in nanoCoP's order
 % (assert_matrix, l. 161-163).
@@ -243,11 +243,15 @@ index-abs R Xs I Vs (done Es) Fs :-
 % nor a matrix (whose index holds nanoCoP's unbound copy number), l. 173.
 func grounded list ind, list elem -> grnd.
 grounded Xs Es G :-
-  if (std.exists Es is-mat ; std.exists Xs (x\ occurs x Es))
+  if (std.exists Es is-mat ; std.exists Xs (occurs-in Es))
      (G = nonground) (G = ground).
 
-pred is-mat i:elem.
+pred is-mat elem.
 is-mat (mat _ _).
+
+% [occurs-in Es X]: the variable X occurs in the elements Es.
+pred occurs-in list elem, ind.
+occurs-in Es X :- occurs X Es.
 
 % [pi-all Fx Fs]: Fs are the facts Fx, each closed over the variable.
 func pi-all (ind -> list prop) -> list prop.
@@ -283,17 +287,17 @@ kind opt type.
 type cut, scut, conj opt.
 type comp, reo int -> opt.
 
-% The search context, extended with => and so undone on backtracking.
-pred setting i:opt.                   % a setting of this search
-pred limit o:int.                     % nanoCoP's PathLim
-pred flag o:safe.                     % nanoCoP's pathlim flag
+% The search context, extended with ==> and so undone on backtracking.
+pred setting opt.                     % a setting of this search
+pred limit -> int.                    % nanoCoP's PathLim
+pred flag -> safe.                    % nanoCoP's pathlim flag
 :index(1 1)
-pred path o:pol, o:form.              % the active path, newest first
+pred path -> pol, form.               % the active path, newest first
 :index(1 1)
-pred lemma o:pol, o:form.             % nanoCoP's Lem
-pred entered o:int, o:int.            % matrix J of copy K is on PI
-pred in-clause o:int, o:int, o:list ind. % clause I of copy K is on PI
-pred copied o:int, o:int.             % copy K of clause I is in MI
+pred lemma -> pol, form.              % nanoCoP's Lem
+pred entered -> int, int.             % matrix J of copy K is on PI
+pred in-clause -> int, int, list ind.    % clause I of copy K is on PI
+pred copied -> int, int.              % copy K of clause I is in MI
 
 % Copies: nanoCoP numbers a copy by the length of PI, here by the path
 % length where it starts plus 1; both grow along a branch.  So the clause
@@ -308,12 +312,12 @@ open-clause (cl I A) I Vs Es :- inst A Vs Es.
 open-clause (ci I Vs Es) I Vs Es.
 
 % [irregular Es]: a literal of Es is on the path (regularity, l. 60).
-pred irregular i:list elem.
+pred irregular list elem.
 irregular [lit P A | _] :- path P B, A == B.
 irregular [_ | Es] :- irregular Es.
 
 % [restricted G]: G; with the setting cut, its first solution (l. 73).
-pred restricted i:prop.
+pred restricted prop.
 restricted G :- setting cut, !, G, !.
 restricted G :- G.
 
@@ -322,13 +326,13 @@ restricted G :- G.
 % of a ground clause; a refusal sets the flag (l. 67-69).  At the bound the
 % route of a literal is fetched only once the literal is allowed: binding
 % R copies it, and most literals are refused there.
-pred connect i:int, i:pol, i:form, o:route.
+pred connect int, pol, form -> route.
 connect D Q A R :- limit L, D < L, !, literal Q A _ _ R.   % K<PathLim
 connect _ Q A R :- literal Q A G Id _, allowed G Q A Id R.
 
 % [allowed G Q A Id R]: at the bound, the literal of key Id, in a clause of
 % groundness G, is allowed with route R.
-pred allowed i:grnd, i:pol, i:form, i:pair int int, o:route.
+pred allowed grnd, pol, form, pair int int -> route.
 allowed ground Q A Id R :- literal Q A ground Id R, !.     % Grnd1=g
 allowed nonground _ _ _ _ :- flag S, set-flag S, fail.     % assert(pathlim)
 
@@ -345,7 +349,7 @@ set-flag _.
 % taken; else, unless this copy is on the path with the same variables,
 % the extension clause is a new copy of this clause I, with variables Vs
 % and the elements Es left of the route.
-pred ext i:route, i:int, o:int, o:list ind, o:list elem.
+pred ext route, int -> int, list ind, list elem.
 ext (step I Vs _ J R) Kp I' Vs' Es :-                      % l. 79-84
   current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc I' Vs' Es.
 % nanoCoP recognizes a step of the route by the shape of the β-clause: a
@@ -383,15 +387,15 @@ beta (step _ _ Es J R) [mat J [ci I Vs Fs] | Es] :- head R I Vs, beta R Fs.
 
 % ---------------------------------------------------------- start clauses
 
-% [start-clause Set M Cl]: a start clause (l. 35-38).
-pred start-clause i:list opt, i:matrix, o:clause.
-start-clause Set M Cl :- std.mem! Set scut, !, first-start M Cl, !. % l. 35-36
-start-clause _ (split Cs _) Cl :- !, std.mem Cs Cl.               % l. 37
-start-clause _ (plain Cs) Cl :- std.mem Cs C, positive C Cl.      % l. 38
+% [start-clause M Cl]: a start clause (l. 35-38).
+pred start-clause matrix -> clause.
+start-clause M Cl :- setting scut, !, first-start M Cl, !.     % l. 35-36
+start-clause (split Cs _) Cl :- !, std.mem Cs Cl.               % l. 37
+start-clause (plain Cs) Cl :- std.mem Cs C, positive C Cl.      % l. 38
 
 % [first-start M Cl]: the candidates for the start clause of scut, the
 % first one being taken.
-pred first-start i:matrix, o:clause.
+pred first-start matrix -> clause.
 first-start (split [Cl|_] _) Cl.                       % first of the conjecture
 first-start M Cl :- std.mem {clauses M} C, positive C Cl. % a positive clause
 
@@ -415,23 +419,24 @@ positive-elem (mat J Cs) (mat J [P|Ps]) :-                       % l. 94, 97-99
 
 % ---------------------------------------------------------------- deepening
 
-% [deepen M L Set G]: iterative deepening from the bound L (l. 34-45), G
-% Set' running the start rule with the settings Set': the bound grows only
-% if it refused an extension; comp(N) restarts the search without
-% settings (complete) at the bound N, or when the bound did not matter.
-pred deepen i:matrix, i:int, i:list opt, i:(list opt -> prop).
-deepen M L Set G :- deepen-flag M {new_safe} L Set G.
+% [deepen L Set G]: iterative deepening from the bound L (l. 34-45) of the
+% start rule G, run with the settings Set in the context (setting): the
+% bound grows only if it refused an extension; comp(N) restarts the search
+% without settings (complete) at the bound N, or when the bound did not
+% matter.
+pred deepen int, list opt, prop.
+deepen L Set G :- deepen-flag {new_safe} L Set G.
 
-% [deepen-flag M S L Set G]: the same, with the flag S.
-pred deepen-flag i:matrix, i:safe, i:int, i:list opt, i:(list opt -> prop).
-deepen-flag _ S L Set G :-                                 % l. 34-39
-  ((pi o\ setting o :- std.mem! Set o) => flag S => limit L => G Set).
-deepen-flag M S L Set G :-                                 % l. 42-43
-  open_safe S [_|_], std.mem! Set (comp L), !, deepen M 1 [] G.
-deepen-flag M S L Set G :-                                 % l. 42, 44
-  open_safe S [_|_], !, L1 is L + 1, deepen M L1 Set G.
-deepen-flag M _ _ Set G :-                                 % l. 45
-  std.exists! Set is-comp, deepen M 1 [] G.
+% [deepen-flag S L Set G]: the same, with the flag S.
+pred deepen-flag safe, int, list opt, prop.
+deepen-flag S L Set G :-                                   % l. 34-39
+  ((pi o\ setting o :- std.mem! Set o) ==> flag S ==> limit L ==> G).
+deepen-flag S L Set G :-                                   % l. 42-43
+  open_safe S [_|_], std.mem! Set (comp L), !, deepen 1 [] G.
+deepen-flag S L Set G :-                                   % l. 42, 44
+  open_safe S [_|_], !, L1 is L + 1, deepen L1 Set G.
+deepen-flag _ _ Set G :-                                   % l. 45
+  std.exists! Set is-comp, deepen 1 [] G.
 
-pred is-comp i:opt.
+pred is-comp opt.
 is-comp (comp _).

@@ -23,7 +23,7 @@ type top, bot form.
 type all, ex (ind -> form) -> form.
 
 % [connective F]: F is not an atom.
-pred connective i:form.
+pred connective form.
 connective (and _ _).
 connective (or _ _).
 connective (imp _ _).
@@ -84,7 +84,7 @@ type bd list elem -> body.                   % the elements
 kind setting type.
 type cut, scut, conj, noeq setting.
 type comp, reo int -> setting.
-pred setting o:setting.
+pred setting -> setting.
 
 % [matrix Vs Q P F Pre N M]: M is the matrix of F^P with prefix Pre at the
 % position Q, under the variables Vs; N is its number of paths, a float:
@@ -301,11 +301,11 @@ type frame pos -> list val -> list (pair ind pstr) -> list elem -> pos -> frame.
 % [leaf C Fs Us P E]: E is the entry of a literal of polarity P in the
 % clause C, below the frames Fs; Us are the variables bound above (all
 % solutions, in Otten's order: append(ClaD,[M|ClaE],C), l. 105).
-pred leaf i:clause, i:list frame, i:list val, o:pol, o:abs entry.
+pred leaf clause, list frame, list val -> pol, abs entry.
 leaf (cla I B) Fs Us P E :- leaf-body I B [] [] Fs Us P E.
 
-pred leaf-body i:pos, i:body, i:list val, i:list (pair ind pstr),
-  i:list frame, i:list val, o:pol, o:abs entry.
+pred leaf-body pos, body, list val, list (pair ind pstr),
+  list frame, list val -> pol, abs entry.
 leaf-body I (bx Pr B) Vs Ds Fs Us P (ax E) :-
   pi x\ leaf-body I (B x) [tv x|Vs] [pr x Pr|Ds] Fs [tv x|Us] P (E x).
 leaf-body I (bv N B) Vs Ds Fs Us P (av E) :-
@@ -315,8 +315,8 @@ leaf-body I (bd Es) Vs Ds Fs Us P E :-
 
 % [leaf-elem X I Vs Ds Others Fs Us Es P E]: as [leaf], for the element X
 % of the clause I (variables Vs, domains Ds, elements Es, Others but X).
-pred leaf-elem i:elem, i:pos, i:list val, i:list (pair ind pstr), i:list elem,
-  i:list frame, i:list val, i:list elem, o:pol, o:abs entry.
+pred leaf-elem elem, pos, list val, list (pair ind pstr), list elem,
+  list frame, list val, list elem -> pol, abs entry.
 leaf-elem (lit P A Pre Q) I Vs Ds Others Fs Us Es P    % l. 111-113
     (done (entry A Pre Q L G)) :-
   wrap Fs (lv I Vs Ds Others here) L, ground-flag Us Es G.
@@ -324,7 +324,7 @@ leaf-elem (mat J Cs) I Vs Ds Others Fs Us _ P E :-       % l. 106-110
   std.mem Cs C, leaf C [frame I Vs Ds Others J|Fs] Us P E.
 
 % [pick L X L']: X is an element of L, L' the others in order.
-pred pick i:list A, o:A, o:list A.
+pred pick list A -> A, list A.
 pick [X|L] X L.
 pick [Y|L] X [Y|L'] :- pick L X L'.
 
@@ -336,28 +336,29 @@ wrap [frame I Vs Ds Others J|Fs] L L' :- wrap Fs (lv I Vs Ds Others (inside J L)
 % [ground-flag Us Es G]: G is gr if no variable of Us occurs in Es
 % (ground(C), l. 112).
 func ground-flag list val, list elem -> grnd.
-ground-flag Us Es ng :- std.exists Us (u\ occurs-in u Es), !.
+ground-flag Us Es ng :- std.exists Us (occurs-in Es), !.
 ground-flag _ _ gr.
 
-pred occurs-in i:val, i:list elem.
-occurs-in (tv X) Es :- occurs X Es.
-occurs-in (pv _ V) Es :- occurs V Es.
+% [occurs-in Es U]: the variable U occurs in the elements Es.
+pred occurs-in list elem, val.
+occurs-in Es (tv X) :- occurs X Es.
+occurs-in Es (pv _ V) :- occurs V Es.
 
 % [with-index M G]: G with the facts [literal P K E] of the matrix M in
 % the context, in Otten's database order; K is the predicate symbol
 % (first-argument indexing, as Prolog's on lit/4).
-pred with-index i:mtx, i:prop.
+pred with-index mtx, prop.
 with-index M G :-
   clauses M Cs, std.findall (leaf-of Cs _ _) Ls, with-literals {std.rev Ls} G.
 
-% [with-literals Ls G]: G with the literals Ls in the context; => puts a
+% [with-literals Ls G]: G with the literals Ls in the context; ==> puts a
 % clause before those given earlier, so the first of Ls comes last.
-pred with-literals i:list prop, i:prop.
+pred with-literals list prop, prop.
 with-literals [] G :- G.
 with-literals [leaf-of _ P E|Ls] G :-
-  entry-key E K, (literal P K E => with-literals Ls G).
+  entry-key E K, (literal P K E ==> with-literals Ls G).
 
-pred leaf-of i:list clause, o:pol, o:abs entry.          % assert_matrix, l. 100-102
+pred leaf-of list clause -> pol, abs entry.              % assert_matrix, l. 100-102
 leaf-of Cs P E :- std.mem Cs C, leaf C [] [] P E.
 
 % [entry-key E K]: K is the predicate symbol of the literal of E.
@@ -374,7 +375,7 @@ key A K :- constant A K _.
 
 % [prefix-unify S W T]: S·W = T, S the prefix of the literal of polarity 1,
 % W a new variable; all solutions on backtracking (prefix_unify, l. 216-219).
-pred prefix-unify i:pstr, i:pre, i:pstr.
+pred prefix-unify pstr, pre, pstr.
 prefix-unify S W T :- flat S S1, std.append S1 [W] S2, flat T T1, tunify S2 [] T1.
 
 % [flat S S']: the characters of S, values of bound variables spliced in
@@ -388,7 +389,7 @@ flat [C|S] [C|L] :- flat S L.
 % [tunify S Z T]: Otten and Kreitz's T-string unification, rule for rule
 % as Otten's tunify (ARQNL 2016, Fig. 4); Z is the part of T already
 % given to the variable at the head of S.
-pred tunify i:pstr, i:pstr, i:pstr.
+pred tunify pstr, pstr, pstr.
 tunify [] [] [].                                          % l. 221
 tunify [] [] [X|T] :- tunify [X|T] [] [].                 % l. 222
 tunify [X|S] [] [Y|T] :- same-char X Y, !, tunify S [] T. % l. 223-225
@@ -407,7 +408,7 @@ tunify [V|S] Z [X|T] :- shift S T X,                      % l. 236-237
   std.append Z [X] Z1, tunify [V|S] Z1 T.
 
 % [same-char X Y]: the same variable, or two constants that unify.
-pred same-char i:pre, i:pre.
+pred same-char pre, pre.
 same-char X Y :- var X, !, var Y, same_var X Y.
 same-char X Y :- not (var Y), X = Y.
 
@@ -435,23 +436,23 @@ func equation pol, pstr, pstr -> eqn.
 equation p1 S T (eqn S _ T).
 equation p0 T S (eqn S _ T).
 
-pred domain-all i:list (pair ind pstr).                  % domain_cond, l. 242-243
+pred domain-all list (pair ind pstr).                    % domain_cond, l. 242-243
 domain-all [].
 domain-all [pr X P|Ds] :- addco X P, domain-all Ds.
 
 % [addco X P]: the Skolem terms of the value of X have prefixes that are
 % initial parts of P (Otten 2005, Lemma 1; addco, l. 245-247).
-pred addco i:ind, i:pstr.
+pred addco ind, pstr.
 addco X _ :- var X, !.
 addco (sk _ _ P1) P :- !, prefix-unify P1 _ P.
 :untyped
 addco T P :- constant T _ Args, addco-all Args P.
 
-pred addco-all i:list ind, i:pstr.
+pred addco-all list ind, pstr.
 addco-all [] _.
 addco-all [X|Xs] P :- addco X P, addco-all Xs P.
 
-pred unify-all i:list eqn.                               % prefix_unify, l. 216-219
+pred unify-all list eqn.                                 % prefix_unify, l. 216-219
 unify-all [].
 unify-all [eqn S W T|Es] :- prefix-unify S W T, unify-all Es.
 
@@ -468,14 +469,14 @@ type s nat -> nat.
 kind copy type.
 type root copy.
 
-% The search context, extended with => and so undone on backtracking.
+% The search context, extended with ==> and so undone on backtracking.
 :index(1 1)
-pred literal o:pol, o:any, o:abs entry.   % the database (lit/4)
-pred on-path o:pol, o:form, o:pstr, o:pos. % Path
-pred lemma o:pol, o:form, o:pstr.          % Lem
-pred entered o:pos, o:copy.                % PI: a matrix entered in an instance
-pred on-clause o:pos, o:copy.              % PI: a clause instance
-pred instance o:copy, o:pos, o:copy, o:list val.
+pred literal -> pol, any, abs entry.      % the database (lit/4)
+pred on-path -> pol, form, pstr, pos.      % Path
+pred lemma -> pol, form, pstr.             % Lem
+pred entered -> pos, copy.                 % PI: a matrix entered in an instance
+pred on-clause -> pos, copy.               % PI: a clause instance
+pred instance -> copy, pos, copy, list val.
   % MI: in the instance of its parent, the latest instance of a clause
 func hits -> safe.                         % the pathlim flag
 
@@ -491,7 +492,7 @@ regular Es :-
 % [within B G B']: an extension may go on, B' extensions are left after
 % it: a clause without variables is not limited; at the limit, the flag
 % is set (l. 73-74).
-pred within i:nat, i:grnd, o:nat.
+pred within nat, grnd -> nat.
 within (s B) _ B :- !.
 within z gr z :- !.
 within z ng _ :- hits S, open_safe S [], stash_in_safe S "hit", fail.
@@ -500,8 +501,8 @@ within z ng _ :- hits S, open_safe S [], stash_in_safe S "hit", fail.
 
 % [e-clause Parent L Parent' I Vs Ds Es]: the extension clause of the way
 % L (prove_ec, l. 85-95).
-pred e-clause i:copy, i:level, o:copy, o:pos, o:list val,
-  o:list (pair ind pstr), o:list elem.
+pred e-clause copy, level -> copy, pos, list val,
+  list (pair ind pstr), list elem.
 % l. 87-92: the path entered the latest instance; go down in it
 e-clause Parent (lv I Vs _ _ (inside J L)) Parent' I' Vs' Ds' Es' :-
   latest Parent I K V, entered J K, Vs = V,
@@ -531,36 +532,40 @@ rest-of (inside J (lv I Vs Ds Os N)) Others [sub J I Vs Ds Es|Others] :-
 
 % [start-clause M C]: with [scut], the first one only; with [conj], a
 % clause of the conclusion; otherwise a positive clause (l. 36-39).
-pred start-clause i:mtx, o:clause.
+pred start-clause mtx -> clause.
 start-clause M C :- setting scut, !, first-start M C, !.
 start-clause (split MC _) C :- !, std.mem MC C.
 start-clause (plain M) C :- std.mem M C0, positive C0 C.
 
-pred first-start i:mtx, o:clause.
+pred first-start mtx -> clause.
 first-start (split [C|_] _) C.
 first-start M C :- clauses M Cs, std.mem Cs C0, positive C0 C.
 
-% [search Set N G]: G B proves the start clause with B extensions left;
-% path limit N, then the next one if the limit was hit (or the complete
-% search from comp(N)); comp: complete search if the limit was not hit
-% (l. 43-47).  [bound N] in the context stops at N (tests).
-pred search i:list setting, i:int, i:(nat -> prop).
+% [search Set N G]: G, the start rule, proves the start clause with the
+% path extensions left given by [path-limit B] in the context; path limit
+% N, then the next one if the limit was hit (or the complete search from
+% comp(N)); comp: complete search if the limit was not hit (l. 43-47).
+% [bound N] in the context stops at N (tests).
+pred search list setting, int, prop.
 search Set N G :-
-  new_safe S, ( with Set (hits S => G {nat N})
-              ; next Set N S G ).
+  new_safe S, nat N B,
+  ( with Set (hits S ==> path-limit B ==> G) ; next Set N S G ).
 
-pred next i:list setting, i:int, i:safe, i:(nat -> prop).
+pred next list setting, int, safe, prop.
 next Set N S G :- open_safe S [_|_], !, not (bound N),
   if (std.mem! Set (comp N)) (search [] 1 G) (N1 is N + 1, search Set N1 G).
 next Set _ _ G :- std.mem! Set (comp _), !, search [] 1 G.
 
-pred bound o:int.
+pred bound -> int.
+
+% [path-limit B]: the start clause has B path extensions left (search).
+pred path-limit -> nat.
 
 func nat int -> nat.
 nat 0 z :- !.
 nat N (s M) :- N1 is N - 1, nat N1 M.
 
 % [with Set G]: G with the settings Set in the context.
-pred with i:list setting, i:prop.
+pred with list setting, prop.
 with [] G :- G.
-with [S|Set] G :- setting S => with Set G.
+with [S|Set] G :- setting S ==> with Set G.
