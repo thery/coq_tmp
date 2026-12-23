@@ -280,3 +280,15 @@ analogy, not measurements.
   (`eq_sym`, `eq_trans`), 51 (`eq_refl`, `eq_sym`, `eq_trans`) and a
   congruence (`eq_trans`, `f_equal`) are proved; Pelletier 49 (`eq_sym`,
   `eq_trans`, a congruence of P) is not: nano finds no proof in 900 s.
+  Times: `nano` 0.46 s (p48), 0.18 s (p51), `Qed` at most 0.07 s.
+- nanoCoP's step into a one-clause matrix (nano's second `ext` clause):
+  still no final certificate found that uses it.  Searched by comparing
+  nano's certificate with that of a copy of nano without that clause, on
+  small formulas built around the shape the rule needs (a clause whose
+  first element is a one-clause matrix with a variable, `(∀x. a x) ∨ l`
+  as a hypothesis or `(∃x. a x) ∧ l ∧ k` in the goal, with hypotheses
+  that make a subgoal connect to the later literal): 230 + 80 valid
+  formulas from two exhaustive families and 52 from 700 random ones,
+  plus about 15 crafted by hand: the same certificate every time (the
+  rule fires, but the proofs found close the literal otherwise).  So
+  that case of `isibs` and of the translation is still not tested.

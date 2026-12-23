@@ -274,9 +274,11 @@ Proof. nano [(@eq_sym T); (@eq_trans T)]. Qed.
 ```
 
 - Goals: `forall`/`exists` over one type `D`, `/\`, `\/`, `->`, `~`,
-  `<->`, `True`, `False`; an atom is a proposition whose arguments of type
-  `D` are terms: a bound variable, or a symbol applied to its arguments of
-  type `D` (the other arguments must not contain bound variables).  The
+  `<->`, `True`, `False`; an atom (a term of type `D`) is a head applied
+  to arguments: those of type `D` are terms, at any position (a bound
+  variable, or a term of the same form), the head and the others must not
+  contain bound variables (`R x 3` is the predicate `fun y => R y 3`
+  applied to `x`).  The
   facts `nano [h1; ..; hn]` are added as premises (an application is
   written in parentheses).
 - `D` needs an element: a variable of type `D` of the context or of the
