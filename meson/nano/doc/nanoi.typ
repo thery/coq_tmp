@@ -357,6 +357,8 @@ and was proved at stage 12.
 *Rocq.* `benchi/rocq.sh` on the 21 proofs of the sample (23 December, after
 the two fixes below; 4 GB per run, 1 job, load about 8): all 21
 certificates are accepted by Rocq (`benchi/results/rocq-sample21.txt`).
+Rerun after the cleaning pass (same day, load 8 to 10): again 21/21, with
+the same Rocq files and times within 10 %.
 18 convert in at most 1.3 s and 82 MB and are checked in at most 4.6 s;
 the three largest: SYJ204+1.011 conversion 7.4 s / 412 MB, Rocq 38 s /
 1.2 GB; SYJ202+1.005 15 s / 787 MB, Rocq 59 s / 1.6 GB (3122

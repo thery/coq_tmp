@@ -325,7 +325,8 @@ leaf-body I (bd Es) Vs Ds Fs Us P E :-
 % of the clause I (variables Vs, domains Ds, elements Es, Others but X).
 pred leaf-elem i:elem, i:pos, i:list val, i:list (pair ind pstr), i:list elem,
   i:list frame, i:list val, i:list elem, o:pol, o:abs entry.
-leaf-elem (lit P A Pre Q) I Vs Ds Others Fs Us Es P (done (entry A Pre Q L G)) :- % l. 111-113
+leaf-elem (lit P A Pre Q) I Vs Ds Others Fs Us Es P    % l. 111-113
+    (done (entry A Pre Q L G)) :-
   wrap Fs (lv I Vs Ds Others here) L, ground-flag Us Es G.
 leaf-elem (mat J Cs) I Vs Ds Others Fs Us _ P E :-       % l. 106-110
   std.mem Cs C, leaf C [frame I Vs Ds Others J|Fs] Us P E.
@@ -361,7 +362,8 @@ with-index M G :-
 % clause before those given earlier, so the first of Ls comes last.
 pred with-literals i:list prop, i:prop.
 with-literals [] G :- G.
-with-literals [leaf-of _ P E|Ls] G :- entry-key E K, (literal P K E => with-literals Ls G).
+with-literals [leaf-of _ P E|Ls] G :-
+  entry-key E K, (literal P K E => with-literals Ls G).
 
 pred leaf-of i:list clause, o:pol, o:abs entry.          % assert_matrix, l. 100-102
 leaf-of Cs P E :- std.mem Cs C, leaf C [] [] P E.
@@ -481,7 +483,8 @@ vars [c-ext _ _ (cc _ _ Ds Cs) _ _|Rest] Vs :-
 % (PreS, l. 57, 78, 82).
 func equations list cert -> list eqn.
 equations [] [].
-equations [c-mat _ (cc _ _ _ Cs)|Rest] Es :- std.append {equations Rest} {equations Cs} Es.
+equations [c-mat _ (cc _ _ _ Cs)|Rest] Es :-
+  std.append {equations Rest} {equations Cs} Es.
 equations [c-lem _ _|Rest] Es :- equations Rest Es.
 equations [c-red _ _ E|Rest] [E|Es] :- equations Rest Es.
 equations [c-ext _ _ (cc _ _ _ Cs) E _|Rest] [E|Es] :-
@@ -542,7 +545,7 @@ prove _ _ [] [].                                          % axiom, l. 50
 prove B K [mat J Cs|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % decomposition, l. 53-58
   std.mem Cs (cla I Bd), open Bd Vs Ds Body,
   enter B K J I Vs Body Ps, prove B K Es Qs.
-prove B K [sub J I Vs Ds Body|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % l. 53-58, copy given
+prove B K [sub J I Vs Ds Body|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % l. 53-58, a copy
   enter B K J I Vs Body Ps, prove B K Es Qs.
 prove B K [lit P A Pre Q|Es] [C|Cs] :- setting cut, !,    % l. 61-82, with cut (l. 80)
   regular [lit P A Pre Q|Es], close B P A Pre Q C, !,
@@ -559,7 +562,8 @@ enter B K J I Vs Es Ps :-
 
 % [regular Es]: no literal of Es is on the path (l. 63).
 func regular list elem.
-regular Es :- not (std.mem Es (lit P A Pre _), on-path P A' Pre' _, A' == A, Pre' == Pre).
+regular Es :-
+  not (std.mem Es (lit P A Pre _), on-path P A' Pre' _, A' == A, Pre' == Pre).
 
 % [close B P A Pre Q C]: the literal A^P (prefix Pre, position Q) is
 % closed by a lemma, a reduction or an extension.

@@ -14,9 +14,7 @@
 % Sections: formulas; the formula tree; ground prefixes; ground
 % certificates; lemmas; the walk; Rocq syntax.
 %
-% Signatures: func for the deterministic predicates (checked by Elpi).  No
-% :nooc: the ground copy holds only small terms, so the occurs check
-% costs little here.
+% Signatures: func for the deterministic predicates (checked by Elpi).
 
 accumulate nanoi.
 
@@ -247,7 +245,8 @@ with-lemmas Cs G :- lemma-scope {std.rev Cs} G.
 
 pred lemma-scope i:list gcert, i:prop.
 lemma-scope [] G :- G.
-lemma-scope [C|Cs] G :- closed-by C P A Pre, !, (lemma-cert P A Pre C => lemma-scope Cs G).
+lemma-scope [C|Cs] G :-
+  closed-by C P A Pre, !, (lemma-cert P A Pre C => lemma-scope Cs G).
 lemma-scope [_|Cs] G :- lemma-scope Cs G.
 
 % [closed-by C P A Pre]: C closes the literal A^P with the ground prefix Pre.
@@ -471,7 +470,8 @@ split-way Y [C|Cs] [C|Os] Gs :- split-way Y Cs Os Gs.
 % [rocq-list Ss S]: S is the Rocq list of the strings Ss.
 func rocq-list list string -> string.
 rocq-list [] "[::]".
-rocq-list [S|Ss] R :- std.fold Ss S (x\ a\ b\ b is a ^ "; " ^ x) R0, R is "[:: " ^ R0 ^ "]".
+rocq-list [S|Ss] R :-
+  std.fold Ss S (x\ a\ b\ b is a ^ "; " ^ x) R0, R is "[:: " ^ R0 ^ "]".
 
 func rocq-form rform -> string.
 rocq-form (fatom N) S :- S is "(FAtom " ^ {std.any->string N} ^ ")".
@@ -503,7 +503,8 @@ rocq-binding (pr Q G) S :- S is "(" ^ {rocq-pos Q} ^ ", " ^ {rocq-gstr G} ^ ")".
 func rocq-icert icert -> string.
 rocq-icert itrue "ITrue".
 rocq-icert ilem "ILem".
-rocq-icert (ialpha B T) S :- S is "(IAlpha " ^ {rocq-bool B} ^ " " ^ {rocq-icert T} ^ ")".
+rocq-icert (ialpha B T) S :-
+  S is "(IAlpha " ^ {rocq-bool B} ^ " " ^ {rocq-icert T} ^ ")".
 rocq-icert (ibeta G T0 T1) S :-
   S is "(IBeta " ^ {rocq-gstr G} ^ " " ^ {rocq-icert T0} ^ " " ^ {rocq-icert T1} ^ ")".
 rocq-icert (iconn V Y SY Ts) S :- rocq-conn "IConn" V Y SY Ts S.
