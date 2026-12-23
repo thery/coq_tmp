@@ -21,7 +21,8 @@ All the proofs found use no axiom or `Classical_Prop.classic` only.
 | + views in the context, boolean goals, propositional lemmas dropped, no anomaly (84430b3) | 43 | 41 | 9 | 144 |
 | + regressions of the sample repaired (0c8e8ab) | | | 9 | 163 |
 | 3. Brand's method (44b69bd) | | | 30 | 161 |
-| current (57d84a4) | | 20 of 216 (one file killed) | | |
+| before the repair (57d84a4) | | 20 of 216 (one file killed) | | |
+| repair (7850819) | | 41 | 32 | 164 |
 
 The solved sample is about one lemma in six of the 985 solved by the scan:
 it measures regressions. Empty cells were not measured.
@@ -157,5 +158,15 @@ rw_meson now first tries meson on the goal as it is, so that it proves
 all that meson proves; the time it then takes when meson fails is
 smaller since the third cause is repaired.
 
-Measured after the repair (one run at a time, under a 1-minute load of
-10, `ulimit -v 4000000`): see the tables below.
+Measured after the repair (one run at a time, started under a 1-minute
+load of 10, `ulimit -v 4000000`; results `results/repair-*`):
+
+- view: 41 of 239, as at 84430b3 (20 before the repair); lost
+  finset.eq_setXn (its search with the boolean equations read as
+  equivalences succeeds in 1.9 s, after 2.8 s of failures without and
+  with the equality axioms: 5 s in all) and path.sorted_ltn_nth_in;
+  gained fingraph.root_connect and fintype.subset_all.
+- equation: 32 of 211; the 30 of Brand's method kept, fintype.enum_val_nth
+  and nth_image gained.
+- solved sample: 164 of 164 (161 before the repair).
+- Axioms: none or `Classical_Prop.classic` only.
