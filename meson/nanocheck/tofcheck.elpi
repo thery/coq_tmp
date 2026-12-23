@@ -206,24 +206,28 @@ clause-node P R :- kind-of P R K, (K = k-beta ; K = k-lit), !.
 pred cpos o:int, o:rpos.          % clause index -> position
 pred dpos o:int, o:rpos.          % δ index -> position (Skolem symbol)
 
-% [num X P R I I1 Hs]: the indices I to I1 - 1 of nano's bm for the node
-% R^P at X, as clauses cpos and dpos.
-pred num i:rpos, i:bool, i:rform, i:int, o:int, o:list prop.
-num X P (qimp A qbot) I I1 Hs :- !, flipb P Q, snoc X ff X0, num X0 Q A I I1 Hs.
-num X P R I I1 Hs :- kind-of P R K, num-kind K X P R I I1 Hs.
+% [num RX P R I I1 Hs0 Hs]: Hs0 after the indices I to I1 - 1 of nano's bm
+% for the node R^P at the position X (RX: X reversed), as clauses cpos and
+% dpos (in reverse order).
+% No occurs check: binds only fresh outputs, to data of the input.
+:nooc
+pred num i:rpos, i:bool, i:rform, i:int, o:int, i:list prop, o:list prop.
+num RX P (qimp A qbot) I I1 Hs0 Hs :- !, flipb P Q, num [ff|RX] Q A I I1 Hs0 Hs.
+num RX P R I I1 Hs0 Hs :- kind-of P R K, num-kind K RX P R I I1 Hs0 Hs.
 
-pred num-kind i:nk, i:rpos, i:bool, i:rform, i:int, o:int, o:list prop.
-num-kind k-gamma X P R I I1 Hs :- child P R ff Q S, snoc X ff X0, num X0 Q S I I1 Hs.
-num-kind k-delta X P R I I1 [dpos I X|Hs] :-
-  child P R ff Q S, snoc X ff X0, I2 is I + 1, num X0 Q S I2 I1 Hs.
-num-kind k-alpha X P R I I1 Hs :-
-  child P R ff Q0 S0, child P R tt Q1 S1, snoc X ff X0, snoc X tt X1,
-  num X0 Q0 S0 I I2 H0, num X1 Q1 S1 I2 I1 H1, std.append H0 H1 Hs.
-num-kind k-beta X P R I I1 [cpos I2 X|Hs] :-
-  I2 is I + 1, I3 is I + 2,
-  child P R ff Q0 S0, child P R tt Q1 S1, snoc X ff X0, snoc X tt X1,
-  num X0 Q0 S0 I3 I4 H0, num X1 Q1 S1 I4 I1 H1, std.append H0 H1 Hs.
-num-kind k-lit X _ _ I I1 [cpos I2 X] :- I2 is I + 1, I1 is I + 2.
+:nooc
+pred num-kind i:nk, i:rpos, i:bool, i:rform, i:int, o:int, i:list prop, o:list prop.
+num-kind k-gamma RX P R I I1 Hs0 Hs :- child P R ff Q S, num [ff|RX] Q S I I1 Hs0 Hs.
+num-kind k-delta RX P R I I1 Hs0 Hs :-
+  std.rev RX X, child P R ff Q S, I2 is I + 1, num [ff|RX] Q S I2 I1 [dpos I X|Hs0] Hs.
+num-kind k-alpha RX P R I I1 Hs0 Hs :-
+  child P R ff Q0 S0, child P R tt Q1 S1,
+  num [ff|RX] Q0 S0 I I2 Hs0 Hs1, num [tt|RX] Q1 S1 I2 I1 Hs1 Hs.
+num-kind k-beta RX P R I I1 Hs0 Hs :-
+  std.rev RX X, I2 is I + 1, I3 is I + 2,
+  child P R ff Q0 S0, child P R tt Q1 S1,
+  num [ff|RX] Q0 S0 I3 I4 [cpos I2 X|Hs0] Hs1, num [tt|RX] Q1 S1 I4 I1 Hs1 Hs.
+num-kind k-lit RX _ _ I I1 Hs0 [cpos I2 X|Hs0] :- std.rev RX X, I2 is I + 1, I1 is I + 2.
 
 % ------------------------------------------------------- environments
 
@@ -234,20 +238,22 @@ look [_|S] Q V :- look S Q V.
 look [] _ (tvar 0).
 
 % [envs S X GV E]: fcheck's envs: the γ values and the values of all
-% quantifiers above X in the instance S, innermost first.
+% quantifiers above X in the instance S, innermost first.  The walks
+% below keep the position reversed (RPre) and build it only where needed:
+% the formulas are deep (premises nested to the right).
 pred envs i:subst, i:rpos, o:list rterm, o:list rterm.
 envs S X GV E :- tree T, envw S [] ff T X [] [] GV E.
 
 pred envw i:subst, i:rpos, i:bool, i:rform, i:rpos, i:list rterm, i:list rterm,
   o:list rterm, o:list rterm.
 envw _ _ _ _ [] GV E GV E.
-envw S Pre P R [D|X] GV0 E0 GV E :-
-  kind-of P R K, estep K S Pre GV0 E0 GV1 E1,
-  child P R D P1 R1, snoc Pre D Pre1, envw S Pre1 P1 R1 X GV1 E1 GV E.
+envw S RPre P R [D|X] GV0 E0 GV E :-
+  kind-of P R K, estep K S RPre GV0 E0 GV1 E1,
+  child P R D P1 R1, envw S [D|RPre] P1 R1 X GV1 E1 GV E.
 
 pred estep i:nk, i:subst, i:rpos, i:list rterm, i:list rterm, o:list rterm, o:list rterm.
-estep k-gamma S Pre GV E [V|GV] [V|E] :- !, look S Pre V.
-estep k-delta _ Pre GV E GV [tsk Pre GV|E] :- !.
+estep k-gamma S RPre GV E [V|GV] [V|E] :- !, std.rev RPre Pre, look S Pre V.
+estep k-delta _ RPre GV E GV [tsk Pre GV|E] :- !, std.rev RPre Pre.
 estep _ _ _ GV E GV E.
 
 pred genv i:subst, i:rpos, o:list rterm.
@@ -276,28 +282,30 @@ type some rpos -> optpos.
 pred estart i:rpos, o:rpos, o:optpos.
 estart X E C :- tree T, es-m [] ff T X [] none E C.
 
-% Matrix mode: from the element start towards the clause node.
+% Matrix mode: from the element start towards the clause node (RY: the
+% position reversed).
 pred es-m i:rpos, i:bool, i:rform, i:rpos, i:rpos, i:optpos, o:rpos, o:optpos.
 es-m _ _ _ [] E C E C :- !.
-es-m Y P R Rest E C E' C' :- clause-node P R, !, es-c Y P R Rest E (some Y) E' C'.
-es-m Y P R [D|Rest] E C E' C' :- child P R D Q S, snoc Y D Y1, es-m Y1 Q S Rest E C E' C'.
+es-m RY P R Rest E C E' C' :- clause-node P R, !,
+  std.rev RY Y, es-c RY P R Rest E (some Y) E' C'.
+es-m RY P R [D|Rest] E C E' C' :- child P R D Q S, es-m [D|RY] Q S Rest E C E' C'.
 
 % Clause mode: inside the clause, from a node of the clause.
 pred es-c i:rpos, i:bool, i:rform, i:rpos, i:rpos, i:optpos, o:rpos, o:optpos.
 es-c _ _ _ [] E C E C :- !.
-es-c Y P R [D|Rest] E C E' C' :-
-  child P R D Q S, snoc Y D Y1,
-  if (in-clause-node Q S) (es-c Y1 Q S Rest E C E' C')
-     (es-m Y1 Q S Rest Y1 C E' C').
+es-c RY P R [D|Rest] E C E' C' :-
+  child P R D Q S,
+  if (in-clause-node Q S) (es-c [D|RY] Q S Rest E C E' C')
+     (std.rev [D|RY] Y1, es-m [D|RY] Q S Rest Y1 C E' C').
 
 % [gammas E X Gs]: the positions of the γ nodes from E (included) to X.
 pred gammas i:rpos, i:rpos, o:list rpos.
-gammas E X Gs :- std.append E Rest X, gw E Rest Gs.
+gammas E X Gs :- std.append E Rest X, at E P R, gw {std.rev E} P R Rest Gs.
 
-pred gw i:rpos, i:rpos, o:list rpos.
-gw _ [] [].
-gw Y [D|Rest] Gs :- snoc Y D Y1, gw Y1 Rest Gs1,
-  if (kind-at Y k-gamma) (Gs = [Y|Gs1]) (Gs = Gs1).
+pred gw i:rpos, i:bool, i:rform, i:rpos, o:list rpos.
+gw _ _ _ [] [].
+gw RY P R [D|Rest] Gs :- child P R D Q S, gw [D|RY] Q S Rest Gs1,
+  if (kind-of P R k-gamma) (std.rev RY Y, Gs = [Y|Gs1]) (Gs = Gs1).
 
 % [elems X Es]: the elements of the clause structure at X.
 pred elems i:rpos, o:list rpos.
@@ -370,19 +378,27 @@ bnode X _ _ S Path Cs T :-
 % by its clause at Y below X, whose γ variables (from X to Y) are Vs and
 % whose elements are proved by Cs.
 pred down i:rpos, i:rpos, i:subst, i:list any, i:list pentry, i:list cert, o:fcert.
-down X X S [] Path Cs T :- !, bstruct X S Path Cs T.
 down X Y S Vs Path Cs T :-
-  std.length X N, std.nth N Y D, snoc X D X1, at X P R, kind-of P R K,
-  down-kind K D X P R S Vs Path Cs X1 Y T.
+  std.append X Rest Y, at X P R, down-w {std.rev X} P R Rest S Vs Path Cs T.
 
-pred down-kind i:nk, i:bool, i:rpos, i:bool, i:rform, i:subst, i:list any,
-  i:list pentry, i:list cert, i:rpos, i:rpos, o:fcert.
-down-kind k-alpha D _ _ _ S Vs Path Cs X1 Y (falpha D T) :- down X1 Y S Vs Path Cs T.
-down-kind k-beta ff _ _ (qimp _ qbot) S Vs Path Cs X1 Y (fbeta T ftrue) :-
-  down X1 Y S Vs Path Cs T.
-down-kind k-gamma ff X _ _ S [V|Vs] Path Cs X1 Y (fgamma G T) :-
-  gterm V G, down X1 Y [pr X G|S] Vs Path Cs T.
-down-kind k-delta ff _ _ _ S Vs Path Cs X1 Y (fdelta T) :- down X1 Y S Vs Path Cs T.
+% [down-w RX P R Rest ...]: the same from the node R^P at X (RX: X
+% reversed), Rest being the way from X to Y.
+pred down-w i:rpos, i:bool, i:rform, i:rpos, i:subst, i:list any,
+  i:list pentry, i:list cert, o:fcert.
+down-w RX _ _ [] S [] Path Cs T :- !, bstruct {std.rev RX} S Path Cs T.
+down-w RX P R [D|Rest] S Vs Path Cs T :-
+  kind-of P R K, child P R D Q U, down-kind K D RX R S Vs Path Cs [D|RX] Q U Rest T.
+
+pred down-kind i:nk, i:bool, i:rpos, i:rform, i:subst, i:list any,
+  i:list pentry, i:list cert, i:rpos, i:bool, i:rform, i:rpos, o:fcert.
+down-kind k-alpha D _ _ S Vs Path Cs RX1 Q U Rest (falpha D T) :-
+  down-w RX1 Q U Rest S Vs Path Cs T.
+down-kind k-beta ff _ (qimp _ qbot) S Vs Path Cs RX1 Q U Rest (fbeta T ftrue) :-
+  down-w RX1 Q U Rest S Vs Path Cs T.
+down-kind k-gamma ff RX _ S [V|Vs] Path Cs RX1 Q U Rest (fgamma G T) :-
+  gterm V G, std.rev RX X, down-w RX1 Q U Rest [pr X G|S] Vs Path Cs T.
+down-kind k-delta ff _ _ S Vs Path Cs RX1 Q U Rest (fdelta T) :-
+  down-w RX1 Q U Rest S Vs Path Cs T.
 
 % [elem X S Path C T]: T proves the element at X of the instance S with
 % nano's certificate C.
@@ -396,9 +412,9 @@ elem X S Path (c-red Q A) (fconn Y SY []) :- !,
 elem X S Path (c-ext Q A I _ Vs Cs) (fconn Y SY Ts) :-
   lit-at X S PX KX AX, Path1 = [pe X S PX KX AX|Path],
   pol-bool Q QB, gatom A K GA, cpos I H,
-  extension H Vs Cs QB K GA Path1 Y SY Gs, !,
+  extension H Vs Cs QB K GA Path1 Y SY Gs,
   isibs Path1 SY Y Sibs,
-  std.map Sibs (sib-proof Path1 Gs) Ts.
+  std.map Sibs (sib-proof Path1 Gs) Ts, !.
 
 % [base E Path SB]: the values of the γ nodes above the element start E,
 % from the newest literal of the path below E.
@@ -418,10 +434,17 @@ above E (pr Q _) :- pref Q E, not (Q = E).
 pred extension i:rpos, i:list any, i:list cert, i:bool, i:int, i:list rterm,
   i:list pentry, o:rpos, o:subst, o:list (pair rpos (list cert)).
 extension H Vs Cs P K GA Path Y SY Gs :-
-  estart H E _, base E Path SB, route H E SB Vs Cs P K GA Y SY Gs, !.
-% nanoCoP's step into a one-clause matrix: the clause H is the clause of a
-% one-clause matrix at E, an element of the clause C of the literal.
-extension H Vs Cs P K GA Path Y SB [pr C [c-dec I Vs Cs]] :-
+  elems H Es, std.length Es NE, std.length Cs NE,
+  step-ext H Vs Cs P K GA Path Y SY Gs.
+extension H Vs Cs P K GA Path Y SY Gs :-
+  estart H E _, base E Path SB, route H E SB Vs Cs P K GA Y SY Gs.
+
+% nanoCoP's step into a one-clause matrix (all the elements of H are
+% proved): the clause H is the clause of a one-clause matrix at E, an
+% element of the clause C of the literal.
+pred step-ext i:rpos, i:list any, i:list cert, i:bool, i:int, i:list rterm,
+  i:list pentry, o:rpos, o:subst, o:list (pair rpos (list cert)).
+step-ext H Vs Cs P K GA Path Y SB [pr C [c-dec I Vs Cs]] :-
   estart H E (some C), base E Path SB, cpos I H, !,
   elems C Es, std.mem Es Y, kind-at Y k-lit, lit-at Y SB P K GA, !.
 
@@ -451,14 +474,16 @@ sib-proof Path Gs (pr Z SZ) T :-
 
 % [isibs Path SY Y Xs]: fcheck's isibs from the root.
 pred isibs i:list pentry, i:subst, i:rpos, o:list (pair rpos subst).
-isibs Path SY Y Xs :- isw Path SY [] Y Xs.
+isibs Path SY Y Xs :- tree T, isw Path SY [] ff T Y Xs.
 
-pred isw i:list pentry, i:subst, i:rpos, i:rpos, o:list (pair rpos subst).
-isw _ _ _ [] [].
-isw Path SY Pre [D|Y] Xs :-
-  snoc Pre D Pre1, isw Path SY Pre1 Y Rest, flipb D ND, snoc Pre ND Sib,
-  if (kind-at Pre k-beta)
-     (if (covered Path SY Pre D) (Xs = Rest)
+pred isw i:list pentry, i:subst, i:rpos, i:bool, i:rform, i:rpos,
+  o:list (pair rpos subst).
+isw _ _ _ _ _ [] [].
+isw Path SY RPre P R [D|Y] Xs :-
+  child P R D Q S, isw Path SY [D|RPre] Q S Y Rest,
+  if (kind-of P R k-beta)
+     (std.rev RPre Pre, flipb D ND, snoc Pre ND Sib,
+      if (covered Path SY Pre D) (Xs = Rest)
         (if (covered Path SY Pre ND) (Xs = [pr Sib SY]) (Xs = [pr Sib SY|Rest])))
      (Xs = Rest).
 
@@ -476,7 +501,7 @@ covered Path SY Pre D :-
 pred fcert i:form, i:cert, o:rform, o:fcert.
 fcert F (c-start I Vs Cs) R T :-
   collect F [] [] Fs Ps, symbols Fs Ps Hs,
-  Hs => (reify [] F R, num [] ff R 1 _ Ns,
+  Hs => (reify [] F R, num [] ff R 1 _ [] Ns,
          Ns => tree R => (cpos I Y, down [] Y [] Vs [] Cs T)), !.
 
 % ------------------------------------------------------------- printing

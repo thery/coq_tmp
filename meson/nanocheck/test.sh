@@ -13,6 +13,7 @@ out=${OUT:-/tmp/fcheck-test.v}
 cd "$here" || exit 1
 run () { timeout "${TIMEOUT:-20}" nice -n 19 elpi -I "$NANO" -I . -exec "$@" 2>/dev/null; }
 names=${*:-$(run valid-names test.elpi)}
+[ -n "$names" ] || { echo "test.elpi does not load"; exit 1; }
 run rocq test.elpi -- none > "$out"
 for n in $names; do
   run one test.elpi -- "$n" > "$out.one"; rc=$?

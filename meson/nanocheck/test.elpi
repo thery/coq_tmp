@@ -24,7 +24,7 @@ translate F R T :- nano F C, !, fcert F C R T.
 pred show i:list string.
 show [Name] :- problem Name _ F, nano F C, !, print C,
   collect F [] [] Fs Ps, symbols Fs Ps Hs,
-  Hs => (reify [] F R, print R, num [] ff R 1 _ Ns, print Ns).
+  Hs => (reify [] F R, print R, num [] ff R 1 _ [] Ns, print Ns).
 
 % [valid-names]: the valid problems.
 pred valid-names i:list string.
