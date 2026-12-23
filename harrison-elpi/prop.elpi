@@ -9,6 +9,9 @@
 % these variables to tt or ff, evaluating is running the goal, and trying
 % all valuations is backtracking over the bindings.
 
+accumulate lib.
+accumulate formulas.
+
 % The variable of an atom, while a formula is translated (indexed on the
 % relation name).
 :index (2)

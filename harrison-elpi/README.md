@@ -16,8 +16,15 @@ OCaml without his quotations, the backslashes of the connectives are doubled:
 `parse "p /\\ q ==> q \\/ r"`. The parser also reads `∧ ∨ ¬ ⇒ ⇔ ∀ ∃ ⊤ ⊥`, which
 need no escapes: `parse "p ∧ q ⇒ q ∨ r"`.
 
+Each `.elpi` file accumulates the files it depends on (`accumulate lib.`,
+from `tests/` `accumulate "../prop".`), so every file runs or opens on its
+own, without `-I` or a list of files: `elpi -test tests/skolem-examples.elpi`,
+`elpi -exec bench tools/bench.elpi -- meson p38 1`; the language server can
+open any of them. The files must keep their relative places (library at the
+top, `tests/`, `tools/`). See `ELPI4.md`, section 4.
+
 - `*.elpi`: one file per chapter section (`formulas`, `prop`, ...), `lib.elpi` for finite sets.
-- `tests/*-examples.elpi`: the book's examples, checked against the results of the OCaml code; each one prints what it runs and what it gets (helpers in `tests/check.elpi`); run `./test.sh`, full output in `tests/logs/`.
+- `tests/*-examples.elpi`: the book's examples, checked against the results of the OCaml code; each one prints what it runs and what it gets (helpers in `tests/check.elpi`); run one with `elpi -test tests/prop-examples.elpi`, all with `./test.sh` (full output in `tests/logs/`).
 - `tools/`: building Harrison's OCaml code from a preprocessed copy
   (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,
   run with `ocaml-run.sh NAME`), line counts (`count.sh`) and timings of

@@ -21,6 +21,10 @@
 %
 % The predicates of the procedure are in the namespace dp.
 
+accumulate lib.
+accumulate formulas.
+accumulate defcnf.
+
 namespace dp {
 
 % A clause of the set.

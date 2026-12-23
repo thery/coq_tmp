@@ -18,6 +18,7 @@ Sources read:
 - `docs/base/syntax/lexical-conventions.rst` (precedence table)
 - `docs/base/features/determinacy-checking.rst`, `docs/base/features/pitfalls.rst`
 - `src/parser/grammar.mly` (rules `pred`, `pred_item`, `anonymous_pred`)
+- `docs/base/syntax/file-structure-and-attributes.rst` (`accumulate`)
 - `CHANGES.md` (v3.8.0: `data`, `symb`)
 
 ## 1. Predicate signatures: no `i:` / `o:`
@@ -193,6 +194,38 @@ Per occurrence (line numbers of the old files):
 
 The `==>` and `<=>` inside strings (Harrison's concrete syntax of formulas)
 are not Elpi syntax and are unchanged.
+
+## 4. Each file accumulates its dependencies
+
+Every file `accumulate`s the files it uses, grafts on or extends (for
+example skolem.elpi grafts before `"psimplify1.default"` of prop.elpi, so it
+has `accumulate prop.`), and nothing else. A file is then complete on its
+own: `elpi -test tests/skolem-examples.elpi` (no `-I`, no list of files),
+and the language server can open any of them.
+
+- `docs/base/syntax/file-structure-and-attributes.rst`: "A plain name is
+  resolved first relative to the file that accumulates it, and then along
+  every directory passed with `elpi -I PATH` (repeatable) [...] A file is
+  loaded **once** even if it is accumulated from several places, so
+  accumulation forms a graph, not a tree." (Also `docs/base/compatibility.rst`:
+  "Elpi accumulates each file **once**, even if several accumulated files
+  each accumulate it too".) In the sources: `src/utils/util.ml`
+  (`std_resolver`: the directory of the accumulating file, then the `-I`
+  directories) and `src/parser/parse.ml` (`parse_file_contents`: one parse
+  per directory and text).
+
+What we write: a library file names its siblings (`accumulate lib.`); a
+file in `tests/` or `tools/` names them through `..`
+(`accumulate "../prop".`, `accumulate "../tests/problems".`) and its own
+siblings plainly (`accumulate check.`). Checked: a file reached through two
+paths (`a`, `sub/../a`) is loaded once, and the test logs are the same as with
+the former command lines (`elpi -I . -I tests`, test files listing every file):
+same printed lines, same warnings, except the two warnings of prop.elpi in the
+three test files that no longer load it (completion, rewrite, unif).
+Accumulates come first in each file, and each file's dependencies come before
+it, so the rules of a predicate spread over several files (`compare.rank` in
+lib, formulas and completion; the grafts of skolem.elpi; `pp-unicode`) are in
+the same order as before.
 
 ## Open question
 

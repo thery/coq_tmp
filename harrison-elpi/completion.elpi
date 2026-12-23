@@ -12,6 +12,12 @@
 % term, normalised and oriented without binders, and closed only if it
 % becomes a rule.
 
+accumulate lib.
+accumulate formulas.
+accumulate fol.
+accumulate rewrite.
+accumulate order.
+
 % An instance of an equation by fresh unknowns.
 pred instance-eq form -> term, term.
 instance-eq (all F) L R :- !, instance-eq (F _) L R.

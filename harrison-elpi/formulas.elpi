@@ -7,6 +7,8 @@
 % Bound variables are Elpi binders (HOAS): forall x. P(x) is all x\ atom "P" [x].
 % A propositional variable p is the atom atom "p" [].
 
+accumulate lib.
+
 data term.
 symb fvar : string -> term.                % free variable as written in a source text
 symb fn   : string -> list term -> term.   % function application f(t1,...,tn)

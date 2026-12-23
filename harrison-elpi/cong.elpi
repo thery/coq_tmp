@@ -11,6 +11,12 @@
 % is updated by the unifications themselves; congruence merges the classes
 % of two applications with the same signature, until none is left.
 
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+
 % The subterms of T.
 pred subterm term -> term.
 subterm T T.

@@ -9,6 +9,9 @@
 % `copy (fvar N) T =!=> copy F G`, that overrides the default rule (`=!=>`
 % adds a cut at its end).
 
+accumulate lib.
+accumulate formulas.
+
 % Structural copy of terms and formulas, the base of all substitutions.
 pred copy term -> term.
 copy X Y :- var X, !, Y = X.

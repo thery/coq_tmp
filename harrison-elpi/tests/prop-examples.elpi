@@ -1,7 +1,6 @@
 % Examples of prop.ml; expected results from Harrison's OCaml code.
-accumulate lib.
-accumulate formulas.
-accumulate prop.
+accumulate "../formulas".
+accumulate "../prop".
 accumulate check.
 
 % S is (B = tt) or is not (B = ff) a tautology: prints "S: a tautology" or

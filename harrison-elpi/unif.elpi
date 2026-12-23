@@ -10,6 +10,8 @@
 % Elpi unification variables (see unknowns in fol.elpi), and the unifier is
 % their instantiation.
 
+accumulate formulas.
+
 % Unify both sides of each pair.
 pred unify list (pair term term).
 unify Eqs :- std.forall Eqs unify-pair.

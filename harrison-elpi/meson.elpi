@@ -12,6 +12,12 @@
 % check; the search is Elpi's, with failure in place of the OCaml exceptions
 % and continuations.
 
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+
 % Contrapositive: Concl follows from the K assumptions Asms.
 pred contra -> form, list form, int.
 pred ancestor -> form.

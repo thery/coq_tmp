@@ -1,10 +1,6 @@
 % The examples of cong.ml.
-accumulate lib.
-accumulate formulas.
-accumulate prop.
-accumulate fol.
-accumulate skolem.
-accumulate cong.
+accumulate "../formulas".
+accumulate "../cong".
 accumulate check.
 
 % The formula S is (B = tt) or is not (B = ff) valid, by congruence closure.

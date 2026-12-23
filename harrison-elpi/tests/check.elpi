@@ -1,5 +1,8 @@
 % Test driver: runs every `example Name Goal` and prints a summary.
 
+accumulate "../lib".
+accumulate "../formulas".
+
 % The examples print formulas with symbols (the fact pp-unicode of formulas.elpi):
 % their inputs are written with symbols too, so no doubled backslashes.
 pp-unicode.

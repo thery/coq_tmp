@@ -10,6 +10,12 @@
 % occurs check); the resolvent is made rigid (its unknowns bound to
 % constants) and closed only if it is kept.
 
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+
 % A list with the literals that are identical (==) to a previous one removed.
 func nub list form -> list form.
 nub [] [].

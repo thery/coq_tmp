@@ -1,9 +1,6 @@
 % The example of rewrite.ml: 3 * 2 + 4 in successor notation.
-accumulate lib.
-accumulate formulas.
-accumulate prop.
-accumulate fol.
-accumulate rewrite.
+accumulate "../formulas".
+accumulate "../rewrite".
 accumulate check.
 
 % Rewriting the term S with the equations Eqs, each used from left to right,

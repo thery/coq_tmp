@@ -1,10 +1,9 @@
 % Examples of defcnf.ml and dp.ml; expected results from Harrison's OCaml code.
-accumulate lib.
-accumulate formulas.
-accumulate prop.
-accumulate propexamples.
-accumulate defcnf.
-accumulate dp.
+accumulate "../formulas".
+accumulate "../prop".
+accumulate "../propexamples".
+accumulate "../defcnf".
+accumulate "../dp".
 accumulate check.
 
 % The atoms naming subformulas, fresh constants (see defcnf.elpi), are

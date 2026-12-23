@@ -9,6 +9,9 @@
 % clause head against T (one-way, without instantiating T): this is
 % Harrison's term_match, and Elpi renames the clause variables at each use.
 
+accumulate formulas.
+accumulate fol.
+
 % One rewriting step at the root, with the first equation whose left-hand
 % side matches.
 :index (8) "DTree"

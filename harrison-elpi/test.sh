@@ -10,7 +10,7 @@ status=0
 for t in ${@:-tests/*-examples.elpi}; do
   log=tests/logs/$(basename $t .elpi).log
   echo "== $t"
-  nice -n 19 timeout 1800 elpi -I . -I tests -test "$t" > $log 2>&1 || status=1
+  nice -n 19 timeout 1800 elpi -test "$t" > $log 2>&1 || status=1
   grep -A4 -E 'rror|Fatal' $log
   grep -E 'examples,|FAILED|got|expected|  time ' $log
 done

@@ -1,16 +1,9 @@
 % splittab on the problems of tableaux.ml; expected depths from Harrison's
 % OCaml code (gilmore_1 and gilmore_2 take over 20 s there and are left out).
-accumulate lib.
-accumulate formulas.
-accumulate prop.
-accumulate fol.
-accumulate skolem.
-accumulate defcnf.
-accumulate dp.
-accumulate herbrand.
-accumulate tableaux.
-accumulate problems.
+accumulate "../formulas".
+accumulate "../tableaux".
 accumulate check.
+accumulate problems.
 
 % What a list of depth limits, one per part of the negation, means.
 func parts-text list int -> string.
