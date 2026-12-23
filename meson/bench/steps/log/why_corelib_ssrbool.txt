@@ -1,0 +1,2 @@
+Error: The constructor PredType (in type predType) is expected to be applied to 2 arguments while it is actually applied to 1 argument.
+EXIT 1

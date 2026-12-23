@@ -59,7 +59,7 @@ run)
   # start only when the machine is not loaded (1-min load below 10)
   while [ "$(cut -d. -f1 /proc/loadavg)" -ge 10 ]; do sleep 60; done
   n=$(awk -F'\t' -v c=$c '$11 == c' $D/probes_$m.txt | wc -l)
-  case $c in r*) n=$(wc -l < $W/rerun_${m}_${c#r}.txt) ;; esac; t=$((20 * n + 900)); [ $t -gt 3300 ] && t=3300
+  case $c in r*) n=$(wc -l < $W/rerun_${m}_${c#r}.txt) ;; [0-9]*) ;; *) n=$(wc -l < $W/only_${m}_$c.txt) ;; esac; t=$((20 * n + 900)); [ $t -gt 3300 ] && t=3300
   while :; do
     # watchdog: no output for 600 s (an attempt that its timeout 5 does
     # not stop) ends the run as the wall-clock limit would
@@ -97,6 +97,7 @@ why)
   # meson_why on the goals of MOD whose ids are in the file $3 (one run;
   # an anomaly or a timeout ends the run)
   m=$2; f=$W/W_${m}_0.v
+  while [ "$(cut -d. -f1 /proc/loadavg)" -ge 10 ]; do sleep 60; done
   STEPS_WHY=$3 ocaml $D/steps.ml gen $m $W/S_$m.v.json.goaldump $W/S_$m.v $W/facts_$m.txt $W/W_$m /dev/null 100000
   sed -i -e "s/\bS_$m\./W_${m}_0./g" -e '1s/^/From Meson Require Import MesonWhy. /' $f
   mkdir -p $D/log; n=$(grep -c "^$m\." $3 || true); t=$((8 * n + 300)); [ $t -gt 3300 ] && t=3300
@@ -117,6 +118,16 @@ rerun)
   STEPS_ONLY=$ids ocaml $D/steps.ml gen $m $W/S_$m.v.json.goaldump $W/S_$m.v $W/facts_$m.txt $W/P_${m}_tmp /dev/null 100000
   sed "s/\bS_$m\./P_${m}_r$k./g" $W/P_${m}_tmp_0.v > $W/P_${m}_r$k.v; rm -f $W/P_${m}_tmp_0.v
   exec sh $0 run $m r$k ;;
+only)
+  # the goals of MOD listed in the file $3 (at most 100 per run), run as
+  # chunk $4 (log log/MOD_$4.txt): the sample run again after a change of
+  # meson
+  m=$2; tag=$4; ids=$W/only_${m}_$tag.txt
+  grep "^$m\." $3 | head -100 > $ids || true
+  [ -s $ids ] || exit 0
+  STEPS_ONLY=$ids ocaml $D/steps.ml gen $m $W/S_$m.v.json.goaldump $W/S_$m.v $W/facts_$m.txt $W/P_${m}_tmp /dev/null 100000
+  sed "s/\bS_$m\./P_${m}_$tag./g" $W/P_${m}_tmp_0.v > $W/P_${m}_$tag.v; rm -f $W/P_${m}_tmp_0.v
+  exec sh $0 run $m $tag ;;
 long)
   ocaml $D/steps.ml long $W/S_$2.v.json.goaldump ;;
 *) echo "usage: see the header of $0"; exit 2 ;;
