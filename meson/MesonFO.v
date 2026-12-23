@@ -400,7 +400,7 @@ fits-list [] N N.
 fits-list [X|Xs] N M :- fits X N N1, fits-list Xs N1 M.
 
 % [unify-lit C C1]: Elpi's unification, else first-order unification on
-% curried applications ([unif]), else (Meson Conversion "unification")
+% curried applications ([unif]), else (unless the tag noconv is given)
 % Rocq's unification, only when one atom is ground (on two open atoms it
 % can run for minutes, not stopped by [timeout]).  A match is kept only
 % when it leaves both atoms ground: an evar left by Rocq is outside Elpi's
@@ -554,7 +554,7 @@ check-instances Ctx Hs SDs T Ps Os :-
     std.map {std.nth K SDs} (d\ o\ sigma S D\ d = sk-def S D,
       o = pr {coq.mk-app S Vs} {subst-args D Vs}) os)} Os.
 
-% Equality, third search, as HOL Light's MESON
+% Equality with the equality axioms, as HOL Light's MESON
 % (create_equality_axioms in meson.ml): reflexivity, [x = y -> x = z ->
 % y = z] (symmetry and transitivity) and, for each symbol H applied to n
 % arguments and each position j, the congruence axiom [aj = y ->
@@ -562,10 +562,7 @@ check-instances Ctx Hs SDs T Ps Os :-
 % for a predicate), as lemmas with their proofs.  [Syms]: the symbols of
 % the statements ([syms-of]).
 pred eq-axioms i:list (pair term int), o:list (pair term term).
-eq-axioms Syms [Refl, Trans|Congs] :-
-  Refl = pr {{ fun (A : Type) (x : A) => @eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }},
-  Trans = pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
-             {{ forall (A : Type) (x y z : A), @eq A x y -> @eq A x z -> @eq A y z }},
+eq-axioms Syms [Refl, Trans|Congs] :- refl-axiom Refl, trans-axiom Trans,
   std.filter Syms (s\ not (s = pr {{ @eq }} _)) Syms1,
   std.flatten {std.map Syms1 cong-axioms} Congs.
 
@@ -582,6 +579,15 @@ pred sym-ok i:term.
 sym-ok (global _).
 sym-ok (pglobal _ _).
 sym-ok X :- name X, decl X _ _.
+
+% Reflexivity, and [x = y -> x = z -> y = z] (symmetry and transitivity),
+% with their proofs.
+func refl-axiom -> pair term term.
+refl-axiom (pr {{ fun (A : Type) (x : A) => @eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }}).
+
+func trans-axiom -> pair term term.
+trans-axiom (pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
+                {{ forall (A : Type) (x y z : A), @eq A x y -> @eq A x z -> @eq A y z }}).
 
 pred cong-axioms i:pair term int, o:list (pair term term).
 cong-axioms (pr H N) Ax :-
@@ -617,7 +623,7 @@ pred replace-nth i:int, i:term, i:list term, o:list term.
 replace-nth 0 Z [_|Xs] [Z|Xs] :- !.
 replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
 
-% Equality, second search: Brand's modification method (D. Brand, Proving
+% Equality with Brand's modification method, the last search (D. Brand, Proving
 % theorems with the modification method, SIAM J. Comput. 4, 1975; the
 % E-, S- and T-modifications of Harrison's Handbook, section 4.8,
 % eqelim.ml), done on the statements with their proofs.
@@ -634,12 +640,8 @@ replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
 % [x = y -> x = z -> y = z] (symmetry and transitivity) is added only when
 % an equation is left in a positive position that is not a conclusion.
 pred brand-axioms i:list (pair term term), o:list (pair term term).
-brand-axioms Hs [Refl|Trans] :-
-  Refl = pr {{ fun (A : Type) (x : A) => @eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }},
-  if (std.exists Hs (h\ sigma S\ h = pr _ S, pos-eq-spine S))
-     (Trans = [pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
-                  {{ forall (A : Type) (x y z : A), @eq A x y -> @eq A x z -> @eq A y z }}])
-     (Trans = []).
+brand-axioms Hs [Refl|Trans] :- refl-axiom Refl,
+  if (std.exists Hs (h\ sigma S\ h = pr _ S, pos-eq-spine S)) (trans-axiom T, Trans = [T]) (Trans = []).
 
 % [tmodify H Hs]: the S- and T-modifications of the statement and proof H.
 pred tmodify i:pair term term, o:list (pair term term).
