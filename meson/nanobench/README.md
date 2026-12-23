@@ -174,10 +174,11 @@ takes 7.3 s in both paths. So most stay timeouts at 10 s.
 
 nano now runs nanoCoP 2.0's search and strategy schedule
 (../nano/doc/nano.typ). Runs with the schedule, TIMEOUT=10, one job,
-`MEM=4000000`, `nice -n 19`, machine shared (load 3 to 7 on 14 cores,
-except the last 106 problems of the list, run at about 10:10-10:40 on 23
-December under a load of 11 to 19: their times are not reliable and are
-to be rerun at low load);
+`MEM=4000000`, `nice -n 19`, machine shared (load 3 to 7 on 14 cores;
+the last 106 problems of the list, first run under a load of 11 to 19,
+were rerun at load 3.5 to 8 with the same settings at 1b3d4fc: same
+outcomes, entries and step counts, the 33 proofs in 3.2 s of prover
+time instead of 6.4 s);
 nanoCoP 2.0 full mode at 10 s from ~/claudeExp/nanocop-run (same
 problems, same limit; its wall times include 1 s of polling).
 
