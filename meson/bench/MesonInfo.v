@@ -18,6 +18,7 @@ cert (app [{{ meson_dec }}, _, _, _, F | Ts]) F N :- !, nodes ["Red", "Ext"] (ap
 cert (app L) F N :- std.exists L (t\ cert t F N), !.
 cert (fun _ _ B) F N :- pi x\ cert (B x) F N.
 cert (let _ _ V B) F N :- (cert V F N ; pi x\ cert (B x) F N), !.
+cert (match _ _ Bs) F N :- std.exists Bs (b\ cert b F N), !.
 
 pred clauses i:term, o:int.
 clauses F K :- coq.reduction.vm.norm {{ seq.size (cnf false false lp:F) }} _ M, int M K.

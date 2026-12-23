@@ -28,7 +28,9 @@ mkdir -p $OUT/gen
 rm -f $OUT/*.v $OUT/*.log $OUT/killed.txt $OUT/gen/*
 ocaml bench/level2bench.ml resolve $MD > $OUT/gen/Resolve.v
 $ROCQ $OUT/gen/Resolve.v > $OUT/gen/Resolve.log 2>&1
-ocaml bench/level2bench.ml gen $MD $OUT/gen/Resolve.log $T $OUT/gen
+ocaml bench/level2bench.ml insts $MD $OUT/gen/Resolve.log > $OUT/gen/Inst.v
+$ROCQ $OUT/gen/Inst.v > $OUT/gen/Inst.log 2>&1
+ocaml bench/level2bench.ml gen $MD $OUT/gen/Resolve.log $OUT/gen/Inst.log $T $OUT/gen
 NAMES=$(grep -v "^#" $CONFIGS | cut -f1 | tr "\n" " ")
 FILES=$(ls $OUT/gen/L2_*.v | sed 's/.*L2_\(.*\)\.v/\1/')
 for f in $FILES; do

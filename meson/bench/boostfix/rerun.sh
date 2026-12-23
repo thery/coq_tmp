@@ -9,8 +9,8 @@
 #                                           the scan (every k-th one)
 # The attempts are the lines of the scan's test files (meson, meson [],
 # meson [lemmas of the proof], timeout 5), unchanged: SCAN is the scan's
-# directory (branch meson-bootscan), default ../coq_tmp-meson-boot/meson/
-# bench/boot next to this worktree.  Output: bench/boostfix/out/TAG/res.txt,
+# directory (branch meson-bootscan, merged with meson-steps), default
+# bench/boot of this tree.  Output: bench/boostfix/out/TAG/res.txt,
 # one line per lemma "name status time" (status l1, alone, lemmas or FAIL,
 # as in the scan), and ax.txt, the axioms of the proofs found.  JOBS files
 # (default 3) at a time, each under nice -n 19, ulimit -v $ULIM (default 8000000) and
@@ -18,7 +18,7 @@
 # (ONLY=lemmas: the attempts with the lemmas of the proof); TAC=rw_meson
 # runs them with rw_meson instead of meson.
 D=bench/boostfix
-SCAN=${SCAN:-$(cd ../.. && pwd)/coq_tmp-meson-boot/meson/bench/boot}
+SCAN=${SCAN:-$(pwd)/bench/boot}
 case "$1" in
 list) awk -v c="$2" '$NF == c && $3 == "FAIL" { print $2 }' $SCAN/results.txt; exit 0 ;;
 solved) awk '$3 != "FAIL" { print $2 }' $SCAN/results.txt | awk -v n="$2" -v t=$(awk '$3 != "FAIL"' $SCAN/results.txt | wc -l) 'NR % int(t / n) == 0'; exit 0 ;;

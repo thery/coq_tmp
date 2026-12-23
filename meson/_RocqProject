@@ -20,6 +20,7 @@ bench/Problems.v
 bench/TermSize.v
 bench/MesonInfo.v
 bench/Metis.v
+bench/MetisFO.v
 bench/Boot.v
 bench/FOExamples.v
 bench/MesonFOInfo.v
@@ -37,3 +38,4 @@ tests/IConnProp.v
 tests/FCheck.v
 tests/Nano.v
 tests/NanoPelletier.v
+bench/Level2Inst.v

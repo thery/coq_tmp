@@ -450,8 +450,13 @@ cleaning pass); no attempt reaches the 5 s timeout. On 333 problems of
 fingroup and poly (BENCH2.md; first a held-out set, not strictly held
 out since they were run while universals in premises were developed)
 the defaults solve 204 (200 without the equality axioms; 36 with every
-mechanism off), firstorder 4 (8 with hints). Settings of the script:
-`MESON_TAGS`, `MD`, `MC_REQUIRE`, `PROOFS`, `FIRSTORDER`
+mechanism off), firstorder 4 (8 with hints). On the 100 first-order
+problems of Metis in the scope of level 2 (`bench/MetisFO.v`, translated
+by `bench/metis2rocq.ml`; setting `METIS` of `bench/run2.sh`) meson
+solves 29 and firstorder 15 (BENCH2.md, Metis' first-order problems,
+measured on branch meson-inst); every failure of meson there is the
+budget. Settings of the script: `MESON_TAGS`, `MD`, `MC_REQUIRE`,
+`METIS`, `PROOFS`, `FIRSTORDER`
 (header of `bench/run2.sh`). Several configurations in one run:
 `sh bench/run2multi.sh` (configurations in `bench/configs2.txt`; the
 libraries are loaded once per file instead of once per configuration:

@@ -179,3 +179,102 @@ Checks:
 - `Print Assumptions` on every `Lemma`, `Theorem`, `Corollary` of the
   directory found by `Locate` (525 constants): all closed under the
   global context (COMPARISON.md: no axiom). No `Admitted`.
+
+## Checks of meson-boostfix's benches, before meson-inst
+
+After merges 1-6 (meson-boostfix's meson with meson-int's `meson_dec`),
+the benches by which meson-boostfix was checked:
+
+- BENCH2 (`JOBS=1 RUNS=1 FIRSTORDER=0 sh bench/run2.sh`, the 392,
+  5 s): 257 solved (256 + monoid.val1, whose two goals of that name give
+  one success and one failure, as before), exactly the 257 of
+  meson-boostfix's per-problem results (`bench/boostfix/results/
+  repair-bench2.txt`): none gained, none lost. Axioms of the 257 proofs:
+  134 none, 123 `Classical_Prop.classic` (meson-int's `meson_dec` at
+  level 2: meson-int measured 124 of its 239).
+- Solved sample of the boot scan (`JOBS=1 ULIM=4000000 sh
+  bench/boostfix/rerun.sh TAG bench/boostfix/list-solved-sample.txt`,
+  5 s): 164 of 164, the same status per lemma (41 alone, 5 l1, 118
+  lemmas) as `results/clean-solved-sample.res`. Axioms: 96 none, 68
+  `classic`; against boostfix's `results/repair-solved-sample.ax`, 80
+  proofs went from `classic` to none, none the other way.
+  `rerun.sh` now reads the scan in `bench/boot` of this tree (merged from
+  meson-steps; its `results.txt` and `C_*.v` are byte-identical to the
+  meson-steps worktree's).
+
+## 7. meson-inst (bench generator: head variables given instantiated; Metis' first-order problems)
+
+meson-inst changes only bench files (generator `bench/level2bench.ml`
+phase `insts`, `bench/Level2Inst.v`, `bench/MetisFO.v`,
+`bench/metis2rocq.ml`, setting `METIS` of `bench/run2.sh`, MesonFOInfo.v
+reading through existential eliminations). Conflicts:
+
+- bench/run2.sh: meson-inst's `insts` phase and `METIS` mode kept,
+  with boostfix's `MESON_TAGS` (boostfix had replaced `MESON_OPTS`, Rocq
+  options that no longer exist, by tags; `MESON_TAGS` also applies to
+  the METIS files, whose attempts are `meson []`).
+- bench/MesonFOInfo.v: boostfix/meson-int's version (certificate size
+  from the shared `meson.cert` and `meson.nodes` databases), with
+  meson-inst's fixes: `has-sound` and `insts` through `match` and
+  `let`, `branch`, `beta-args`, the fallback `main` clause; meson-inst's
+  `cert (match ..)` clause added to `meson.cert` (MesonInfo.v) instead of
+  a second copy of `cert`.
+- README, BENCH2.md, _RocqProject: both sides kept (README: the Metis
+  numbers of meson-inst and the setting `METIS` in the Level 2 paragraph).
+
+Checks:
+
+- Build (incremental): exit 0. The only warning, `nanocheck/nano-rocq.elpi
+  ... has not been found in the loadpath` from `rocq dep`, is also in
+  meson-sound's own build.
+- BENCH2 (same command as above): 258 solved = the 257 above +
+  prime.primes_uniq (0.70 s), the gain meson-inst reported (244 -> 245
+  on its own meson); none lost. Only L2_prime.v (primes_uniq) and
+  L2_ssrnat.v (20 lemmas instantiated, still failing) differ from the
+  files generated before the merge, as in meson-inst's BENCH2.md.
+  Replay of the proofs: fintype.subset_all, solved by the search in
+  4.49 s, went over the 5 s `timeout` of the replay this time (4.68 s in
+  the search before the merge, replay in time then), and the error
+  stopped the replay file P2_fintype.v, so the Qed/size/axiom columns of
+  36 fintype problems are empty in this run; the solved counts come from
+  the attempts and are not affected. This is a harness limit (the replay
+  reuses the 5 s timeout of the attempt), not a change of meson.
+- Metis' first-order problems, class a (`METIS=problems.sml RUNS=1
+  JOBS=1 sh bench/run2.sh`, problems.sml of Metis as used by meson-inst):
+  meson 30 of 100 (meson-inst: 29), firstorder 15 (same). The same 29 as
+  in meson-inst's run (its logs, bench/_mfo/out_a2 in its worktree) plus
+  nonequality.TOBIAS_NIPKOW (0.79 s; 0.50 s failure in meson-inst's
+  run), a gain of meson-boostfix's meson; none lost. Axioms of the 30:
+  `Classical_Prop.classic` (one sort `U : Type`, atoms in Prop with no
+  `MesonDec` instance).
+
+## Final state (after merge 7)
+
+- Build from scratch: meson/ 100 s (38 files), epistemic-logic/ 114 s
+  (load 6-7), exit 0. Warnings: the same as in the merged branches
+  (Elpi flexible-clause and linear-variable warnings of MesonFO.v,
+  MesonNano.v and nano-rocq.elpi, two redundant canonical projections in
+  MesonFTerm.v, `rocq dep` not finding the generated nano-rocq.elpi).
+- tests/*.v (Step0, Int, NonClausal, IConn, IntConn, IConnProp, FCheck,
+  Nano, NanoPelletier): the outputs recorded above, unchanged.
+- BENCH level 1: 82/82, same status, certificate sizes and axioms per
+  problem as after merge 2. Times are not compared across these runs:
+  pinned to cores 0-3, the Pelletier total was 2.35 s before the merges,
+  1.09 s after merge 2 and 2.36 s at the end, with the load of the
+  machine going from 3 to 7.
+- `Print Assumptions` of the main theorems: as after merge 5. No
+  `Admitted` anywhere.
+
+What Rocq checks: the soundness theorems (`meson_dec`, `meson_sound`,
+`imeson_sound`, `nmeson_dec`, `icheck_sound`, `iconn_sound`,
+`fmp_complete`, `icheck_fsem`, `fcheck_sound`, `nanof_sound`) and every
+proof that a tactic produces (the certificate checked by `vm_compute`
+when the tactic runs and again by the kernel at `Qed`), and the
+epistemic-logic development. What it does not check: the Elpi searches
+(meson.db, imeson, imeson_conn, nano, the translation tofcheck.elpi):
+a wrong search only fails; the bench numbers are counts of attempts that
+succeeded under a time limit, which depend on the load near the limit.
+
+Left for later steps: metis, metis92, metis-bench* and the part of
+iel-induct that needs metis (step 4); meson-nanoi (step 2); meson92
+(step 3); meson-fo1/fo2 (dropped in step 3).
