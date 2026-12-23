@@ -83,7 +83,7 @@ A Skolem term is nanoCoP's `I^FreeV`: `sk I Xs`, the δ formula's index
 applied to the variables above it. The setting `conj` builds the
 conjecture and the axioms apart, conjecture first (l. 104-110); `reo(N)`
 permutes the clauses of every matrix by nanoCoP's pseudo-random rounds
-(`reorderC`, l. 172-191), with the same numbers. Path numbers are floats
+(`reorderC`, l. 179-194), with the same numbers. Path numbers are floats
 (Prolog has big integers; two numbers above $2^53$ may compare
 differently).
 
@@ -92,7 +92,7 @@ differently).
 #table(
   columns: 3,
   [*nanoCoP (Prolog)*], [*nano (λProlog)*], [*why*],
-  [`lit/4` facts asserted for each literal, with its β-clause (`assert_matrix`, l. 159-165); first-argument indexing; each retrieval copies the fact],
+  [`lit/4` facts asserted for each literal, with its β-clause (`assert_matrix`, l. 161-174); first-argument indexing; each retrieval copies the fact],
   [one hypothetical clause `pi x1 .. xn\ literal P A G Route` per literal, added once with `=>`; `:index(1 1)` on polarity and predicate symbol],
   [the `pi` of the clause renames its variables at each use: the copy is λProlog's, no `copy_term`],
   [path: a list argument, `member` + `unify_with_occurs_check` (reduction)],
@@ -114,9 +114,9 @@ differently).
   [a safe (`new_safe`, `stash_in_safe`, `open_safe`), new for each bound],
   [the only side effect that must survive backtracking; a safe is Elpi's store for it],
   [settings list, `member(cut,Set)`],
-  [`setting O` facts for the search],
-  [looked up where used],
-  [`(member(cut,Set) -> ! ; true)` after closing a literal (l. 72)],
+  [one clause `setting O :- std.mem! Set O` for the search],
+  [looked up where used, as `member`],
+  [`(member(cut,Set) -> ! ; true)` after closing a literal (l. 73)],
   [`restricted G :- setting cut, !, G, !.`],
   [restricted backtracking *is* a cut: kept],
   [`\+`, `==` for regularity and lemmata],
@@ -163,13 +163,13 @@ ext R Kp I Vs Es :-
 ```
 
 The second rule copies a detail of nanoCoP. Its β-clause has no mark
-for a step of the route: `prove_ec` (l. 80) takes a first element that
+for a step of the route: `prove_ec` (l. 79) takes a first element that
 is a matrix of one clause, `[J^K:[ClaB2]|_]`, for a step. The β-clause
 of a literal of the clause itself (route `last`) has that shape when the
 first element of the clause is a matrix of one clause (a clause with
 variables under a β node, as $forall y. (q(y) and s)$ before the
 literal); nanoCoP also checks that the clause starts with a matrix
-(`Cla=[_:[Cla2|_]|_]`, l. 81), so a literal first in its clause is
+(`Cla=[_:[Cla2|_]|_]`, l. 80), so a literal first in its clause is
 excluded: the route records which case it is (`first`, `later`).
 nanoCoP then takes it for a step: if the path went into that
 matrix of the copy in `MI`, the extension clause is that inner clause
@@ -194,8 +194,7 @@ connect D Q A R :- limit L, D < L, !, literal Q A _ _ R.
 connect _ Q A R :- literal Q A G Id _, allowed G Q A Id R.
 
 allowed ground Q A Id R :- literal Q A ground Id R, !.
-allowed nonground _ _ _ _ :-
-  flag S, open_safe S L, if (L = []) (stash_in_safe S "hit") true, fail.
+allowed nonground _ _ _ _ :- flag S, set-flag S, fail.
 ```
 
 The reason is Elpi's cost of binding: binding a variable of the goal
@@ -210,7 +209,7 @@ decomposition rule passing the clause as input instead of binding it)
 gave nothing measurable and was dropped.
 
 *Start and deepening* (l. 34-45). The start clause is a clause of the
-conjecture (setting `conj`) or a positive clause (`positiveC`, l. 92-100);
+conjecture (setting `conj`) or a positive clause (`positiveC`, l. 92-99);
 with `scut` only the first one. The bound starts at 1 and grows only if
 the flag was set; `comp(N)` restarts at 1 without settings (complete
 search) when the bound reaches $N$, or when the incomplete search ended
@@ -218,9 +217,18 @@ without setting the flag.
 
 *Prolog devices kept.* Cuts: the restricted backtracking above, the
 single start clause of `scut`, and in deterministic helpers (`elems`,
-`mreord`); `not` and `==` (regularity, lemmata, the new-copy test); the
-safe. Constraints are not used: no check of the search waits on a
-variable.
+`mreord`, `shape`); `not` and `==` (regularity, lemmata, the new-copy
+test); the safe. Constraints are not used: no check of the search waits
+on a variable.
+
+*Elpi signatures.* The deterministic predicates (matrix, reordering,
+index, routes) are declared `func`, so Elpi checks that they leave no
+choice point; the search predicates are `pred` with modes. The
+predicates that only build data (`fewer-first`, `elems`, `reorder-mat`,
+`mreord`, `positive`, `beta`, ...) are declared `:nooc`: their outputs
+are fresh and bound to input data, so the occurs check cannot fire and
+is skipped. The search predicates keep it: it makes their unification
+sound, as nanoCoP's `unify_with_occurs_check`.
 
 == How the port was checked
 

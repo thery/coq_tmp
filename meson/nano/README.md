@@ -17,7 +17,7 @@ format and the results are in [doc/nano.typ](doc/nano.typ)
 
 | file | content |
 |---|---|
-| [nano.elpi](nano.elpi) | the prover (457 lines) |
+| [nano.elpi](nano.elpi) | the prover (498 lines) |
 | [problems.elpi](problems.elpi) | Pelletier 1-46, 12 invalid formulas |
 | [test.elpi](test.elpi), [test.sh](test.sh) | test driver |
 
@@ -44,7 +44,8 @@ type `form`.
 | `lit/4` facts asserted, copied at each retrieval | `pi`-closed hypothetical clauses, added with `=>`, indexed on polarity and predicate |
 | path, lemmata, path indices, current copies: list arguments | hypothetical facts added with `=>` (undone on backtracking) |
 | `pathlim` flag (`assert`/`retract`) | a safe (`new_safe`, `stash_in_safe`), survives backtracking |
-| `unify_with_occurs_check` | Elpi's unification |
+| `unify_with_occurs_check` | Elpi's unification (occurs check; skipped with `:nooc` only in predicates that build data) |
+| deterministic helpers | `func` signatures, checked by Elpi |
 | `(member(cut,Set) -> ! ; true)` | a cut (restricted backtracking is a cut) |
 
 ## Results
