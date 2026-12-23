@@ -952,6 +952,96 @@ the named variable `x`.
 (`tests/qe-check.elpi` would also accept a result equal up to the order of
 conjuncts and disjuncts, and says so; none needed it).
 
+= Numbers in chapter 5
+
+From `cooper.ml` on, Harrison's code computes with OCaml's arbitrary
+precision numbers (`Num`: big integers and rationals); Elpi has 63-bit
+integers (and floats) only, and its integer operations wrap around without
+warning past $2^62$. Before porting, the sizes of the numbers were measured
+on the book's examples (`tools/num-sizes.sh`): Harrison's library is built
+with a prelude (`tools/ocaml/numwatch.ml`) that shadows the operations of
+`Num` by versions recording the size in bits of each result (numerator and
+denominator, reduced) and of the products that rational arithmetic on
+machine integers forms before reducing ($a/b + c/d$ needs $a d$, $c b$ and
+$b d$); then the example sections of each file are run (all of them, the
+book's text and Harrison's further tests, each file in under 25 minutes),
+and each example of `complex.ml` alone (`tools/ocaml/numsize.ml`, 60 s
+each).
+
+#table(
+  columns: 4,
+  [*File*], [*operations*], [*largest result*], [*largest raw product*],
+  [`cooper.ml`], [5.4 M], [12 bits], [13 bits],
+  [`complex.ml`], [4.9 M], [635 bits], [637 bits],
+  [`real.ml`], [0.65 M], [28 bits], [30 bits],
+  [`grobner.ml`], [0.46 M], [20 bits], [22 bits],
+  [`geom.ml`], [15 M], [29 bits], [31 bits],
+  [`interpolation.ml`], [0.03 M], [9 bits], [11 bits],
+  [`combining.ml`], [0.09 M], [9 bits], [11 bits],
+)
+
+In `complex.ml` only three examples, all among Harrison's further tests (none
+in the book's text), go past 62 bits: the uniqueness of the circumcentre
+with two centres (`~(forall x1 y1 x2 y2 x3 y3 x0 y0 x0' y0'. ...)`, 72
+bits) and the two examples inspired by Cardano's formula (`forall m n x u t
+cu ct. ...`, 635 bits; `forall m n x u t. ...`, 67 bits). All the others
+stay under 23 bits.
+
+*Decision: machine integers with an overflow check* (`num.elpi`). Every
+operation that can overflow (sum, difference, product, negation, reading a
+numeral) is checked, and an overflow stops the program with the error
+"arithmetic overflow: A * B does not fit in Elpi's 63-bit integers": never a
+wrong result. Rationals are pairs numerator / positive denominator without
+common factor, reduced by gcd before multiplying. The three examples above
+stop with that error; a library of big numbers in Elpi (lists of digits)
+would make all the others slower for them. In terms, a number stays a
+constant whose name is its decimal form (`fn "-1/2" []`), as in Harrison's
+code, so that terms are ordered (in sets) and printed as there. Reading a
+numeral tests its first character before anything else; a regular
+expression to recognise numerals (or to look for the slash of a rational)
+made the stamp problem of `cooper.ml` 1.3 times slower (33 s against 25 s), so
+Presburger arithmetic, whose numerals are integers, reads them without the
+test for a slash (`int-numeral`).
+
+= Presburger arithmetic: Cooper's algorithm
+
+*What it computes* (`cooper.ml`). Quantifier elimination for linear
+arithmetic over the integers (`integer_qelim`) and the natural numbers
+(`natural_qelim`, by relativising the quantifiers to $x >= 0$): atoms are
+put in the canonical form `0 < c1 * x1 + (... + k)`, `0 = ...` or
+`divides(c, ...)`, the coefficient of the eliminated variable is made one,
+and `exists x. P` becomes a finite disjunction over the "minus infinity"
+form of `P` and the points of the B-set shifted by $1..d$.
+
+*OCaml.* Canonical linear terms are terms with numerals as constants
+(`Fn("3",[])`), read and written at each operation; `Var x` is compared by
+name; every function on formulas recurses through `Not`, `And`, `Or` and
+matches the atoms whose first variable is `x`.
+
+*Elpi.*
+
+- Same canonical terms (the variables are eigenvariables and `fvar`s,
+  ordered by the list of variables in scope, `earlier`), same numerals as
+  constants (see "Numbers in chapter 5").
+- The functions that look for `x` match the canonical form in their head
+  and compare the variable with `==`:
+  ```
+  minusinf X (atom "<" [fn "0" [], fn "+" [fn "*" [PM1, Y], _]]) F :- Y == X, !,
+    if (PM1 = fn "1" []) (F = bot) (F = top).
+  ```
+- `cooper` gets the eigenvariable `x` (qelim.elpi): whatever it returns is
+  bound outside the scope of `x`, so a missed occurrence of `x` would be an
+  error, not a wrong formula.
+- `relativize` puts the restriction under the binder: `all x\ R x --> P x`.
+- `evalc` takes the reader of numerals as a parameter (rationals in general,
+  integers here).
+
+*Tests* (`tests/cooper-examples.elpi`): all 51 examples of `cooper.ml`
+outside comments (5 + 4 of the text, 42 more), results identical to OCaml's.
+The two "stamp problem" examples with `exists l` take 24 s and 82 s in Elpi
+(0.74 s and 2.85 s in OCaml): the formula after the last elimination has
+122 000 atoms, and the final `evalc` alone takes 6 s.
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,

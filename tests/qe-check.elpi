@@ -3,16 +3,23 @@
 % disjuncts (which is all that the order of the sets changes when bound
 % variables, ordered by name in OCaml, are Elpi binders here).
 accumulate "../formulas".
+accumulate "../fol".
 accumulate check.
 
 % Proc maps the formula In to Out (Harrison's result): prints the input and
 % the result, and says whether it is identical or the same up to order.
 pred qe string, (func form -> form), string, string.
 qe Label Proc In Out :- F = {parse In}, show-formula "Input" F, Proc F R, !,
-  show-formula Label R, E = {parse Out},
+  show-formula Label R, negative-numerals {parse Out} E,
   if (R == E) true
     (if (ac-same R E) (print "  (as Harrison's result up to the order of conjuncts and disjuncts:" Out ")")
         (print "  expected:" Out, fail)).
+
+% Harrison's printer writes the numeral "-1" as -1, which the parser reads
+% as the negation of 1: in an expected result, such a negation is the numeral.
+pred negative-numerals form -> form.
+negative-numerals F G :- (pi N M\ copy (fn "-" [fn N []]) (fn M []) :- rex.match "^[0-9]" N, !, M is "-" ^ N)
+  ==> copyf F G.
 
 % The same formula up to the order (and repetitions) of conjuncts and disjuncts.
 func ac-same form, form.

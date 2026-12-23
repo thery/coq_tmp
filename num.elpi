@@ -1,0 +1,143 @@
+% Numbers for chapter 5: integers and rationals on Elpi's 63-bit integers,
+% in place of OCaml's arbitrary-precision Num, which Harrison's code uses.
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Elpi's integers wrap around silently past 2^62. On the book's examples
+% the numbers stay small (tools/num-sizes.sh: at most 29 bits for cooper,
+% real, grobner and geom; three of the extra examples of complex.ml need
+% 67, 72 and 635 bits), so every operation that can overflow is checked and
+% stops the program with an error ("arithmetic overflow") instead of
+% giving a wrong result. A rational is a pair numerator / positive
+% denominator without common factor. In terms, a number is a constant
+% whose name is its decimal form ("3", "-1/2"), as in Harrison's code, so
+% that terms are compared and ordered as there.
+
+accumulate formulas.
+
+namespace num {
+
+% Checked addition, subtraction and product of integers.
+func add int, int -> int.
+add A B C :- C is A + B,
+  if (A >= 0, B >= 0, C < 0 ; A < 0, B < 0, C >= 0) (overflow "+" A B) true.
+
+func sub int, int -> int.
+sub A B C :- add A {opp B} C.
+
+func opp int -> int.
+opp A B :- min-int M, if (A = M) (overflow "-" 0 A) true, B is 0 - A.
+
+func mul int, int -> int.
+mul A B C :- C is A * B,
+  if (small A, small B ; A = 0 ; not (A = -1), C div A = B) true (overflow "*" A B).
+
+% |A| < 2^31: the product of two such numbers fits.
+func small int.
+small A :- A > -2147483648, A < 2147483648.
+
+func min-int -> int.
+min-int N :- N is 0 - 4611686018427387903 - 1.
+
+func overflow string, int, int.
+overflow Op A B :- halt "arithmetic overflow:" A Op B "does not fit in Elpi's 63-bit integers".
+
+% Greatest common divisor (non negative) and least common multiple.
+func gcd int, int -> int.
+gcd A 0 G :- !, G is abs A.
+gcd A B G :- R is A mod B, gcd B R G.
+
+func lcm int, int -> int.
+lcm 0 _ 0 :- !.
+lcm _ 0 0 :- !.
+lcm A B L :- gcd A B G, mul {calc (abs A div G)} {calc (abs B)} L.
+
+}
+
+% ---------------------------------------------------------------------------
+% Rationals.
+
+data rat.
+symb q : int -> int -> rat.   % numerator, denominator > 0, no common factor
+
+namespace q {
+
+% N / D in lowest terms (D not 0).
+func make int, int -> rat.
+make N D R :- if (D < 0) (make {num.opp N} {num.opp D} R)
+  (num.gcd N D G, N1 is N div G, D1 is D div G, R = q N1 D1).
+
+func of-int int -> rat.
+of-int N (q N 1).
+
+func add rat, rat -> rat.
+add (q A B) (q C D) R :- num.gcd B D G, B1 is B div G, D1 is D div G,
+  make {num.add {num.mul A D1} {num.mul C B1}} {num.mul B D1} R.
+
+func opp rat -> rat.
+opp (q A B) (q C B) :- num.opp A C.
+
+func sub rat, rat -> rat.
+sub X Y R :- add X {opp Y} R.
+
+func mul rat, rat -> rat.
+mul (q A B) (q C D) R :- num.gcd A D G1, num.gcd C B G2,
+  if (G1 = 0) (R = q 0 1) (if (G2 = 0) (R = q 0 1)
+    (make {num.mul {calc (A div G1)} {calc (C div G2)}} {num.mul {calc (B div G2)} {calc (D div G1)}} R)).
+
+% 1 / X (X not 0).
+func inv rat -> rat.
+inv (q A B) R :- make B A R.
+
+func over rat, rat -> rat.
+over X Y R :- mul X {inv Y} R.
+
+func absval rat -> rat.
+absval (q A B) (q C B) :- if (A < 0) (num.opp A C) (C = A).
+
+% Order: X < Y, X =< Y.
+func lt rat, rat.
+lt (q A B) (q C D) :- {num.mul A D} < {num.mul C B}.
+func le rat, rat.
+le X Y :- not (lt Y X).
+
+func is-int rat.
+is-int (q _ 1).
+
+% The decimal form of a rational ("3", "-1/2") and back.
+func to-string rat -> string.
+to-string (q A 1) S :- !, S is int_to_string A.
+to-string (q A B) S :- S is int_to_string A ^ "/" ^ int_to_string B.
+
+% Fails if S is not the decimal form of a number (its first character is
+% tested first: most constants that are not numbers fail there); stops with
+% an error if the number does not fit.
+func of-string string -> rat.
+of-string S R :- L is size S, L > 0, C is rhc (substring S 0 1), (C >= 48, C =< 57 ; C = 45), !,
+  if (rex.match "/" S) (rex.split "/" S [A, B], make {q.digits A} {q.digits B} R) (R = q {q.digits S} 1).
+
+
+% The integer of a numeral known to be an integer (Presburger arithmetic,
+% whose numerals are integers: no test for a slash).
+func int-of-string string -> int.
+int-of-string S N :- L is size S, L > 0, C is rhc (substring S 0 1), (C >= 48, C =< 57 ; C = 45), !,
+  q.digits S N.
+
+% The integer of a string of digits, checked: at most 18 digits always fit.
+func digits string -> int.
+digits S N :- L is size S, if (L < 19 ; L < 20, substring S 0 1 = "-") true (halt "arithmetic overflow: the number" S
+  "does not fit in Elpi's 63-bit integers"), N is string_to_int S.
+
+}
+
+% A numeral term and its value (Harrison's dest_numeral and mk_numeral).
+func numeral term -> rat.
+numeral (fn S []) R :- q.of-string S R.
+
+func mk-numeral rat -> term.
+mk-numeral R (fn S []) :- q.to-string R S.
+
+func mk-int int -> term.
+mk-int N T :- mk-numeral (q N 1) T.
