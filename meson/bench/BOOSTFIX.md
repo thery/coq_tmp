@@ -51,7 +51,7 @@ the binder types are now declared to be types, `type-binders`) and
 by Elpi's unification; clause variables are now typed by Elpi constraints,
 `typed`). The cause was in meson. Reproducers: `bench/Anomalies.v`.
 
-## Costs
+## Costs at commit 57d84a4, before the repair below
 
 - BENCH (level 1): all problems solved; total times up to 1.7 times those
   before (Pelletier 0.73 s to 1.22 s), on a loaded machine.
@@ -64,7 +64,7 @@ by Elpi's unification; clause variables are now typed by Elpi constraints,
 - The view class lost about half of its gains between 84430b3 and the
   current commit (41 to 20): the boolean readings and goals tried in turn,
   and Brand's method, push lemmas past the 5 s timeout (eqtype.val_eqE
-  0.56 s to 3.5 s, fintype.image_f 1.85 s to 10 s). Not repaired yet.
+  0.56 s to 3.5 s, fintype.image_f 1.85 s to 10 s).
 
 ## rw_meson
 
@@ -113,5 +113,48 @@ whether the alarm falls there, hence the runs that could not be repeated.
 
 In meson: the tag `time N` makes the searches fail after N seconds
 (checked every 256 steps, [deadline], Meson.v); it is not lost. And the
-searches whose budget is used up now stop at once (below), so a lost
-timeout costs a few seconds, not minutes.
+searches whose budget is used up now stop at once (Repair, below), so
+a lost timeout costs a few seconds, not minutes.
+
+## Repair of the regressions (commit 7850819)
+
+Profile: with the environment variable `MESON_PROFILE=1`, meson runs
+every search of its list, each with the whole budget, and prints for
+each one its name, success, counter steps and time (`TRY plain/m1/g1/r1
+fail 9030 2088.9`: without equality, mode 1, goal 1, reading 1). From
+the profiles of the 41 view lemmas, the 30 equation lemmas, the 164 of
+the solved sample and the 254 solved problems of BENCH2, the time of
+any order of the searches can be computed exactly (the sum of the
+failures before the first success). Three causes:
+
+1. The order. With Brand's method before the equality axioms, every
+   problem proved by the equality axioms (as before the boot scan) first
+   paid a failing search with Brand's method, the slowest one (1.7 s on
+   average against 1.4 s with the equality axioms and 0.7 s without
+   equality). Computed: BENCH2 1.29 times the time before, 19 problems
+   more than twice slower. The order is now: the goal and the statements
+   as they are, without then with the equality axioms (the two searches
+   of meson before the boot scan); then the other goals, readings and
+   modes, without then with the equality axioms; then Brand's method.
+   Computed: 0.80 times the time before, 3 problems more than twice
+   slower, the 30 equation lemmas still under 5 s, 32 of the 34 view
+   lemmas solved by the first-order search.
+2. A duplicated mode. The mode keeping the shared heads folded
+   (`shared-modes`) was added whenever two statements share an atom
+   head, also when that head never unfolds: both modes were then the
+   same search (fintype.image_f: two plain searches of 2.1 s, two Brand
+   searches of 6.6 s). Only heads that unfold to a connective count now.
+3. The deepening after the budget. A search whose budget is used up went
+   on deepening to depth 100: at each level, the start clauses and the
+   first extensions are still tried (Rocq's unification) and each fails
+   at the first `step`. A failing search with Brand's method on
+   div.edivnB took 13.5 s at budget 1000; it now stops at the first level
+   after the budget (`deepen`), in 1.0 s. Nothing changes in what is
+   found: past the budget, no search can succeed.
+
+rw_meson now first tries meson on the goal as it is, so that it proves
+all that meson proves; the time it then takes when meson fails is
+smaller since the third cause is repaired.
+
+Measured after the repair (one run at a time, under a 1-minute load of
+10, `ulimit -v 4000000`): see the tables below.

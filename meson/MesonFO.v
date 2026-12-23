@@ -66,7 +66,6 @@ pred views-on.
 pred eqb-on.
 pred unfold-head i:term, o:term.
 pred beta i:term, o:term.
-pred with-shared i:list term, i:prop.
 
 % [unfold-prod A B]: B is the head normal form of the atom A
 % ([unfold-head]), a product.  The connective [~] is not an atom.
