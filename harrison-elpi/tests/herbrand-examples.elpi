@@ -24,8 +24,13 @@ needs-as P Name N M :- problem Name S, show-problem Name {parse S}, P {parse S} 
 pred needs i:(func form -> int), i:string, i:int.
 needs P Name N :- needs-as P Name N N.
 
-example "gilmore: ∃x. ∀y. P(x) ⇒ P(y)" (sigma F N\ parse "∃x. ∀y. P(x) ⇒ P(y)" F, show-formula "Formula" F,
-  gilmore F N, print {calc ("gilmore: valid, proved after trying " ^ {count N "ground instance" "ground instances"})}).
+% Print the formula S, prove it with the prover P and print the number of
+% ground instances tried.
+pred proved-by i:(func form -> int), i:string.
+proved-by P S :- show-formula "Formula" {parse S}, P {parse S} N,
+  print {calc ({std.any->string P} ^ ": valid, proved after trying " ^ {count N "ground instance" "ground instances"})}.
+
+example "gilmore: ∃x. ∀y. P(x) ⇒ P(y)" (proved-by gilmore "∃x. ∀y. P(x) ⇒ P(y)").
 example "gilmore p1" (needs gilmore "p1" 1).
 example "gilmore p24" (needs gilmore "p24" 1).
 example "gilmore p45" (needs gilmore "p45" 5).
