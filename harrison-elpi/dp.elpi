@@ -9,7 +9,9 @@
 % clause is the sorted list of its codes.
 %
 % The clause set lives in the program: a clause C is a hypothesis `clause C`
-% with one hypothesis `in-clause L C` per literal L, found by indexing on L.
+% with, for each literal L, a hypothesis `with L Cs` giving the clauses Cs
+% that contain L, the last added first (each new clause shadows the previous
+% list of its literals: the lists are read without a findall).
 % The rules never rewrite clauses, they add hypotheses that hide parts of the
 % set: `status L removed` (the clauses containing L are gone) and `status L
 % deleted` (L is gone from its clauses). Backtracking takes them back.
@@ -25,8 +27,30 @@ namespace dp {
 :index (20) "DTree"
 pred clause o:list int.
 
-% The literal L occurs in the clause C.
-pred in-clause o:int, o:list int.
+% The clauses containing the literal L (the last hypothesis is the current
+% list; code 0 lists the clauses with at most one literal).
+pred with o:int, o:list (list int).
+
+func with-list int -> list (list int).
+with-list L Cs :- with-base L B, with-added L B Cs.
+
+func with-base int -> list (list int).
+with-base L Cs :- with L Cs, !.
+with-base _ [].
+
+% The resolvents of Davis-Putnam (resolution strategy) are many and each one
+% would copy the lists of its literals: they are recorded as one hypothesis
+% added L C per literal L instead, read by a findall once the hypothesis
+% grown says there are some.
+pred added o:int, o:list int.
+pred grown.
+
+func with-added int, list (list int) -> list (list int).
+with-added L B Cs :- grown, !, std.findall (added L C_) As, std.map As added-clause As1, append As1 B Cs.
+with-added _ B B.
+
+func added-clause prop -> list int.
+added-clause (added _ C) C.
 
 % The clauses containing L are gone (removed: L is true, pure or
 % eliminated), or L is gone from its clauses (deleted: L is false); one
@@ -63,10 +87,6 @@ short [] [].
 short [L|Ls] R :- status L S, !, S = deleted, short Ls R.
 short [L|Ls] [L] :- std.forall Ls deleted.
 
-% A current clause containing the literal L, as its literals that are left.
-pred in-current i:int, o:list int.
-in-current L R :- not (deleted L), in-clause L C, remaining C R.
-
 % T1 is T with one more occurrence of each literal of C.
 func add-occurrences list int, table -> table.
 add-occurrences [] T T.
@@ -74,14 +94,13 @@ add-occurrences [L|Ls] T T2 :- std.int.map.find L T N, !, N1 is N + 1,
   std.int.map.add L N1 T T1, add-occurrences Ls T1 T2.
 add-occurrences [L|Ls] T T2 :- std.int.map.add L 1 T T1, add-occurrences Ls T1 T2.
 
-% T1 is T without the current clauses containing L. The goal of findall is
-% small (L is a number), so it can be used directly (see solutions in lib.elpi).
+% T1 is T without the current clauses containing L.
 func remove-clauses int, table -> table.
-remove-clauses L T T1 :- std.findall (in-clause L C_) Cs, remove-current Cs T T1.
+remove-clauses L T T1 :- remove-current {with-list L} T T1.
 
-func remove-current list prop, table -> table.
+func remove-current list (list int), table -> table.
 remove-current [] T T.
-remove-current [in-clause _ C|Cs] T T2 :- remove-occurrences C T T1, !, remove-current Cs T1 T2.
+remove-current [C|Cs] T T2 :- remove-occurrences C T T1, !, remove-current Cs T1 T2.
 remove-current [_|Cs] T T1 :- remove-current Cs T T1.
 
 % T1 is T with one occurrence less of each literal of C that is not
@@ -106,12 +125,12 @@ type resolution, splitting strategy.
 % clause left with none. K gets the occurrence table.
 pred assume i:int, i:(pred i:table), i:table.
 assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T2,
-  (status L removed, status NL deleted) => units {std.findall (in-clause NL C_)} K T2.
+  (status L removed, status NL deleted) => units {with-list NL} K T2.
 
-% Prove K with the unit clauses of Cs (facts in-clause _ C) made true.
-pred units i:list prop, i:(pred i:table), i:table.
+% Prove K with the unit clauses of Cs made true.
+pred units i:list (list int), i:(pred i:table), i:table.
 units [] K T :- K T.
-units [in-clause _ C|Cs] K T :- short C R, !, R = [U], assume U (units Cs K) T.
+units [C|Cs] K T :- short C R, !, R = [U], assume U (units Cs K) T.
 units [_|Cs] K T :- units Cs K T.
 
 % The current clause set, closed under the one-literal rule and with table
@@ -157,12 +176,19 @@ remove-pure [L|Ls] K T :- remove-clauses L T T1, status L removed => remove-pure
 pred apply i:strategy, i:int, i:table.
 apply resolution P T :- opposite P NP, sides P Cs, sides NP Ds,
   remove-clauses P T T1, remove-clauses NP T1 T2,
-  (status P removed, status NP removed) => add {solutions (resolvent Cs Ds)} [] T2.
+  (status P removed, status NP removed, grown) => add {solutions (resolvent Cs Ds)} [] T2.
 apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
 
 % The current clauses containing L, without L.
 func sides int -> list (list int).
-sides L Cs :- std.map {solutions (in-current L)} (without L) Cs.
+sides L Cs :- if (deleted L) (Cs = []) (with-list L Ds, currents Ds L Cs).
+
+% The clauses of Ds that are not removed, as their literals that are left,
+% without L.
+func currents list (list int), int -> list (list int).
+currents [] _ [].
+currents [D|Ds] L [C|Cs] :- remaining D R, !, without L R C, currents Ds L Cs.
+currents [_|Ds] L Cs :- currents Ds L Cs.
 
 func without A, list A -> list A.
 without _ [] [].
@@ -183,20 +209,28 @@ merge [L|C] [M|D] R :- L < M, !, not (opposite L M), R = [L|R1], merge C [M|D] R
 merge [L|C] [M|D] R :- not (opposite M L), R = [M|R1], merge [L|C] D R1.
 
 % Record the resolvents Rs that are new (New so far), then go on with Davis-Putnam.
-pred add i:list (list int), i:list prop, i:table.
+pred add i:list (list int), i:list (list int), i:table.
 add [] New T :- units New (sat resolution) T.
 add [R|Rs] New T :- clause R, remaining R R, !, add Rs New T.
-add [R|Rs] New T :- record R Hs, Hs => add Rs [in-clause 0 R|New] {add-occurrences R T}.
+add [R|Rs] New T :- record-added R Hs, Hs => add Rs [R|New] {add-occurrences R T}.
 
 % The facts recording the clause C. A clause with at most one literal is
 % also recorded under the code 0, which is no literal: before any
 % assumption, the one-literal rule starts from these.
 func record list int -> list prop.
 record C [clause C | Hs] :- std.map C (occurrence C) Occ,
-  if (C = [_, _|_]) (Hs = Occ) (Hs = [in-clause 0 C | Occ]).
+  if (C = [_, _|_]) (Hs = Occ) (occurrence C 0 O, Hs = [O|Occ]).
+
+% The facts recording a resolvent C (see added).
+func record-added list int -> list prop.
+record-added C [clause C | Hs] :- std.map C (added-fact C) Occ,
+  if (C = [_, _|_]) (Hs = Occ) (Hs = [added 0 C|Occ]).
+
+func added-fact list int, int -> prop.
+added-fact C L (added L C).
 
 func occurrence list int, int -> prop.
-occurrence C L (in-clause L C).
+occurrence C L (with L [C|Cs]) :- with-list L Cs.
 
 % Run K with the clauses of Cls that are new added to the program, with
 % the table T of the clauses already there changed accordingly.
@@ -226,7 +260,7 @@ insert X [Y|Ys] [Y|R] :- insert X Ys R.
 % The clause set of the program, with occurrence table T, is satisfiable
 % with strategy S.
 pred satisfiable i:strategy, i:table.
-satisfiable S T :- units {std.findall (in-clause 0 C_)} (sat S) T.
+satisfiable S T :- units {with-list 0} (sat S) T.
 
 }
 

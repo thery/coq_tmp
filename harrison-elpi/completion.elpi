@@ -71,8 +71,13 @@ rename _ T T.
 % The critical pairs of E1 = l1 = r1 into E2 = l2 = r2: C[r1] = r2 where
 % l2 = C[S] and S unifies with l1.
 pred crit1 i:form, i:form, o:list form.
-crit1 E1 E2 Ps :- solutions (p\ sigma L1 R1 L2 R2 S C P\ instance-eq E1 L1 R1, instance-eq E2 L2 R2,
-  overlap L2 S C, L1 = S, p = atom "=" [C R1, R2], number-eq p) Ps.
+crit1 E1 E2 Ps :- solutions (crit1.one E1 E2) Ps.
+
+% One critical pair (a named predicate, not a lambda: applying a lambda copies
+% its body, the equations included).
+pred crit1.one i:form, i:form, o:form.
+crit1.one E1 E2 P :- instance-eq E1 L1 R1, instance-eq E2 L2 R2,
+  overlap L2 S C, L1 = S, P = atom "=" [C R1, R2], number-eq P.
 
 % The two lists are merged in the order of their pairs (not setified first, as
 % Harrison's union does): this order of the critical pairs gives OCaml's 32
@@ -111,7 +116,7 @@ complete Eqs Def Cs R :- rules-of Eqs Rs, Rs => completing Eqs Def Cs R.
 pred completing i:list form, i:list form, i:list form, o:list form.
 completing Eqs Def [E|Cs] R :- orient E E0, !,
   if (trivial-eq E0) (completing Eqs Def Cs R)
-     (close-eq E0 E1, std.map [E1|Eqs] (critical-pairs E1) Pss, std.flatten [Cs|Pss] Cs1,
+     (close-eq E0 E1, std.map [E1|Eqs] (critical-pairs E1) Pss, flatten [Cs|Pss] Cs1,
       rule-of E1 R1, R1 => completing [E1|Eqs] Def Cs1 R).
 completing Eqs Def [E|Cs] R :- !, completing Eqs [E|Def] Cs R.
 completing Eqs [] [] Eqs :- !.

@@ -151,6 +151,21 @@ pred walk-list i:nat, i:list (list int).
 walk-list z _.
 walk-list (s N) L :- std.forall L (x\ true), walk-list N L.
 
+% A call spilled inside a branch of if ({one} below) is compiled to
+% sigma X\ one X, use X L: running the sigma copies its body, with the data
+% the clause variables in it are bound to (L, 1000 numbers); the same branch
+% with a clause variable X instead of the spill.
+func one -> int.
+one 1.
+pred use i:int, i:list int.
+use _ _.
+pred spill-in-if i:nat, i:list int.
+spill-in-if z _.
+spill-in-if (s N) L :- if fail true (use {one} L), spill-in-if N L.
+pred var-in-if i:nat, i:list int.
+var-in-if z _.
+var-in-if (s N) L :- if fail true (one X, use X L), var-in-if N L.
+
 main :-
   N = 200000, nat N Nn,
   median-time (empty Nn) E, report "call of a one-clause predicate (empty loop)" E N,
@@ -172,6 +187,8 @@ main :-
   median-time (findall-big Nn2 L1000) T12, report "extra: findall of 10 solutions, goal holding 1000 numbers" {calc (T12 - E2)} N2,
   median-time (lam-loop Nn2 (holds L1000)) T13, report "extra: partial application holding 1000 numbers" {calc (T13 - E2)} N2,
   median-time (lam-loop Nn2 (sigma X\ X = L1000, holds X)) T14, report "extra: lambda capturing 1000 numbers" {calc (T14 - E2)} N2,
+  median-time (var-in-if Nn2 L1000) T14b, report "extra: if with a clause variable in a branch, 1000 numbers in scope" {calc (T14b - E2)} N2,
+  median-time (spill-in-if Nn2 L1000) T14c, report "extra: same with a spilled call in the branch" {calc (T14c - E2)} N2,
   std.map {std.iota 100} (i\ x\ x = []) Small, std.map {std.iota 100} (i\ x\ std.iota 200 x) Big,
   median-time (copy-list Nn2 Small) T15, report "extra: rebuilding a list of 100 small elements" {calc (T15 - E2)} N2,
   median-time (copy-list Nn2 Big) T16, report "extra: rebuilding a list of 100 elements of 200 numbers" {calc (T16 - E2)} N2,

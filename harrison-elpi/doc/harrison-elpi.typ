@@ -241,9 +241,11 @@ lives in the program, and the rules only add hypotheses.
   (first-argument indexing). The opposite of a literal is a fact given with
   the code, so the hot loops do no arithmetic for it.
 - *Clauses are program facts, occurrences are found by indexing.* A clause
-  `C` is a hypothesis `clause C`, with one hypothesis `in-clause L C` for
-  each of its literals, so "the clauses containing `L`" is a query, not a
-  scan of the clause list. Clauses are added once, with `add-clauses`; a
+  `C` is a hypothesis `clause C`, and for each literal `L` a hypothesis
+  `with L Cs` lists the clauses containing `L`, the last added first (sixth
+  pass: a new clause shadows the previous list of each of its literals, so
+  "the clauses containing `L`" is one indexed query, not a `findall` over
+  one hypothesis per clause and literal). Clauses are added once, with `add-clauses`; a
   caller that grows the set, as the first-order Davis–Putnam loop does, adds
   only the new clauses.
 - *Hypotheses hide instead of rewriting.* Making `L` true adds two
@@ -271,7 +273,7 @@ lives in the program, and the rules only add hypotheses.
   least `m n - m - n`, DPLL: most occurrences `m + n`):
   ```
   assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T2,
-    (status L removed, status NL deleted) => units {std.findall (in-clause NL C_)} K T2.
+    (status L removed, status NL deleted) => units {with-list NL} K T2.
   sat S T :- choose S {std.int.map.bindings T} none C, sat.next S C T.
   apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
   ```
@@ -571,11 +573,13 @@ separate algorithm.
   pass (`fol.elpi`).
 - *Unification replaces `mgu`.* A resolvent chooses (by backtracking over
   `pick`) a set of literals of each clause and unifies them with Elpi's
-  unification; all resolvents are the solutions of this relation:
+  unification; all resolvents are the solutions of this relation (sixth
+  pass: the clauses are passed by number, `lits N L` gives a renamed copy
+  of the literals of clause `N`, and the resolvent is made rigid in one walk):
   ```
-  resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
+  resolvent N1 N2 R :- lits N1 L1, lits N2 L2,
     pick L1 P Rest1, pick-complementary L2 P Rest2,
-    close {nub {std.append Rest1 Rest2}} R.
+    nub {std.append Rest1 Rest2} R, rigidify-literals R 0.
   ```
   `pick` enumerates the sublists in the order of all subsets but unifies
   each chosen literal at once, so the branches that cannot unify are cut
@@ -960,6 +964,121 @@ proof found"). The unification tests already check `f(x,g(y)) = f(y,x)`.
   s. Declaring the formula transformations (`psimplify`, `nnf`, `prenex`,
   ...) `:nooc` gave no measurable gain; they keep the check.
 
+= Sixth pass: representation
+
+The fifth pass found no single operation that dominates; this pass changes
+how the data is held and passed. Each change keeps the search: the given
+clauses of resolution (printed as rigid clauses at each step, on the eleven
+resolution tests) are the same before and after, up to the numbers of the
+clauses.
+
+- *Spilled calls inside a branch.* Elpi compiles a spilled call `{f X}`
+  that occurs inside a nested goal (a branch of `if`, a disjunction, the
+  right of `=>`) to `sigma Y\ f X Y, ...`, and running `sigma` copies its
+  body, with the data that the clause variables in it are bound to:
+  `tools/costs.elpi` measures 113 µs for a spill in an `if` branch with a
+  list of 1 000 numbers in scope, 1 µs with a clause variable instead. This was the
+  unexplained cost of completion (Fifth pass, Elpi costs): `std.append Cs
+  {std.flatten Pss} Cs1` in the else branch copied the pending pairs `Cs`
+  and the rules at each new rule. Resolution had two such spills, both
+  copying the used and queued clauses at each given-clause step
+  (`{std.rev News}`) or each kept clause (`{subsumed-by Cl}`); they are now
+  plain clause variables.
+- *Clauses as program clauses* (resolution). A clause `N` is the hypothesis
+  `pi x1 ... xn\ lits N [L1, ..., Lk]`; a resolution step asks `lits N L`,
+  and Elpi renames the clause in one copy, where applying the closure
+  copied the body once per binder (on p34, 2 052 instances: 6.5 → 3.8 ms,
+  in place). The used list and the given clause are clause numbers. The
+  resolvent is made rigid in one walk numbering its unknowns as it meets
+  them (`rigidify-literals`), instead of collecting them, reversing the
+  list and binding them. With the spills above: `resolution p46` 0.65 →
+  0.44 s, p34 unchanged (95 against 98 ms) (in one process, median of 5
+  alternated rounds, load 6).
+- *Kept clauses built from the rigid form* (resolution). A kept resolvent
+  was closed (its rigid variables collected, the list reversed, one binder
+  per variable), and its two program clauses were then built from the
+  closure, each walk applying the closure once per binder. The subsumer
+  and `lits` clauses are now built together from the rigid clause in one
+  substitution walk (`rigid-rules`), the instance for backward subsumption
+  is a call of the new `lits` clause, and backward subsumption first asks
+  whether any clause is subsumed (one call, usually failing) before
+  collecting them with a `findall`. Timed in place on p34 (353
+  incorporations, 20 repetitions each), building the clause took 27 µs and
+  the `findall` of backward subsumption 29 µs, against 14 µs for the
+  failing call. Whole runs: p34 0.108 → 0.104 s, p46 0.64 → 0.58 s (7
+  alternated rounds, load 9.5 to 10, so near noise); the code lost the
+  closing of rigid clauses (`close-rigid` and three helpers).
+- *Clause conversion, per disjunct of p34* (in place, 1 000 repetitions,
+  load 9 to 10, µs): `pnf` 167 (`psimplify` 46, `nnf.raw` 22, the rest
+  `prenex`), `nnf` again inside `simpcnf` 61, `cnf-sets` 51, `setify` 103,
+  `simplify-sets` 226, of which 80 to drop the trivial sets: `trivial`
+  enumerated the literals with `std.mem Lits (neg A)` (each try a
+  unification and a choice point); it now matches the negative literals in
+  a clause head (`trivial.in`), and the subset search walks the literals of
+  the set the same way instead of `std.mem`. `simplify-sets` 226 → 130
+  (non-trivial filter 80 → 45); `resolution p34` 0.105 → 0.096 s (7
+  alternated rounds, load 8), `gilmore p45` unchanged (0.283 against
+  0.287 s). The indexing of `starts-with` (discrimination tree, or
+  first-argument indexing at depth 1, 2 or 3) changes nothing.
+- *No second NNF.* `simpcnf` computes the NNF of its argument, as
+  Harrison's does; resolution, MESON and Davis–Putnam call it on the
+  matrix of a prenex form, which is already simplified and in NNF, so
+  `nnf` gave it back unchanged (61 µs per disjunct of p34). They call
+  `simpcnf.nnf`, the same without `nnf`. With the change above:
+  `resolution p34` 0.111 → 0.096 s (7 alternated rounds, load 8.5).
+- *Completion: the pending list and the critical pairs.* Timed in place
+  (one run of `complete`, group theory): orienting the 1 606 pending pairs
+  233 ms (rewriting 212 ms), the critical pairs of the 29 new rules 186 ms,
+  and `std.flatten [Cs|Pss]` 49 ms: rebuilding the pending list at each
+  new rule bound each of its equations with the occurs check. `flatten`
+  and `append` without occurs check (`lib.elpi`, outputs fresh and bound
+  to input elements) replace it, and the critical pairs are the solutions
+  of a named predicate `crit1.one E1 E2` instead of a lambda with seven
+  `sigma`, each copying the body and the equations it holds. In one
+  process, median of 5 alternated rounds, load 5: `complete` 435 → 346 ms
+  (flatten alone 434 → 396), `complete_and_simplify` 428 → 365 ms. Taking
+  the spill out of `lpo-gt` (`heavier F {std.length As} ...` in a
+  disjunction) gave nothing measurable (493 against 444 ms) and was not
+  kept.
+- *Davis–Putnam and DPLL: lists of clauses per literal.* "The clauses
+  containing `L`" was a `findall (in-clause L C_)` over one hypothesis per
+  clause and literal: two per `assume` (the clauses to take out, the
+  clauses to propagate), one per pure literal, at about 10 to 20 µs each
+  (322 `findall` in `dplltaut (prime 11)`). Each literal now has one
+  current hypothesis `with L Cs`, the clauses containing it, the last added
+  first as the `findall` gave them; recording a clause adds, for each of
+  its literals, the list with the clause in front, which shadows the
+  previous one. The sides of a Davis–Putnam resolution step are read from
+  the same lists without `findall`. `unions` (definitional CNF) flattens
+  without occurs check. Same results on the tests; 7 alternated rounds
+  (5 for the last three), load 7 to 10: `davisputnam p36` 0.21 → 0.12 s,
+  `davisputnam p29` 3.64 → 3.17 s, `dplltaut (ramsey 3 3 6)` 44 → 24 ms,
+  `dplltaut (prime 11)` 42 → 36 ms. The final runs showed the cost for
+  Davis–Putnam proper (`dptaut`, the resolution strategy): `dptaut
+  (ramsey 3 3 6)` 0.72 → 1.11 s, because each of its many resolvents
+  copied, when assumed, the lists of its literals, which grow with every
+  resolvent. Resolvents are now recorded as one hypothesis `added L C`
+  per literal, as before the change, read by a `findall` only once a
+  resolution step has assumed `grown`; the loaded clauses keep the lists.
+  Against the code before the change (5 alternated rounds, load 6.5):
+  `dptaut (ramsey 3 3 6)` 0.73 → 0.81 s and `dptaut (prime 11)` 0.142 →
+  0.176 s (a loss left: the base list read besides the `findall`),
+  `davisputnam p36` 0.168 → 0.110 s, `dplltaut (ramsey 3 3 6)` 46 → 36 ms.
+- *Tried and dropped* (same searches, measured with `tools/bench.sh`'s
+  method, 5 to 7 alternated rounds): resolution candidates by indexing
+  (each literal of a used clause a program clause `clit L N`, one query
+  per literal of the given clause, the candidates as hypotheses, so that
+  only they are tried; on p34 only 275 of the 1 026 pairs give a
+  resolvent): p34 0.100 → 0.129 s, p46 0.49 → 0.55 s, the `findall` and
+  hypotheses of each step cost more than the pairs they spare; tableaux
+  indexed on the first formula of the list (`:index (2)`, one predicate
+  instead of `expand` and `expand-next`): `tab p45` 0.167 → 0.263 s; the
+  literal clauses of `expand` calling `expand` directly (two clauses each
+  instead of `expand-next`): 0.153 against 0.177 s; the spill out of the
+  second branch of DPLL's case split (`{opposite P}`, the table in
+  scope): `dplltaut (prime 11)` 41 against 51 ms, `davisputnam p36` 169
+  against 165 ms, noise.
+
 = Timings and line counts
 
 *Method* (`tools/bench.sh`). CPU time (user + system) of processes, Elpi
@@ -1092,6 +1211,67 @@ completion (2.3, 2.4), `tautology (prime 7)` and `dptaut` (2.7 to 3.3),
 the short DPLL runs (3.2 to 4.5), `tab p34` (3.9), `resolution p46`
 (about 4 to 6) and `resolution p34` (15).
 
+*Sixth pass* (all examples; `tools/bench.sh`, median of 5; "start" is the
+code at `dfa837d` measured at 12:20 to 12:25, "end" the code at `89bcfc7`
+measured just before, 12:16 to 12:20, load 8.5 to 9.7 on 14 cores with
+other jobs running; OCaml column from the end run, ratios against the OCaml
+of the same run):
+
+#table(
+  columns: 6,
+  [*Example*], [*OCaml* (s)], [*Elpi start*], [*Elpi end*], [*procedure*], [*total*],
+  [`tautology prime 7`], [0.0037], [0.0123], [0.0103], [3.4 → 2.8], [66.4 → 57.6],
+  [`tautology ramsey 3 3 6`], [0.2933], [0.3000], [0.3100], [0.9 → 1.1], [1.7 → 1.7],
+  [`dptaut prime 11`], [0.0510], [0.1760], [0.1600], [3.1 → 3.1], [7.2 → 8.0],
+  [`dplltaut prime 11`], [0.0122], [0.0400], [0.0300], [3.1 → 2.5], [22.7 → 18.9],
+  [`dplltaut prime 9`], [0.0138], [0.0455], [0.0375], [3.4 → 2.7], [22.1 → 23.0],
+  [`dplltaut prime 13`], [0.0148], [0.0460], [0.0470], [3.5 → 3.2], [16.6 → 22.1],
+  [`dplltaut prime 17`], [0.1087], [0.1175], [0.1013], [1.1 → 0.9], [3.0 → 2.8],
+  [`dptaut ramsey 3 3 6`], [0.2700], [0.7250], [0.9400], [2.8 → 3.5], [3.8 → 4.2],
+  [`dplltaut ramsey 3 3 6`], [0.0096], [0.0430], [0.0350], [4.8 → 3.6], [27.0 → 29.7],
+  [`gilmore p45`], [0.1767], [0.2967], [0.2300], [1.5 → 1.3], [2.9 → 2.7],
+  [`davisputnam p29`], [1.7600], [3.8500], [2.8800], [2.6 → 1.6], [2.8 → 1.8],
+  [`davisputnam p36`], [0.0810], [0.1720], [0.1180], [2.6 → 1.5], [6.4 → 3.8],
+  [`tab p34`], [0.0850], [0.3400], [0.3250], [4.5 → 3.8], [7.7 → 6.2],
+  [`tab p45`], [0.0675], [0.1500], [0.1733], [2.1 → 2.6], [4.9 → 5.7],
+  [`tab p55`], [0.4300], [0.8800], [0.9100], [2.0 → 2.1], [2.4 → 2.7],
+  [`resolution p34`], [0.0064], [0.1040], [0.1200], [13.9 → 18.8], [41.9 → 46.9],
+  [`resolution p46`], [0.1100], [0.5800], [0.6000], [5.8 → 5.5], [8.5 → 7.5],
+  [`meson p38`], [0.0650], [0.0620], [0.0810], [0.9 → 1.2], [4.3 → 5.2],
+  [`meson p42`], [0.0560], [0.0810], [0.0790], [1.3 → 1.4], [5.6 → 6.4],
+  [`meson p43`], [0.0780], [0.0450], [0.0680], [0.5 → 0.9], [3.8 → 4.5],
+  [`meson p45`], [0.1330], [0.0900], [0.0950], [0.7 → 0.7], [2.6 → 2.3],
+  [`meson p46`], [0.0680], [0.0700], [0.0680], [1.0 → 1.0], [4.9 → 4.5],
+  [`complete group`], [0.1700], [0.4550], [0.3900], [2.5 → 2.3], [3.8 → 3.7],
+  [`complete_and_simplify group`], [0.1520], [0.4600], [0.3450], [2.8 → 2.3], [4.2 → 3.8],
+)
+
+Runs one after the other under this load differ by 15 to 30 %: `tab p45`,
+`tab p55` and the MESON problems, which no change touches, move by that
+much (`meson p43` 0.045 against 0.068 s), and so do the OCaml times. The
+alternated runs given with each change measure the changes better; start
+against end, alternated (9 and 7 rounds, load 8): `resolution p34` 0.104
+against 0.104 s (the changes of this pass gave it nothing measurable in
+the end), `resolution p46` 0.45 → 0.40 s. Reliable gains of the pass:
+Davis–Putnam and DPLL (lists of clauses per literal: `davisputnam p29`
+2.6 → 1.6, `p36` 2.6 → 1.5, the short DPLL runs 3.1–4.8 → 2.5–3.6),
+completion (2.5 → 2.3, 2.8 → 2.3), `resolution p46`.
+
+After the sixth pass (procedure, end run above): under 2 times OCaml, the
+first-order Davis–Putnam (1.6, 1.5) besides MESON, `gilmore p45`,
+`tautology (ramsey 3 3 6)` and `dplltaut (prime 17)`; about 2, `tab p55`
+(2.0 to 2.1); not under 2 times, completion (2.3, 2.3), the short DPLL
+runs (2.5 to 3.6), `tautology (prime 7)` (2.8), `dptaut` (3.1, 3.5; the end run
+is before the `added` repair of the Davis–Putnam bullet, which brings
+`dptaut (ramsey 3 3 6)` back from 1.11 to 0.81 s, against 0.73 at the start), `tab p45` (2.1 to
+2.6), `tab p34` (3.8 to 4.5), `resolution p46` (5 to 6) and `resolution
+p34` (14 to 19). What remains is the cost of an Elpi goal (0.5 to 1 µs,
+against tens of nanoseconds for a step of compiled OCaml), not one
+operation: the remaining time of `resolution p34` is spread over the
+conversion of 32 disjuncts (`pnf` 167 µs, `setify` 103, `simplify-sets`
+130, `cnf-sets` 51 per disjunct) and 126 given-clause steps; indexing the
+candidate pairs, the last structural change tried, made it slower.
+
 == Where the time goes
 
 *The cost of one step.* An Elpi goal costs 0.2 to 0.5 µs (Elpi costs,
@@ -1191,6 +1371,8 @@ Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
   [same, goal holding a list of 1 000 numbers], [795],
   [extra: call of a partial application holding 1 000 numbers], [0.21],
   [extra: call of a lambda capturing 1 000 numbers], [285],
+  [extra: `if` with a clause variable in a branch, 1 000 numbers in scope (sixth pass)], [1.0],
+  [same, with a spilled call `{one}` in the branch (compiled to `sigma`)], [113],
   [extra: rebuilding (as `std.append`) a list of 100 small elements], [88],
   [same, elements of 200 numbers], [3 900],
   [same, the predicate declared `:nooc` (no occurs check)], [86],
@@ -1200,14 +1382,19 @@ Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
   [same, by `unsound_unif` (no occurs check)], [1.6],
 )
 
-An unexplained cost met in this pass: in `completion.elpi`, writing
-`std.append Cs {std.flatten Pss} Cs1` (a spilled call, in the else branch
-of an `if`, `Cs` holding the pending pairs) instead of `std.flatten Pss
-Ps1, std.append Cs Ps1 Cs1` made `complete` 3 times slower (4.24 against
-1.32 s for two runs, reproduced), with the same results. A trace shows the
-spilled call made once per new rule, after `Pss` is computed; a small test
-of a spilled call in an `if` branch holding a list of 1 000 numbers shows
-no extra cost. The cause is not found; the code keeps `std.flatten [Cs|Pss] Cs1`.
+A cost met in the fifth pass and explained in the sixth: in
+`completion.elpi`, writing `std.append Cs {std.flatten Pss} Cs1` (a spilled
+call, in the else branch of an `if`, `Cs` holding the pending pairs) instead
+of `std.flatten Pss Ps1, std.append Cs Ps1 Cs1` made `complete` 3 times
+slower (3.50 against 1.25 s for two runs in the sixth pass), with the same
+results. `elpi -print` shows the cause: a spill inside a nested goal becomes
+`sigma c0\ std.flatten Pss c0, std.append Cs c0 Cs1, rule-of E1 R1, R1 =>
+completing [E1|Eqs] Def Cs1 R`, and running a `sigma` copies its body with
+the data bound to the clause variables in it (`Cs`, `Eqs`, `Def`): the
+"lambda capturing 1 000 numbers" line of the table is the same operation.
+The fifth pass's small test had no bound data in the branch. The code keeps
+`std.flatten [Cs|Pss] Cs1`, and spills are kept out of nested goals where
+the clause variables hold large data (Sixth pass).
 
 Requests for Elpi that these measurements support, in the order of their
 effect on the examples:
@@ -1233,6 +1420,12 @@ effect on the examples:
   work-around).
 + *Beta-reduction without copying captured data.* A lambda that captures
   1 000 numbers costs 285 µs per application, a partial application 0.2 µs.
+  The same copy happens for every `sigma` run, and so for every call
+  spilled inside a nested goal (sixth pass): 113 µs for a spill in an
+  `if` branch with 1 000 numbers in scope, 1 µs with a clause variable
+  instead (`tools/costs.elpi`, minimal reproduction: `spill-in-if` and
+  `var-in-if`). Copying only the terms that contain the bound variable
+  (not the instantiated clause variables) would remove it.
 + *Startup.* 0.2 s for 2 000 lines (parsing 0.035, compilation 0.10, type
   checking 0.05, determinacy checking 0.05 s), the whole OCaml run of most
   examples being under 0.1 s; a cache of the compiled program would make
@@ -1249,26 +1442,26 @@ after the tests.
 == Line counts
 
 Lines without blank lines and comments (OCaml without its example sections;
-Elpi: port → first cleaning → second pass → third pass (→ fourth pass for resolution and tableaux → fifth pass for `lib`, `prop`, `fol`, `resolution`; each `:nooc` attribute counts as a line); the third pass moved
+Elpi: port → first cleaning → second pass → third pass (→ fourth pass for resolution and tableaux → fifth pass for `lib`, `prop`, `fol`, `resolution` → sixth pass for `lib`, `prop`, `dp`, `resolution`, `completion`; each `:nooc` attribute counts as a line); the third pass moved
 the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
 
 #table(
   columns: 4,
   [*File*], [*OCaml*], [*Elpi*], [*Examples passing*],
-  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47 → 72)], [—],
-  [`prop.ml`], [152], [156 → 173 → 179 → 195], [19/19],
+  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47 → 72 → 80)], [—],
+  [`prop.ml`], [152], [156 → 173 → 179 → 195 → 207], [19/19],
   [`propexamples.ml`], [73], [81 → 81], [6/6],
   [`defcnf.ml`], [46], [25 → 37 → 46 → 47], [defcnf part of `dp`],
-  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 137 → 138], [13/13],
+  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 137 → 138 → 157], [13/13],
   [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64 → 82 → 83], [—],
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50 → 54 → 49], [9/9],
   [`unif.ml`], [22], [2], [4/4],
   [`tableaux.ml`], [51], [34 → 35 → 46 → 32 → 35], [125/125],
-  [`resolution.ml`], [103], [55 → 71 → 69 → 127 → 122], [12/12],
+  [`resolution.ml`], [103], [55 → 71 → 69 → 127 → 122 → 132], [12/12],
   [`meson.ml`], [57], [35], [59/59],
   [`cong.ml`], [34], [21], [4/4],
   [`rewrite.ml`], [12], [10 → 11 → 16 → 14], [1/1],
   [`order.ml`], [21], [19 → 24], [completion tests],
-  [`completion.ml`], [81], [58 → 62 → 83], [9/9],
+  [`completion.ml`], [81], [58 → 62 → 83 → 85], [9/9],
 )
