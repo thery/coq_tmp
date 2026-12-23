@@ -19,7 +19,9 @@ accumulate formulas.
 
 namespace num {
 
-% Checked addition, subtraction and product of integers.
+% Checked addition, subtraction and product of integers (a product is
+% checked by dividing it back, except for small factors and for -1, whose
+% only overflow is the negation of the least integer).
 func add int, int -> int.
 add A B C :- C is A + B,
   if (A >= 0, B >= 0, C < 0 ; A < 0, B < 0, C >= 0) (overflow "+" A B) true.
@@ -31,8 +33,10 @@ func opp int -> int.
 opp A B :- min-int M, if (A = M) (overflow "-" 0 A) true, B is 0 - A.
 
 func mul int, int -> int.
+mul A -1 C :- !, opp A C.
+mul -1 B C :- !, opp B C.
 mul A B C :- C is A * B,
-  if (small A, small B ; A = 0 ; not (A = -1), C div A = B) true (overflow "*" A B).
+  if (small A, small B ; A = 0 ; B is C div A) true (overflow "*" A B).
 
 % |A| < 2^31: the product of two such numbers fits.
 func small int.
@@ -73,6 +77,7 @@ func of-int int -> rat.
 of-int N (q N 1).
 
 func add rat, rat -> rat.
+add (q A 1) (q C 1) R :- !, R = q {num.add A C} 1.   % integers: no gcd
 add (q A B) (q C D) R :- num.gcd B D G, B1 is B div G, D1 is D div G,
   make {num.add {num.mul A D1} {num.mul C B1}} {num.mul B D1} R.
 
@@ -83,6 +88,7 @@ func sub rat, rat -> rat.
 sub X Y R :- add X {opp Y} R.
 
 func mul rat, rat -> rat.
+mul (q A 1) (q C 1) R :- !, R = q {num.mul A C} 1.
 mul (q A B) (q C D) R :- num.gcd A D G1, num.gcd C B G2,
   if (G1 = 0) (R = q 0 1) (if (G2 = 0) (R = q 0 1)
     (make {num.mul {calc (A div G1)} {calc (C div G2)}} {num.mul {calc (B div G2)} {calc (D div G1)}} R)).
@@ -112,11 +118,12 @@ to-string (q A 1) S :- !, S is int_to_string A.
 to-string (q A B) S :- S is int_to_string A ^ "/" ^ int_to_string B.
 
 % Fails if S is not the decimal form of a number (its first character is
-% tested first: most constants that are not numbers fail there); stops with
-% an error if the number does not fit.
+% tested first: most constants that are not numbers fail there; strings of
+% one or two characters cannot hold a slash); stops with an error if the
+% number does not fit.
 func of-string string -> rat.
 of-string S R :- L is size S, L > 0, C is rhc (substring S 0 1), (C >= 48, C =< 57 ; C = 45), !,
-  if (rex.match "/" S) (rex.split "/" S [A, B], make {q.digits A} {q.digits B} R) (R = q {q.digits S} 1).
+  if (L > 2, rex.match ".*/" S) (rex.split "/" S [A, B], make {q.digits A} {q.digits B} R) (R = q {q.digits S} 1).
 
 
 % The integer of a numeral known to be an integer (Presburger arithmetic,
@@ -125,9 +132,10 @@ func int-of-string string -> int.
 int-of-string S N :- L is size S, L > 0, C is rhc (substring S 0 1), (C >= 48, C =< 57 ; C = 45), !,
   q.digits S N.
 
-% The integer of a string of digits, checked: at most 18 digits always fit.
+% The integer of a string of digits, checked: at most 18 digits (and a
+% sign) always fit.
 func digits string -> int.
-digits S N :- L is size S, if (L < 19 ; L < 20, substring S 0 1 = "-") true (halt "arithmetic overflow: the number" S
+digits S N :- L is size S, if (L < 19 ; L = 19, "-" is substring S 0 1) true (halt "arithmetic overflow: the number" S
   "does not fit in Elpi's 63-bit integers"), N is string_to_int S.
 
 }
