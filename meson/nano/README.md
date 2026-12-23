@@ -17,7 +17,9 @@ format and the results are in [doc/nano.typ](doc/nano.typ)
 
 | file | content |
 |---|---|
-| [nano.elpi](nano.elpi) | the prover (498 lines) |
+| [nano.elpi](nano.elpi) | the prover: rules that build a certificate |
+| [nano-core.elpi](nano-core.elpi) | what nano.elpi and nano-search.elpi share: matrix, index, extension clause, deepening |
+| [nano-search.elpi](nano-search.elpi), [test-search.elpi](test-search.elpi) | the search alone (proved or not), its test driver (`SEARCH=1 ./test.sh`) |
 | [problems.elpi](problems.elpi) | Pelletier 1-46, 12 invalid formulas |
 | [test.elpi](test.elpi), [test.sh](test.sh) | test driver |
 
@@ -54,3 +56,19 @@ All tests pass within 60 s except Pelletier 38, which nanoCoP 2.0 does not
 prove within 60 s either (any of its settings, or its full schedule);
 p43, unsolved by the earlier nano, takes 7 ms. TPTP results:
 [../nanobench/README.md](../nanobench/README.md).
+
+**Search alone.** [nano-search.elpi](nano-search.elpi) is nano without
+the certificate and the step hook (answer: proved or not); both
+accumulate [nano-core.elpi](nano-core.elpi). Code lines and non-blank
+code characters (comments and blank lines excluded): nanoCoP 2.0 138 /
+5,367; nano 273 / 8,251; nano-search 261 / 7,903 (of which 60 lines /
+2,005 characters of pred/func signatures). Same outcomes on `test.sh`
+(58 problems) and, with nanoCoP's schedule at 10 s, on 60 problems of the
+FOF sample: 51 end with the same result at the same entry; the 9 others
+differ only by the time budget of an entry (2 to 3 CPU s, loading
+included) and, rerun with the setting at 60 s, give the same result in
+both. Speed (search CPU, median of 3, the 10 problems of
+[../nanobench/results/speed-sample.txt](../nanobench/results/speed-sample.txt)
+with the most steps, load 9): nano-search / nano geometric mean 1.03
+(0.87 to 1.35, within the noise), nano-search / nanoCoP 0.69: the
+certificate costs nothing measurable here.
