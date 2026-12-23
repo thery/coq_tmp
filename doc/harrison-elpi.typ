@@ -1402,6 +1402,61 @@ theorem without zeros 39 s against 1.7 s. A first version of `wu` missed
 that Harrison's `union` turns its arguments into sets: it repeated
 conditions; the test caught it.
 
+= Craig interpolation
+
+*What it computes* (`interpolation.ml`). Given $p$ and $q$ with $p and q$
+unsatisfiable, an interpolant $c$: $p => c$ and $q => not c$ are valid and
+$c$ only uses the symbols common to $p$ and $q$ (the proof of Kreisel and
+Krivine). Propositional (`pinterpolate`: each atom of $p$ only is
+eliminated by $r[bot slash a] or r[top slash a]$); universal closed formulas
+without equality (`urinterpolate`: the Herbrand instances of $p and q$ that
+Davis–Putnam needs, pruned by `dp_refine`, split into their $p$ and $q$
+parts); universal formulas (`uinterpolate`: the topmost terms of the
+relation interpolant with a function symbol of one side only become
+variables, existential for $p$'s, universal for $q$'s, largest first);
+arbitrary formulas (`cinterpolate` Skolemises $p and q$; `interpolate`
+first replaces the common free variables by new constants `c_n`); with
+equality (`einterpolate` adds the equality axioms of each side).
+
+*OCaml and Elpi.* Where Harrison names, Elpi binds:
+- the universal prefix of $p and q$ is a closure (`under`, `fol.elpi`): a
+  ground instance is the closure applied to a tuple, as in `herbrand.elpi`;
+  Harrison's `dp_loop` and `dp_refine` (in `herbrand.ml`, not needed by the
+  earlier port, which only counts instances) are written here and return
+  the tuples;
+- the Skolem functions of `cinterpolate` are eigenvariables of `pi`, alive
+  only inside the continuation of `skolem`. The interpolant is returned
+  from inside that scope, so Elpi itself checks that it mentions none of
+  them (an interpolant that did could not be bound to the output variable,
+  created outside). A first version unified the Skolem form with `P1 && Q1`,
+  variables created outside the scope: the unification failed, for this
+  very reason; the variables are now those of a clause called inside;
+- the variables `v_1`, `v_2`, ... of `uinterpolate` are binders, and a term
+  is abstracted by a local rule for `copy`:
+  ```
+  abstract-term Fp (fn F As) C (Q D) :-
+    (pi x\ copy (fn F As) x =!=> copyf C (D x)),
+    std.length As N, if (mem (pr F N) Fp) (Q = ex) (Q = all).
+  ```
+- the terms to abstract are sorted by decreasing size with Harrison's
+  merge sort, whose order of equal elements decides the order of the
+  quantifiers (`hsort`, moved from `real.elpi` to `lib.elpi`); his
+  `subtract`, which makes sets of its arguments, is in `lib.elpi` too.
+
+*Tests* (`tests/interpolation-examples.elpi`): the 10 examples of
+`interpolation.ml`, each interpolant checked as in the book (MESON proves
+$p => c$ and $q => not c$, with the same depths as Harrison's MESON; the
+propositional one by `tautology`), plus a direct test of `pinterpolate`.
+Eight results are identical to OCaml's. `interpolate 1` is the same up to
+the order of two conjuncts. `test_interp 1` differs: Elpi finds
+$exists v_1. forall v_2. ...$ where OCaml finds
+$forall v_2. exists v_1. ...$ (both are interpolants: MESON proves both
+implications with the same depths). The reason is the names of the Skolem
+constants: Harrison's `c_y` (of $p$) comes after `c_x` (of $q$), so his
+Herbrand universe lists `c_x` first; ours are eigenvariables ordered by
+creation, `p`'s first. Checked: Harrison's code with `c_y` renamed `c_a`
+gives our result. Times: under 0.3 s for each example in Elpi.
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,
@@ -2070,4 +2125,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`real.ml`], [100], [166], [11/11],
   [`grobner.ml`], [98], [134], [20/20],
   [`geom.ml`], [71], [91], [36/36],
+  [`interpolation.ml`], [53], [94 (+ `dp_refine` of `herbrand.ml`)], [11/11],
 )

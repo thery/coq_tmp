@@ -1,0 +1,99 @@
+% Examples of interpolation.ml (all of them, in order); expected results from
+% Harrison's OCaml code (tools/ocaml/interpolation.ml). Each interpolant is
+% checked as in the book: meson (or tautology) proves p ==> c and q ==> ~c,
+% with the depths that Harrison's meson finds.
+accumulate "../interpolation".
+accumulate "../meson".
+accumulate qe-check.
+
+% Interp maps P and Q to C (Harrison's C, up to the order of conjuncts and
+% disjuncts); then meson proves P ==> C and Q ==> ~C with the depths Dp, Dq.
+pred interp string, (pred form, form -> form), string, string, string, list int, list int.
+interp Label Interp P Q C Dp Dq :- interp-forms Label Interp {parse P} {parse Q} C Dp Dq.
+
+pred interp-forms string, (pred form, form -> form), form, form, string, list int, list int.
+interp-forms Label Interp P Q C Dp Dq :- show-formula "p" P, show-formula "q" Q,
+  std.time (alone (Interp P Q R)) T, if (T > 0.01) (print "  time of" Label T) true,
+  show-formula Label R, same-up-to-order R {parse C},
+  meson-depths "p ⇒ c" (P --> R) Dp, meson-depths "q ⇒ ¬c" (Q --> neg R) Dq.
+
+% R is C, or the same up to the order of conjuncts and disjuncts (said).
+pred same-up-to-order form, form.
+same-up-to-order R E :- if (R == E) true
+  (if (ac-same-q R E) (print "  (as Harrison's result up to the order of conjuncts and disjuncts:" {pp E} ")")
+     (print "  expected:" {pp E}, fail)).
+
+% ac-same (qe-check.elpi) under a quantifier prefix.
+func ac-same-q form, form.
+ac-same-q (all P) (all Q) :- !, pi x\ ac-same-q (P x) (Q x).
+ac-same-q (ex P) (ex Q) :- !, pi x\ ac-same-q (P x) (Q x).
+ac-same-q A B :- ac-same A B.
+
+% meson proves F, with the depths Ds.
+pred meson-depths string, form, list int.
+meson-depths Label F Ds :- alone (meson F Es), print {calc ("meson " ^ Label ^ ": " ^ {pp-ints Es})},
+  if (Es = Ds) true (print "  expected:" {pp-ints Ds}, fail).
+
+% The propositional interpolant (not in the book's examples: a direct test
+% of pinterpolate).
+example "pinterpolate" (qe2 "pinterpolate" pinterpolate "p ∧ q ∧ (p ⇒ r)" "¬r ∨ s ⇒ ¬(q ∧ t) ∧ (q ⇒ ¬r)" "q ∧ r").
+
+pred qe2 string, (pred form, form -> form), string, string, string.
+qe2 Label Interp P Q C :- Interp {parse P} {parse Q} R, show-formula Label R, same-up-to-order R {parse C}.
+
+% The first example: p and q in prenex form.
+pred ex1 string, (pred form, form -> form), string, list int, list int.
+ex1 Label Interp C Dp Dq :-
+  prenex {parse "(∀x. R(x,f(x))) ∧ (∀x y. S(x,y) ⇔ R(x,y) ∨ R(y,x))"} P,
+  prenex {parse "(∀x y z. S(x,y) ∧ S(y,z) ⇒ T(x,z)) ∧ ¬T(0,0)"} Q,
+  interp-forms Label Interp P Q C Dp Dq.
+
+example "urinterpolate" (ex1 "urinterpolate" urinterpolate
+  "S(0,f(0)) ∧ S(f(0),0) ∨ S(0,f(0)) ∧ S(f(0),0)" [2, 2] [3]).
+example "uinterpolate" (ex1 "uinterpolate" uinterpolate
+  "∀v_2. ∃v_1. S(v_2,v_1) ∧ S(v_1,v_2) ∨ S(v_2,v_1) ∧ S(v_1,v_2)" [4] [3]).
+example "interpolate 1" (interp "interpolate" interpolate
+  "(∀x. ∃y. R(x,y)) ∧ (∀x y. S(v,x,y) ⇔ R(x,y) ∨ R(y,x))"
+  "(∀x y z. S(v,x,y) ∧ S(v,y,z) ⇒ T(x,z)) ∧ (∃u. ¬T(u,u))"
+  "∀v_2. ∃v_1. S(v,v_2,v_1) ∧ S(v,v_1,v_2) ∨ S(v,v_2,v_1) ∧ S(v,v_1,v_2)" [4] [3]).
+
+% A propositional one, checked by tautology.
+example "interpolate 2" (prop-interp "p ⇒ q ∧ r" "¬((q ⇒ p) ⇒ s ⇒ (p ⇔ q))" "¬p ∨ ¬p ∨ q").
+
+pred prop-interp string, string, string.
+prop-interp PS QS C :- P = {parse PS}, Q = {parse QS}, show-formula "p" P, show-formula "q" Q,
+  interpolate P Q R, show-formula "interpolate" R, same-up-to-order R {parse C},
+  answers tautology ((P && Q) --> bot) tt "tautology p ∧ q ⇒ ⊥" "yes" "no",
+  answers tautology (P --> R) tt "tautology p ⇒ c" "yes" "no",
+  answers tautology (Q --> neg R) tt "tautology q ⇒ ¬c" "yes" "no".
+
+example "interpolate 3" (refutable-interp
+  "(∀x. ∃y. R(x,y)) ∧ (∀x y. S(x,y) ⇔ R(x,y) ∨ R(y,x))"
+  "(∀x y z. S(x,y) ∧ S(y,z) ⇒ T(x,z)) ∧ ¬T(u,u)" [5]
+  "∀v_2. ∃v_1. S(v_2,v_1) ∧ S(v_1,v_2) ∨ S(v_2,v_1) ∧ S(v_1,v_2)" [4] [3]).
+example "interpolate 4" (refutable-interp
+  "(∀x. ∃y. R(x,y)) ∧ (∀x y. S(x,y) ⇔ R(x,y) ∨ R(y,x)) ∧ (∀v. R(u,v) ⇒ Q(v,u))"
+  "(∀x y z. S(x,y) ∧ S(y,z) ⇒ T(x,z)) ∧ ¬T(u,u)" [5]
+  "∃v_1. (S(u,v_1) ∧ S(v_1,u) ∨ S(u,v_1) ∧ S(v_1,u)) ∨ (S(u,v_1) ∧ S(v_1,u) ∨ S(u,v_1) ∧ S(v_1,u)) ∨ S(u,v_1) ∧ S(v_1,u) ∨ S(u,v_1) ∧ S(v_1,u)" [4] [3]).
+
+% meson refutes p /\ q (depths D), then the interpolant.
+pred refutable-interp string, string, list int, string, list int, list int.
+refutable-interp PS QS D C Dp Dq :- P = {parse PS}, Q = {parse QS},
+  meson-depths "p ∧ q ⇒ ⊥" ((P && Q) --> bot) D, interp-forms "interpolate" interpolate P Q C Dp Dq.
+
+% Harrison's test_interp: p and q are the Skolemised fm and ~fm (their
+% Skolem functions are eigenvariables, alive inside the continuations).
+pred test-interp string, string, list int, list int, list int.
+test-interp S C D Dp Dq :- F = {parse S},
+  skolemize F (p\ skolemize (neg F) (q\ meson-depths "p ∧ q ⇒ ⊥" ((p && q) --> bot) D,
+    interp-forms "interpolate" interpolate p q C Dp Dq)).
+
+example "test_interp 1" (test-interp "∀x. P(x) ⇒ ∃y. ∀z. P(z) ⇒ Q(y)"
+  "∃v_1. ∀v_2. (¬P(v_2) ∨ ¬P(v_2) ∨ Q(v_1)) ∨ Q(v_1) ∧ (¬P(v_2) ∨ ¬P(v_2) ∨ Q(v_1))" [3] [3] [2]).
+example "test_interp 2" (test-interp "∀y. ∃y. ∀z. ∃a. P(a,x,y,z) ⇒ P(x,y,z,a)" "true" [1] [] [1]).
+
+example "einterpolate" (interp "einterpolate" einterpolate
+  "∀x. L(x,b)" "(∀y. L(b,y) ⇒ m = y) ∧ ¬(m = b)" "L(b,b)" [1] [2]).
+example "interpolate 5" (interp "interpolate" interpolate
+  "(∀x. A(x) ∧ C(x) ⇒ B(x)) ∧ (∀x. D(x) ∨ ¬D(x) ⇒ C(x))" "¬(∀x. E(x) ⇒ A(x) ⇒ B(x))"
+  "∀v_1. (¬A(v_1) ∨ B(v_1)) ∨ ¬A(v_1) ∨ B(v_1)" [5] [2]).

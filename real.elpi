@@ -184,27 +184,6 @@ move-head I [H|T] L :- insertat I H T L.
 func decreasing-degree list term, term, term.
 decreasing-degree Vars P Q :- degree Vars P DP, degree Vars Q DQ, DP > DQ.
 
-% Harrison's merge sort (lib.ml), whose order of equal elements decides
-% which polynomial of highest degree is taken.
-func hsort (func A, A), list A -> list A.
-hsort _ [] [] :- !.
-hsort Ord L S :- std.map L singleton Ls, hsort.pairs Ord [] Ls S.
-
-func singleton A -> list A.
-singleton X [X].
-
-func hsort.pairs (func A, A), list (list A), list (list A) -> list A.
-hsort.pairs _ [S] [] S :- !.
-hsort.pairs Ord L [] S :- !, hsort.pairs Ord [] L S.
-hsort.pairs Ord L [S1] S :- !, hsort.pairs Ord [S1|L] [] S.
-hsort.pairs Ord L [S1, S2|Ss] S :- hmerge Ord S1 S2 M, hsort.pairs Ord [M|L] Ss S.
-
-func hmerge (func A, A), list A, list A -> list A.
-hmerge _ [] L L :- !.
-hmerge _ L [] L :- !.
-hmerge Ord [H1|T1] [H2|T2] [H|R] :- if (Ord H1 H2) (H = H1, hmerge Ord T1 [H2|T2] R)
-  (H = H2, hmerge Ord [H1|T1] T2 R).
-
 % ---------------------------------------------------------------------------
 % Elimination.
 
