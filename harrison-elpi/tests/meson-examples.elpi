@@ -23,6 +23,12 @@ meson-text [D] S :- !, S is "valid, its negation is refuted at depth " ^ {std.an
 meson-text Ds S :- S is "valid, its negation splits into " ^ {std.any->string {std.length Ds}} ^
   " parts, refuted at depths " ^ {pp-ints Ds}.
 
+% Print the formula S, prove it with meson and print the depth of the
+% refutation of each part of its negation.
+pred proved-by i:(pred i:form, o:list int), i:string.
+proved-by P S :- show-formula "Formula" {parse S}, P {parse S} Ds, !,
+  print {calc ({std.any->string P} ^ ": " ^ {meson-text Ds})}.
+
 example "meson prop_1" (depths "prop_1" []).
 example "meson prop_2" (depths "prop_2" []).
 example "meson prop_3" (depths "prop_3" []).

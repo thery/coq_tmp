@@ -45,6 +45,13 @@ pred no-unifier i:list (pair string string), i:string.
 no-unifier Ps Why :- show-pairs Ps, problem-pairs Ps Eqs _, not (unify Eqs),
   print {calc ("no unifier: " ^ Why)}.
 
+% Print the pairs Ps to unify and their most general unifier, or say that
+% there is none.
+pred unifier i:list (pair string string).
+unifier Ps :- show-pairs Ps, problem-pairs Ps Eqs Vs,
+  (unify Eqs, !, show-unifier Vs
+  ; print "no unifier: the terms clash, or a variable would have to contain itself (occurs check)").
+
 example "f(x,g(y)) = f(f(z),w)" (unifies [pr "f(x,g(y))" "f(f(z),w)"] "eqs(f(f(z),g(y)))").
 example "f(x,y) = f(y,x)" (unifies [pr "f(x,y)" "f(y,x)"] "eqs(f(y,y))").
 example "occurs check: f(x,g(y)) = f(y,x) fails"

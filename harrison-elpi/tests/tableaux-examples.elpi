@@ -46,6 +46,12 @@ tab-depth Name N :- problem Name S, show-problem Name {parse S}, tab {parse S} M
   print {calc ("tab: " ^ T)},
   (M = N ; print "  got" M "expected" N, fail).
 
+% Print the formula S, prove it with the prover P (tab) and print the least
+% number of ∀ rules that closes every branch of the tableau of its negation.
+pred proved-by i:(pred i:form, o:int), i:string.
+proved-by P S :- show-formula "Formula" {parse S}, P {parse S} N, !,
+  print {calc ({std.any->string P} ^ ": valid, every branch of the tableau of its negation closes, with " ^ {count N "∀ rule" "∀ rules"})}.
+
 example "prawitz p20" (copies-needed "p20" 2).
 example "splittab p1" (depths "p1" []).
 example "splittab p2" (depths "p2" []).
