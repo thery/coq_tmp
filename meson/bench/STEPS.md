@@ -129,6 +129,10 @@ intermediate formula that does not occur in the goal (`have`,
 the split, what is left at the leaves is often a first-order consequence
 of 1 to 4 lemmas, and that is what meson closes (14 % of them).
 
+The first tactic of the 1391 goals with a branch of 2 sentences or more
+(not closed but one): `rewrite` 404, `have` 179, `move=>` 170, `case` 113,
+`elim` 92, `apply` 87, `pose` 48, `exists` 25, `set` 18, `suff(ices)` 28.
+
 ### Examples (all the closed goals: `EX` lines of `ocaml bench/steps/report.ml`)
 
 The only branch of several sentences, then the closed one-sentence goals
@@ -163,7 +167,64 @@ Rocq's unification, whose catch-all handlers in `pretyping/evarconv.ml` turn
 a `Timeout` into a unification failure).  This is a
 bug for the meson fixes: a bench or a user script can hang.
 
-## Failure causes (sample)
+## What the closed steps replace
+
+Of the 107 closed goals (prime not counted), 106 have a branch of one
+sentence: meson replaces a one-liner, never a rewrite chain or a case
+split spread over several sentences.  The one-liners it replaces:
+
+| original one-liner | closed / tried | typical shape |
+|---|---|---|
+| `by rewrite ..` | 42 / 344 | rewrites with lemmas that are first-order facts once given: `by rewrite !mem_index_iota => /andP[..] ..` |
+| `by apply: ..` (views, `apply/..`) | 12 / 75 | a lemma or view applied, side conditions from hypotheses |
+| `by exists ..` | 10 / 36 | the witness is a subterm of the goal or of a hypothesis |
+| `by move=> ..` | 9 / 45 | intro patterns with views (`/andP`, `/f_homo`) |
+| `exact: ..` | 6 / 9 | |
+| `by case: ..` | 5 / 54 | case on a boolean or a view, not on a data type |
+
+Multi-sentence branches closed: only `ssrnat.leq_mul` (3 sentences, the
+whole proof, `apply (@leq_trans (m1 * n2))` and two `by rewrite`; meson
+finds the intermediate term `m1 * n2` by unification).  No rewrite chain
+and no case split of two sentences or more is closed.
+
+## Why meson fails on the inner goals (sample of 50)
+
+The first 50 goals of `bench/steps/why_sample.txt` (every 20th failed goal
+of the 18 modules, not prime), classified by hand from the goal and the
+original branch (`probes_<mod>.txt`); the class is the first obstacle.
+
+| cause | goals | examples (goal id: what the original does) |
+|---|---|---|
+| rewriting with equations inside terms (big operators, `%%`, `\in`, boolean equations) | 19 | `bigop.big_nat_rev.901`: `rewrite (big_addn _ _ 0) big_mkord; rewrite (reindex_inj rev_ord_inj)`; `div.eqn_modDl.287`: `by rewrite -modnDmr eq_mn modnDmr`; `binomial.card_uniq_tuples.334`: `by rewrite all_predI all_predC has_pred1 andbC` |
+| case analysis on a data type, an `if`, or a spec (`unliftP`, `insubP`, `eqP` in an `if`) | 8 | `bigop.bigD1_ord.879`: `case: unliftP => [k ->|->]`; `finfun.pfamilyP.205`: `case: ifPn` |
+| too big: a branch of 6 to 59 sentences mixing all the rest | 8 | `binomial.Wilson.41` (59 sentences), `choice.tagged_hasChoice.221` (13) |
+| higher order: equality of functions or predicates, extensionality, `congr1` of a function | 4 | `bigop.logn_fact.26`: `exchange_big_nat; apply: eq_bigr`; `finset.cover_imset.1807`: `apply/setP=> x` |
+| a witness or an intermediate fact that is not in the goal | 3 | `binomial.cards_draws.367`: `exists enum_val`; `finset.can_imset_pre.1501`: `suffices fx: x \in codom f` |
+| arithmetic (linear arithmetic, division) | 3 | `div.edivn_eq.21`, `div.coprime_egcdn.999` |
+| induction | 3 | `binomial.Vandermonde.276`: `elim: k i`; `finset.fixsetK.2221` |
+| computation (`/=`, `unlock`, recursive functions) | 1 | `div.egcdnP.698`: `case: (b) => //=; rewrite natTrecE` |
+| not a proposition (`{A : sT \| ..}`) | 1 | `finset.minset_exists.2150` |
+
+Rewriting is the first cause (19 of 50), and it is also inside most of
+the "too big" branches.
+
+**Candidates for `rw_meson` (rewriting with the given equations, then
+meson, branch meson-boostfix) or `metis` (paramodulation)**: the goals
+where the rewriting is first order, at the top of `is_true` atoms or of
+equations, with equations given in the branch: `binomial.card_uniq_tuples.334`
+(`all_predI`, `all_predC`, `has_pred1`, `andbC`), `div.eqn_modDl.287`
+(`modnDmr` and the hypothesis `eq_mn`), `eqtype.total_homo_mono_in.709`
+(the hypotheses `aRE`, `rR'E`, boolean equations), `fingraph.dfs_pathP.58`
+(`disjoint_cons` and the hypothesis `def_x1`), `finset.bigcup_disjointP.1590`
+(`disjoint_sym`, `disjoint_subset`: its sub-goal is closed by meson, the
+goal needs one rewrite first), `binomial.cards_draws.388` (`ffunE`,
+`imset_f`).  6 of 50.  The rewrites under the binders of big operators
+(`big_mkord`, `reindex`, `eq_bigr`: 7 of the 19) are higher order and
+out of reach of both.  Not run: the merge of meson-boostfix needs a
+rebuild of meson, which waits for the end of the replay (one Rocq job at
+a time).
+
+## Failure causes measured by meson_why (sample)
 
 In progress: `meson_why` on a sample of the failed goals runs after the
 replay (one Rocq job at a time).
