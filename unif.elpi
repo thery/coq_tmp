@@ -11,5 +11,5 @@
 % their instantiation.
 
 % Unify both sides of each pair.
-pred unify i:list (pair term term).
+pred unify list (pair term term).
 unify Eqs :- std.forall Eqs (e\ sigma S T\ e = pr S T, S = T).

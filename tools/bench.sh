@@ -6,7 +6,7 @@
 # of one run of the procedure, (T(R) - F) / R for a process running it R
 # times. Prints the medians over REPS rounds, P_elpi / P_ocaml ("procedure")
 # and (F + P)_elpi / (F + P)_ocaml ("total").
-eval $(opam env --root=/home/thery/opam-rocq.9.1.0 --switch=native 2>/dev/null)
+eval $(opam env --root=/home/thery/opam-rocq.9.1.0 --switch=alectryon 2>/dev/null)
 cd "$(dirname "$0")/.."
 ulimit -v 4000000
 reps=${1:-5}; pat=${2:-.}

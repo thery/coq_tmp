@@ -12,34 +12,34 @@
 % of two applications with the same signature, until none is left.
 
 % The subterms of T.
-pred subterm i:term, o:term.
+pred subterm term -> term.
 subterm T T.
 subterm (fn _ As) S :- std.mem As A, subterm A S.
 
 % The class of a subterm.
-pred class-of i:term, o:term.
+pred class-of term -> term.
 
 % The signature of an application with class C.
-pred signature i:term, i:term, o:pair term term.
+pred signature term, term -> pair term term.
 signature (fn F As) C (pr C (fn F Cs)) :- std.map As class-of Cs.
 
 % Merge the classes of two applications with the same signature, repeatedly.
-pred congruence i:list (pair term term).
+pred congruence list (pair term term).
 congruence Sigs :- std.mem Sigs (pr C S), std.mem Sigs (pr D S1), S == S1, not (C == D), !,
   C = D, congruence Sigs.
 congruence _.
 
 % The ground literals Fs (equations and negated equations) are satisfiable.
-pred ccsatisfiable i:list form.
+pred ccsatisfiable list form.
 ccsatisfiable Fs :- std.partition Fs positive Pos Neg,
   solutions (t\ sigma L R E\ std.mem Fs E, (E = atom "=" [L, R] ; E = neg (atom "=" [L, R])),
                              (subterm L t ; subterm R t)) Ts0,
   setify Ts0 Ts, std.map Ts (_\ _\ true) Cs,
   std.map2 Ts Cs (t\ c\ h\ h = class-of t c) Hs,
-  Hs => (std.map2 Ts Cs signature Sigs,
+  Hs ==> (std.map2 Ts Cs signature Sigs,
          std.forall Pos (e\ sigma L R C\ e = atom "=" [L, R], class-of L C, class-of R C, congruence Sigs),
          std.forall Neg (e\ sigma L R C D\ e = neg (atom "=" [L, R]), class-of L C, class-of R D, not (C == D))).
 
 % F is valid: no disjunct of the DNF of its Skolemised negation is satisfiable.
-pred ccvalid i:form.
+pred ccvalid form.
 ccvalid F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} (d\ not (ccsatisfiable d))).

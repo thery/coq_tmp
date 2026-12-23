@@ -7,19 +7,19 @@
 % Bound variables are Elpi binders (HOAS): forall x. P(x) is all x\ atom "P" [x].
 % A propositional variable p is the atom atom "p" [].
 
-kind term type.
-type fn   string -> list term -> term.   % function application f(t1,...,tn)
-type fvar string -> term.                % free variable as written in a source text
+data term.
+symb fn   : string -> list term -> term.   % function application f(t1,...,tn)
+symb fvar : string -> term.                % free variable as written in a source text
 
-kind form type.
-type bot, top form.
-type atom  string -> list term -> form.  % relation R(t1,...,tn)
-type neg   form -> form.
-type (&&)  form -> form -> form.
-type (||)  form -> form -> form.
-type (-->) form -> form -> form.
-type (<-->) form -> form -> form.
-type all, ex (term -> form) -> form.
+data form.
+symb bot, top : form.
+symb atom  : string -> list term -> form.  % relation R(t1,...,tn)
+symb neg   : form -> form.
+symb (&&)  : form -> form -> form.
+symb (||)  : form -> form -> form.
+symb (-->) : form -> form -> form.
+symb (<-->) : form -> form -> form.
+symb all, ex : (term -> form) -> form.
 
 % ---------------------------------------------------------------------------
 % Lexer: maximal runs of alphanumeric or of symbolic characters, single
@@ -55,8 +55,8 @@ lex.run _ CS [] CS.
 % Parser: recursive descent on token lists, with an environment E mapping the
 % names of bound variables to Elpi variables.
 
-kind binding type.
-type bnd string -> term -> binding.
+data binding.
+symb bnd : string -> term -> binding.
 
 % Symbols, read as Harrison's ASCII syntax (Harrison's code does
 % not use Unicode): written in strings, the ASCII connectives need their backslashes
@@ -87,12 +87,12 @@ form-op 2 "\\/" (||).
 form-op 3 "/\\" (&&).
 
 % Formula at precedence level L.
-pred form i:int, i:list binding, i:list string, o:list string, o:form.
+pred form int, list binding, list string -> list string, form.
 form 4 E I O F :- !, form.atomic E I O F.
 form L E I O F :- L1 is L + 1, form L1 E I I1 A, form-op L Op C,
   if (I1 = [Op|I2]) (form L E I2 O B, F = C A B) (O = I1, F = A).
 
-pred form.atomic i:list binding, i:list string, o:list string, o:form.
+pred form.atomic list binding, list string -> list string, form.
 form.atomic _ ["false"|I] I bot :- !.
 form.atomic _ ["true"|I] I top :- !.
 form.atomic E ["("|I] O F :- infix-atom E ["("|I] O F, !.
@@ -106,12 +106,12 @@ form.atomic E [P, "("|I] O (atom P Args) :- !, terms E I [")"|O] Args.
 form.atomic _ [P|O] O (atom P []) :- not (P = "(").
 
 % Body of a quantifier binding the variables up to ".".
-pred quant i:((term -> form) -> form), i:list binding, i:list string, o:list string, o:form.
+pred quant ((term -> form) -> form), list binding, list string -> list string, form.
 quant _ E ["."|I] O F :- !, form 0 E I O F.
 quant Q E [X|I] O (Q G) :- pi x\ quant Q [bnd X x|E] I O (G x).
 
 % Infix relation between two terms.
-pred infix-atom i:list binding, i:list string, o:list string, o:form.
+pred infix-atom list binding, list string -> list string, form.
 infix-atom E I O (atom R [A, B]) :-
   term 0 E I [R|I1] A, std.mem! ["=", "<", "<=", ">", ">="] R, term 0 E I1 O B.
 
@@ -125,18 +125,18 @@ term-op 4 "/" "l".
 term-op 5 "^" "l".
 
 % Term at precedence level L.
-pred term i:int, i:list binding, i:list string, o:list string, o:term.
+pred term int, list binding, list string -> list string, term.
 term 6 E I O T :- !, term.atomic E I O T.
 term L E I O T :- L1 is L + 1, term L1 E I I1 A, term-op L Op As, term.infix As L Op E A I1 O T.
 
 % Rest of an infix expression with left operand A.
-pred term.infix i:string, i:int, i:string, i:list binding, i:term, i:list string, o:list string, o:term.
+pred term.infix string, int, string, list binding, term, list string -> list string, term.
 term.infix "r" L Op E A [Op|I] O (fn Op [A, B]) :- !, term L E I O B.
 term.infix "l" L Op E A [Op|I] O T :- !, L1 is L + 1, term L1 E I I1 B,
   term.infix "l" L Op E (fn Op [A, B]) I1 O T.
 term.infix _ _ _ _ A I I A.
 
-pred term.atomic i:list binding, i:list string, o:list string, o:term.
+pred term.atomic list binding, list string -> list string, term.
 term.atomic E ["("|I] O T :- !, term 0 E I [")"|O] T.
 term.atomic E ["-"|I] O (fn "-" [T]) :- !, term.atomic E I O T.
 term.atomic _ [F, "(", ")"|O] O (fn F []) :- !.
@@ -151,14 +151,14 @@ const-name "nil" :- !.
 const-name S :- rex.match "^[0-9]+$" S.
 
 % Comma separated list of terms.
-pred terms i:list binding, i:list string, o:list string, o:list term.
+pred terms list binding, list string -> list string, list term.
 terms E I O [T|TS] :- term 0 E I I1 T, if (I1 = [","|I2]) (terms E I2 O TS) (O = I1, TS = []).
 
 % ---------------------------------------------------------------------------
 % Printer, with Harrison's precedences; bound variables are named x1, x2, ...
 
 % Name given to a bound variable by the printer.
-pred name-of o:term, o:string.
+pred name-of -> term, string.
 
 % String of a formula.
 func pp form -> string.
@@ -186,7 +186,7 @@ pp.infix P D N Op A B S :- N1 is N + 1, pp.form N1 D A SA, pp.form N D B SB,
 % Quantifier block Q with the variables already named in Vs.
 func pp.quant string, ((term -> form) -> form), int, (term -> form), string -> string.
 pp.quant Q K D F Vs S :- D1 is D + 1, X is "x" ^ int_to_string D1, Vs1 is Vs ^ " " ^ X,
-  pi x\ name-of x X => pp.quant.body Q K D1 (F x) Vs1 S.
+  pi x\ name-of x X ==> pp.quant.body Q K D1 (F x) Vs1 S.
 
 % Body of a quantifier block: the block goes on while the quantifier is K.
 func pp.quant.body string, ((term -> form) -> form), int, form, string -> string.
@@ -265,7 +265,7 @@ list-disj [F] F :- !.
 list-disj [F|FS] (F || G) :- list-disj FS G.
 
 % Immediate subformulas of a propositional connective.
-pred sub i:form, o:form.
+pred sub form -> form.
 sub (neg P) P.
 sub (P && Q) X :- X = P ; X = Q.
 sub (P || Q) X :- X = P ; X = Q.

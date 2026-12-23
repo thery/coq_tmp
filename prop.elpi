@@ -12,12 +12,12 @@
 % The variable of an atom, while a formula is translated (indexed on the
 % relation name).
 :index (2)
-pred atom-var o:form, o:bool.
+pred atom-var -> form, bool.
 
 % The goal that holds when F is true for the values of the variables of its
 % atoms: the connectives become Elpi's conjunction, disjunction and
 % negation, so that running it involves no clause selection per connective.
-func eval-goal form -> prop.
+func eval-goal form -> (pred).
 eval-goal top true.
 eval-goal bot fail.
 eval-goal (atom R As) (V = tt) :- atom-var (atom R As) V, !.
@@ -28,14 +28,14 @@ eval-goal (P --> Q) (not G ; H) :- eval-goal P G, eval-goal Q H.
 eval-goal (P <--> Q) (iff G H) :- eval-goal P G, eval-goal Q H.
 
 % G and H are both true or both false.
-pred iff i:prop, i:prop.
+pred iff (pred), (pred).
 iff G H :- G, !, H.
 iff _ H :- not H.
 
 % The goal G of F, on the variables Vs of the atoms As of F.
-func valuation-goal list form, form -> list bool, prop.
+func valuation-goal list form, form -> list bool, (pred).
 valuation-goal As F Vs G :- std.map As (_\ _\ true) Vs,
-  std.map2 As Vs (a\ v\ h\ h = atom-var a v) Hs, Hs => eval-goal F G.
+  std.map2 As Vs (a\ v\ h\ h = atom-var a v) Hs, Hs ==> eval-goal F G.
 
 % Truth of F when the atoms of Ts are true and the others false.
 func eval form, list form.
@@ -56,7 +56,7 @@ onatoms F (all P) (all P1) :- pi x\ onatoms F (P x) (P1 x).
 onatoms F (ex P) (ex P1) :- pi x\ onatoms F (P x) (P1 x).
 
 % An atom of a quantifier-free formula.
-pred atom-of i:form, o:form.
+pred atom-of form -> form.
 atom-of (atom R As) (atom R As).
 atom-of F A :- sub F G, atom-of G A.
 
@@ -65,15 +65,16 @@ func atoms form -> list form.
 atoms F S :- setify {solutions (atom-of F)} S.
 
 % Some values of the variables Vs make the goal G false (backtracking over
-% valuations, true first).
-pred falsifiable o:list bool, i:prop.
-falsifiable [] G :- not G.
-falsifiable [V|Vs] G :- V = tt, falsifiable Vs G.
-falsifiable [V|Vs] G :- V = ff, falsifiable Vs G.
+% valuations, true first). Indexed on the list of variables.
+:index (_ 1)
+pred falsifiable (pred) -> list bool.
+falsifiable G [] :- not G.
+falsifiable G [V|Vs] :- V = tt, falsifiable G Vs.
+falsifiable G [V|Vs] :- V = ff, falsifiable G Vs.
 
 % Tautology, unsatisfiability and satisfiability by truth tables.
 func tautology form.
-tautology F :- valuation-goal {atoms F} F Vs G, not (falsifiable Vs G).
+tautology F :- valuation-goal {atoms F} F Vs G, not (falsifiable G Vs).
 
 func unsatisfiable form.
 unsatisfiable F :- tautology (neg F).
@@ -140,7 +141,7 @@ negate (neg P) P :- !.
 negate P (neg P).
 
 % Two literals unify as complements (output modes: unification, not matching).
-pred complementary o:form, o:form.
+pred complementary -> form, form.
 complementary (neg P) Q :- !, P = Q.
 complementary P (neg P).
 
@@ -184,14 +185,14 @@ nenf.raw F F.
 % DNF by truth tables: one conjunction of literals per satisfying valuation.
 func dnf-tt form -> form.
 dnf-tt F G :- atoms F As, valuation-goal As F Vs Goal,
-  solutions (satisfying As Vs Goal) Cs, list-disj Cs G.
+  solutions (satisfying As Goal Vs) Cs, list-disj Cs G.
 
 % A conjunction of literals, one per atom of As, true for the values of the
 % variables Vs of the atoms, which make the goal G true (false first).
-pred satisfying i:list form, o:list bool, i:prop, o:form.
-satisfying [] [] G top :- G, !.
-satisfying [A|As] [V|Vs] G C :- V = ff, satisfying As Vs G C1, lit-and (neg A) C1 C.
-satisfying [A|As] [V|Vs] G C :- V = tt, satisfying As Vs G C1, lit-and A C1 C.
+pred satisfying list form, (pred) -> list bool, form.
+satisfying [] G [] top :- G, !.
+satisfying [A|As] G [V|Vs] C :- V = ff, satisfying As G Vs C1, lit-and (neg A) C1 C.
+satisfying [A|As] G [V|Vs] C :- V = tt, satisfying As G Vs C1, lit-and A C1 C.
 
 % L && C, without a trailing true.
 func lit-and form, form -> form.
@@ -278,24 +279,24 @@ simplify-sets S1 S :- filter S1 non-trivial S2,
   if (std.mem! S2 []) (S = [[]]) (simplify-sets.nonempty S2 S).
 
 func simplify-sets.nonempty list (list form) -> list (list form).
-simplify-sets.nonempty Ds S :- std.map Ds starting-set Hs, Hs => filter Ds not-subsumed S.
+simplify-sets.nonempty Ds S :- std.map Ds starting-set Hs, Hs ==> filter Ds not-subsumed S.
 
 % The set D starts with the literal L.
 :index (6) "DTree"
-pred starts-with o:form, o:list form.
+pred starts-with -> form, list form.
 
-func starting-set list form -> prop.
+func starting-set list form -> (pred).
 starting-set [L|Ls] (starts-with L [L|Ls]).
 
 % D has no proper subset among the sets in context.
 func not-subsumed list form.
 not-subsumed D :- not (has-proper-subset D).
 
-pred has-proper-subset i:list form.
+pred has-proper-subset list form.
 has-proper-subset D :- has-proper-subset.at D D.
 
 % A proper subset of D starting with a literal of the first list.
-pred has-proper-subset.at i:list form, i:list form.
+pred has-proper-subset.at list form, list form.
 has-proper-subset.at [L|_] D :- starts-with L D1, ord-subset D1 D, not (D1 == D), !.
 has-proper-subset.at [_|Ls] D :- has-proper-subset.at Ls D.
 

@@ -90,7 +90,7 @@ ord-subset.aux gt X Xs Ys :- ord-subset [X|Xs] Ys.
 % std.filter without occurs check: binds only its fresh output, to a sublist
 % of the input.
 :nooc
-func filter list A, (pred i:A) -> list A.
+func filter list A, (pred A) -> list A.
 filter [] _ [].
 filter [X|Xs] P [X|R] :- P X, !, filter Xs P R.
 filter [_|Xs] P R :- filter Xs P R.
@@ -120,38 +120,38 @@ func image (func A -> B), list A -> list B.
 image F L S :- std.map L F L1, setify L1 S.
 
 % All the values X for which the relation P X holds, in search order.
-func solutions (pred o:A) -> list A.
+func solutions (pred -> A) -> list A.
 solutions P L :- solution-depth D, !, K is D + 1,
-  (solution-depth K, (pi x\ solution K x :- P x)) =>
+  [solution-depth K, (pi x\ solution K x :- P x)] ==>
   (std.findall (solution K X_) Sols, std.map Sols solution-value L).
 
 % No occurs check: binds only its fresh output, to a copy made by findall.
 :nooc
-func solution-value prop -> A.
+func solution-value (pred) -> A.
 solution-value (solution _ X) X.
 
 % The solutions of the K-th nested call of solutions. std.findall copies its
 % goal for each solution: solution K X is small whatever data P holds.
-pred solution i:int, o:A.
+pred solution int -> A.
 
 % Number of calls of solutions in progress.
-pred solution-depth o:int.
+pred solution-depth -> int.
 solution-depth 0.
 
 % ---------------------------------------------------------------------------
 % Iterative deepening (tableaux.elpi, meson.elpi).
 
 % Unary numbers, for bounds: decreasing one is matching s N, no arithmetic.
-kind nat type.
-type z nat.
-type s nat -> nat.
+data nat.
+symb z : nat.
+symb s : nat -> nat.
 
 func nat-int nat -> int.
 nat-int z 0.
 nat-int (s M) N :- nat-int M N1, N is N1 + 1.
 
 % The least bound from M on, by Next, for which G succeeds.
-pred deepen i:A, i:(func A -> A), i:(pred i:A), o:A.
+pred deepen A, (func A -> A), (pred A) -> A.
 deepen M _ G M :- G M, !.
 deepen M Next G N :- deepen {Next M} Next G N.
 

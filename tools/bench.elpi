@@ -19,19 +19,19 @@ accumulate rewrite.
 accumulate order.
 accumulate completion.
 
-pred bench i:list string.
+pred bench list string.
 bench [P, A, R] :- job P A G, bench.repeat {calc (string_to_int R)} G.
 
 % The procedure P on the problem named A, as a goal; the problem is built
 % when the job is made.
-pred job i:string, i:string, o:prop.
+pred job string, string -> (pred).
 
-pred bench.repeat i:int, i:prop.
+pred bench.repeat int, (pred).
 bench.repeat 0 _ :- !.
 bench.repeat N G :- (not (not G) ; true), !, bench.repeat {calc (N - 1)} G.
 
 % The formulas of the generators of propexamples.
-pred generate i:string, o:form.
+pred generate string -> form.
 generate A F :- rex.split " " A ["prime", N], !, prime {calc (string_to_int N)} F.
 generate A F :- rex.split " " A ["ramsey", S, T, N], ramsey {calc (string_to_int S)} {calc (string_to_int T)} {calc (string_to_int N)} F.
 
@@ -47,11 +47,11 @@ job "meson" A (meson F _) :- meson-problem A S, parse S F.
 job "complete" _ (complete-group Es) :- group Es.
 job "complete_and_simplify" _ (complete-and-simplify ["1", "*", "i"] Es _) :- group Es.
 
-pred group o:list form.
+pred group -> list form.
 group Es :- std.map ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"] parse Es.
 
 % complete without interreduction, as the test of completion-examples.elpi.
-pred complete-group i:list form.
-complete-group Es :- precedence ["1", "*", "i"] Ps, Ps => (std.map Es (e\ orient {generalize e}) Es1,
+pred complete-group list form.
+complete-group Es :- precedence ["1", "*", "i"] Ps, Ps ==> (std.map Es (e\ orient {generalize e}) Es1,
   solutions (p\ sigma E1 E2 Cs\ std.mem Es1 E1, std.mem Es1 E2, critical-pairs E1 E2 Cs, std.mem Cs p) Cs0,
   complete Es1 [] {setify Cs0} _).

@@ -5,7 +5,7 @@
 pp-unicode.
 
 % A named test goal.
-pred example o:string, o:prop.
+pred example -> string, (pred).
 
 % The procedure Proc, called Label, maps the formula In to Out: prints the
 % input and the result.
@@ -33,7 +33,7 @@ main :-
   print N "examples," NF "failed",
   NF = 0.
 
-func run prop -> bool.
+func run (pred) -> bool.
 run (example Name G) R :- std.time (G, !, R = tt ; R = ff) T, !,
   if (R = ff) (print "FAILED:" Name) true,
   if (T > 0.01) (print "  time " Name T) true.
@@ -81,7 +81,7 @@ pp-ints Ns S :- std.map Ns std.any->string Ts, std.string.concat ", " Ts S.
 
 % Run the test P on F, print "Label: Yes" or "Label: No" and check that the
 % answer is the expected one B (tt: P holds, ff: it does not).
-pred answers i:(pred i:form), i:form, i:bool, i:string, i:string, i:string.
+pred answers (pred form), form, bool, string, string, string.
 answers P F B Label Yes No :- (P F, !, R = tt ; R = ff),
   if (R = tt) (A = Yes) (A = No), print {calc (Label ^ ": " ^ A)},
   (R = B ; print "  got the other answer", fail).

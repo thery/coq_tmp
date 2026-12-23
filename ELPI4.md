@@ -57,13 +57,16 @@ spelling. What we write:
 | `(pred o:A)`                     | `(pred -> A)`              |
 
 Interleaved modes (an output before an input) cannot be written with `->`.
-We had three:
+We had four:
 
 - `falsifiable o:list bool, i:prop` and
   `satisfying i:list form, o:list bool, i:prop, o:form` (prop.elpi): the
   arguments are reordered so that the outputs come last, as the manual says
   (`falsifiable (pred) -> list bool`, `satisfying list form, (pred) -> list
   bool, form`); the calls are changed to match.
+  `falsifiable` gets `:index (_ 1)`, so that it is still indexed on the list.
+  The same for `digit o:int, i:list int` in tools/costs.elpi, now
+  `digit list int -> int`.
 - `herbloop.next ... o:int, i:B` (herbrand.elpi): here the input `S` must be
   last, because `herbloop.next ... N` is passed as a continuation that
   receives `S` (a partial application, not a lambda, so that the tuples are
@@ -152,6 +155,15 @@ Rules used for each of our `=>`:
   a list of rules mixes facts and rules with a cut, R1 is used and the
   explicit cuts stay as they are: `=!=>` would add cuts that the code does
   not have now (on every fact of the list, or at the end of the body).
+- **R4.** Several hypothetical rules are given as a list, `[H1, H2] ==> G`, the
+  form of the manual, not as a conjunction `(H1, H2) ==> G`. Both add the
+  rules in the same order (H1 tried first; checked on a small program with
+  `=>`, `==>` and both forms). The conjunction form does not work with
+  `==>` in Elpi 4.1.1 when it contains a rule with `:-`, although it works
+  with `=>`: `((a :- !), b) ==> g` is rejected ("Assemble: Declaring a rule
+  for built predicate:!") and in `(f, (pi x\ r x :- b x)) ==> g` the `f` is
+  taken as a goal ("DetCheck: Found relational atom"). We use the list form
+  for all four conjunctions of rules, also the two with facts only.
 
 Per occurrence (line numbers of the old files):
 
@@ -160,12 +172,13 @@ Per occurrence (line numbers of the old files):
 | completion.elpi 94, 112, 120, 134, 135, 149 | R1 |
 | cong.elpi 39                  | R1 |
 | defcnf.elpi 42                | R1 |
-| dp.elpi 128, 173, 179, 215, 243 | R1 |
-| dp.elpi 251 (`code` facts and `(opposite N N1 :- !)` rules together) | R1 (R3) |
+| dp.elpi 128, 179 (conjunction of facts) | R4 |
+| dp.elpi 173, 215, 243 | R1 |
+| dp.elpi 251 (`code` facts and `(opposite N N1 :- !)` rules together) | R4 (and R3) |
 | fol.elpi 50, 77 (`(copy (fvar N) X :- !) => ...`) | R2 |
 | formulas.elpi 189             | R1 |
 | herbrand.elpi 82              | R1 |
-| lib.elpi 125                  | R1 |
+| lib.elpi 125 (a fact and a `pi` rule) | R4 |
 | meson.elpi 47, 67             | R1 |
 | prop.elpi 38, 281             | R1 |
 | resolution.elpi 163, 181, 193, 195, 209 (two) | R1 |
@@ -176,6 +189,7 @@ Per occurrence (line numbers of the old files):
 | tests/rewrite-examples.elpi 24 | R1 |
 | tests/skolem-examples.elpi 13 (`(pi As Bs\ copy ... :- !, std.map As copy Bs) => ...`) | R1 (R3) |
 | tests/unif-examples.elpi 17 (`(copy (fvar N) X :- !) => ...`) | R2 |
+| tools/bench.elpi 55; tools/costs.elpi 98, 101 | R1 |
 
 The `==>` and `<=>` inside strings (Harrison's concrete syntax of formulas)
 are not Elpi syntax and are unchanged.
@@ -200,5 +214,6 @@ example `cmp_term (atom "P" []) (neg (atom "P" []))` is `gt` in 3.7.1 and
 literals in a disjunct changes, and with it the depth at which a tableau
 closes a branch. With the old syntax unchanged, 10 `splittab` examples of
 tests/tableaux-examples.elpi give other depth lists under 4.1.1 than under
-3.7.1 (all 268 pass under 3.7.1; 258 under 4.1.1). The conversion itself is checked
-against the old code run under 4.1.1 (same printed lines).
+3.7.1 (all 268 pass under 3.7.1; 258 under 4.1.1). The conversion itself changes nothing: under 4.1.1 the converted code prints
+the same lines as the old code (all 12 test files, times left aside), with
+the same warnings, and the same 10 examples fail.

@@ -11,7 +11,7 @@ typeabbrev bits (func int -> form).
 typeabbrev bits2 (func int, int -> form).
 
 % A K-element sublist of a list (all of them on backtracking, in Harrison's order).
-pred choose i:int, i:list A, o:list A.
+pred choose int, list A -> list A.
 choose 0 _ [] :- !.
 choose K [X|Xs] [X|S] :- K1 is K - 1, choose K1 Xs S.
 choose K [_|Xs] S :- choose K Xs S.
@@ -39,11 +39,11 @@ ramsey S T N (Red || Blue) :- range 1 N Vs,
   list-disj {solutions (clique T Vs (e\ f\ f = neg e))} Blue.
 
 % Conjunction of Col applied to the edges of a K-subset of Vs.
-pred clique i:int, i:list int, i:(func form -> form), o:form.
+pred clique int, list int, (func form -> form) -> form.
 clique K Vs Col C :- choose K Vs G, list-conj {std.map {solutions (edge G)} Col} C.
 
 % The atom p_i_j of an edge of the vertex set G.
-pred edge i:list int, o:form.
+pred edge list int -> form.
 edge G A :- choose 2 G [I, J], index2 "p" I J A.
 
 % Half and full adders.

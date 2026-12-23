@@ -13,18 +13,18 @@
 % and continuations.
 
 % Contrapositive: Concl follows from the K assumptions Asms.
-pred contra o:form, o:list form, o:int.
-pred ancestor o:form.
+pred contra -> form, list form, int.
+pred ancestor -> form.
 
 % The contrapositives of a clause; an all-negative clause also gives one
 % for the start goal false.
-pred contrapositive i:list form, o:pair form (list form).
+pred contrapositive list form -> pair form (list form).
 contrapositive C (pr bot Asms) :- std.forall C negative, std.map C negate Asms.
 contrapositive C (pr L Asms) :- std.mem C L, std.filter C (l\ not (l == L)) Others,
   std.map Others negate Asms.
 
 % Program clauses for the contrapositives of the closure of a set of clauses.
-pred contra-rules i:inst (list (list form)), o:list prop.
+pred contra-rules inst (list (list form)) -> list (pred).
 contra-rules Cl Rs :- under-inst Cl (cls\ cs\ solutions (c\ sigma C\ std.mem cls C, contrapositive C c) cs) Ps,
   std.map {std.iota {inst-length Ps}} (close-contra Ps) Rs.
 
@@ -34,22 +34,22 @@ inst-length (bind C) N :- pi x\ inst-length (C x) N.
 inst-length (body L) N :- std.length L N.
 
 % The I-th contrapositive, closed over the variables of the closure.
-pred close-contra i:inst (list (pair form (list form))), i:int, o:prop.
+pred close-contra inst (list (pair form (list form))), int -> (pred).
 close-contra (bind C) I (pi x\ R x) :- pi x\ close-contra (C x) I (R x).
 close-contra (body L) I (contra C A K) :- std.nth I L (pr C A), std.length A K.
 
 % Prove the goal G with at most N inferences, M of them left over; G may
 % close against an ancestor, or not repeat one and use a contra.
-pred mexpand i:form, i:int, o:int.
+pred mexpand form, int -> int.
 mexpand _ N _ :- N < 0, !, fail.
 mexpand G _ _ :- ancestor A, A == G, !, fail.
 mexpand G N N :- ancestor A, complementary G A.
-mexpand G N M :- contra G Asms K, N1 is N - K, ancestor G => mexpands Asms N1 M.
+mexpand G N M :- contra G Asms K, N1 is N - K, ancestor G ==> mexpands Asms N1 M.
 
 % Prove the goals Gs: by halves, each half first given half the budget,
 % the other one getting what is left; the pairs of budgets already explored
 % by the first order are not explored again in the second.
-pred mexpands i:list form, i:int, o:int.
+pred mexpands list form, int -> int.
 mexpands _ N _ :- N < 0, !, fail.
 mexpands [] N N :- !.
 mexpands [G] N M :- !, mexpand G N M.
@@ -57,15 +57,15 @@ mexpands Gs N M :- N1 is N div 2, N2 is N - N1, std.length Gs L, H is L div 2,
   split-at H Gs Gs1 Gs2,
   (expand2 Gs1 N1 Gs2 N2 {calc (0 - 1)} M ; expand2 Gs2 N1 Gs1 N2 N1 M).
 
-pred expand2 i:list form, i:int, i:list form, i:int, i:int, o:int.
+pred expand2 list form, int, list form, int, int -> int.
 expand2 Gs1 N1 Gs2 N2 N3 M :- mexpands Gs1 N1 R1, N2R1 is N2 + R1,
   mexpands Gs2 N2R1 M, N2R1 > N3 + M.
 
 % Least depth proving false from the clauses of the formula F.
-pred puremeson i:form, o:int.
+pred puremeson form -> int.
 puremeson F N :- under {pnf F} simpcnf.nnf Cl, contra-rules Cl Rs,
-  Rs => deepen 0 next-int (n\ mexpand bot n _) N.
+  Rs ==> deepen 0 next-int (n\ mexpand bot n _) N.
 
 % Depths of the refutations of the disjuncts of the Skolemised negation of F.
-pred meson i:form, o:list int.
+pred meson form -> list int.
 meson F Ns :- askolemize (neg {generalize F}) (g\ std.map {simpdnf g} (d\ puremeson {list-conj d}) Ns).
