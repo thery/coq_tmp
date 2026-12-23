@@ -6,7 +6,8 @@ lemmata, regularity, extension clauses and copies, restricted backtracking,
 iterative deepening, settings (`cut`, `scut`, `conj`, `reo(N)`, `comp(N)`)
 and, in [../nanobench](../nanobench), the strategy schedule of
 `nanocop.sh`. Written in λProlog, run with the Elpi command line (Elpi
-4.1.1; also 3.7.1, switch `native`). It returns a certificate (the derivation, the
+4.1.1, switch rocq92-tofix; Elpi 4 syntax, `data`/`symb`, which Elpi 3.7.1
+does not read). It returns a certificate (the derivation, the
 clauses used and their variables), our addition for a later checker:
 nanoCoP itself only prints a proof. Nothing checks it yet.
 

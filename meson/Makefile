@@ -44,8 +44,9 @@ TPTP_TMP ?= $(CURDIR)/_tptp
 # problem in FCHECK_OUT.
 FCHECK_RESULTS ?= nanobench/results/fof64-sample-sched.txt
 FCHECK_OUT ?= nanocheck/tptp-check.txt
+FCHECK_WORK ?= $(HOME)/claudeExp/tptp/work-fcheck
 tptp-check: all
-	sh nanobench/with-tptp.sh $(TPTP_TGZ) $(FCHECK_RESULTS) $(TPTP_TMP) \
+	WORK=$(FCHECK_WORK) sh nanobench/with-tptp.sh $(TPTP_TGZ) $(FCHECK_RESULTS) $(TPTP_TMP) \
 	  nanocheck/rocq.sh $(CURDIR)/$(FCHECK_RESULTS) > $(FCHECK_OUT).tmp
 	mv $(FCHECK_OUT).tmp $(FCHECK_OUT)
 	@echo "$$(grep -c ' ok ' $(FCHECK_OUT)) accepted of $$(wc -l < $(FCHECK_OUT))"
@@ -54,9 +55,10 @@ tptp-check: all
 # first-order ILTP sample NANOI_LIST; results in NANOI_OUT.
 NANOI_LIST ?= nanobench/lists/iltp-fo-sample.list
 NANOI_OUT ?= nanobench/results/nanoi-fo-sample.txt
+NANOI_WORK ?= $(HOME)/claudeExp/tptp/work-nanoi
 tptp-nanoi:
 	: > $(NANOI_OUT).tmp
-	sh nanobench/with-tptp.sh $(ILTP_FO_TGZ) $(NANOI_LIST) $(TPTP_TMP) \
+	WORK=$(NANOI_WORK) sh nanobench/with-tptp.sh $(ILTP_FO_TGZ) $(NANOI_LIST) $(TPTP_TMP) \
 	  nanobench/runi.sh $(CURDIR)/$(NANOI_LIST) $(CURDIR)/$(NANOI_OUT).tmp
 	mv $(NANOI_OUT).tmp $(NANOI_OUT)
 	@echo "$$(grep -c ' proved ' $(NANOI_OUT)) proved of $$(wc -l < $(NANOI_OUT))"

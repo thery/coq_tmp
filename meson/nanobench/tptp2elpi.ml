@@ -37,7 +37,7 @@ let print_problem oc ~nanoi pname { comments; goal; goal_noeq; syms } =
   pr "accumulate %s.\n\n" (if nanoi then "benchi" else "bench");
   List.iter (fun ((_, p, n) as x) ->
       let args = String.concat "" (List.init n (fun _ -> "ind -> ")) in
-      pr "type %s %s%s.\n" (name x) args (if p then "form" else "ind")) syms;
+      pr "symb %s : %s%s.\n" (name x) args (if p then "form" else "ind")) syms;
   let counter = ref 0 in
   let rec tm env = function
     | Var v -> (try SMap.find v env with Not_found -> fail "free variable %s" v)

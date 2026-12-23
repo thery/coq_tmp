@@ -75,12 +75,12 @@ let () =
     Printf.eprintf "LOAD %s tptp %.2f total %.2f\n%!" pname (t1 -. t0) (t3 -. t0);
     cpu0 := Sys.time ();
     st, t, [] in
-  let form = { Conversion.ty = TyName "form"; pp_doc = (fun _ () -> ());
+  let form = { Conversion.ty = TyName "form"; pp_doc = (fun _ () -> ()); constants = [];
                pp = (fun fmt _ -> Format.pp_print_string fmt "<form>");
                embed; readback = (fun ~depth:_ _ _ -> assert false) } in
   let steps = ref 0 in
   let builtin = BuiltIn.declare ~file_name:"nanorun.elpi" [
-      LPCode "kind form type.";        (* also declared by nano.elpi *)
+      LPCode "data form.";        (* also declared by nano.elpi *)
       MLCode (Pred ("tptp-problem",
                     Out (BuiltInData.string, "Name",
                          Out (form, "F", Easy "the problem given to nanorun")),
@@ -90,13 +90,18 @@ let () =
                     fun ~depth:_ -> incr steps), DocAbove) ] in
   let elpi = Setup.init ~builtins:[ Elpi.Builtin.std_builtins; builtin ]
       ~file_resolver:(Parse.std_resolver ~paths:(List.rev !dirs) ()) () in
-  let prog = Compile.program ~elpi (Parse.program ~elpi ~file:(if !search then "bench-search.elpi" else "bench.elpi")) in
-  let goal = Parse.goal ~elpi ~loc:(Ast.Loc.initial "nanorun")
+  (* Elpi 4.1.1: the parser and the compiler return their errors. *)
+  let ok (x, errs, _) =
+    match errs with [] -> x | e :: _ -> prerr_endline (Error.show e); exit 2 in
+  let ok1 (r, _) = match r with Ok x -> x | Error e -> prerr_endline (Error.show e); exit 2 in
+  let prog = ok (Compile.program ~elpi
+      (ok (Parse.program ~elpi (if !search then "bench-search.elpi" else "bench.elpi")))) in
+  let goal = ok1 (Parse.query ~elpi ~loc:(Ast.Loc.initial "nanorun")
       ~text:(Printf.sprintf
                 (if !search then "tptp-problem Name F, run-problem Name [%s] F."
-                 else "tptp-problem Name F, (extended :- bench-step, !) => run-problem Name [%s] F.")
-                !set) in
-  match Execute.once (Compile.optimize (Compile.query prog goal)) with
+                 else "tptp-problem Name F, (extended :- bench-step, !) ==> run-problem Name [%s] F.")
+                !set)) in
+  match Execute.once (Compile.optimize (ok1 (Compile.query prog goal))) with
   | Success _ ->
     if not !search then Printf.printf "STEPS %d\n" !steps;
     Printf.printf "CPU %.3f\n" (Sys.time () -. !cpu0)
