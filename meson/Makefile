@@ -30,3 +30,35 @@ clean: Makefile.rocq
 	$(MAKE) -f Makefile.rocq clean
 
 .PHONY: all clean search
+
+# Checks on TPTP/ILTP problems, without an unpacked library: the problems
+# of the list (and the axiom files they include) are extracted from the
+# archive into a temporary directory under _tptp/, removed at the end,
+# also on failure (nanobench/with-tptp.sh).
+TPTP_TGZ ?= $(HOME)/claudeExp/tptp/tptp-v10.0.1/TPTP-v10.0.1.tgz
+ILTP_FO_TGZ ?= $(HOME)/claudeExp/tptp/iltp-fo/ILTP-v1.1.2-firstorder.tar.gz
+TPTP_TMP ?= $(CURDIR)/_tptp
+
+# make tptp-check: Rocq (fcheck) checks the certificates of the problems
+# nano proves in FCHECK_RESULTS (FO-CHECK.md: 140 problems); one line per
+# problem in FCHECK_OUT.
+FCHECK_RESULTS ?= nanobench/results/fof64-sample-sched.txt
+FCHECK_OUT ?= nanocheck/tptp-check.txt
+tptp-check: all
+	sh nanobench/with-tptp.sh $(TPTP_TGZ) $(FCHECK_RESULTS) $(TPTP_TMP) \
+	  nanocheck/rocq.sh $(CURDIR)/$(FCHECK_RESULTS) > $(FCHECK_OUT).tmp
+	mv $(FCHECK_OUT).tmp $(FCHECK_OUT)
+	@echo "$$(grep -c ' ok ' $(FCHECK_OUT)) accepted of $$(wc -l < $(FCHECK_OUT))"
+
+# make tptp-nanoi: nanoi (nanobench/runi.sh, Otten's schedule) on the
+# first-order ILTP sample NANOI_LIST; results in NANOI_OUT.
+NANOI_LIST ?= nanobench/lists/iltp-fo-sample.list
+NANOI_OUT ?= nanobench/results/nanoi-fo-sample.txt
+tptp-nanoi:
+	: > $(NANOI_OUT).tmp
+	sh nanobench/with-tptp.sh $(ILTP_FO_TGZ) $(NANOI_LIST) $(TPTP_TMP) \
+	  nanobench/runi.sh $(CURDIR)/$(NANOI_LIST) $(CURDIR)/$(NANOI_OUT).tmp
+	mv $(NANOI_OUT).tmp $(NANOI_OUT)
+	@echo "$$(grep -c ' proved ' $(NANOI_OUT)) proved of $$(wc -l < $(NANOI_OUT))"
+
+.PHONY: tptp-check tptp-nanoi

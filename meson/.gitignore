@@ -21,3 +21,5 @@ tests/_scratch.v
 tests/_imc.v
 nanocheck/nano-rocq.elpi
 bench/boostfix/out/
+# temporary TPTP/ILTP extractions of make tptp-check, tptp-nanoi
+_tptp/

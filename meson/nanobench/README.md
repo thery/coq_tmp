@@ -17,6 +17,7 @@ libraries are not in the repository.
 | [benchi.elpi](benchi.elpi), [benchi-search.elpi](benchi-search.elpi) | 58, 37 | drivers of nanoi and nanoi-search: a stage of the schedule, `steps` fingerprint, `rocq` certificate |
 | [runi.sh](runi.sh) | 65 | runs nanoi on a list with nanoCoP-i's 12-stage schedule (same columns as run.sh, last: the stage) |
 | [rocqi.sh](rocqi.sh) | 28 | checks with Rocq (icheck) the certificates of the propositional problems proved in a runi.sh result file |
+| [with-tptp.sh](with-tptp.sh) | 41 | runs a command on problems extracted from a TPTP/ILTP archive (make tptp-check, tptp-nanoi) |
 | [results/](results) | | raw results (`path status result prover-s wall-s [entry steps]`; steps-*, speed-*: comparison with nanoCoP) |
 
 ## Fetch
@@ -31,6 +32,26 @@ cd ../iltp-prop && curl -LO https://www.iltp.de/download/ILTP-v1.1.2-proposition
 TPTP v10.0.1 is 870 MB compressed, 9.5 GB unpacked. Nothing from the
 libraries is ever run: the scripts only `grep` them and the translator
 reads them.
+
+The library need not stay unpacked: [with-tptp.sh](with-tptp.sh) `ARCHIVE
+LIST TMPBASE PROGRAM ARGS...` extracts from the archive only the problems
+of LIST (first column) and the axiom files they include (read from the
+extracted files, until no new one appears), into a temporary directory
+(`mktemp -d` under TMPBASE), runs `PROGRAM ROOT ARGS...` with ROOT that
+library root, and removes the directory at the end, also on failure or
+interruption. Two targets of [../Makefile](../Makefile) use it (temporary
+directory under `meson/_tptp/`):
+
+- `make tptp-check`: Rocq (fcheck) checks the certificates of the
+  problems nano proves in `FCHECK_RESULTS` (default
+  results/fof64-sample-sched.txt: the 140 of ../FO-CHECK.md), with
+  ../nanocheck/rocq.sh; archive `TPTP_TGZ` (default
+  `~/claudeExp/tptp/tptp-v10.0.1/TPTP-v10.0.1.tgz`); one line per problem
+  in `FCHECK_OUT` (default ../nanocheck/tptp-check.txt).
+- `make tptp-nanoi`: nanoi with runi.sh on `NANOI_LIST` (default
+  lists/iltp-fo-sample.list), archive `ILTP_FO_TGZ` (default
+  `~/claudeExp/tptp/iltp-fo/ILTP-v1.1.2-firstorder.tar.gz`); results in
+  `NANOI_OUT` (default results/nanoi-fo-sample.txt).
 
 ## From TPTP to nano
 
