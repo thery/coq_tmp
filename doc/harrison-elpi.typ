@@ -1006,6 +1006,18 @@ clauses.
   failing call. Whole runs: p34 0.108 → 0.104 s, p46 0.64 → 0.58 s (7
   alternated rounds, load 9.5 to 10, so near noise); the code lost the
   closing of rigid clauses (`close-rigid` and three helpers).
+- *Clause conversion, per disjunct of p34* (in place, 1 000 repetitions,
+  load 9 to 10, µs): `pnf` 167 (`psimplify` 46, `nnf.raw` 22, the rest
+  `prenex`), `nnf` again inside `simpcnf` 61, `cnf-sets` 51, `setify` 103,
+  `simplify-sets` 226, of which 80 to drop the trivial sets: `trivial`
+  enumerated the literals with `std.mem Lits (neg A)` (each try a
+  unification and a choice point); it now matches the negative literals in
+  a clause head (`trivial.in`), and the subset search walks the literals of
+  the set the same way instead of `std.mem`. `simplify-sets` 226 → 130
+  (non-trivial filter 80 → 45); `resolution p34` 0.105 → 0.096 s (7
+  alternated rounds, load 8), `gilmore p45` unchanged (0.283 against
+  0.287 s). The indexing of `starts-with` (discrimination tree, or
+  first-argument indexing at depth 1, 2 or 3) changes nothing.
 - *Completion: the pending list and the critical pairs.* Timed in place
   (one run of `complete`, group theory): orienting the 1 606 pending pairs
   233 ms (rewriting 212 ms), the critical pairs of the 29 new rules 186 ms,

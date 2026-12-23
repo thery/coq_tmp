@@ -251,7 +251,13 @@ purecnf F S :- setify {cnf-sets {nnf F} []} S.
 
 % A conjunction (or disjunction) containing a literal and its negation.
 func trivial list form.
-trivial Lits :- std.mem Lits (neg A), mem A Lits, !.
+trivial Lits :- trivial.in Lits Lits.
+
+% A negative literal of the first list whose atom is in the second one (each
+% literal matched by a clause head, without the enumeration of std.mem).
+func trivial.in list form, list form.
+trivial.in [neg A|_] Lits :- mem A Lits, !.
+trivial.in [_|Ls] Lits :- trivial.in Ls Lits.
 
 % A set without complementary literals.
 func non-trivial list form.
@@ -281,7 +287,12 @@ func not-subsumed list form.
 not-subsumed D :- not (has-proper-subset D).
 
 pred has-proper-subset i:list form.
-has-proper-subset D :- std.mem D L, starts-with L D1, ord-subset D1 D, not (D1 == D), !.
+has-proper-subset D :- has-proper-subset.at D D.
+
+% A proper subset of D starting with a literal of the first list.
+pred has-proper-subset.at i:list form, i:list form.
+has-proper-subset.at [L|_] D :- starts-with L D1, ord-subset D1 D, not (D1 == D), !.
+has-proper-subset.at [_|Ls] D :- has-proper-subset.at Ls D.
 
 % Proper inclusion of sorted sets.
 func proper-subset list form, list form.
