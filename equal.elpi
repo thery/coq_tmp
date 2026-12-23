@@ -1,0 +1,96 @@
+% First-order logic with equality: the equality axioms (Harrison's equal.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% The axioms are built with Elpi binders: n universally quantified
+% variables are n nested pi, and the body receives them as a list
+% (forall-n), where OCaml makes names x1 ... xn and y1 ... yn.
+
+accumulate lib.
+accumulate formulas.
+accumulate fol.
+
+func is-eq form.
+is-eq (atom "=" [_, _]).
+
+func mk-eq term, term -> form.
+mk-eq S T (atom "=" [S, T]).
+
+func dest-eq form -> term, term.
+dest-eq (atom "=" [S, T]) S T.
+
+% The predicates of a formula with their arities, as a set.
+func predicates form -> list (pair string int).
+predicates F S :- setify {solutions (predicate-of F)} S.
+
+pred predicate-of form -> pair string int.
+predicate-of (atom P As) (pr P N) :- std.length As N.
+predicate-of (all F) S :- pi x\ predicate-of (F x) S.
+predicate-of (ex F) S :- pi x\ predicate-of (F x) S.
+predicate-of F S :- sub F G, predicate-of G S.
+
+% forall x1 ... xN. K [x1, ..., xN].
+func forall-n int, (func list term -> form) -> form.
+forall-n 0 K F :- !, K [] F.
+forall-n N K (all G) :- M is N - 1, pi x\ forall-n M (cons-arg K x) (G x).
+
+func cons-arg (func list term -> form), term, list term -> form.
+cons-arg K X Xs F :- K [X|Xs] F.
+
+% forall x1 ... xN y1 ... yN. x1 = y1 /\ ... /\ xN = yN ==> Concl, with the
+% conclusion made by C from the two lists.
+func congruence int, (func list term, list term -> form) -> form.
+congruence N C F :- forall-n N (congruence.ys N C) F.
+
+func congruence.ys int, (func list term, list term -> form), list term -> form.
+congruence.ys N C Xs F :- forall-n N (congruence.body C Xs) F.
+
+func congruence.body (func list term, list term -> form), list term, list term -> form.
+congruence.body C Xs Ys (Ant --> Concl) :- list-conj {std.map2 Xs Ys mk-eq} Ant, C Xs Ys Concl.
+
+% The equality axioms of a function and of a predicate (none for a constant).
+func function-congruence pair string int -> list form.
+function-congruence (pr _ 0) [] :- !.
+function-congruence (pr F N) [A] :- congruence N (fn-eq F) A.
+
+func fn-eq string, list term, list term -> form.
+fn-eq F Xs Ys (atom "=" [fn F Xs, fn F Ys]).
+
+func predicate-congruence pair string int -> list form.
+predicate-congruence (pr _ 0) [] :- !.
+predicate-congruence (pr P N) [A] :- congruence N (pred-imp P) A.
+
+func pred-imp string, list term, list term -> form.
+pred-imp P Xs Ys (atom P Xs --> atom P Ys).
+
+func equivalence-axioms -> list form.
+equivalence-axioms [all (x\ atom "=" [x, x]),
+  all (x\ all y\ all z\ (atom "=" [x, y] && atom "=" [x, z]) --> atom "=" [y, z])].
+
+% F with the equality axioms for its symbols as hypotheses, when it uses
+% equality. The axioms are in the order of Harrison's set, which OCaml's
+% compare sorts by the names of the bound variables first: the equivalence
+% axioms, then the congruences by decreasing arity, those of functions
+% before those of predicates, each by name.
+func equalitize form -> form.
+equalitize F G :- predicates F Ps, if (std.mem! Ps (pr "=" 2)) (equalitize.add F Ps G) (G = F).
+
+func equalitize.add form, list (pair string int) -> form.
+equalitize.add F Ps (Ax --> F) :- filter Ps not-equality Ps1, functions F Fs,
+  std.map Fs (congruence-key 0) K1, std.map Ps1 (congruence-key 1) K2,
+  setify {append K1 K2} Ks, std.map Ks congruence-of Cs,
+  list-conj {append {equivalence-axioms} {flatten Cs}} Ax.
+
+func not-equality pair string int.
+not-equality P :- not (P = pr "=" 2).
+
+% The sort key of the congruence of a symbol: minus its arity, 0 for a
+% function, 1 for a predicate, its name.
+func congruence-key int, pair string int -> pair int (pair int (pair string int)).
+congruence-key Kind (pr S N) (pr M (pr Kind (pr S N))) :- M is 0 - N.
+
+func congruence-of pair int (pair int (pair string int)) -> list form.
+congruence-of (pr _ (pr 0 P)) C :- function-congruence P C.
+congruence-of (pr _ (pr 1 P)) C :- predicate-congruence P C.

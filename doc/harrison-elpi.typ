@@ -847,6 +847,29 @@ prefixes.
 
 *Left.* Nothing.
 
+= Equality axioms
+
+*What it computes.* `equal.ml`: the equality axioms of a formula
+(reflexivity, a form of transitivity, a congruence axiom per function
+and predicate symbol), so that provers without equality (MESON) can
+prove formulas with it (`equalitize`).
+
+*OCaml.* Builds the axioms over variables `x1, …, xn`, `y1, …, yn`, and
+collects the symbols in sets.
+
+*Elpi.* The congruence axioms are built under Elpi binders
+(`forall-n`); the symbols are sorted by (arity, function before
+predicate, name) to give the axioms in the order of OCaml's sets (a
+comment says why).
+
+*Tests* (`tests/equal-examples.elpi`, 7): the congruence axioms of `f/3`,
+`+/2`, `P/2`; `equalitize` and MESON on ewd (depth 6), wishnu (16, 16)
+and a congruence-closure example (8), and a formula without equality
+left unchanged: all as OCaml (the formulas up to the names of bound
+variables).
+
+*Left.* Nothing.
+
 = Congruence closure
 
 *What it computes.* Validity of universal formulas built from equations, by
@@ -993,8 +1016,7 @@ interreduction (32 equations, as OCaml; checked) rewrites the book's test term t
 equation, on group theory (10 equations), the inverse property (3), central
 groupoids (3), K&B example 9 (8) and example 7 (3).
 
-*Left.* The equality chapter's `equal.ml` (equality axioms for the other
-provers) and `paramodulation.ml` are not translated.
+*Left.* The equality chapter's `paramodulation.ml` is not translated.
 
 = Third-pass cleaning
 
@@ -1598,4 +1620,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`bdd.ml`], [85], [113], [13/13],
   [`prolog.ml`], [36], [69 (with `elpi-prolog`)], [10/10],
   [`skolems.ml`], [13], [13], [2/2],
+  [`equal.ml`], [36], [54], [7/7],
 )
