@@ -82,16 +82,26 @@ pred reading i:term, i:term, o:term, o:term.
 reading (prod N T B) P (prod N T B1) (fun N T P1) :- !,
   @pi-decl N T x\ reading (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
 reading A P B P :- unfold-prod A B, !.
-reading {{ @ex lp:T lp:Q }} P {{ lp:H -> False }} (fun `h` H (h\ {{ @ex_ind lp:T lp:Q False lp:h lp:P }})) :-
-  Q = fun N _ F, !, H = prod N T (x\ prod `_` (F x) (_\ {{ False }})).
-reading {{ @ex2 lp:T lp:Q lp:R }} P {{ lp:H -> False }}
-    (fun `h` H (h\ {{ @ex2_ind lp:T lp:Q lp:R False lp:h lp:P }})) :-
-  Q = fun N _ F, R = fun _ _ G, !,
-  H = prod N T (x\ prod `_` (F x) (_\ prod `_` (G x) (_\ {{ False }}))).
+reading A P {{ lp:H -> False }} (fun `h` H Pf) :- ex-parts A Ind _ Args N T Fs, !,
+  H = prod N T H1, (pi x\ prems Fs x {{ False }} (H1 x)),
+  pi h\ coq.mk-app Ind {std.append Args [{{ False }}, h, P]} (Pf h).
 reading {{ reflect lp:X lp:Bo }} P {{ lp:X <-> is_true lp:Bo }} {{ meson_view lp:X lp:Bo lp:P }} :-
   views-on.
 reading {{ @eq bool lp:A lp:B }} P {{ is_true lp:A <-> is_true lp:B }} {{ meson_eqb lp:A lp:B lp:P }} :-
   views-on, eqb-on.
+% [ex-parts A Ind Intro Args N T Fs]: A is [exists N : T, F N] (Fs = [F])
+% or [exists2 N : T, F N & G N] (Fs = [F, G]), with its arguments Args,
+% its eliminator Ind and its constructor Intro.
+pred ex-parts i:term, o:term, o:term, o:list term, o:name, o:term, o:list (term -> term).
+ex-parts {{ @ex lp:T lp:Q }} {{ @ex_ind }} {{ @ex_intro }} [T, Q] N T [F] :- Q = fun N _ F.
+ex-parts {{ @ex2 lp:T lp:Q lp:R }} {{ @ex2_ind }} {{ @ex_intro2 }} [T, Q, R] N T [F, G] :-
+  Q = fun N _ F, R = fun _ _ G.
+
+% [prems Fs X B R]: R is [F1 X -> .. -> Fn X -> B].
+pred prems i:list (term -> term), i:term, i:term, o:term.
+prems [] _ B B.
+prems [F|Fs] X B (prod `_` (F X) (_\ R)) :- prems Fs X B R.
+
 % [readings P S Rs]: S proved by P and its other readings; a statement
 % whose conclusion is a conjunction or an equivalence is replaced by its
 % two parts ([concl-part]).
@@ -144,11 +154,8 @@ type qbody term -> qform.
 
 pred quant i:term, o:qform.
 quant {{ ~ lp:A }} Q :- !, quant (prod `_` A (_\ {{ False }})) Q.
-quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ F, !,
-  @pi-decl `z` T z\ quant (prod `_` (F z) (_\ B)) (Q z).
-quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, A = {{ @ex2 lp:T lp:C lp:D }},
-  C = fun _ _ F, D = fun _ _ G, !,
-  @pi-decl `z` T z\ quant (prod `_` (F z) (_\ prod `_` (G z) (_\ B))) (Q z).
+quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, ex-parts A _ _ _ _ T Fs, !,
+  @pi-decl `z` T z\ sigma B1\ prems Fs z B B1, quant B1 (Q z).
 quant (prod _ A (_\ B)) Q :- is-prop A, !, quant B QB, push A QB Q.
 quant (prod N T B) (qall T Q) :- !, @pi-decl N T x\ quant (B x) (Q x).
 quant B (qbody B).
@@ -307,19 +314,22 @@ copy-pair (pr A B) (pr A1 B1) :- copy A A1, copy B B1.
 % (types may be empty: without one, Rocq rejects the instance).
 pred instance i:list prop, i:term, i:term, i:list term, o:term, o:term.
 instance Ctx {{ ~ lp:A }} P Vs Pf F :- !, instance Ctx (prod `_` A (_\ {{ False }})) P Vs Pf F.
-instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ G, !,
-  ground-var Ctx T V, Pf = fun `h` (G V) (h\ Pf1 h), F = prod `_` (G V) (_\ F1),
-  pi h\ instance Ctx B {coq.mk-app P [{{ @ex_intro lp:T lp:C lp:V lp:h }}]} Vs (Pf1 h) F1.
-instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, A = {{ @ex2 lp:T lp:C lp:D }},
-  C = fun _ _ G1, D = fun _ _ G2, !, ground-var Ctx T V,
-  Pf = fun `h` (G1 V) (h\ fun `k` (G2 V) (k\ Pf1 h k)),
-  F = prod `_` (G1 V) (_\ prod `_` (G2 V) (_\ F1)),
-  pi h k\ instance Ctx B {coq.mk-app P [{{ @ex_intro2 lp:T lp:C lp:D lp:V lp:h lp:k }}]} Vs (Pf1 h k) F1.
+instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, ex-parts A _ Intro Args _ T Fs, !,
+  ground-var Ctx T V, coq.mk-app Intro {std.append Args [V]} W,
+  instance-ex Ctx Fs V W B P Vs Pf F.
 instance Ctx (prod _ A (_\ B)) P Vs (fun `h` A Pf) (prod `_` A (_\ F)) :- is-prop A, !,
   pi h\ instance Ctx B {coq.mk-app P [h]} Vs (Pf h) F.
 instance Ctx (prod _ T B) P [V|Vs] Pf F :- !,
   ground-var Ctx T V, instance Ctx (B V) {coq.mk-app P [V]} Vs Pf F.
 instance _ S P [] P S.
+
+% [instance-ex Ctx Fs V W B P Vs Pf F]: [instance] of B after the premises
+% Fs V of an existential premise of P; W applied to their proofs proves
+% that premise.
+pred instance-ex i:list prop, i:list (term -> term), i:term, i:term, i:term, i:term, i:list term, o:term, o:term.
+instance-ex Ctx [] _ W B P Vs Pf F :- instance Ctx B {coq.mk-app P [W]} Vs Pf F.
+instance-ex Ctx [G|Gs] V W B P Vs (fun `h` (G V) Pf) (prod `_` (G V) (_\ F)) :-
+  pi h\ instance-ex Ctx Gs V {coq.mk-app W [h]} B P Vs (Pf h) F.
 
 pred ground-var i:list prop, i:term, i:term.
 ground-var Ctx T V :- var V, !, std.mem Ctx (decl V _ T1), T1 == T, !.
