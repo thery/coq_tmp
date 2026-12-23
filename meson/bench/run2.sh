@@ -10,6 +10,9 @@
 #   MD=file: the table of problems, default bench/LEVEL2.md; MC_REQUIRE:
 #   the mathcomp libraries loaded, default all_boot, for example
 #   MD=bench/LEVEL2H.md MC_REQUIRE="all_boot all_fingroup all_algebra";
+#   METIS=problems.sml: the first-order problems of Metis instead
+#   (bench/metis2rocq.ml gen, the classes CLASSES, default a: meson []
+#   and firstorder, no firstorder+core, no MesonWhy);
 #   PROOFS=0: no replay of the proofs nor MesonWhy (only the success
 #   columns); FIRSTORDER=0: no firstorder attempts.  Each attempt is
 #   [Fail (cut True; [intros _; once (time ..) | ]; fail)] (the goal is not
@@ -25,9 +28,15 @@ ROCQ="rocq c -R . Meson -w -notation-overridden"
 if [ -z "$REPORT_ONLY" ]; then
 mkdir -p $OUT
 rm -f $OUT/*.v $OUT/*.log $OUT/killed.txt
+if [ -n "$METIS" ]; then
+  ocaml bench/metis2rocq.ml gen $METIS ${CLASSES:-a} $T $OUT
+else
 ocaml bench/level2bench.ml resolve $MD > $OUT/Resolve.v
 $ROCQ $OUT/Resolve.v > $OUT/Resolve.log 2>&1
-ocaml bench/level2bench.ml gen $MD $OUT/Resolve.log $T $OUT
+ocaml bench/level2bench.ml insts $MD $OUT/Resolve.log > $OUT/Inst.v
+$ROCQ $OUT/Inst.v > $OUT/Inst.log 2>&1
+ocaml bench/level2bench.ml gen $MD $OUT/Resolve.log $OUT/Inst.log $T $OUT
+fi
 if [ -n "$MESON_TAGS" ]; then
   for f in $OUT/L2_*.v; do sed -i "s/\[meson \[/[meson $MESON_TAGS [/" $f; done
 fi
@@ -61,8 +70,10 @@ for f in $FILES; do
 done
 echo "$FILES" | xargs -P $JOBS -I F sh bench/limited.sh $OUT/P2_F.v $OUT/proofs_F.log $OUT/killed.txt
 # The coarse reason of each failure of meson (bench/MesonWhy.v).
+if [ -z "$METIS" ]; then
 ls $OUT/W2_*.v | xargs -P $JOBS -I F sh bench/limited.sh F F.log $OUT/killed.txt
 cat $OUT/W2_*.v.log > $OUT/why.log
+fi
 fi
 fi
 FILES=$(ls $OUT/L2_*.v | sed 's/.*L2_\(.*\)\.v/\1/')

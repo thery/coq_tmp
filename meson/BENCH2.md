@@ -870,6 +870,148 @@ Then `Meson Term Size` and `Meson Equality` became the tags `size N`
 left. `sh bench/run2.sh` (3 runs): again 245 + 1 mixed (monoid.val1), the
 same problems, no timeout, no file killed; mean success time 0.168 s,
 mean failure time 0.95 s; run 508 s.
+## Head variables given instantiated (2026-12-18)
+
+Rule of the generator (bench/level2bench.ml, phase `insts`, Elpi query of
+bench/Level2Inst.v): a cited lemma with a head variable (a universally
+quantified variable that is the head of an atom after unfolding, `leT` in
+`path.sorted_uniq`: `transitive leT`, `sorted leT s`) is given with the
+values of its head variables read in the proof term of the problem, one
+instance per distinct value; the variables that occur in the types of
+the head variables are left `_`, the others are abstracted
+(`fun meson_x2 => @homoW _ _ meson_x2 leq ..`), so that nothing is left
+to guess. Example: prime.primes_uniq is now `meson
+[(@sorted_uniq _ (fun m : nat => [eta leq m.+1])); ltn_trans; ltnn;
+sorted_primes]` (the value is `ltn` unfolded, as in the proof term).
+When no value can be read the lemma is given as before. Function
+variables inside terms (`f` in `injective f`) are not head variables.
+
+| bench | problems with a head variable | instantiated | not read: goal variable / other | solved before → after |
+|---|---|---|---|---|
+| 392 | 76 | 21 | 52 / 3 | 244 → 245 |
+| 333 | 8 | 0 | 8 / 0 | 204 (files unchanged, not rerun) |
+
+"Goal variable": the value is a variable of the problem itself (for
+example path.eq_in_path gives `leT := e`, its own relation). On the 392
+(`RUNS=1 sh bench/run2multi.sh`, outputs in bench/_out2m_j392, compared
+with bench/_out2m_e392): gained prime.primes_uniq (0.50 s), nothing
+lost, the other configurations unchanged; the 20 ssrnat problems
+instantiated (`homoW`, `mono_inj`, `total_homo_mono`, ...) still fail.
+With the defaults: median success 0.074 → 0.079 s, mean failure 0.96 →
+1.05 s (one run, a counting job ran at the same time). The generated
+files of the 333 are byte-identical to those of the reference run, so it
+was not rerun.
+
+## Metis' first-order problems (2026-12-22)
+
+**Problems.** The 154 problems of Metis' `src/problems.sml` (J. Hurd,
+https://github.com/gilith/metis commit d03cc2e, LITERATURE.md) that are
+not propositional (the 25 others are `bench/Metis.v`): Pelletier 18-60,
+Gilmore, Los, Steamroller, model completeness, the equality problems
+(group, ring and set theory, congruence closure, ...), 25 TPTP problems
+and the 27 HOL Light subgoals sent to MESON_TAC. `ocaml bench/metis2rocq.ml
+fo problems.sml bench/MetisFO.v` translates them all (Metis' own lexer,
+infix table and parser, so `(x)` is the constant x even under a binder of
+x, as in Metis): one sort `U : Type`, the constants, functions and
+predicates are variables of the statement (`f : U -> U`, `p : U -> U ->
+Prop`, `r : Prop`), infix symbols get word names (`+` `plus_`, `*`
+`times_`, `.` `apply_`, `==` `equiv_`, `<=` `le_`, `{t}` `holds_ t`, `~ x`
+in a term `neg_ x`, ...), numerals `num0_`, `num1_`; a variable `u0_ : U`
+is added when no constant of sort U occurs (first-order logic has a
+non-empty domain: P18, the drinker, is false on an empty type). Metis' goal
+`A1 /\ .. /\ An ==> C` (the antecedents of the top-level implications,
+split at their conjunctions) becomes `forall U symbols, A1 -> .. -> An ->
+C`; nothing else is changed (no Skolemization, no other rewriting). Names
+and comments are kept, the Metis text is in the comment of each
+definition.
+
+The hypotheses are premises of the goal, so meson reads them as context
+hypotheses (`meson []`), which is the same as giving them as lemmas,
+except for `exists`: a lemma `exists x, P x` is an atom for meson, a
+context hypothesis is eliminated. They are not section hypotheses: with
+`Hypothesis h : exists x, p x` in a section, `meson []` and `meson [h2]`
+loop (timeout of 10 s on a 2-line problem): `meson_ex_goal` does `repeat
+destruct` on h, which cannot be cleared from the section. firstorder:
+`intros; firstorder` with `Set Firstorder Solver auto with nocore`.
+
+**Classes** (`metis2rocq.ml fo` prints them; they follow the reading of
+MesonFO.v: `quant`, `defs-of`, `sk-neg`, `meson_ex_goal`):
+
+| class | problems | |
+|---|---|---|
+| a: in the scope of level 2 | 100 | nonequality 13, equality 35, tptp 25, hol 27 |
+| b: a hypothesis `forall x, .. exists y, ..` | 21 | MICHAEL_NORRISH_BUG, RELATION_COMPOSITION, SLEDGEHAMMER, P20, P36, P37, P38, P40, P41, P42, P44, GILMORE_5, GILMORE_7, GILMORE_8, GILMORE_9, GILMORE_9a, STEAM_ROLLER, EWD_2, AGATHA, DIVIDES_9_1, DIVIDES_9_2 |
+| c: other | 33 | below |
+
+Class c, with the reason (the first one met):
+- not a theorem (3): LOGICPROOF_1999 and GILMORE_2 (problems.sml says
+  so), SPLITTING_UNSOUNDNESS (`!x. p x ==> !x. q x ==> F`: the second x
+  shadows the first, U = {a, b}, p = {a}, q = {b} is a countermodel;
+  Metis checks that it is not proved);
+- a quantifier inside an existential premise (12): the goal `exists x,
+  forall y, ..` is refuted into the hypothesis `~ exists x, forall y,
+  ..`; `quant` reads `x` as a variable but `defs-of` gives no definition
+  to a universal under an existential premise, so `forall y, ..` stays
+  an atom: P18 (the drinker), P19, P24, P35, P58, GILMORE_1, GILMORE_3,
+  GILMORE_4, GILMORE_6, P51, P52, UNSKOLEMIZED_MELHAM (P18 written as the
+  hypothesis `forall x, (forall y, d x -> d y) -> False` is proved);
+- a quantifier under `~`, `/\`, `\/` or `<->` in the conclusion (11): P22,
+  P23, P29, P33, P34, P39, P60, LOS, MODEL_COMPLETENESS, WISHNU,
+  REVERSE_REVERSE (`intros` does not go through `~`: P39 `~ exists x, ..`
+  fails, and is proved after `intros [x H]`);
+- a quantifier under `/\`, `\/`, `<->` or `~` in a hypothesis or a
+  premise (6): P25, P26, P43, P45, P46, P50;
+- an existential in the conclusion of a hypothesis, not under a universal
+  (1): P28 (in the hypothesis `(!x. q x \/ r x) ==> ?x. q x /\ r x`,
+  the `exists` is an atom).
+
+**Measure.** `METIS=problems.sml JOBS=2 sh bench/run2.sh` (new option
+METIS: the files come from `metis2rocq.ml gen`, class a by default,
+`CLASSES=bc` for the others; no firstorder+core, no MesonWhy), commit
+d916458, timeout 5 s, medians of 3 runs, 2 files at a time, load
+average 2 to 7; 14 min. Outputs in bench/_mfo (not in git).
+
+| collection | problems (class a) | meson | firstorder | both | meson only | firstorder only | meson time | firstorder time | meson instances | meson cert size |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nonequality | 13 | 11 | 7 | 7 | 4 | 0 | 0.08 | 0.001 | 2 | 4 |
+| equality | 35 | 14 | 4 | 4 | 10 | 0 | 0.148 | 0. | 2 | 3 |
+| tptp | 25 | 3 | 3 | 1 | 2 | 2 | 0.207 | 0.053 | 3 | 5 |
+| hol | 27 | 1 | 1 | 1 | 0 | 0 | 0.14 | 1.687 | 2 | 1 |
+| total | 100 | 29 | 15 | 13 | 16 | 2 | | | | |
+
+- meson solves 29 of the 100, firstorder 15; 16 by meson only (mostly
+  equality: SYMMETRY, TRANSITIVITY, INJECTIVITY_2, JUDITA_1/3/4,
+  SELF_REWRITE, EWD_1, ...; P21, P30, P59, SIMPLE; LCL187-1, NUM014-1), 2
+  by firstorder only (PUZ001-1 2.7 s, PUZ020-1 0.05 s).
+- meson, solved: attempt 0.13 s (max 0.47 s, SELF_REWRITE), Qed 0.001 s
+  (max 0.006 s), proof term 560 nodes (max 3043), 2 instances (max 7),
+  certificate 4 nodes (max 7), 7 clauses (max 28); only axiom
+  `Classical_Prop.classic`. firstorder, solved: 0.001 s (max 2.7 s),
+  term 299 nodes (max 2438), no axiom.
+- The largest meson proofs: JUDITA_1 (7 instances, certificate 7 nodes, 9
+  clauses), JUDITA_3 (6, 7, 9), LCL187-1 (6, 6, 15; 0.41 s), P32 (3, 7,
+  10), PUZ011-1 (1 instance, 5 nodes, 28 clauses, term 3043), Encode_28
+  (2, 1, 20; term 2814).
+- The 71 failures of meson are all `search budget exhausted` (Meson Budget
+  5000; messages read with an Ltac2 catch, bench/_mfo/why), median 1.06 s,
+  max 3.9 s, no timeout. firstorder: 35 of its 85 failures are timeouts.
+- Notable failures: the group, ring and lattice problems
+  (GROUP_INVERSE_INVERSE, KLEIN_GROUP_COMMUTATIVE, JACOBSON_2, the TPTP
+  GRP/LAT/ROB/ALG/BOO/COL problems: equational reasoning by the equality
+  axioms only), P48/P49 (case analysis on equalities), P55 and PUZ001-1
+  (Agatha), 26 of the 27 HOL subgoals.
+
+With `Set Meson Budget 50000` (one run, `MESON_OPTS`): 36 solved (+7:
+CONGRUENCE_CLOSURE_EXAMPLE 1.1 s, UNION_2 1.7 s, UNION_2_SUBSET 0.7 s,
+int_arith_139 2.8 s, TOBIAS_NIPKOW 0.6 s, PUZ001-1 1.2 s, PUZ020-1 0.9 s;
+firstorder solves nothing that meson does not), and 48 of the 64
+failures then reach the 5 s timeout.
+
+Classes b and c, once (`CLASSES=bc RUNS=1`): meson solves 3 of the 54
+(SLEDGEHAMMER, P25, GILMORE_6: the quantified atoms are not needed, for
+example SLEDGEHAMMER is `A ==> A`), firstorder 16 (P22, P26, P28, P29,
+P33, P34, P39-P42, P44, P60, GILMORE_6, GILMORE_7, MICHAEL_NORRISH_BUG,
+P25); none of the 3 non-theorems is proved.
 
 ## Log
 
@@ -899,3 +1041,7 @@ mean failure time 0.95 s; run 508 s.
   same 245 + 1 (section Tags).
 - 2026-12-22, tags size N and noeq replace Meson Term Size and Meson
   Equality, no global option left: same 245 + 1 (section Tags).
+- 2026-12-22, Metis' first-order problems (section Metis' first-order
+  problems): 154 translated (bench/MetisFO.v), classes a 100, b 21, c 33;
+  on class a meson 29, firstorder 15 (36 with Meson Budget 50000); every
+  meson failure is the budget.
