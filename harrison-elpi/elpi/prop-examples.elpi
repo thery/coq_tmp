@@ -26,6 +26,7 @@ true-for F Ss :- eval {parse F} {std.map Ss parse}.
 
 example "eval true" (true-for "p /\\ q ==> q /\\ r" ["p", "r"]).
 example "eval false" (not (true-for "p /\\ q ==> q /\\ r" ["p", "q"])).
+example "unicode notation" (std.forall [pr "p ∧ ¬q ⇒ r ∨ ⊥" "p /\\ ~q ==> r \\/ false", pr "∀x. ∃y. P(x) ⇔ Q(y)" "forall x. exists y. P(x) <=> Q(y)", pr "⊤ ∨ p" "true \\/ p"] (p\ sigma U A\ p = pr U A, {parse U} = {parse A})).
 example "psubst" (gives (psubst {parse "p"} {parse "p /\\ q"}) "p /\\ q /\\ p /\\ q" "(p /\\ q) /\\ q /\\ (p /\\ q) /\\ q").
 example "dual" (gives dual "p \\/ ~p" "p /\\ ~p").
 example "psimplify 1" (gives psimplify "(true ==> (x <=> false)) ==> ~(y \\/ false /\\ z)" "~x ==> ~y").

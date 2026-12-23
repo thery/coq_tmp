@@ -58,9 +58,21 @@ lex.run _ CS [] CS.
 kind binding type.
 type bnd string -> term -> binding.
 
+% Unicode notation, read as Harrison's ASCII syntax (his book predates
+% Unicode): written in strings, the ASCII connectives need their backslashes
+% doubled ("p /\\ q"), the symbols do not ("p ∧ q"). (The replacement texts
+% of rex.replace escape backslashes once more.)
+func ascii string -> string.
+ascii S T :- std.fold [pr "∧" " /\\\\ ", pr "∨" " \\\\/ ", pr "¬" " ~ ", pr "⇒" " ==> ",
+  pr "⇔" " <=> ", pr "∀" " forall ", pr "∃" " exists ", pr "⊤" " true ", pr "⊥" " false "]
+  S ascii.one T.
+
+func ascii.one pair string string, string -> string.
+ascii.one (pr U A) S T :- rex.replace U A S T.
+
 % Parse a formula or a term written in Harrison's concrete syntax.
 func parse string -> form.
-parse S F :- lex {explode S} TS, form 0 [] TS [] F, !.
+parse S F :- lex {explode {ascii S}} TS, form 0 [] TS [] F, !.
 parse S _ :- halt "parse error:" S.
 
 func parset string -> term.

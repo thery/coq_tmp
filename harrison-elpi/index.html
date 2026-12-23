@@ -85,7 +85,7 @@
   <div class="how">
     <div><span class="ic">▶</span><p><b>Run boxes.</b> Each box holds an Elpi <em>query</em>, a question asked to the program. Edit it and press <b>Run</b> (or Ctrl+Enter). Elpi answers <span class="c-good">success</span>, with the values found for the capital-letter variables and anything printed, or <span class="c-bad">failure</span>: there is no way to make the query true. A query stops after 30 seconds, or when you press <b>Stop</b>.</p></div>
     <div><span class="ic">›</span><p><b>Step-by-step drawings.</b> Most pictures have a <b>Next step</b> button: they show a procedure at work, one step at a time.</p></div>
-    <div><span class="ic">\\</span><p><b>Writing formulas.</b> In queries, formulas are text in Harrison's notation, inside Elpi strings: <code>~</code> for not, <code>/\</code> and, <code>\/</code> or, <code>==&gt;</code> implies, <code>&lt;=&gt;</code> if and only if, <code>forall x.</code> and <code>exists x.</code>. Inside an Elpi string a backslash is written twice, so p ∧ q is typed <code>"p /\\ q"</code>.</p></div>
+    <div><span class="ic">\\</span><p><b>Writing formulas.</b> In queries, formulas are text inside Elpi strings, written with the usual symbols: <code>¬</code> not, <code>∧</code> and, <code>∨</code> or, <code>⇒</code> implies, <code>⇔</code> if and only if, <code>∀x.</code> and <code>∃x.</code>, <code>⊤</code> and <code>⊥</code>. Harrison's book predates Unicode and writes them <code>~ /\ \/ ==&gt; &lt;=&gt; forall exists true false</code>; the parser reads both, but in an Elpi string each backslash must be doubled (<code>"p /\\ q"</code>), so the symbols are easier.</p></div>
   </div>
   <p class="legend"><span class="lg-pos">atom, positive literal</span><span class="lg-neg">negated literal</span><span class="lg-var">variable</span><span class="lg-sub">substitution, binding</span><span class="lg-cls">clause, set</span><span class="lg-bad">contradiction, closed</span><span class="lg-good">success</span></p>
   <p class="note">These colours mean the same thing in every drawing of the page.</p>
@@ -277,7 +277,7 @@ type all, ex (term -> form) -> form.
 quant Q E [X|I] O (Q G) :- pi x\ quant Q [bnd X x|E] I O (G x).
 </pre>
   <p>Where a hand-written parser must recover from failure (a parenthesis may open a term or a formula), the Elpi parser simply has two clauses, and backtracking tries the second one when the first fails. The printer names bound variables x1, x2… with a local fact <code>name-of x "x1" =&gt;</code>.</p>
-  <div class="runner" data-main="intro.elpi"><textarea>F = {parse "forall x. exists y. x < y ==> P(f(x), y)"}, print {pp F}</textarea></div>
+  <div class="runner" data-main="intro.elpi"><textarea>F = {parse "∀x. ∃y. x < y ⇒ P(f(x), y)"}, print {pp F}</textarea></div>
   <p class="explain">The answer shows the Elpi term, <code>all c0 \ ex c1 \ …</code>; the printed line is the same formula in Harrison's notation.</p>
   <details class="src" data-file="formulas.elpi"></details>
 </section>
@@ -321,7 +321,7 @@ eval-goal (P || Q) (G ; H) :- eval-goal P G, eval-goal Q H.
 eval-goal (P --> Q) (not G ; H) :- eval-goal P G, eval-goal Q H.
 eval-goal (P <--> Q) (iff G H) :- eval-goal P G, eval-goal Q H.
 </pre>
-  <div class="runner" data-main="prop-examples.elpi"><textarea>F = {parse "p /\\ ~q"}, valuation-goal {atoms F} F Vs G</textarea></div>
+  <div class="runner" data-main="prop-examples.elpi"><textarea>F = {parse "p ∧ ¬q"}, valuation-goal {atoms F} F Vs G</textarea></div>
   <p>Looking for a valuation that makes the formula false is a search: try tt for the first variable, then ff, and so on. Backtracking does the enumeration, and stops at the first counter-example:</p>
 <pre class="elpi">
 pred falsifiable o:list bool, i:prop.
@@ -348,7 +348,7 @@ tautology F :- valuation-goal {atoms F} F Vs G, not (falsifiable Vs G).
     </ol>
     <figcaption><b>Truth tables by backtracking.</b> Each level binds one variable; failure undoes the binding.</figcaption>
   </figure>
-  <div class="runner" data-main="prop-examples.elpi"><textarea>tautology {parse "(p ==> q) \\/ (q ==> p)"}</textarea></div>
+  <div class="runner" data-main="prop-examples.elpi"><textarea>tautology {parse "(p ⇒ q) ∨ (q ⇒ p)"}</textarea></div>
   <p class="explain">A famous surprise: for any p and q, either p implies q or q implies p. Try also <code>"p \\/ q ==&gt; p"</code>, which fails.</p>
 
   <h3>Normal forms</h3>
@@ -381,7 +381,7 @@ nnf.raw (neg (P || Q)) (P1 && Q1) :- !, nnf.raw (neg P) P1, nnf.raw (neg Q) Q1.
 nnf.raw (neg (P --> Q)) (P1 && Q1) :- !, nnf.raw P P1, nnf.raw (neg Q) Q1.
 </pre>
   <p>Clauses are kept as sets, and the CNF is simplified: a clause containing both p and ¬p is always true and is dropped, and so is a clause that contains another clause of the set (it says less).</p>
-  <div class="runner" data-main="prop-examples.elpi"><textarea>F = {parse "~(p /\\ (q ==> r))"}, print "nnf:" {pp {nnf F}}, print "cnf:" {pp {cnf F}}, print "dnf:" {pp {dnf F}}</textarea></div>
+  <div class="runner" data-main="prop-examples.elpi"><textarea>F = {parse "¬(p ∧ (q ⇒ r))"}, print "nnf:" {pp {nnf F}}, print "cnf:" {pp {cnf F}}, print "dnf:" {pp {dnf F}}</textarea></div>
   <div class="examples" data-file="prop"></div>
   <details class="src" data-file="prop.elpi"></details>
 </section>
@@ -463,7 +463,7 @@ define F K :- defined F V, !, K V.
 define F K :- pi v\ defined F v => K v.
 </pre>
   <p>Because the new constant exists only inside its <code>pi</code>, the rest of the work is passed as an argument <code>K</code> (a <dfn>continuation</dfn>) and runs inside it: <code>defcnf F K</code> calls K with the clauses.</p>
-  <div class="runner" data-main="dp-examples.elpi"><textarea>defcnf {parse "(p \\/ (q /\\ ~r)) /\\ s"} (cls\ std.forall cls (c\ print c))</textarea></div>
+  <div class="runner" data-main="dp-examples.elpi"><textarea>defcnf {parse "(p ∨ (q ∧ ¬r)) ∧ s"} (cls\ std.forall cls (c\ print c))</textarea></div>
   <p class="explain">Ten clauses; the new variables are printed <code>c0</code>, <code>c1</code>, <code>c2</code>.</p>
   <details class="src" data-file="defcnf.elpi"></details>
 </section>
@@ -503,7 +503,7 @@ assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T
 apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
 </pre>
   <p>The split is literally an "or" (<code>;</code>): the second case runs only if the first fails. <code>units</code> applies the unit rule to the clauses that contained ¬L, the only ones that can have become units. <code>T</code> counts how often each literal occurs, to choose the variable to split on.</p>
-  <div class="runner" data-main="dp-examples.elpi"><textarea>dpll [[{parse "p"}, {parse "q"}], [{parse "~p"}, {parse "q"}], [{parse "p"}, {parse "~q"}], [{parse "~p"}, {parse "~q"}]]</textarea></div>
+  <div class="runner" data-main="dp-examples.elpi"><textarea>dpll [[{parse "p"}, {parse "q"}], [{parse "¬p"}, {parse "q"}], [{parse "p"}, {parse "¬q"}], [{parse "¬p"}, {parse "¬q"}]]</textarea></div>
   <p class="explain">Failure: the four clauses of the drawing are unsatisfiable. <code>dplltaut F</code> proves a tautology by showing that the definitional CNF of ¬F is unsatisfiable; try <code>dplltaut {prime 11}</code>: 11 is prime.</p>
   <div class="examples" data-file="dp"></div>
   <details class="src" data-file="dp.elpi"></details>
@@ -541,7 +541,7 @@ generalize F G :- fvars F Ns,
   std.fold-right Ns F (n\ f\ g\ sigma B\ (pi x\ bind-fvar n x f (B x)), g = all B) G.
 </pre>
   <p>The free variables themselves are all the solutions of a relation that walks the formula, going under binders with <code>pi</code>.</p>
-  <div class="runner" data-main="skolem-examples.elpi"><textarea>F = {parse "forall x. P(x, y) /\\ Q(z)"}, fvars F Vs, generalize F G, print {pp G}</textarea></div>
+  <div class="runner" data-main="skolem-examples.elpi"><textarea>F = {parse "∀x. P(x, y) ∧ Q(z)"}, fvars F Vs, generalize F G, print {pp G}</textarea></div>
   <details class="src" data-file="fol.elpi"></details>
 </section>
 
@@ -576,7 +576,7 @@ skolem (ex P) Xs [F|Fs] Fs1 G :- !,
   std.filter Xs (x\ occurs x P) Args, skolem (P (fn F Args)) Xs Fs Fs1 G.
 skolem (all P) Xs Fs Fs1 (all Q) :- !, pi x\ skolem (P x) [x|Xs] Fs Fs1 (Q x).
 </pre>
-  <div class="runner" data-main="skolem-examples.elpi"><textarea>F = {parse "forall x. P(x) ==> exists y. Q(x, y)"},
+  <div class="runner" data-main="skolem-examples.elpi"><textarea>F = {parse "∀x. P(x) ⇒ ∃y. Q(x, y)"},
 print "nnf:" {pp {nnf F}}, print "pnf:" {pp {pnf F}},
 skolemize F (g\ print "skolem:" {pp g})</textarea></div>
   <p class="explain">The Skolem function is printed <code>c0</code>: it is a fresh Elpi constant.</p>
@@ -643,7 +643,7 @@ ground-term Cs Fs N (fn F Args) :- N > 0, std.mem Fs (pr F M), M > 0, N1 is N - 
   ground-tuple Cs Fs N1 M Args.
 </pre>
   <p>In the Davis–Putnam version, the clauses of each new instance are added to the program with <code>=&gt;</code>, and the rest of the loop runs in their scope, so the clause set is never rebuilt.</p>
-  <div class="runner" data-main="herbrand-examples.elpi"><textarea>gilmore {parse "exists x. forall y. P(x) ==> P(y)"} N</textarea></div>
+  <div class="runner" data-main="herbrand-examples.elpi"><textarea>gilmore {parse "∃x. ∀y. P(x) ⇒ P(y)"} N</textarea></div>
   <p class="explain"><code>N = 2</code>: the number of ground instances needed, as in the drawing.</p>
   <div class="examples" data-file="herbrand" data-intro="Each one runs a procedure on a problem and compares the number of ground instances with the original program's (on two problems the numbers differ, because the universe is enumerated in another order; the goal says so)."></div>
   <details class="src" data-file="herbrand.elpi"></details>
@@ -736,7 +736,7 @@ expand (all P) Fs Bs (s N) :- expand (P X_) Fs [all P|Bs] N.
 expand (atom R As) _ _ _ :- neg-on-branch R As.
 expand (atom R As) Fs Bs N :- pos-on-branch R As => expand-next Fs Bs N.
 </pre>
-  <div class="runner" data-main="tableaux-examples.elpi"><textarea>tab {parse "(forall x. P(x) \\/ Q(x)) ==> exists x. P(x) \\/ Q(x)"} N</textarea></div>
+  <div class="runner" data-main="tableaux-examples.elpi"><textarea>tab {parse "(∀x. P(x) ∨ Q(x)) ⇒ ∃x. P(x) ∨ Q(x)"} N</textarea></div>
   <p class="explain"><code>N = 2</code>, the number of ∀ instantiations, as in the drawing. The file also has Prawitz's procedure, an ancestor of tableaux, which unifies over more and more copies of the formula.</p>
   <div class="examples" data-file="tableaux" data-intro="Classic test problems (Pelletier's and others), with the numbers found by the original program; <code>splittab</code> first splits the problem into cases."></div>
   <details class="src" data-file="tableaux.elpi"></details>
@@ -786,7 +786,7 @@ resolvent N1 N2 R :- lits N1 L1, lits N2 L2,
   nub {std.append Rest1 Rest2} R, rigidify-literals R 0.
 </pre>
   <p>Subsumption also uses the program: each kept clause becomes an Elpi rule "this clause subsumes D if its literals match literals of D", indexed on its first literal, so that testing a new clause against all the kept ones is a single query.</p>
-  <div class="runner" data-main="resolution-examples.elpi"><textarea>resolution {parse "(forall x. P(x) ==> P(f(x))) /\\ P(a) ==> P(f(f(a)))"}</textarea></div>
+  <div class="runner" data-main="resolution-examples.elpi"><textarea>resolution {parse "(∀x. P(x) ⇒ P(f(x))) ∧ P(a) ⇒ P(f(f(a)))"}</textarea></div>
   <div class="examples" data-file="resolution" data-intro="Each one is a problem that resolution must prove; the last one must fail, because the occurs check forbids a false proof."></div>
   <details class="src" data-file="resolution.elpi"></details>
 </section>
@@ -824,7 +824,7 @@ mexpand G N N :- ancestor A, complementary G A.
 mexpand G N M :- contra G Asms K, N1 is N - K, ancestor G => mexpands Asms N1 M.
 </pre>
   <p>The second clause stops a goal that repeats one of its ancestors; the third is the ancestor rule; the last one is a Prolog step. <code>mexpands</code> proves a list of goals, sharing the budget between its two halves.</p>
-  <div class="runner" data-main="meson-examples.elpi"><textarea>meson {parse "(forall x. P(x) ==> Q(x)) /\\ P(a) ==> Q(a)"} Ns</textarea></div>
+  <div class="runner" data-main="meson-examples.elpi"><textarea>meson {parse "(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)"} Ns</textarea></div>
   <p class="explain"><code>Ns</code> lists the size of the proof found for each case of the problem.</p>
   <div class="examples" data-file="meson" data-intro="The test problems of the original program, with the proof sizes it finds."></div>
   <details class="src" data-file="meson.elpi"></details>
@@ -873,7 +873,7 @@ congruence Sigs :- std.mem Sigs (pr C S), std.mem Sigs (pr D S1), S == S1, not (
   C = D, congruence Sigs.
 congruence _.
 </pre>
-  <div class="runner" data-main="cong-examples.elpi"><textarea>ccvalid {parse "f(f(f(c))) = c /\\ f(f(f(f(f(c))))) = c ==> f(c) = c"}</textarea></div>
+  <div class="runner" data-main="cong-examples.elpi"><textarea>ccvalid {parse "f(f(f(c))) = c ∧ f(f(f(f(f(c))))) = c ⇒ f(c) = c"}</textarea></div>
   <div class="examples" data-file="cong"></div>
   <details class="src" data-file="cong.elpi"></details>
 </section>
