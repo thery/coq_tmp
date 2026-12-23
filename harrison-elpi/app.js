@@ -181,6 +181,11 @@ function toc() {
     for (const e of es) if (e.isIntersecting) { links.forEach(a => a.classList.remove('active')); map.get(e.target.id)?.classList.add('active'); }
   }, { rootMargin: '-30% 0px -60% 0px' });
   for (const id of map.keys()) { const s = document.getElementById(id); if (s) io.observe(s); }
+  // narrow screens: the button opens and closes the contents drawer; a click on a link closes it
+  const btn = $(".toc-button");
+  const setOpen = o => { document.body.classList.toggle("toc-open", o); btn?.setAttribute("aria-expanded", String(o)); };
+  btn?.addEventListener("click", () => setOpen(!document.body.classList.contains("toc-open")));
+  links.forEach(a => a.addEventListener("click", () => setOpen(false)));
 }
 
 // ------------------------------------------------------------------ boot

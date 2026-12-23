@@ -263,12 +263,22 @@ footer .card { background: var(--card); border-radius: var(--radius); box-shadow
 
 /* ------------------------------------------------------------ responsive */
 @media (max-width: 1020px) {
-  .layout { grid-template-columns: 1fr; padding: 0 18px; }
-  nav.toc { position: static; max-height: none; padding: 20px 0 0; }
-  nav.toc ol { display: flex; flex-wrap: wrap; gap: 4px; }
-  nav.toc .part { width: 100%; margin: .8rem .2em .2rem; }
-  nav.toc a .n { min-width: auto; }
+  .layout { grid-template-columns: 190px minmax(0, 1fr); gap: 24px; padding: 0 20px; }
+  nav.toc { font-size: .85rem; }
   .hero-inner { grid-template-columns: 1fr; padding: 48px 22px 40px; }
+}
+/* narrow screens: the contents become a drawer on the left, opened by a floating button */
+.toc-button { display: none; }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; padding: 0 14px; }
+  footer.layout { padding: 0 14px; }
+  nav.toc { position: fixed; z-index: 50; top: 0; left: 0; bottom: 0; width: min(290px, 84vw); max-height: none;
+            padding: 24px 12px 40px; background: var(--card); box-shadow: var(--shadow);
+            transform: translateX(-105%); transition: transform .25s ease; }
+  body.toc-open nav.toc { transform: none; }
+  .toc-button { display: flex; position: fixed; z-index: 51; left: 14px; bottom: 14px; align-items: center; gap: .4em;
+                font: 600 .9rem "Text"; padding: .6em 1em; border: 0; border-radius: 999px; cursor: pointer;
+                background: var(--accent); color: #fff; box-shadow: var(--shadow); }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
