@@ -756,6 +756,40 @@ problems that the OCaml code solves within 30 s among those tried
 `presolution` on p20 and p34; p38, p43, p45 and Łoś take over 30 s in OCaml
 and are not tested.
 
+= Horn clauses and Prolog
+
+*What it computes.* `prolog.ml`: backchaining on Horn clauses with
+iterative deepening (`hornprove`), and Harrison's Prolog interpreter
+(`simpleprolog`, `prolog`: rules parsed from strings, a goal, the
+bindings of its variables).
+
+*What a faithful port means here.* Elpi is a Prolog. Harrison's
+interpreter is kept, as a program over formulas (the book explains
+Prolog by writing one); its machinery is Elpi's: a rule is a closure over
+its variables, renamed by taking a fresh instance (Elpi unknowns), its
+head is unified with the goal by Elpi's unification, the choice of a rule
+is Elpi's backtracking (`std.mem`), and the depth bound is a counter
+(`-1` for none). Beside it, `elpi-prolog` runs the same rules directly:
+each rule becomes an Elpi program clause
+`pi x\ holds Head :- std.forall Body holds` added with `==>`, and the
+goal is an Elpi query. This shows the didactic point: the interpreter is
+what Elpi does by itself.
+
+*Elpi.* `hornify` and `hornprove` follow the OCaml (Skolemise, clauses,
+contrapositives, deepen); `parserule` reads `head :- body`; the free
+variables of the goal become unknowns whose values are printed as
+equations, as in `prolog`.
+
+*Tests* (`tests/prolog-examples.elpi`, 10): `hornprove` on p32 (depth 8,
+as OCaml), its failure on a non-Horn clause; `simpleprolog` on `<=`
+(proved and not proved), `prolog` on a successor goal, four `append`
+queries and Harrison's permutation sort; both the interpreter and
+`elpi-prolog`, with the same answers as OCaml up to the names of unbound
+variables (OCaml `_3`, Elpi an unknown).
+
+*Left.* Nothing. The sort takes 0.058 s with the interpreter, 0.022 s
+with `elpi-prolog`, 0.018 s in OCaml.
+
 = MESON
 
 *What it computes.* Model elimination in Loveland's MESON form: Prolog-style
@@ -1542,4 +1576,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`completion.ml`], [81], [58 → 62 → 83 → 85], [9/9],
   [`stal.ml`], [122], [189], [19/19],
   [`bdd.ml`], [85], [113], [13/13],
+  [`prolog.ml`], [36], [69 (with `elpi-prolog`)], [10/10],
 )

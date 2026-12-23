@@ -1,0 +1,65 @@
+% Examples of prolog.ml; expected results from Harrison's OCaml code
+% (tools/ocaml/prolog.ml). Each Prolog example is run twice: with Harrison's
+% interpreter (prolog) and by Elpi itself (elpi-prolog).
+accumulate "../formulas".
+accumulate "../prop".
+accumulate "../fol".
+accumulate "../prolog".
+accumulate check.
+
+% hornprove proves the formula S at depth N; or (N = -1) fails on it, as
+% OCaml does ("non-Horn clause").
+pred horn string, int.
+horn S N :- F = {parse S}, show-formula "Formula" F,
+  (hornprove F M, !, print {calc ("hornprove: proved at depth " ^ {std.any->string M})}
+   ; M = -1, print "hornprove: fails (a clause is not Horn)"),
+  (M = N ; print "  expected" N, fail).
+
+% simpleprolog with the rules Rs succeeds (B = tt) or fails on the goal G.
+pred simple list string, string, bool.
+simple Rs G B :- print {calc ("Rules: " ^ {std.string.concat "; " Rs})}, print {calc ("Goal: " ^ G)},
+  (simpleprolog Rs G, !, R = tt ; R = ff),
+  if (R = tt) (print "simpleprolog: succeeds") (print "simpleprolog: fails"),
+  (R = B ; print "  got the other answer", fail).
+
+% The instantiations of the variables of the goal G by the rules Rs, with
+% Harrison's interpreter and with Elpi, are the equations Es (the same up
+% to the names of the variables left: OCaml's _3 is an Elpi unknown).
+pred instantiates list string, string, list string.
+instantiates Rs G Es :- print {calc ("Rules: " ^ {std.string.concat "; " Rs})}, print {calc ("Goal: " ^ G)},
+  prolog Rs G R1, show-equations "prolog (Harrison's interpreter)" R1,
+  elpi-prolog Rs G R2, show-equations "elpi-prolog (Elpi itself)" R2,
+  std.map Es parse-unknowns E1, std.map Es parse-unknowns E2,
+  (R1 = E1, R2 = E2 ; print "  expected:" Es, fail).
+
+pred show-equations string, list form.
+show-equations Label Eqs :- print {calc (Label ^ ": " ^ {std.string.concat ", " {std.map Eqs pp}})}.
+
+% An expected equation, its free variables other than the goal's own
+% (written _n by OCaml) replaced by unknowns.
+pred parse-unknowns string -> form.
+parse-unknowns S (atom "=" [X, T1]) :- parse S (atom "=" [X, T]), unknowns-term T T1.
+
+pred lerules -> list string.
+lerules ["0 <= X", "S(X) <= S(Y) :- X <= Y"].
+
+pred appendrules -> list string.
+appendrules ["append(nil,L,L)", "append(H::T,L,H::A) :- append(T,L,A)"].
+
+pred sortrules -> list string.
+sortrules ["sort(X,Y) :- perm(X,Y),sorted(Y)", "sorted(nil)", "sorted(X::nil)",
+  "sorted(X::Y::Z) :- X <= Y, sorted(Y::Z)", "perm(nil,nil)",
+  "perm(X::Y,U::V) :- delete(U,X::Y,Z), perm(Z,V)", "delete(X,X::Y,Y)",
+  "delete(X,Y::Z,Y::W) :- delete(X,Z,W)", "0 <= X", "S(X) <= S(Y) :- X <= Y"].
+
+example "hornprove p32" (horn "(∀x. P(x) ∧ (G(x) ∨ H(x)) ⇒ Q(x)) ∧ (∀x. Q(x) ∧ H(x) ⇒ J(x)) ∧ (∀x. R(x) ⇒ H(x)) ⇒ (∀x. P(x) ∧ R(x) ⇒ J(x))" 8).
+example "hornprove non-Horn" (horn "(p ∨ q) ∧ (¬p ∨ q) ∧ (p ∨ ¬q) ⇒ ¬(¬q ∨ ¬q)" -1).
+example "simpleprolog le" (simple {lerules} "S(S(0)) <= S(S(S(0)))" tt).
+example "simpleprolog le fails" (simple {lerules} "S(S(0)) <= S(0)" ff).
+example "prolog le" (instantiates {lerules} "S(S(0)) <= X" ["X = S(S(_3))"]).
+example "append 1" (instantiates {appendrules} "append(1::2::nil,3::4::nil,Z)" ["Z = 1::2::3::4::nil"]).
+example "append 2" (instantiates {appendrules} "append(1::2::nil,Y,1::2::3::4::nil)" ["Y = 3::4::nil"]).
+example "append 3" (instantiates {appendrules} "append(X,3::4::nil,1::2::3::4::nil)" ["X = 1::2::nil"]).
+example "append 4" (instantiates {appendrules} "append(X,Y,1::2::3::4::nil)" ["X = nil", "Y = 1::2::3::4::nil"]).
+example "sort" (instantiates {sortrules} "sort(S(S(S(S(0))))::S(0)::0::S(S(0))::S(0)::nil,X)"
+  ["X = 0::S(0)::S(0)::S(S(0))::S(S(S(S(0))))::nil"]).
