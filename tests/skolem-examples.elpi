@@ -23,6 +23,19 @@ pred skolemizes i:string, i:string, i:list string.
 skolemizes S E Sks :- show-formula "Input" {parse S},
   skolemize {parse S} (g\ show-formula "skolemize" g, skolem-match g E Sks).
 
+% Print the formula S, its free variables and its universal closure.
+pred closure-of i:string.
+closure-of S :- F = {parse S}, show-formula "Formula" F,
+  print {calc ("Free variables: " ^ {std.string.concat ", " {fvars F}})},
+  show-formula "Closure (generalize)" {generalize F}.
+
+% Print the formula S and the steps of its Skolemization: its negation
+% normal form, its prenex form and its Skolem form.
+pred skolem-steps i:string.
+skolem-steps S :- F = {parse S}, show-formula "Input" F,
+  show-formula "nnf" {nnf F}, show-formula "pnf" {pnf F},
+  skolemize F (g\ show-formula "skolemize" g).
+
 example "simplify" (gives "psimplify" psimplify "(∀x y. P(x) ∨ (P(y) ∧ false)) ⇒ ∃z. Q" "(∀x. P(x)) ⇒ Q").
 example "nnf" (gives "nnf" nnf "(∀x. P(x)) ⇒ ((∃y. Q(y)) ⇔ ∃z. P(z) ∧ Q(z))"
   "(∃x. ¬P(x)) ∨ (∃y. Q(y)) ∧ (∃z. P(z) ∧ Q(z)) ∨ (∀y. ¬Q(y)) ∧ (∀z. ¬P(z) ∨ ¬Q(z))").

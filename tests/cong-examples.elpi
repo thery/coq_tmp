@@ -18,6 +18,13 @@ pred cc.show i:form.
 cc.show (A --> G) :- !, show-formula "Equations assumed" A, show-formula "Goal" G.
 cc.show F :- show-formula "Formula" F.
 
+% Print the formula S (the equations assumed and the goal) and whether the
+% decision procedure P (ccvalid) finds that it is valid.
+pred decided-by i:(pred i:form), i:string.
+decided-by P S :- F = {parse S}, cc.show F,
+  answers P F _ {std.any->string P} "valid: the goal follows from the equations"
+    "not valid: the equations do not force the goal".
+
 example "ccvalid f5 f3" (cc "f(f(f(f(f(c))))) = c ∧ f(f(f(c))) = c ⇒ f(c) = c ∨ f(g(c)) = g(f(c))" tt).
 example "ccvalid f4 f2 not valid" (cc "f(f(f(f(c)))) = c ∧ f(f(c)) = c ⇒ f(c) = c" ff).
 example "ccvalid f(a)=b" (cc "a = b ⇒ f(a) = f(b)" tt).
