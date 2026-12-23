@@ -11,6 +11,11 @@ The full description, procedure by procedure, with the Elpi features used,
 tests and timings, is in `doc/harrison-elpi.typ`
 (`typst compile doc/harrison-elpi.typ`).
 
+Formulas are written as strings in Harrison's ASCII syntax, so in Elpi, as in
+OCaml without his quotations, the backslashes of the connectives are doubled:
+`parse "p /\\ q ==> q \\/ r"`. The parser also reads `∧ ∨ ¬ ⇒ ⇔ ∀ ∃ ⊤ ⊥`, which
+need no escapes: `parse "p ∧ q ⇒ q ∨ r"`.
+
 - `*.elpi`: one file per chapter section (`formulas`, `prop`, ...), `lib.elpi` for finite sets.
 - `tests/*-examples.elpi`: the book's examples with the results of the OCaml code; run `./test.sh`.
 - `tools/`: building Harrison's OCaml code from a preprocessed copy
