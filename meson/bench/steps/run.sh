@@ -13,7 +13,7 @@
 #   sh bench/steps/run.sh long MOD    the long proofs of MOD
 # MOD: a module of mathcomp boot (eqtype, seq, ...) or corelib_ssrbool,
 # corelib_ssrfun.  Every run is under nice -n 19, ulimit -v 4000000 and a
-# wall-clock limit (fcc: 30 min; probes: 20 s per goal tried + 300 s,
+# wall-clock limit (fcc: 30 min; probes: 20 s per goal tried + 900 s,
 # at most 3300 s).  When meson stops the file with an anomaly (an error
 # that Fail does not catch), the probe of that line is removed and the
 # file run again (ANOMALY-SKIP in the log).
@@ -56,11 +56,31 @@ prep)
   echo "$m: $(ocaml $D/steps.ml long $W/S_$m.v.json.goaldump | wc -l) long proofs, $(wc -l < $D/probes_$m.txt) goals, $(ls $W/P_${m}_*.v | wc -l) chunks" ;;
 run)
   m=$2; c=$3; f=$W/P_${m}_$c.v; log=$D/log/${m}_$c.txt; mkdir -p $D/log; : > $log
+  # start only when the machine is not loaded (1-min load below 10)
+  while [ "$(cut -d. -f1 /proc/loadavg)" -ge 10 ]; do sleep 60; done
   n=$(awk -F'\t' -v c=$c '$11 == c' $D/probes_$m.txt | wc -l)
-  case $c in r*) n=$(wc -l < $W/rerun_${m}_${c#r}.txt) ;; esac; t=$((20 * n + 300)); [ $t -gt 3300 ] && t=3300
+  case $c in r*) n=$(wc -l < $W/rerun_${m}_${c#r}.txt) ;; esac; t=$((20 * n + 900)); [ $t -gt 3300 ] && t=3300
   while :; do
-    lim $t rocq c -R . Meson -w -notation-overridden $f > $W/run_${m}_$c.part 2>&1 || echo "EXIT $?" >> $W/run_${m}_$c.part
+    # watchdog: no output for 600 s (an attempt that its timeout 5 does
+    # not stop) ends the run as the wall-clock limit would
+    lim $t rocq c -R . Meson -w -notation-overridden $f > $W/run_${m}_$c.part 2>&1 &
+    pid=$!
+    while kill -0 $pid 2>/dev/null; do
+      sleep 20
+      if [ $(( $(date +%s) - $(stat -c %Y $W/run_${m}_$c.part) )) -gt 600 ]; then
+        pkill -KILL -f "rocq c -R . Meson -w -notation-overridden $f\$" || true
+      fi
+    done
+    wait $pid || echo "EXIT $?" >> $W/run_${m}_$c.part
     grep -E '^Tactic call|Anomaly|^Error|^EXIT' $W/run_${m}_$c.part >> $log || true
+    if grep -q '^EXIT 137' $W/run_${m}_$c.part; then
+      # killed by the wall-clock limit: an attempt that its timeout 5 did
+      # not stop is the one after the last one printed (HANG in the log);
+      # run.sh rerun runs the goals left
+      last=$(grep '^Tactic call' $W/run_${m}_$c.part | tail -1 | awk '{print $3 " " $4}')
+      hang=$(grep -o 'time "[^"]*"' $f | sed 's/time "\(.*\)"/\1/' | awk -v l="$last" 'p { print; exit } $0 == l { p = 1 } l == "" { print; exit }')
+      echo "HANG $hang" >> $log
+    fi
     grep -q Anomaly $W/run_${m}_$c.part || break
     l=$(sed -n 's/^File "[^"]*", line \([0-9]*\),.*/\1/p' $W/run_${m}_$c.part | tail -1)
     [ -n "$l" ] || break
@@ -87,7 +107,10 @@ rerun)
   # the goals of MOD that no log has run (a killed run): P_MOD_rK.v with
   # at most 100 of them, run as chunk rK
   m=$2; k=$3; ids=$W/rerun_${m}_$k.txt
-  cat $D/log/${m}_*.txt | awk '/^Tactic call/ && $4 == "alone" { print $3 }' | sort -u > $W/done_$m.txt
+  # done: run (alone attempt printed) or hanging; but not the goals of
+  # $D/redo.txt (a timeout with less than 4.5 s of CPU: a loaded machine)
+  { cat $D/log/${m}_[0-9]*.txt | awk '/^Tactic call/ && $4 == "alone" { print $3 } /^HANG/ { print $2 }' | grep -vxF -f $D/redo.txt
+    cat $D/log/${m}_r*.txt 2>/dev/null | awk '/^Tactic call/ && $4 == "alone" { print $3 } /^HANG/ { print $2 }'; } | sort -u > $W/done_$m.txt
   cut -f1 $D/probes_$m.txt | grep -vxF -f $W/done_$m.txt | head -100 > $ids || true
   echo "$m: $(wc -l < $ids) goals to run again"
   [ -s $ids ] || exit 0
