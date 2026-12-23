@@ -992,6 +992,20 @@ clauses.
   list and binding them. With the spills above: `resolution p46` 0.65 →
   0.44 s, p34 unchanged (95 against 98 ms) (in one process, median of 5
   alternated rounds, load 6).
+- *Completion: the pending list and the critical pairs.* Timed in place
+  (one run of `complete`, group theory): orienting the 1 606 pending pairs
+  233 ms (rewriting 212 ms), the critical pairs of the 29 new rules 186 ms,
+  and `std.flatten [Cs|Pss]` 49 ms: rebuilding the pending list at each
+  new rule bound each of its equations with the occurs check. `flatten`
+  and `append` without occurs check (`lib.elpi`, outputs fresh and bound
+  to input elements) replace it, and the critical pairs are the solutions
+  of a named predicate `crit1.one E1 E2` instead of a lambda with seven
+  `sigma`, each copying the body and the equations it holds. In one
+  process, median of 5 alternated rounds, load 5: `complete` 435 → 346 ms
+  (flatten alone 434 → 396), `complete_and_simplify` 428 → 365 ms. Taking
+  the spill out of `lpo-gt` (`heavier F {std.length As} ...` in a
+  disjunction) gave nothing measurable (493 against 444 ms) and was not
+  kept.
 
 = Timings and line counts
 

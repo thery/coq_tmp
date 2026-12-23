@@ -95,6 +95,19 @@ filter [] _ [].
 filter [X|Xs] P [X|R] :- P X, !, filter Xs P R.
 filter [_|Xs] P R :- filter Xs P R.
 
+% std.append and std.flatten without occurs check: bind only their fresh
+% output, to a list of the input elements.
+:nooc
+func append list A, list A -> list A.
+append [] L L.
+append [X|Xs] L [X|R] :- append Xs L R.
+
+% No occurs check: as append.
+:nooc
+func flatten list (list A) -> list A.
+flatten [] [].
+flatten [L|Ls] R :- flatten Ls R1, append L R1 R.
+
 % std.split-at without occurs check: binds only its fresh outputs, to the
 % elements of the input.
 :nooc
