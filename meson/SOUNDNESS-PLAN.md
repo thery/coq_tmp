@@ -424,6 +424,14 @@ code not found.
   middle, Peirce, `¬¬A ⇒ A`, `(A⇒B)∨(B⇒A)`) get no certificate from the
   search; `em_rejected`: by `icheck_sound` and a two-world model, no
   certificate of `A ∨ ¬A` is accepted (closed).
+- Lemmas (23 December 2026): `IConnL` (a literal proved without being
+  put on the path; it gives its value as a fact to the proof of its
+  extension clause and the opposite value as a lemma fact to the elements
+  after it) and `ILem` (close a literal by a fact: forced facts hold in
+  the worlds above, unforced ones in the worlds below). Needed by nanoi's
+  certificates: expanding the 120 lemma uses of SYJ202+1.005 did not fit
+  in memory. `icheck_sound` unchanged, still closed; MesonIConn.v is now
+  501 lines.
 
 ### Phase B2-A (done, 22 December 2026): no-go for a direct proof
 
