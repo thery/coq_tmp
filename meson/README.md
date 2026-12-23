@@ -242,12 +242,14 @@ Equality` that the tags replaced).
   `monoid.commgg`). Example (b1): the transitivity chain t7 fails with
   `meson budget 10 []`.
 
-  Rocq's `timeout` is not a bound for meson: it raises an exception from
-  a signal handler, and Rocq's unifier catches every exception in its
-  canonical structure lookup (`pretyping/evarconv.ml`, `with _ -> Inr
-  false`, seen with gdb, bench/BOOSTFIX.md); when the signal comes there,
-  the timeout is lost and the search goes on. The budget is the bound;
-  for a bound in seconds, use the tag `time N`, checked at each step.
+  Rocq's `timeout` is not a bound for meson: we saw `timeout 5` fail to
+  stop it for minutes (bench, `monoid.commgg`, `fintype.lshift_subproof`).
+  `timeout` raises an exception from a signal handler, and Rocq's
+  unifier catches every exception in its canonical structure lookup
+  (`pretyping/evarconv.ml`, `with _ -> Inr false`): when the signal comes
+  there, the timeout is lost and the search goes on (our reading of the
+  code, from a stack of the looping process). The budget is the
+  bound; `timeout` is only a safety net.
 - **Term size** (tag `size N`, default 2000): in the first-order search, a
   literal whose atom has more nodes (after unification) is not refuted.
   The budget bounds the number of steps, this bounds the cost of one step:
