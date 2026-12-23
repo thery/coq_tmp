@@ -346,16 +346,23 @@ occurs-in Es (pv _ V) :- occurs V Es.
 
 % [with-index M G]: G with the facts [literal P K E] of the matrix M in
 % the context, in Otten's database order; K is the predicate symbol
-% (first-argument indexing, as Prolog's on lit/4).
+% (first-argument indexing, as Prolog's on lit/4). std.findall returns
+% copies of its goal: the goal [leaf-in P E] does not hold the clauses Cs,
+% which [leaf-of Cs P E] would copy once per literal (time quadratic in the
+% size of the problem: 24 s for the 1428 literals of ALG200+1).
 pred with-index mtx, (pred).
 with-index M G :-
-  clauses M Cs, std.findall (leaf-of Cs _ _) Ls, with-literals {std.rev Ls} G.
+  clauses M Cs,
+  ((pi P E\ leaf-in P E :- leaf-of Cs P E) ==> std.findall (leaf-in _ _) Ls),
+  with-literals {std.rev Ls} G.
+
+pred leaf-in -> pol, abs entry.
 
 % [with-literals Ls G]: G with the literals Ls in the context; ==> puts a
 % clause before those given earlier, so the first of Ls comes last.
 pred with-literals list (pred), (pred).
 with-literals [] G :- G.
-with-literals [leaf-of _ P E|Ls] G :-
+with-literals [leaf-in P E|Ls] G :-
   entry-key E K, (literal P K E ==> with-literals Ls G).
 
 pred leaf-of list clause -> pol, abs entry.              % assert_matrix, l. 100-102

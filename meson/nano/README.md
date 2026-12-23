@@ -96,6 +96,7 @@ Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 | [problems-i.elpi](problems-i.elpi), [testi.elpi](testi.elpi), [testi.sh](testi.sh) | 46 problems and their driver (`./testi.sh`: all ok) |
 | [icheck-test.elpi](icheck-test.elpi) | Rocq file checking the 18 valid propositional problems |
 | [tunify-test.elpi](tunify-test.elpi) | T-string unification against Otten's `tunify` (solution counts) |
+| [index-test.elpi](index-test.elpi) | literal database on a large matrix (1374 literals): built and proved within 2 s (`elpi -exec main index-test.elpi`) |
 | [../nanobench](../nanobench) | ILTP runs with Otten's 12-stage schedule (`runi.sh`), Rocq checks (`rocqi.sh`), search fingerprint (`benchi.elpi`, `steps`) |
 
 **Search alone.** [nanoi-search.elpi](nanoi-search.elpi) is nanoi without

@@ -393,6 +393,18 @@ nanoCoP-i on SWI-Prolog for the same steps. Removing arithmetic from the
 loop (unary limit), indexing the database and keeping the lemma facts
 small were needed to get there.
 
+*Building the database* (`with-index`) took time quadratic in the size of
+the problem until 23 December: `std.findall (leaf-of Cs _ _)` returns
+copies of its goal, so each of the literals came with a copy of the whole
+matrix `Cs`. On ALG200+1 (1428 literals, each copy 1.6 million characters
+printed) it took 24 s of the 26 s nanoi needed at stage 1, where nanoCoP-i
+proves the problem in 0.42 s (7 extension candidates); the stages of the
+10 s schedule (2 s, then 1 s) never got to the search. The goal is now
+`leaf-in P E`, a clause given with `==>` that reads `Cs` from its context:
+0.15 s for the same database in the same order (same certificates on the
+46 tests of `testi.sh`). `index-test.elpi` checks it on a table of 1374
+literals.
+
 = What is left
 
 - Speed (about 6 times slower than nanoCoP-i for the same steps).
