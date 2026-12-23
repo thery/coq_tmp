@@ -864,7 +864,7 @@ all-readings LCs Hs :- std.flatten {std.map LCs (h\ rs\ sigma P S\ h = pr P S, r
 pred solve-hs i:list prop, i:list variant, i:list (pair term term), i:list (list (pair term term)), o:term.
 solve-hs Ctx [variant G W|Gs] LCs [Hs|Hss] T :-
   std.unzip LCs _ Ss0, shared-modes [G|Ss0] Ms0, std.unzip Hs _ Ss,
-  indexed 1 Ms0 Ms, indexed 1 [variant G W|Gs] Vs, indexed 1 [Hs|Hss] Rs,
+  number 1 Ms0 Ms, number 1 [variant G W|Gs] Vs, number 1 [Hs|Hss] Rs,
   each-goal Ms Vs (m\ v\ ts\ std.map Rs (plain-try "plain" Ctx m v) ts) Plain,
   if (eq-on, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
      (eq-tries Ctx Ms Vs Ss Hs Syms Plain Tries)
@@ -887,11 +887,6 @@ eq-tries Ctx Ms Vs Ss Hs Syms [P1|Ps] Tries :-
 % each goal v of Vs, in this order.
 pred each-goal i:list A, i:list B, i:(A -> B -> list try -> prop), o:list try.
 each-goal Ms Vs F Ts :- std.flatten {std.map Ms (m\ ts\ std.flatten {std.map Vs (F m)} ts)} Ts.
-
-% [indexed N Xs Ps]: the elements of Xs paired with their rank, from N.
-pred indexed i:int, i:list A, o:list (pair int A).
-indexed _ [] [].
-indexed N [X|Xs] [pr N X|Ps] :- N1 is N + 1, indexed N1 Xs Ps.
 
 % A search, with its name, given the term to prove.
 kind try type.

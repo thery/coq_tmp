@@ -105,6 +105,11 @@ unfold-allowed (unfold-only Cs) C :- std.mem! Cs C.
 % on backtracking).
 pred budget-limit o:int.
 
+% [number K Xs Ps]: the elements of Xs paired with their rank, from K.
+pred number i:int, i:list A, o:list (pair int A).
+number _ [] [].
+number K [X|Xs] [pr K X|R] :- K1 is K + 1, number K1 Xs R.
+
 pred budget-init o:int.
 budget-init L :- the-settings (settings _ _ _ _ B _), new_int N, L is N + B.
 
@@ -443,12 +448,16 @@ pred useless i:list (pair int (list lit)), i:pair int (list lit).
 useless Cs (pr K C) :- std.mem Cs (pr J D), not (J = K), subset D C,
   (J < K ; not (subset C D)).
 
+% [simp-rules Cls Rules]: the rules of the clauses Cls, numbered from 0,
+% that are kept.
+pred simp-rules i:list (list lit), o:list prop.
+simp-rules Cls Rules :-
+  number 0 Cls Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
+  std.filter Cs (c\ not (useless Cs c)) Kept,
+  std.flatten {std.map Kept rules} Rules.
+
 pred subset i:list lit, i:list lit.
 subset D C :- std.forall D (std.mem! C).
-
-pred number i:int, i:list A, o:list (pair int A).
-number _ [] [].
-number K [X|Xs] [pr K X|R] :- K1 is K + 1, number K1 Xs R.
 
 pred rules i:pair int (list lit), o:list prop.
 rules (pr K C) Rs :- nat K KT, clause-rules (clause KT) C Rs.
@@ -481,10 +490,7 @@ pred solve-goal i:goal, o:list sealed-goal.
 solve-goal (goal Ctx _ G _ _ as Goal) GL :-
   prop-hyps {std.rev Ctx} Hs, std.unzip Hs Xs Ts,
   std.fold-right Ts G (t\ g\ p\ p = prod `_` t (_\ g)) P,
-  with-shared [G|Ts] (clausal-form P {{ false }} F Atoms Cls,
-    number 0 Cls Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
-    std.filter Cs (c\ not (useless Cs c)) Kept,
-    std.flatten {std.map Kept rules} Rules,
+  with-shared [G|Ts] (clausal-form P {{ false }} F Atoms Cls, simp-rules Cls Rules,
     search Rules (_\ true) (ext (clause K) Tabs)),
   sound-theorem Atoms Thm, certs Tabs Cert,
   coq.mk-app {{ lp:Thm lp:F lp:K lp:Cert _ }} Xs Proof,
