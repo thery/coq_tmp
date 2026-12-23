@@ -241,9 +241,11 @@ lives in the program, and the rules only add hypotheses.
   (first-argument indexing). The opposite of a literal is a fact given with
   the code, so the hot loops do no arithmetic for it.
 - *Clauses are program facts, occurrences are found by indexing.* A clause
-  `C` is a hypothesis `clause C`, with one hypothesis `in-clause L C` for
-  each of its literals, so "the clauses containing `L`" is a query, not a
-  scan of the clause list. Clauses are added once, with `add-clauses`; a
+  `C` is a hypothesis `clause C`, and for each literal `L` a hypothesis
+  `with L Cs` lists the clauses containing `L`, the last added first (sixth
+  pass: a new clause shadows the previous list of each of its literals, so
+  "the clauses containing `L`" is one indexed query, not a `findall` over
+  one hypothesis per clause and literal). Clauses are added once, with `add-clauses`; a
   caller that grows the set, as the first-order Davis–Putnam loop does, adds
   only the new clauses.
 - *Hypotheses hide instead of rewriting.* Making `L` true adds two
@@ -271,7 +273,7 @@ lives in the program, and the rules only add hypotheses.
   least `m n - m - n`, DPLL: most occurrences `m + n`):
   ```
   assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T2,
-    (status L removed, status NL deleted) => units {std.findall (in-clause NL C_)} K T2.
+    (status L removed, status NL deleted) => units {with-list NL} K T2.
   sat S T :- choose S {std.int.map.bindings T} none C, sat.next S C T.
   apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
   ```
@@ -1038,6 +1040,35 @@ clauses.
   the spill out of `lpo-gt` (`heavier F {std.length As} ...` in a
   disjunction) gave nothing measurable (493 against 444 ms) and was not
   kept.
+- *Davis–Putnam and DPLL: lists of clauses per literal.* "The clauses
+  containing `L`" was a `findall (in-clause L C_)` over one hypothesis per
+  clause and literal: two per `assume` (the clauses to take out, the
+  clauses to propagate), one per pure literal, at about 10 to 20 µs each
+  (322 `findall` in `dplltaut (prime 11)`). Each literal now has one
+  current hypothesis `with L Cs`, the clauses containing it, the last added
+  first as the `findall` gave them; recording a clause adds, for each of
+  its literals, the list with the clause in front, which shadows the
+  previous one. The sides of a Davis–Putnam resolution step are read from
+  the same lists without `findall`. `unions` (definitional CNF) flattens
+  without occurs check. Same results on the tests; 7 alternated rounds
+  (5 for the last three), load 7 to 10: `davisputnam p36` 0.21 → 0.12 s,
+  `davisputnam p29` 3.64 → 3.17 s, `dplltaut (ramsey 3 3 6)` 44 → 24 ms,
+  `dplltaut (prime 11)` 42 → 36 ms, `dptaut (prime 11)` unchanged (194
+  against 210 ms: its time is in the resolution steps).
+- *Tried and dropped* (same searches, measured with `tools/bench.sh`'s
+  method, 5 to 7 alternated rounds): resolution candidates by indexing
+  (each literal of a used clause a program clause `clit L N`, one query
+  per literal of the given clause, the candidates as hypotheses, so that
+  only they are tried; on p34 only 275 of the 1 026 pairs give a
+  resolvent): p34 0.100 → 0.129 s, p46 0.49 → 0.55 s, the `findall` and
+  hypotheses of each step cost more than the pairs they spare; tableaux
+  indexed on the first formula of the list (`:index (2)`, one predicate
+  instead of `expand` and `expand-next`): `tab p45` 0.167 → 0.263 s; the
+  literal clauses of `expand` calling `expand` directly (two clauses each
+  instead of `expand-next`): 0.153 against 0.177 s; the spill out of the
+  second branch of DPLL's case split (`{opposite P}`, the table in
+  scope): `dplltaut (prime 11)` 41 against 51 ms, `davisputnam p36` 169
+  against 165 ms, noise.
 
 = Timings and line counts
 

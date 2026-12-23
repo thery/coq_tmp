@@ -71,7 +71,7 @@ merge-pairs Ss Ss.
 
 % Union of a list of sets.
 func unions list (list A) -> list A.
-unions LS S :- setify {std.flatten LS} S.
+unions LS S :- setify {flatten LS} S.
 
 % Membership, up to syntactic identity (never instantiates variables).
 func mem A, list A.
