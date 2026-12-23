@@ -26,6 +26,8 @@ type itrue icert.
 type iconn gstr -> rpos -> subst -> list icert -> icert.
 type ialpha bool -> icert -> icert.
 type ibeta gstr -> icert -> icert -> icert.
+type iconnl gstr -> rpos -> subst -> list icert -> icert.
+type ilem icert.
 
 % ------------------------------------------------------------- formulas
 
@@ -166,8 +168,13 @@ type gcc rpos -> subst -> list gcert -> gclause.
 type geq gstr -> gstr -> gstr -> geqn.       % S·W = T, ground
 type g-mat rpos -> gclause -> gcert.
 type g-lem rpos -> gstr -> gcert.
-type g-red rpos -> rpos -> geqn -> gcert.
-type g-ext rpos -> rpos -> gclause -> geqn -> subst -> gcert.
+type g-red rpos -> rpos -> geqn -> mode -> gcert.
+type g-ext rpos -> rpos -> gclause -> geqn -> subst -> mode -> gcert.
+
+% The mode of a literal: a variable (on the path), or weak (off the path,
+% because a lemma reuses it), set by [mark].
+kind mode type.
+type weak mode.
 
 % [gclause C G], [gcert C G]: the ground copy G of C.
 func gclause clause-cert -> gclause.
@@ -177,8 +184,8 @@ gclause (cc I Vs _ Cs) (gcc X S Gs) :-
 func gcert cert -> gcert.
 gcert (c-mat J C) (g-mat X G) :- rpos J X, gclause C G.
 gcert (c-lem Q Pre) (g-lem X G) :- rpos Q X, ground Pre G.
-gcert (c-red Q Q' E) (g-red X X' G) :- rpos Q X, rpos Q' X', geqn E G.
-gcert (c-ext Q Q' C E Way) (g-ext X X' G GE S) :-
+gcert (c-red Q Q' E) (g-red X X' G _) :- rpos Q X, rpos Q' X', geqn E G.
+gcert (c-ext Q Q' C E Way) (g-ext X X' G GE S _) :-
   rpos Q X, rpos Q' X', gclause C G, geqn E GE, subst-of Way S.
 
 func geqn eqn -> geqn.
@@ -189,6 +196,11 @@ geqn (eqn S W T) (geq GS GW GT) :- ground S GS, ground [W] GW, ground T GT.
 kind step type.
 type step rpos -> subst -> gstr -> step.
 
+% A fact of icheck: the atom has the value in the world of the ground
+% prefix.
+kind fact type.
+type fct int -> gstr -> bool -> fact.
+
 % Earlier literals of the clauses above, for the lemmas: the literal (its
 % node), its ground nanoi prefix, its certificate.
 pred lemma-cert o:pol, o:rform, o:gstr, o:gcert.
@@ -198,16 +210,68 @@ pred lemma-cert o:pol, o:rform, o:gstr, o:gcert.
 pred icert i:form, i:cert, o:icert.
 icert F (c-start C) T :-
   atoms F [] As, reify As F R, gclause C (gcc I S Ps),
-  tree R => down [] I S [Ps] [] T.
+  tree R => (mark-list Ps [], down [] I S [Ps] [] [] T), !.
 
-% [down X I S Gs Path T]: T proves the clause at I below the matrix at X,
-% in the instance S with the element certificates Gs (groups: a clause and
-% the e-clause levels below it).
-pred down i:rpos, i:rpos, i:subst, i:list (list gcert), i:list step, o:icert.
-down I I S Gs Path T :- !, node I S Gs Path T.
-down X I S Gs Path T :-
+% ------------------------------------------------------------- lemmas
+
+% The literals that a lemma of nanoi reuses are proved by IConnL (off the
+% path, giving a lemma fact), the others by IConn.  [mark-list Cs Before]
+% walks the certificates with nanoi's lemma scopes (the elements before,
+% in the clauses above) and sets the mode of each literal reused.
+pred mark-list i:list gcert, i:list gcert.
+mark-list [] _.
+mark-list [C|Cs] Before :-
+  lemmas Before Ls, (Ls => mark C), std.append Before [C] Before1,
+  mark-list Cs Before1.
+
+pred mark i:gcert.
+mark (g-mat _ (gcc _ _ Ps)) :- mark-list Ps [].
+mark (g-ext _ Y (gcc _ _ Cs) _ _ _) :- std.forall {groups Y Cs} (g\ mark-list g []).
+mark (g-lem X Pre) :- at X P A, lemma-cert P A Pre C, !, mode-of C weak.
+mark _.
+
+pred mode-of i:gcert, o:mode.
+mode-of (g-red _ _ _ M) M.
+mode-of (g-ext _ _ _ _ _ M) M.
+
+% [closes Fs X S]: a fact of Fs closes the literal at X in the instance S
+% (icheck's closes): a forced atom stays forced in the worlds above.
+pred closes i:list fact, i:rpos, i:subst.
+closes Fs X S :-
+  at X P (fatom K), gpre S X G, pol-bool P B, neg-bit B NB,
+  std.mem Fs (fct K G' NB), (B = tt, init-of G G' ; B = ff, init-of G' G), !.
+
+% [init-of G H]: G is an initial part of H.
+pred init-of i:gstr, i:gstr.
+init-of [] _.
+init-of [C|G] [C|H] :- init-of G H.
+
+func pol-bool pol -> bool.
+pol-bool p0 ff.
+pol-bool p1 tt.
+
+% [ilems X S T Fs]: the lemma facts of the proof T of the node at X
+% (icheck's ilems).
+func ilems rpos, subst, icert -> list fact.
+ilems X S (iconnl _ _ _ _) [fct K G NB] :- !,
+  at X P (fatom K), gpre S X G, pol-bool P B, neg-bit B NB.
+ilems X S (ialpha D T) Fs :- !, ilems {std.append X [D]} S T Fs.
+ilems X S (ibeta V T0 T1) Fs :- !,
+  ilems {std.append X [ff]} [pr X V|S] T0 Fs0,
+  ilems {std.append X [tt]} [pr X V|S] T1 Fs1, std.append Fs0 Fs1 Fs.
+ilems _ _ _ [].
+
+% ------------------------------------------------------- the walk
+
+% [down X I S Gs Path Fs T]: T proves the clause at I below the matrix at
+% X, in the instance S with the element certificates Gs (groups: a clause
+% and the e-clause levels below it) and the facts Fs.
+pred down i:rpos, i:rpos, i:subst, i:list (list gcert), i:list step,
+  i:list fact, o:icert.
+down I I S Gs Path Fs T :- !, node I S Gs Path Fs T.
+down X I S Gs Path Fs T :-
   std.length X N, std.nth N I D, std.append X [D] X1,
-  down X1 I S Gs Path T1, pass X D S T1 T.
+  down X1 I S Gs Path Fs T1, pass X D S T1 T.
 
 % [pass X D S T1 T]: T proves the node at X from the proof T1 of its child
 % D, between a matrix and its clause: an α node, or the β node of a ¬ of
@@ -217,18 +281,21 @@ pass X D _ T1 (ialpha D T1) :- kind-at X k-alpha, !.
 pass X ff S T1 (ibeta V T1 itrue) :-
   kind-at X k-beta, kind-at {std.append X [tt]} k-true, look S X V.
 
-% [node X S Gs Path T]: T proves the node at X of the clause: an element
-% with its certificate, or both children of a β node, or a true node, or
-% the child of an α node that a spliced clause comes from.
-pred node i:rpos, i:subst, i:list (list gcert), i:list step, o:icert.
-node X S Gs Path T :- element-at Gs X C Before, !,
-  lemmas Before Ls, Ls => cert X S Path C T.
-node X S Gs Path (ibeta V T0 T1) :- kind-at X k-beta, !,
-  look S X V, node {std.append X [ff]} S Gs Path T0,
-  node {std.append X [tt]} S Gs Path T1.
-node X _ _ _ itrue :- kind-at X k-true, !.
-node X S Gs Path (ialpha D T) :- kind-at X k-alpha,
-  std.mem [ff, tt] D, node {std.append X [D]} S Gs Path T, !.
+% [node X S Gs Path Fs T]: T proves the node at X of the clause: an
+% element with its certificate, or both children of a β node (the lemma
+% facts of the first for the second), or a true node, or the child of an
+% α node that a spliced clause comes from.
+pred node i:rpos, i:subst, i:list (list gcert), i:list step, i:list fact,
+  o:icert.
+node X S Gs Path Fs T :- element-at Gs X C Before, !,
+  lemmas Before Ls, Ls => cert X S Path Fs C T.
+node X S Gs Path Fs (ibeta V T0 T1) :- kind-at X k-beta, !,
+  look S X V, std.append X [ff] X0, node X0 S Gs Path Fs T0,
+  std.append {ilems X0 [pr X V|S] T0} Fs Fs1,
+  node {std.append X [tt]} S Gs Path Fs1 T1.
+node X _ _ _ _ itrue :- kind-at X k-true, !.
+node X S Gs Path Fs (ialpha D T) :- kind-at X k-alpha,
+  std.mem [ff, tt] D, node {std.append X [D]} S Gs Path Fs T, !.
 
 % [element-at Gs X C Before]: C, in a group of Gs, is the certificate of
 % the element at X, after the certificates Before of its group.
@@ -243,8 +310,8 @@ split-at [D|Cs] X [D|Before] C :- split-at Cs X Before C.
 pred cert-pos i:gcert, i:rpos.
 cert-pos (g-mat X _) X.
 cert-pos (g-lem X _) X.
-cert-pos (g-red X _ _) X.
-cert-pos (g-ext X _ _ _ _) X.
+cert-pos (g-red X _ _ _) X.
+cert-pos (g-ext X _ _ _ _ _) X.
 
 % [lemmas Cs Ls]: the literals closed by Cs are lemmas for the elements
 % after them (Otten's Lem).
@@ -255,8 +322,8 @@ lemmas [_|Cs] Ls :- lemmas Cs Ls.
 
 % [as-lemma C L]: L records the literal closed by C.
 pred as-lemma i:gcert, o:prop.
-as-lemma (g-red X _ E as C) (lemma-cert P A Pre C) :- at X P A, sides P E Pre _.
-as-lemma (g-ext X _ _ E _ as C) (lemma-cert P A Pre C) :- at X P A, sides P E Pre _.
+as-lemma (g-red X _ E _ as C) (lemma-cert P A Pre C) :- at X P A, sides P E Pre _.
+as-lemma (g-ext X _ _ E _ _ as C) (lemma-cert P A Pre C) :- at X P A, sides P E Pre _.
 
 % [sides P E Pre Pre']: the prefixes of the literal of polarity P and of
 % the other one, in the equation S·W = T.
@@ -264,27 +331,56 @@ func sides pol, geqn -> gstr, gstr.
 sides p1 (geq S _ T) S T.
 sides p0 (geq S _ T) T S.
 
-% [cert X S Path C T]: T proves the element at X, in the instance S, with
-% its certificate C.
-pred cert i:rpos, i:subst, i:list step, i:gcert, o:icert.
-cert _ S Path (g-mat J (gcc I Vs Ps)) T :-
-  down J I {std.append Vs S} [Ps] Path T.
-cert X S Path (g-lem _ Pre) T :-
-  at X P A, lemma-cert P A Pre C, !, cert X S Path C T.
-cert X S Path (g-red _ Q E) (iconn V Y SY []) :-
+% [cert X S Path Fs C T]: T proves the element at X, in the instance S,
+% with its certificate C.  A lemma, or a reduction to a literal proved
+% off the path, is closed by a fact (ILem) when one closes it; otherwise
+% a lemma is the certificate of the literal it reuses, converted again
+% here.  A literal reused as a lemma is proved off the path (IConnL) when
+% its proof needs no covering by itself, otherwise on the path.
+pred cert i:rpos, i:subst, i:list step, i:list fact, i:gcert, o:icert.
+cert _ S Path Fs (g-mat J (gcc I Vs Ps)) T :-
+  down J I {std.append Vs S} [Ps] Path Fs T.
+cert X S _ Fs (g-lem _ _) ilem :- closes Fs X S, !.
+cert X S Path Fs (g-lem _ Pre) T :-
+  at X P A, lemma-cert P A Pre C, !, cert X S Path Fs C T.
+cert X S _ Fs (g-red _ _ _ _) ilem :- closes Fs X S, !.
+cert X S Path _ (g-red _ Q E M) T :-
   at X P _, sides P E Pre Pre', at Q PY AY,
   std.mem Path (step Y SP Pre'), at Y PY AY, !,
-  own P X Y E SP V SY, isibs [step X [pr X V|S] Pre|Path] SY Y [].
-cert X S Path (g-ext _ Y (gcc _ _ Cs) E Way) (iconn V Y SY Ts) :-
-  at X P _, sides P E Pre _,
-  own P X Y E Way V SY, Path1 = [step X [pr X V|S] Pre|Path],
-  nodes {isibs Path1 SY Y} SY {groups Y Cs} Path1 Ts.
+  own P X Y E SP V SY, conn M X V Y SY [] T,
+  isibs {on-path M X [pr X V|S] Pre Path} SY Y [].
+cert X S Path Fs (g-ext _ Y (gcc _ _ Cs) E Way M) T :- not (var M),
+  ext M X S Path Fs Y Cs E Way T, !.
+cert X S Path Fs (g-ext _ Y (gcc _ _ Cs) E Way _) T :-
+  ext _ X S Path Fs Y Cs E Way T.
 
-% [nodes Xs S Gs Path Ts]: Ts prove the nodes Xs.
+% [ext M X S Path Fs Y Cs E Way T]: the extension from X to Y, with the
+% e-clause certificates Cs, in the mode M (weak: off the path).
+pred ext i:mode, i:rpos, i:subst, i:list step, i:list fact, i:rpos,
+  i:list gcert, i:geqn, i:subst, o:icert.
+ext M X S Path Fs Y Cs E Way T :-
+  at X P (fatom K), sides P E Pre _, own P X Y E Way V SY,
+  Path1 = {on-path M X [pr X V|S] Pre Path},
+  if (var M) (Fs1 = Fs) (Fs1 = [fct K {gpre S X} {pol-bool P}|Fs]),
+  nodes {isibs Path1 SY Y} SY {groups Y Cs} Path1 Fs1 Ts, conn M X V Y SY Ts T.
+
+% [on-path M X SX Pre Path Path1]: the path after the literal X.
+func on-path mode, rpos, subst, gstr, list step -> list step.
+on-path M _ _ _ Path Path :- not (var M), !.
+on-path _ X SX Pre Path [step X SX Pre|Path].
+
+func conn mode, rpos, gstr, rpos, subst, list icert -> icert.
+conn M _ V Y SY Ts (iconnl V Y SY Ts) :- not (var M), !.
+conn _ _ V Y SY Ts (iconn V Y SY Ts).
+
+% [nodes Xs S Gs Path Fs Ts]: Ts prove the nodes Xs, the lemma facts of
+% each for the next ones.
 pred nodes i:list rpos, i:subst, i:list (list gcert), i:list step,
-  o:list icert.
-nodes [] _ _ _ [].
-nodes [X|Xs] S Gs Path [T|Ts] :- node X S Gs Path T, nodes Xs S Gs Path Ts.
+  i:list fact, o:list icert.
+nodes [] _ _ _ _ [].
+nodes [X|Xs] S Gs Path Fs [T|Ts] :-
+  node X S Gs Path Fs T, std.append {ilems X S T} Fs Fs1,
+  nodes Xs S Gs Path Fs1 Ts.
 
 % [own P X Y E Base V SY]: the values of the connection E between X (of
 % polarity P) and Y: the variable of the literal of polarity 1 is W·c, c
@@ -374,11 +470,15 @@ rocq-binding (pr Q G) S :- S is "(" ^ {rocq-pos Q} ^ ", " ^ {rocq-gstr G} ^ ")".
 
 pred rocq-icert i:icert, o:string.
 rocq-icert itrue "ITrue".
+rocq-icert ilem "ILem".
 rocq-icert (ialpha B T) S :- S is "(IAlpha " ^ {rocq-bool B} ^ " " ^ {rocq-icert T} ^ ")".
 rocq-icert (ibeta G T0 T1) S :-
   S is "(IBeta " ^ {rocq-gstr G} ^ " " ^ {rocq-icert T0} ^ " " ^ {rocq-icert T1} ^ ")".
 rocq-icert (iconn V Y SY Ts) S :-
   S is "(IConn " ^ {rocq-gstr V} ^ " " ^ {rocq-pos Y} ^ " " ^ {rocq-subst SY} ^ " "
+       ^ {rocq-icerts Ts} ^ ")".
+rocq-icert (iconnl V Y SY Ts) S :-
+  S is "(IConnL " ^ {rocq-gstr V} ^ " " ^ {rocq-pos Y} ^ " " ^ {rocq-subst SY} ^ " "
        ^ {rocq-icerts Ts} ^ ")".
 
 pred rocq-icerts i:list icert, o:string.

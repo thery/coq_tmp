@@ -278,9 +278,15 @@ certificate, after `solve` has bound the prefix variables:
   ground prefix; each is converted from the e-clause's certificates;
 - a reduction: `y` is the path literal with the same ground prefix and
   the complementary atom, and `isibs` is empty;
-- a lemma: the certificate of the earlier literal with the same atom and
-  ground prefix is converted again at the current place. `icheck` has no
-  lemma rule, so the result is the expanded proof.
+- a lemma: `icheck` has a lemma rule (`MesonIConn.v`): `IConnL` proves a
+  literal off the path and gives the fact "its atom has the opposite
+  value in the world of its prefix" to the elements after it, and `ILem`
+  closes a literal by a fact. A first pass (`mark`) walks nanoi's lemma
+  scopes and marks the literals that a lemma reuses; those are proved by
+  `IConnL` (by `IConn` if their proof needs them on the path), and each
+  lemma use becomes `ILem`, or, when no fact closes it, the reused
+  certificate converted again at the current place. A reduction to a
+  literal proved off the path is an `ILem` too.
 
 *Checked.* `icheck-test.elpi` prints a Rocq file for the 18 valid
 propositional problems of `problems-i.elpi`; Rocq (`by vm_compute`)
