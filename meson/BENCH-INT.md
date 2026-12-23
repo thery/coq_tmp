@@ -48,3 +48,26 @@ status of ILTP). `imeson` is the temporary G4ip search (IMeson.v), default
   others time out. The search, not the budget, is the limit.
 - Sequent proofs of the 72 solved (`INFO=1`, bench/IMesonInfo.v): 1 to 1458
   `lj` nodes, median 67, total 12185; `Qed` median 0.003 s, max 0.078 s.
+
+## imeson_conn: the connection checker (branch meson-wire)
+
+Same command with `TACTICS="imeson imeson_conn"` (first run, `imeson`
+numbers below) and `TACTICS=imeson_conn OUT=bench/_iltp_conn` (search
+with restricted backtracking, commit 249cc78), 3 s timeout, 2 jobs, one
+run each, machine shared.
+
+| tactic | Theorem solved | Non-Theorem solved | Unsolved solved | budget | timeout | fail | median / max time of the solved |
+|---|---|---|---|---|---|---|---|
+| imeson (G4ip, ljcheck) | 73 | 0 | 0 | 76 | 78 | 47 | 0.221 / 2.81 s |
+| imeson_conn (Elpi nanoCoP-i, icheck) | 31 | 0 | 0 | 4 | 230 | 9 | 0.209 / 2.39 s |
+
+- Every problem solved by `imeson_conn` is also solved by `imeson`; on
+  these 31, `imeson_conn` is slower (sums 10.2 s against 4.1 s, medians
+  0.209 s against 0.102 s).
+- No Non-Theorem is proved (the checker would reject a wrong
+  certificate anyway). The 9 `fail` are clean failures ("no
+  intuitionistic connection proof found": the search space is finite).
+- The search is the limit, not the checker: the time goes into the
+  enumeration of the solutions of prefix unification (several per
+  connection) and into iterative deepening. Before restricted
+  backtracking: 28 Theorems.

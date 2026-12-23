@@ -65,3 +65,31 @@ Checks:
   axioms per problem as before the merge (29 none, 53 `classic`, the 29
   of BENCH-INT.md); proof terms of the 29 axiom-free problems 4 nodes
   larger (`meson_dec` and its witness instead of `meson_bool`).
+- ILTP v1.1.2 propositional, `imeson` (`T=3 JOBS=1 TACTICS=imeson sh
+  bench/iltp.sh`, 274 problems): Theorem 72 ok, 22 budget, 34 timeout;
+  Non-Theorem 42 budget, 47 fail, 20 timeout; Unsolved 12 budget, 25
+  timeout. In all 72 solved, 76 budget, 79 timeout, 47 fail: the numbers
+  of meson-int (BENCH-INT.md, 2 jobs), none proved wrongly.
+
+## 3. meson-wire (imeson_conn, connection checkers, finite-model completeness)
+
+meson-wire contains meson-int and meson-sound's phase A and B1
+(MesonNC.v, MesonIConn.v), IPCFmp.v (constructive completeness of IPC
+for finite Kripke models) and IMesonConn.v. No textual conflict. Ported
+to `meson.db` and the tags, as imeson above:
+
+- IMesonConn.v: `Db meson.db`; `imeson_conn tags` (budget and time
+  limit as in meson); its Elpi names that `meson.db` also declares were
+  renamed (`inst` -> `iinst`, `sub` -> `isub`, `search` -> `isearch`,
+  `deepen` -> `ideepen`): one name, two meanings, is avoided.
+- tests/NonClausal.v: `nmeson` on `reify-goal` of `meson.db`.
+- README: the budget of imeson_conn is the tag `budget N`.
+
+Checks:
+
+- Build (incremental, 1 min 42 s): exit 0, the same 4 Elpi warnings
+  (flexible clauses of MesonFO.v) as before.
+- tests/Step0.v, Int.v, NonClausal.v, IConn.v, IntConn.v: output
+  identical to a run of meson-wire itself (with every `Print
+  Assumptions`: `iconn_sound` closed under the global context, `Fail
+  Check Classical_Prop.classic` passes after `imeson_conn`).

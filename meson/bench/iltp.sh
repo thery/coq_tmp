@@ -29,7 +29,7 @@ for f in $(ls $ILTP/*/*.p | grep -e "${ONLY:-.}"); do
   {
     echo "From Stdlib Require Import Rtauto."
     echo "From Ltac2 Require Ltac2."
-    echo "From Meson Require Import IMeson."
+    echo "From Meson Require Import IMeson IMesonConn."
     echo "Import Ltac2.Init."
     echo "Ltac2 report (s : string) (t : unit -> unit) :="
     echo "  let p m := Ltac2.Message.print (Ltac2.Message.concat (Ltac2.Message.of_string s) m) in"

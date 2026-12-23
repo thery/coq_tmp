@@ -2,7 +2,13 @@
 
 Status (22 December 2026): step 0 done; level 1-int checker (multiple-conclusion
 LJ, MesonLJ.v) done, with a temporary G4ip search (IMeson.v), not the
-non-clausal connection search yet; see README.md and BENCH-INT.md. References: [LITERATURE.md](LITERATURE.md),
+non-clausal connection search yet; see README.md and BENCH-INT.md.
+Since then (branch meson-wire): `imeson_conn` (IMesonConn.v) checks
+non-clausal connection proofs directly with `MesonIConn.icheck`, sound
+with no axiom through finite Kripke models (MesonIConn.v, IPCFmp.v), so
+the conversion to sequent proofs planned below is no longer needed for
+the propositional level; its search is a small nanoCoP-i in Elpi with
+prefix unification. References: [LITERATURE.md](LITERATURE.md),
 section "Intuitionistic version".
 
 ## Goal

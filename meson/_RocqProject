@@ -8,7 +8,11 @@ MesonReify.v
 Meson.v
 MesonFO.v
 MesonLJ.v
+MesonNC.v
+MesonIConn.v
+IPCFmp.v
 IMeson.v
+IMesonConn.v
 bench/Problems.v
 bench/TermSize.v
 bench/MesonInfo.v
@@ -23,3 +27,6 @@ bench/BootFixes.v
 bench/RwMeson.v
 tests/Step0.v
 tests/Int.v
+tests/NonClausal.v
+tests/IConn.v
+tests/IntConn.v
