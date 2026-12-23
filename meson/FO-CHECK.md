@@ -218,5 +218,27 @@ analogy, not measurements.
   `test.sh` (Pelletier problems of nano/problems.elpi, nano accumulated
   read-only from the meson-nanofaith worktree): 45 of 46 valid problems
   translated and all 45 accepted by Rocq; p38: nano finds no proof in
-  120 s (not a translation failure).  `bench.elpi`, `rocq.sh`: the TPTP
-  sample (below).
+  120 s (not a translation failure).
+- **TPTP sample: 140 of 140 accepted.** `rocq.sh` (with `bench.elpi`)
+  takes the 140 problems nano proves in nanobench/results/fof64-sample-sched.txt,
+  reruns nano with the schedule entry that proved each, translates, and
+  compiles the Rocq file (`vm_compute` of `fcheck`), each under
+  `ulimit -v 4000000`, `nice -n 19`, load about 9.  Results
+  (~/claudeExp/tptp/work-fcheck/run2.txt): 140 accepted, 0 rejected, 0
+  without certificate.  Conversion (nano search + translation + printing):
+  216 s in all, at most 39 s (CSR050+2), at most 572 MB.  Rocq check:
+  288 s in all, median 1.2 s, at most 47 s, at most 1241 MB (SCT171+6).
+  A first run timed out (60 s) on the translation of 5 large problems
+  (CSR050/054/056/066+2, SCT171+6): positions built by appending to
+  the end and lists appended along formulas of depth above 1000 made
+  it quadratic; fixed (positions kept reversed, accumulators).
+- nanoCoP's step into a one-clause matrix (nano's new `ext` rule):
+  covered by the stop rule of `isibs` and by `step-ext` in the
+  translation.  GRP644+1 and SEU341+1 are accepted, but no final
+  certificate of the 140 uses the rule: with the rule removed from a copy
+  of nano, nano returns the same certificate for all 140 (the rule fires,
+  in GRP644+1 and SEU341+1, only in branches the search abandons).  So
+  this case of the checker and of the translation is not tested.  Not covered: the step when the matrix
+  is not a whole β child of the deepest β node separating it from the
+  connected literal (the sibling then has other elements, which nano does
+  not prove); it would need a rule `FBeta` with one child.
