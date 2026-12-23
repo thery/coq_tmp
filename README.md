@@ -28,7 +28,8 @@ top, `tests/`, `tools/`). See `ELPI4.md`, section 4.
   syllogisms, finite models, monadic formulas), `qelim.elpi` (quantifier
   elimination, dense linear orders), `num.elpi` (integers and rationals on
   63-bit integers, checked for overflow), `cooper.elpi` (Presburger arithmetic), `complex.elpi` (complex quantifier
-  elimination), `real.elpi` (real quantifier elimination, Cohen–Hörmander).
+  elimination), `real.elpi` (real quantifier elimination, Cohen–Hörmander), `grobner.elpi`
+  (Gröbner bases).
 - `tests/*-examples.elpi`: the book's examples, checked against the results of the OCaml code; each one prints what it runs and what it gets (helpers in `tests/check.elpi`); run one with `elpi -test tests/prop-examples.elpi`, all with `./test.sh` (full output in `tests/logs/`).
 - `tools/`: building Harrison's OCaml code from a preprocessed copy
   (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,

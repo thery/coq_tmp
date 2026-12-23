@@ -1,0 +1,216 @@
+% Gröbner bases (Harrison's grobner.ml): a decision procedure for the
+% universal theory of the complex numbers, by Buchberger's algorithm.
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A polynomial is a list of monomials, largest first; a monomial is a
+% coefficient (a rational of num.elpi) and the list of the exponents of the
+% variables. As Harrison's code, plain data and functions, with the
+% failures of OCaml (a monomial that does not divide another) as failures.
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate num.
+
+data monomial.
+symb mono : rat -> list int -> monomial.
+
+typeabbrev mpoly (list monomial).
+
+% ---------------------------------------------------------------------------
+% Monomials.
+
+func mmul monomial, monomial -> monomial.
+mmul (mono C1 M1) (mono C2 M2) (mono C M) :- q.mul C1 C2 C, std.map2 M1 M2 plus M.
+
+% M1 / M2 (fails if M2 does not divide M1).
+func mdiv monomial, monomial -> monomial.
+mdiv (mono C1 M1) (mono C2 M2) (mono C M) :- std.map2 M1 M2 index-sub M, q.over C1 C2 C.
+
+func mlcm monomial, monomial -> monomial.
+mlcm (mono _ M1) (mono _ M2) (mono (q 1 1) M) :- std.map2 M1 M2 maximum M.
+
+func index-sub int, int -> int.
+index-sub A B C :- A >= B, C is A - B.
+func maximum int, int -> int.
+maximum A B C :- C is max A B.
+
+% The order of monomials: total degree, then reverse lexicographic.
+func morder-lt list int, list int.
+morder-lt M1 M2 :- std.fold M1 0 plus N1, std.fold M2 0 plus N2,
+  (N1 < N2 ; N1 = N2, lexord-gt M1 M2), !.
+
+% Harrison's lexord (>) (order.ml).
+func lexord-gt list int, list int.
+lexord-gt [H1|T1] [H2|T2] :- if (H1 > H2) (std.length T1 L, std.length T2 L) (H1 = H2, lexord-gt T1 T2).
+
+% ---------------------------------------------------------------------------
+% Polynomials.
+
+func mpoly-mmul monomial, mpoly -> mpoly.
+mpoly-mmul CM P R :- std.map P (mmul CM) R.
+
+func mpoly-neg mpoly -> mpoly.
+mpoly-neg P R :- std.map P mono-neg R.
+func mono-neg monomial -> monomial.
+mono-neg (mono C M) (mono {q.opp C} M).
+
+func mpoly-const list term, rat -> mpoly.
+mpoly-const _ (q 0 _) [] :- !.
+mpoly-const Vars C [mono C M] :- std.map Vars zero-exp M.
+func zero-exp term -> int.
+zero-exp _ 0.
+
+func mpoly-var list term, term -> mpoly.
+mpoly-var Vars X [mono (q 1 1) M] :- std.map Vars (exp-of X) M.
+func exp-of term, term -> int.
+exp-of X Y N :- if (X = Y) (N = 1) (N = 0).
+
+func mpoly-add mpoly, mpoly -> mpoly.
+mpoly-add [] L L :- !.
+mpoly-add L [] L :- !.
+mpoly-add [mono C1 M1|O1] [mono C2 M2|O2] R :- M1 = M2, !, q.add C1 C2 C, mpoly-add O1 O2 Rest,
+  if (C = q 0 _) (R = Rest) (R = [mono C M1|Rest]).
+mpoly-add [mono C1 M1|O1] [mono C2 M2|O2] [mono C1 M1|R] :- morder-lt M2 M1, !,
+  mpoly-add O1 [mono C2 M2|O2] R.
+mpoly-add L1 [CM2|O2] [CM2|R] :- mpoly-add L1 O2 R.
+
+func mpoly-sub mpoly, mpoly -> mpoly.
+mpoly-sub L1 L2 R :- mpoly-add L1 {mpoly-neg L2} R.
+
+func mpoly-mul mpoly, mpoly -> mpoly.
+mpoly-mul [] _ [].
+mpoly-mul [H1|T1] L2 R :- mpoly-add {mpoly-mmul H1 L2} {mpoly-mul T1 L2} R.
+
+func mpoly-pow list term, mpoly, int -> mpoly.
+mpoly-pow Vars L N R :- funpow N (mpoly-mul L) {mpoly-const Vars (q 1 1)} R.
+
+func funpow int, (func A -> A), A -> A.
+funpow 0 _ X X :- !.
+funpow N F X Y :- N1 is N - 1, funpow N1 F {F X} Y.
+
+func mpoly-inv mpoly -> mpoly.
+mpoly-inv [mono C M] [mono {q.inv C} M] :- std.forall M is-zero, !.
+mpoly-inv _ _ :- halt "mpoly_inv: non-constant polynomial".
+func is-zero int.
+is-zero 0.
+
+func mpoly-div mpoly, mpoly -> mpoly.
+mpoly-div P Q R :- mpoly-mul P {mpoly-inv Q} R.
+
+% The polynomial of a term, in the variables Vars.
+func mpolynate list term, term -> mpoly.
+mpolynate Vars (fvar N) R :- !, mpoly-var Vars (fvar N) R.
+mpolynate Vars (fn "-" [T]) R :- !, mpoly-neg {mpolynate Vars T} R.
+mpolynate Vars (fn "+" [S, T]) R :- !, mpoly-add {mpolynate Vars S} {mpolynate Vars T} R.
+mpolynate Vars (fn "-" [S, T]) R :- !, mpoly-sub {mpolynate Vars S} {mpolynate Vars T} R.
+mpolynate Vars (fn "*" [S, T]) R :- !, mpoly-mul {mpolynate Vars S} {mpolynate Vars T} R.
+mpolynate Vars (fn "/" [S, T]) R :- !, mpoly-div {mpolynate Vars S} {mpolynate Vars T} R.
+mpolynate Vars (fn "^" [T, fn N []]) R :- !,
+  mpoly-pow Vars {mpolynate Vars T} {calc (string_to_int N)} R.
+mpolynate Vars T R :- if (numeral T C) (mpoly-const Vars C R) (halt "mpolynate: not a numeral").
+
+func mpolyatom list term, form -> mpoly.
+mpolyatom Vars (atom "=" [S, T]) R :- !, mpolynate Vars (fn "-" [S, T]) R.
+mpolyatom _ _ _ :- halt "mpolyatom: not an equation".
+
+% ---------------------------------------------------------------------------
+% Reduction and Buchberger's algorithm.
+
+% The reduction of the monomial CM by the polynomial Pol (fails if its
+% head monomial does not divide CM).
+func reduce1 monomial, mpoly -> mpoly.
+reduce1 CM [HM|CMs] R :- mdiv CM HM (mono C M), mpoly-mmul (mono {q.opp C} M) CMs R.
+
+% By the first polynomial of Pols that reduces it (Harrison's tryfind).
+func reduceb monomial, list mpoly -> mpoly.
+reduceb CM Pols R :- std.mem Pols P, reduce1 CM P R, !.
+
+func reduce list mpoly, mpoly -> mpoly.
+reduce _ [] [].
+reduce Pols [CM|Ptl] R :- if (reduceb CM Pols R1) (reduce Pols {mpoly-add R1 Ptl} R)
+  (reduce Pols Ptl R0, R = [CM|R0]).
+
+func spoly mpoly, mpoly -> mpoly.
+spoly [] _ [] :- !.
+spoly _ [] [] :- !.
+spoly [M1|Ptl1] [M2|Ptl2] R :- mlcm M1 M2 M,
+  mpoly-sub {mpoly-mmul {mdiv M M1} Ptl1} {mpoly-mmul {mdiv M M2} Ptl2} R.
+
+% Buchberger's algorithm, printing the sizes of the basis and of the list
+% of pairs at each step as Harrison's code; stops on a constant polynomial.
+func grobner list mpoly, list (pair mpoly mpoly) -> list mpoly.
+grobner Basis Pairs R :-
+  print {calc ({std.any->string {std.length Basis}} ^ " basis elements and " ^
+                {std.any->string {std.length Pairs}} ^ " pairs")},
+  grobner.step Basis Pairs R.
+
+func grobner.step list mpoly, list (pair mpoly mpoly) -> list mpoly.
+grobner.step Basis [] Basis.
+grobner.step Basis [pr P1 P2|Opairs] R :- reduce Basis {spoly P1 P2} Sp,
+  if (Sp = []) (grobner Basis Opairs R)
+  (if (std.forall Sp constant-monomial) (R = [Sp])
+   (std.map Basis (pair-with Sp) Newcps, std.append Opairs Newcps Pairs1,
+    grobner [Sp|Basis] Pairs1 R)).
+
+func constant-monomial monomial.
+constant-monomial (mono _ M) :- std.forall M is-zero.
+
+func pair-with mpoly, mpoly -> pair mpoly mpoly.
+pair-with Sp P (pr P Sp).
+
+func groebner list mpoly -> list mpoly.
+groebner Basis R :- grobner Basis {distinctpairs Basis} R.
+
+% Harrison's distinctpairs (lib.ml): (x, y) for x before y in the list.
+func distinctpairs list A -> list (pair A A).
+distinctpairs [] [].
+distinctpairs [X|T] R :- std.map T (pair-first X) Ps, std.append Ps {distinctpairs T} R.
+func pair-first A, A -> pair A A.
+pair-first X Y (pr X Y).
+
+% ---------------------------------------------------------------------------
+% Decision procedure.
+
+% 1 - v * p: p is not zero (Rabinowitsch's trick).
+func rabinowitsch list term, term, mpoly -> mpoly.
+rabinowitsch Vars V P R :- mpoly-sub {mpoly-const Vars (q 1 1)} {mpoly-mul {mpoly-var Vars V} P} R.
+
+% The conjunction of the literals Fms is unsatisfiable.
+func grobner-trivial list form.
+grobner-trivial Fms :- std.map Fms fvars Nss, std.flatten Nss Ns, setify Ns Vars0,
+  std.partition Fms positive Eqs Neqs,
+  std.map {std.iota {std.length Neqs}} (rabinowitsch-var Vars0) Rvs,
+  std.map Vars0 free-var Vs0, std.append Vs0 Rvs Vars,
+  std.map Eqs (mpolyatom Vars) Poleqs, std.map Neqs (negated-mpolyatom Vars) Polneqs,
+  std.map2 Rvs Polneqs (rabinowitsch Vars) Rpols, std.append Poleqs Rpols Pols,
+  reduce {groebner Pols} {mpoly-const Vars (q 1 1)} [].
+
+% The free variable _N+1, primed until it is not among Ns (Harrison's variant).
+func rabinowitsch-var list string, int -> term.
+rabinowitsch-var Ns I (fvar N) :- variant-name {calc ("_" ^ {std.any->string {calc (I + 1)}})} Ns N.
+
+func variant-name string, list string -> string.
+variant-name N Ns V :- if (std.mem! Ns N) (variant-name {calc (N ^ "'")} Ns V) (V = N).
+
+func free-var string -> term.
+free-var N (fvar N).
+
+func negated-mpolyatom list term, form -> mpoly.
+negated-mpolyatom Vars (neg A) R :- mpolyatom Vars A R.
+
+% Harrison's specialize: the outer universal variables become free (named
+% x, x', ...: Elpi binders have no names).
+func specialize form -> form.
+specialize (all P) G :- !, variant-name "x" {fvars (all P)} N, specialize (P (fvar N)) G.
+specialize F F.
+
+% The universal formula F holds in the complex numbers.
+func grobner-decide form.
+grobner-decide F :- specialize {prenex {nnf {psimplify F}}} F1,
+  std.forall {simpdnf {nnf (neg F1)}} grobner-trivial.

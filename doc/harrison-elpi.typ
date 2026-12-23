@@ -1127,6 +1127,30 @@ slower (for example 5.6 s against 0.26 s for the quadratic, 6.7 s against
 0.18 s for the group example). Not ported: the variant with `monicize`
 defined in an interactive section of `real.ml` (not in the batch build).
 
+= Gröbner bases
+
+*What it computes* (`grobner.ml`). A decision procedure for universal
+formulas over the complex numbers: each disjunct of the DNF of the negation
+is a conjunction of equations and inequations, inequations become equations
+by Rabinowitsch's trick ($p != 0$ iff $1 - v p = 0$ for a new $v$), and the
+conjunction is unsatisfiable when 1 reduces to 0 by the Gröbner basis of
+the equations (Buchberger's algorithm).
+
+*OCaml and Elpi.* Plain data and functions: a polynomial is a list of
+monomials, largest first; a monomial a coefficient and the exponents of
+the variables. The port keeps the structure; OCaml's failures (a monomial
+that does not divide another, in `reduce1`, with `tryfind` over the basis)
+are failures, the search for the first polynomial that reduces a monomial
+is `std.mem Pols P, reduce1 CM P R, !`. Elpi binders have no names:
+`specialize` names the variables it frees `x`, `x'`, ... (no example of the
+file has a quantifier).
+
+*Tests* (`tests/grobner-examples.elpi`): the 20 examples of `grobner.ml`;
+results identical to OCaml's, and so are the traces of Buchberger's
+algorithm (the 465 lines "N basis elements and M pairs"). The procedure is
+fast on these examples in both languages: the longest takes 0.44 s in Elpi
+(0.003 s in OCaml).
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,
