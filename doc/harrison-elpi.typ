@@ -920,6 +920,38 @@ sentences in the same order); `decide_fmp` (one valid, one not);
 depths). Left out: the prenex forms printed by the book only to show their
 size.
 
+= Quantifier elimination and dense linear orders
+
+*What it computes* (`qelim.ml`). The generic lifting of a procedure that
+eliminates one existential quantifier from a conjunction of literals to
+whole formulas (`lift_qelim`, after miniscoping), an NNF with a literal
+modifier that splits the negation of a case split (`cnnf`), and the
+elimination for dense linear orders without end points (`quelim_dlo`).
+
+*OCaml.* `qelift` carries the list of the variables in scope; at
+`Exists(x,p)` it normalises the body, splits it into disjuncts and passes
+`Exists(x, conjuncts using x)` to the basic procedure, which substitutes for
+the named variable `x`.
+
+*Elpi.*
+
+- *The eliminated variable is an eigenvariable.* The body is processed
+  under `pi x`, and the result is bound to a variable outside the scope of
+  `x`: Elpi refuses the binding if `x` is still there, so the procedure
+  cannot silently leave it. The basic procedure gets the eigenvariable and
+  the conjunction instead of an `Exists` term (`qfn`).
+- The variables in scope are a list of terms: the eigenvariables, innermost
+  first, then the free variables `fvar N` (Harrison's `vars`, used by the
+  orders of cooper and complex).
+- `dlobasic` replaces `x` by the other side of an equation by `copy x Y =!=>
+  copyf` (the substitution of fol.elpi); with no equation it takes the
+  lower and upper bounds of `x` apart by matching `L < X` and `X < R`.
+
+*Tests* (`tests/qelim-examples.elpi`): all 31 `quelim_dlo` examples of
+`qelim.ml` (7 of the text, 24 more), results identical to OCaml's
+(`tests/qe-check.elpi` would also accept a result equal up to the order of
+conjuncts and disjuncts, and says so; none needed it).
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,

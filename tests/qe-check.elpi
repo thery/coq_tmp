@@ -1,0 +1,30 @@
+% Test helpers for chapter 5 (quantifier elimination): results compared
+% with Harrison's, identical or the same up to the order of conjuncts and
+% disjuncts (which is all that the order of the sets changes when bound
+% variables, ordered by name in OCaml, are Elpi binders here).
+accumulate "../formulas".
+accumulate check.
+
+% Proc maps the formula In to Out (Harrison's result): prints the input and
+% the result, and says whether it is identical or the same up to order.
+pred qe string, (func form -> form), string, string.
+qe Label Proc In Out :- F = {parse In}, show-formula "Input" F, Proc F R, !,
+  show-formula Label R, E = {parse Out},
+  if (R == E) true
+    (if (ac-same R E) (print "  (as Harrison's result up to the order of conjuncts and disjuncts:" Out ")")
+        (print "  expected:" Out, fail)).
+
+% The same formula up to the order (and repetitions) of conjuncts and disjuncts.
+func ac-same form, form.
+ac-same A B :- ac-normal A N, ac-normal B N.
+
+func ac-normal form -> form.
+ac-normal (P && Q) (and-set S) :- !, std.map {conjuncts (P && Q)} ac-normal L, setify L S.
+ac-normal (P || Q) (or-set S) :- !, std.map {disjuncts (P || Q)} ac-normal L, setify L S.
+ac-normal (neg P) (neg Q) :- !, ac-normal P Q.
+ac-normal F F.
+
+% Conjunctions and disjunctions as sets (only inside ac-normal).
+symb and-set, or-set : list form -> form.
+compare.rank and-set 10.
+compare.rank or-set 11.
