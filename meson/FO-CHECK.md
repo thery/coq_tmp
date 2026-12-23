@@ -206,3 +206,17 @@ analogy, not measurements.
   `holds f` in every Tarski interpretation.  What it does not check (yet):
   that `f` is the goal (no reification of Rocq goals in this step; the
   benchmark formulas come from nano's TPTP translation).
+- **Translation of nano's certificates done** (nanocheck/, Elpi):
+  `tofcheck.elpi` replays nano's numbering of the matrix on the formula
+  tree (clause and δ indices to positions), then rebuilds fcheck's walk
+  from nano's certificate: clause elements matched by position (matrix
+  elements) or by ground literal (literals), extension clauses
+  recomputed with fcheck's `isibs` and given the proofs of nano's
+  e-clause (head clause, the clauses of the route below it, or nanoCoP's
+  one-clause-matrix step), the γ values above an extension clause taken
+  from the newest path literal below its matrix element, lemmas expanded.
+  `test.sh` (Pelletier problems of nano/problems.elpi, nano accumulated
+  read-only from the meson-nanofaith worktree): 45 of 46 valid problems
+  translated and all 45 accepted by Rocq; p38: nano finds no proof in
+  120 s (not a translation failure).  `bench.elpi`, `rocq.sh`: the TPTP
+  sample (below).
