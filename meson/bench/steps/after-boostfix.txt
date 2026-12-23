@@ -1,0 +1,45 @@
+meson-steps after merging meson-boostfix 5bd73c95: the sample (closed goals + why_sample.txt) run again
+before:
+  bigop closed: 15
+  binomial closed: 6
+  choice closed: 0
+  corelib_ssrbool closed: 0
+  div closed: 9
+  eqtype closed: 0
+  finfun closed: 1
+  fingraph closed: 14
+  finset closed: 25
+  fintype closed: 16
+  generic_quotient closed: 2
+  path closed: 10
+  prime closed: 30
+  seq closed: 28
+  ssrAC closed: 1
+  ssrnat closed: 8
+  tuple closed: 1
+after:
+  bigop closed: 15 of 24
+  binomial closed: 6 of 18
+  choice closed: 0 of 3
+  corelib_ssrbool closed: 0 of 1
+  div closed: 9 of 15
+  eqtype closed: 0 of 1
+  finfun closed: 1 of 3
+  fingraph closed: 12 of 22
+  finset closed: 24 of 37
+  fintype closed: 15 of 20
+  generic_quotient closed: 2 of 3
+  path closed: 10 of 23
+  prime closed: 30 of 30
+  seq closed: 26 of 44
+  ssrAC closed: 1 of 2
+  ssrnat closed: 7 of 12
+  tuple closed: 2 of 2
+lost (closed before, not after):
+  fingraph.dfs_pathP.50
+  fingraph.dfs_pathP.53
+  finset.fixsetK.2224
+  seq.take_iota.2673
+  ssrnat.le_irrelevance.501
+gained (failed before, closed after):
+  tuple.map_tnth_enum.37

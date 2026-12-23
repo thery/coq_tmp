@@ -1,0 +1,45 @@
+WHY mathcomp.boot.ssrnat.iterX hidden forall
+WHY mathcomp.boot.ssrnat.factE equation
+WHY mathcomp.boot.ssrnat.fact_gt0 bool
+WHY mathcomp.boot.ssrnat.fact_geq equation
+WHY mathcomp.boot.ssrnat.ltn_fact hidden forall
+WHY mathcomp.boot.ssrnat.leq_b1 connected
+WHY mathcomp.boot.ssrnat.addn_negb equation
+WHY mathcomp.boot.ssrnat.eqb0 bool
+WHY mathcomp.boot.ssrnat.eqb1 bool
+WHY mathcomp.boot.ssrnat.lt0b bool
+WHY mathcomp.boot.ssrnat.sub1b equation
+WHY mathcomp.boot.ssrnat.mulnb equation
+WHY mathcomp.boot.ssrnat.mulnbl hidden forall
+WHY mathcomp.boot.ssrnat.oddb bool
+WHY mathcomp.boot.ssrnat.oddD hidden forall
+WHY mathcomp.boot.ssrnat.oddB hidden forall
+WHY mathcomp.boot.ssrnat.oddN bool
+WHY mathcomp.boot.ssrnat.oddM hidden forall
+WHY mathcomp.boot.ssrnat.oddX hidden forall
+WHY mathcomp.boot.ssrnat.doubleE equation
+WHY mathcomp.boot.ssrnat.double_pred equation
+WHY mathcomp.boot.ssrnat.addnn view
+WHY mathcomp.boot.ssrnat.mul2n hidden forall
+WHY mathcomp.boot.ssrnat.doubleD hidden forall
+WHY mathcomp.boot.ssrnat.doubleB equation
+WHY mathcomp.boot.ssrnat.leq_double bool
+WHY mathcomp.boot.ssrnat.ltn_double bool
+WHY mathcomp.boot.ssrnat.leq_Sdouble bool
+WHY mathcomp.boot.ssrnat.double_gt0 bool
+WHY mathcomp.boot.ssrnat.double_eq0 connected
+WHY mathcomp.boot.ssrnat.doubleK hidden forall
+WHY mathcomp.boot.ssrnat.uphalf_double equation
+WHY mathcomp.boot.ssrnat.uphalf_half hidden forall
+WHY mathcomp.boot.ssrnat.odd_double_half equation
+WHY mathcomp.boot.ssrnat.halfK hidden forall
+WHY mathcomp.boot.ssrnat.uphalfK equation
+WHY mathcomp.boot.ssrnat.odd_halfK equation
+WHY mathcomp.boot.ssrnat.even_halfK hidden forall
+WHY mathcomp.boot.ssrnat.odd_uphalfK equation
+WHY mathcomp.boot.ssrnat.even_uphalfK bool
+WHY mathcomp.boot.ssrnat.half_bit_double hidden forall
+WHY mathcomp.boot.ssrnat.halfD hidden forall
+WHY mathcomp.boot.ssrnat.half_leq hidden forall
+WHY mathcomp.boot.ssrnat.geq_half_double bool
+WHY mathcomp.boot.ssrnat.ltn_half_double bool

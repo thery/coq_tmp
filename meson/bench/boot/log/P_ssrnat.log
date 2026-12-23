@@ -1,0 +1,402 @@
+AXFOR mathcomp.boot.ssrnat.succnK alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.eqnE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.eqSS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.nat_irrelevance lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addnE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.plusE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.add0n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addSn alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.add1n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addSnnS lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addn1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addnA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addnAC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addnCAC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addnACl lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addnACA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addn2 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.add2n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addn3 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.add3n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addn4 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.add4n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subnE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.minusE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.sub0n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subSS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addnK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addKn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subSnn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subnAC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subnS lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subSKn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltnS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn0 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltnSn lemmas
+Closed under the global context
+AXFOR mathcomp.boot.ssrnat.eq_leq lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.prednK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltnNge lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn_eqF lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltnW lemmas
+Closed under the global context
+AXFOR mathcomp.boot.ssrnat.leqW lemmas
+Closed under the global context
+AXFOR mathcomp.boot.ssrnat.ltn_trans lemmas
+Closed under the global context
+AXFOR mathcomp.boot.ssrnat.ltnSE l1
+Closed under the global context
+AXFOR mathcomp.boot.ssrnat.ltnSE alone
+Closed under the global context
+AXFOR mathcomp.boot.ssrnat.lt_irrelevance lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn_add2l lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn_add2r lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.leq_addr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn_addl lemmas
+Closed under the global context
+AXFOR mathcomp.boot.ssrnat.ltn_addr lemmas
+Closed under the global context
+AXFOR mathcomp.boot.ssrnat.subn_eq0 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.leq_subLR lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.leq_subr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subnK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subnBA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subSn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subnSK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subnDAC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addnBC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.addnCB lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.subBnAC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.leq_sub lemmas
+Closed under the global context
+AXFOR mathcomp.boot.ssrnat.leq_subRL lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.leq_sub2lE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn_sub2lE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.maxn0 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.maxnA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.maxnCA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.maxnACA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.maxnn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.leq_maxr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.geq_max lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.minn0 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.minnA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.minnCA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.minnACA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.minnn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.geq_min lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn_min lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.geq_minr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.maxnK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.maxKn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.minnK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.minKn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.iterS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.iteriS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.iter_succn_0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.multE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mulnE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mul0n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mul1n lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mulSn alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mulSnr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mulnSr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.iter_addn_0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mulnCA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mulnAC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mulnACA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.leq_pmulr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.expnE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.expn0 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.expn1 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.expnSr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.iter_muln_1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.expnAC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.fact0 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.factS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mulnbr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.oddS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.double0 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.doubleS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.muln2 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn_Sdouble lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.odd_double lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.doubleMl lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.doubleMr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.uphalfE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.half_double lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.double_inj lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.leq_half_double lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.geq_uphalf_double lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn_uphalf_double lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.odd_gt2 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mulnn alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.mulnn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn_sqr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.leq_sqr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.sqrn_gt0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.eqn_sqr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.sqrn_inj lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltnNleqif lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.gtn_neqAge_subproof lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.anti_geq_subproof lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltnW_homo lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.incn_inj lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.decn_inj lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrnat.ltn_pfact lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P

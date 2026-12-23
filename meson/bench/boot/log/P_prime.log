@@ -1,0 +1,55 @@
+AXFOR mathcomp.boot.prime.prime_gt1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.prime_gt0 lemmas
+Closed under the global context
+AXFOR mathcomp.boot.prime.odd_prime_gt2 lemmas
+Closed under the global context
+AXFOR mathcomp.boot.prime.Euclid_dvd_prod lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.pdiv_leq lemmas
+Closed under the global context
+AXFOR mathcomp.boot.prime.max_pdiv_leq lemmas
+Closed under the global context
+AXFOR mathcomp.boot.prime.logn0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.trunc_log0n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.trunc_log1n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.up_lognn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.negnK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.part_gt0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.eq_partn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.partnNK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.eq_pnat lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.pnatNK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.pi_ofM lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.sub_pnat_coprime lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.prime.coprime_partC lemmas
+Closed under the global context
+AXFOR mathcomp.boot.prime.divisors_id lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P

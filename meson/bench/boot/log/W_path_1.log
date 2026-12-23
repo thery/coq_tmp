@@ -1,0 +1,70 @@
+WHY mathcomp.boot.path.homo_cycle_in bool
+WHY mathcomp.boot.path.homo_sorted_in bool
+WHY mathcomp.boot.path.mono_path_in bool
+WHY mathcomp.boot.path.mono_cycle_in bool
+WHY mathcomp.boot.path.mono_sorted_in bool
+WHY mathcomp.boot.path.homo_path bool
+WHY mathcomp.boot.path.homo_cycle hidden forall
+WHY mathcomp.boot.path.homo_sorted hidden forall
+WHY mathcomp.boot.path.mono_path hidden forall
+WHY mathcomp.boot.path.mono_cycle hidden forall
+WHY mathcomp.boot.path.mono_sorted hidden forall
+WHY mathcomp.boot.path.cycle_all2rel view
+File "./bench/boot/log/W_path_1.v", line 16, characters 93-439:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.path.cycle_all2rel_in why
+WHY mathcomp.boot.path.prefix_path view
+WHY mathcomp.boot.path.prefix_sorted view
+WHY mathcomp.boot.path.infix_sorted view
+WHY mathcomp.boot.path.suffix_sorted view
+WHY mathcomp.boot.path.subseq_path_in view
+WHY mathcomp.boot.path.subseq_sorted_in view
+WHY mathcomp.boot.path.sorted_ltn_index_in hidden forall
+WHY mathcomp.boot.path.sorted_leq_index_in hidden forall
+WHY mathcomp.boot.path.sorted_uniq bool
+WHY mathcomp.boot.path.sorted_eq bool
+WHY mathcomp.boot.path.irr_sorted_eq view
+WHY mathcomp.boot.path.sorted_ltn_index hidden forall
+WHY mathcomp.boot.path.sorted_leq_index hidden forall
+File "./bench/boot/log/W_path_1_r1.v", line 17, characters 91-490:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.path.sorted_uniq_in why
+File "./bench/boot/log/W_path_1_r2.v", line 4, characters 89-512:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.path.sorted_eq_in why
+File "./bench/boot/log/W_path_1_r3.v", line 4, characters 93-523:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.path.irr_sorted_eq_in why
+WHY mathcomp.boot.path.next_nth bool
+WHY mathcomp.boot.path.prev_nth hidden forall
+WHY mathcomp.boot.path.mem_next hidden forall
+WHY mathcomp.boot.path.mem_prev bool
+WHY mathcomp.boot.path.ucycle_cycle view
+WHY mathcomp.boot.path.ucycle_uniq view
+WHY mathcomp.boot.path.next_cycle view
+WHY mathcomp.boot.path.prev_cycle view
+WHY mathcomp.boot.path.rot_ucycle bool
+WHY mathcomp.boot.path.rotr_ucycle bool
+WHY mathcomp.boot.path.mem2l bool
+WHY mathcomp.boot.path.mem2r hidden forall
+WHY mathcomp.boot.path.mem2_cat hidden forall
+WHY mathcomp.boot.path.mem2_splice view
+WHY mathcomp.boot.path.mem2_splice1 connected
+WHY mathcomp.boot.path.mem2_cons bool
+WHY mathcomp.boot.path.mem2_seq1 bool
+WHY mathcomp.boot.path.mem2_last view
+WHY mathcomp.boot.path.mem2l_cat view
+WHY mathcomp.boot.path.mem2r_cat view
+WHY mathcomp.boot.path.mem2lr_splice view
+WHY mathcomp.boot.path.mem2E bool
+WHY mathcomp.boot.path.sortE equation
+WHY mathcomp.boot.path.count_merge hidden forall
+WHY mathcomp.boot.path.size_merge equation

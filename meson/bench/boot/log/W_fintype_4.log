@@ -1,0 +1,26 @@
+WHY mathcomp.boot.fintype.liftK hidden forall
+WHY mathcomp.boot.fintype.lshift_subproof conversion
+WHY mathcomp.boot.fintype.lshift_inj hidden forall
+WHY mathcomp.boot.fintype.rshift_inj hidden forall
+WHY mathcomp.boot.fintype.eq_lrshift view
+WHY mathcomp.boot.fintype.eq_shift bool
+WHY mathcomp.boot.fintype.split_subproof bool
+WHY mathcomp.boot.fintype.ltn_unsplit bool
+WHY mathcomp.boot.fintype.splitK hidden forall
+WHY mathcomp.boot.fintype.unsplitK view
+WHY mathcomp.boot.fintype.leq_ord other(is_true)
+WHY mathcomp.boot.fintype.inordK equation
+WHY mathcomp.boot.fintype.inord_val hidden forall
+WHY mathcomp.boot.fintype.enum_ordSl hidden forall
+WHY mathcomp.boot.fintype.enum_ordSr hidden forall
+WHY mathcomp.boot.fintype.lift_max bool
+WHY mathcomp.boot.fintype.ord1 hidden forall
+WHY mathcomp.boot.fintype.predX_prod_enum equation
+WHY mathcomp.boot.fintype.prod_enumP hidden forall
+WHY mathcomp.boot.fintype.cardX equation
+WHY mathcomp.boot.fintype.card_prod hidden forall
+WHY mathcomp.boot.fintype.tag_enumP view
+WHY mathcomp.boot.fintype.card_tagged hidden forall
+WHY mathcomp.boot.fintype.sum_enum_uniq view
+WHY mathcomp.boot.fintype.mem_sum_enum hidden forall
+WHY mathcomp.boot.fintype.card_sum equation

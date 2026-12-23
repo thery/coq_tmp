@@ -1,0 +1,21 @@
+WHY mathcomp.boot.eqtype.eq_sym view
+WHY mathcomp.boot.eqtype.contra_eqF view
+WHY mathcomp.boot.eqtype.contra_neqN connected
+WHY mathcomp.boot.eqtype.contra_neqF connected
+WHY mathcomp.boot.eqtype.contra_neqT connected
+WHY mathcomp.boot.eqtype.contra_neq_not connected
+WHY mathcomp.boot.eqtype.contra_neq connected
+WHY mathcomp.boot.eqtype.contra_neq_eq connected
+WHY mathcomp.boot.eqtype.eq_irrelevance view
+WHY mathcomp.boot.eqtype.eqb_negLR connected
+WHY mathcomp.boot.eqtype.inj_eq view
+WHY mathcomp.boot.eqtype.inj_in_eq view
+WHY mathcomp.boot.eqtype.eq_frel hidden forall
+WHY mathcomp.boot.eqtype.invariant_comp view
+WHY mathcomp.boot.eqtype.invariant_inj hidden forall
+WHY mathcomp.boot.eqtype.dfwith_in view
+WHY mathcomp.boot.eqtype.dfwith_out view
+WHY mathcomp.boot.eqtype.isSub.SubK_subproof equation
+WHY mathcomp.boot.eqtype.insubT view
+WHY mathcomp.boot.eqtype.insubF view
+WHY mathcomp.boot.eqtype.isSome_insub view

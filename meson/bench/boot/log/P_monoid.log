@@ -1,0 +1,162 @@
+AXFOR mathcomp.boot.monoid.expgnE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.expg0 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.expg1 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.expg2 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.expgSS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.expgSr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.expgnAC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.commuteX2 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.eqg_invLR lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.conjgE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.commgEl alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.divgg lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.divgK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.mulgI lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.mulIg lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.divgI lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.divIg lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.div1g lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.divg1_eq lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.mulg_eq1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.conjgC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.conjg_inj lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.commg1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.commgg lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.commgXg lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.commgVg lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.can2_gmulf1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.gmulf_prod lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.idfun_gmulfM alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.comp_gmulfM lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.idfun_gmulf1 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.one_fun_gmulfM lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.comp_gmulf1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.one_fun_gmulf1 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.gpredXNn lemmas
+Closed under the global context
+AXFOR mathcomp.boot.monoid.gpredJ lemmas
+Closed under the global context
+AXFOR mathcomp.boot.monoid.gpredR lemmas
+Closed under the global context
+AXFOR mathcomp.boot.monoid.valM lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.Builders_110.valM lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.val1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.Builders_129.val1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.ffun_mulgA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.ffun_mul1g lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.ffun_mulg1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.ffun_mulVg lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.ffun_mulgV lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.fst_is_multiplicative alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.snd_is_multiplicative alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.pair_mulgA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.fst_is_umagma_morphism alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.snd_is_umagma_morphism alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.pair_mul1g lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.pair_mulg1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.pair_mulVg lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.monoid.pair_mulgV lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P

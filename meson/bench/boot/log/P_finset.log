@@ -1,0 +1,197 @@
+AXFOR mathcomp.boot.finset.in_set0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.set11 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.set_nil alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.set_nil lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.in_setU lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setUSS lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.setU0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setUCA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setUAC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setUACA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setUT lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.in_setI lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setISS lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.setIT lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setI0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setICA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setIAC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setIACA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.in_setC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setC_inj lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setCT lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.in_setD lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setDSS lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.powersetE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.cardsE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.card_gt0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.cardsU lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.cardsI lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.cardsT lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.cardsD lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.cardsC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.cardsCs lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.subsetU1 lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.subD1set lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.subsetC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.subCset lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.disjoints1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.proper1set lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.properI lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.properU lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.properCr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.properCl lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.has_set1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.all_set1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.in_setX lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.in_setXn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.imsetU1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.imset2S lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.unset1N1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.big_set0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.big_set lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.big_set1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.card_imset lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.can2_imset_pre lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.bigcup_max lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.bigcap_min lemmas
+Closed under the global context
+AXFOR mathcomp.boot.finset.setC_bigcup lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.setC_bigcap lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.cover1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.trivIsetS lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.transversal_reprK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.pblock_inj lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.minsetp lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.maxsetp lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.fixsetKn lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.fix_order_proof alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.fix_order_eq0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.le_fix_order lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.finset.ftaggedE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P

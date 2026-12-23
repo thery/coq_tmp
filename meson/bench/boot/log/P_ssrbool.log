@@ -1,0 +1,477 @@
+AXFOR Corelib.ssr.ssrbool.is_true_true l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.is_true_true alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.not_false_is_true l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.not_false_is_true alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.isT l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.isT alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.isT lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.notF l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.notF alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.notF lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.negbNE l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.negbNE alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.negb_inj lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.negbLR lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.negbRL lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contra l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contra alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraNN l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraNN alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraNN lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraL l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraL alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraTN l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraTN alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraTN lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraR l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraR alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraNT l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraNT alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraNT lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraLR l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraLR alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraTT l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraTT alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraTT lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraT l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraT alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraT lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.wlog_neg l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.wlog_neg alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.wlog_neg lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.contraFT lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraFN lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraTF lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraNF lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraFF lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contra_not l1
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contra_not alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraPnot l1
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraPnot alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraTnot l1
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraTnot alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraTnot lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraNnot l1
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraNnot alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraNnot lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraPT l1
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraPT alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraPT lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contra_notT l1
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contra_notT alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contra_notT lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contra_notN l1
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contra_notN alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contra_notN lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraPN l1
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraPN alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.contraPN lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.ifE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.ssrbool.relpre_trans alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.eqbLR alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.eqbRL alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.classicW alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.classicW lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.classic_ex alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.classic_ex lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.andTb alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.andFb alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.orTb l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.orTb alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.orTb lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.orFb alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.orbT l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.orbT alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.orbT lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.implybT l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.implybT alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.implybT lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.implybF alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.implyFb l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.implyFb alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.implyFb lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.implyTb alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.implybb l1
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.implybb alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.implybb lemmas
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.addFb alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.addTb alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_refl alone
+Closed under the global context
+AXFOR Corelib.ssr.ssrbool.topredE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.unfold_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.simpl_predE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.simpl_predE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.mem_simpl alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.memE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.memE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.qualifE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.rev_trans alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.forE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.in1W alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.in1W lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.in2W alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.in2W lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.in3W alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.in3W lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in1 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in11 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in111 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.subon1 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.subon1l alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.subon2 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.canRL_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.canRL_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.canRL_on alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.canRL_on lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on1W_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on1W_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on1lW_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on1lW_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on2W_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on2W_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on1S_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on1S_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on1lS_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on1lS_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on2S_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.on2S_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.can_in_pcan alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.can_in_pcan lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.in_inj_comp alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.in_inj_comp lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in2 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in2 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in3 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in3 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in12 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in12 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in21 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.sub_in21 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.monoW alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.mono2W alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.homoRL alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.homoLR alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.monoLR alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.monoRL alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.homo_sym alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.mono_sym alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.homo_sym_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.homo_sym_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.mono_sym_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.mono_sym_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.homo_sym_in11 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.homo_sym_in11 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.mono_sym_in11 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.mono_sym_in11 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.onW_can alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.onW_can lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.onW_can_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.onW_can_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.in_onW_can alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.in_onW_can lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.onS_can alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.onS_can lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.onS_can_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.onS_can_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.inj_can_sym_in alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrbool.inj_can_sym_in lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P

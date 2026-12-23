@@ -1,0 +1,4 @@
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @mathcomp.boot.finfun.card_dep_ffun in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.finfun.card_dep_ffun noschema" (timeout 5 (solve [meson [@mathcomp.boot.finfun.card_family; @mathcomp.boot.fintype.eq_card; @Corelib.ssr.ssrfun.esym; @mathcomp.boot.finfun.familyP]]))) | ]; fail). Abort.
+SCHEMA Corelib.ssr.ssrbool.is_true_true
+P2 Goal ltac:(let t := type of @mathcomp.boot.finfun.card_ffun in exact t). Proof. Fail (cut True; [intros _; once (time "mathcomp.boot.finfun.card_ffun noschema" (timeout 5 (solve [meson [@mathcomp.boot.finfun.card_ffun_on; @mathcomp.boot.fintype.eq_card; @Corelib.ssr.ssrfun.esym; @mathcomp.boot.fintype.forallP]]))) | ]; fail). Abort.

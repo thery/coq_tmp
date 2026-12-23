@@ -1,0 +1,53 @@
+WHY mathcomp.boot.prime.trunc_log1 equation
+WHY mathcomp.boot.prime.trunc_log_bounds bool
+WHY mathcomp.boot.prime.trunc_logP view
+WHY mathcomp.boot.prime.trunc_log_ltn view
+WHY mathcomp.boot.prime.trunc_log_max bool
+WHY mathcomp.boot.prime.trunc_log_eq0 view
+WHY mathcomp.boot.prime.trunc_log_gt0 bool
+WHY mathcomp.boot.prime.leq_trunc_log other(is_true)
+WHY mathcomp.boot.prime.trunc_log_eq view
+WHY mathcomp.boot.prime.trunc_lognn equation
+WHY mathcomp.boot.prime.trunc_expnK bool
+WHY mathcomp.boot.prime.trunc_logMp bool
+WHY mathcomp.boot.prime.trunc_log2_double equation
+WHY mathcomp.boot.prime.trunc_log2S bool
+WHY mathcomp.boot.prime.up_log0 equation
+WHY mathcomp.boot.prime.up_log1 equation
+WHY mathcomp.boot.prime.up_log_eq0 bool
+WHY mathcomp.boot.prime.up_log_gt0 bool
+WHY mathcomp.boot.prime.up_log_bounds view
+WHY mathcomp.boot.prime.up_logP view
+WHY mathcomp.boot.prime.up_log_gtn view
+WHY mathcomp.boot.prime.up_log_min bool
+WHY mathcomp.boot.prime.leq_up_log other(is_true)
+WHY mathcomp.boot.prime.up_log_eq view
+WHY mathcomp.boot.prime.up_expnK hidden forall
+WHY mathcomp.boot.prime.up_logMp hidden forall
+WHY mathcomp.boot.prime.up_log2_double equation
+WHY mathcomp.boot.prime.up_log2S view
+WHY mathcomp.boot.prime.up_log_trunc_log bool
+WHY mathcomp.boot.prime.trunc_log_up_log equation
+WHY mathcomp.boot.prime.eq_negn hidden forall
+WHY mathcomp.boot.prime.eq_piP hidden forall
+WHY mathcomp.boot.prime.sub_in_partn bool
+WHY mathcomp.boot.prime.eq_in_partn view
+WHY mathcomp.boot.prime.widen_partn view
+WHY mathcomp.boot.prime.eq_partn_from_log equation
+WHY mathcomp.boot.prime.partn0 hidden forall
+WHY mathcomp.boot.prime.partn1 hidden forall
+WHY mathcomp.boot.prime.partnM hidden forall
+WHY mathcomp.boot.prime.partnX bool
+WHY mathcomp.boot.prime.partn_dvd view
+WHY mathcomp.boot.prime.p_part view
+WHY mathcomp.boot.prime.p_part_eq1 view
+WHY mathcomp.boot.prime.p_part_gt1 hidden forall
+WHY mathcomp.boot.prime.primes_part view
+WHY mathcomp.boot.prime.filter_pi_of view
+WHY mathcomp.boot.prime.partn_pi equation
+WHY mathcomp.boot.prime.partnT hidden forall
+WHY mathcomp.boot.prime.eqn_from_log equation
+WHY mathcomp.boot.prime.partnC hidden forall
+WHY mathcomp.boot.prime.dvdn_part equation
+WHY mathcomp.boot.prime.logn_part equation
+WHY mathcomp.boot.prime.partn_lcm why-timeout

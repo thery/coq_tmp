@@ -1,0 +1,47 @@
+WHY mathcomp.boot.seq.size_takel hidden forall
+WHY mathcomp.boot.seq.size_take equation
+WHY mathcomp.boot.seq.take_cat bool
+WHY mathcomp.boot.seq.take_size_cat equation
+WHY mathcomp.boot.seq.takel_cat hidden forall
+WHY mathcomp.boot.seq.nth_drop hidden forall
+WHY mathcomp.boot.seq.find_ltn other(is_true)
+WHY mathcomp.boot.seq.has_take bool
+WHY mathcomp.boot.seq.has_take_leq bool
+WHY mathcomp.boot.seq.nth_take equation
+WHY mathcomp.boot.seq.take_min equation
+WHY mathcomp.boot.seq.take_drop hidden forall
+WHY mathcomp.boot.seq.takeD hidden forall
+WHY mathcomp.boot.seq.take_nseq equation
+WHY mathcomp.boot.seq.drop_nseq view
+WHY mathcomp.boot.seq.drop_nth equation
+WHY mathcomp.boot.seq.take_nth equation
+WHY mathcomp.boot.seq.rot0 equation
+WHY mathcomp.boot.seq.size_rot hidden forall
+WHY mathcomp.boot.seq.rot_oversize equation
+WHY mathcomp.boot.seq.has_rot hidden forall
+WHY mathcomp.boot.seq.rot_size_cat equation
+WHY mathcomp.boot.seq.rotK hidden forall
+WHY mathcomp.boot.seq.catrev_catl equation
+WHY mathcomp.boot.seq.catrev_catr equation
+WHY mathcomp.boot.seq.catrevE equation
+WHY mathcomp.boot.seq.size_rev equation
+WHY mathcomp.boot.seq.rev_nilp bool
+WHY mathcomp.boot.seq.rev_cat equation
+WHY mathcomp.boot.seq.revK hidden forall
+WHY mathcomp.boot.seq.nth_rev hidden forall
+WHY mathcomp.boot.seq.filter_rev equation
+WHY mathcomp.boot.seq.count_rev equation
+WHY mathcomp.boot.seq.has_rev bool
+WHY mathcomp.boot.seq.all_rev bool
+WHY mathcomp.boot.seq.rev_nseq equation
+WHY mathcomp.boot.seq.all_iff_and_ind connected
+WHY mathcomp.boot.seq.all_iffLR equation
+WHY mathcomp.boot.seq.rot1_cons equation
+WHY mathcomp.boot.seq.rcons_inj hidden forall
+WHY mathcomp.boot.seq.rcons_injl hidden forall
+WHY mathcomp.boot.seq.rcons_injr hidden forall
+WHY mathcomp.boot.seq.eqseq_cat hidden forall
+WHY mathcomp.boot.seq.eqseq_rcons hidden forall
+WHY mathcomp.boot.seq.size_eq0 view
+WHY mathcomp.boot.seq.nilpE bool
+WHY mathcomp.boot.seq.has_filter bool

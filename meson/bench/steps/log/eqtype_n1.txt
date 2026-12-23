@@ -1,0 +1,3 @@
+Tactic call eqtype.total_homo_mono_in.709 l1 ran for 0.024 secs (0.023u,0.s) (failure)
+Tactic call eqtype.total_homo_mono_in.709 alone ran for 5. secs (4.955u,0.017s) (failure)
+Tactic call eqtype.total_homo_mono_in.709 lemmas ran for 5. secs (4.937u,0.022s) (failure)

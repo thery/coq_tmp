@@ -1,0 +1,10 @@
+WHY mathcomp.boot.tuple.cast_bseq_id hidden forall
+WHY mathcomp.boot.tuple.cast_bseqK hidden forall
+WHY mathcomp.boot.tuple.cast_bseqKV hidden forall
+WHY mathcomp.boot.tuple.cast_bseq_trans connected
+WHY mathcomp.boot.tuple.size_cast_bseq equation
+WHY mathcomp.boot.tuple.cast_bseqEwiden equation
+WHY mathcomp.boot.tuple.bseq0 hidden forall
+WHY mathcomp.boot.tuple.tagged_tuple_bseqK hidden forall
+WHY mathcomp.boot.tuple.bseq_tagged_tuple_bij hidden forall
+WHY mathcomp.boot.tuple.tagged_tuple_bseq_bij hidden forall

@@ -1,0 +1,6 @@
+Tactic call ssrAC.count_memE.89 l1 ran for 0.022 secs (0.02u,0.s) (failure)
+Tactic call ssrAC.count_memE.89 alone ran for 1.85 secs (1.78u,0.003s) (failure)
+Tactic call ssrAC.count_memE.89 lemmas ran for 0.157 secs (0.151u,0.s) (success)
+Tactic call ssrAC.proof.104 l1 ran for 0.029 secs (0.028u,0.s) (failure)
+Tactic call ssrAC.proof.104 alone ran for 1.971 secs (1.901u,0.s) (failure)
+Tactic call ssrAC.proof.104 lemmas ran for 3.369 secs (3.24u,0.01s) (failure)

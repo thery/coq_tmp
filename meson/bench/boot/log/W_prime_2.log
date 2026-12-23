@@ -1,0 +1,50 @@
+WHY mathcomp.boot.prime.partn_gcd why-timeout
+WHY mathcomp.boot.prime.partn_biglcm view
+WHY mathcomp.boot.prime.partn_biggcd view
+WHY mathcomp.boot.prime.logn_gcd hidden forall
+WHY mathcomp.boot.prime.logn_lcm hidden forall
+WHY mathcomp.boot.prime.sub_in_pnat view
+WHY mathcomp.boot.prime.eq_in_pnat view
+WHY mathcomp.boot.prime.pnatI hidden forall
+WHY mathcomp.boot.prime.pnatM view
+WHY mathcomp.boot.prime.pnatX hidden forall
+WHY mathcomp.boot.prime.part_pnat view
+WHY mathcomp.boot.prime.pnatE hidden forall
+WHY mathcomp.boot.prime.pnat_id bool
+WHY mathcomp.boot.prime.coprime_pi' bool
+WHY mathcomp.boot.prime.pnat_pi view
+WHY mathcomp.boot.prime.pi_of_dvd view
+WHY mathcomp.boot.prime.pi_of_part hidden forall
+WHY mathcomp.boot.prime.pi_of_exp equation
+WHY mathcomp.boot.prime.pi_of_prime hidden forall
+WHY mathcomp.boot.prime.p'natEpi bool
+WHY mathcomp.boot.prime.p'natE bool
+WHY mathcomp.boot.prime.pnatPpi view
+WHY mathcomp.boot.prime.pnat_dvd view
+WHY mathcomp.boot.prime.pnat_div why-timeout
+WHY mathcomp.boot.prime.pnat_coprime view
+WHY mathcomp.boot.prime.p'nat_coprime bool
+WHY mathcomp.boot.prime.pnat_1 view
+WHY mathcomp.boot.prime.part_pnat_id view
+WHY mathcomp.boot.prime.part_p'nat view
+WHY mathcomp.boot.prime.partn_eq1 view
+WHY mathcomp.boot.prime.pi_pnat view
+WHY mathcomp.boot.prime.pi'_p'nat hidden forall
+WHY mathcomp.boot.prime.pi_p'nat bool
+WHY mathcomp.boot.prime.partn_part hidden forall
+WHY mathcomp.boot.prime.partnI view
+WHY mathcomp.boot.prime.odd_2'nat hidden forall
+WHY mathcomp.boot.prime.divisors_correct view
+WHY mathcomp.boot.prime.sorted_divisors other(is_true)
+WHY mathcomp.boot.prime.divisors_uniq other(is_true)
+WHY mathcomp.boot.prime.sorted_divisors_ltn bool
+WHY mathcomp.boot.prime.dvdn_divisors bool
+WHY mathcomp.boot.prime.divisor1 bool
+WHY mathcomp.boot.prime.dvdn_sum connected
+WHY mathcomp.boot.prime.totientE hidden forall
+WHY mathcomp.boot.prime.totient_gt0 hidden forall
+WHY mathcomp.boot.prime.totient_pfactor hidden forall
+WHY mathcomp.boot.prime.totient_prime hidden forall
+WHY mathcomp.boot.prime.totient_coprime view
+WHY mathcomp.boot.prime.totient_count_coprime view
+WHY mathcomp.boot.prime.totient_gt1 view

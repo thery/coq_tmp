@@ -1,0 +1,39 @@
+WHY Corelib.ssr.ssrfun.pair_of_and other(prod)
+WHY Corelib.ssr.ssrfun.unitE hidden forall
+WHY Corelib.ssr.ssrfun.eq_comp hidden forall
+WHY Corelib.ssr.ssrfun.omap_id equation
+WHY Corelib.ssr.ssrfun.eq_omap hidden forall
+WHY Corelib.ssr.ssrfun.oappEmap equation
+WHY Corelib.ssr.ssrfun.omap_comp hidden forall
+WHY Corelib.ssr.ssrfun.oapp_comp hidden forall
+WHY Corelib.ssr.ssrfun.oapp_comp_f hidden forall
+WHY Corelib.ssr.ssrfun.svalP other
+WHY Corelib.ssr.ssrfun.s2valP other
+WHY Corelib.ssr.ssrfun.s2valP' other
+WHY Corelib.ssr.ssrfun.pcan_inj hidden forall
+WHY Corelib.ssr.ssrfun.Some_inj hidden forall
+WHY Corelib.ssr.ssrfun.inj_omap hidden forall
+WHY Corelib.ssr.ssrfun.omapK hidden forall
+WHY Corelib.ssr.ssrfun.of_voidK hidden forall
+WHY Corelib.ssr.ssrfun.esymK hidden forall
+WHY Corelib.ssr.ssrfun.etrans_id connected
+WHY Corelib.ssr.ssrfun.inj_compr hidden forall
+WHY Corelib.ssr.ssrfun.pcan_pcomp hidden forall
+WHY Corelib.ssr.ssrfun.ocan_comp hidden forall
+WHY Corelib.ssr.ssrfun.eq_inj hidden forall
+WHY Corelib.ssr.ssrfun.bij_inj hidden forall
+WHY Corelib.ssr.ssrfun.bij_can_sym connected
+WHY Corelib.ssr.ssrfun.eq_bij other(bijective)
+WHY Corelib.ssr.ssrfun.bij_comp hidden forall
+WHY Corelib.ssr.ssrfun.bij_can_bij connected
+WHY Corelib.ssr.ssrfun.inv_bij other(bijective)
+WHY Corelib.ssr.ssrfun.inr_inj hidden forall
+WHY Corelib.ssr.ssrfun.inl_inj hidden forall
+WHY mathcomp.boot.ssrfun.inj_omap hidden forall
+WHY mathcomp.boot.ssrfun.omap_id equation
+WHY mathcomp.boot.ssrfun.eq_omap hidden forall
+WHY mathcomp.boot.ssrfun.omapK hidden forall
+WHY mathcomp.boot.ssrfun.inr_inj hidden forall
+WHY mathcomp.boot.ssrfun.inl_inj hidden forall
+WHY mathcomp.boot.ssrfun.taggedK equation
+WHY mathcomp.boot.ssrfun.swap_pairK hidden forall

@@ -1,0 +1,48 @@
+WHY mathcomp.boot.binomial.fact_prod hidden forall
+WHY mathcomp.boot.binomial.fact_split equation
+WHY mathcomp.boot.binomial.logn_fact view
+WHY mathcomp.boot.binomial.Wilson view
+WHY mathcomp.boot.binomial.ffact0n equation
+WHY mathcomp.boot.binomial.ffactnSr hidden forall
+WHY mathcomp.boot.binomial.ffact_prod hidden forall
+WHY mathcomp.boot.binomial.ffact_gt0 bool
+WHY mathcomp.boot.binomial.ffact_small bool
+WHY mathcomp.boot.binomial.ffactnn equation
+WHY mathcomp.boot.binomial.ffact_fact hidden forall
+WHY mathcomp.boot.binomial.ffact_factd equation
+WHY mathcomp.boot.binomial.binE equation
+WHY mathcomp.boot.binomial.bin0 equation
+WHY mathcomp.boot.binomial.bin0n equation
+WHY mathcomp.boot.binomial.bin1 equation
+WHY mathcomp.boot.binomial.bin_gt0 hidden forall
+WHY mathcomp.boot.binomial.leq_bin2l other(is_true)
+WHY mathcomp.boot.binomial.bin_small bool
+WHY mathcomp.boot.binomial.binn equation
+WHY mathcomp.boot.binomial.mul_bin_diag hidden forall
+WHY mathcomp.boot.binomial.bin_fact hidden forall
+WHY mathcomp.boot.binomial.bin_factd bool
+WHY mathcomp.boot.binomial.bin_ffact hidden forall
+WHY mathcomp.boot.binomial.bin_sub equation
+WHY mathcomp.boot.binomial.mul_bin_down view
+WHY mathcomp.boot.binomial.binSn equation
+WHY mathcomp.boot.binomial.bin2 equation
+WHY mathcomp.boot.binomial.bin2odd bool
+WHY mathcomp.boot.binomial.prime_dvd_bin view
+WHY mathcomp.boot.binomial.bin2_sum equation
+WHY mathcomp.boot.binomial.expnDn hidden forall
+WHY mathcomp.boot.binomial.Vandermonde hidden forall
+WHY mathcomp.boot.binomial.subn_exp hidden forall
+WHY mathcomp.boot.binomial.predn_exp hidden forall
+WHY mathcomp.boot.binomial.dvdn_pred_predX equation
+WHY mathcomp.boot.binomial.modn_summ view
+WHY mathcomp.boot.binomial.prime_modn_expSn view
+WHY mathcomp.boot.binomial.fermat_little equation
+WHY mathcomp.boot.binomial.card_uniq_tuples view
+WHY mathcomp.boot.binomial.card_inj_ffuns_on hidden forall
+WHY mathcomp.boot.binomial.card_inj_ffuns view
+WHY mathcomp.boot.binomial.cards_draws view
+WHY mathcomp.boot.binomial.card_draws hidden forall
+WHY mathcomp.boot.binomial.card_ltn_sorted_tuples view
+WHY mathcomp.boot.binomial.card_sorted_tuples view
+WHY mathcomp.boot.binomial.card_partial_ord_partitions view
+WHY mathcomp.boot.binomial.card_ord_partitions view

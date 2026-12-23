@@ -1,0 +1,13 @@
+Tactic call seq.perm_allpairs_dep.3666 l1 ran for 0.056 secs (0.05u,0.004s) (failure)
+Tactic call seq.perm_allpairs_dep.3666 alone ran for 0.44 secs (0.434u,0.s) (failure)
+Tactic call seq.perm_allpairs_dep.3666 lemmas ran for 5. secs (4.883u,0.03s) (failure)
+Tactic call seq.perm_allpairs_dep.3667 l1 ran for 0.034 secs (0.033u,0.s) (failure)
+Tactic call seq.perm_allpairs_dep.3667 alone ran for 0.327 secs (0.32u,0.s) (failure)
+Tactic call seq.perm_allpairs_dep.3667 lemmas ran for 5. secs (4.953u,0.013s) (failure)
+Tactic call seq.perm_allpairs_dep.3668 l1 ran for 0.025 secs (0.026u,0.s) (failure)
+Tactic call seq.perm_allpairs_dep.3668 alone ran for 1.225 secs (1.237u,0.002s) (failure)
+Tactic call seq.perm_allpairs_dep.3668 lemmas ran for 5. secs (5.027u,0.028s) (failure)
+Tactic call seq.perm_allpairs_dep.3669 l1 ran for 0.042 secs (0.043u,0.s) (failure)
+Tactic call seq.perm_allpairs_dep.3669 alone ran for 1.583 secs (1.6u,0.s) (failure)
+EXIT 137
+HANG seq.perm_allpairs_dep.3669 lemmas

@@ -1,0 +1,51 @@
+WHY mathcomp.boot.seq.all_nseqb bool
+WHY mathcomp.boot.seq.filter_nseq equation
+WHY mathcomp.boot.seq.find_nseq equation
+WHY mathcomp.boot.seq.nth_find other(is_true)
+WHY mathcomp.boot.seq.before_find bool
+WHY mathcomp.boot.seq.hasNfind bool
+WHY mathcomp.boot.seq.filter_cat equation
+WHY mathcomp.boot.seq.filter_rcons equation
+WHY mathcomp.boot.seq.count_cat equation
+WHY mathcomp.boot.seq.has_cat hidden forall
+WHY mathcomp.boot.seq.has_rcons hidden forall
+WHY mathcomp.boot.seq.all_cat hidden forall
+WHY mathcomp.boot.seq.all_rcons hidden forall
+WHY mathcomp.boot.seq.find_predT equation
+WHY mathcomp.boot.seq.eq_find hidden forall
+WHY mathcomp.boot.seq.eq_filter hidden forall
+WHY mathcomp.boot.seq.eq_count hidden forall
+WHY mathcomp.boot.seq.eq_has hidden forall
+WHY mathcomp.boot.seq.eq_all hidden forall
+WHY mathcomp.boot.seq.all_filter bool
+WHY mathcomp.boot.seq.sub_find connected
+WHY mathcomp.boot.seq.sub_has bool
+WHY mathcomp.boot.seq.sub_count other(is_true)
+WHY mathcomp.boot.seq.sub_all bool
+WHY mathcomp.boot.seq.filter_pred0 equation
+WHY mathcomp.boot.seq.filter_predT equation
+WHY mathcomp.boot.seq.filter_predI hidden forall
+WHY mathcomp.boot.seq.count_pred0 equation
+WHY mathcomp.boot.seq.count_predUI hidden forall
+WHY mathcomp.boot.seq.count_predC hidden forall
+WHY mathcomp.boot.seq.has_pred0 bool
+WHY mathcomp.boot.seq.has_predC bool
+WHY mathcomp.boot.seq.has_predU hidden forall
+WHY mathcomp.boot.seq.all_pred0 bool
+WHY mathcomp.boot.seq.all_predT bool
+WHY mathcomp.boot.seq.allT hidden forall
+WHY mathcomp.boot.seq.all_predC bool
+WHY mathcomp.boot.seq.all_predI hidden forall
+WHY mathcomp.boot.seq.drop_behead hidden forall
+WHY mathcomp.boot.seq.drop0 equation
+WHY mathcomp.boot.seq.drop1 hidden forall
+WHY mathcomp.boot.seq.drop_oversize equation
+WHY mathcomp.boot.seq.size_drop equation
+WHY mathcomp.boot.seq.drop_cat equation
+WHY mathcomp.boot.seq.drop_size_cat equation
+WHY mathcomp.boot.seq.nconsK hidden forall
+WHY mathcomp.boot.seq.drop_drop hidden forall
+WHY mathcomp.boot.seq.take0 equation
+WHY mathcomp.boot.seq.take_oversize equation
+WHY mathcomp.boot.seq.drop_rcons equation
+WHY mathcomp.boot.seq.cat_take_drop equation

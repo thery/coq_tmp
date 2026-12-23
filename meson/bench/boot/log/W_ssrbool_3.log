@@ -1,0 +1,39 @@
+WHY Corelib.ssr.ssrbool.mem_mem other(prod)
+WHY Corelib.ssr.ssrbool.keyed_predE hidden forall
+WHY Corelib.ssr.ssrbool.keyed_qualifier_suproof hidden forall
+WHY Corelib.ssr.ssrbool.symmetric_from_pre view
+WHY Corelib.ssr.ssrbool.sym_left_transitive view
+WHY Corelib.ssr.ssrbool.sym_right_transitive hidden forall
+WHY Corelib.ssr.ssrbool.equivalence_relP hidden forall
+WHY Corelib.ssr.ssrbool.inPhantom other(phantom)
+WHY Corelib.ssr.ssrbool.onPhantom other(phantom)
+WHY Corelib.ssr.ssrbool.in1T other
+WHY Corelib.ssr.ssrbool.in2T other
+WHY Corelib.ssr.ssrbool.in3T other
+WHY Corelib.ssr.ssrbool.on1W hidden forall
+WHY Corelib.ssr.ssrbool.on1lW hidden forall
+WHY Corelib.ssr.ssrbool.on2W hidden forall
+WHY Corelib.ssr.ssrbool.on1T hidden forall
+WHY Corelib.ssr.ssrbool.on1lT hidden forall
+WHY Corelib.ssr.ssrbool.on2T hidden forall
+WHY Corelib.ssr.ssrbool.can_in_inj hidden forall
+WHY Corelib.ssr.ssrbool.canLR_in equation
+WHY Corelib.ssr.ssrbool.on_can_inj hidden forall
+WHY Corelib.ssr.ssrbool.canLR_on equation
+WHY Corelib.ssr.ssrbool.inW_bij other(bijective_in)
+WHY Corelib.ssr.ssrbool.onW_bij other(bijective_on)
+WHY Corelib.ssr.ssrbool.inT_bij other(bijective)
+WHY Corelib.ssr.ssrbool.onT_bij other(bijective)
+WHY Corelib.ssr.ssrbool.sub_in_bij other(bijective_in)
+WHY Corelib.ssr.ssrbool.subon_bij other(bijective_on)
+WHY Corelib.ssr.ssrbool.in_on1P view
+WHY Corelib.ssr.ssrbool.in_on1lP view
+WHY Corelib.ssr.ssrbool.in_on2P view
+WHY Corelib.ssr.ssrbool.in_on1W hidden forall
+WHY Corelib.ssr.ssrbool.in_on1lW hidden forall
+WHY Corelib.ssr.ssrbool.in_on2W hidden forall
+WHY Corelib.ssr.ssrbool.on1S hidden forall
+WHY Corelib.ssr.ssrbool.on1lS hidden forall
+WHY Corelib.ssr.ssrbool.on2S hidden forall
+WHY Corelib.ssr.ssrbool.in_on1S hidden forall
+WHY Corelib.ssr.ssrbool.in_on1lS hidden forall

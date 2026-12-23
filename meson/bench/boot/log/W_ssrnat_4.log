@@ -1,0 +1,50 @@
+WHY mathcomp.boot.ssrnat.mulnBl hidden forall
+WHY mathcomp.boot.ssrnat.mulnBr hidden forall
+WHY mathcomp.boot.ssrnat.mulnA hidden forall
+WHY mathcomp.boot.ssrnat.muln_eq0 hidden forall
+WHY mathcomp.boot.ssrnat.muln_eq1 hidden forall
+WHY mathcomp.boot.ssrnat.muln_gt0 hidden forall
+WHY mathcomp.boot.ssrnat.leq_pmull equation
+WHY mathcomp.boot.ssrnat.leq_mul2l hidden forall
+WHY mathcomp.boot.ssrnat.leq_mul2r hidden forall
+WHY mathcomp.boot.ssrnat.leq_mul bool
+WHY mathcomp.boot.ssrnat.eqn_mul2l hidden forall
+WHY mathcomp.boot.ssrnat.eqn_mul2r hidden forall
+WHY mathcomp.boot.ssrnat.leq_pmul2l bool
+WHY mathcomp.boot.ssrnat.leq_pmul2r bool
+WHY mathcomp.boot.ssrnat.eqn_pmul2l bool
+WHY mathcomp.boot.ssrnat.eqn_pmul2r bool
+WHY mathcomp.boot.ssrnat.ltn_mul2l bool
+WHY mathcomp.boot.ssrnat.ltn_mul2r bool
+WHY mathcomp.boot.ssrnat.ltn_pmul2l bool
+WHY mathcomp.boot.ssrnat.ltn_pmul2r bool
+WHY mathcomp.boot.ssrnat.ltn_Pmull hidden forall
+WHY mathcomp.boot.ssrnat.ltn_Pmulr hidden forall
+WHY mathcomp.boot.ssrnat.ltn_mull bool
+WHY mathcomp.boot.ssrnat.ltn_mulr hidden forall
+WHY mathcomp.boot.ssrnat.ltn_mul other(is_true)
+WHY mathcomp.boot.ssrnat.maxnMr hidden forall
+WHY mathcomp.boot.ssrnat.maxnMl hidden forall
+WHY mathcomp.boot.ssrnat.minnMr hidden forall
+WHY mathcomp.boot.ssrnat.minnMl hidden forall
+WHY mathcomp.boot.ssrnat.iterM hidden forall
+WHY mathcomp.boot.ssrnat.expnS hidden forall
+WHY mathcomp.boot.ssrnat.iter_muln hidden forall
+WHY mathcomp.boot.ssrnat.exp0n equation
+WHY mathcomp.boot.ssrnat.exp1n hidden forall
+WHY mathcomp.boot.ssrnat.expnD hidden forall
+WHY mathcomp.boot.ssrnat.expnMn hidden forall
+WHY mathcomp.boot.ssrnat.expnM equation
+WHY mathcomp.boot.ssrnat.expn_gt0 bool
+WHY mathcomp.boot.ssrnat.expn_eq0 bool
+WHY mathcomp.boot.ssrnat.ltn_expl bool
+WHY mathcomp.boot.ssrnat.leq_exp2l bool
+WHY mathcomp.boot.ssrnat.ltn_exp2l bool
+WHY mathcomp.boot.ssrnat.eqn_exp2l bool
+WHY mathcomp.boot.ssrnat.expnI view
+WHY mathcomp.boot.ssrnat.leq_pexp2l bool
+WHY mathcomp.boot.ssrnat.ltn_pexp2l bool
+WHY mathcomp.boot.ssrnat.ltn_exp2r view
+WHY mathcomp.boot.ssrnat.leq_exp2r bool
+WHY mathcomp.boot.ssrnat.eqn_exp2r bool
+WHY mathcomp.boot.ssrnat.expIn view

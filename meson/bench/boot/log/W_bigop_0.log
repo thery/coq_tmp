@@ -1,0 +1,31 @@
+WHY mathcomp.boot.bigop.SemiGroup.isLaw.opA hidden forall
+WHY mathcomp.boot.bigop.SemiGroup.opA connected
+WHY mathcomp.boot.bigop.SemiGroup.isCommutativeLaw.opC hidden forall
+WHY mathcomp.boot.bigop.SemiGroup.opC connected
+WHY mathcomp.boot.bigop.SemiGroup.isComLaw.opA hidden forall
+WHY mathcomp.boot.bigop.SemiGroup.isComLaw.opC hidden forall
+WHY mathcomp.boot.bigop.SemiGroup.Theory.mulmCA hidden forall
+WHY mathcomp.boot.bigop.SemiGroup.Theory.mulmAC hidden forall
+WHY mathcomp.boot.bigop.SemiGroup.Theory.mulmACA hidden forall
+WHY mathcomp.boot.bigop.Monoid.isMonoidLaw.op1m hidden forall
+WHY mathcomp.boot.bigop.Monoid.isMonoidLaw.opm1 hidden forall
+WHY mathcomp.boot.bigop.Monoid.op1m connected
+WHY mathcomp.boot.bigop.Monoid.opm1 connected
+WHY mathcomp.boot.bigop.Monoid.isLaw.opA hidden forall
+WHY mathcomp.boot.bigop.Monoid.isLaw.op1m hidden forall
+WHY mathcomp.boot.bigop.Monoid.isLaw.opm1 hidden forall
+WHY mathcomp.boot.bigop.Monoid.isComLaw.opA hidden forall
+WHY mathcomp.boot.bigop.Monoid.isComLaw.opC hidden forall
+WHY mathcomp.boot.bigop.Monoid.isComLaw.op1m hidden forall
+WHY mathcomp.boot.bigop.Monoid.Builders_15.opm1 hidden forall
+WHY mathcomp.boot.bigop.Monoid.isMulLaw.mul_zerol hidden forall
+WHY mathcomp.boot.bigop.Monoid.isMulLaw.mul_zeror hidden forall
+WHY mathcomp.boot.bigop.Monoid.mul_zerol connected
+WHY mathcomp.boot.bigop.Monoid.mul_zeror connected
+WHY mathcomp.boot.bigop.Monoid.isAddLaw.mul_op_Dl hidden forall
+WHY mathcomp.boot.bigop.Monoid.isAddLaw.mul_op_Dr hidden forall
+WHY mathcomp.boot.bigop.Monoid.mul_op_Dl connected
+WHY mathcomp.boot.bigop.Monoid.mul_op_Dr connected
+WHY mathcomp.boot.bigop.Monoid.mulC_dist hidden forall
+WHY mathcomp.boot.bigop.Monoid.Theory.iteropE hidden forall
+WHY mathcomp.boot.bigop.Monoid.Theory.simpm hidden forall

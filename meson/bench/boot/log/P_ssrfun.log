@@ -1,0 +1,84 @@
+AXFOR Corelib.ssr.ssrfun.esym alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.nesym alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.etrans alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.congr1 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.congr2 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.frefl alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.fsym alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.ftrans alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.rrefl alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.compA alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.obindEapp alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.omapEbind alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.omapEapp alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.olift_comp alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.can_pcan alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.can_inj alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.can_inj lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.canLR alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.canRL alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.inj_id alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.inj_can_sym alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.inj_comp alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.can_comp alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.eq_can alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.inj_can_eq alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.bij_can_eq lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.inv_inj alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR Corelib.ssr.ssrfun.inv_inj lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P

@@ -1,0 +1,25 @@
+WHY mathcomp.boot.choice.CodeSeq.decodeK hidden forall
+WHY mathcomp.boot.choice.CodeSeq.codeK hidden forall
+WHY mathcomp.boot.choice.CodeSeq.ltn_code hidden forall
+WHY mathcomp.boot.choice.CodeSeq.gtn_decode hidden forall
+WHY mathcomp.boot.choice.seq_of_optK hidden forall
+WHY mathcomp.boot.choice.tag_of_pairK hidden forall
+WHY mathcomp.boot.choice.pair_of_tagK hidden forall
+WHY mathcomp.boot.choice.opair_of_sumK hidden forall
+WHY mathcomp.boot.choice.bool_of_unitK hidden forall
+WHY mathcomp.boot.choice.GenTree.tree_ind other
+WHY mathcomp.boot.choice.GenTree.codeK hidden forall
+WHY mathcomp.boot.choice.hasChoice.choice_correct_subdef other(is_true)
+WHY mathcomp.boot.choice.hasChoice.choice_complete_subdef other(is_true)
+WHY mathcomp.boot.choice.hasChoice.choice_extensional_subdef hidden forall
+WHY mathcomp.boot.choice.choice_complete_subdef other(ex)
+WHY mathcomp.boot.choice.xchooseP equation
+WHY mathcomp.boot.choice.eq_xchoose hidden forall
+WHY mathcomp.boot.choice.chooseP equation
+WHY mathcomp.boot.choice.choose_id equation
+WHY mathcomp.boot.choice.eq_choose hidden forall
+WHY mathcomp.boot.choice.Choice_isCountable.pickleK hidden forall
+WHY mathcomp.boot.choice.isCountable.pickleK hidden forall
+WHY mathcomp.boot.choice.pickle_invK view
+WHY mathcomp.boot.choice.pickleK_inv hidden forall
+WHY mathcomp.boot.choice.pcan_pickleK hidden forall

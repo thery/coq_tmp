@@ -1,0 +1,35 @@
+AXFOR mathcomp.boot.generic_quotient.repr_ofK_subproof lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.generic_quotient.repr_ofK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.generic_quotient.pi_mono1 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.generic_quotient.QuotSubType.qreprK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.generic_quotient.QuotSubType.sortPx lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.generic_quotient.QuotSubType.sort_Sub lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.generic_quotient.equiv_ltrans lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.generic_quotient.equiv_rtrans lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.generic_quotient.encoded_equivE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.generic_quotient.encoded_equivP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.generic_quotient.eqmodE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.generic_quotient.eqquotE lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P

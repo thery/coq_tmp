@@ -1,0 +1,7 @@
+Tactic call choice.eq_choose.166 l1 ran for 0.016 secs (0.016u,0.s) (failure)
+Tactic call choice.eq_choose.166 alone ran for 1.048 secs (1.02u,0.s) (failure)
+Tactic call choice.eq_choose.166 lemmas ran for 2.444 secs (2.426u,0.001s) (failure)
+Tactic call choice.PCanHasChoice.181 l1 ran for 0.02 secs (0.019u,0.s) (failure)
+Tactic call choice.PCanHasChoice.181 alone ran for 0.728 secs (0.72u,0.002s) (failure)
+Tactic call choice.tagged_hasChoice.221 l1 ran for 0.015 secs (0.014u,0.s) (failure)
+Tactic call choice.tagged_hasChoice.221 alone ran for 0.044 secs (0.044u,0.s) (failure)

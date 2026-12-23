@@ -1,0 +1,56 @@
+WHY mathcomp.boot.finset.trivIset1 other(is_true)
+WHY mathcomp.boot.finset.trivIsetD view
+WHY mathcomp.boot.finset.trivIsetU view
+WHY mathcomp.boot.finset.coverD1 view
+WHY mathcomp.boot.finset.trivIsetI equation
+WHY mathcomp.boot.finset.cover_setI view
+WHY mathcomp.boot.finset.mem_pblock view
+WHY mathcomp.boot.finset.pblock_mem view
+WHY mathcomp.boot.finset.def_pblock view
+WHY mathcomp.boot.finset.same_pblock view
+WHY mathcomp.boot.finset.eq_pblock view
+WHY mathcomp.boot.finset.trivIsetU1 view
+WHY mathcomp.boot.finset.cover_imset view
+WHY mathcomp.boot.finset.trivIimset view
+WHY mathcomp.boot.finset.cover_partition view
+WHY mathcomp.boot.finset.partition0 view
+WHY mathcomp.boot.finset.partition_neq0 conversion
+WHY mathcomp.boot.finset.partition_trivIset view
+WHY mathcomp.boot.finset.partitionS equation
+WHY mathcomp.boot.finset.partitionD1 view
+WHY mathcomp.boot.finset.partitionU1 view
+WHY mathcomp.boot.finset.partition_set0 view
+WHY mathcomp.boot.finset.card_partition view
+WHY mathcomp.boot.finset.card_uniform_partition equation
+WHY mathcomp.boot.finset.partition_pigeonhole view
+WHY mathcomp.boot.finset.big_trivIset_cond view
+WHY mathcomp.boot.finset.big_trivIset hidden forall
+WHY mathcomp.boot.finset.set_partition_big_cond view
+WHY mathcomp.boot.finset.set_partition_big view
+WHY mathcomp.boot.finset.partition_disjoint_bigcup view
+WHY mathcomp.boot.finset.Pxx_subproof bool
+WHY mathcomp.boot.finset.equivalence_partitionP view
+WHY mathcomp.boot.finset.pblock_equivalence_partition view
+WHY mathcomp.boot.finset.pblock_equivalence view
+WHY mathcomp.boot.finset.equivalence_partition_pblock view
+WHY mathcomp.boot.finset.preim_partitionP view
+WHY mathcomp.boot.finset.preim_partition_pblock view
+WHY mathcomp.boot.finset.transversalP view
+WHY mathcomp.boot.finset.transversal_sub view
+WHY mathcomp.boot.finset.tiP_subproof view
+WHY mathcomp.boot.finset.sXP_subproof view
+WHY mathcomp.boot.finset.trX_subproof view
+WHY mathcomp.boot.finset.setI_transversal_pblock view
+WHY mathcomp.boot.finset.repr_mem_pblock hidden forall
+WHY mathcomp.boot.finset.repr_mem_transversal hidden forall
+WHY mathcomp.boot.finset.pblockK view
+WHY mathcomp.boot.finset.pblock_transversal view
+WHY mathcomp.boot.finset.card_transversal hidden forall
+WHY mathcomp.boot.finset.im_transversal_repr equation
+WHY mathcomp.boot.finset.partition_partition view
+WHY mathcomp.boot.finset.indexed_partition view
+WHY mathcomp.boot.finset.imset_trivIset view
+WHY mathcomp.boot.finset.imset0mem view
+WHY mathcomp.boot.finset.imset_partition bool
+WHY mathcomp.boot.finset.minset_eq conversion
+WHY mathcomp.boot.finset.minsetinf view
