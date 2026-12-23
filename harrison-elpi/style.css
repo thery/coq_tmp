@@ -8,6 +8,12 @@
 @font-face { font-family: "Text"; src: url(fonts/NotoSans-VF.ttf) format("truetype"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Text"; src: url(fonts/NotoSans-Italic-VF.ttf) format("truetype"); font-weight: 100 900; font-style: italic; font-display: swap; }
 @font-face { font-family: "Mono"; src: url(fonts/NotoSansMono-VF.ttf) format("truetype"); font-weight: 100 900; font-display: swap; }
+/* Arrows (⇒ ⇔ → …): Noto Sans Mono squeezes them into one narrow cell and Noto
+   Sans/Serif lack them, so they come from DejaVu Sans (arrows block only).
+   Declared last, so they take precedence for these characters. */
+@font-face { font-family: "Mono"; src: url(fonts/DejaVuSans-arrows.ttf) format("truetype"); unicode-range: U+2190-21FF; font-display: swap; }
+@font-face { font-family: "Text"; src: url(fonts/DejaVuSans-arrows.ttf) format("truetype"); unicode-range: U+2190-21FF; font-display: swap; }
+@font-face { font-family: "Display"; src: url(fonts/DejaVuSans-arrows.ttf) format("truetype"); unicode-range: U+2190-21FF; font-display: swap; }
 
 :root {
   --bg: #f7f5f0; --bg2: #efebe3; --card: #ffffff; --ink: #1c2230; --ink2: #4a5366; --muted: #7a8396;
