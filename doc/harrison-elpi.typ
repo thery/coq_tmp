@@ -1042,6 +1042,50 @@ The two "stamp problem" examples with `exists l` take 24 s and 82 s in Elpi
 (0.74 s and 2.85 s in OCaml): the formula after the last elimination has
 122 000 atoms, and the final `evalc` alone takes 6 s.
 
+= Complex quantifier elimination
+
+*What it computes* (`complex.ml`). Quantifier elimination for the
+complex numbers (algebraically closed fields of characteristic 0). Atoms
+become `p = 0` with `p` a canonical polynomial: `c + x * q`, `x` the first
+variable of the list in scope, `c` and `q` in the later variables. For
+`exists x` over a conjunction of equations and inequations, `cqelim` takes
+the equation of least degree in `x`, splits on whether its head coefficient
+is zero, reduces the other equations by pseudo-division, and in the end asks
+whether the last equation divides a power of the product of the
+inequations. The known signs of polynomials (zero, nonzero, positive,
+negative, modulo a constant factor) are threaded through the recursion.
+
+*OCaml.* The signs are an association list `sgns` passed to every
+function and returned by `assertsign`; a contradiction raises
+`Failure "assertsign"`, caught by `cqelim`; `split_zero` takes the two
+continuations as functions of the new list.
+
+*Elpi.*
+
+- A known sign is a local hypothesis `sign-of P S` (`P` monic). Assuming a
+  sign runs the continuation under one more hypothesis; the newest one comes
+  first, so it hides the older (a nonzero polynomial made positive), which
+  Harrison's `subtract` removes:
+  ```
+  assertsign P S K F :- monic P P1 Swf, swap Swf S S1,
+    if (sign-of P1 S0) true (S0 = S1), !,
+    (S1 = S0 ; S0 = sign.nonzero, (S1 = sign.pos ; S1 = sign.neg)), !,
+    sign-of P1 S1 =!=> K F.
+  ```
+  No list is passed around: the continuations of `split_zero` are goals.
+- The contradiction is failure of `assertsign`, tested with `if`.
+- Numbers: rationals from `num.elpi`, numerals read and written at each
+  operation as in Harrison's code; integer sums and products skip the gcd.
+
+*Tests* (`tests/complex-examples.elpi`): the 64 examples of `complex.ml`
+outside comments that stay within 63 bits, and its 7 polynomial identities
+(`polytest`); all results identical to OCaml's. The three examples that
+need larger numbers (see "Numbers in chapter 5") stop with "arithmetic
+overflow". Slowest: the identity with tenth powers (25 s in Elpi, 1.1 s in
+OCaml) and example 32 (3.6 s; 0.12 s): Elpi's arithmetic on numerals costs
+about 15 microseconds an operation (reading the decimal string, the checked
+operation, writing it back).
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,

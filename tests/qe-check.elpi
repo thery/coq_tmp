@@ -6,10 +6,12 @@ accumulate "../formulas".
 accumulate "../fol".
 accumulate check.
 
-% Proc maps the formula In to Out (Harrison's result): prints the input and
-% the result, and says whether it is identical or the same up to order.
+% Proc maps the formula In to Out (Harrison's result): prints the input, the
+% result and the time of Proc alone (reading a long expected result takes
+% longer), and says whether it is identical or the same up to order.
 pred qe string, (func form -> form), string, string.
-qe Label Proc In Out :- F = {parse In}, show-formula "Input" F, Proc F R, !,
+qe Label Proc In Out :- F = {parse In}, show-formula "Input" F, std.time (Proc F R) T, !,
+  if (T > 0.01) (print "  time of" Label T) true,
   show-formula Label R, negative-numerals {parse Out} E,
   if (R == E) true
     (if (ac-same R E) (print "  (as Harrison's result up to the order of conjuncts and disjuncts:" Out ")")
