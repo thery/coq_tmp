@@ -364,6 +364,40 @@ all of them.
 
 *Left.* Nothing. Elpi is 6 to 20 times slower (see the timings).
 
+= Binary decision diagrams
+
+*What it computes.* Tautology checking with reduced ordered BDDs
+(`bdd.ml`): `bddtaut`, and `ebddtaut`, which builds separate BDDs for the
+definitions of the definitional CNF.
+
+*OCaml.* Nodes are integers; a hash-consing table (unique table) from
+`(variable, left, right)` to nodes, and a computed table for `and`, in
+Harrison's finite partial functions.
+
+*Elpi.*
+
+- *Hash-consing in an integer map.* The state `bdd U E N C` holds the
+  unique table `U` as a `std.int.map` keyed by one integer
+  (`(V·B + L)·2B + R + B`, `B = 2^20`, nodes signed for negation), the
+  expansion table `E` (node → triple), the next node `N` and the computed
+  table `C` (a pair of nodes as one key). Elpi has no mutable hash table;
+  the builtin map (an OCaml `Map` inside Elpi, closed values only) is the
+  nearest.
+- *Cost of the tables.* On `mk_adder_test 4 2` the computed table gets
+  60 523 entries; a lookup costs about 2.3 µs; removing two of the lookups
+  per conjunction saves about 0.2 of 4.2 s, so the map operations take
+  about 20 % of the time, the rest is the Elpi goals around them.
+- Variables are numbered by hypotheses (`var-number`), in the sorted order
+  of the atoms as in OCaml; `bdd-and` makes its calls in the same order,
+  so the node counts are identical.
+
+*Tests* (`tests/bdd-examples.elpi`, 13): `bddtaut` and `ebddtaut` on
+`prime`, `mk_adder_test` and `ramsey` formulas; answers and number of
+nodes identical to OCaml on all (4 873 for `mk_adder_test 4 2`, 9 979 for
+`ebddtaut (prime 101)`, 19 845 for `ebddtaut (mk_adder_test 9 5)`).
+
+*Left.* Nothing. Elpi is about 10 times slower.
+
 = First-order terms and substitution
 
 *What it computes.* Free variables, substitution, universal closure and the
@@ -1507,4 +1541,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`order.ml`], [21], [19 → 24], [completion tests],
   [`completion.ml`], [81], [58 → 62 → 83 → 85], [9/9],
   [`stal.ml`], [122], [189], [19/19],
+  [`bdd.ml`], [85], [113], [13/13],
 )

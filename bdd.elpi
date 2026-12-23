@@ -1,0 +1,197 @@
+% Binary decision diagrams with complement edges (Harrison's bdd.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A node is an integer, its negation the opposite integer, 1 is true and -1
+% false, as in OCaml. Harrison's unique, expansion and computed tables are
+% finite partial functions threaded through the computation; here they are
+% Elpi's std.int.map (balanced trees, built into Elpi), threaded as an
+% argument (no `thread` combinator: input and output states are two
+% arguments). A key of the unique table, a triple (variable, left, right),
+% and a key of the computed table, a pair of nodes, are coded as one
+% integer. Variables are numbered in the order of their names (Harrison's
+% order (<) on atoms).
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+
+% A node: the number of its variable and its two children.
+data node.
+symb node : int -> int -> int -> node.
+
+% The unique table (code of a node -> number), the expansion table (number
+% -> node), the next number, and the computed table of conjunctions (code
+% of a pair -> number).
+data bdd.
+symb bdd : std.int.map int -> std.int.map node -> int -> std.int.map int -> bdd.
+
+% The number of an atom (its place among the atoms in order); the
+% terminals 1 and -1 have the variable of number `last`, after all others.
+:index (3) "DTree"
+func var-number form -> int.
+
+func last -> int.
+last 1048575.
+
+% The codes of nodes and pairs of nodes: at most 2^20 nodes and variables.
+func base -> int.
+base 1048576.
+
+func node-code int, int, int -> int.
+node-code V L R K :- base B, K is (V * B + L) * 2 * B + R + B.
+
+func pair-code int, int -> int.
+pair-code M1 M2 K :- base B, K is (M1 + B) * (2 * B + 1) + M2 + B.
+
+func new-bdd -> bdd.
+new-bdd (bdd U E 2 C) :- std.int.map.empty U, std.int.map.empty E, std.int.map.empty C.
+
+% The node of a number (the terminals: variable `last`, children 1).
+func expand-node bdd, int -> node.
+expand-node (bdd _ E _ _) N Nd :- N >= 0, !, expand-node.find E N Nd.
+expand-node (bdd _ E _ _) N (node V L1 R1) :- expand-node.find E {calc (0 - N)} (node V L R),
+  L1 is 0 - L, R1 is 0 - R.
+
+func expand-node.find std.int.map node, int -> node.
+expand-node.find E N Nd :- std.int.map.find N E Nd, !.
+expand-node.find _ _ (node V 1 1) :- last V.
+
+% The number of the node (V, L, R), made if it is not in the unique table.
+func lookup-unique bdd, int, int, int -> bdd, int.
+lookup-unique (bdd U E N C) V L R B M :- node-code V L R K,
+  if (std.int.map.find K U M0) (B = bdd U E N C, M = M0)
+     (std.int.map.add K N U U1, std.int.map.add N (node V L R) E E1, N1 is N + 1,
+      B = bdd U1 E1 N1 C, M = N).
+
+% A node, old or new; a node with equal children is its child, the left
+% child of a stored node is positive (complement edges).
+func mk-node bdd, int, int, int -> bdd, int.
+mk-node B _ L L B L :- !.
+mk-node B V L R B1 M :- L >= 0, !, lookup-unique B V L R B1 M.
+mk-node B V L R B1 M :- L1 is 0 - L, R1 is 0 - R, lookup-unique B V L1 R1 B1 M1, M is 0 - M1.
+
+% Conjunction of two nodes, with the computed table.
+func bdd-and bdd, int, int -> bdd, int.
+bdd-and B M1 M2 B -1 :- (M1 = -1 ; M2 = -1), !.
+bdd-and B 1 M2 B M2 :- !.
+bdd-and B M1 1 B M1 :- !.
+bdd-and (bdd U E N C) M1 M2 (bdd U E N C) M :- pair-code M1 M2 K, std.int.map.find K C M, !.
+bdd-and (bdd U E N C) M1 M2 (bdd U E N C) M :- pair-code M2 M1 K, std.int.map.find K C M, !.
+bdd-and B M1 M2 B4 M :- expand-node B M1 (node V1 L1 R1), expand-node B M2 (node V2 L2 R2),
+  split-and V1 L1 R1 M1 V2 L2 R2 M2 V LP1 LP2 RP1 RP2,
+  bdd-and B LP1 LP2 B1 L, bdd-and B1 RP1 RP2 B2 R, mk-node B2 V L R B3 M,
+  B3 = bdd U E N C, std.int.map.add {pair-code M1 M2} M C C1, B4 = bdd U E N C1.
+
+% The variable to split on, the first in the order, and the pairs of
+% children to combine.
+func split-and int, int, int, int, int, int, int, int -> int, int, int, int, int.
+split-and V L1 R1 _ V L2 R2 _ V L1 L2 R1 R2 :- !.
+split-and V1 L1 R1 _ V2 _ _ M2 V1 L1 M2 R1 M2 :- V1 < V2, !.
+split-and _ _ _ M1 V2 L2 R2 _ V2 M1 L2 M1 R2.
+
+% The other connectives, from conjunction and negation.
+func bdd-or bdd, int, int -> bdd, int.
+bdd-or B M1 M2 B1 M :- bdd-and B {calc (0 - M1)} {calc (0 - M2)} B1 N, M is 0 - N.
+
+func bdd-imp bdd, int, int -> bdd, int.
+bdd-imp B M1 M2 B1 M :- bdd-or B {calc (0 - M1)} M2 B1 M.
+
+func bdd-iff bdd, int, int -> bdd, int.
+bdd-iff B M1 M2 B3 M :- bdd-and B M1 M2 B1 N1,
+  bdd-and B1 {calc (0 - M1)} {calc (0 - M2)} B2 N2, bdd-or B2 N1 N2 B3 M.
+
+% The BDD of a formula; Sfn maps the numbers of the atoms defined so far
+% to their BDDs (empty for mkbdd: Harrison's mkbdde covers both).
+func mkbdd std.int.map int, bdd, form -> bdd, int.
+mkbdd _ B bot B -1.
+mkbdd _ B top B 1.
+mkbdd Sfn B (atom P As) B M :- var-number (atom P As) V, std.int.map.find V Sfn M, !.
+mkbdd _ B (atom P As) B1 M :- var-number (atom P As) V, mk-node B V 1 -1 B1 M.
+mkbdd Sfn B (neg P) B1 M :- mkbdd Sfn B P B1 N, M is 0 - N.
+mkbdd Sfn B (P && Q) B3 M :- mkbdd Sfn B P B1 M1, mkbdd Sfn B1 Q B2 M2, bdd-and B2 M1 M2 B3 M.
+mkbdd Sfn B (P || Q) B3 M :- mkbdd Sfn B P B1 M1, mkbdd Sfn B1 Q B2 M2, bdd-or B2 M1 M2 B3 M.
+mkbdd Sfn B (P --> Q) B3 M :- mkbdd Sfn B P B1 M1, mkbdd Sfn B1 Q B2 M2, bdd-imp B2 M1 M2 B3 M.
+mkbdd Sfn B (P <--> Q) B3 M :- mkbdd Sfn B P B1 M1, mkbdd Sfn B1 Q B2 M2, bdd-iff B2 M1 M2 B3 M.
+
+% G with the atoms of F numbered in order.
+pred with-numbers form, (pred).
+with-numbers F G :- atoms F As, std.map2 As {std.iota {std.length As}} var-number-rule Rs, Rs ==> G.
+
+func var-number-rule form, int -> (pred).
+var-number-rule A I (var-number A I).
+
+% Tautology checking: the BDD of F is true. N is the number of nodes made
+% (the counter, from 2, as Harrison's).
+pred bddtaut form.
+bddtaut F :- bddtaut.nodes F tt _.
+
+pred bddtaut.nodes form -> bool, int.
+bddtaut.nodes F T N :- with-numbers F (bddtaut.run F T N).
+
+pred bddtaut.run form -> bool, int.
+bddtaut.run F T N :- mkbdd {std.int.map.empty} {new-bdd} F (bdd _ _ N _) M, is-true M T.
+
+func is-true int -> bool.
+is-true 1 tt :- !.
+is-true _ ff.
+
+% ---------------------------------------------------------------------------
+% Definitions x <=> e are not expanded but given their BDD, after those of
+% the atoms of e.
+
+% The antecedent and consequent of an implication, a negation being p ==> false.
+func dest-nimp form -> form, form.
+dest-nimp (neg P) P bot :- !.
+dest-nimp (P --> Q) P Q.
+
+% A defining equivalence: an atom on one side (the left one first).
+func dest-iffdef form -> pair form form.
+dest-iffdef (atom X As <--> R) (pr (atom X As) R) :- !.
+dest-iffdef (R <--> atom X As) (pr (atom X As) R).
+
+func is-iffdef form.
+is-iffdef F :- dest-iffdef F _.
+
+func restore-iffdef pair form form, form -> form.
+restore-iffdef (pr X E) F ((X <--> E) --> F).
+
+func mk-imp form, form -> form.
+mk-imp P Q (P --> Q).
+
+% No atom of E is defined in Defs.
+func suitable-iffdef list (pair form form), pair form form.
+suitable-iffdef Defs (pr _ E) :- not (std.mem Defs (pr X _), mem X {atoms E}).
+
+% Order the definitions so that each one only uses atoms defined before;
+% further definitions of an atom already defined, and those that cannot be
+% ordered, go back into the formula as hypotheses.
+func sort-defs list (pair form form), list (pair form form), form -> list (pair form form), form.
+sort-defs Acc Defs F Sorted F1 :- std.mem Defs D, suitable-iffdef Defs D, !, D = pr X _,
+  std.partition Defs (defines X) Ps NonPs, std.filter Ps (not-same D) Ps1,
+  sort-defs [D|Acc] NonPs {std.fold-right Ps1 F restore-iffdef} Sorted F1.
+sort-defs Acc Defs F Sorted F1 :- std.rev Acc Sorted, std.fold-right Defs F restore-iffdef F1.
+
+func defines form, pair form form.
+defines X (pr X _).
+
+% The BDDs of the definitions, in order, then of the formula.
+func mkbdds std.int.map int, bdd, list (pair form form), form -> bdd, int.
+mkbdds Sfn B [] F B1 M :- mkbdd Sfn B F B1 M.
+mkbdds Sfn B [pr P E|Defs] F B2 M :- mkbdd Sfn B E B1 N, var-number P V,
+  std.int.map.add V N Sfn Sfn1, mkbdds Sfn1 B1 Defs F B2 M.
+
+% Tautology checking with the definitions of the antecedent.
+pred ebddtaut form.
+ebddtaut F :- ebddtaut.nodes F tt _.
+
+pred ebddtaut.nodes form -> bool, int.
+ebddtaut.nodes F T N :- with-numbers F (ebddtaut.run F T N).
+
+pred ebddtaut.run form -> bool, int.
+ebddtaut.run F T N :- (dest-nimp F L R, ! ; L = top, R = F),
+  std.partition {conjuncts L} is-iffdef Eqs NonEqs,
+  sort-defs [] {std.map Eqs dest-iffdef} {std.fold-right NonEqs R mk-imp} Defs F1,
+  mkbdds {std.int.map.empty} {new-bdd} Defs F1 (bdd _ _ N _) M, is-true M T.
