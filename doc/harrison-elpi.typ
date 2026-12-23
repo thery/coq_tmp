@@ -571,11 +571,13 @@ separate algorithm.
   pass (`fol.elpi`).
 - *Unification replaces `mgu`.* A resolvent chooses (by backtracking over
   `pick`) a set of literals of each clause and unifies them with Elpi's
-  unification; all resolvents are the solutions of this relation:
+  unification; all resolvents are the solutions of this relation (sixth
+  pass: the clauses are passed by number, `lits N L` gives a renamed copy
+  of the literals of clause `N`, and the resolvent is made rigid in one walk):
   ```
-  resolvent C1 C2 R :- fresh-instance C1 L1, fresh-instance C2 L2,
+  resolvent N1 N2 R :- lits N1 L1, lits N2 L2,
     pick L1 P Rest1, pick-complementary L2 P Rest2,
-    close {nub {std.append Rest1 Rest2}} R.
+    nub {std.append Rest1 Rest2} R, rigidify-literals R 0.
   ```
   `pick` enumerates the sublists in the order of all subsets but unifies
   each chosen literal at once, so the branches that cannot unify are cut
@@ -960,6 +962,37 @@ proof found"). The unification tests already check `f(x,g(y)) = f(y,x)`.
   s. Declaring the formula transformations (`psimplify`, `nnf`, `prenex`,
   ...) `:nooc` gave no measurable gain; they keep the check.
 
+= Sixth pass: representation
+
+The fifth pass found no single operation that dominates; this pass changes
+how the data is held and passed. Each change keeps the search: the given
+clauses of resolution (printed as rigid clauses at each step, on the eleven
+resolution tests) are the same before and after, up to the numbers of the
+clauses.
+
+- *Spilled calls inside a branch.* Elpi compiles a spilled call `{f X}`
+  that occurs inside a nested goal (a branch of `if`, a disjunction, the
+  right of `=>`) to `sigma Y\ f X Y, ...`, and running `sigma` copies its
+  body, with the data that the clause variables in it are bound to:
+  `tools/costs.elpi` measures 113 µs for a spill in an `if` branch with a
+  list of 1 000 numbers in scope, 1 µs with a clause variable instead. This was the
+  unexplained cost of completion (Fifth pass, Elpi costs): `std.append Cs
+  {std.flatten Pss} Cs1` in the else branch copied the pending pairs `Cs`
+  and the rules at each new rule. Resolution had two such spills, both
+  copying the used and queued clauses at each given-clause step
+  (`{std.rev News}`) or each kept clause (`{subsumed-by Cl}`); they are now
+  plain clause variables.
+- *Clauses as program clauses* (resolution). A clause `N` is the hypothesis
+  `pi x1 ... xn\ lits N [L1, ..., Lk]`; a resolution step asks `lits N L`,
+  and Elpi renames the clause in one copy, where applying the closure
+  copied the body once per binder (on p34, 2 052 instances: 6.5 → 3.8 ms,
+  in place). The used list and the given clause are clause numbers. The
+  resolvent is made rigid in one walk numbering its unknowns as it meets
+  them (`rigidify-literals`), instead of collecting them, reversing the
+  list and binding them. With the spills above: `resolution p46` 0.65 →
+  0.44 s, p34 unchanged (95 against 98 ms) (in one process, median of 5
+  alternated rounds, load 6).
+
 = Timings and line counts
 
 *Method* (`tools/bench.sh`). CPU time (user + system) of processes, Elpi
@@ -1191,6 +1224,8 @@ Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
   [same, goal holding a list of 1 000 numbers], [795],
   [extra: call of a partial application holding 1 000 numbers], [0.21],
   [extra: call of a lambda capturing 1 000 numbers], [285],
+  [extra: `if` with a clause variable in a branch, 1 000 numbers in scope (sixth pass)], [1.0],
+  [same, with a spilled call `{one}` in the branch (compiled to `sigma`)], [113],
   [extra: rebuilding (as `std.append`) a list of 100 small elements], [88],
   [same, elements of 200 numbers], [3 900],
   [same, the predicate declared `:nooc` (no occurs check)], [86],
@@ -1200,14 +1235,19 @@ Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
   [same, by `unsound_unif` (no occurs check)], [1.6],
 )
 
-An unexplained cost met in this pass: in `completion.elpi`, writing
-`std.append Cs {std.flatten Pss} Cs1` (a spilled call, in the else branch
-of an `if`, `Cs` holding the pending pairs) instead of `std.flatten Pss
-Ps1, std.append Cs Ps1 Cs1` made `complete` 3 times slower (4.24 against
-1.32 s for two runs, reproduced), with the same results. A trace shows the
-spilled call made once per new rule, after `Pss` is computed; a small test
-of a spilled call in an `if` branch holding a list of 1 000 numbers shows
-no extra cost. The cause is not found; the code keeps `std.flatten [Cs|Pss] Cs1`.
+A cost met in the fifth pass and explained in the sixth: in
+`completion.elpi`, writing `std.append Cs {std.flatten Pss} Cs1` (a spilled
+call, in the else branch of an `if`, `Cs` holding the pending pairs) instead
+of `std.flatten Pss Ps1, std.append Cs Ps1 Cs1` made `complete` 3 times
+slower (3.50 against 1.25 s for two runs in the sixth pass), with the same
+results. `elpi -print` shows the cause: a spill inside a nested goal becomes
+`sigma c0\ std.flatten Pss c0, std.append Cs c0 Cs1, rule-of E1 R1, R1 =>
+completing [E1|Eqs] Def Cs1 R`, and running a `sigma` copies its body with
+the data bound to the clause variables in it (`Cs`, `Eqs`, `Def`): the
+"lambda capturing 1 000 numbers" line of the table is the same operation.
+The fifth pass's small test had no bound data in the branch. The code keeps
+`std.flatten [Cs|Pss] Cs1`, and spills are kept out of nested goals where
+the clause variables hold large data (Sixth pass).
 
 Requests for Elpi that these measurements support, in the order of their
 effect on the examples:
@@ -1233,6 +1273,12 @@ effect on the examples:
   work-around).
 + *Beta-reduction without copying captured data.* A lambda that captures
   1 000 numbers costs 285 µs per application, a partial application 0.2 µs.
+  The same copy happens for every `sigma` run, and so for every call
+  spilled inside a nested goal (sixth pass): 113 µs for a spill in an
+  `if` branch with 1 000 numbers in scope, 1 µs with a clause variable
+  instead (`tools/costs.elpi`, minimal reproduction: `spill-in-if` and
+  `var-in-if`). Copying only the terms that contain the bound variable
+  (not the instantiated clause variables) would remove it.
 + *Startup.* 0.2 s for 2 000 lines (parsing 0.035, compilation 0.10, type
   checking 0.05, determinacy checking 0.05 s), the whole OCaml run of most
   examples being under 0.1 s; a cache of the compiled program would make
