@@ -37,12 +37,19 @@ let probes m =
                j = int_of_string j }
       | _ -> None) (read_lines (Printf.sprintf "bench/steps/probes_%s.txt" m))
 
+(* the logs read: the chunks and the reruns (MOD_C.txt, MOD_rK.txt), or
+   with STEPS_LOG=T only MOD_T.txt (a sample run again after a change of
+   meson) *)
+let logs = match Sys.getenv_opt "STEPS_LOG" with
+  | Some t -> "_" ^ Str.quote t ^ "\\.txt$"
+  | None -> "_r?[0-9]+\\.txt$"
+
 (* results: id -> list of (tag, time, success) *)
 let results m =
   let h = Hashtbl.create 997 in
   let re = Str.regexp "^Tactic call \\([^ ]+\\) \\([a-z0-9]+\\) ran for \\([0-9.]+\\) secs .*(\\(success\\|failure\\))$" in
   let files = Sys.readdir "bench/steps/log" |> Array.to_list
-              |> List.filter (fun f -> Str.string_match (Str.regexp (Str.quote m ^ "_[0-9]+\\.txt$")) f 0) in
+              |> List.filter (fun f -> Str.string_match (Str.regexp (Str.quote m ^ logs)) f 0) in
   List.iter (fun f -> List.iter (fun l ->
       if Str.string_match re l 0 then
         let id = Str.matched_group 1 l and tag = Str.matched_group 2 l in
