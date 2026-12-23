@@ -18,12 +18,17 @@ pred strip i:form, o:form.
 strip (all F) M :- !, strip (F _) M.
 strip M M.
 
-example "simplify" (gives psimplify "(forall x y. P(x) \\/ (P(y) /\\ false)) ==> exists z. Q" "(forall x. P(x)) ==> Q").
-example "nnf" (gives nnf "(forall x. P(x)) ==> ((exists y. Q(y)) <=> exists z. P(z) /\\ Q(z))"
+% Print the input S and its Skolemized form, which matches E (see skolem-match).
+pred skolemizes i:string, i:string, i:list string.
+skolemizes S E Sks :- show-formula "Input" {parse S},
+  skolemize {parse S} (g\ show-formula "skolemize" g, skolem-match g E Sks).
+
+example "simplify" (gives "psimplify" psimplify "(forall x y. P(x) \\/ (P(y) /\\ false)) ==> exists z. Q" "(forall x. P(x)) ==> Q").
+example "nnf" (gives "nnf" nnf "(forall x. P(x)) ==> ((exists y. Q(y)) <=> exists z. P(z) /\\ Q(z))"
   "(exists x. ~P(x)) \\/ (exists y. Q(y)) /\\ (exists z. P(z) /\\ Q(z)) \\/ (forall y. ~Q(y)) /\\ (forall z. ~P(z) \\/ ~Q(z))").
-example "pnf" (gives pnf "(forall x. P(x) \\/ R(y)) ==> exists y z. Q(y) \\/ ~(exists z. P(z) /\\ Q(z))"
+example "pnf" (gives "pnf (prenex normal form)" pnf "(forall x. P(x) \\/ R(y)) ==> exists y z. Q(y) \\/ ~(exists z. P(z) /\\ Q(z))"
   "exists x. forall z. ~P(x) /\\ ~R(y) \\/ Q(x) \\/ ~P(z) \\/ ~Q(z)").
-example "skolemize 1" (skolemize {parse "exists y. x < y ==> forall u. exists v. x * u < y * v"}
-  (g\ skolem-match g "~x < f_y(x) \\/ x * u < f_y(x) * f_v(u,x)" ["f_y", "f_v"])).
-example "skolemize 2" (skolemize {parse "forall x. P(x) ==> (exists y z. Q(y) \\/ ~(exists z. P(z) /\\ Q(z)))"}
-  (g\ skolem-match g "~P(x) \\/ Q(c_y) \\/ ~P(z) \\/ ~Q(z)" ["c_y"])).
+example "skolemize 1" (skolemizes "exists y. x < y ==> forall u. exists v. x * u < y * v"
+  "~x < f_y(x) \\/ x * u < f_y(x) * f_v(u,x)" ["f_y", "f_v"]).
+example "skolemize 2" (skolemizes "forall x. P(x) ==> (exists y z. Q(y) \\/ ~(exists z. P(z) /\\ Q(z)))"
+  "~P(x) \\/ Q(c_y) \\/ ~P(z) \\/ ~Q(z)" ["c_y"]).

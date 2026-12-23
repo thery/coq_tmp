@@ -9,5 +9,8 @@ accumulate check.
 example "rewrite 3 * 2 + 4" (
   Eqs = ["0 + x = x", "S(x) + y = S(x + y)", "0 * x = 0", "S(x) * y = y + x * y"],
   std.map Eqs parse Fs, rules Fs Rs,
-  (Rs => rewrite {parset "S(S(S(0))) * S(S(0)) + S(S(S(S(0))))"} R),
+  print {calc ("Rules: " ^ {std.string.concat ", " Eqs})},
+  T = {parset "S(S(S(0))) * S(S(0)) + S(S(S(S(0))))"}, print {calc ("Term: " ^ {ppt T})},
+  (Rs => rewrite T R),
+  print {calc ("rewrite (to normal form): " ^ {ppt R})},
   R = {parset "S(S(S(S(S(S(S(S(S(S(0))))))))))"}).

@@ -7,7 +7,11 @@ accumulate skolem.
 accumulate cong.
 accumulate check.
 
-example "ccvalid f5 f3" (ccvalid {parse "f(f(f(f(f(c))))) = c /\\ f(f(f(c))) = c ==> f(c) = c \\/ f(g(c)) = g(f(c))"}).
-example "ccvalid f4 f2 not valid" (not (ccvalid {parse "f(f(f(f(c)))) = c /\\ f(f(c)) = c ==> f(c) = c"})).
-example "ccvalid f(a)=b" (ccvalid {parse "a = b ==> f(a) = f(b)"}).
-example "ccvalid not f(a)=a" (not (ccvalid {parse "f(f(a)) = a ==> f(a) = a"})).
+% The formula S is (B = tt) or is not (B = ff) valid, by congruence closure.
+pred cc i:string, i:bool.
+cc S B :- show-formula "Formula" {parse S}, answers ccvalid {parse S} B "ccvalid (congruence closure)" "valid" "not valid".
+
+example "ccvalid f5 f3" (cc "f(f(f(f(f(c))))) = c /\\ f(f(f(c))) = c ==> f(c) = c \\/ f(g(c)) = g(f(c))" tt).
+example "ccvalid f4 f2 not valid" (cc "f(f(f(f(c)))) = c /\\ f(f(c)) = c ==> f(c) = c" ff).
+example "ccvalid f(a)=b" (cc "a = b ==> f(a) = f(b)" tt).
+example "ccvalid not f(a)=a" (cc "f(f(a)) = a ==> f(a) = a" ff).

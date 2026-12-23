@@ -10,18 +10,22 @@ accumulate herbrand.
 accumulate problems.
 accumulate check.
 
-% Prover P needs M ground instances on the problem Name, where the OCaml
-% code needs N: the counts differ on two problems, as the Herbrand universe
-% is enumerated in another order (the names of Skolem functions differ).
+% Print the problem Name, run the prover P (gilmore or davisputnam) on it and
+% print the number M of ground instances it tries; the book's OCaml code
+% tries N: the counts differ on two problems, as the Herbrand universe is
+% enumerated in another order (the names of Skolem functions differ).
 pred needs-as i:(func form -> int), i:string, i:int, i:int.
-needs-as P Name N M :- problem Name S, P {parse S} R,
-  (R = M ; print "  " Name ": got" R "expected" M "(OCaml" N ")", fail).
+needs-as P Name N M :- problem Name S, show-problem Name {parse S}, P {parse S} R,
+  print {calc ({std.any->string P} ^ ": valid, proved after trying " ^ {count R "ground instance" "ground instances"})},
+  if (N = M) true (print {calc ("  (the book's OCaml code tries " ^ {std.any->string N} ^ ": it enumerates the ground terms in another order)")}),
+  (R = M ; print "  got" R "expected" M, fail).
 
 % Prover P needs the same number N of instances as the OCaml code.
 pred needs i:(func form -> int), i:string, i:int.
 needs P Name N :- needs-as P Name N N.
 
-example "gilmore: exists x. forall y. P(x) ==> P(y)" (gilmore {parse "exists x. forall y. P(x) ==> P(y)"} _).
+example "gilmore: exists x. forall y. P(x) ==> P(y)" (sigma F N\ parse "exists x. forall y. P(x) ==> P(y)" F, show-formula "Formula" F,
+  gilmore F N, print {calc ("gilmore: valid, proved after trying " ^ {count N "ground instance" "ground instances"})}).
 example "gilmore p1" (needs gilmore "p1" 1).
 example "gilmore p24" (needs gilmore "p24" 1).
 example "gilmore p45" (needs gilmore "p45" 5).

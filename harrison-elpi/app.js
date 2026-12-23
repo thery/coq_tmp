@@ -65,35 +65,45 @@ function query(main, goal, onstart) {
 startWorker();
 
 // --------------------------------------------------------------- runners
-function showResult(box, r) {
-  let chip, cls;
-  if (r.stopped) { chip = 'stopped'; cls = 'err'; }
-  else if (r.msg && !r.ok) { chip = 'error'; cls = 'err'; }
-  else if (r.ok) { chip = 'success'; cls = 'ok'; }
-  else { chip = 'failure'; cls = 'no'; }
-  let h = `<div class="head"><span class="chip ${cls}">${chip}</span>`;
+// The result panel: what the query printed comes first, then the answer (the
+// values of its variables), then a small status line. For a test example
+// (check = true) the printed lines are the result, the answer is folded, and
+// the status says whether the result is the expected one written in the goal.
+// The status is also in data-status (success, failure, error, stopped).
+function showResult(box, r, check) {
+  let status, cls, mark;
+  if (r.stopped) { status = 'stopped'; cls = 'err'; mark = r.msg || 'stopped'; }
+  else if (r.msg && !r.ok) { status = 'error'; cls = 'err'; mark = 'error'; }
+  else if (r.ok) { status = 'success'; cls = 'ok'; mark = check ? '✓ the expected result' : '✓ success'; }
+  else { status = 'failure'; cls = 'no'; mark = check ? '✗ not the expected result' : 'no solution'; }
+  let h = '';
+  if (r.out) h += `<pre class="out">${esc(r.out.trimEnd())}</pre>`;
+  if (!r.stopped && !r.msg && !r.ok && !check) h += `<div class="note">The query has no solution: Elpi tried every possibility.</div>`;
+  if (r.answer) h += check ? `<details class="ansd"><summary>values of the goal's variables</summary><pre class="ans">${esc(r.answer.trimEnd())}</pre></details>`
+                           : `<pre class="ans">${esc(r.answer.trimEnd())}</pre>`;
+  if (r.msg && !r.stopped) h += `<pre class="msg">${esc(r.msg)}</pre>`;
+  if (r.err && !r.ok) h += `<pre class="msg">${esc(r.err.trimEnd())}</pre>`;
+  h += `<div class="head"><span class="chip ${cls}">${esc(mark)}</span>`;
   if (!r.stopped) h += `<span class="time">${r.ms < 1000 ? r.ms.toFixed(1) + ' ms' : (r.ms / 1000).toFixed(2) + ' s'}${r.loadMs > 5 ? ` · program compiled in ${(r.loadMs / 1000).toFixed(2)} s` : ''}</span>`;
   h += '</div>';
-  if (!r.stopped && !r.msg && !r.ok) h += `<div class="time">The query has no solution: Elpi tried every possibility.</div>`;
-  if (r.out) h += `<div class="lbl">printed</div><pre class="out">${esc(r.out.trimEnd())}</pre>`;
-  if (r.answer) h += `<div class="lbl">answer</div><pre class="ans">${esc(r.answer.trimEnd())}</pre>`;
-  if (r.msg) h += `<pre class="msg">${esc(r.msg)}</pre>`;
-  if (r.err && !r.ok) h += `<pre class="msg">${esc(r.err.trimEnd())}</pre>`;
   box.innerHTML = h;
+  box.dataset.status = status;
   box.classList.add('show');
 }
 
 function makeRunner(el) {
   const main = el.dataset.main, ta = $('textarea', el) || document.createElement('textarea');
+  // a test example of a chapter gallery: its expected result is written in the goal
+  const check = el.dataset.title === "Example";
   // the page's own queries print formulas with symbols (pp-unicode, see formulas.elpi); the test
   // examples keep Harrison's ASCII, since their expected results are those of his OCaml code
-  const unicode = main !== "intro.elpi" && el.dataset.title !== "Example";
+  const unicode = main !== "intro.elpi" && !check;
   ta.spellcheck = false;
   ta.value = ta.value.trim();
   const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 4 + 'px'; };
   const bar = document.createElement('div');
   bar.className = 'bar';
-  bar.innerHTML = `<span class="title">${el.dataset.title || 'Try it'}</span><span class="prog">${main}</span><span class="sp"></span>` +
+  bar.innerHTML = `<span class="pen" title="editable: change the query, then Run (or Ctrl+Enter)" aria-hidden="true">✎</span><span class="title">${el.dataset.title || 'Try it'}</span><span class="prog">${main}</span><span class="sp"></span>` +
     `<button class="btn stop" disabled><span class="sq"></span>Stop</button><button class="btn run"><span class="tri"></span>Run</button>`;
   el.prepend(bar);
   if (!ta.parentNode) el.append(ta);
@@ -105,7 +115,7 @@ function makeRunner(el) {
     busy = true; runB.disabled = true; stopB.disabled = false;
     box.innerHTML = `<div class="head"><span class="chip wait">waiting</span></div>`; box.classList.add('show');
     const r = await query(main, unicode ? `pp-unicode => (${ta.value})` : ta.value, () => { box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; });
-    showResult(box, r);
+    showResult(box, r, check);
     busy = false; runB.disabled = false; stopB.disabled = true;
     return r;
   }
@@ -124,7 +134,7 @@ async function examples(el) {
   const { main, examples: list } = EXAMPLES[el.dataset.file];
   el.innerHTML = `<div class="eh"><h4>All ${list.length} test examples</h4><span class="score"></span><span class="sp"></span>` +
     `<button class="iconbtn runall">Run all</button></div>` +
-    `<p class="explain">${el.dataset.intro || 'Each one is a goal that must succeed: the expected results, those of the original programs, are written inside the goal.'} Click one to load it below and run it.</p>` +
+    `<p class="explain">${el.dataset.intro} Click one to load it below and run it; a small mark under its output says whether the result is the expected one, written in the goal (Harrison\'s result; where ours differs, the output says so).</p>` +
     `<div class="chips ${list.length <= 30 ? 'all' : ''}"></div>` +
     `<div class="runner" data-main="${main}" data-title="Example"><textarea></textarea></div>`;
   const chips = $('.chips', el), r = makeRunner($('.runner', el)), score = $('.score', el);
