@@ -3,9 +3,10 @@
 # verdict, seconds (TIMEOUT seconds each, default 60).
 # ./testi.sh [NAME...]   all problems, or the ones named
 # ./testi.sh show NAME   prints a certificate
+# MEM: memory limit in KB (default 4000000).
 cd "$(dirname "$0")" || exit 1
 eval "$(opam env --switch=native 2>/dev/null)"
-ulimit -v 8000000
+ulimit -v "${MEM:-4000000}"
 elpi_run () { timeout "$1" nice -n 19 elpi -exec "$2" testi.elpi -- "$3" 2>&1; }
 if [ "$1" = show ]; then
   elpi_run 300 show "$2" | grep -A1000 '^c-' | sed '/^$/,$d'

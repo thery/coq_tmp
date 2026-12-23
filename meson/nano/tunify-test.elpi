@@ -9,16 +9,16 @@ accumulate nanoi.
 
 % [case Name S T N]: tunify S [] T has N solutions (a, b, c constants).
 pred case o:string, o:pstr, o:pstr, o:int.
-case "aVb=Wb" [A, V, B] [W, B] 0 :- consts A B _.
-case "Wb=aVb" [W, B] [A, V, B] 0 :- consts A B _.
-case "aVbc=Wc" [A, V, B, C] [W, C] 1 :- consts A B C.
-case "Vb=aW" [V, B] [A, W] 1 :- consts A B _.
-case "aV=Wb" [A, V] [W, B] 1 :- consts A B _.
-case "aVbX=Wb" [A, V, B, X] [W, B] 1 :- consts A B _.
-case "WbX=aVb" [W, B, X] [A, V, B] 1 :- consts A B _.
-case "VX=ab" [V, X] [A, B] 3 :- consts A B _.
-case "aVX=Wbc" [A, V, X] [W, B, C] 3 :- consts A B C.
-case "VbX=aWc" [V, B, X] [A, W, C] 1 :- consts A B C.
+case "aVb=Wb" [A, V_, B] [W_, B] 0 :- consts A B _.
+case "Wb=aVb" [W_, B] [A, V_, B] 0 :- consts A B _.
+case "aVbc=Wc" [A, V_, B, C] [W_, C] 1 :- consts A B C.
+case "Vb=aW" [V_, B] [A, W_] 1 :- consts A B _.
+case "aV=Wb" [A, V_] [W_, B] 1 :- consts A B _.
+case "aVbX=Wb" [A, V_, B, X_] [W_, B] 1 :- consts A B _.
+case "WbX=aVb" [W_, B, X_] [A, V_, B] 1 :- consts A B _.
+case "VX=ab" [V_, X_] [A, B] 3 :- consts A B _.
+case "aVX=Wbc" [A, V_, X_] [W_, B, C] 3 :- consts A B C.
+case "VbX=aWc" [V_, B, X_] [A, W_, C] 1 :- consts A B C.
 
 % Three prefix constants.
 pred consts o:pre, o:pre, o:pre.

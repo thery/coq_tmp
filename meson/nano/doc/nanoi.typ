@@ -299,6 +299,14 @@ accepts all of them, and rejects one with a constant changed.
 classical-only or invalid formulas, 10 first-order theorems and 7
 first-order classical-only formulas. `./testi.sh`: all 46 as expected.
 
+*Search fingerprint.* `steps` in `benchi/bench.elpi` (`elpi -I .. -I .
+-exec steps FILE -- STAGE` in `benchi`) counts, on a proved problem, the
+literals the search tries to close and the extension candidates it takes
+from the database. On the 21 proofs of the sample below the second count
+is nanoCoP-i's extension count where we have it (SYJ202+1.005 6354,
+SYJ204+1.011 4187, SYJ204+1.012 8295, SYJ205+1.020 1165). Both counts are
+unchanged, on all 21, by the cleaning pass of 23 December.
+
 *Same steps as nanoCoP-i.* (The counts below were measured again after the last
 changes, one job.) Otten's prover was run with counters added
 (extensions, reductions, final unifications) and with one setting at a

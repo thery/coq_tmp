@@ -44,3 +44,24 @@ answer. Search times (load 10-15): 1-17 in 0.05 s together, 18-46 (28
 problems) in 61 s together, of which p38 46 s and p34 15 s; p43 not solved.
 Building the certificate costs about 11 % of the search time (see the
 document).
+
+# nanoi: nanoCoP-i 2.0 in λProlog
+
+An intuitionistic first-order prover, a faithful port of Otten's
+nanoCoP-i 2.0 (same matrix, same steps in the same order, same settings
+and strategy schedule, same prefix unification; each rule cites the line
+of `nanocopi20_swi.pl` it follows). Propositional certificates are
+translated into certificates of the Rocq checker `icheck`
+(`MesonIConn.v`, branch meson-sound) and checked by Rocq: that proves the
+formula forced in every finite Kripke model (`icheck_sound`), not yet a
+Rocq proof of the Prop goal. First-order certificates are not checked.
+Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
+
+| file | content |
+|---|---|
+| [nanoi.elpi](nanoi.elpi) | the prover |
+| [toicheck.elpi](toicheck.elpi) | certificates → `icheck` certificates, printed as Rocq |
+| [problems-i.elpi](problems-i.elpi), [testi.elpi](testi.elpi), [testi.sh](testi.sh) | 46 problems and their driver (`./testi.sh`: all ok) |
+| [icheck-test.elpi](icheck-test.elpi) | Rocq file checking the 18 valid propositional problems |
+| [tunify-test.elpi](tunify-test.elpi) | T-string unification against Otten's `tunify` (solution counts) |
+| [benchi/](benchi) | ILTP runs with Otten's 12-stage schedule (`run.sh`), Rocq checks (`rocq.sh`), search fingerprint (`bench.elpi`, `steps`) |
