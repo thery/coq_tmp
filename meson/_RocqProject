@@ -12,6 +12,7 @@ MesonNC.v
 MesonIConn.v
 MesonFTerm.v
 MesonFCheck.v
+MesonNano.v
 IMeson.v
 bench/Problems.v
 bench/TermSize.v
@@ -27,3 +28,5 @@ tests/NonClausal.v
 tests/IConn.v
 tests/IConnProp.v
 tests/FCheck.v
+tests/Nano.v
+tests/NanoPelletier.v

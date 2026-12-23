@@ -242,3 +242,41 @@ analogy, not measurements.
   is not a whole β child of the deepest β node separating it from the
   connected literal (the sibling then has other elements, which nano does
   not prove); it would need a rule `FBeta` with one child.
+- **Step 3: the tactic `nano` done** (MesonNano.v).  On a first-order
+  goal (with the facts `nano [h1; ..; hn]` as premises) the Elpi side
+  reifies the goal into `g : xform` (`fform` with ¬, ⇔, ⊤, ⊥) and an
+  interpretation: the domain `D` (the type of the quantifiers; one type
+  only), an element `d0` (a variable of type `D` of the context or of
+  the section), tables `F`, `P` of the symbols (a symbol is a head with
+  its arguments outside `D`, applied to its arguments in `D`); runs nano
+  (nano-core.elpi + nano.elpi, settings `[cut, comp 7]`), translates the
+  certificate with `tofcheck.elpi` (symbols given by number: `pa`, `fa`,
+  `fcert-syms` returns the tables) and refines the goal with
+  `nanof_sound kt kf g c _ D d0 F P h1 .. hn`; the remaining goal
+  `fcheck (nanof kt kf g) c` is closed by `vm_compute`.  `nanof` reads
+  `g` as nano reads its input (¬A = A ⇒ ⊥, A ⇔ B = (A ⇒ B) ∧ (B ⇒ A),
+  ⊤ = kt ⇒ kt, ⊥ = kf ∧ ¬kf), `nanof_holds`: same meaning in every
+  interpretation.  `make` puts nano's files and tofcheck.elpi in one
+  file (nanocheck/nano-rocq.elpi): Rocq-Elpi does not resolve nano's
+  `accumulate nano-core.`
+- What the kernel checks, at `Qed`: the goal is convertible to
+  `A1 -> .. -> An -> G` = `xholds d0 F P [::] g` (unfolding `xholds`,
+  `teval` and the tables), `fcheck` (by `vm_compute`), the proofs of
+  `nanof_sound`, `nanof_holds`, `fcheck_sound`.  `Print Assumptions`
+  (drinker, Pelletier 48): `Classical_Prop.classic` only.  Not trusted:
+  the reification, nano's search, the translation.  Trusted: the
+  kernel, its virtual machine (`vm_compute`) and the axiom `classic`.
+- Tests (tests/Nano.v, tests/NanoPelletier.v, built by make).
+  Pelletier 1-46 as Rocq goals on a type `T` with an element `t0`,
+  uninterpreted symbols (generated from nano/problems.elpi by
+  nanocheck/pelletier.elpi): 45 of 46 proved, p38 not (nano finds no
+  proof, as before).  Times (rocq compile -time, load about 5): `nano`
+  2.24 s for the 45 (search, translation, refine, vm_compute), at most
+  0.43 s (p34); `Qed` 0.38 s in all, at most 0.14 s; the file 3.6 s,
+  450 MB.  Others: the drinker, facts given as hypotheses, an atom with
+  an argument outside the domain (`R x 3`).
+- Equality: the checker has none; `x = y` is an atom (the predicate
+  `@eq T`) and the axioms are given as facts, Rocq lemmas: Pelletier 48
+  (`eq_sym`, `eq_trans`), 51 (`eq_refl`, `eq_sym`, `eq_trans`) and a
+  congruence (`eq_trans`, `f_equal`) are proved; Pelletier 49 (`eq_sym`,
+  `eq_trans`, a congruence of P) is not: nano finds no proof in 900 s.

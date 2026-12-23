@@ -43,6 +43,18 @@ type fdelta fcert -> fcert.
 % The value of a variable left free by the search.
 type fdefault ind.
 
+% Symbols given by number (the Rocq tactic nano, MesonNano.v): the
+% predicate K and the function K applied to their arguments, named "p:K"
+% and "f:K" in the tables.
+type pa int -> list ind -> form.
+type fa int -> list ind -> ind.
+
+pred pname i:int, o:string.
+pname K S :- S is "p:" ^ {std.any->string K}.
+
+pred fname i:int, o:string.
+fname K S :- S is "f:" ^ {std.any->string K}.
+
 % ---------------------------------------------------------------- symbols
 
 % Function and predicate symbols, numbered by their first occurrence.
@@ -62,11 +74,15 @@ collect (imp A B) F0 P0 F P :- !, collect A F0 P0 F1 P1, collect B F1 P1 F P.
 collect (iff A B) F0 P0 F P :- !, collect A F0 P0 F1 P1, collect B F1 P1 F P.
 collect (all B) F0 P0 F P :- !, pi x\ collect (B x) F0 P0 F P.
 collect (ex B) F0 P0 F P :- !, pi x\ collect (B x) F0 P0 F P.
+collect (pa K Args) F0 P0 F P :- !,
+  add-name {pname K} P0 P, std.fold Args F0 collect-term F.
 collect A F0 P0 F P :- constant A H Args, !,
   add-name {std.any->string H} P0 P, std.fold Args F0 collect-term F.
 
 pred collect-term i:any, i:list string, o:list string.
 collect-term T F F :- name T, !.
+collect-term (fa K Args) F0 F :- !,
+  add-name {fname K} F0 F1, std.fold Args F1 collect-term F.
 collect-term T F0 F :- constant T H Args, !,
   add-name {std.any->string H} F0 F1, std.fold Args F1 collect-term F.
 
@@ -98,11 +114,13 @@ reify C (or A B) (qor RA RB) :- !, reify C A RA, reify C B RB.
 reify C (imp A B) (qimp RA RB) :- !, reify C A RA, reify C B RB.
 reify C (all B) (qall R) :- !, pi x\ reify [x|C] (B x) R.
 reify C (ex B) (qex R) :- !, pi x\ reify [x|C] (B x) R.
+reify C (pa K Args) (qatom N Ts) :- !, psym {pname K} N, std.map Args (rterm C) Ts.
 reify C A (qatom N Ts) :- constant A H Args, !,
   psym {std.any->string H} N, std.map Args (rterm C) Ts.
 
 pred rterm i:list any, i:any, o:rterm.
 rterm C T (tvar I) :- name T, !, var-index C T 0 I.
+rterm C (fa K Args) (tfun N Ts) :- !, fsym {fname K} N, std.map Args (rterm C) Ts.
 rterm C T (tfun N Ts) :- constant T H Args, fsym {std.any->string H} N,
   std.map Args (rterm C) Ts.
 
@@ -116,11 +134,13 @@ pred gterm i:any, o:rterm.
 gterm T R :- var T, !, T = fdefault, gterm T R.
 gterm fdefault (tfun N []) :- !, ndefault N.
 gterm (sk I Xs) (tsk Q Rs) :- !, dpos I Q, std.map Xs gterm Rs.
+gterm (fa K Args) (tfun N Rs) :- !, fsym {fname K} N, std.map Args gterm Rs.
 gterm T (tfun N Rs) :- constant T H Args, fsym {std.any->string H} N,
   std.map Args gterm Rs.
 
 % [gatom A K Ts]: the ground atom A.
 pred gatom i:form, o:int, o:list rterm.
+gatom (pa J Args) K Ts :- !, psym {pname J} K, std.map Args gterm Ts.
 gatom A K Ts :- constant A H Args, psym {std.any->string H} K, std.map Args gterm Ts.
 
 pred pol-bool i:pol, o:bool.
@@ -499,7 +519,12 @@ covered Path SY Pre D :-
 % [fcert F C R T]: R is the reified F, T the fcheck certificate of nano's
 % certificate C of F; H the context (symbols, numbering, tree).
 pred fcert i:form, i:cert, o:rform, o:fcert.
-fcert F (c-start I Vs Cs) R T :-
+fcert F C R T :- fcert-syms F C R T _ _.
+
+% [fcert-syms F C R T Fs Ps]: the same, with the tables of function and
+% predicate symbols (the symbol of number N is the element N).
+pred fcert-syms i:form, i:cert, o:rform, o:fcert, o:list string, o:list string.
+fcert-syms F (c-start I Vs Cs) R T Fs Ps :-
   collect F [] [] Fs Ps, symbols Fs Ps Hs,
   Hs => (reify [] F R, num [] ff R 1 _ [] Ns,
          Ns => tree R => (cpos I Y, down [] Y [] Vs [] Cs T)), !.
