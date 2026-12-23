@@ -1033,7 +1033,50 @@ and 0.080 s, `resolution p34` 0.0081 and 0.0057 s), so the ratios are
 known to about that much; the alternated runs given with each change
 (Resolution, Tableaux) measure the changes better.
 
-*Under 2 times OCaml* (procedure): `tautology (ramsey 3 3 6)`, `dplltaut
+*Fifth pass* (all examples; `tools/bench.sh`, median of 5; "start" is the
+code at `a161593` measured at 01:00 under load 6.5, "end" the code at
+`85fef80` measured at 10:45 under load 10 falling to 5; procedure times of
+Elpi in seconds, ratios against the OCaml of the same run, OCaml column
+from the end run):
+
+#table(
+  columns: 6,
+  [*Example*], [*OCaml* (s)], [*Elpi start*], [*Elpi end*], [*procedure*], [*total*],
+  [`tautology prime 7`], [0.0034], [0.0117], [0.0093], [3.2 → 2.7], [53.2 → 52.0],
+  [`tautology ramsey 3 3 6`], [0.2900], [0.2500], [0.2500], [0.8 → 0.9], [1.7 → 1.6],
+  [`dptaut prime 11`], [0.0515], [0.1860], [0.1680], [3.5 → 3.3], [7.2 → 6.8],
+  [`dplltaut prime 11`], [0.0114], [0.0530], [0.0370], [4.2 → 3.2], [24.0 → 18.2],
+  [`dplltaut prime 9`], [0.0116], [0.0500], [0.0405], [4.4 → 3.5], [21.9 → 17.3],
+  [`dplltaut prime 13`], [0.0116], [0.0630], [0.0460], [4.9 → 4.0], [22.9 → 23.8],
+  [`dplltaut prime 17`], [0.1025], [0.1750], [0.1212], [1.6 → 1.2], [3.4 → 3.2],
+  [`dptaut ramsey 3 3 6`], [0.2700], [0.7100], [0.7500], [2.9 → 2.8], [3.5 → 3.4],
+  [`dplltaut ramsey 3 3 6`], [0.0110], [0.0500], [0.0500], [5.7 → 4.5], [26.1 → 27.3],
+  [`gilmore p45`], [0.1967], [0.3233], [0.2800], [1.9 → 1.4], [3.5 → 2.6],
+  [`davisputnam p29`], [1.5200], [3.6500], [3.7100], [2.3 → 2.4], [2.5 → 2.6],
+  [`davisputnam p36`], [0.0620], [0.1800], [0.1440], [2.6 → 2.3], [5.4 → 5.2],
+  [`tab p34`], [0.0688], [0.3250], [0.2700], [3.7 → 3.9], [5.9 → 6.7],
+  [`tab p45`], [0.0675], [0.1733], [0.1400], [2.5 → 2.1], [5.1 → 4.9],
+  [`tab p55`], [0.4200], [1.0400], [0.8400], [2.4 → 2.0], [2.9 → 2.6],
+  [`resolution p34`], [0.0060], [0.1160], [0.0920], [18.4 → 15.3], [54.9 → 50.3],
+  [`resolution p46`], [0.0800], [0.4000], [0.4800], [3.6 → 6.0], [5.9 → 8.8],
+  [`meson p38`], [0.0580], [0.0820], [0.0570], [1.3 → 1.0], [4.1 → 4.9],
+  [`meson p42`], [0.0560], [0.1010], [0.0750], [2.0 → 1.3], [6.6 → 4.6],
+  [`meson p43`], [0.0850], [0.0840], [0.0470], [1.0 → 0.6], [4.0 → 2.9],
+  [`meson p45`], [0.1280], [0.1150], [0.0790], [0.8 → 0.6], [2.8 → 2.3],
+  [`meson p46`], [0.0670], [0.1130], [0.0770], [1.7 → 1.1], [5.6 → 5.2],
+  [`complete group`], [0.1900], [0.3950], [0.4600], [2.3 → 2.4], [3.9 → 3.6],
+  [`complete_and_simplify group`], [0.1980], [0.4750], [0.4500], [2.7 → 2.3], [4.1 → 3.5],
+)
+
+Under the same load the start and end codes give `resolution p46` 0.51
+and 0.53 s (alternated, 9 rounds): its 6.0 comes from an OCaml reading of
+0.080 s, against 0.11 to 0.13 s in the other runs. `tab p34` and
+`complete` did not change in this pass (no change touches them; 3.7 → 3.9
+and 2.3 → 2.4 are noise); the gains are on MESON (stored assumption
+counts), Gilmore and the short DPLL runs (sets), and `resolution p34`
+(clause conversion).
+
+*Under 2 times OCaml* (procedure, fourth pass): `tautology (ramsey 3 3 6)`, `dplltaut
 (prime 17)`, `gilmore p45`, `tab p55` (2.0), the five MESON problems
 (p42 at 2.0). *Not under 2 times*: the short propositional runs (2.3 to
 5.2), the first-order Davis–Putnam (2.1, 2.2), `tab p34` and `p45` (3.8,
@@ -1041,6 +1084,13 @@ known to about that much; the alternated runs given with each change
 above 2 times OCaml everywhere but `tautology (ramsey 3 3 6)`: the 0.2 s
 of Elpi startup alone is 15 to 50 times the whole OCaml run of the short
 examples.
+After the fifth pass (procedure, end run above): under 2 times OCaml, the
+five MESON problems (0.6 to 1.3), `gilmore p45` (1.4), `tautology
+(ramsey 3 3 6)`, `dplltaut (prime 17)`, `tab p55` (2.0); not under 2
+times, `tab p45` (2.1), the first-order Davis–Putnam (2.3, 2.4),
+completion (2.3, 2.4), `tautology (prime 7)` and `dptaut` (2.7 to 3.3),
+the short DPLL runs (3.2 to 4.5), `tab p34` (3.9), `resolution p46`
+(about 4 to 6) and `resolution p34` (15).
 
 == Where the time goes
 
@@ -1199,23 +1249,23 @@ after the tests.
 == Line counts
 
 Lines without blank lines and comments (OCaml without its example sections;
-Elpi: port → first cleaning → second pass → third pass (→ fourth pass for resolution and tableaux); the third pass moved
+Elpi: port → first cleaning → second pass → third pass (→ fourth pass for resolution and tableaux → fifth pass for `lib`, `prop`, `fol`, `resolution`; each `:nooc` attribute counts as a line); the third pass moved
 the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
 
 #table(
   columns: 4,
   [*File*], [*OCaml*], [*Elpi*], [*Examples passing*],
-  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47)], [—],
-  [`prop.ml`], [152], [156 → 173 → 179], [19/19],
+  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47 → 72)], [—],
+  [`prop.ml`], [152], [156 → 173 → 179 → 195], [19/19],
   [`propexamples.ml`], [73], [81 → 81], [6/6],
   [`defcnf.ml`], [46], [25 → 37 → 46 → 47], [defcnf part of `dp`],
   [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 137 → 138], [13/13],
-  [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64 → 82], [—],
+  [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64 → 82 → 83], [—],
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50 → 54 → 49], [9/9],
   [`unif.ml`], [22], [2], [4/4],
   [`tableaux.ml`], [51], [34 → 35 → 46 → 32 → 35], [125/125],
-  [`resolution.ml`], [103], [55 → 71 → 69 → 127], [11/11],
+  [`resolution.ml`], [103], [55 → 71 → 69 → 127 → 122], [12/12],
   [`meson.ml`], [57], [35], [59/59],
   [`cong.ml`], [34], [21], [4/4],
   [`rewrite.ml`], [12], [10 → 11 → 16 → 14], [1/1],
