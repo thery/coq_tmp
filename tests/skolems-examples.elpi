@@ -1,0 +1,37 @@
+% Example of skolems.ml; expected results from Harrison's OCaml code
+% (tools/ocaml/skolems.ml), without its old_ prefixes (see skolems.elpi).
+accumulate "../formulas".
+accumulate "../fol".
+accumulate "../skolem".
+accumulate "../skolems".
+accumulate check.
+
+% Skolemizing the formulas Ss together gives formulas matching Es, whose
+% free variables and Skolem functions Sks (distinct across the formulas)
+% stand for the universal variables and the fresh constants.
+pred skolemizes-to list string, list string, list string.
+skolemizes-to Ss Es Sks :- std.map Ss parse Fs, std.forall Fs (show-formula "Input"),
+  skolemizes Fs (skolemizes.check Es Sks).
+
+pred skolemizes.check list string, list string, list form.
+skolemizes.check Es Sks Rs :- std.forall Rs (show-formula "skolemizes"),
+  std.map Sks new-unknown Us, std.map2 Sks Us skolem-rule Hs,
+  Hs ==> std.map Es parse-skolem Ms, std.map Rs strip Ss,
+  (Ss = Ms ; print "  expected:" Es, fail).
+
+% The Skolem function named N of the expected formulas is the unknown F.
+func skolem-rule string, string -> (pred).
+skolem-rule N F (pi As Bs\ copy (fn N As) (fn F Bs) :- !, std.map As copy Bs).
+
+pred parse-skolem string -> form.
+parse-skolem S E :- unknowns {parse S} E1, copyf E1 E.
+
+% Instantiate the universal prefix with unknowns.
+pred strip form -> form.
+strip (all F) M :- !, strip (F _) M.
+strip M M.
+
+example "skolemizes" (skolemizes-to ["∃x y. x + y = 2", "∀x. ∃y. x + 1 = y"]
+  ["c_x + c_y = 2", "x + 1 = f_y(x)"] ["c_x", "c_y", "f_y"]).
+example "skolemizes with functions" (skolemizes-to ["∀x. ∃y. P(x,y) ∧ f(y) = x", "∃x. ∀y. ∃z. Q(x,f(y),z)"]
+  ["P(x,f_y(x)) ∧ f(f_y(x)) = x", "Q(c_x,f(y),f_z(y))"] ["f_y", "c_x", "f_z"]).

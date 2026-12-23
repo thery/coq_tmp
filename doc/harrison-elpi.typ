@@ -827,6 +827,26 @@ implement the search.
 OCaml solves within 20 s give the OCaml depths (compared up to the order of
 the disjuncts).
 
+= Skolemising a set of formulas
+
+*What it computes.* `skolems.ml`: Skolemisation of several formulas
+together, with fresh Skolem functions shared by the whole set (used to
+add definitions to a theory).
+
+*OCaml.* Renames the existing functions `f` to `old_f` so that the new
+names `f_y` cannot clash, then threads the list of used names.
+
+*Elpi.* Skolem functions are fresh constants (eigenvariables, see
+Skolemisation), which cannot clash with any existing symbol, so the
+`old_` renaming has nothing to do and is left out (a comment says so); the
+counting of the existentials and the threading are as in OCaml.
+
+*Tests* (`tests/skolems-examples.elpi`, 2): Harrison's two examples,
+identical to OCaml up to the names of the Skolem functions and the `old_`
+prefixes.
+
+*Left.* Nothing.
+
 = Congruence closure
 
 *What it computes.* Validity of universal formulas built from equations, by
@@ -1577,4 +1597,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`stal.ml`], [122], [189], [19/19],
   [`bdd.ml`], [85], [113], [13/13],
   [`prolog.ml`], [36], [69 (with `elpi-prolog`)], [10/10],
+  [`skolems.ml`], [13], [13], [2/2],
 )
