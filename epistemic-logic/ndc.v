@@ -1,0 +1,499 @@
+(* The classical modal logic K: natural deduction, its agreement with the
+   sequent calculus, decidability, Kripke semantics and completeness.
+
+   Main results: [gk3cCut_iff_ndc] (a single-succedent sequent is
+   derivable iff natural deduction derives it), [ndcP] (decision
+   procedure) and [completeness] (for all Kripke models).  The worlds of
+   the canonical model are the maximal consistent sets of subformulas of
+   the input and their negations: the finite type [mcTheory] of rules.v,
+   obtained by declaring [ndc] a classical calculus ([ndc_lcalc]).  Relies
+   on forms.v, rules.v and gk3c.v (the calculus it is proved equivalent
+   to).
+
+   Transcription in mathcomp style of completenessK.v of Hagemeier and
+   Kirst (see README.md).
+
+   Definitions:
+        ndc A s == natural deduction for K
+       ndcb A s == its decision procedure
+         neg B == the negations of the formulas of B
+       kmodel == the Kripke models for K
+   entailsK A s == s holds in every world of every model where A holds
+   negateAll L == the formulas of L and their negations (rules.v) *)
+
+From mathcomp Require Import all_boot.
+From EpistemicLogic Require Import forms rules gk3c.
+Import CExtend.
+
+Set Implicit Arguments.
+Unset Strict Implicit.
+Unset Printing Implicit Defensive.
+
+Implicit Types (A B L : seq form) (s t u : form).
+
+(* Inclusions between explicit contexts. *)
+Local Ltac subs := let H := fresh in move=> H;
+  rewrite /= ?(inE, mem_cat) in H *; repeat (case/orP: H => H);
+  by rewrite H ?orbT.
+
+(* Classical natural deduction for K; [ndcC] is proof by contradiction. *)
+Inductive ndc : seq form -> form -> Prop :=
+| ndcA A s : s \in A -> ndc A s
+| ndcC A s : ndc (¬ s :: A) ⊥ -> ndc A s
+| ndcII A s t : ndc (s :: A) t -> ndc A (s ⊃ t)
+| ndcIE A s t : ndc A (s ⊃ t) -> ndc A s -> ndc A t
+| ndcAI A s t : ndc A s -> ndc A t -> ndc A (s ∧ t)
+| ndcAE A s t u : ndc A (s ∧ t) -> ndc [:: s, t & A] u -> ndc A u
+| ndcOIL A s t : ndc A s -> ndc A (s ∨ t)
+| ndcOIR A s t : ndc A t -> ndc A (s ∨ t)
+| ndcOE A s t u : ndc A (s ∨ t) -> ndc (s :: A) u -> ndc (t :: A) u ->
+    ndc A u
+| ndcNec A s : ndc [::] s -> ndc A (K s)
+| ndcKD A s t : ndc A (K (s ⊃ t)) -> ndc A (K s ⊃ K t).
+
+(* Assumptions are derivable. *)
+Lemma ndc_refl : Reflexivity ndc.
+Proof. exact: ndcA. Qed.
+
+(* Derivability is monotone in the context. *)
+Lemma ndc_mono : Monotonicity ndc.
+Proof.
+move=> A A' s AA H; elim: H A' AA => {A s} [A s Hs|A s _ IH|A s t _ IH|
+  A s t _ IH1 _ IH2|A s t _ IH1 _ IH2|A s t u _ IH1 _ IH2|A s t _ IH|
+  A s t _ IH|A s t u _ IH1 _ IH2 _ IH3|A s Hs _|A s t _ IH] A' AA.
+- exact/ndcA/AA.
+- exact/ndcC/IH/sub_cons2.
+- exact/ndcII/IH/sub_cons2.
+- exact: ndcIE (IH1 _ AA) (IH2 _ AA).
+- exact: ndcAI (IH1 _ AA) (IH2 _ AA).
+- exact: ndcAE (IH1 _ AA) (IH2 _ (sub_cons2 (sub_cons2 AA))).
+- exact/ndcOIL/IH.
+- exact/ndcOIR/IH.
+- exact: ndcOE (IH1 _ AA) (IH2 _ (sub_cons2 AA)) (IH3 _ (sub_cons2 AA)).
+- exact: ndcNec Hs.
+exact/ndcKD/IH.
+Qed.
+
+(* Weakening by one formula. *)
+Lemma ndcW1 A s t : ndc A s -> ndc (t :: A) s.
+Proof. by apply: ndc_mono; apply: sub_cons. Qed.
+
+(* Weakening. *)
+Lemma ndcW A B s : ndc A s -> {subset A <= B} -> ndc B s.
+Proof. by move=> H AB; apply: ndc_mono AB H. Qed.
+
+(* Ex falso quodlibet. *)
+Lemma ndcE A s : ndc A ⊥ -> ndc A s.
+Proof. by move=> H; apply/ndcC/ndcW1. Qed.
+
+(* Cut is admissible. *)
+Lemma ndc_cut : Cut ndc.
+Proof. by move=> A s t Hs Ht; apply: ndcIE (ndcII Ht) Hs. Qed.
+
+(* Characterisation of implication. *)
+Lemma ndc_imp : CharImp ndc.
+Proof.
+move=> A s t; split=> [H|]; last exact: ndcII.
+by apply: ndcIE (ndcW1 _ H) (ndcA (mem_head _ _)).
+Qed.
+
+(* Characterisation of falsity. *)
+Lemma ndc_fal : CharFal ndc.
+Proof. by move=> A; split=> [H s|]; [apply: ndcE|apply]. Qed.
+
+(* Characterisation of conjunction. *)
+Lemma ndc_and : CharAnd ndc.
+Proof.
+move=> A s t; split=> [H u|H]; first exact: ndcAE.
+by apply: H; apply: ndcAI; apply: ndcA; rewrite !inE eqxx ?orbT.
+Qed.
+
+(* Characterisation of disjunction. *)
+Lemma ndc_or : CharOr ndc.
+Proof.
+move=> A s t; split=> [H u|H]; first exact: ndcOE.
+by apply: H; [apply: ndcOIL|apply: ndcOIR]; apply/ndcA/mem_head.
+Qed.
+
+Definition neg B := [seq ¬ s | s <- B].
+
+(* The negation of a formula of a list is in its negations. *)
+Lemma neg_in B s : s \in B -> ¬ s \in neg B.
+Proof. exact: map_f. Qed.
+
+(* Negations are monotone. *)
+Lemma neg_incl B B' : {subset B <= B'} -> {subset neg B <= neg B'}.
+Proof. by move=> BB v /mapP[s /BB sB ->]; apply: neg_in. Qed.
+
+(* The right rule for [K] is admissible. *)
+Lemma admissibility_K A s : ndc (remNotK A) s -> ndc A (K s).
+Proof.
+elim: A s => [s /ndcNec //|a A IH s]; case: a => /= [a|a b|a b|a b||k] H;
+  try by apply/ndcW1/IH.
+by apply/ndc_imp/ndcKD/IH/ndc_imp.
+Qed.
+
+Local Notation "A '++' 'neg' B" := (A ++ neg B) (at level 60).
+
+(* A sequent derivation gives a refutation of its antecedent and of the
+   negations of its succedent. *)
+Lemma gk3c_ndcG A B : gk3c A B -> ndc (A ++ neg B) ⊥.
+Proof.
+have inA C D v : v \in C -> v \in C ++ neg D by rewrite mem_cat => ->.
+have inN C D v : v \in D -> ¬ v \in C ++ neg D.
+  by move=> vD; rewrite mem_cat neg_in ?orbT.
+move: A B; apply: gk3c_ind => A B sh + _.
+rewrite mem_cat => /orP[/flatten_mapP[a Ha]|/flatten_mapP[b Hb]].
+  case: a Ha => [u|s t|s t|s t||k] Ha //=; rewrite ?inE; last first.
+    case: ifP => // Hb; rewrite inE => /eqP-> _.
+    exact: ndcIE (ndcA (inN _ _ _ Hb)) (ndcA (inA _ _ _ Ha)).
+  1-4: move=> /eqP-> /=.
+  - by move=> _; apply/ndcA/inA.
+  - by case=> IH1 [IH2 _]; apply: ndcOE (ndcA (inA _ _ _ Ha)) IH1 IH2.
+  - by case=> IH _; apply: ndcAE (ndcA (inA _ _ _ Ha)) IH.
+  case=> IH1 [IH2 _]; apply: (ndc_cut (s := t)) IH2.
+  apply: ndcIE (ndcA (inA _ _ _ Ha)) _.
+  by apply/ndcC/(ndcW IH1) => v; subs.
+case: b Hb => [u|s t|s t|s t||k] Hb //=; rewrite ?inE => /eqP-> /= [IH].
+- move=> _; apply: ndcIE (ndcA (inN _ _ _ Hb)) _; apply/admissibility_K/ndcC.
+  apply: (ndcW IH) => v; rewrite !(inE, mem_cat) /= !remNotK_in_iff.
+  by case/orP=> [Kv|->]; rewrite ?mem_cat ?Kv ?orbT.
+- move=> _; apply: ndcIE (ndcA (inN _ _ _ Hb)) _.
+  by apply/ndcII/ndcC/(ndcW IH) => v; subs.
+- case=> IH2 _; apply: ndcIE (ndcA (inN _ _ _ Hb)) _; apply: ndcAI; apply/ndcC.
+    by apply: (ndcW IH) => v; subs.
+  by apply: (ndcW IH2) => v; subs.
+move=> _; apply: (ndc_cut (s := ¬ t)).
+  apply/ndcII/(ndcIE (s := s ∨ t)); first by apply/ndcA/sub_cons/inN.
+  by apply/ndcOIR/ndcA/mem_head.
+apply: (ndc_cut (s := ¬ s)).
+  apply/ndcII/(ndcIE (s := s ∨ t)).
+    by apply/ndcA/sub_cons/sub_cons/inN.
+  by apply/ndcOIL/ndcA/mem_head.
+by apply: (ndcW IH) => v; subs.
+Qed.
+
+(* A single succedent derivation gives a natural deduction. *)
+Lemma gk3c_ndc A s : gk3c A [:: s] -> ndc A s.
+Proof.
+move=> /gk3c_ndcG H; apply/ndcC/(ndcW H) => v.
+by rewrite mem_cat !inE => /orP[->|/eqP->]; rewrite ?eqxx ?orbT.
+Qed.
+
+(* Cut with separate contexts. *)
+Lemma gk3cCut A B A' B' s : gk3c A (s :: B) -> gk3c (s :: A') B' ->
+  gk3c (A ++ A') (B ++ B').
+Proof.
+move=> H1 H2; apply: (cutElimination (s := s)).
+  by apply: (gk3cW H1) => v; subs.
+by apply: (gk3cW H2) => v; subs.
+Qed.
+
+(* Cut with the same contexts. *)
+Lemma gk3cCutSimple A B s : gk3c A (s :: B) -> gk3c (s :: A) B -> gk3c A B.
+Proof. exact: cutElimination. Qed.
+
+(* A negation on the left. *)
+Lemma gk3cFL A B s : gk3c A (s :: B) -> gk3c (¬ s :: A) B.
+Proof.
+move=> H; apply: (gk3cIL (s := s) (t := ⊥)) (mem_head _ _) _ _.
+  by apply: (gk3_monol H) => v; subs.
+exact/gk3cF/mem_head.
+Qed.
+
+(* A negation on the right. *)
+Lemma gk3cFR A B s : gk3c (s :: A) B -> gk3c A (¬ s :: B).
+Proof.
+move=> H; apply: (gk3cIR (s := s) (t := ⊥)) (mem_head _ _) _.
+by apply: (gk3_monor H) => v; subs.
+Qed.
+
+(* A double negation on the right. *)
+Lemma gk3cDNR A B s : gk3c A (s :: B) -> gk3c A (¬ ¬ s :: B).
+Proof.
+move=> H; apply: gk3cFR; apply: (gk3cIL (s := s) (t := ⊥)) (mem_head _ _) _ _.
+  by apply: (gk3_monol H) => v; subs.
+exact/gk3cF/mem_head.
+Qed.
+
+(* A double negation on the left. *)
+Lemma gk3cDNL A B s : gk3c (s :: A) B -> gk3c (¬ ¬ s :: A) B.
+Proof. by move=> H; apply/gk3cFL/gk3cFR. Qed.
+
+(* Weakening on the right. *)
+Lemma gk3cRW A B : gk3c A B -> forall B', {subset B <= B'} -> gk3c A B'.
+Proof. exact: gk3_monor. Qed.
+
+(* An antecedent that does not derive falsity derives nothing. *)
+Lemma gk3c_emptyR A : ~ gk3c A [:: ⊥] -> ~ gk3c A [::].
+Proof. by move=> nH H; apply/nH/(gk3cRW H). Qed.
+
+(* An antecedent that derives falsity derives everything. *)
+Lemma gk3cCutE A B : gk3c A [:: ⊥] -> gk3c A B.
+Proof.
+move=> H; apply: (cutElimination (s := ⊥)); last exact/gk3cF/mem_head.
+by apply: (gk3cRW H) => v; subs.
+Qed.
+
+(* Inversion of the left negation, with cut. *)
+Lemma gk3cFL_invCut A B s : gk3c (¬ s :: A) B -> gk3c A (s :: B).
+Proof.
+move=> H; apply: (cutElimination (s := ¬ s)).
+  by apply/gk3cFR/(gk3cA (s := s)); rewrite !inE eqxx ?orbT.
+by apply: (gk3cRW H) => v; subs.
+Qed.
+
+(* Inversion of the right negation, with cut. *)
+Lemma gk3cFR_invCut A B s : gk3c A (¬ s :: B) -> gk3c (s :: A) B.
+Proof.
+move=> H; apply: (cutElimination (s := ¬ s)).
+  by apply: (gk3_monol H) => v; subs.
+by apply/gk3cFL/(gk3cA (s := s)); rewrite !inE eqxx ?orbT.
+Qed.
+
+(* Inversion of the right double negation, with cut. *)
+Lemma gk3cDNR_invCut A B s : gk3c A (¬ ¬ s :: B) -> gk3c A (s :: B).
+Proof.
+move=> H; apply: (cutElimination (s := ¬ ¬ s)).
+  by apply: (gk3cRW H) => v; subs.
+by apply/gk3cDNL/(gk3cA (s := s)); rewrite !inE eqxx ?orbT.
+Qed.
+
+(* Inversion of the left double negation, with cut. *)
+Lemma gk3cDNL_invCut A B s : gk3c (¬ ¬ s :: A) B -> gk3c (s :: A) B.
+Proof.
+move=> H; apply: (cutElimination (s := ¬ ¬ s)).
+  by apply/gk3cDNR/(gk3cA (s := s)); rewrite !inE eqxx ?orbT.
+by apply: (gk3_monol H) => v; subs.
+Qed.
+
+(* Peirce's law is derivable. *)
+Example gk3c_Peirce_Cut s t : gk3c [::] [:: ((s ⊃ t) ⊃ s) ⊃ s].
+Proof.
+apply: (gk3cIR (s := (s ⊃ t) ⊃ s) (t := s)) (mem_head _ _) _.
+apply: (gk3cIL (s := s ⊃ t) (t := s)) (mem_head _ _) _ _; last first.
+  by apply: (gk3cA (s := s)); rewrite !inE eqxx.
+apply: (gk3cIR (s := s) (t := t)) (mem_head _ _) _.
+by apply: (gk3cA (s := s)); rewrite !inE eqxx ?orbT.
+Qed.
+
+(* Natural deductions give single succedent sequent derivations. *)
+Lemma ndc_gk3cCut A s : ndc A s -> gk3c A [:: s].
+Proof.
+elim=> {A s} [A s Hs|A s _ IH|A s t _ IH|A s t _ IH1 _ IH2|
+  A s t _ IH1 _ IH2|A s t u _ IH1 _ IH2|A s t _ IH|A s t _ IH|
+  A s t u _ IH1 _ IH2 _ IH3|A s _ IH|A s t _ IH].
+- exact: gk3cA Hs (mem_head _ _).
+- move/gk3cFL_invCut: IH => H; apply: (cutElimination (s := ⊥)).
+    by apply: (gk3cRW H) => v; subs.
+  exact/gk3cF/mem_head.
+- apply: (gk3cIR (s := s) (t := t)) (mem_head _ _) _.
+  by apply: (gk3cRW IH) => v; subs.
+- apply: (cutElimination (s := s ⊃ t)); first by apply: (gk3cRW IH1) => v; subs.
+  apply: (gk3cIL (s := s) (t := t)) (mem_head _ _) _ _.
+    by apply: (gk3cW IH2) => v; subs.
+  by apply: (gk3cA (s := t)); rewrite !inE eqxx.
+- by apply: (gk3cAR (s := s) (t := t)) (mem_head _ _) _ _;
+    [apply: (gk3cRW IH1)|apply: (gk3cRW IH2)] => v; subs.
+- apply: (cutElimination (s := s ∧ t)); first by apply: (gk3cRW IH1) => v; subs.
+  apply: (gk3cAL (s := s) (t := t)) (mem_head _ _) _.
+  by apply: (gk3_monol IH2) => v; subs.
+- apply: (gk3cOR (s := s) (t := t)) (mem_head _ _) _.
+  by apply: (gk3cRW IH) => v; subs.
+- apply: (gk3cOR (s := s) (t := t)) (mem_head _ _) _.
+  by apply: (gk3cRW IH) => v; subs.
+- apply: (cutElimination (s := s ∨ t)); first by apply: (gk3cRW IH1) => v; subs.
+  apply: (gk3cOL (s := s) (t := t)) (mem_head _ _) _ _.
+    by apply: (gk3_monol IH2) => v; subs.
+  by apply: (gk3_monol IH3) => v; subs.
+- apply: (gk3cKI (s := s)) (mem_head _ _) _.
+  by apply: (gk3_monol IH) => v.
+apply: (gk3cIR (s := K s) (t := K t)) (mem_head _ _) _.
+apply: (cutElimination (s := K (s ⊃ t))).
+  by apply: (gk3cW IH) => v; subs.
+apply: (gk3cKI (s := t)) (mem_head _ _) _; rewrite /=.
+apply: (gk3cIL (s := s) (t := t)) (mem_head _ _) _ _.
+  by apply: (gk3cA (s := s)); rewrite !inE eqxx ?orbT.
+by apply: (gk3cA (s := t)); rewrite !inE eqxx.
+Qed.
+
+(* Single succedent sequents are natural deductions. *)
+Lemma gk3cCut_iff_ndc A s : gk3c A [:: s] <-> ndc A s.
+Proof. by split=> [/gk3c_ndc|/ndc_gk3cCut]. Qed.
+
+Definition ndcb A s := gk3cb A [:: s].
+
+(* Natural deduction for K is decidable. *)
+Lemma ndcP A s : reflect (ndc A s) (ndcb A s).
+Proof. by apply: (iffP (gk3cP _ _)) => /gk3cCut_iff_ndc. Qed.
+
+(* Natural deduction for K is decidable. *)
+Lemma ndc_dec A s : decidable (ndc A s).
+Proof. exact: decP (ndcP A s). Qed.
+
+Record kmodel := KModel {
+  kworld :> Type;
+  acc : kworld -> kworld -> Prop;
+  kval : kworld -> nat -> Prop
+}.
+
+Section Models.
+
+Variable M : kmodel.
+
+Fixpoint evalK s (w : M) : Prop :=
+  match s with
+  | K a => forall r, acc w r -> evalK a r
+  | Bot => False
+  | Var k => kval w k
+  | a ⊃ b => evalK a w -> evalK b w
+  | a ∨ b => evalK a w \/ evalK b w
+  | a ∧ b => evalK a w /\ evalK b w
+  end.
+
+Definition evalK' A (w : M) := forall s, s \in A -> evalK s w.
+
+End Models.
+
+Definition entailsK A s :=
+  forall (M : kmodel) (w : M), evalK' A w -> evalK s w.
+
+(* Excluded middle: a formula derived both from a formula and from its
+   negation is derived. *)
+Lemma a_does_not_matter G a b : ndc (a :: G) b -> ndc (¬ a :: G) b ->
+  ndc G b.
+Proof.
+move=> H1 H2; apply: (ndcOE (s := a) (t := ¬ a)) => //.
+apply/ndcC/(ndcIE (s := a ∨ ¬ a)); first exact/ndcA/mem_head.
+apply/ndcOIR/ndcII/(ndcIE (s := a ∨ ¬ a)); first exact/ndcA/sub_cons/mem_head.
+exact/ndcOIL/ndcA/mem_head.
+Qed.
+
+(* Natural deduction for K is a classical calculus with a Lindenbaum
+   extension. *)
+Canonical ndc_lcalc :=
+  @LCalc _ (fun s => ¬ s) ⊥ ndc ndcb ndcP ndcA ndcW a_does_not_matter
+    (fun G a => @ndcIE G a ⊥) ndcE.
+
+Section Canonical.
+
+Variables (A0 : seq form) (s0 : form).
+
+Implicit Types (F : form) (G O : seq form).
+
+Definition U' := scl [:: s0, ⊥ & A0].
+
+Local Notation NU := (negateAll U').
+
+Implicit Types (w : mcTheory U').
+
+(* The subformulas of the input are closed under subformulas. *)
+Lemma U'_sfc : sf_closed U'.
+Proof. exact: scl_closed. Qed.
+
+(* Falsity is a subformula of the input. *)
+Lemma botU' : ⊥ \in U'.
+Proof. by apply: scl_incl'; rewrite !inE eqxx orbT. Qed.
+
+(* The immediate subformulas of an element of [NU] are in [U']. *)
+Lemma NU_subf a : a \in NU -> {subset subf a <= U'}.
+Proof.
+case/negateAll_in_iff=> [/U'_sfc//|[b -> bU] v].
+by rewrite !inE => /orP[] /eqP->; rewrite ?botU'.
+Qed.
+
+(* A world is prime. *)
+Lemma TUPrime w a b : a ∨ b \in thy w -> a \in thy w \/ b \in thy w.
+Proof.
+move=> ab; have /NU_subf sub := Tsubs ab.
+have [|na] := Tmax w (sub _ (mem_head _ _)); first by left.
+have [|nb] := Tmax w (sub _ (mem_last a [:: b])); first by right.
+case: (@Tcons _ _ w); apply: ndcOE (ndcA ab) _ _.
+  exact: ndcIE (ndcA (sub_cons _ na)) (ndcA (mem_head _ _)).
+exact: ndcIE (ndcA (sub_cons _ nb)) (ndcA (mem_head _ _)).
+Qed.
+
+Definition canonical : kmodel :=
+  KModel (fun w1 w2 : mcTheory U' => {subset remNotK (thy w1) <= thy w2})
+         (fun w k => Var k \in thy w).
+
+(* Falsity derives everything. *)
+Lemma hil_exfalso G : ndc G ⊥ -> forall F, ndc G F.
+Proof. by move=> H F; apply: ndcE. Qed.
+
+(* The subformula of a box of [NU] is in [NU]. *)
+Lemma negAllKClosed x : K x \in NU -> x \in NU.
+Proof. by move=> /NU_subf/(_ x (mem_head _ _)) /U'_NU. Qed.
+
+(* The subformulas of an implication of [NU] are in [NU]. *)
+Lemma negAllImoClosed x1 x2 : x1 ⊃ x2 \in NU -> x1 \in NU /\ x2 \in NU.
+Proof.
+move=> /NU_subf sub; split; apply: U'_NU; apply: sub;
+  by rewrite !inE eqxx ?orbT.
+Qed.
+
+(* Truth lemma: a formula of [NU] holds in a world of the canonical model
+   if and only if it belongs to it. *)
+Lemma truth_lemma x : x \in NU ->
+  forall t : canonical, evalK x t <-> x \in thy t.
+Proof.
+elim: x => [a IHa|a IHa b IHb|a IHa b IHb|a IHa b IHb||k] xNU w /=;
+  have sub := NU_subf xNU.
+- have aNU : a \in NU by apply: negAllKClosed.
+  split=> [H|Ka w' ww']; last by apply/IHa/ww' => //; rewrite remNotK_in_iff.
+  case: (boolP (K a \in thy w)) => // nK; exfalso.
+  have na : ~ ndc (remNotK (thy w)) a.
+    by move=> /admissibility_K /(Tdedclos xNU); apply/negP.
+  have RU : {subset remNotK (thy w) <= NU}.
+    by move=> v; rewrite remNotK_in_iff => /Tsubs /negAllKClosed.
+  apply: (Lindenbaum_nd (H := RU) (H' := na)); apply/ndcA/IHa => //.
+  by apply: H => v /Lindenbaum_sub.
+- have [aNU bNU] := negAllImoClosed xNU.
+  split=> [H|ab /(IHa aNU w) aT]; last first.
+    by apply/(IHb bNU)/(Tdedclos bNU)/(ndcIE (ndcA ab) (ndcA aT)).
+  case: (boolP (b \in thy w)) => [bT|nb].
+    by apply/(Tdedclos xNU)/ndcII/ndcA; rewrite inE bT orbT.
+  case: (boolP (a \in thy w)) => [aT|na].
+    by case/negP: nb; apply/(IHb bNU)/H/(IHa aNU).
+  case: (Tmax w (sub _ (mem_head _ _))) => [aT|naT]; first by rewrite aT in na.
+  apply/(Tdedclos xNU)/ndcII/ndcE/(ndcIE (s := a)); apply: ndcA => //.
+    by rewrite inE naT orbT.
+  exact: mem_head.
+- have aNU : a \in NU by apply/U'_NU/sub/mem_head.
+  have bNU : b \in NU by apply/U'_NU/sub; rewrite !inE eqxx orbT.
+  split=> [[/(IHa aNU) aT /(IHb bNU) bT]|ab].
+    by apply/(Tdedclos xNU)/ndcAI; apply: ndcA.
+  by split; [apply/(IHa aNU)/(Tdedclos aNU)|apply/(IHb bNU)/(Tdedclos bNU)];
+    apply: (ndcAE (ndcA ab)); apply: ndcA; rewrite !inE eqxx ?orbT.
+- have aNU : a \in NU by apply/U'_NU/sub/mem_head.
+  have bNU : b \in NU by apply/U'_NU/sub; rewrite !inE eqxx orbT.
+  split=> [[/(IHa aNU) aT|/(IHb bNU) bT]|/TUPrime[aT|bT]].
+  + by apply/(Tdedclos xNU)/ndcOIL/ndcA.
+  + by apply/(Tdedclos xNU)/ndcOIR/ndcA.
+  + by left; apply/(IHa aNU).
+  by right; apply/(IHb bNU).
+- by split=> // /ndcA; apply: Tcons.
+by [].
+Qed.
+
+(* Completeness for subformulas of the input. *)
+Lemma completeness' O F : F \in U' -> {subset O <= NU} -> entailsK O F ->
+  ndc O F.
+Proof.
+move=> AU OU H; apply: prf_stable => nA.
+pose w := Lindenbaum OU nA.
+have /(truth_lemma (U'_NU AU)) AT : evalK F (w : canonical).
+  by apply: H => v vO; apply/(truth_lemma (OU _ vO))/Lindenbaum_sub.
+exact/(Lindenbaum_nd (H := OU) (H' := nA))/ndcA.
+Qed.
+
+End Canonical.
+
+(* Completeness of natural deduction for K with respect to Kripke
+   models. *)
+Lemma completeness O F : entailsK O F -> ndc O F.
+Proof.
+apply: (@completeness' O F); first by apply: scl_incl'; rewrite mem_head.
+by move=> v vO; apply/negateAll_in_iff; left; apply: scl_incl';
+  rewrite !inE vO !orbT.
+Qed.

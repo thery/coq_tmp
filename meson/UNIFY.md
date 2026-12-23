@@ -155,3 +155,27 @@ Checks:
 the global context; `meson_sound`, `fcheck_sound`, `nanof_sound`:
 `Classical_Prop.classic` only. No `Admitted` in any `.v` file of the
 tree (nor in the merged branches).
+
+## 6. iel-induct, up to f5aded87 (epistemic logic, with meson-iel and the IEL cleaning)
+
+Merged: commit f5aded87 of iel-induct (`git merge f5aded87`), the last
+commit of its IEL line before it merges the metis line (52688ba5, merge
+of 48513fd, metis). It brings `epistemic-logic/` (the mathcomp-style
+transcription of Hagemeier and Kirst's IEL meta-theory, own
+_RocqProject and Makefile, logical name EpistemicLogic), with meson-iel,
+meson-iel-clean and meson-fmp (already in meson-wire). No conflict; the
+directory is byte-identical to f5aded87's.
+
+Not merged (left for step 4, with metis): the rest of iel-induct, that
+is the merge of the metis line and the `epistemic-logic/bench/induct`
+harness (f098f508, ef4e6f55, 516fa60d) whose attempts use metis, and
+iel-induct-clean's commits on top of it (23a6660a induct.ml cleaning,
+f56e29af and its revert ceb6475b).
+
+Checks:
+
+- `make` in epistemic-logic (from scratch): 1 min 05 s, exit 0, no
+  warning.
+- `Print Assumptions` on every `Lemma`, `Theorem`, `Corollary` of the
+  directory found by `Locate` (525 constants): all closed under the
+  global context (COMPARISON.md: no axiom). No `Admitted`.
