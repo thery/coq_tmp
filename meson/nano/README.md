@@ -72,3 +72,40 @@ both. Speed (search CPU, median of 3, the 10 problems of
 with the most steps, load 9): nano-search / nano geometric mean 1.03
 (0.87 to 1.35, within the noise), nano-search / nanoCoP 0.69: the
 certificate costs nothing measurable here.
+# nanoi: nanoCoP-i 2.0 in λProlog
+
+An intuitionistic first-order prover, a faithful port of Otten's
+nanoCoP-i 2.0 (same matrix, same steps in the same order, same settings
+and strategy schedule, same prefix unification; each rule cites the line
+of `nanocopi20_swi.pl` it follows). Propositional certificates are
+translated into certificates of the Rocq checker `icheck`
+(`MesonIConn.v`, branch meson-sound) and checked by Rocq: that proves the
+formula forced in every finite Kripke model (`icheck_sound`), not yet a
+Rocq proof of the Prop goal. First-order certificates are not checked.
+Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
+
+| file | content |
+|---|---|
+| [nanoi.elpi](nanoi.elpi) | the prover: certificates and the rules that build them |
+| [nanoi-core.elpi](nanoi-core.elpi) | what nanoi.elpi and nanoi-search.elpi share: matrix, database, prefix unification, extension clause, deepening |
+| [nanoi-search.elpi](nanoi-search.elpi), [testi-search.elpi](testi-search.elpi) | the search alone (proved or not), its test driver (`SEARCH=1 ./testi.sh`) |
+| [toicheck.elpi](toicheck.elpi) | certificates → `icheck` certificates, printed as Rocq |
+| [problems-i.elpi](problems-i.elpi), [testi.elpi](testi.elpi), [testi.sh](testi.sh) | 46 problems and their driver (`./testi.sh`: all ok) |
+| [icheck-test.elpi](icheck-test.elpi) | Rocq file checking the 18 valid propositional problems |
+| [tunify-test.elpi](tunify-test.elpi) | T-string unification against Otten's `tunify` (solution counts) |
+| [../nanobench](../nanobench) | ILTP runs with Otten's 12-stage schedule (`runi.sh`), Rocq checks (`rocqi.sh`), search fingerprint (`benchi.elpi`, `steps`) |
+
+**Search alone.** [nanoi-search.elpi](nanoi-search.elpi) is nanoi without
+the certificate (answer: proved or not); as nanoCoP-i, its prove rules
+collect the prefix equations and domains for the final unification. Both
+accumulate [nanoi-core.elpi](nanoi-core.elpi). Code lines and non-blank
+code characters (comments and blank lines excluded): nanoCoP-i 2.0 180 /
+7,609; nanoi 402 / 12,600; nanoi-search 379 / 11,769 (of which 80 lines /
+2,713 characters of pred/func signatures). Same outcomes on `testi.sh`
+(46) and, with the 12-stage schedule at 10 s, on the 40-problem ILTP
+sample (21 proved, same stage, except SYJ204+1.012: stage 1 for
+nanoi-search, stage 12 for nanoi, whose stage-1 search takes 1.9 s CPU
+of its 2.35 s, loading included). Speed (search CPU, median of 3, the 10
+longest proofs, load 9): nanoi-search / nanoi geometric mean 0.99 (0.62
+to 1.56, noise on the short ones; sums 5.18 s against 5.00 s): building
+the certificate costs nothing measurable.

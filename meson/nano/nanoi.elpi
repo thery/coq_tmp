@@ -1,0 +1,127 @@
+% nanoi: Otten's nanoCoP-i 2.0 in λProlog, a non-clausal connection prover
+% for intuitionistic first-order logic.
+%
+% The search is nanoCoP-i's (nanocopi20_swi.pl, www.leancop.de/nanocop-i/,
+% GPL; read, not copied; cited by line as "l."): the same indexed matrix,
+% start clauses, lemmas, regularity, extension clauses and copies,
+% restricted backtracking, iterative deepening and settings, and his
+% T-string unification of the prefixes once the proof is found.  Its
+% Prolog devices are replaced by λProlog ones: binders for the variables of
+% a clause (a copy is an application), => for the literal database, the
+% path, the lemmas and the copies in use, the certificate for the prefix
+% equations, a safe for the pathlim flag (doc/nanoi.typ).
+%
+% This file: the certificates and the rules that build them; the rest is
+% in nanoi-core.elpi, shared with nanoi-search.elpi (the search alone).
+
+accumulate nanoi-core.
+
+% ------------------------------------------------------------- certificates
+
+% Our addition: nanoCoP-i prints a readable proof, nanoi returns its
+% connections and the data of its final unification.
+kind cert type.
+% A clause: its position, variables, domains (term variables and their
+% prefixes, Otten's VarS), and the certificates of its elements, in order.
+kind clause-cert type.
+type cc pos -> list val -> list (pair ind pstr) -> list cert -> clause-cert.
+
+% The certificates of the elements give their positions.
+type c-start clause-cert -> cert.          % the start clause
+type c-mat pos -> clause-cert -> cert.     % a clause of a nested matrix
+type c-lem pos -> pstr -> cert.            % a lemma, the literal's prefix
+type c-red pos -> pos -> eqn -> cert.      % reduction: the path literal
+type c-ext pos -> pos -> clause-cert -> eqn -> list val -> cert.
+  % extension: the literal, the extension clause, the variables of all the
+  % clauses on the way to the literal
+
+% ------------------------------------------------------------ certificate data
+
+% [solve C]: the domain conditions, then the equations of the proof C
+% (l. 41); C holds them, in the order of Otten's VarS and PreS.
+pred solve i:cert.
+solve (c-start (cc _ _ Ds Cs)) :-
+  std.append {vars Cs} {std.rev Ds} Vs, domain-all Vs, unify-all {equations Cs}.
+
+% [vars Cs Ds]: the domains of the certificates Cs of a clause (VarS,
+% l. 57-58, 78, 82).
+func vars list cert -> list (pair ind pstr).
+vars [] [].
+vars [c-mat _ (cc _ _ Ds Cs)|Rest] Vs :-
+  std.append {vars Rest} {std.append {std.rev Ds} {vars Cs}} Vs.
+vars [c-lem _ _|Rest] Vs :- vars Rest Vs.
+vars [c-red _ _ _|Rest] Vs :- vars Rest Vs.
+vars [c-ext _ _ (cc _ _ Ds Cs) _ _|Rest] Vs :-
+  std.append {vars Rest} {std.append {vars Cs} {std.rev Ds}} Vs.
+
+% [equations Cs Es]: the equations of the certificates Cs of a clause
+% (PreS, l. 57, 78, 82).
+func equations list cert -> list eqn.
+equations [] [].
+equations [c-mat _ (cc _ _ _ Cs)|Rest] Es :-
+  std.append {equations Rest} {equations Cs} Es.
+equations [c-lem _ _|Rest] Es :- equations Rest Es.
+equations [c-red _ _ E|Rest] [E|Es] :- equations Rest Es.
+equations [c-ext _ _ (cc _ _ _ Cs) E _|Rest] [E|Es] :-
+  std.append {equations Cs} {equations Rest} Es.
+
+% ------------------------------------------------------------------- rules
+
+% [prove B K Es Cs]: Cs proves the elements Es of the instance K, with B
+% path extensions left.
+pred prove i:nat, i:copy, i:list elem, o:list cert.
+prove _ _ [] [].                                          % axiom, l. 50
+prove B K [mat J Cs|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % decomposition, l. 53-58
+  std.mem Cs (cla I Bd), open Bd Vs Ds Body,
+  enter B K J I Vs Body Ps, prove B K Es Qs.
+prove B K [sub J I Vs Ds Body|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % l. 53-58, a copy
+  enter B K J I Vs Body Ps, prove B K Es Qs.
+prove B K [lit P A Pre Q|Es] [C|Cs] :- setting cut, !,    % l. 61-82, with cut (l. 80)
+  regular [lit P A Pre Q|Es], close B P A Pre Q C, !,
+  lemma P A Pre => prove B K Es Cs.
+prove B K [lit P A Pre Q|Es] [C|Cs] :-                    % l. 61-82
+  regular [lit P A Pre Q|Es], close B P A Pre Q C,
+  lemma P A Pre => prove B K Es Cs.
+
+% [enter B K J I Vs Es Ps]: the clause I (variables Vs) of the matrix J of
+% the instance K (PI gets I and J^K, l. 55).
+pred enter i:nat, i:copy, i:pos, i:pos, i:list val, i:list elem, o:list cert.
+enter B K J I Vs Es Ps :-
+  entered J K => on-clause I K => instance K I K Vs => prove B K Es Ps.
+
+% [close B P A Pre Q C]: the literal A^P (prefix Pre, position Q) is
+% closed by a lemma, a reduction or an extension.
+pred close i:nat, i:pol, i:form, i:pstr, i:pos, o:cert.
+close _ P A Pre Q (c-lem Q Pre) :-                        % lemma, l. 65-66
+  lemma P A' Pre', A' == A, Pre' == Pre.
+close _ P A Pre Q (c-red Q Q' E) :-                       % reduction, l. 68-70
+  on-path {flip P} A Pre' Q', check P Pre Pre', equation P Pre Pre' E.
+close B P A Pre Q (c-ext Q Q' (cc I Vs Ds Cs) E Way) :-   % extension, l. 72-78
+  literal {flip P} {key A} X, fresh X (entry A Pre' Q' L G), within B G B',
+  check P Pre Pre', e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
+  way L Way,
+  pi k\ on-path P A Pre Q => on-clause I k => instance Parent I k Vs =>
+        prove B' k Es Cs.
+
+% [way L Vs]: the variables of all the clauses of the way L.
+func way level -> list val.
+way (lv _ Vs _ _ here) Vs.
+way (lv _ Vs _ _ (inside _ L)) Ws :- std.append Vs {way L} Ws.
+
+% ---------------------------------------------------------------- start rule
+
+% [start B M C]: the start clause proved with B extensions, then the prefix
+% equations solved (start rule, l. 35-41).
+pred start i:nat, i:mtx, o:cert.
+start B M C :-
+  start-clause M (cla I Bd), open Bd Vs Ds Es, C = c-start (cc I Vs Ds Cs),
+  (pi k\ on-clause I k => instance root I k Vs => prove B k Es Cs), solve C.
+
+% [nanoi-with Set F C]: C proves F with the settings Set (prove2, l. 30-32).
+pred nanoi-with i:list setting, i:form, o:cert.
+nanoi-with Set F C :-
+  with Set (matrix-of F M), with-index M (search Set 1 (b\ start b M C)).
+
+% [nanoi F C]: Otten's default settings [cut,comp(6)] (prove/2, l. 28).
+pred nanoi i:form, o:cert.
+nanoi F C :- nanoi-with [cut, comp 6] F C.

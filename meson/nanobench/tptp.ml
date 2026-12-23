@@ -383,14 +383,28 @@ let rec core = function
   | Bin (op, a, b) -> Bin (op, core a, core b)
   | Quant (q, vs, a) -> Quant (q, vs, core a)
 
+(* nanoCoP-i's reading of $true and $false (op_tptp2 of nanocopi20_swi.pl):
+   $true is (true___ => true___), $false is (false___ & ~false___). *)
+let rec truth_atoms = function
+  | True -> Bin ("=>", Pred ("true___", []), Pred ("true___", []))
+  | False -> Bin ("&", Pred ("false___", []), Not (Pred ("false___", [])))
+  | (Pred _ | Eq _) as a -> a
+  | Not a -> Not (truth_atoms a)
+  | Bin (op, a, b) -> Bin (op, truth_atoms a, truth_atoms b)
+  | Quant (q, vs, a) -> Quant (q, vs, truth_atoms a)
+
 (* A problem: header lines worth keeping (status, SPC, rating), the goal
-   (closed, with & | => <=> ~ only) and its symbols. *)
-type problem = { comments : string list; goal : form; syms : (string * bool * int) list }
+   (closed, with & | => <=> ~ only), the goal without the equality axioms
+   when they were added, and the symbols. *)
+type problem = {
+  comments : string list; goal : form; goal_noeq : form option;
+  syms : (string * bool * int) list }
 
 (* [problem ~root ~noeq file]: the formula nanoCoP proves (nanocop_main.pl):
    premises => conjecture, or ~premises without a conjecture; equality
-   axioms added when = occurs, unless [noeq]. *)
-let problem ~root ~noeq file =
+   axioms added when = occurs, unless [noeq].  With [~atoms:true], $true
+   and $false are read as nanoCoP-i reads them ([truth_atoms]). *)
+let problem ?(atoms = false) ~root ~noeq file =
   let { prems; conj } = load root file None in
   let goal = match prems, conj with
     | None, None -> False
@@ -398,8 +412,10 @@ let problem ~root ~noeq file =
     | None, Some c -> c
     | Some a, Some c -> Bin ("=>", a, c) in
   let goal = core goal in
+  let goal = if atoms then truth_atoms goal else goal in
   let syms = symbols_of [ goal ] in
   let eq = not noeq && uses_eq goal in
+  let goal_noeq = if eq then Some goal else None in
   let goal = if eq then add_equality goal else goal in
   let comments =
     read_file file |> String.split_on_char '\n'
@@ -408,7 +424,7 @@ let problem ~root ~noeq file =
           [ "% Status"; "% SPC"; "% Rating" ])
     |> List.map (fun l -> String.sub l 2 (String.length l - 2)) in
   let comments = comments @ (if eq then [ "equality axioms added" ] else []) in
-  { comments; goal; syms }
+  { comments; goal; goal_noeq; syms }
 
 (* The library root of a problem file: $TPTP, else two levels above its
    directory, as in the TPTP and ILTP trees. *)
