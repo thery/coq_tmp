@@ -3,12 +3,12 @@
 % traces of Buchberger's algorithm ("N basis elements and M pairs")
 % printed in tests/logs/grobner-examples.log are those of OCaml.
 accumulate "../grobner".
-accumulate check.
+accumulate qe-check.
 
 % grobner-decide holds on In if and only if Expected is true.
 pred gdecide string, string.
 gdecide In Expected :- F = {parse In}, show-formula "Input" F,
-  std.time (if (grobner-decide F) (R = "true") (R = "false")) T, print "  time of grobner_decide" T,
+  std.time (if (alone (grobner-decide F)) (R = "true") (R = "false")) T, print "  time of grobner_decide" T,
   print "grobner_decide:" R, R = Expected.
 
 example "grobner_decide 1" (gdecide "a^2 = 2 ∧ x^2 + a*x + 1 = 0 ⇒ x^4 + 1 = 0" "true").

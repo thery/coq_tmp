@@ -137,6 +137,7 @@ split-trichotomy P Kz Kpn F :- split-zero P Kz (split-sign P Kpn) F.
 % Split on the signs of the coefficients of Pols, the polynomials of Dun
 % having nonzero head coefficients; Cont takes the matrix of the signs of
 % the polynomials of Dun then those of Pols.
+:index(_ _ 1)   % on the polynomials: no choice point left (see onatoms)
 func casesplit list term, list term, list term, (func list (list sign) -> form) -> form.
 casesplit Vars Dun [] Cont F :- matrix Vars Dun Cont F.
 casesplit Vars Dun [P|Ops] Cont F :-
