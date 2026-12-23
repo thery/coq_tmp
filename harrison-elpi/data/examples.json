@@ -424,6 +424,10 @@
     "goal": "std.forall [pr \"p ∧ ¬q ⇒ r ∨ ⊥\" \"p /\\\\ ~q ==> r \\\\/ false\", pr \"∀x. ∃y. P(x) ⇔ Q(y)\" \"forall x. exists y. P(x) <=> Q(y)\", pr \"⊤ ∨ p\" \"true \\\\/ p\"] (p\\ sigma U A\\ p = pr U A, {parse U} = {parse A})"
    },
    {
+    "name": "unicode printing",
+    "goal": "pp-unicode => (pp {parse \"~(p /\\\\ q) ==> (forall x y. P(x) \\\\/ false)\"} S, S = \"¬(p ∧ q) ⇒ (∀x1 x2. P(x1) ∨ ⊥)\")"
+   },
+   {
     "name": "psubst",
     "goal": "gives (psubst {parse \"p\"} {parse \"p /\\\\ q\"}) \"p /\\\\ q /\\\\ p /\\\\ q\" \"(p /\\\\ q) /\\\\ q /\\\\ (p /\\\\ q) /\\\\ q\""
    },

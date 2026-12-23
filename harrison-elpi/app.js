@@ -85,6 +85,9 @@ function showResult(box, r) {
 
 function makeRunner(el) {
   const main = el.dataset.main, ta = $('textarea', el) || document.createElement('textarea');
+  // the page's own queries print formulas with symbols (pp-unicode, see formulas.elpi); the test
+  // examples keep Harrison's ASCII, since their expected results are those of his OCaml code
+  const unicode = main !== "intro.elpi" && el.dataset.title !== "Example";
   ta.spellcheck = false;
   ta.value = ta.value.trim();
   const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 4 + 'px'; };
@@ -101,7 +104,7 @@ function makeRunner(el) {
     if (busy) return null;
     busy = true; runB.disabled = true; stopB.disabled = false;
     box.innerHTML = `<div class="head"><span class="chip wait">waiting</span></div>`; box.classList.add('show');
-    const r = await query(main, ta.value, () => { box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; });
+    const r = await query(main, unicode ? `pp-unicode => (${ta.value})` : ta.value, () => { box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; });
     showResult(box, r);
     busy = false; runB.disabled = false; stopB.disabled = true;
     return r;
