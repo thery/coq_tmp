@@ -1,0 +1,1 @@
+Tactic call fintype.extremum_inP.1260 l1 ran for 0.04 secs (0.038u,0.s) (failure)
