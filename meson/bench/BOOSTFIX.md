@@ -114,7 +114,7 @@ Elpi or rocq-elpi (their handlers re-raise `Timeout`). The timing decides
 whether the alarm falls there, hence the runs that could not be repeated.
 
 In meson: the tag `time N` makes the searches fail after N seconds
-(checked every 256 steps, [deadline], Meson.v); it is not lost. And the
+(checked at each step, [deadline], Meson.v); it is not lost. And the
 searches whose budget is used up now stop at once (Repair, below), so
 a lost timeout costs a few seconds, not minutes.
 
