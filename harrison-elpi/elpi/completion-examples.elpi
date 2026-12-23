@@ -29,11 +29,19 @@ show Title Sep Es :- print Title, std.forall Es (e\ print {calc ("   " ^ {pp-eq 
 % bigger), complete them and print the rewrite system, which must be the
 % one Out of the OCaml code (see same-eqs).
 pred completes i:list string, i:list string, i:list string.
-completes Ws Ss Out :- show "Input equations:" "=" {eqs Ss},
+completes Ws Ss Out :- completion Ws Ss R, same-eqs R Out.
+
+% Print the input equations Ss and the order of the symbols Ws (later ones
+% bigger), complete them and print the rewrite system.
+pred completion-of i:list string, i:list string.
+completion-of Ws Ss :- completion Ws Ss _.
+
+% Like completion-of, giving the rewrite system R.
+pred completion i:list string, i:list string, o:list form.
+completion Ws Ss R :- show "Input equations:" "=" {eqs Ss},
   print {calc ("Order of the symbols: " ^ {std.string.concat " < " Ws})},
   complete-and-simplify Ws {eqs Ss} R,
-  show {calc ("Rewrite system obtained by completion: " ^ {count {std.length R} "rule" "rules"})} "→" R,
-  same-eqs R Out.
+  show {calc ("Rewrite system obtained by completion: " ^ {count {std.length R} "rule" "rules"})} "→" R.
 
 % S > T is (B = tt) or is not (B = ff) true in the lexicographic path order
 % with the precedence Ws (later symbols bigger): prints the comparison and,
@@ -49,10 +57,20 @@ lpo-greater Ws S T B :- precedence Ws Ps, parset S S1, parset T T1,
   print {calc ("lpo (lexicographic path order" ^ O ^ "): " ^ S ^ " > " ^ T ^ " is " ^ V ^ W)},
   (R = B ; print "  got the other answer", fail).
 
+% Print whether S > T in the lexicographic path order with the precedence Ws
+% (later symbols bigger) and, when not, the variables of T missing from S.
+pred lpo-compare i:list string, i:string, i:string.
+lpo-compare Ws S T :- lpo-greater Ws S T _.
+
 % The equation E has N critical pairs with itself: prints them.
 pred critical-pairs-of i:string, i:int.
 critical-pairs-of E N :- generalize {parse E} F, critical-pairs F F Ps, std.length Ps N,
   show {calc ("Critical pairs of " ^ E ^ " with itself:")} "=" Ps.
+
+% Print the critical pairs of the equation E with itself, then complete it
+% with the order of the symbols Ws (see completion-of).
+pred critical-pairs-and-completion i:list string, i:string.
+critical-pairs-and-completion Ws E :- critical-pairs-of E _, completion-of Ws [E].
 
 % Completing the equations Ss with the precedence Ws (later symbols bigger),
 % without interreduction, gives N rules, with which the term S rewrites to

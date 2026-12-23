@@ -373,8 +373,8 @@ eval-goal (P || Q) (G ; H) :- eval-goal P G, eval-goal Q H.
 eval-goal (P --> Q) (not G ; H) :- eval-goal P G, eval-goal Q H.
 eval-goal (P <--> Q) (iff G H) :- eval-goal P G, eval-goal Q H.
 </pre>
-  <div class="runner" data-main="prop-examples.elpi"><textarea>F = {parse "p ∧ ¬q"}, valuation-goal {atoms F} F Vs G</textarea></div>
-  <p class="explain">The answer: Vs is the list of the two Elpi variables, one for p and one for q, still without values; G is the goal, written with them.</p>
+  <div class="runner" data-main="prop-examples.elpi"><textarea>valuation-goal-of "p ∧ ¬q"</textarea></div>
+  <p class="explain"><code>valuation-goal-of</code> reads the formula, runs <code>valuation-goal</code> on it and prints what it gets. The value of p is an Elpi variable, printed X0, and the value of q is another one, X1; both still have no value. The goal is written with them: X0 = tt , not (X1 = tt).</p>
   <p>To decide a tautology, search for a valuation that makes the formula false. <code>falsifiable Vs G</code> takes the list Vs of the Elpi variables and the goal G. Its clauses: when every variable has a value, check that G fails; otherwise give the first variable the value tt and go on, and if that fails, give it ff. Backtracking goes through the valuations one by one and stops at the first that makes the formula false. <code>tautology F</code> builds the goal and succeeds when no such valuation exists.</p>
 <pre class="elpi">
 pred falsifiable o:list bool, i:prop.
@@ -409,8 +409,7 @@ tautology F :- valuation-goal {atoms F} F Vs G, not (falsifiable Vs G).
     </ol>
     <figcaption><b>Truth tables by backtracking.</b> Each level chooses the value of one variable (written on the branch). When a choice fails, Elpi undoes it and tries the next value.</figcaption>
   </figure>
-  <div class="runner" data-main="prop-examples.elpi"><textarea>F = {parse "(p ⇒ q) ∨ (q ⇒ p)"}, print "Formula:" {pp F},
-(tautology F, print "a tautology: true in every valuation" ; print "not a tautology: false in some valuation")</textarea></div>
+  <div class="runner" data-main="prop-examples.elpi"><textarea>decided-by tautology "(p ⇒ q) ∨ (q ⇒ p)"</textarea></div>
   <p class="explain">The answer: it is a tautology. Whatever p and q are, p implies q or q implies p: if q is true, the first part is true; if q is false, the second part is true. Try also <code>"p ∨ q ⇒ p"</code>, which is not a tautology.</p>
 
   <h3>Normal forms</h3>
@@ -453,7 +452,7 @@ nnf.raw (neg (P || Q)) (P1 && Q1) :- !, nnf.raw (neg P) P1, nnf.raw (neg Q) Q1.
 nnf.raw (neg (P --> Q)) (P1 && Q1) :- !, nnf.raw P P1, nnf.raw (neg Q) Q1.
 </pre>
   <p>Clauses are kept as sets, and the CNF is simplified in two ways. A clause that contains both p and ¬p, such as {p, ¬p, q}, is always true: it is dropped. A clause that contains another clause of the set, such as {p, q} when {p} is there, says less than it: it is dropped too.</p>
-  <div class="runner" data-main="prop-examples.elpi"><textarea>F = {parse "¬(p ∧ (q ⇒ r))"}, print "nnf:" {pp {nnf F}}, print "cnf:" {pp {cnf F}}, print "dnf:" {pp {dnf F}}</textarea></div>
+  <div class="runner" data-main="prop-examples.elpi"><textarea>equivalent-forms [nnf, cnf, dnf] "¬(p ∧ (q ⇒ r))"</textarea></div>
   <div class="examples" data-file="prop" data-intro="Truth tables decide whether small formulas are tautologies. The other examples print a formula, then its simplified form, its negation normal form, its disjunctive normal form or its conjunctive normal form."></div>
   <details class="src" data-file="prop.elpi"></details>
 </section>
@@ -498,8 +497,8 @@ choose 0 _ [] :- !.
 choose K [X|Xs] [X|S] :- K1 is K - 1, choose K1 Xs S.
 choose K [_|Xs] S :- choose K Xs S.
 </pre>
-  <div class="runner" data-main="propexamples-examples.elpi"><textarea>print {pp {ramsey 3 3 4}}, (tautology {ramsey 3 3 5}, print "5 people suffice" ; print "5 people are not enough")</textarea></div>
-  <p class="explain">The first printed line is the formula for 4 people: the atom p_i_j stands for "i and j are friends". The second line says that <code>ramsey 3 3 5</code> is not a tautology: 5 people are not enough. Replace 5 by 6 to see the tautology.</p>
+  <div class="runner" data-main="propexamples-examples.elpi"><textarea>ramsey-tautology 3 3 4</textarea></div>
+  <p class="explain">The first printed line is the formula for 4 people: the atom p_i_j stands for "i and j are friends". The second line says that it is not a tautology: 4 people are not enough. Replace 4 by 5: still not enough (the formula is then too long to print in full). Replace it by 6 to see the tautology.</p>
   <div class="examples" data-file="propexamples" data-intro="Formulas written by programs, then decided by truth tables: Ramsey's theorem (<code>ramsey s t n</code>: among n people, s are all friends or t are all strangers), a circuit that adds binary numbers (a ripple-carry adder), and primality stated through a multiplication circuit (<code>prime p</code>). Long formulas are cut short in the output, and the output says so."></div>
   <details class="src" data-file="propexamples.elpi"></details>
 </section>
@@ -555,8 +554,8 @@ define F K :- defined F V, !, K V.
 define F K :- pi v\ defined F v => K v.
 </pre>
   <p>The new constant exists only inside its <code>pi</code>. So the rest of the work cannot run after <code>define</code> returns: it is passed as the argument K, a <dfn>continuation</dfn>, and runs inside the <code>pi</code>. In the same way, <code>defcnf F K</code> computes the clauses of F and calls K with them.</p>
-  <div class="runner" data-main="dp-examples.elpi"><textarea>defcnf {parse "(p ∨ (q ∧ ¬r)) ∧ s"} (cls\ std.forall cls (c\ print c))</textarea></div>
-  <p class="explain">The query prints the ten clauses of the drawing, one per line, as lists of literals. The new variables are printed <code>c0</code>, <code>c1</code>, <code>c2</code>: they are new Elpi constants.</p>
+  <div class="runner" data-main="dp-examples.elpi"><textarea>clauses-by defcnf "(p ∨ (q ∧ ¬r)) ∧ s"</textarea></div>
+  <p class="explain"><code>clauses-by defcnf</code> reads the formula and calls <code>defcnf</code> with a continuation that prints the clauses. It prints the ten clauses of the drawing, one per line. The new variables are new Elpi constants; they are printed p_1, p_2, p_3, in the order in which they were defined.</p>
   <details class="src" data-file="defcnf.elpi"></details>
 </section>
 
@@ -613,9 +612,8 @@ assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T
 apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
 </pre>
   <p>The split is an Elpi "or" (<code>;</code>): first assume P, and if that fails, assume its negation. The second case runs only if the first one fails.</p>
-  <div class="runner" data-main="dp-examples.elpi"><textarea>Cls = [[{parse "p"}, {parse "q"}], [{parse "¬p"}, {parse "q"}], [{parse "p"}, {parse "¬q"}], [{parse "¬p"}, {parse "¬q"}]],
-(dpll Cls, print "satisfiable" ; print "unsatisfiable: no valuation makes the four clauses true")</textarea></div>
-  <p class="explain"><code>dpll Cls</code> succeeds when some valuation makes all the clauses Cls true, and fails otherwise. The four clauses of the drawing are unsatisfiable, so the query prints the second message. <code>dplltaut F</code> proves that F is a tautology by showing that the definitional CNF of ¬F is unsatisfiable. Try <code>dplltaut {prime 11}</code>: it succeeds, because 11 is prime.</p>
+  <div class="runner" data-main="dp-examples.elpi"><textarea>dpll-on [["p", "q"], ["¬p", "q"], ["p", "¬q"], ["¬p", "¬q"]]</textarea></div>
+  <p class="explain"><code>dpll Cls</code> succeeds when some valuation makes all the clauses Cls true, and fails otherwise. <code>dpll-on</code> takes the clauses as lists of literals, prints them and runs <code>dpll</code>. The four clauses of the drawing are unsatisfiable. Remove one of them to get a satisfiable set. <code>dplltaut F</code> proves that F is a tautology by showing that the definitional CNF of ¬F is unsatisfiable; the examples below use it on the formula that says that 11 is prime.</p>
   <div class="examples" data-file="dp" data-intro="First definitional CNF: each example prints the clauses, with the new variables named p_1, p_2, … Then the Davis–Putnam and DPLL procedures decide whether formulas are tautologies, among them the prime and Ramsey formulas of chapter 3."></div>
   <details class="src" data-file="dp.elpi"></details>
 </section>
@@ -652,8 +650,8 @@ generalize F G :- fvars F Ns,
   std.fold-right Ns F (n\ f\ g\ sigma B\ (pi x\ bind-fvar n x f (B x)), g = all B) G.
 </pre>
   <p><code>fvars F Vs</code> gives the list Vs of the free variables of F. It collects all the solutions of a relation that walks through the formula and goes under each binder with <code>pi</code>.</p>
-  <div class="runner" data-main="skolem-examples.elpi"><textarea>F = {parse "∀x. P(x, y) ∧ Q(z)"}, fvars F Vs, generalize F G, print {pp G}</textarea></div>
-  <p class="explain">The free variables of ∀x. P(x, y) ∧ Q(z) are y and z (x is bound): Vs is <code>[y, z]</code>. The closure G puts ∀y and ∀z in front. The printer names all the bound variables x1, x2, x3 in order, so it prints ∀x1 x2 x3. P(x3, x1) ∧ Q(x2): x1 is y, x2 is z and x3 is x.</p>
+  <div class="runner" data-main="skolem-examples.elpi"><textarea>closure-of "∀x. P(x, y) ∧ Q(z)"</textarea></div>
+  <p class="explain">The free variables of ∀x. P(x, y) ∧ Q(z) are y and z (x is bound): <code>fvars</code> gives <code>[y, z]</code>. The closure, made by <code>generalize</code>, puts ∀y and ∀z in front. The printer names all the bound variables x1, x2, x3 in order, so it prints ∀x1 x2 x3. P(x3, x1) ∧ Q(x2): x1 is y, x2 is z and x3 is x.</p>
   <details class="src" data-file="fol.elpi"></details>
 </section>
 
@@ -697,10 +695,8 @@ skolem (ex P) Xs [F|Fs] Fs1 G :- !,
   std.filter Xs (x\ occurs x P) Args, skolem (P (fn F Args)) Xs Fs Fs1 G.
 skolem (all P) Xs Fs Fs1 (all Q) :- !, pi x\ skolem (P x) [x|Xs] Fs Fs1 (Q x).
 </pre>
-  <div class="runner" data-main="skolem-examples.elpi"><textarea>F = {parse "∀x. P(x) ⇒ ∃y. Q(x, y)"},
-print "nnf:" {pp {nnf F}}, print "pnf:" {pp {pnf F}},
-skolemize F (g\ print "skolem:" {pp g})</textarea></div>
-  <p class="explain">The three printed lines are the NNF, the prenex form and the Skolem form of the drawing. The Skolem function is printed <code>c0</code>: it is a new Elpi constant.</p>
+  <div class="runner" data-main="skolem-examples.elpi"><textarea>skolem-steps "∀x. P(x) ⇒ ∃y. Q(x, y)"</textarea></div>
+  <p class="explain">After the input, the three printed lines are the NNF, the prenex form and the Skolem form of the drawing. The Skolem function is printed <code>c0</code>: it is a new Elpi constant.</p>
   <div class="examples" data-file="skolem" data-intro="First-order formulas with their simplified form, negation normal form and prenex form, and their Skolem form, where each ∃ variable is replaced by a new function <code>c0</code>, <code>c1</code>, …."></div>
   <details class="src" data-file="skolem.elpi"></details>
 </section>
@@ -779,9 +775,8 @@ ground-term Cs Fs N (fn F Args) :- N > 0, std.mem Fs (pr F M), M > 0, N1 is N - 
   ground-tuple Cs Fs N1 M Args.
 </pre>
   <p>In the Davis–Putnam version, the clauses of each new instance are added to the program with <code>=&gt;</code>, and the rest of the loop runs with them, so the set of clauses is never rebuilt.</p>
-  <div class="runner" data-main="herbrand-examples.elpi"><textarea>F = {parse "∃x. ∀y. P(x) ⇒ P(y)"}, print "Formula:" {pp F},
-gilmore F N, print "valid: Gilmore's procedure refutes its negation with" N "ground instances"</textarea></div>
-  <p class="explain"><code>gilmore F N</code> proves F and gives N, the number of ground instances needed: 2, as in the drawing.</p>
+  <div class="runner" data-main="herbrand-examples.elpi"><textarea>proved-by gilmore "∃x. ∀y. P(x) ⇒ P(y)"</textarea></div>
+  <p class="explain"><code>proved-by gilmore</code> reads the formula F and runs <code>gilmore F N</code>, which proves F and gives N, the number of ground instances needed: 2, as in the drawing.</p>
   <div class="examples" data-file="herbrand" data-intro="Problems from Pelletier's list of test problems for provers, proved with Herbrand's theorem. The negation is Skolemised, and ground instances are added until they are contradictory, checked by truth tables (<code>gilmore</code>) or by Davis–Putnam (<code>davisputnam</code>). Each example prints how many instances it needed."></div>
   <details class="src" data-file="herbrand.elpi"></details>
 </section>
@@ -840,8 +835,8 @@ gilmore F N, print "valid: Gilmore's procedure refutes its negation with" N "gro
 <pre class="elpi">
 unify Eqs :- std.forall Eqs (e\ sigma S T\ e = pr S T, S = T).
 </pre>
-  <div class="runner" data-main="unif-examples.elpi"><textarea>fn "f" [X, fn "g" [Y]] = fn "f" [fn "f" [Z], W]</textarea></div>
-  <p class="explain">This is the first table, written as Elpi terms. The answer is the unifier: X is <code>fn "f" [Z]</code> and W is <code>fn "g" [Y]</code> (in the answer, Elpi may call the variables still without value X0, X1). Replace the right side by <code>fn "f" [Y, X]</code> to see the occurs check fail, as in the second table.</p>
+  <div class="runner" data-main="unif-examples.elpi"><textarea>unifier [pr "f(x, g(y))" "f(f(z), w)"]</textarea></div>
+  <p class="explain">This is the first table. <code>unifier</code> takes the pairs of terms to make equal, turns their variables into Elpi variables and runs <code>unify</code>. It prints the unifier: x := f(z) and w := g(y). Replace the right side by <code>"f(y, x)"</code> to see the occurs check fail, as in the second table.</p>
   <div class="examples" data-file="unif" data-intro="Systems of equations between terms. Each example prints the most general unifier, or says that there is none, for example when a variable would have to contain itself (occurs check)."></div>
   <details class="src" data-file="unif.elpi"></details>
 </section>
@@ -906,9 +901,8 @@ expand (all P) Fs Bs (s N) :- expand (P X_) Fs [all P|Bs] N.
 expand (atom R As) _ _ _ :- neg-on-branch R As.
 expand (atom R As) Fs Bs N :- pos-on-branch R As => expand-next Fs Bs N.
 </pre>
-  <div class="runner" data-main="tableaux-examples.elpi"><textarea>F = {parse "(∀x. P(x) ∨ Q(x)) ⇒ ∃x. P(x) ∨ Q(x)"}, print "Formula:" {pp F},
-tab F N, print "valid: every branch of the tableau of its negation closes, with" N "∀ instantiations"</textarea></div>
-  <p class="explain"><code>tab F N</code> proves F and gives N, the number of ∀ rules used: 2, as in the drawing. The file also has Prawitz's procedure, an older method: it makes more and more copies of the formula, and looks for one unifier that makes them contradictory.</p>
+  <div class="runner" data-main="tableaux-examples.elpi"><textarea>proved-by tab "(∀x. P(x) ∨ Q(x)) ⇒ ∃x. P(x) ∨ Q(x)"</textarea></div>
+  <p class="explain"><code>proved-by tab</code> reads the formula F and runs <code>tab F N</code>, which proves F and gives N, the number of ∀ rules used: 2, as in the drawing. The file also has Prawitz's procedure, an older method: it makes more and more copies of the formula, and looks for one unifier that makes them contradictory.</p>
   <div class="examples" data-file="tableaux" data-intro="Problems from Pelletier's list and others, proved by tableaux. <code>prawitz</code> prints the number of copies of the formula it needed; <code>tab</code> prints the bound on ∀ rules that was enough; <code>splittab</code> first splits the negation into parts, each refuted on its own."></div>
   <details class="src" data-file="tableaux.elpi"></details>
 </section>
@@ -972,8 +966,7 @@ resolvent N1 N2 R :- lits N1 L1, lits N2 L2,
   nub {std.append Rest1 Rest2} R, rigidify-literals R 0.
 </pre>
   <p>Subsumption also uses the program. Each kept clause becomes an Elpi rule "this clause subsumes D if each of its literals matches a literal of D", indexed on its first literal. So testing a new clause against all the kept clauses is a single query.</p>
-  <div class="runner" data-main="resolution-examples.elpi"><textarea>F = {parse "(∀x. P(x) ⇒ P(f(x))) ∧ P(a) ⇒ P(f(f(a)))"}, print "Formula:" {pp F},
-(resolution F, print "valid: resolution derives the empty clause from its negation" ; print "not proved")</textarea></div>
+  <div class="runner" data-main="resolution-examples.elpi"><textarea>proved-by resolution "(∀x. P(x) ⇒ P(f(x))) ∧ P(a) ⇒ P(f(f(a)))"</textarea></div>
   <div class="examples" data-file="resolution" data-intro="Problems proved by resolution: each example derives the empty clause from the negation, with a set of support and subsumption, or with positive resolution (one of the two clauses has only positive literals). The last example, (∀x. P(x, f(x))) ⇒ ∃y. P(y, y), is not valid and has no proof: P(x, f(x)) and ¬P(y, y) would need y = x and y = f(x), so x = f(x), which the occurs check forbids."></div>
   <details class="src" data-file="resolution.elpi"></details>
 </section>
@@ -1031,9 +1024,8 @@ mexpand G N N :- ancestor A, complementary G A.
 mexpand G N M :- contra G Asms K, N1 is N - K, ancestor G => mexpands Asms N1 M.
 </pre>
   <p>Clause 1 fails when the budget is used up. Clause 2 fails when the goal G is the same as one of its ancestors: that path would go round in a loop. Clause 3 is the ancestor rule: G is proved if an ancestor A is its opposite, after unification (<code>complementary G A</code>). Clause 4 is a Prolog step: take a rule <code>contra G Asms K</code>, take K from the budget (one unit for each condition), add G as an ancestor, and prove the conditions Asms. <code>mexpands</code> proves a list of goals, sharing the budget between the two halves of the list.</p>
-  <div class="runner" data-main="meson-examples.elpi"><textarea>F = {parse "(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)"}, print "Formula:" {pp F},
-meson F Ns, print "valid: MESON refutes its negation; size of the proof of each case:" Ns</textarea></div>
-  <p class="explain"><code>meson F Ns</code> proves F. The negation of F may split into several independent parts, each refuted on its own; Ns lists the size of the proof found for each part. Here there is one part.</p>
+  <div class="runner" data-main="meson-examples.elpi"><textarea>proved-by meson "(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)"</textarea></div>
+  <p class="explain"><code>proved-by meson</code> reads the formula F and runs <code>meson F Ns</code>, which proves F. The negation of F may split into several independent parts, each refuted on its own; Ns lists, for each part, the smallest budget (depth) that is enough to refute it. Here there is one part, refuted with a budget of 2.</p>
   <div class="examples" data-file="meson" data-intro="Problems proved by MESON (model elimination). Each example prints, for each part of its negation, the size of the proof that refutes it."></div>
   <details class="src" data-file="meson.elpi"></details>
 </section>
@@ -1113,10 +1105,7 @@ congruence Sigs :- std.mem Sigs (pr C S), std.mem Sigs (pr D S1), S == S1, not (
   C = D, congruence Sigs.
 congruence _.
 </pre>
-  <div class="runner" data-main="cong-examples.elpi"><textarea>H = "f(f(f(c))) = c ∧ f(f(f(f(f(c))))) = c", G = "f(c) = c",
-print "Equations assumed:" H, print "Goal:" G,
-(ccvalid {parse {calc (H ^ " ⇒ " ^ G)}}, print "valid: congruence closure puts the two sides of the goal in the same class"
- ; print "not valid: the equations do not force the goal")</textarea></div>
+  <div class="runner" data-main="cong-examples.elpi"><textarea>decided-by ccvalid "f(f(f(c))) = c ∧ f(f(f(f(f(c))))) = c ⇒ f(c) = c"</textarea></div>
   <div class="examples" data-file="cong" data-intro="Each example is an implication: some equations between ground terms imply another one. Congruence closure decides whether it is valid."></div>
   <details class="src" data-file="cong.elpi"></details>
 </section>
@@ -1172,10 +1161,7 @@ rewrite T R :- rw T T1, !, rewrite T1 R.
 rewrite (fn F As) R :- !, std.map As rewrite Bs, rewrite.root (fn F Bs) R.
 rewrite T T.
 </pre>
-  <div class="runner" data-main="rewrite-examples.elpi"><textarea>Eqs = ["0 + x = x", "S(x) + y = S(x + y)", "0 * x = 0", "S(x) * y = y + x * y"],
-print "Rules:", std.forall Eqs (e\ print "  " {rex.replace " = " " → " e}),
-T = {parset "S(0) * S(S(0))"}, print "Term:" {ppt T},
-std.map Eqs parse Fs, rules Fs Rs, (Rs => rewrite T R), print "Normal form:" {ppt R}</textarea></div>
+  <div class="runner" data-main="rewrite-examples.elpi"><textarea>normal-form ["0 + x = x", "S(x) + y = S(x + y)", "0 * x = 0", "S(x) * y = y + x * y"] "S(0) * S(S(0))"</textarea></div>
   <div class="examples" data-file="rewrite" data-intro="Arithmetic in successor notation (S(0) is 1, S(S(0)) is 2, …): each example rewrites a term to its normal form, and prints it."></div>
   <details class="src" data-file="rewrite.elpi"></details>
 </section>
@@ -1197,11 +1183,8 @@ lpo-gt (fn _ As) T :- std.exists As (lpo-le T), !.
 lpo-gt (fn F As) (fn G Bs) :- std.forall Bs (lpo-gt (fn F As)),
   (F = G, lpo-lex As Bs ; heavier F {std.length As} G {std.length Bs}), !.
 </pre>
-  <div class="runner" data-main="completion-examples.elpi"><textarea>pi x y z\ var-c x => var-c y => var-c z =>
-  (lpo-gt (fn "*" [fn "*" [x, y], z]) (fn "*" [x, fn "*" [y, z]]),
-   print "(x * y) * z > x * (y * z) in the LPO: the rule can be used from left to right"
-  ; print "(x * y) * z is not greater than x * (y * z) in the LPO")</textarea></div>
-  <p class="explain">The query makes three new constants x, y and z, marks them as variables, and compares the two sides of associativity. It prints the first message: (x * y) * z is bigger.</p>
+  <div class="runner" data-main="completion-examples.elpi"><textarea>lpo-compare [] "(x * y) * z" "x * (y * z)"</textarea></div>
+  <p class="explain"><code>lpo-compare</code> takes the precedence (here the empty list: only one symbol, *, appears), and the two terms. It makes the variables x, y and z new constants, each marked by <code>var-c</code>, and runs <code>lpo-gt</code> on the two sides of associativity. It prints that (x * y) * z is bigger, so the rule can be used from left to right. Try <code>lpo-compare ["g", "f"] "f(x, x, x)" "g(x, y)"</code>: it is false, because y does not occur on the left.</p>
   <details class="src" data-file="order.elpi"></details>
 </section>
 
@@ -1269,13 +1252,10 @@ crit1.one E1 E2 P :- instance-eq E1 L1 R1, instance-eq E2 L2 R2,
   overlap L2 S C, L1 = S, P = atom "=" [C R1, R2], number-eq P.
 </pre>
   <p>Each new rule is added to the program with <code>=&gt;</code> for the rest of the completion, so rewriting always uses the current rules, and no list of rules is rebuilt.</p>
-  <div class="runner" data-main="completion-examples.elpi"><textarea>E0 = {parse "f(f(y)) = g(y)"}, show "Input rule:" "→" [E0],
-  generalize E0 E, critical-pairs E E Ps, show "Critical pairs of the rule with itself:" "=" Ps,
-  complete-and-simplify ["g", "f"] [E0] R, show "Completed system (order g &lt; f):" "→" R</textarea></div>
-  <p class="explain">The query prints the input rule, its critical pairs with itself, and the completed system. The first critical pair is the one of the drawing, written the other way round and with x1 for x. The second one has the same term on both sides: it comes from the rule overlapping itself at the top. <code>show Title Sep Es</code>, from the test file, prints a list of equations or rules, one per line.</p>
+  <div class="runner" data-main="completion-examples.elpi"><textarea>critical-pairs-and-completion ["g", "f"] "f(f(y)) = g(y)"</textarea></div>
+  <p class="explain">The query prints the critical pairs of the equation with itself, then the input, the order of the symbols (g &lt; f: f is the bigger one) and the completed system. The first critical pair is the one of the drawing, written the other way round and with x1 for x. The second one has the same term on both sides: it comes from the rule overlapping itself at the top.</p>
   <p>The best-known example: the three axioms of groups (1 * x = x, i(x) * x = 1, and associativity) complete to ten rules. Rewriting with these ten rules decides every equation between group expressions: two expressions are equal exactly when they have the same normal form.</p>
-  <div class="runner" data-main="completion-examples.elpi"><textarea>complete-and-simplify ["1", "*", "i"] {eqs ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"]} R,
-  show "Completed system:" "→" R</textarea></div>
+  <div class="runner" data-main="completion-examples.elpi"><textarea>completion-of ["1", "*", "i"] ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"]</textarea></div>
   <div class="examples" data-file="completion" data-intro="The path order on terms, critical pairs, and Knuth–Bendix completion. Each completion example prints the input equations, the order of the symbols, and the rules obtained."></div>
   <details class="src" data-file="completion.elpi"></details>
 </section>
@@ -1290,7 +1270,7 @@ crit1.one E1 E2 P :- instance-eq E1 L1 R1, instance-eq E2 L2 R2,
     <h2>Credits</h2>
     <p><strong>The procedures</strong> are those of John Harrison, <em>Handbook of Practical Logic and Automated Reasoning</em>, Cambridge University Press, 2009. Harrison's original OCaml code is © 2003–2007 John Harrison, distributed under a BSD licence; its notice is kept with the Elpi files: <a href="elpi/LICENSE-Harrison.txt">LICENSE-Harrison.txt</a>. The Elpi files are a new version written from that code, and carry the same notice.</p>
     <p><strong>Elpi</strong> is by Enrico Tassi and its contributors, here version 3.7.3 compiled to WebAssembly with wasm_of_ocaml. Fonts: Noto Serif, Noto Sans and Noto Sans Mono (<a href="fonts/LICENSE-Noto.txt">licence</a>).</p>
-    <p id="note-notation"><strong>Note 1, notation.</strong> Harrison's code does not use Unicode: it writes formulas in ASCII, <code>~ /\ \/ ==&gt; &lt;=&gt; forall exists true false</code>. This page writes them with symbols, <code>¬ ∧ ∨ ⇒ ⇔ ∀ ∃ ⊤ ⊥</code>, in its own queries and answers: the parser reads both, and the printer prints symbols only when asked (the fact <code>pp-unicode</code>, which the page adds to its queries). The test examples of each chapter keep Harrison's ASCII, because their expected results are the output of his OCaml programs. <a href="#ref-notation">↩</a></p>
+    <p id="note-notation"><strong>Note 1, notation.</strong> Harrison's code does not use Unicode: it writes formulas in ASCII, <code>~ /\ \/ ==&gt; &lt;=&gt; forall exists true false</code>. This page writes them with symbols, <code>¬ ∧ ∨ ⇒ ⇔ ∀ ∃ ⊤ ⊥</code>, in its own queries and answers: the parser reads both, and the printer prints symbols only when asked (the fact <code>pp-unicode</code>, which the page adds to its queries). The test examples of each chapter use the symbols too, except two in the propositional chapter, which show that Harrison's ASCII notation is still read. <a href="#ref-notation">↩</a></p>
     <p><strong>Going further.</strong> The Elpi sources with their tests: <a href="https://github.com/thery/coq_tmp/tree/harrison-elpi/harrison-elpi">github.com/thery/coq_tmp, harrison-elpi</a>. Its document <code>doc/harrison-elpi.typ</code> compares the running times of the Elpi and OCaml versions, procedure by procedure.</p>
   </div>
 </footer>

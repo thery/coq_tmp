@@ -15,14 +15,35 @@ pp.form _ _ V S :- def-name V S.
 % The clause set Cls, made by Label, has N clauses.
 pred size-is i:string, i:int, i:clauses.
 size-is Label N Cls :- std.length Cls M,
-  std.findall (defined _ _) Ds, std.rev Ds Ds1,
-  std.map2 Ds1 {std.iota {std.length Ds1}} (d\ i\ c\ sigma V I S\ d = defined _ V,
-    I is i + 1, S is "p_" ^ {std.any->string I}, c = def-name V S) Names,
+  def-names Names,
   Names => (print {calc (Label ^ ": " ^ {std.any->string M} ^ " clauses " ^ {pp-sets Cls})}, M = N).
+
+% The names p_1, p_2, ... of the atoms defined so far, as def-name rules.
+pred def-names o:list prop.
+def-names Names :- std.findall (defined _ _) Ds, std.rev Ds Ds1,
+  std.map2 Ds1 {std.iota {std.length Ds1}} (d\ i\ c\ sigma V I S\ d = defined _ V,
+    I is i + 1, S is "p_" ^ {std.any->string I}, c = def-name V S) Names.
 
 % Clauses of the input S by defcnf and defcnfs: their number is N.
 pred cnf-size i:string, i:(pred i:form, i:(pred i:clauses)), i:string, i:int.
 cnf-size Label Def S N :- show-formula "Input" {parse S}, Def {parse S} (size-is Label N).
+
+% Print the input S and the clauses that Def (defcnf or defcnfs) makes of
+% it, one per line.
+pred clauses-by i:(pred i:form, i:(pred i:clauses)), i:string.
+clauses-by Def S :- show-formula "Input" {parse S},
+  Def {parse S} (cls\ sigma Names\ def-names Names, Names => (
+    print {calc ({std.any->string Def} ^ ": " ^ {count {std.length cls} "clause" "clauses"})},
+    std.forall cls (c\ print {calc ("   " ^ {pp-sets [c]})}))).
+
+% Print the clauses Ss (lists of literals) and whether DPLL finds a
+% valuation that makes them all true.
+pred dpll-on i:list (list string).
+dpll-on Ss :- std.map Ss (c\ cl\ std.map c parse cl) Cls,
+  print {calc ("Clauses: " ^ {pp-sets Cls})},
+  (dpll Cls, !, V = "satisfiable, some valuation makes all the clauses true"
+  ; V = "unsatisfiable, no valuation makes all the clauses true"),
+  print {calc ("dpll: " ^ V)}.
 
 % definition-cnf v (p op q) are the clauses of simpcnf (v ⇔ p op q) for
 % op = ∧, ∨, ⇔ and p, q among the literals Ls: prints the number of cases.

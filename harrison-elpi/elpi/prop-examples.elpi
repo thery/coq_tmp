@@ -48,8 +48,24 @@ equivalent-forms Ps S :- F = {parse S},
   show-formula "Input" F,
   std.forall Ps (p\ sigma G\ p F G, show-formula {std.any->string p} G),
   std.map Ps (p\ t\ t is "the input ⇔ its " ^ {std.any->string p}) Ts,
-  if (Ps = [_]) (V = "a tautology") (V = "both tautologies"),
+  if (Ps = [_]) (V = "a tautology") (if (Ps = [_, _]) (V = "both tautologies") (V = "all tautologies")),
   print {calc ({std.string.concat ", " Ts} ^ ": " ^ V)}.
+
+% Print the formula S, its atoms with the Elpi variables that stand for
+% their values, and the goal that valuation-goal makes of it.
+pred valuation-goal-of i:string.
+valuation-goal-of S :- F = {parse S}, show-formula "Formula" F, atoms F As,
+  valuation-goal As F Vs G,
+  std.map2 As Vs (a\ v\ t\ t is "the value of " ^ {pp a} ^ " is " ^ {std.any->string v}) Ts,
+  print {calc ("Atoms: " ^ {std.string.concat ", " Ts})},
+  print {calc ("Goal: " ^ {std.any->string G})}.
+
+% Print the formula S and whether the tautology checker P finds that it is
+% a tautology.
+pred decided-by i:(pred i:form), i:string.
+decided-by P S :- F = {parse S}, show-formula "Formula" F,
+  answers P F _ {std.any->string P} "a tautology, true in every valuation"
+    "not a tautology, false in some valuation".
 
 example "tautologies" (all-tautologies [
   "p ∨ ¬p", "(p ∨ q) ∧ ¬(p ∧ q) ⇒ (¬p ⇔ q)", "(p ⇒ q) ∨ (q ⇒ p)",

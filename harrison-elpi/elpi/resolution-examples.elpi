@@ -19,6 +19,14 @@ pred runs-out i:(pred i:form), i:string.
 runs-out P S :- show-formula "Formula" {parse S}, not (P {parse S}),
   print {calc ({std.any->string P} ^ ": no proof, the search runs out of clauses to resolve")}.
 
+% Print the formula S and try to prove it with the prover P: says whether
+% P derives the empty clause from its negation.
+pred proved-by i:(pred i:form), i:string.
+proved-by P S :- show-formula "Formula" {parse S},
+  (P {parse S}, !, V = "valid, its negation is refuted (the empty clause is derived)"
+  ; V = "no proof, the search runs out of clauses to resolve"),
+  print {calc ({std.any->string P} ^ ": " ^ V)}.
+
 example "resolution davis_putnam_example" (solves resolution "davis_putnam_example").
 example "resolution p18" (solves resolution "p18").
 example "resolution p20" (solves resolution "p20").
