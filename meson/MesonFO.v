@@ -814,12 +814,11 @@ const-atom _ T :- not (name T).
 pred solve-goal i:goal, i:list argument, o:list sealed-goal.
 % The given lemmas without atoms other than variables of the statement
 % (contraNN, isT) are dropped: the search does propositional reasoning
-% itself, and their clauses only take up the budget.  The searches are
-% tried in turn ([solve-hs]) on the goal, then, for a goal [b1 = b2]
-% between booleans, on [b1 <-> b2] ([meson_eqb_goal]); with the
-% statements as they are, then with their boolean equations read as
-% equivalences ([eqb-on]); both help on some problems and use up the
-% budget on others.
+% itself, and their clauses only take up the budget.  The goals tried
+% ([variant]) are the goal, and, for [b1 = b2] between booleans, [b1 <->
+% b2] ([meson_eqb_goal]); the readings are the statements as they are,
+% and with their boolean equations read as equivalences ([eqb-on]), when
+% there are some.  [solve-hs] orders the searches.
 solve-goal (goal Ctx _ G _ _ as Goal) Args GL :-
   std.map Args lemma Ls0, std.filter Ls0 (l\ sigma S\ l = pr _ S, const-atom ff S) Ls,
   stmt-hyps Ctx Cs, std.append Ls Cs LCs,
