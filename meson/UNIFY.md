@@ -93,3 +93,9 @@ Checks:
   identical to a run of meson-wire itself (with every `Print
   Assumptions`: `iconn_sound` closed under the global context, `Fail
   Check Classical_Prop.classic` passes after `imeson_conn`).
+
+## 4. meson-nanofaith (nano: nanoCoP 2.0's search in λProlog; contains meson-nano, meson-nanobench)
+
+No conflict: the branch adds `nano/` and `nanobench/` (standalone Elpi
+and OCaml, they use no Rocq file) on top of meson-int; both directories
+are byte-identical to the branch's.

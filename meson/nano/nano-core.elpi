@@ -1,0 +1,437 @@
+% nano-core: what nano.elpi (the prover with certificates) and
+% nano-search.elpi (the search alone) share: Otten's nanoCoP 2.0
+% (nanocop20_swi.pl, cited by line as "l.") without its prove/close rules.
+%
+% Sections: formulas; matrix; clause reordering; literal index; search
+% context; helpers of the rules; extension clause; start clauses;
+% deepening.
+%
+% Signatures: func for the deterministic predicates (checked by Elpi);
+% :nooc (no occurs check) only on predicates that build data, whose
+% outputs are fresh and bound to input data, each with its reason.  The
+% search predicates keep the occurs check: it makes their unification
+% sound, as nanoCoP's unify_with_occurs_check.
+
+% ------------------------------------------------------------------ formulas
+
+kind ind type.                       % individuals
+kind form type.
+type and, or, imp, iff form -> form -> form.
+type neg form -> form.
+type top, bot form.
+type all, ex (ind -> form) -> form.
+
+% nanoCoP reads $true as (true___ => true___), $false as
+% (false___ , ~ false___) (nanocop_tptp2.pl l. 61-62).
+type true___, false___ form.
+
+% Polarity: p0 for the goal side, p1 for the hypotheses (Otten's F^0, F^1);
+% in the matrix a literal of polarity 0 is positive, of polarity 1 negated.
+kind pol type.
+type p0, p1 pol.
+
+% [flip P Q]: Q is the opposite polarity (nanoCoP's -Lit / Lit, l. 61).
+func flip pol -> pol.
+flip p0 p1.
+flip p1 p0.
+
+% Shapes of signed formulas (Smullyan's uniform notation): an α formula
+% gives a matrix (clauses), a β formula a clause.
+kind shape type.
+type s-alpha, s-beta pol -> form -> pol -> form -> shape.
+type s-one pol -> form -> shape.     % negation: the other polarity
+type s-gamma, s-delta pol -> (ind -> form) -> shape.
+type s-lit pol -> form -> shape.
+
+% [shape P F S]: the signed formula F^P has shape S (bma/5, l. 154-156).
+func shape pol, form -> shape.
+shape p0 (and A B) (s-beta p0 A p0 B) :- !.        % bma(beta,',',0,0,0)
+shape p1 (and A B) (s-alpha p1 A p1 B) :- !.       % bma(alpha,',',1,1,1)
+shape p0 (or A B) (s-alpha p0 A p0 B) :- !.        % bma(alpha,(;),0,0,0)
+shape p1 (or A B) (s-beta p1 A p1 B) :- !.         % bma(beta,(;),1,1,1)
+shape p0 (imp A B) (s-alpha p1 A p0 B) :- !.       % bma(alpha,(=>),0,1,0)
+shape p1 (imp A B) (s-beta p0 A p1 B) :- !.        % bma(beta,(=>),1,0,1)
+shape P (iff A B) S :- !,                          % l. 114-115
+  shape P (and (imp A B) (imp B A)) S.
+shape P (neg A) (s-one Q A) :- !, flip P Q.        % l. 117-118
+shape p1 (all B) (s-gamma p1 B) :- !.              % bma(uni,all,1)
+shape p0 (ex B) (s-gamma p0 B) :- !.               % bma(uni,ex,0)
+shape p0 (all B) (s-delta p0 B) :- !.              % bma(exist,all,0)
+shape p1 (ex B) (s-delta p1 B) :- !.               % bma(exist,ex,1)
+shape P top S :- !, shape P (imp true___ true___) S.  % $true, see above
+shape P bot S :- !, shape P (and false___ (neg false___)) S. % $false
+shape P A (s-lit P A).                             % atom, l. 148-152
+
+% ------------------------------------------------------------------ matrix
+
+% nanoCoP's indexed matrix (bmatrix, l. 102-153).  A clause binds its own
+% variables (nanoCoP's (I^K)^V: the universal variables met since the
+% clause above); a copy of a clause is an application to new variables.
+kind elem type.
+kind clause type.
+kind abs type -> type.
+type ab (ind -> abs A) -> abs A.     % a variable of the clause
+type done A -> abs A.
+type lit pol -> form -> elem.        % a literal
+type mat int -> list clause -> elem. % the matrix J: its clauses
+type cl int -> abs (list elem) -> clause.      % the clause I
+type ci int -> list ind -> list elem -> clause. % clause I, given variables
+
+% A top-level matrix: plain, or split by the setting conj (l. 106-110).
+kind matrix type.
+type plain list clause -> matrix.
+type split list clause -> list clause -> matrix. % conjecture, axioms
+
+% Skolem terms: nanoCoP's I^FreeV, the δ node's index and the variables
+% above it (l. 124-128).
+type sk int -> list ind -> ind.
+
+% [inst T Xs A]: A is T applied to the variables Xs (copy_term).
+func inst abs A -> list ind, A.
+inst (done A) [] A.
+inst (ab T) [X|Xs] A :- inst (T X) Xs A.
+
+% [bm P F Xs I I1 J Cs N]: Cs, the clauses of the matrix J, are the matrix
+% of F^P with node indices from I to I1 - 1, under the variables Xs; F^P
+% has N paths (a float: path numbers overflow 63 bits).
+func bm pol, form, list ind, int -> int, int, list clause, float.
+bm P F Xs I I1 J Cs N :- bm-shape {shape P F} Xs I I1 J Cs N.
+
+func bm-shape shape, list ind, int -> int, int, list clause, float.
+bm-shape (s-one P A) Xs I I1 J Cs N :-             % l. 117-118
+  bm P A Xs I I1 J Cs N.
+bm-shape (s-gamma P B) Xs I I1 J Cs N :-           % l. 120-122
+  pi x\ bm P (B x) [x|Xs] I I1 J (Cx x) N, bind Cx Cs.
+bm-shape (s-delta P B) Xs I I1 J Cs N :-           % l. 124-128
+  I2 is I + 1, bm P (B (sk I Xs)) Xs I2 I1 J Cs N.
+bm-shape (s-alpha P A Q B) Xs I I1 J Cs N :-       % l. 130-135
+  bm P A Xs I I2 J CA NA, bm Q B Xs I2 I1 _ CB NB, N is NA * NB,
+  fewer-first NA CA NB CB Cs.
+bm-shape (s-beta P A Q B) Xs I I1 I [cl I2 (done Es)] N :- % l. 137-146
+  I2 is I + 1, I3 is I + 2,
+  bm P A Xs I3 I4 JA CA NA, bm Q B Xs I4 I1 JB CB NB, N is NA + NB,
+  elems JA CA EA, elems JB CB EB, fewer-first NA EA NB EB Es.
+bm-shape (s-lit P A) _ I I1 I [cl I2 (done [lit P A])] 1.0 :- % l. 148-152
+  I2 is I + 1, I1 is I + 2.
+
+% [bind Cx Cs]: each clause of the matrix Cx binds the variable (nanoCoP
+% copies the pending variables at each clause, l. 139-140, 148-152).
+func bind (ind -> list clause) -> list clause.
+bind (x\ []) [] :- !.
+bind (x\ [cl I (B x) | Cs x]) [cl I (ab B) | Bs] :- bind Cs Bs.
+
+% [fewer-first NA A NB B L]: A then B, B first if A has more paths
+% (l. 135, 146).
+% No occurs check: binds only its fresh output, to the input elements.
+:nooc
+func fewer-first float, list X, float, list X -> list X.
+fewer-first NA A NB B L :- if (NA > NB) (std.append B A L) (std.append A B L).
+
+% [elems J Cs Es]: the matrix J as elements of a clause (l. 145).
+% No occurs check: binds only its fresh output, to the input clauses.
+:nooc
+func elems int, list clause -> list elem.
+elems _ [cl _ (done Es)] Es :- !.  % one clause without variables: spliced
+elems J Cs [mat J Cs].
+
+% [matrix Set F M]: the matrix of F^0 (bmatrix/3, l. 104-112).
+func matrix list opt, form -> matrix.
+matrix Set (imp A C) (split MC MA) :- std.mem! Set conj, !,     % l. 106-110
+  bm p1 A [] 1 J _ CA _, bm p0 C [] J _ _ CC _,
+  reorder Set CA MA, reorder Set CC MC.
+matrix Set F (plain M) :- bm p0 F [] 1 _ _ Cs _, reorder Set Cs M. % l. 111-112
+
+% [clauses M Cs]: the clauses of M, in the order of nanoCoP's Mat.
+func clauses matrix -> list clause.
+clauses (plain Cs) Cs.
+clauses (split Cs As) L :- std.append Cs As L.
+
+% ------------------------------------------------------- clause reordering
+
+% Setting reo(N): nanoCoP's pseudo-random permutation of the clauses of
+% every matrix (reorderC, l. 179-194), with the same numbers.
+func reorder list opt, list clause -> list clause.
+reorder Set Cs Rs :- std.mem Set (reo N), !, reorder-mat N Cs Rs.
+reorder _ Cs Cs.
+
+% [reorder-mat N Cs Rs]: reorder inside each clause, then the clauses
+% (reorderC, l. 181-182).
+% No occurs check: binds only its fresh output, to the input clauses.
+:nooc
+func reorder-mat int, list clause -> list clause.
+reorder-mat N Cs Rs :-
+  std.map Cs (reorder-clause N) Cs', std.length Cs L, K is N mod (L * L),
+  mreord K Cs' Rs.
+
+func reorder-clause int, clause -> clause.                       % l. 185
+reorder-clause N (cl I A) (cl I A') :- reorder-abs N A A'.
+
+func reorder-abs int, abs (list elem) -> abs (list elem).
+reorder-abs N (ab B) (ab B') :- pi x\ reorder-abs N (B x) (B' x).
+reorder-abs N (done Es) (done Es') :- std.map Es (reorder-elem N) Es'.
+
+func reorder-elem int, elem -> elem.
+reorder-elem N (mat J Cs) (mat J Rs) :- !, reorder-mat N Cs Rs. % l. 181
+reorder-elem _ E E.                                             % l. 182
+
+% [mreord K L R]: K rounds; a round puts the elements of odd seed after
+% the others (mreord, l. 187-189).
+% No occurs check: binds only its fresh output, to the input elements.
+:nooc
+func mreord int, list A -> list A.
+mreord 0 L L :- !.
+mreord K L R :-
+  mreord1 L K Odd Even, std.append Even Odd L', K1 is K - 1, mreord K1 L' R.
+
+% [mreord1 L A Odd Even]: L split by the parity of the seed, which goes
+% from A to 67 A mod 101 at each element (mreord1, l. 191-194).
+% No occurs check: binds only its fresh outputs, to the input elements.
+:nooc
+func mreord1 list A, int -> list A, list A.
+mreord1 [] _ [] [].
+mreord1 [C|L] A Odd Even :-
+  S is (67 * A) mod 101,
+  if (1 is S mod 2) (Odd = [C|Odd'], Even = Even') (Odd = Odd', Even = [C|Even']),
+  mreord1 L S Odd' Even'.
+
+% ----------------------------------------------------------- literal index
+
+% The way from a top-level clause to a literal: at each clause its index,
+% its variables and its other elements (nanoCoP's β-clause ClaB,
+% l. 165-171), and the matrix taken; at the last clause also whether the
+% literal is its first element (see [ext]).
+kind route type.
+type step int -> list ind -> list elem -> int -> route -> route.
+type last lead -> int -> list ind -> list elem -> route.
+
+kind lead type.
+type first, later lead.             % the literal is first, or not
+
+% Whether the clause of a literal is ground: no variable, no matrix (l. 173).
+kind grnd type.
+type ground, nonground grnd.
+
+% The index: one fact per literal of the matrix, pi-closed over the
+% variables of its clauses, so that each use is a fresh copy (nanoCoP
+% asserts lit/4 facts, l. 161-174); indexed on polarity and predicate.
+% The pair is the literal's key: its clause and its position there.
+:index(1 1)
+pred literal o:pol, o:form, o:grnd, o:pair int int, o:route.
+
+% [index M Fs]: Fs are the literal facts of M, in nanoCoP's order
+% (assert_matrix, l. 161-163).
+func index matrix -> list prop.
+index M Fs :- index-mat (r\ r) [] {clauses M} Fs.
+
+% [index-mat R Xs Cs Fs]: Fs are the facts of the clauses Cs, whose routes
+% are inside R; Xs are the variables in scope.
+func index-mat (route -> route), list ind, list clause -> list prop.
+index-mat _ _ [] [].
+index-mat R Xs [cl I A | Cs] Fs :-
+  index-abs R Xs I [] A F1, index-mat R Xs Cs F2, std.append F1 F2 Fs.
+
+% [index-abs R Xs I Vs A Fs]: the facts of the clause I, under its
+% variables Vs (newest first).
+func index-abs (route -> route), list ind, int, list ind, abs (list elem)
+  -> list prop.
+index-abs R Xs I Vs (ab B) Fs :-
+  pi x\ index-abs R [x|Xs] I [x|Vs] (B x) (Fx x), pi-all Fx Fs.
+index-abs R Xs I Vs (done Es) Fs :-
+  index-elems R Xs I {std.rev Vs} {grounded Xs Es} [] Es Fs.
+
+% [grounded Xs Es G]: whether the clause Es has neither a variable of Xs
+% nor a matrix (whose index holds nanoCoP's unbound copy number), l. 173.
+func grounded list ind, list elem -> grnd.
+grounded Xs Es G :-
+  if (std.exists Es is-mat ; std.exists Xs (x\ occurs x Es))
+     (G = nonground) (G = ground).
+
+pred is-mat i:elem.
+is-mat (mat _ _).
+
+% [pi-all Fx Fs]: Fs are the facts Fx, each closed over the variable.
+func pi-all (ind -> list prop) -> list prop.
+pi-all (x\ []) [] :- !.
+pi-all (x\ [F x | Fx x]) [(pi y\ F y) | Fs] :- pi-all Fx Fs.
+
+% [index-elems R Xs I Vs G Before After Fs]: the facts of the elements
+% After of the clause I, Before (reversed) being the elements before
+% (assert_clauses, l. 165-166: each element in turn).
+func index-elems (route -> route), list ind, int, list ind, grnd,
+  list elem, list elem -> list prop.
+index-elems _ _ _ _ _ _ [] [].
+index-elems R Xs I Vs G Before [E|After] Fs :-
+  std.append {std.rev Before} After Others,
+  index-elem R Xs (pr I {std.length Before}) Vs G Others E F1,
+  index-elems R Xs I Vs G [E|Before] After F2, std.append F1 F2 Fs.
+
+% [index-elem R Xs Id Vs G Others E Fs]: the facts of the element E at
+% key Id, its clause having the variables Vs and the other elements Others.
+func index-elem (route -> route), list ind, pair int int, list ind, grnd,
+  list elem, elem -> list prop.
+index-elem R _ (pr I N) Vs G Others (lit P A)            % l. 172-174
+  [literal P A G (pr I N) (R (last L I Vs Others))] :-
+  if (N = 0) (L = first) (L = later).
+index-elem R Xs (pr I _) Vs _ Others (mat J Cs) Fs :-    % l. 167-171
+  index-mat (r\ R (step I Vs Others J r)) Xs Cs Fs.
+
+
+% ---------------------------------------------------------- search context
+
+% Settings, as in nanoCoP (nanocop.sh); noeq is the loader's.
+kind opt type.
+type cut, scut, conj opt.
+type comp, reo int -> opt.
+
+% The search context, extended with => and so undone on backtracking.
+pred setting i:opt.                   % a setting of this search
+pred limit o:int.                     % nanoCoP's PathLim
+pred flag o:safe.                     % nanoCoP's pathlim flag
+:index(1 1)
+pred path o:pol, o:form.              % the active path, newest first
+:index(1 1)
+pred lemma o:pol, o:form.             % nanoCoP's Lem
+pred entered o:int, o:int.            % matrix J of copy K is on PI
+pred in-clause o:int, o:int, o:list ind. % clause I of copy K is on PI
+pred copied o:int, o:int.             % copy K of clause I is in MI
+
+% Copies: nanoCoP numbers a copy by the length of PI, here by the path
+% length where it starts plus 1; both grow along a branch.  So the clause
+% proved at path length D is of copy D (the start clause is of copy 0, as
+% the whole matrix).
+
+% ------------------------------------------------------------ rule helpers
+
+% [open-clause Cl I Vs Es]: the clause I with variables Vs, elements Es.
+func open-clause clause -> int, list ind, list elem.
+open-clause (cl I A) I Vs Es :- inst A Vs Es.
+open-clause (ci I Vs Es) I Vs Es.
+
+% [irregular Es]: a literal of Es is on the path (regularity, l. 60).
+pred irregular i:list elem.
+irregular [lit P A | _] :- path P B, A == B.
+irregular [_ | Es] :- irregular Es.
+
+% [restricted G]: G; with the setting cut, its first solution (l. 73).
+pred restricted i:prop.
+restricted G :- setting cut, !, G, !.
+restricted G :- G.
+
+% [connect D Q A R]: A^Q is a literal of the matrix, with route R, that
+% the bound allows at path length D: any below the bound, else only those
+% of a ground clause; a refusal sets the flag (l. 67-69).  At the bound the
+% route of a literal is fetched only once the literal is allowed: binding
+% R copies it, and most literals are refused there.
+pred connect i:int, i:pol, i:form, o:route.
+connect D Q A R :- limit L, D < L, !, literal Q A _ _ R.   % K<PathLim
+connect _ Q A R :- literal Q A G Id _, allowed G Q A Id R.
+
+% [allowed G Q A Id R]: at the bound, the literal of key Id, in a clause of
+% groundness G, is allowed with route R.
+pred allowed i:grnd, i:pol, i:form, i:pair int int, o:route.
+allowed ground Q A Id R :- literal Q A ground Id R, !.     % Grnd1=g
+allowed nonground _ _ _ _ :- flag S, set-flag S, fail.     % assert(pathlim)
+
+% [set-flag S]: the flag S is set (once).
+func set-flag safe.
+set-flag S :- open_safe S [], !, stash_in_safe S "hit".
+set-flag _.
+
+% ------------------------------------------------------- extension clause
+
+% [ext R Kp I Vs Es]: nanoCoP's extension clause (prove_ec, l. 77-87).
+% The route R starts in a clause whose enclosing copy is Kp.  At each
+% clause on it, the copy of MI is kept if the path went into the matrix
+% taken; else, unless this copy is on the path with the same variables,
+% the extension clause is a new copy of this clause I, with variables Vs
+% and the elements Es left of the route.
+pred ext i:route, i:int, o:int, o:list ind, o:list elem.
+ext (step I Vs _ J R) Kp I' Vs' Es :-                      % l. 79-84
+  current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc I' Vs' Es.
+% nanoCoP recognizes a step of the route by the shape of the β-clause: a
+% first element that is a matrix of one clause (l. 79).  The β-clause of a
+% literal of the clause itself has that shape when the first element of
+% the clause is such a matrix and the literal is not that first element
+% (nanoCoP checks both, l. 79-80): nanoCoP then takes it as a step and,
+% if the path went into that matrix of this copy, tries that one clause (a
+% new copy of it, unless on the path with the same variables) as extension
+% clause, before the usual one.  nano does the same.
+ext (last later I Vs [mat J [cl I2 A] | _]) Kp I' Vs' Es :- % l. 79-84
+  current I Kp Kc, entered J Kc, in-clause I Kc Vs,
+  inst A Ws Fs, ext (last later I2 Ws Fs) Kc I' Vs' Es.
+ext R Kp I Vs Es :-                                         % l. 86-87
+  head R I Vs, current I Kp Kc, not (in-clause I Kc Ws, Vs == Ws),
+  beta R Es.
+
+% [current I Kp K]: K is the copy of the clause I in MI, Kp being that of
+% the enclosing clause: the newer of Kp and of the last copy of I.
+func current int, int -> int.
+current I Kp K :- if (copied I K1) (std.max Kp K1 K) (K = Kp).
+
+% [head R I Vs]: the route R starts in the clause I with variables Vs.
+func head route -> int, list ind.
+head (step I Vs _ _ _) I Vs.
+head (last _ I Vs _) I Vs.
+
+% [beta R Es]: the β-clause of the route R: the matrix of the route first
+% (ClaB, l. 168).
+% No occurs check: binds only its fresh output, to the input route's data.
+:nooc
+func beta route -> list elem.
+beta (last _ _ _ Es) Es.
+beta (step _ _ Es J R) [mat J [ci I Vs Fs] | Es] :- head R I Vs, beta R Fs.
+
+% ---------------------------------------------------------- start clauses
+
+% [start-clause Set M Cl]: a start clause (l. 35-38).
+pred start-clause i:list opt, i:matrix, o:clause.
+start-clause Set M Cl :- std.mem! Set scut, !, first-start M Cl, !. % l. 35-36
+start-clause _ (split Cs _) Cl :- !, std.mem Cs Cl.               % l. 37
+start-clause _ (plain Cs) Cl :- std.mem Cs C, positive C Cl.      % l. 38
+
+% [first-start M Cl]: the candidates for the start clause of scut, the
+% first one being taken.
+pred first-start i:matrix, o:clause.
+first-start (split [Cl|_] _) Cl.                       % first of the conjecture
+first-start M Cl :- std.mem {clauses M} C, positive C Cl. % a positive clause
+
+% [positive C P]: P is C without its clauses that are not positive; fails
+% if C has a negative literal (positiveC, l. 92-99).
+% No occurs check (here and below): binds only its fresh output, to parts
+% of the input clause.
+:nooc
+func positive clause -> clause.
+positive (cl I A) (cl I A') :- positive-abs A A'.
+
+func positive-abs abs (list elem) -> abs (list elem).
+positive-abs (ab B) (ab B') :- pi x\ positive-abs (B x) (B' x).
+positive-abs (done Es) (done Es') :- std.map Es positive-elem Es'.
+
+:nooc
+func positive-elem elem -> elem.
+positive-elem (lit p0 A) (lit p0 A).                             % l. 94
+positive-elem (mat J Cs) (mat J [P|Ps]) :-                       % l. 94, 97-99
+  std.map-filter Cs positive [P|Ps].
+
+% ---------------------------------------------------------------- deepening
+
+% [deepen M L Set G]: iterative deepening from the bound L (l. 34-45), G
+% Set' running the start rule with the settings Set': the bound grows only
+% if it refused an extension; comp(N) restarts the search without
+% settings (complete) at the bound N, or when the bound did not matter.
+pred deepen i:matrix, i:int, i:list opt, i:(list opt -> prop).
+deepen M L Set G :- deepen-flag M {new_safe} L Set G.
+
+% [deepen-flag M S L Set G]: the same, with the flag S.
+pred deepen-flag i:matrix, i:safe, i:int, i:list opt, i:(list opt -> prop).
+deepen-flag _ S L Set G :-                                 % l. 34-39
+  ((pi o\ setting o :- std.mem! Set o) => flag S => limit L => G Set).
+deepen-flag M S L Set G :-                                 % l. 42-43
+  open_safe S [_|_], std.mem! Set (comp L), !, deepen M 1 [] G.
+deepen-flag M S L Set G :-                                 % l. 42, 44
+  open_safe S [_|_], !, L1 is L + 1, deepen M L1 Set G.
+deepen-flag M _ _ Set G :-                                 % l. 45
+  std.exists! Set is-comp, deepen M 1 [] G.
+
+pred is-comp i:opt.
+is-comp (comp _).

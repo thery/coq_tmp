@@ -1,0 +1,38 @@
+% nano-search: nano.elpi (Otten's nanoCoP 2.0 in λProlog) without the
+% certificate and the step hook: the answer is proved or not proved.  The
+% search is the same; its matrix, index, extension clause and deepening
+% are nano-core.elpi's.  Each rule cites its line of nanocop20_swi.pl.
+
+accumulate nano-core.
+
+% [prove D Es]: the elements Es of a clause of copy D, path of length D.
+pred prove i:int, i:list elem.
+prove _ [].                                         % axiom, l. 48
+prove D [mat J Cls | Es] :-                         % decomposition, l. 51-55
+  std.mem Cls Cl, open-clause Cl I Vs Fs,
+  (entered J D => in-clause I D Vs => prove D Fs), prove D Es.
+prove D [lit P A | Es] :-                           % literal, l. 58-74
+  not (irregular [lit P A | Es]), restricted (close D P A),
+  (lemma P A => prove D Es).
+
+% [close D P A]: a lemma, a reduction or an extension closes A^P.
+pred close i:int, i:pol, i:form.
+close _ P A :- lemma P B, A == B.                   % lemma, l. 62
+close _ P A :- flip P Q, path Q A.                  % reduction, l. 64-65
+close D P A :- flip P Q, connect D Q A R,           % extension, l. 67-71
+  ext R 0 I Vs Es, K is D + 1,
+  (path P A => copied I K => in-clause I K Vs => prove K Es).
+
+% [start Set M]: the start rule (l. 34-39).
+pred start i:list opt, i:matrix.
+start Set M :- start-clause Set M Cl, open-clause Cl I Vs Es,
+  (in-clause I 0 Vs => prove 0 Es).
+
+% [nano-set Set F]: F is proved with the settings Set (prove2/3, l. 29-31).
+pred nano-set i:list opt, i:form.
+nano-set Set F :-
+  matrix Set F M, index M Fs, Fs => deepen M 1 Set (s\ start s M).
+
+% [nano F]: nanoCoP's prove/2, settings [cut, comp(7)] (l. 27).
+pred nano i:form.
+nano F :- nano-set [cut, comp 7] F.
