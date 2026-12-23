@@ -166,12 +166,12 @@ pp F S :- pp.form 0 0 F S.
 
 % pp.form P D F S: F printed in a context of precedence P under D binders.
 func pp.form int, int, form -> string.
-pp.form _ _ bot "false" :- !.
-pp.form _ _ top "true" :- !.
+pp.form _ _ bot S :- !, pp.sym "false" S.
+pp.form _ _ top S :- !, pp.sym "true" S.
 pp.form _ _ (atom R [A, B]) S :- std.mem! ["=", "<", "<=", ">", ">="] R, !,
   pp.term 13 A SA, pp.term 13 B SB, S is SA ^ " " ^ R ^ " " ^ SB.
 pp.form _ _ (atom R Args) S :- !, pp.app R Args S.
-pp.form P D (neg F) S :- !, pp.form 11 D F S1, paren P 10 {calc ("~" ^ S1)} S.
+pp.form P D (neg F) S :- !, pp.form 11 D F S1, paren P 10 {calc ({pp.sym "~"} ^ S1)} S.
 pp.form P D (A && B) S :- !, pp.infix P D 8 "/\\" A B S.
 pp.form P D (A || B) S :- !, pp.infix P D 6 "\\/" A B S.
 pp.form P D (A --> B) S :- !, pp.infix P D 4 "==>" A B S.
@@ -181,7 +181,7 @@ pp.form P D (ex F) S :- !, pp.quant "exists" ex D F "" S0, paren P 0 S0 S.
 
 func pp.infix int, int, int, string, form, form -> string.
 pp.infix P D N Op A B S :- N1 is N + 1, pp.form N1 D A SA, pp.form N D B SB,
-  paren P N {calc (SA ^ " " ^ Op ^ " " ^ SB)} S.
+  paren P N {calc (SA ^ " " ^ {pp.sym Op} ^ " " ^ SB)} S.
 
 % Quantifier block Q with the variables already named in Vs.
 func pp.quant string, ((term -> form) -> form), int, (term -> form), string -> string.
@@ -192,7 +192,20 @@ pp.quant Q K D F Vs S :- D1 is D + 1, X is "x" ^ int_to_string D1, Vs1 is Vs ^ "
 func pp.quant.body string, ((term -> form) -> form), int, form, string -> string.
 pp.quant.body Q all D (all G) Vs S :- !, pp.quant Q all D G Vs S.
 pp.quant.body Q ex D (ex G) Vs S :- !, pp.quant Q ex D G Vs S.
-pp.quant.body Q _ D F Vs S :- pp.form 0 D F SB, S is Q ^ Vs ^ ". " ^ SB.
+pp.quant.body Q _ D F Vs S :- pp.form 0 D F SB, S is {pp.binder Q Vs} ^ ". " ^ SB.
+
+% Quantifier and its variables: "forall x1 x2" in ASCII, "∀x1 x2" in symbols.
+func pp.binder string, string -> string.
+pp.binder Q Vs S :- pp-unicode, !, pp.sym Q U, S is U ^ substring Vs 1 (size Vs - 1).
+pp.binder Q Vs S :- S is Q ^ Vs.
+
+% Printed form of a connective: Harrison's ASCII, or its symbol when the
+% program has the fact pp-unicode (the demo page adds it).
+pred pp-unicode.
+func pp.sym string -> string.
+pp.sym A U :- pp-unicode, std.lookup [pr "/\\" "∧", pr "\\/" "∨", pr "~" "¬", pr "==>" "⇒", pr "<=>" "⇔",
+  pr "forall" "∀", pr "exists" "∃", pr "true" "⊤", pr "false" "⊥"] A U, !.
+pp.sym A A.
 
 % Wrap S in parentheses when the context precedence P exceeds N.
 func paren int, int, string -> string.
