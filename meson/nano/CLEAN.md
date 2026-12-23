@@ -1,0 +1,146 @@
+# Cleaning of the Elpi code of nano, nanoi, nanobench, nanocheck (23 December 2026)
+
+Branch `meson-elpiclean` (from `meson-unified`, current `meson-unified`
+merged in before the final checks). Two steps.
+
+## Step 2 of the cleaning plan: one nano
+
+- `meson-nanoi` merged: nanoi (`nanoi-core.elpi`, `nanoi.elpi`,
+  `nanoi-search.elpi`: the split layout of nano), `toicheck.elpi`, the
+  tests (`problems-i.elpi`, `testi*.elpi`, `testi.sh`, `icheck-test.elpi`,
+  `tunify-test.elpi`) and `doc/nanoi.typ` join `nano/`. The old
+  single-file `nano.elpi` that `meson-nanoi` carried is dropped (the merge
+  keeps the split nano of this line; only README.md conflicted).
+- One bench directory, `nanobench/`: `nano/benchi/` moved there as
+  `benchi.elpi`, `benchi-search.elpi`, `runi.sh`, `rocqi.sh`,
+  `results/nanoi-*.txt`, `lists/iltp-fo-sample.list`. One copy of
+  `iltp-fo.list`, `iltp-prop.list` (the two copies were identical) and
+  of `summary.sh` (`runi.sh` now writes the columns of `run.sh`, the stage
+  last). `runi.sh SEARCH=1` really switches to `benchi-search.elpi` now
+  (its sed edited line 1, a comment).
+- One TPTP translator, `nanobench/tptp.ml` + `tptp2elpi.ml`, with `-i`
+  for nanoi; nanoi's copy is dropped. Comparison: nanobench/README.md,
+  "One translator" (274 propositional problems: same files; first order:
+  718 problems with includes get another formula, Otten's nesting of an
+  included file).
+
+## Step 1: the Elpi style (after the review of an Elpi developer)
+
+Files: nano/ (nano-core, nano, nano-search, nanoi-core, nanoi,
+nanoi-search, toicheck, problems, problems-i, test*, icheck-test,
+tunify-test), nanobench/ (bench, bench-search, benchi, benchi-search),
+nanocheck/ (tofcheck, pelletier, test, bench). The Rocq-Elpi tactic
+files of meson are not touched. `kind`/`type` kept (Elpi 3.7.1 rejects
+`data`/`symb`).
+
+- **Signatures without `i:`/`o:`**: 239 (`pred p i:A, o:B` → `pred p A
+  -> B`, `pred p o:A` → `pred p -> A`, `(pred i:A)` → `(pred A)`). Two
+  had an input after an output (tofcheck's `num`, `num-kind`: the
+  accumulator `Hs0` after the output `I1`); their arguments are
+  reordered (`num RX P R I Hs0 I1 Hs`), the calls too.
+- **`==>` for `=>`** (rules of harrison-elpi-clean/ELPI4.md): 60
+  occurrences. R1 (same reading) everywhere, except two where a cut
+  followed the implication, which `==>` would have taken into its scope:
+  parentheses added (toicheck `icert`, tofcheck `fcert-syms`). R2: none.
+  R4: the conjunction of two hypothetical rules of benchi.elpi `steps`
+  became a chain `H1 ==> H2 ==> G`: the list form `[H1, H2] ==> G` is
+  refused by Elpi 4.1.1's determinacy check there ("Expected (func),
+  Found (pred)").
+- **No anonymous predicates as arguments**: 15 replaced.
+  - named predicates (each with a signature and a comment):
+    `occurs-in` (nano-core; nanoi-core's takes its arguments in the
+    other order now), `mark-group`, `add-item` (toicheck), `named`,
+    `out-arg`, `with-proof` (pelletier), `out-name` (nanocheck/test),
+    `gamma-value`, `group-above`, `out-next` (tofcheck);
+  - the start-rule continuations `(s\ start s M C)` (nano, nano-search)
+    and `(b\ start b M C)` (nanoi, nanoi-search): `deepen` and `search`
+    now take the goal `start M C` (a partial application). nano's start
+    rule reads `setting scut` from the context instead of the settings
+    list (the same facts: `deepen` puts the settings there); nanoi's
+    reads the path limit from `path-limit B`, put in the context by
+    `search` (as nano's `limit L`). `deepen` lost its unused matrix
+    argument.
+- **Lambdas kept** (real binders): `pi x\` in rule bodies (fresh
+  eigenvariables: 28 lines), HOAS patterns and data with binders (`bind`,
+  `pi-all`, `bind-x`, `bind-v`, the clause `(pi y\ F y)` of the index,
+  `bv Q v\ ..`: 9 lines), the route contexts of nano's index `(r\ r)`,
+  `(r\ R (step .. r))` (a route with a hole: a term, not a predicate, 2
+  lines), hypothetical rules quantified with `pi` (nano-core's `setting`,
+  benchi's step counters: 3 lines).
+
+## Generated search (elpi-erase)
+
+`elpi-erase` (branch elpi-erase, 4bdde794) accepts the cleaned files.
+
+- nano: `nano.elpi`'s hook typed `stat` (`typeabbrev stat prop`, `type
+  extended stat`); `elpi-erase -erase cert,stat nano.elpi` gives the code
+  of the hand-made nano-search.elpi up to layout and comments.
+  nano-search.elpi is now generated (`make search`, `ELPI_ERASE=...`)
+  and committed (running nano-search does not need elpi-erase).
+- nanoi: refused, as before the cleaning: `solve` reads the prefix
+  equations back from the certificate. nanoi-search.elpi stays hand-made;
+  generating it needs nanoi.elpi restructured as in
+  elpi-tools/erase/examples/split/nanoi.elpi (equations and domains as
+  outputs of `prove`, `close`, `enter`): not done here.
+- The drivers (`test-search`, `testi-search`, `bench-search`,
+  `benchi-search`) cannot be generated: elpi-erase reads one level of
+  `accumulate`; they stay hand-made.
+
+## Checks (before = the merge commit 6b137ea9, after = this branch)
+
+Elpi 4.1.1 (`elpi` of the switch alectryon) and 3.7.1 (switch native),
+every run under `nice -n 19`, `ulimit -v 4000000`, cores 4-11.
+
+| check | before (4.1.1 = 3.7.1) | after, 4.1.1 | after, 3.7.1 |
+|---|---|---|---|
+| nano, 58 problems: verdict, extension steps, certificate (md5) | 57 ok, p38 timeout 60 s | identical | identical |
+| nano-search (SEARCH=1), 58 | 57 ok, p38 timeout | identical | identical |
+| nanoi, 46 (bound 12): verdict, closes, candidates, certificate | 46 ok | identical | identical |
+| testi.sh, testi-search, 46 | 46 ok | identical | identical |
+| tunify-test, 10 equations | 10 ok | identical | identical |
+| icheck-test.elpi: Rocq file (18 examples) | — | identical text | identical text |
+| nanocheck test.elpi: Rocq file (45 examples, p38 none) | — | identical text | identical text |
+| nanocheck pelletier.elpi: tests/NanoPelletier.v text | — | identical | identical |
+| Elpi warnings, all top files | 7 (3 nano, 4 tofcheck) | the same 7 (line numbers moved) | the same 7 |
+
+Rocq (switch native, Rocq 9.1.1, rocq-elpi 3.4.0 on Elpi 3.7.1): `make`
+exit 0, 14 warnings before and after; tests/Nano.v and
+tests/NanoPelletier.v (45 proved, p38 stated without proof): output
+identical. The nanocheck Rocq file (45 fcheck examples) and the
+icheck-test file (18) are accepted.
+
+Rocq 9.2 (switch rocq92-tofix, rocq-elpi 3.7.0 on Elpi 4.1.1): `make`
+stops in MesonFCheck.v line 371 ("Cannot apply lemma leq_addl",
+mathcomp 2.6), before and after the cleaning, so tests/Nano.v cannot be
+built there. A scratch file accumulating nanocheck/nano-rocq.elpi in an
+`Elpi Command` and running nano on three formulas gives the same
+certificates and the same 5 warnings before and after.
+
+Samples on files (the TPTP v6.4.0 problems of FO-CHECK.md's 140 proofs
+are no longer on disk; ILTP v1.1.2 is):
+
+- nanoi, `runi.sh` (10 s, schedule) on the 21 propositional ILTP
+  problems of results/nanoi-rocq-sample21.txt: 21 proved (SYJ204+1.012 at
+  stage 12, the others at stage 1); `rocqi.sh`: 21/21 accepted by Rocq
+  (icheck).
+- nano, `run.sh` with `SET="cut,comp 7"` (10 s) on the first 30
+  Theorems of lists/iltp-fo-sample.list, before and after: 28 proved, 2
+  timeouts, the same extension steps per problem (39,038 in all);
+  `nanocheck/rocq.sh`: the 28 certificates translated and accepted by
+  Rocq (fcheck).
+
+Speed (nano, the 5 longest of the 58 problems, `taskset -c 8`, old and
+new alternated, 5 runs each, Elpi 4.1.1; search = std.time of nano,
+process = user + system CPU of the whole run, load and type checking
+included; median (min-max), seconds):
+
+| problem | search old | search new | new/old | process old | process new | new/old |
+|---|---|---|---|---|---|---|
+| p34 | 0.1094 (0.1081-0.1129) | 0.1096 (0.1079-0.1167) | 1.00 | 0.26 (0.26-0.27) | 0.26 (0.26-0.27) | 1.00 |
+| p46 | 0.0611 (0.0609-0.0617) | 0.0604 (0.0595-0.0615) | 0.99 | 0.22 (0.21-0.22) | 0.21 (0.21-0.22) | 0.95 |
+| p12 | 0.0101 (0.0099-0.0110) | 0.0101 (0.0099-0.0109) | 1.00 | 0.16 (0.16-0.18) | 0.16 (0.16-0.17) | 1.00 |
+| p43 | 0.0054 (0.0050-0.0057) | 0.0050 (0.0049-0.0051) | 0.94 | 0.17 (0.16-0.17) | 0.16 (0.16-0.17) | 0.94 |
+| p45 | 0.0049 (0.0048-0.0052) | 0.0048 (0.0046-0.0054) | 0.98 | 0.17 (0.16-0.18) | 0.16 (0.16-0.18) | 0.94 |
+
+No change beyond the noise (the times are short: p38 aside, every
+problem takes less than 0.12 s of search).
