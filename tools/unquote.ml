@@ -2,8 +2,11 @@
    <<|s|>> becomes (secondary_parser "s"), <<s>> becomes (default_parser "s"),
    the START_INTERACTIVE ... END_INTERACTIVE example sections and the
    toplevel #directives are dropped.
-   Usage: ocaml tools/unquote.ml < in.ml > out.ml *)
+   Usage: ocaml tools/unquote.ml [-keep] < in.ml > out.ml
+   With -keep the example sections are kept (only their two marker lines
+   are dropped), to run the examples of a file (tools/num-sizes.sh). *)
 
+let keep = Array.length Sys.argv > 1 && Sys.argv.(1) = "-keep"
 let src = In_channel.input_all stdin
 let n = String.length src
 let out = Buffer.create n
@@ -16,6 +19,9 @@ let rec close i = if starts i ">>" then i else close (i + 1)
 let rec skip_interactive i =
   if starts i "END_INTERACTIVE;;" then String.index_from src i '\n' + 1
   else skip_interactive (i + 1)
+
+(* Index just after the line starting at i. *)
+let next_line i = String.index_from src i '\n' + 1
 
 (* Copy an OCaml string literal unchanged, honouring backslash escapes. *)
 let rec string_lit i =
@@ -32,7 +38,9 @@ let quote s =
 
 let rec go i =
   if i >= n then ()
-  else if starts i "START_INTERACTIVE;;" then go (skip_interactive i)
+  else if starts i "START_INTERACTIVE;;" then
+    go (if keep then next_line i else skip_interactive i)
+  else if keep && starts i "END_INTERACTIVE;;" then go (next_line i)
   else if src.[i] = '#' && (i = 0 || src.[i - 1] = '\n') then
     go (String.index_from src i '\n' + 1)
   else if starts i "<<" then begin

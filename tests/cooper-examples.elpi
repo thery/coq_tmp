@@ -1,0 +1,60 @@
+% Examples of cooper.ml (all of them, in order); expected results from Harrison's
+% OCaml code (tools/ocaml/cooper.ml).
+accumulate "../cooper".
+accumulate qe-check.
+
+% integer_qelim on the universal closure.
+func integer-qelim-gen form -> form.
+integer-qelim-gen F G :- generalize F F1, !, integer-qelim F1 G.
+
+example "integer_qelim 1" (qe "integer_qelim" integer-qelim "∀x y. ¬(2 * x + 1 = 2 * y)" "true").
+example "integer_qelim 2" (qe "integer_qelim" integer-qelim "∀x. ∃y. 2 * y <= x ∧ x < 2 * (y + 1)" "true").
+example "integer_qelim 3" (qe "integer_qelim" integer-qelim "∃x y. 4 * x - 6 * y = 1" "false").
+example "integer_qelim 4" (qe "integer_qelim" integer-qelim "∀x. ¬divides(2,x) ∧ divides(3,x-1) ⇔ divides(12,x-1) ∨ divides(12,x-7)" "true").
+example "integer_qelim 5" (qe "integer_qelim" integer-qelim "∀x. b < x ⇒ a <= x" "¬0 < 1 * a + -1 * b + -1").
+example "natural_qelim 6" (qe "natural_qelim" natural-qelim "∀d. ∃x y. 3 * x + 5 * y = d" "false").
+example "integer_qelim 7" (qe "integer_qelim" integer-qelim "∀d. ∃x y. 3 * x + 5 * y = d" "true").
+example "natural_qelim 8" (qe "natural_qelim" natural-qelim "∀d. d >= 8 ⇒ ∃x y. 3 * x + 5 * y = d" "true").
+example "natural_qelim 9" (qe "natural_qelim" natural-qelim "∀d. ∃x y. 3 * x - 5 * y = d" "true").
+example "integer_qelim 10" (qe "integer_qelim" integer-qelim "∃x y. x > 0 ∧ y >= 0 ∧ 3 * x - 5 * y = 1" "true").
+example "integer_qelim 11" (qe "integer_qelim" integer-qelim "∃x y z. 4 * x - 6 * y = 1" "false").
+example "integer_qelim 12" (qe "integer_qelim" integer-qelim "∀x. a < 3 * x ⇒ b < 3 * x" "¬(divides(3,1 * a + 1) ∧ 0 < -1 * a + 1 * b + 0 ∨ divides(3,1 * a + 2) ∧ 0 < -1 * a + 1 * b + -1 ∨ divides(3,1 * a + 3) ∧ 0 < -1 * a + 1 * b + -2)").
+example "integer_qelim 13" (qe "integer_qelim" integer-qelim "∀x y. x <= y ⇒ 2 * x + 1 < 2 * y" "false").
+example "integer_qelim 14" (qe "integer_qelim" integer-qelim "(∃d. y = 65 * d) ⇒ (∃d. y = 5 * d)" "divides(65,1 * y + 0) ⇒ divides(5,1 * y + 0)").
+example "integer_qelim 15" (qe "integer_qelim" integer-qelim "∀y. (∃d. y = 65 * d) ⇒ (∃d. y = 5 * d)" "true").
+example "integer_qelim 16" (qe "integer_qelim" integer-qelim "∀x y. ¬(2 * x + 1 = 2 * y)" "true").
+example "integer_qelim 17" (qe "integer_qelim" integer-qelim "∀x y z. (2 * x + 1 = 2 * y) ⇒ x + y + z > 129" "true").
+example "integer_qelim 18" (qe "integer_qelim" integer-qelim "∀x. a < x ⇒ b < x" "¬0 < -1 * a + 1 * b + 0").
+example "integer_qelim 19" (qe "integer_qelim" integer-qelim "∀x. a <= x ⇒ b < x" "¬0 < -1 * a + 1 * b + 1").
+example "integer_qelim 20" (qe "integer_qelim" integer-qelim "∀a b. ∃x. a < 20 * x ∧ 20 * x < b" "false").
+example "integer_qelim 21" (qe "integer_qelim" integer-qelim "∃x. a < 20 * x ∧ 20 * x < b" "divides(20,1 * a + 1) ∧ 0 < -1 * a + 1 * b + -1 ∨ divides(20,1 * a + 2) ∧ 0 < -1 * a + 1 * b + -2 ∨ divides(20,1 * a + 3) ∧ 0 < -1 * a + 1 * b + -3 ∨ divides(20,1 * a + 4) ∧ 0 < -1 * a + 1 * b + -4 ∨ divides(20,1 * a + 5) ∧ 0 < -1 * a + 1 * b + -5 ∨ divides(20,1 * a + 6) ∧ 0 < -1 * a + 1 * b + -6 ∨ divides(20,1 * a + 7) ∧ 0 < -1 * a + 1 * b + -7 ∨ divides(20,1 * a + 8) ∧ 0 < -1 * a + 1 * b + -8 ∨ divides(20,1 * a + 9) ∧ 0 < -1 * a + 1 * b + -9 ∨ divides(20,1 * a + 10) ∧ 0 < -1 * a + 1 * b + -10 ∨ divides(20,1 * a + 11) ∧ 0 < -1 * a + 1 * b + -11 ∨ divides(20,1 * a + 12) ∧ 0 < -1 * a + 1 * b + -12 ∨ divides(20,1 * a + 13) ∧ 0 < -1 * a + 1 * b + -13 ∨ divides(20,1 * a + 14) ∧ 0 < -1 * a + 1 * b + -14 ∨ divides(20,1 * a + 15) ∧ 0 < -1 * a + 1 * b + -15 ∨ divides(20,1 * a + 16) ∧ 0 < -1 * a + 1 * b + -16 ∨ divides(20,1 * a + 17) ∧ 0 < -1 * a + 1 * b + -17 ∨ divides(20,1 * a + 18) ∧ 0 < -1 * a + 1 * b + -18 ∨ divides(20,1 * a + 19) ∧ 0 < -1 * a + 1 * b + -19 ∨ divides(20,1 * a + 20) ∧ 0 < -1 * a + 1 * b + -20").
+example "integer_qelim 22" (qe "integer_qelim" integer-qelim "∀b. ∃x. a < 20 * x ∧ 20 * x < b" "false").
+example "integer_qelim 23" (qe "integer_qelim" integer-qelim "∀a. ∃b. a < 4 * b + 3 * a ∨ (¬(a < b) ∧ a > b + 1)" "true").
+example "integer_qelim 24" (qe "integer_qelim" integer-qelim "∃y. ∀x. x + 5 * y > 1 ∧ 13 * x - y > 1 ∧ x + 2 < 0" "false").
+example "integer_qelim 25" (qe "integer_qelim" integer-qelim "∀x y. x >= 0 ∧ y >= 0 ⇒ 12 * x - 8 * y < 0 ∨ 12 * x - 8 * y > 2" "false").
+example "integer_qelim 26" (qe "integer_qelim" integer-qelim "∃x y. 5 * x + 3 * y = 1" "true").
+example "integer_qelim 27" (qe "integer_qelim" integer-qelim "∃x y. 5 * x + 10 * y = 1" "false").
+example "integer_qelim 28" (qe "integer_qelim" integer-qelim "∃x y. x >= 0 ∧ y >= 0 ∧ 5 * x - 6 * y = 1" "true").
+example "integer_qelim 29" (qe "integer_qelim" integer-qelim "∃w x y z. 2 * w + 3 * x + 4 * y + 5 * z = 1" "true").
+example "integer_qelim 30" (qe "integer_qelim" integer-qelim "∃x y. x >= 0 ∧ y >= 0 ∧ 5 * x - 3 * y = 1" "true").
+example "integer_qelim 31" (qe "integer_qelim" integer-qelim "∃x y. x >= 0 ∧ y >= 0 ∧ 3 * x - 5 * y = 1" "true").
+example "integer_qelim 32" (qe "integer_qelim" integer-qelim "∃x y. x >= 0 ∧ y >= 0 ∧ 6 * x - 3 * y = 1" "false").
+example "integer_qelim 33" (qe "integer_qelim" integer-qelim "∀x y. ¬(x = 0) ⇒ 5 * y < 6 * x ∨ 5 * y > 6 * x" "false").
+example "integer_qelim 34" (qe "integer_qelim" integer-qelim "∀x y. ¬divides(5,x) ∧ ¬divides(6,y) ⇒ ¬(6 * x = 5 * y)" "true").
+example "integer_qelim 35" (qe "integer_qelim" integer-qelim "∀x y. ¬divides(5,x) ⇒ ¬(6 * x = 5 * y)" "true").
+example "integer_qelim 36" (qe "integer_qelim" integer-qelim "∀x y. ¬(6 * x = 5 * y)" "false").
+example "integer_qelim 37" (qe "integer_qelim" integer-qelim "∀x y. 6 * x = 5 * y ⇒ ∃d. y = 3 * d" "true").
+example "integer_qelim 38" (qe "integer_qelim" integer-qelim "6 * x = 5 * y ⇒ ∃d. y = 3 * d" "0 = -6 * x + 5 * y + 0 ⇒ divides(3,1 * y + 0)").
+example "integer_qelim 39" (qe "integer_qelim" integer-qelim "∀z. z > 7 ⇒ ∃x y. x >= 0 ∧ y >= 0 ∧ 3 * x + 5 * y = z" "true").
+example "integer_qelim 40" (qe "integer_qelim" integer-qelim "∀z. z > 2 ⇒ ∃x y. x >= 0 ∧ y >= 0 ∧ 3 * x + 5 * y = z" "false").
+example "integer_qelim 41" (qe "integer_qelim" integer-qelim "∀z. z <= 7 ⇒ ((∃x y. x >= 0 ∧ y >= 0 ∧ 3 * x + 5 * y = z) ⇔ ¬(∃x y. x >= 0 ∧ y >= 0 ∧ 3 * x + 5 * y = 7 - z))" "true").
+example "integer_qelim 42" (qe "integer_qelim" integer-qelim "∀x. ¬divides(2,x) ∧ divides(3,x-1) ⇔ divides(12,x-1) ∨ divides(12,x-7)" "true").
+example "integer_qelim 43" (qe "integer_qelim" integer-qelim "∀x. ¬(∃m. x = 2 * m) ∧ (∃m. x = 3 * m + 1) ⇔ (∃m. x = 12 * m + 1) ∨ (∃m. x = 12 * m + 7)" "true").
+example "integer_qelim 44" (qe "integer_qelim" integer-qelim "∀x. ¬(divides(2,x)) ⇒ divides(4,x-1) ∨ divides(8,x-1) ∨ divides(8,x-3) ∨ divides(6,x-1) ∨ divides(14,x-1) ∨ divides(14,x-9) ∨ divides(14,x-11) ∨ divides(24,x-5) ∨ divides(24,x-11)" "false").
+example "integer_qelim_gen 45" (qe "integer_qelim_gen" integer-qelim-gen "a + 2 = b ∧ v_3 = b - a + 1 ∧ v_2 = b - 2 ∧ v_1 = 3 ⇒ false" "false").
+example "integer_qelim 46" (qe "integer_qelim" integer-qelim "∃a b. ¬(a = 1) ∧ ((2 * b = a) ∨ (2 * b = 3 * a + 1)) ∧ (a = b)" "true").
+example "integer_qelim 47" (qe "integer_qelim" integer-qelim "∃a b. a > 1 ∧ b > 1 ∧ ((2 * b = a) ∨ (2 * b = 3 * a + 1)) ∧ (a = b)" "false").
+example "integer_qelim 48" (qe "integer_qelim" integer-qelim "∀x. x >= 8 ⇒ ∃u v. u >= 0 ∧ v >= 0 ∧ x = 3 * u + 5 * v" "true").
+example "integer_qelim 49" (qe "integer_qelim" integer-qelim "∃l. ∀x. x >= l ⇒ ∃u v. u >= 0 ∧ v >= 0 ∧ x = 3 * u + 5 * v" "true").
+example "integer_qelim 50" (qe "integer_qelim" integer-qelim "∃l. ∀x. x >= l ⇒ ∃u v. u >= 0 ∧ v >= 0 ∧ x = 3 * u + 7 * v" "true").
+example "integer_qelim 51" (qe "integer_qelim" integer-qelim "∀x y. (∃d. x + y = 2 * d) ⇔ ((∃d. x = 2 * d) ⇔ (∃d. y = 2 * d))" "true").

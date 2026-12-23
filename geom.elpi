@@ -1,0 +1,149 @@
+% Geometry theorem proving (Harrison's geom.ml): geometric predicates as
+% equations on coordinates, invariance checks, and Wu's method.
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Points are free variables (fvar "a"); their coordinates the free
+% variables "a_x" and "a_y", made by string concatenation as in Harrison's
+% code. Substitutions of free variables are local copy rules (fol.elpi's
+% copy and copyf), as in the rest of the port.
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate num.
+accumulate qelim.
+accumulate cooper.
+accumulate complex.
+accumulate grobner.
+
+% ---------------------------------------------------------------------------
+% Coordinates.
+
+% The geometric predicates, on the points 1, 2, ... .
+func coordination string -> string.
+coordination "collinear" "(1_x - 2_x) * (2_y - 3_y) = (1_y - 2_y) * (2_x - 3_x)".
+coordination "parallel" "(1_x - 2_x) * (3_y - 4_y) = (1_y - 2_y) * (3_x - 4_x)".
+coordination "perpendicular" "(1_x - 2_x) * (3_x - 4_x) + (1_y - 2_y) * (3_y - 4_y) = 0".
+coordination "lengths_eq" "(1_x - 2_x)^2 + (1_y - 2_y)^2 = (3_x - 4_x)^2 + (3_y - 4_y)^2".
+coordination "is_midpoint" "2 * 1_x = 2_x + 3_x /\\ 2 * 1_y = 2_y + 3_y".
+coordination "is_intersection" "(1_x - 2_x) * (2_y - 3_y) = (1_y - 2_y) * (2_x - 3_x) /\\ (1_x - 4_x) * (4_y - 5_y) = (1_y - 4_y) * (4_x - 5_x)".
+coordination "=" "(1_x = 2_x) /\\ (1_y = 2_y)".
+
+% The names of the predicates, in Harrison's order.
+func coordinations -> list string.
+coordinations ["collinear", "parallel", "perpendicular", "lengths_eq", "is_midpoint",
+  "is_intersection", "="].
+
+% Each atom replaced by its coordinate form.
+func coordinate form -> form.
+coordinate F G :- onatoms coordinate.atom F G.
+
+func coordinate.atom form -> form.
+coordinate.atom (atom A Args) G :- coordination A S, !,
+  std.map2 {std.iota {std.length Args}} Args coordinate.rules Rss, std.flatten Rss Rs,
+  (Rs =!=> copyf {parse S} G), !.
+coordinate.atom _ _ :- halt "coordinate: not a geometric predicate".
+
+% The coordinates of the I+1-th point become those of the point V.
+func coordinate.rules int, term -> list (pred).
+coordinate.rules I (fvar V) [copy (fvar NX) (fvar VX), copy (fvar NY) (fvar VY)] :-
+  N is {std.any->string {calc (I + 1)}}, NX is N ^ "_x", NY is N ^ "_y",
+  VX is V ^ "_x", VY is V ^ "_y".
+
+% ---------------------------------------------------------------------------
+% Invariance of the predicates under transformations of the plane.
+
+% Z (a coordinate form) is equivalent to its image by x -> X', y -> Y'.
+func invariant term, term, form -> form.
+invariant X' Y' Z (Z <--> Z1) :- std.map [1, 2, 3, 4, 5] (invariant.rules X' Y') Rss,
+  std.flatten Rss Rs, (Rs =!=> copyf Z Z1), !.
+
+% N_x and N_y become X' and Y' with x and y read as N_x and N_y.
+func invariant.rules term, term, int -> list (pred).
+invariant.rules X' Y' N [copy (fvar NX) TX, copy (fvar NY) TY] :-
+  NS is {std.any->string N}, NX is NS ^ "_x", NY is NS ^ "_y",
+  I = [copy (fvar "x") (fvar NX), copy (fvar "y") (fvar NY)],
+  (I =!=> (copy X' TX, copy Y' TY)), !.
+
+func invariant-under-translation form -> form.
+invariant-under-translation F G :- invariant {parset "x + X"} {parset "y + Y"} F G.
+
+func invariant-under-rotation form -> form.
+invariant-under-rotation F ({parse "s^2 + c^2 = 1"} --> G) :-
+  invariant {parset "c * x - s * y"} {parset "s * x + c * y"} F G.
+
+func invariant-under-scaling form -> form.
+invariant-under-scaling F ({parse "~(A = 0)"} --> G) :- invariant {parset "A * x"} {parset "A * y"} F G.
+
+func invariant-under-shearing form -> form.
+invariant-under-shearing F G :- invariant {parset "x + b * y"} {parset "y"} F G.
+
+% The coordinate form of the predicate named S.
+func coordination-form string -> form.
+coordination-form S F :- coordination S T, parse T F.
+
+% The coordinate form of F with the first point at the origin and the
+% second on the x axis (the first two free variables in order).
+func originate form -> form.
+originate F G :- fvars F [A, B|_],
+  std.map [{calc (A ^ "_x")}, {calc (A ^ "_y")}, {calc (B ^ "_y")}] zero-rule Rs,
+  (Rs =!=> copyf {coordinate F} G), !.
+
+func zero-rule string -> (pred).
+zero-rule N (copy (fvar N) (fn "0" [])).
+
+% ---------------------------------------------------------------------------
+% Wu's method.
+
+% Degens and the nondegeneracy conditions under which P reduces to 0 by the
+% triangular set Triang (Vars: the variables in the order of Triang).
+func pprove list term, list term, term, list form -> list form.
+pprove _ _ (fn "0" []) Degens Degens :- !.
+pprove _ [] P Degens [atom "=" [P, fn "0" []]|Degens] :- !.
+pprove [V|Vs] [Q|Qs] P Degens R :- Q = fn "+" [_, fn "*" [X, _]], !,
+  if (not (X == V))
+    (if (occurs-in V P) (std.fold-right {coefficients [V|Vs] P} Degens (pprove [V|Vs] [Q|Qs]) R)
+                     (pprove Vs [Q|Qs] P Degens R))
+    (pdivide [V|Vs] P Q K P',
+     if (K = 0) (pprove [V|Vs] Qs P' Degens R)
+       (std.fold-right {coefficients [V|Vs] P'}
+          [neg (atom "=" [{head [V|Vs] Q}, fn "0" []])|Degens] (pprove [V|Vs] Qs) R)).
+pprove _ _ _ _ _ :- halt "pprove: no variable left for the triangular set".
+
+% The variable V occurs in the term T (Harrison's mem v (fvt t)).
+func occurs-in term, term.
+occurs-in V V :- !.
+occurs-in V (fn _ As) :- std.exists As (occurs-in V), !.
+
+% A triangular set from Pols: for each variable in turn, the polynomials
+% are reduced by the one of least degree until one is left.
+func triangulate list term, list term, list term -> list term.
+triangulate [] _ Pols Pols :- !.
+triangulate Vars Consts Pols R :- std.partition Pols (is-constant Vars) Cns Tpols, not (Cns = []), !,
+  std.append Cns Consts Consts1, triangulate Vars Consts1 Tpols R.
+triangulate [_|Vs] Consts Pols R :- std.length Pols L, L =< 1, !,
+  triangulate Vs [] Consts R1, std.append Pols R1 R.
+triangulate Vars Consts Pols R :- std.map Pols (degree Vars) [D|Ds], std.fold Ds D smaller N,
+  std.mem Pols P, degree Vars P N, !, std.filter Pols (not-same P) Ps,
+  std.map Ps (remainder Vars P) Rs, triangulate Vars Consts [P|Rs] R.
+
+% Wu's method on the geometric statement Fm: the nondegeneracy conditions
+% under which it holds (empty: it holds), Vars the coordinates in order
+% of elimination, Zeros the coordinates set to 0.
+func wu form, list string, list string -> list form.
+wu Fm Vars Zeros R :- std.map Zeros zero-rule Rules, (Rules =!=> copyf {coordinate Fm} Gfm), !,
+  setify Vars VarsSet, if (fvars Gfm VarsSet) true (halt "wu: bad parameters"),
+  Gfm = (Ant --> Con), std.map Vars free-var Vs,
+  std.map {conjuncts Ant} (poly-lhs Vs) Pols, std.map {conjuncts Con} (poly-lhs Vs) Ps,
+  triangulate Vs [] Pols Tri, std.fold-right Ps [] (wu.add Vs Tri) R.
+
+func poly-lhs list term, form -> term.
+poly-lhs Vars A P :- polyatom Vars A (atom _ [P, _]).
+
+func wu.add list term, list term, term, list form -> list form.
+wu.add Vars Tri P Acc R :- union {setify {pprove Vars Tri P []}} Acc R.   % Harrison's union setifies

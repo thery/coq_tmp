@@ -1,0 +1,27 @@
+% Examples of real.ml; expected results from Harrison's OCaml code
+% (tools/ocaml/real.ml, tools/ocaml/realgrp.ml): all the examples outside
+% comments.
+accumulate "../real".
+accumulate "../order".
+accumulate "../completion".
+accumulate qe-check.
+
+example "real_qelim 1" (qe "real_qelim" real-qelim "∃x. x^4 + x^2 + 1 = 0" "false").
+example "real_qelim 2" (qe "real_qelim" real-qelim "∃x. x^3 - x^2 + x - 1 = 0" "true").
+example "real_qelim 3" (qe "real_qelim" real-qelim "∃x y. x^3 - x^2 + x - 1 = 0 ∧ y^3 - y^2 + y - 1 = 0 ∧ ¬(x = y)" "false").
+example "real_qelim 4" (qe "real_qelim" real-qelim "∃x. x^2 - 3 * x + 2 = 0 ∧ 2 * x - 3 = 0" "false").
+example "real_qelim 5" (qe "real_qelim" real-qelim "∀a f k. (∀e. k < e ⇒ f < a * e) ⇒ f <= a * k" "true").
+example "real_qelim 6" (qe "real_qelim" real-qelim "∃x. a * x^2 + b * x + c = 0" "0 + a * 1 = 0 ∧ (0 + b * 1 = 0 ∧ 0 + c * 1 = 0 ∨ ¬0 + b * 1 = 0 ∧ (0 + b * 1 > 0 ∨ ¬0 + b * 1 > 0)) ∨ ¬0 + a * 1 = 0 ∧ (0 + a * 1 > 0 ∧ (0 + a * ((0 + b * (0 + b * -1)) + a * (0 + c * 4)) = 0 ∨ ¬0 + a * ((0 + b * (0 + b * -1)) + a * (0 + c * 4)) = 0 ∧ ¬0 + a * ((0 + b * (0 + b * -1)) + a * (0 + c * 4)) > 0) ∨ ¬0 + a * 1 > 0 ∧ (0 + a * ((0 + b * (0 + b * -1)) + a * (0 + c * 4)) = 0 ∨ ¬0 + a * ((0 + b * (0 + b * -1)) + a * (0 + c * 4)) = 0 ∧ 0 + a * ((0 + b * (0 + b * -1)) + a * (0 + c * 4)) > 0))").
+example "real_qelim 7" (qe "real_qelim" real-qelim "∀a b c. (∃x. a * x^2 + b * x + c = 0) ⇔ b^2 >= 4 * a * c" "false").
+example "real_qelim 8" (qe "real_qelim" real-qelim "∀a b c. (∃x. a * x^2 + b * x + c = 0) ⇔ a = 0 ∧ (b = 0 ⇒ c = 0) ∨ ¬(a = 0) ∧ b^2 >= 4 * a * c" "true").
+example "real_qelim 9" (qe "real_qelim" real-qelim "1 < 2 ∧ (∀x. 1 < x ⇒ 1 < x^2) ∧ (∀x y. 1 < x ∧ 1 < y ⇒ 1 < x * (1 + 2 * y))" "true").
+example "real_qelim' 10" (qe "real_qelim'" real-qelim' "∀d. (∃c. ∀a b. (a = d ∧ b = c) ∨ (a = c ∧ b = 1) ⇒ a^2 = b) ⇔ d^4 = 1" "true").
+
+% The group axioms, completed, as polynomial inequalities over x > 1
+% (grpform): true, as in OCaml.
+example "real_qelim grp" (grp-example).
+
+pred grp-example.
+grp-example :- std.map ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"] parse Es,
+  complete-and-simplify ["1", "*", "i"] Es Eqs, !, std.map Eqs grpform Fs, list-conj Fs F,
+  show-formula "Input" F, std.time (alone (real-qelim F R)) T, print "  time of real_qelim" T, show-formula "real_qelim" R, R = top.

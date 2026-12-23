@@ -54,6 +54,9 @@ func value-in list form, form, bool.
 value-in Ts A V :- if (mem A Ts) (V = tt) (V = ff).
 
 % Apply a function to every atom.
+% Indexed on the formula: no choice point is left behind (a choice point
+% keeps every later binding on the trail: memory grows without bound).
+:index(_ 1)
 func onatoms (func form -> form), form -> form.
 onatoms _ bot bot.
 onatoms _ top top.

@@ -1075,6 +1075,333 @@ resolution). Neither proves wishnu within minutes.
 
 *Left.* Nothing.
 
+= Decidable subsets of first-order logic
+
+*What it computes* (`decidable.ml`, chapter 5 of the book). Validity in
+the AE fragment by ground instances over the constants (`aedecide`), the
+same after miniscoping (`wang`), the valid Aristotelian syllogisms, validity
+in all models of a given size (`decide_finite`), the finite model property
+procedure `decide_fmp` (MESON with a fixed depth, then a model of that
+size, alternately) and monadic formulas (`decide_monadic`, models of size
+$2^k$).
+
+*OCaml.* `aedecide` substitutes all tuples of constants into the clauses
+and calls DPLL; `miniscope` pushes each quantifier into the disjuncts of a
+DNF, with `fv` tests; `decide_finite` builds all interpretations (all
+functions and predicates on $1..n$ as finite maps) and evaluates the
+formula in each one.
+
+*Elpi.*
+
+- *Instances are applications.* The clauses of the Skolemised negation are
+  a closure (fol.elpi), each tuple of constants is applied to it; the
+  ground clause sets go to `dpll` of dp.elpi.
+- *Miniscoping moves the binder.* The DNF of the body `P x` is computed
+  under `pi x`; a literal that does not use `x` matches the pattern
+  `(_\ L)`, so the split is a clause head, not a free-variable test:
+  ```
+  split-uses (x\ [L0 | Ls x]) Yes [L0|No] :- !, split-uses Ls Yes No.
+  split-uses (x\ [L x | Ls x]) [L|Yes] No :- split-uses Ls Yes No.
+  ```
+- *Finite models are searched lazily.* An interpretation is a set of local
+  hypotheses `fun-value F Vs V` and `pred-value P Vs B`, one per symbol and
+  tuple of the domain, whose values are unknowns; the evaluation of the
+  formula chooses a value for an entry the first time it needs it, and
+  backtracking tries the others. `decide-finite N F` is
+  `not (Hs ==> holds N {generalize F} ff)`: the search for a countermodel,
+  where OCaml enumerates all interpretations ($2^(n^k)$ per predicate of
+  arity $k$) and evaluates each. Bound variables get their values as
+  hypotheses `value x V` under `pi x`.
+- The 256 syllogisms are the solutions of one clause (`syllogism`), and
+  their English reading is a match of the four premiss shapes.
+- `limited-meson` is `proves-false N` of meson.elpi under the
+  contrapositive clauses, without deepening.
+
+*Tests* (`tests/decidable-examples.elpi`, 16 examples, results identical to
+OCaml's): the Skolemised negation of Łoś's example has 4 constants and no
+other function; `aedecide` on Łoś's example and the three group/bigger
+examples (one not valid); miniscoping of p18 and of the book's formula
+(same DNF as OCaml; the order of the conjuncts and disjuncts differs, as
+Harrison's sets order bound variables by name and ours by creation);
+`wang`; the 15 valid syllogisms and the 24 with non-empty terms (same
+sentences in the same order); `decide_fmp` (one valid, one not);
+`decide_monadic`; the three MESON checks of the claimed equivalences (same
+depths). Left out: the prenex forms printed by the book only to show their
+size.
+
+= Quantifier elimination and dense linear orders
+
+*What it computes* (`qelim.ml`). The generic lifting of a procedure that
+eliminates one existential quantifier from a conjunction of literals to
+whole formulas (`lift_qelim`, after miniscoping), an NNF with a literal
+modifier that splits the negation of a case split (`cnnf`), and the
+elimination for dense linear orders without end points (`quelim_dlo`).
+
+*OCaml.* `qelift` carries the list of the variables in scope; at
+`Exists(x,p)` it normalises the body, splits it into disjuncts and passes
+`Exists(x, conjuncts using x)` to the basic procedure, which substitutes for
+the named variable `x`.
+
+*Elpi.*
+
+- *The eliminated variable is an eigenvariable.* The body is processed
+  under `pi x`, and the result is bound to a variable outside the scope of
+  `x`: Elpi refuses the binding if `x` is still there, so the procedure
+  cannot silently leave it. The basic procedure gets the eigenvariable and
+  the conjunction instead of an `Exists` term (`qfn`).
+- The variables in scope are a list of terms: the eigenvariables, innermost
+  first, then the free variables `fvar N` (Harrison's `vars`, used by the
+  orders of cooper and complex).
+- `dlobasic` replaces `x` by the other side of an equation by `copy x Y =!=>
+  copyf` (the substitution of fol.elpi); with no equation it takes the
+  lower and upper bounds of `x` apart by matching `L < X` and `X < R`.
+
+*Tests* (`tests/qelim-examples.elpi`): all 31 `quelim_dlo` examples of
+`qelim.ml` (7 of the text, 24 more), results identical to OCaml's
+(`tests/qe-check.elpi` would also accept a result equal up to the order of
+conjuncts and disjuncts, and says so; none needed it).
+
+= Numbers in chapter 5
+
+From `cooper.ml` on, Harrison's code computes with OCaml's arbitrary
+precision numbers (`Num`: big integers and rationals); Elpi has 63-bit
+integers (and floats) only, and its integer operations wrap around without
+warning past $2^62$. Before porting, the sizes of the numbers were measured
+on the book's examples (`tools/num-sizes.sh`): Harrison's library is built
+with a prelude (`tools/ocaml/numwatch.ml`) that shadows the operations of
+`Num` by versions recording the size in bits of each result (numerator and
+denominator, reduced) and of the products that rational arithmetic on
+machine integers forms before reducing ($a/b + c/d$ needs $a d$, $c b$ and
+$b d$); then the example sections of each file are run (all of them, the
+book's text and Harrison's further tests, each file in under 25 minutes),
+and each example of `complex.ml` alone (`tools/ocaml/numsize.ml`, 60 s
+each).
+
+#table(
+  columns: 4,
+  [*File*], [*operations*], [*largest result*], [*largest raw product*],
+  [`cooper.ml`], [5.4 M], [12 bits], [13 bits],
+  [`complex.ml`], [4.9 M], [635 bits], [637 bits],
+  [`real.ml`], [0.65 M], [28 bits], [30 bits],
+  [`grobner.ml`], [0.46 M], [20 bits], [22 bits],
+  [`geom.ml`], [15 M], [29 bits], [31 bits],
+  [`interpolation.ml`], [0.03 M], [9 bits], [11 bits],
+  [`combining.ml`], [0.09 M], [9 bits], [11 bits],
+)
+
+In `complex.ml` only three examples, all among Harrison's further tests (none
+in the book's text), go past 62 bits: the uniqueness of the circumcentre
+with two centres (`~(forall x1 y1 x2 y2 x3 y3 x0 y0 x0' y0'. ...)`, 72
+bits) and the two examples inspired by Cardano's formula (`forall m n x u t
+cu ct. ...`, 635 bits; `forall m n x u t. ...`, 67 bits). All the others
+stay under 23 bits.
+
+*Decision: machine integers with an overflow check* (`num.elpi`). Every
+operation that can overflow (sum, difference, product, negation, reading a
+numeral) is checked, and an overflow stops the program with the error
+`arithmetic overflow: A * B does not fit in Elpi's 63-bit integers`: never a
+wrong result. Rationals are pairs numerator / positive denominator without
+common factor, reduced by gcd before multiplying. The three examples above
+stop with that error; a library of big numbers in Elpi (lists of digits)
+would make all the others slower for them. In terms, a number stays a
+constant whose name is its decimal form (`fn "-1/2" []`), as in Harrison's
+code, so that terms are ordered (in sets) and printed as there. Reading a
+numeral tests its first character before anything else; a regular
+expression to recognise numerals (or to look for the slash of a rational)
+made the stamp problem of `cooper.ml` 1.3 times slower (33 s against 25 s), so
+Presburger arithmetic, whose numerals are integers, reads them without the
+test for a slash (`int-numeral`).
+
+= Presburger arithmetic: Cooper's algorithm
+
+*What it computes* (`cooper.ml`). Quantifier elimination for linear
+arithmetic over the integers (`integer_qelim`) and the natural numbers
+(`natural_qelim`, by relativising the quantifiers to $x >= 0$): atoms are
+put in the canonical form `0 < c1 * x1 + (... + k)`, `0 = ...` or
+`divides(c, ...)`, the coefficient of the eliminated variable is made one,
+and `exists x. P` becomes a finite disjunction over the "minus infinity"
+form of `P` and the points of the B-set shifted by $1..d$.
+
+*OCaml.* Canonical linear terms are terms with numerals as constants
+(`Fn("3",[])`), read and written at each operation; `Var x` is compared by
+name; every function on formulas recurses through `Not`, `And`, `Or` and
+matches the atoms whose first variable is `x`.
+
+*Elpi.*
+
+- Same canonical terms (the variables are eigenvariables and `fvar`s,
+  ordered by the list of variables in scope, `earlier`), same numerals as
+  constants (see "Numbers in chapter 5").
+- The functions that look for `x` match the canonical form in their head
+  and compare the variable with `==`:
+  ```
+  minusinf X (atom "<" [fn "0" [], fn "+" [fn "*" [PM1, Y], _]]) F :- Y == X, !,
+    if (PM1 = fn "1" []) (F = bot) (F = top).
+  ```
+- `cooper` gets the eigenvariable `x` (qelim.elpi): whatever it returns is
+  bound outside the scope of `x`, so a missed occurrence of `x` would be an
+  error, not a wrong formula.
+- `relativize` puts the restriction under the binder: `all x\ R x --> P x`.
+- `evalc` takes the reader of numerals as a parameter (rationals in general,
+  integers here).
+
+*Tests* (`tests/cooper-examples.elpi`): all 51 examples of `cooper.ml`
+outside comments (5 + 4 of the text, 42 more), results identical to OCaml's.
+The two "stamp problem" examples with `exists l` take 20 s and 83 s in Elpi
+(0.74 s and 2.85 s in OCaml; test runs, not pinned): the formula after the last elimination has
+122 000 atoms, and the final `evalc` alone takes 6 s.
+
+= Complex quantifier elimination
+
+*What it computes* (`complex.ml`). Quantifier elimination for the
+complex numbers (algebraically closed fields of characteristic 0). Atoms
+become `p = 0` with `p` a canonical polynomial: `c + x * q`, `x` the first
+variable of the list in scope, `c` and `q` in the later variables. For
+`exists x` over a conjunction of equations and inequations, `cqelim` takes
+the equation of least degree in `x`, splits on whether its head coefficient
+is zero, reduces the other equations by pseudo-division, and in the end asks
+whether the last equation divides a power of the product of the
+inequations. The known signs of polynomials (zero, nonzero, positive,
+negative, modulo a constant factor) are threaded through the recursion.
+
+*OCaml.* The signs are an association list `sgns` passed to every
+function and returned by `assertsign`; a contradiction raises
+`Failure "assertsign"`, caught by `cqelim`; `split_zero` takes the two
+continuations as functions of the new list.
+
+*Elpi.*
+
+- A known sign is a local hypothesis `sign-of P S` (`P` monic). Assuming a
+  sign runs the continuation under one more hypothesis; the newest one comes
+  first, so it hides the older (a nonzero polynomial made positive), which
+  Harrison's `subtract` removes:
+  ```
+  assertsign P S K F :- monic P P1 Swf, swap Swf S S1,
+    if (sign-of P1 S0) true (S0 = S1), !,
+    (S1 = S0 ; S0 = sign.nonzero, (S1 = sign.pos ; S1 = sign.neg)), !,
+    sign-of P1 S1 =!=> K F.
+  ```
+  No list is passed around: the continuations of `split_zero` are goals.
+- The contradiction is failure of `assertsign`, tested with `if`.
+- Numbers: rationals from `num.elpi`, numerals read and written at each
+  operation as in Harrison's code; integer sums and products skip the gcd.
+
+*Tests* (`tests/complex-examples.elpi`): the 64 examples of `complex.ml`
+outside comments that stay within 63 bits, and its 7 polynomial identities
+(`polytest`); all results identical to OCaml's. The three examples that
+need larger numbers (see "Numbers in chapter 5") stop with "arithmetic
+overflow". Slowest: the identity with tenth powers (25 s in Elpi, 1.1 s in
+OCaml) and example 32 (3.6 s; 0.12 s): Elpi's arithmetic on numerals costs
+about 15 microseconds an operation (reading the decimal string, the checked
+operation, writing it back).
+
+= Real quantifier elimination: Cohen–Hörmander
+
+*What it computes* (`real.ml`). Quantifier elimination for the real
+numbers. For `exists x. P`, the sign matrix of the polynomials of `P` (their
+signs at their roots and on the intervals between them) is built
+recursively: the polynomial `p` of highest degree is replaced by its
+derivative `p'` and the remainders of `p` by `p'` and by the others, whose
+matrix is computed first (after case splits on the signs of their head
+coefficients); the signs of `p` are deduced from it (`dedmatrix`). `P`
+holds for some `x` if it holds on some row.
+
+*OCaml.* Continuations everywhere: `casesplit` and `matrix` take the
+continuation that receives the finished matrix; an impossible matrix
+raises `Failure` in `inferisign`, caught by the innermost `matrix` with no
+polynomial left, which returns false for that case.
+
+*Elpi.*
+
+- Signs as in `complex.elpi`: local hypotheses for the rest of the case.
+- The continuations that take a matrix are partial applications of named
+  predicates (`dedmatrix (matrix.cont I Cont)`, `insert-column N S Cont`),
+  and an impossible matrix is a failure:
+  ```
+  matrix _ [] Cont F :- !, if (Cont [[]] F0) (F = F0) (F = bot).
+  ```
+  which catches exactly what Harrison's `try` catches: the failures of the
+  continuations, called from there.
+- Harrison's merge sort (`hsort`) is kept to choose the polynomial of
+  highest degree: among several, the one it puts first.
+- Memory: while a choice point is left, Elpi keeps every binding on its
+  trail, so all intermediate results stay in memory. `casesplit` (on its
+  list of polynomials) and `onatoms` of prop.elpi (on the formula) are
+  indexed so that no clause is left to try: the rotation example of
+  `geom.ml` ran out of 4 GB in 3 minutes before; after, it takes 63 MB and
+  452 s (OCaml: 8 MB and 14 s). For the same reason the tests run each procedure
+  in a search of its own (`alone`, a `std.findall`), as the harness keeps a
+  choice point around each example.
+- The group example: `completion.elpi` gives closed equations; `grpform`
+  opens the binders and names the variables in order of first occurrence,
+  as Harrison's names are, then `generalize` and `relativize`. With
+  another order of the quantifiers, one conjunct needs numbers past 63 bits
+  (it stops with "arithmetic overflow").
+
+*Tests* (`tests/real-examples.elpi`): the 10 examples of `real.ml` and the
+group example; all results identical to OCaml's. Elpi is 20 to 45 times
+slower (for example 5.6 s against 0.26 s for the quadratic, 6.7 s against
+0.18 s for the group example). Not ported: the variant with `monicize`
+defined in an interactive section of `real.ml` (not in the batch build).
+
+= Gröbner bases
+
+*What it computes* (`grobner.ml`). A decision procedure for universal
+formulas over the complex numbers: each disjunct of the DNF of the negation
+is a conjunction of equations and inequations, inequations become equations
+by Rabinowitsch's trick ($p != 0$ iff $1 - v p = 0$ for a new $v$), and the
+conjunction is unsatisfiable when 1 reduces to 0 by the Gröbner basis of
+the equations (Buchberger's algorithm).
+
+*OCaml and Elpi.* Plain data and functions: a polynomial is a list of
+monomials, largest first; a monomial a coefficient and the exponents of
+the variables. The port keeps the structure; OCaml's failures (a monomial
+that does not divide another, in `reduce1`, with `tryfind` over the basis)
+are failures, the search for the first polynomial that reduces a monomial
+is `std.mem Pols P, reduce1 CM P R, !`. Elpi binders have no names:
+`specialize` names the variables it frees `x`, `x'`, ... (no example of the
+file has a quantifier).
+
+*Tests* (`tests/grobner-examples.elpi`): the 20 examples of `grobner.ml`;
+results identical to OCaml's, and so are the traces of Buchberger's
+algorithm (the 465 lines "N basis elements and M pairs"). The procedure is
+fast on these examples in both languages: the longest takes 0.44 s in Elpi
+(0.003 s in OCaml).
+
+= Geometry theorem proving
+
+*What it computes* (`geom.ml`). Geometric predicates (collinear,
+parallel, perpendicular, equal lengths, midpoint, intersection) as
+polynomial equations on the coordinates of the points; checks that they
+are invariant under translation, rotation, scaling and shearing (by
+`grobner_decide`); `originate` puts the first point at the origin and the
+second on the x axis; Wu's method (`wu`) triangulates the hypotheses
+(`triangulate`) and reduces the conclusion by the triangular set
+(`pprove`), giving the nondegeneracy conditions under which the theorem
+holds (Simson's line, Pappus).
+
+*OCaml and Elpi.* A point `a` is a free variable; its coordinates are the
+free variables `a_x` and `a_y`, names made by string concatenation in both
+languages. Harrison's substitutions (`subst` with finite partial functions)
+are lists of local copy rules:
+```
+coordinate.atom (atom A Args) G :- coordination A S, !,
+  std.map2 {std.iota {std.length Args}} Args coordinate.rules Rss, std.flatten Rss Rs,
+  (Rs =!=> copyf {parse S} G), !.
+```
+`wu` uses the canonical polynomials of `complex.elpi` (`pdivide`,
+`coefficients`, `head`) in the order of variables given by the user.
+
+*Tests* (`tests/geom-examples.elpi`): all the examples of `geom.ml`: the
+coordinate form, the 28 invariance checks, the real quantifier elimination
+of the rotation example, the three `originate` examples and Wu's method on
+Simson's theorem (twice) and Pappus' theorem; results identical to OCaml's
+(the nondegeneracy conditions as the same list). Times: the rotation
+example 452 s in Elpi against 14 s in OCaml, Wu's method on Simson's
+theorem without zeros 39 s against 1.7 s. A first version of `wu` missed
+that Harrison's `union` turns its arguments into sets: it repeated
+conditions; the test caught it.
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,
@@ -1677,6 +2004,33 @@ subsumes Cl C, !.`, each position of the list walked its rest (12.7 s of
 binding in the head took 96 s, binding after the cut 4 s. Outputs are bound
 after the tests.
 
+
+*Chapter 5* (`tools/bench.sh`, median of 3, pinned on one efficiency core,
+load under 4 on 14 cores; the problems in `tests/qe-problems.elpi`, the
+Elpi driver `tools/bench-ch5.elpi`; times of one run of the procedure in
+seconds):
+
+#table(
+  columns: 4,
+  [*Example*], [*OCaml* (s)], [*Elpi* (s)], [*procedure*],
+  [`aedecide` (group, decidable.ml)], [0.85], [10.8], [12.7],
+  [`integer_qelim` (stamp problem, cooper.ml)], [1.09], [21.6], [19.7],
+  [`complex_qelim` (quadratic, complex.ml)], [0.119], [3.62], [30.5],
+  [`polynate` (Lagrange 8 squares, complex.ml)], [0.0146], [0.478], [32.7],
+  [`real_qelim` (quadratic, real.ml)], [0.268], [8.43], [31.5],
+  [`grobner_decide` (resultant, grobner.ml)], [0.0025], [0.696], [276],
+  [`wu` (Simson, geom.ml)], [0.0396], [1.13], [28.5],
+)
+
+Chapter 5 is arithmetic: `cooper`, `complex`, `real`, `grobner` and `geom`
+spend their time on small integers and rationals (each an Elpi goal or
+several, about 1 µs each, where OCaml takes a few nanoseconds) and on
+numerals read from and written to decimal strings (about 15 µs an
+operation). The procedures are 13 to 33 times slower than OCaml's, and
+`grobner_decide`, whose work is almost only monomial arithmetic (sums of
+exponents, comparisons), 276 times. No tuning pass was made on these
+files.
+
 == Line counts
 
 Lines without blank lines and comments (OCaml without its example sections;
@@ -1709,4 +2063,11 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`equal.ml`], [36], [54], [7/7],
   [`eqelim.ml`], [49], [68], [12/12],
   [`paramodulation.ml`], [35], [30], [4/4],
+  [`decidable.ml`], [91], [141], [16/16],
+  [`qelim.ml`], [67], [82], [31/31],
+  [`cooper.ml`], [164], [148 (+ `num.elpi` 80)], [51/51],
+  [`complex.ml`], [144], [157], [71/71],
+  [`real.ml`], [100], [166], [11/11],
+  [`grobner.ml`], [98], [134], [20/20],
+  [`geom.ml`], [71], [91], [36/36],
 )
