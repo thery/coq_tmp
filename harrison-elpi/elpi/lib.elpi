@@ -1,0 +1,162 @@
+% Finite sets as sorted lists without duplicates (Harrison's lib.ml),
+% ordered by Elpi's total order on terms cmp_term; all the solutions of a
+% relation; unary numbers and iterative deepening.
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Performance rules followed in all the files. Binding a unification
+% variable to a term checks that the variable does not occur in it, which
+% walks the whole term, even a ground one (tools/costs.elpi: 3 400 µs for a
+% list of 20 000 numbers, 0.7 µs to pass it as an argument). The predicates
+% that only build data (no unification of the procedure goes through their
+% heads) are declared :nooc, so that their outputs are bound without the
+% check; the list operations of std that copy their elements have
+% :nooc versions here when used on large elements (filter). Each :nooc says why the
+% check cannot fire: its outputs are fresh and bound to input data. Never on
+% a predicate that unifies terms of the procedure (unification, resolution,
+% subsumption, MESON, tableaux): there the occurs check makes first-order
+% unification sound (X = f(X) fails; tests in unif- and resolution-examples).
+%
+% Second rule: a higher-order argument that
+% is applied many times is a partial application of a named predicate, not a
+% lambda capturing data. Elpi beta-reduces a lambda by copying its body, data
+% included, at each application (tools/costs.elpi: 220 µs for a lambda
+% capturing 1000 numbers, 0.4 µs for a partial application holding them).
+
+% Merge two sets.
+% No occurs check: binds only its fresh output, to a list of the input elements.
+:nooc
+func union list A, list A -> list A.
+union [] L L :- !.
+union L [] L :- !.
+union [X|XS] [Y|YS] R :- cmp_term X Y C, union.aux C X XS Y YS R.
+
+% No occurs check: binds only its fresh output, to a list of the input elements.
+:nooc
+func union.aux cmp, A, list A, A, list A -> list A.
+union.aux eq X XS _ YS [X|R] :- union XS YS R.
+union.aux lt X XS Y YS [X|R] :- union XS [Y|YS] R.
+union.aux gt X XS Y YS [Y|R] :- union [X|XS] YS R.
+
+% Turn a list into a set: bottom-up merge sort (no lengths: an `is` costs
+% about six calls).
+% No occurs check: binds only its fresh output (the sorted elements).
+:nooc
+func setify list A -> list A.
+setify L S :- setify.merge {setify.pairs L} S.
+
+% The sets of the successive pairs of elements.
+% No occurs check: binds only its fresh output, to lists of input elements.
+:nooc
+func setify.pairs list A -> list (list A).
+setify.pairs [X, Y|L] [S|Ss] :- !, union [X] [Y] S, setify.pairs L Ss.
+setify.pairs [X] [[X]] :- !.
+setify.pairs [] [].
+
+% The union of a list of sets, by merging them two by two.
+% No occurs check: binds only its fresh output, to an input set or a union.
+:nooc
+func setify.merge list (list A) -> list A.
+setify.merge [S] S :- !.
+setify.merge [] [] :- !.
+setify.merge Ss S :- setify.merge {merge-pairs Ss} S.
+
+% No occurs check: binds only its fresh output, to unions of the input sets.
+:nooc
+func merge-pairs list (list A) -> list (list A).
+merge-pairs [A, B|Ss] [C|Cs] :- !, union A B C, merge-pairs Ss Cs.
+merge-pairs Ss Ss.
+
+% Union of a list of sets.
+func unions list (list A) -> list A.
+unions LS S :- setify {flatten LS} S.
+
+% Membership, up to syntactic identity (never instantiates variables).
+func mem A, list A.
+mem X [Y|_] :- X == Y, !.
+mem X [_|S] :- mem X S.
+
+% Inclusion of sets sorted by cmp_term, by a merge.
+func ord-subset list A, list A.
+ord-subset [] _.
+ord-subset [X|Xs] [Y|Ys] :- cmp_term X Y C, ord-subset.aux C X Xs Ys.
+
+func ord-subset.aux cmp, A, list A, list A.
+ord-subset.aux eq _ Xs Ys :- ord-subset Xs Ys.
+ord-subset.aux gt X Xs Ys :- ord-subset [X|Xs] Ys.
+
+% std.filter without occurs check: binds only its fresh output, to a sublist
+% of the input.
+:nooc
+func filter list A, (pred i:A) -> list A.
+filter [] _ [].
+filter [X|Xs] P [X|R] :- P X, !, filter Xs P R.
+filter [_|Xs] P R :- filter Xs P R.
+
+% std.append and std.flatten without occurs check: bind only their fresh
+% output, to a list of the input elements.
+:nooc
+func append list A, list A -> list A.
+append [] L L.
+append [X|Xs] L [X|R] :- append Xs L R.
+
+% No occurs check: as append.
+:nooc
+func flatten list (list A) -> list A.
+flatten [] [].
+flatten [L|Ls] R :- flatten Ls R1, append L R1 R.
+
+% std.split-at without occurs check: binds only its fresh outputs, to the
+% elements of the input.
+:nooc
+func split-at int, list A -> list A, list A.
+split-at 0 L [] L :- !.
+split-at N [X|Xs] [X|A] B :- M is N - 1, split-at M Xs A B.
+
+% Image of a set under a function.
+func image (func A -> B), list A -> list B.
+image F L S :- std.map L F L1, setify L1 S.
+
+% All the values X for which the relation P X holds, in search order.
+func solutions (pred o:A) -> list A.
+solutions P L :- solution-depth D, !, K is D + 1,
+  (solution-depth K, (pi x\ solution K x :- P x)) =>
+  (std.findall (solution K X_) Sols, std.map Sols solution-value L).
+
+% No occurs check: binds only its fresh output, to a copy made by findall.
+:nooc
+func solution-value prop -> A.
+solution-value (solution _ X) X.
+
+% The solutions of the K-th nested call of solutions. std.findall copies its
+% goal for each solution: solution K X is small whatever data P holds.
+pred solution i:int, o:A.
+
+% Number of calls of solutions in progress.
+pred solution-depth o:int.
+solution-depth 0.
+
+% ---------------------------------------------------------------------------
+% Iterative deepening (tableaux.elpi, meson.elpi).
+
+% Unary numbers, for bounds: decreasing one is matching s N, no arithmetic.
+kind nat type.
+type z nat.
+type s nat -> nat.
+
+func nat-int nat -> int.
+nat-int z 0.
+nat-int (s M) N :- nat-int M N1, N is N1 + 1.
+
+% The least bound from M on, by Next, for which G succeeds.
+pred deepen i:A, i:(func A -> A), i:(pred i:A), o:A.
+deepen M _ G M :- G M, !.
+deepen M Next G N :- deepen {Next M} Next G N.
+
+func next-int int -> int.
+next-int N M :- M is N + 1.
+
+func next-nat nat -> nat.
+next-nat N (s N).

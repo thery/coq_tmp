@@ -1,0 +1,1126 @@
+{
+ "completion": {
+  "main": "completion-examples.elpi",
+  "examples": [
+   {
+    "name": "lpo: not f(x,x,x) > g(x,y)",
+    "goal": "[bigger \"f\" \"g\"] => pi x y\\ var-c x => var-c y =>\n  not (lpo-gt (fn \"f\" [x, x, x]) (fn \"g\" [x, y]))"
+   },
+   {
+    "name": "lpo x * y < (x * y) * z",
+    "goal": "pi x y z\\ var-c x => var-c y => var-c z =>\n  lpo-gt (fn \"*\" [fn \"*\" [x, y], z]) (fn \"*\" [x, fn \"*\" [y, z]])"
+   },
+   {
+    "name": "critical pairs f(f(x)) = g(x)",
+    "goal": "generalize {parse \"f(f(x)) = g(x)\"} E, critical-pairs E E Ps, std.length Ps 2"
+   },
+   {
+    "name": "group complete, 32 equations, rewrite to z",
+    "goal": "eqs [\"1 * x = x\", \"i(x) * x = 1\", \"(x * y) * z = x * y * z\"] Es,\n  precedence [\"1\", \"*\", \"i\"] Ps, (Ps => (std.map Es (e\\ orient {generalize e}) Es1,\n  solutions (p\\ sigma E1 E2 Cs\\ std.mem Es1 E1, std.mem Es1 E2, critical-pairs E1 E2 Cs, std.mem Cs p) Cs0,\n  complete Es1 [] {setify Cs0} R)), std.length R N, print \"   \" N \"equations (OCaml 32)\", N = 32,\n  rules-of R Rs, (Rs => rewrite {parset \"i(x * i(x)) * (i(i((y * z) * u) * y) * i(u))\"} T), T = fvar \"z\""
+   },
+   {
+    "name": "group",
+    "goal": "complete-and-simplify [\"1\", \"*\", \"i\"] {eqs [\"1 * x = x\", \"i(x) * x = 1\", \"(x * y) * z = x * y * z\"]} R,\n  same-eqs R [\"i(x4 * x5) = i(x5) * i(x4)\", \"i(i(x1)) = x1\", \"i(1) = 1\", \"x0 * i(x0) = 1\", \"x0 * i(x0) * x3 = x3\",\n  \"x1 * 1 = x1\", \"i(x1) * x1 * x2 = x2\", \"1 * x = x\", \"i(x) * x = 1\", \"(x * y) * z = x * y * z\"]"
+   },
+   {
+    "name": "inverse",
+    "goal": "complete-and-simplify [\"1\", \"*\", \"i\"] {eqs [\"i(a) * (a * b) = b\"]} R,\n  same-eqs R [\"x0 * i(x0) * x3 = x3\", \"i(i(x0)) * x1 = x0 * x1\", \"i(a) * a * b = b\"]"
+   },
+   {
+    "name": "central groupoid",
+    "goal": "complete-and-simplify [\"*\"] {eqs [\"(a * b) * (b * c) = b\"]} R,\n  same-eqs R [\"(x3 * x0 * x1) * x1 = x0 * x1\", \"x1 * (x1 * x2) * x5 = x1 * x2\", \"(a * b) * b * c = b\"]"
+   },
+   {
+    "name": "example 9",
+    "goal": "complete-and-simplify [\"1\", \"*\", \"f\", \"g\"]\n  {eqs [\"f(a,a*b) = b\", \"g(a*b,b) = a\", \"1 * a = a\", \"a * 1 = a\"]} R,\n  same-eqs R [\"g(x1,x1) = 1\", \"g(x0,1) = x0\", \"f(1,x1) = x1\", \"f(x0,x0) = 1\", \"f(a,a * b) = b\", \"g(a * b,b) = a\",\n  \"1 * a = a\", \"a * 1 = a\"]"
+   },
+   {
+    "name": "example 7",
+    "goal": "complete-and-simplify [\"h\", \"g\", \"f\"]\n  {eqs [\"f(a,f(b,c,a),d) = c\", \"f(a,b,c) = g(a,b)\", \"g(a,b) = h(b)\"]} R,\n  same-eqs R [\"h(h(x2)) = x2\", \"f(a,b,c) = h(b)\", \"g(a,b) = h(b)\"]"
+   }
+  ]
+ },
+ "cong": {
+  "main": "cong-examples.elpi",
+  "examples": [
+   {
+    "name": "ccvalid f5 f3",
+    "goal": "ccvalid {parse \"f(f(f(f(f(c))))) = c /\\\\ f(f(f(c))) = c ==> f(c) = c \\\\/ f(g(c)) = g(f(c))\"}"
+   },
+   {
+    "name": "ccvalid f4 f2 not valid",
+    "goal": "not (ccvalid {parse \"f(f(f(f(c)))) = c /\\\\ f(f(c)) = c ==> f(c) = c\"})"
+   },
+   {
+    "name": "ccvalid f(a)=b",
+    "goal": "ccvalid {parse \"a = b ==> f(a) = f(b)\"}"
+   },
+   {
+    "name": "ccvalid not f(a)=a",
+    "goal": "not (ccvalid {parse \"f(f(a)) = a ==> f(a) = a\"})"
+   }
+  ]
+ },
+ "dp": {
+  "main": "dp-examples.elpi",
+  "examples": [
+   {
+    "name": "defcnf: 10 clauses",
+    "goal": "defcnf {parse \"(p \\\\/ (q /\\\\ ~r)) /\\\\ s\"} (size-is 10)"
+   },
+   {
+    "name": "defcnfs: 5 clauses",
+    "goal": "defcnfs {parse \"(p \\\\/ (q /\\\\ ~r)) /\\\\ s\"} (size-is 5)"
+   },
+   {
+    "name": "definition clauses are those of simpcnf",
+    "goal": "pi v\\ std.forall [(&&), (||), (<-->)] (op\\\n  std.forall {std.map [\"p\", \"~p\", \"q\", \"~q\"] parse} (p\\ std.forall {std.map [\"p\", \"~p\", \"q\", \"~q\"] parse} (q\\\n  sigma A B\\ definition-cnf v (op p q) A, simpcnf (v <--> op p q) B, A == B)))"
+   },
+   {
+    "name": "defcnf is equisatisfiable",
+    "goal": "std.forall [\"p /\\\\ ~p\", \"(p ==> q) /\\\\ p /\\\\ ~q\", \"p \\\\/ (q <=> ~p)\"]\n  (s\\ sigma F\\ parse s F, (satisfiable F, dpllsat F, dpsat F ; not (satisfiable F), not (dpllsat F), not (dpsat F)))"
+   },
+   {
+    "name": "tautologies",
+    "goal": "std.forall [\"p \\\\/ ~p\", \"(p ==> q) \\\\/ (q ==> p)\", \"((p ==> q) ==> p) ==> p\"]\n  (s\\ sigma F\\ parse s F, dptaut F, dplltaut F)"
+   },
+   {
+    "name": "non-tautologies",
+    "goal": "std.forall [\"p \\\\/ q ==> p\", \"p /\\\\ ~p\"]\n  (s\\ sigma F\\ parse s F, not (dptaut F), not (dplltaut F))"
+   },
+   {
+    "name": "dptaut (prime 11)",
+    "goal": "dptaut {prime 11}"
+   },
+   {
+    "name": "dplltaut (prime 11)",
+    "goal": "dplltaut {prime 11}"
+   },
+   {
+    "name": "not dplltaut (prime 9)",
+    "goal": "not (dplltaut {prime 9})"
+   },
+   {
+    "name": "dplltaut (prime 13)",
+    "goal": "dplltaut {prime 13}"
+   },
+   {
+    "name": "dplltaut (prime 17)",
+    "goal": "dplltaut {prime 17}"
+   },
+   {
+    "name": "dptaut (ramsey 3 3 6)",
+    "goal": "dptaut {ramsey 3 3 6}"
+   },
+   {
+    "name": "dplltaut (ramsey 3 3 6)",
+    "goal": "dplltaut {ramsey 3 3 6}"
+   }
+  ]
+ },
+ "herbrand": {
+  "main": "herbrand-examples.elpi",
+  "examples": [
+   {
+    "name": "gilmore: exists x. forall y. P(x) ==> P(y)",
+    "goal": "gilmore {parse \"exists x. forall y. P(x) ==> P(y)\"} _"
+   },
+   {
+    "name": "gilmore p1",
+    "goal": "needs gilmore \"p1\" 1"
+   },
+   {
+    "name": "gilmore p24",
+    "goal": "needs gilmore \"p24\" 1"
+   },
+   {
+    "name": "gilmore p45",
+    "goal": "needs gilmore \"p45\" 5"
+   },
+   {
+    "name": "davisputnam p20",
+    "goal": "needs-as davisputnam \"p20\" 19 49"
+   },
+   {
+    "name": "davisputnam p24",
+    "goal": "needs davisputnam \"p24\" 1"
+   },
+   {
+    "name": "davisputnam p36",
+    "goal": "needs davisputnam \"p36\" 40"
+   },
+   {
+    "name": "davisputnam p45",
+    "goal": "needs davisputnam \"p45\" 5"
+   },
+   {
+    "name": "davisputnam p29",
+    "goal": "needs-as davisputnam \"p29\" 181 112"
+   }
+  ]
+ },
+ "meson": {
+  "main": "meson-examples.elpi",
+  "examples": [
+   {
+    "name": "meson prop_1",
+    "goal": "depths \"prop_1\" []"
+   },
+   {
+    "name": "meson prop_2",
+    "goal": "depths \"prop_2\" []"
+   },
+   {
+    "name": "meson prop_3",
+    "goal": "depths \"prop_3\" []"
+   },
+   {
+    "name": "meson prop_4",
+    "goal": "depths \"prop_4\" []"
+   },
+   {
+    "name": "meson prop_5",
+    "goal": "depths \"prop_5\" []"
+   },
+   {
+    "name": "meson prop_6",
+    "goal": "depths \"prop_6\" []"
+   },
+   {
+    "name": "meson prop_7",
+    "goal": "depths \"prop_7\" []"
+   },
+   {
+    "name": "meson prop_8",
+    "goal": "depths \"prop_8\" []"
+   },
+   {
+    "name": "meson prop_9",
+    "goal": "depths \"prop_9\" []"
+   },
+   {
+    "name": "meson prop_10",
+    "goal": "depths \"prop_10\" []"
+   },
+   {
+    "name": "meson prop_11",
+    "goal": "depths \"prop_11\" []"
+   },
+   {
+    "name": "meson prop_12",
+    "goal": "depths \"prop_12\" []"
+   },
+   {
+    "name": "meson prop_13",
+    "goal": "depths \"prop_13\" []"
+   },
+   {
+    "name": "meson prop_14",
+    "goal": "depths \"prop_14\" []"
+   },
+   {
+    "name": "meson prop_15",
+    "goal": "depths \"prop_15\" []"
+   },
+   {
+    "name": "meson prop_16",
+    "goal": "depths \"prop_16\" []"
+   },
+   {
+    "name": "meson prop_17",
+    "goal": "depths \"prop_17\" []"
+   },
+   {
+    "name": "meson p18",
+    "goal": "depths \"p18\" [1]"
+   },
+   {
+    "name": "meson p19",
+    "goal": "depths \"p19\" [2]"
+   },
+   {
+    "name": "meson p20",
+    "goal": "depths \"p20\" [3]"
+   },
+   {
+    "name": "meson p21",
+    "goal": "depths \"p21\" [2, 3, 2]"
+   },
+   {
+    "name": "meson p22",
+    "goal": "depths \"p22\" [2, 2]"
+   },
+   {
+    "name": "meson p23",
+    "goal": "depths \"p23\" [2, 1]"
+   },
+   {
+    "name": "meson p24",
+    "goal": "depths \"p24\" [4]"
+   },
+   {
+    "name": "meson p25",
+    "goal": "depths \"p25\" [2, 3]"
+   },
+   {
+    "name": "meson p26",
+    "goal": "depths \"p26\" [5, 5, 1, 1]"
+   },
+   {
+    "name": "meson p27",
+    "goal": "depths \"p27\" [5]"
+   },
+   {
+    "name": "meson p28",
+    "goal": "depths \"p28\" [1, 2, 2, 2]"
+   },
+   {
+    "name": "meson p29",
+    "goal": "depths \"p29\" [3, 2, 2, 3]"
+   },
+   {
+    "name": "meson p30",
+    "goal": "depths \"p30\" [4]"
+   },
+   {
+    "name": "meson p31",
+    "goal": "depths \"p31\" [4]"
+   },
+   {
+    "name": "meson p32",
+    "goal": "depths \"p32\" [7]"
+   },
+   {
+    "name": "meson p33",
+    "goal": "depths \"p33\" [3, 3, 3]"
+   },
+   {
+    "name": "meson p34",
+    "goal": "depths \"p34\" [3, 3, 3, 1, 2, 2, 2, 1, 3, 2, 2, 1, 3, 2, 2, 1, 2, 1, 2, 1, 3, 1, 2, 1, 2, 1, 2, 1, 1, 1, 1, 1]"
+   },
+   {
+    "name": "meson p35",
+    "goal": "depths \"p35\" [1]"
+   },
+   {
+    "name": "meson p36",
+    "goal": "depths \"p36\" [3]"
+   },
+   {
+    "name": "meson p37",
+    "goal": "depths \"p37\" [1, 3]"
+   },
+   {
+    "name": "meson p38",
+    "goal": "depths \"p38\" [12, 12, 9, 9]"
+   },
+   {
+    "name": "meson p39",
+    "goal": "depths \"p39\" [4]"
+   },
+   {
+    "name": "meson p40",
+    "goal": "depths \"p40\" [6]"
+   },
+   {
+    "name": "meson p41",
+    "goal": "depths \"p41\" [6]"
+   },
+   {
+    "name": "meson p42",
+    "goal": "depths \"p42\" [12]"
+   },
+   {
+    "name": "meson p43",
+    "goal": "depths \"p43\" [11, 11]"
+   },
+   {
+    "name": "meson p44",
+    "goal": "depths \"p44\" [6]"
+   },
+   {
+    "name": "meson p45",
+    "goal": "depths \"p45\" [24]"
+   },
+   {
+    "name": "meson p46",
+    "goal": "depths \"p46\" [12, 2]"
+   },
+   {
+    "name": "meson p55",
+    "goal": "depths \"p55\" [8, 3]"
+   },
+   {
+    "name": "meson p57",
+    "goal": "depths \"p57\" [3]"
+   },
+   {
+    "name": "meson p58",
+    "goal": "depths \"p58\" [3]"
+   },
+   {
+    "name": "meson p59",
+    "goal": "depths \"p59\" [6]"
+   },
+   {
+    "name": "meson p60",
+    "goal": "depths \"p60\" [2, 3]"
+   },
+   {
+    "name": "meson gilmore_3",
+    "goal": "depths \"gilmore_3\" [4]"
+   },
+   {
+    "name": "meson gilmore_4",
+    "goal": "depths \"gilmore_4\" [8]"
+   },
+   {
+    "name": "meson gilmore_5",
+    "goal": "depths \"gilmore_5\" [4]"
+   },
+   {
+    "name": "meson gilmore_6",
+    "goal": "depths \"gilmore_6\" [2]"
+   },
+   {
+    "name": "meson gilmore_7",
+    "goal": "depths \"gilmore_7\" [8]"
+   },
+   {
+    "name": "meson gilmore_8",
+    "goal": "depths \"gilmore_8\" [4]"
+   },
+   {
+    "name": "meson gilmore_9a",
+    "goal": "depths \"gilmore_9a\" [7]"
+   },
+   {
+    "name": "meson davis_putnam_example",
+    "goal": "depths \"davis_putnam_example\" [8]"
+   }
+  ]
+ },
+ "prop": {
+  "main": "prop-examples.elpi",
+  "examples": [
+   {
+    "name": "tautologies",
+    "goal": "std.forall [\n  \"p \\\\/ ~p\", \"(p \\\\/ q) /\\\\ ~(p /\\\\ q) ==> (~p <=> q)\", \"(p ==> q) \\\\/ (q ==> p)\",\n  \"p \\\\/ (q <=> r) <=> (p \\\\/ q <=> p \\\\/ r)\", \"p /\\\\ q <=> ((p <=> q) <=> p \\\\/ q)\",\n  \"(p ==> q) <=> (~q ==> ~p)\", \"(p ==> ~q) <=> (q ==> ~p)\", \"true <=> false ==> false\",\n  \"~p <=> p ==> false\", \"p /\\\\ q <=> (p ==> q ==> false) ==> false\",\n  \"p \\\\/ q <=> (p ==> false) ==> q\",\n  \"(p <=> q) <=> ((p ==> q) ==> (q ==> p) ==> false) ==> false\",\n  \"(p ==> p') /\\\\ (q ==> q') ==> (p /\\\\ q ==> p' /\\\\ q')\",\n  \"(p ==> p') /\\\\ (q ==> q') ==> (p \\\\/ q ==> p' \\\\/ q')\", \"((p ==> q) ==> p) ==> p\"] taut"
+   },
+   {
+    "name": "non-tautologies",
+    "goal": "std.forall [\n  \"p \\\\/ q ==> p\", \"p \\\\/ q ==> q \\\\/ (p <=> q)\", \"(p ==> q) <=> (q ==> p)\", \"p /\\\\ ~p\"]\n  (s\\ not (taut s))"
+   },
+   {
+    "name": "eval true",
+    "goal": "true-for \"p /\\\\ q ==> q /\\\\ r\" [\"p\", \"r\"]"
+   },
+   {
+    "name": "eval false",
+    "goal": "not (true-for \"p /\\\\ q ==> q /\\\\ r\" [\"p\", \"q\"])"
+   },
+   {
+    "name": "psubst",
+    "goal": "gives (psubst {parse \"p\"} {parse \"p /\\\\ q\"}) \"p /\\\\ q /\\\\ p /\\\\ q\" \"(p /\\\\ q) /\\\\ q /\\\\ (p /\\\\ q) /\\\\ q\""
+   },
+   {
+    "name": "dual",
+    "goal": "gives dual \"p \\\\/ ~p\" \"p /\\\\ ~p\""
+   },
+   {
+    "name": "psimplify 1",
+    "goal": "gives psimplify \"(true ==> (x <=> false)) ==> ~(y \\\\/ false /\\\\ z)\" \"~x ==> ~y\""
+   },
+   {
+    "name": "psimplify 2",
+    "goal": "gives psimplify \"((x ==> y) ==> true) \\\\/ ~false\" \"true\""
+   },
+   {
+    "name": "nnf",
+    "goal": "gives nnf \"(p <=> q) <=> ~(r ==> s)\" \"(p /\\\\ q \\\\/ ~p /\\\\ ~q) /\\\\ r /\\\\ ~s \\\\/ (p /\\\\ ~q \\\\/ ~p /\\\\ q) /\\\\ (~r \\\\/ s)\""
+   },
+   {
+    "name": "nnf is equivalent",
+    "goal": "sigma F\\ parse \"(p <=> q) <=> ~(r ==> s)\" F, tautology (F <--> {nnf F})"
+   },
+   {
+    "name": "nenf",
+    "goal": "gives nenf \"(p <=> q) <=> ~(r ==> s)\" \"(p <=> q) <=> r /\\\\ ~s\""
+   },
+   {
+    "name": "rawdnf",
+    "goal": "gives rawdnf \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" \"(p /\\\\ ~p \\\\/ (q /\\\\ r) /\\\\ ~p) \\\\/ p /\\\\ ~r \\\\/ (q /\\\\ r) /\\\\ ~r\""
+   },
+   {
+    "name": "dnf by truth table",
+    "goal": "gives dnf-tt \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" \"~p /\\\\ q /\\\\ r \\\\/ p /\\\\ ~q /\\\\ ~r \\\\/ p /\\\\ q /\\\\ ~r\""
+   },
+   {
+    "name": "purednf",
+    "goal": "gives-sets purednf \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" [[\"p\", \"~p\"], [\"p\", \"~r\"], [\"q\", \"r\", \"~p\"], [\"q\", \"r\", \"~r\"]]"
+   },
+   {
+    "name": "simpdnf",
+    "goal": "gives-sets simpdnf \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" [[\"p\", \"~r\"], [\"q\", \"r\", \"~p\"]]"
+   },
+   {
+    "name": "simpcnf",
+    "goal": "gives-sets simpcnf \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" [[\"p\", \"q\"], [\"p\", \"r\"], [\"~p\", \"~r\"]]"
+   },
+   {
+    "name": "simpdnf 2",
+    "goal": "gives-sets simpdnf \"p /\\\\ q /\\\\ r /\\\\ s /\\\\ t /\\\\ u \\\\/ u /\\\\ v\" [[\"p\", \"q\", \"r\", \"s\", \"t\", \"u\"], [\"u\", \"v\"]]"
+   },
+   {
+    "name": "simpcnf 2",
+    "goal": "gives-sets simpcnf \"p <=> (q <=> r)\" [[\"p\", \"q\", \"r\"], [\"p\", \"~q\", \"~r\"], [\"q\", \"~p\", \"~r\"], [\"r\", \"~p\", \"~q\"]]"
+   },
+   {
+    "name": "dnf and cnf are equivalent",
+    "goal": "sigma F\\ parse \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" F,\n  tautology (F <--> {dnf F}), tautology (F <--> {cnf F})"
+   }
+  ]
+ },
+ "propexamples": {
+  "main": "propexamples-examples.elpi",
+  "examples": [
+   {
+    "name": "ramsey 3 3 4",
+    "goal": "{ramsey 3 3 4} == {parse \"(p_1_2 /\\\\ p_1_3 /\\\\ p_2_3 \\\\/ p_1_2 /\\\\ p_1_4 /\\\\ p_2_4 \\\\/ p_1_3 /\\\\ p_1_4 /\\\\ p_3_4 \\\\/ p_2_3 /\\\\ p_2_4 /\\\\ p_3_4) \\\\/ ~p_1_2 /\\\\ ~p_1_3 /\\\\ ~p_2_3 \\\\/ ~p_1_2 /\\\\ ~p_1_4 /\\\\ ~p_2_4 \\\\/ ~p_1_3 /\\\\ ~p_1_4 /\\\\ ~p_3_4 \\\\/ ~p_2_3 /\\\\ ~p_2_4 /\\\\ ~p_3_4\"}"
+   },
+   {
+    "name": "ripplecarry 2",
+    "goal": "{ripplecarry (index \"X\") (index \"Y\") (index \"C\") (index \"OUT\") 2} == {parse \"((OUT_0 <=> (X_0 <=> ~Y_0) <=> ~C_0) /\\\\ (C_1 <=> X_0 /\\\\ Y_0 \\\\/ (X_0 \\\\/ Y_0) /\\\\ C_0)) /\\\\ (OUT_1 <=> (X_1 <=> ~Y_1) <=> ~C_1) /\\\\ (C_2 <=> X_1 /\\\\ Y_1 \\\\/ (X_1 \\\\/ Y_1) /\\\\ C_1)\"}"
+   },
+   {
+    "name": "prime 7",
+    "goal": "{prime 7} == {parse \"~(((out_0 <=> x_0 /\\\\ y_0) /\\\\ (((out_1 <=> x_0 /\\\\ y_1 <=> ~(x_1 /\\\\ y_0)) /\\\\ (v_2_2 <=> (x_0 /\\\\ y_1) /\\\\ x_1 /\\\\ y_0)) /\\\\ (u_2_0 <=> x_1 /\\\\ y_1 <=> ~v_2_2) /\\\\ (u_2_1 <=> (x_1 /\\\\ y_1) /\\\\ v_2_2)) /\\\\ (out_2 <=> u_2_0) /\\\\ (out_3 <=> u_2_1)) /\\\\ out_0 /\\\\ out_1 /\\\\ out_2 /\\\\ ~out_3)\"}"
+   },
+   {
+    "name": "not tautology (ramsey 3 3 5)",
+    "goal": "not (tautology {ramsey 3 3 5})"
+   },
+   {
+    "name": "tautology (prime 7)",
+    "goal": "tautology {prime 7}"
+   },
+   {
+    "name": "tautology (ramsey 3 3 6)",
+    "goal": "tautology {ramsey 3 3 6}"
+   }
+  ]
+ },
+ "resolution": {
+  "main": "resolution-examples.elpi",
+  "examples": [
+   {
+    "name": "resolution davis_putnam_example",
+    "goal": "solves resolution \"davis_putnam_example\""
+   },
+   {
+    "name": "resolution p18",
+    "goal": "solves resolution \"p18\""
+   },
+   {
+    "name": "resolution p20",
+    "goal": "solves resolution \"p20\""
+   },
+   {
+    "name": "resolution p24",
+    "goal": "solves resolution \"p24\""
+   },
+   {
+    "name": "resolution p26",
+    "goal": "solves resolution \"p26\""
+   },
+   {
+    "name": "resolution p29",
+    "goal": "solves resolution \"p29\""
+   },
+   {
+    "name": "resolution p34",
+    "goal": "solves resolution \"p34\""
+   },
+   {
+    "name": "resolution p36",
+    "goal": "solves resolution \"p36\""
+   },
+   {
+    "name": "resolution p46",
+    "goal": "solves resolution \"p46\""
+   },
+   {
+    "name": "presolution p20",
+    "goal": "solves presolution \"p20\""
+   },
+   {
+    "name": "presolution p34",
+    "goal": "solves presolution \"p34\""
+   },
+   {
+    "name": "resolution fails without occurs-check unifier",
+    "goal": "not (resolution {parse \"(forall x. P(x, f(x))) ==> exists y. P(y, y)\"})"
+   }
+  ]
+ },
+ "rewrite": {
+  "main": "rewrite-examples.elpi",
+  "examples": [
+   {
+    "name": "rewrite 3 * 2 + 4",
+    "goal": "Eqs = [\"0 + x = x\", \"S(x) + y = S(x + y)\", \"0 * x = 0\", \"S(x) * y = y + x * y\"],\n  std.map Eqs parse Fs, rules Fs Rs,\n  (Rs => rewrite {parset \"S(S(S(0))) * S(S(0)) + S(S(S(S(0))))\"} R),\n  R = {parset \"S(S(S(S(S(S(S(S(S(S(0))))))))))\"}"
+   }
+  ]
+ },
+ "skolem": {
+  "main": "skolem-examples.elpi",
+  "examples": [
+   {
+    "name": "simplify",
+    "goal": "gives psimplify \"(forall x y. P(x) \\\\/ (P(y) /\\\\ false)) ==> exists z. Q\" \"(forall x. P(x)) ==> Q\""
+   },
+   {
+    "name": "nnf",
+    "goal": "gives nnf \"(forall x. P(x)) ==> ((exists y. Q(y)) <=> exists z. P(z) /\\\\ Q(z))\"\n  \"(exists x. ~P(x)) \\\\/ (exists y. Q(y)) /\\\\ (exists z. P(z) /\\\\ Q(z)) \\\\/ (forall y. ~Q(y)) /\\\\ (forall z. ~P(z) \\\\/ ~Q(z))\""
+   },
+   {
+    "name": "pnf",
+    "goal": "gives pnf \"(forall x. P(x) \\\\/ R(y)) ==> exists y z. Q(y) \\\\/ ~(exists z. P(z) /\\\\ Q(z))\"\n  \"exists x. forall z. ~P(x) /\\\\ ~R(y) \\\\/ Q(x) \\\\/ ~P(z) \\\\/ ~Q(z)\""
+   },
+   {
+    "name": "skolemize 1",
+    "goal": "skolemize {parse \"exists y. x < y ==> forall u. exists v. x * u < y * v\"}\n  (g\\ skolem-match g \"~x < f_y(x) \\\\/ x * u < f_y(x) * f_v(u,x)\" [\"f_y\", \"f_v\"])"
+   },
+   {
+    "name": "skolemize 2",
+    "goal": "skolemize {parse \"forall x. P(x) ==> (exists y z. Q(y) \\\\/ ~(exists z. P(z) /\\\\ Q(z)))\"}\n  (g\\ skolem-match g \"~P(x) \\\\/ Q(c_y) \\\\/ ~P(z) \\\\/ ~Q(z)\" [\"c_y\"])"
+   }
+  ]
+ },
+ "tableaux": {
+  "main": "tableaux-examples.elpi",
+  "examples": [
+   {
+    "name": "prawitz p20",
+    "goal": "problem \"p20\" S, prawitz {parse S} 2"
+   },
+   {
+    "name": "splittab p1",
+    "goal": "depths \"p1\" []"
+   },
+   {
+    "name": "splittab p2",
+    "goal": "depths \"p2\" []"
+   },
+   {
+    "name": "splittab p3",
+    "goal": "depths \"p3\" []"
+   },
+   {
+    "name": "splittab p4",
+    "goal": "depths \"p4\" []"
+   },
+   {
+    "name": "splittab p5",
+    "goal": "depths \"p5\" []"
+   },
+   {
+    "name": "splittab p6",
+    "goal": "depths \"p6\" []"
+   },
+   {
+    "name": "splittab p7",
+    "goal": "depths \"p7\" []"
+   },
+   {
+    "name": "splittab p8",
+    "goal": "depths \"p8\" []"
+   },
+   {
+    "name": "splittab p9",
+    "goal": "depths \"p9\" []"
+   },
+   {
+    "name": "splittab p10",
+    "goal": "depths \"p10\" []"
+   },
+   {
+    "name": "splittab p11",
+    "goal": "depths \"p11\" []"
+   },
+   {
+    "name": "splittab p12",
+    "goal": "depths \"p12\" []"
+   },
+   {
+    "name": "splittab p13",
+    "goal": "depths \"p13\" []"
+   },
+   {
+    "name": "splittab p14",
+    "goal": "depths \"p14\" []"
+   },
+   {
+    "name": "splittab p15",
+    "goal": "depths \"p15\" []"
+   },
+   {
+    "name": "splittab p16",
+    "goal": "depths \"p16\" []"
+   },
+   {
+    "name": "splittab p17",
+    "goal": "depths \"p17\" []"
+   },
+   {
+    "name": "splittab p18",
+    "goal": "depths \"p18\" [2]"
+   },
+   {
+    "name": "splittab p19",
+    "goal": "depths \"p19\" [2]"
+   },
+   {
+    "name": "splittab p20",
+    "goal": "depths \"p20\" [4]"
+   },
+   {
+    "name": "splittab p21",
+    "goal": "depths \"p21\" [1, 2, 1]"
+   },
+   {
+    "name": "splittab p22",
+    "goal": "depths-as \"p22\" [1, 2] [2, 1]"
+   },
+   {
+    "name": "splittab p23",
+    "goal": "depths \"p23\" [1, 1]"
+   },
+   {
+    "name": "splittab p24",
+    "goal": "depths-as \"p24\" [4] [6]"
+   },
+   {
+    "name": "splittab p25",
+    "goal": "depths \"p25\" [2, 3]"
+   },
+   {
+    "name": "splittab p26",
+    "goal": "depths-as \"p26\" [3, 3, 1, 2] [3, 2, 3, 3]"
+   },
+   {
+    "name": "splittab p27",
+    "goal": "depths \"p27\" [3]"
+   },
+   {
+    "name": "splittab p28",
+    "goal": "depths-as \"p28\" [1, 1, 3, 1] [1, 2, 1, 3]"
+   },
+   {
+    "name": "splittab p29",
+    "goal": "depths \"p29\" [2, 2, 1, 2]"
+   },
+   {
+    "name": "splittab p30",
+    "goal": "depths \"p30\" [2]"
+   },
+   {
+    "name": "splittab p31",
+    "goal": "depths \"p31\" [3]"
+   },
+   {
+    "name": "splittab p32",
+    "goal": "depths \"p32\" [3]"
+   },
+   {
+    "name": "splittab p33",
+    "goal": "depths \"p33\" [1, 1, 1]"
+   },
+   {
+    "name": "splittab p34",
+    "goal": "depths-as \"p34\" [5, 4, 5, 3, 3, 3, 2, 4, 6, 2, 3, 3, 4, 3, 3, 3, 3, 2, 2, 3, 6, 3, 2, 4, 3, 3, 3, 3, 3, 4, 4, 4]\n  [4, 4, 4, 4, 4, 3, 4, 3, 5, 3, 3, 5, 3, 3, 3, 3, 3, 5, 3, 3, 5, 4, 4, 3, 4, 3, 3, 5, 4, 3, 3, 4]"
+   },
+   {
+    "name": "splittab p35",
+    "goal": "depths \"p35\" [2]"
+   },
+   {
+    "name": "splittab p36",
+    "goal": "depths \"p36\" [6]"
+   },
+   {
+    "name": "splittab p37",
+    "goal": "depths-as \"p37\" [4, 9] [2, 7]"
+   },
+   {
+    "name": "splittab p38",
+    "goal": "depths \"p38\" [3, 3, 3, 4]"
+   },
+   {
+    "name": "splittab p39",
+    "goal": "depths \"p39\" [1]"
+   },
+   {
+    "name": "splittab p40",
+    "goal": "depths \"p40\" [3]"
+   },
+   {
+    "name": "splittab p41",
+    "goal": "depths \"p41\" [3]"
+   },
+   {
+    "name": "splittab p42",
+    "goal": "depths \"p42\" [3]"
+   },
+   {
+    "name": "splittab p43",
+    "goal": "depths \"p43\" [5, 5]"
+   },
+   {
+    "name": "splittab p44",
+    "goal": "depths \"p44\" [3]"
+   },
+   {
+    "name": "splittab p45",
+    "goal": "depths-as \"p45\" [5] [6]"
+   },
+   {
+    "name": "splittab p46",
+    "goal": "depths-as \"p46\" [4, 1] [4, 2]"
+   },
+   {
+    "name": "splittab p55",
+    "goal": "depths \"p55\" [6, 6]"
+   },
+   {
+    "name": "splittab p57",
+    "goal": "depths \"p57\" [3]"
+   },
+   {
+    "name": "splittab p58",
+    "goal": "depths \"p58\" [4]"
+   },
+   {
+    "name": "splittab p59",
+    "goal": "depths \"p59\" [3]"
+   },
+   {
+    "name": "splittab p60",
+    "goal": "depths \"p60\" [1, 1]"
+   },
+   {
+    "name": "splittab gilmore_3",
+    "goal": "depths \"gilmore_3\" [3]"
+   },
+   {
+    "name": "splittab gilmore_4",
+    "goal": "depths \"gilmore_4\" [7]"
+   },
+   {
+    "name": "splittab gilmore_5",
+    "goal": "depths \"gilmore_5\" [4]"
+   },
+   {
+    "name": "splittab gilmore_6",
+    "goal": "depths \"gilmore_6\" [3]"
+   },
+   {
+    "name": "splittab gilmore_7",
+    "goal": "depths \"gilmore_7\" [4]"
+   },
+   {
+    "name": "splittab gilmore_8",
+    "goal": "depths \"gilmore_8\" [7]"
+   },
+   {
+    "name": "splittab gilmore_9",
+    "goal": "depths \"gilmore_9\" [6]"
+   },
+   {
+    "name": "splittab davis_putnam_example",
+    "goal": "depths \"davis_putnam_example\" [7]"
+   },
+   {
+    "name": "prawitz p19",
+    "goal": "problem \"p19\" S, prawitz {parse S} 3"
+   },
+   {
+    "name": "prawitz p24",
+    "goal": "problem \"p24\" S, prawitz {parse S} 1"
+   },
+   {
+    "name": "prawitz p39",
+    "goal": "problem \"p39\" S, prawitz {parse S} 1"
+   },
+   {
+    "name": "prawitz p42",
+    "goal": "problem \"p42\" S, prawitz {parse S} 2"
+   },
+   {
+    "name": "prawitz p44",
+    "goal": "problem \"p44\" S, prawitz {parse S} 2"
+   },
+   {
+    "name": "prawitz p59",
+    "goal": "problem \"p59\" S, prawitz {parse S} 2"
+   },
+   {
+    "name": "prawitz p60",
+    "goal": "problem \"p60\" S, prawitz {parse S} 1"
+   },
+   {
+    "name": "tab p1",
+    "goal": "problem \"p1\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p2",
+    "goal": "problem \"p2\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p3",
+    "goal": "problem \"p3\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p4",
+    "goal": "problem \"p4\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p5",
+    "goal": "problem \"p5\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p6",
+    "goal": "problem \"p6\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p7",
+    "goal": "problem \"p7\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p8",
+    "goal": "problem \"p8\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p9",
+    "goal": "problem \"p9\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p10",
+    "goal": "problem \"p10\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p11",
+    "goal": "problem \"p11\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p12",
+    "goal": "problem \"p12\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p13",
+    "goal": "problem \"p13\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p14",
+    "goal": "problem \"p14\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p15",
+    "goal": "problem \"p15\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p16",
+    "goal": "problem \"p16\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p17",
+    "goal": "problem \"p17\" S, tab {parse S} N, !, (N = 0 ; print \"  got\" N \"expected\" 0, fail)"
+   },
+   {
+    "name": "tab p18",
+    "goal": "problem \"p18\" S, tab {parse S} N, !, (N = 2 ; print \"  got\" N \"expected\" 2, fail)"
+   },
+   {
+    "name": "tab p19",
+    "goal": "problem \"p19\" S, tab {parse S} N, !, (N = 2 ; print \"  got\" N \"expected\" 2, fail)"
+   },
+   {
+    "name": "tab p20",
+    "goal": "problem \"p20\" S, tab {parse S} N, !, (N = 4 ; print \"  got\" N \"expected\" 4, fail)"
+   },
+   {
+    "name": "tab p21",
+    "goal": "problem \"p21\" S, tab {parse S} N, !, (N = 2 ; print \"  got\" N \"expected\" 2, fail)"
+   },
+   {
+    "name": "tab p22",
+    "goal": "problem \"p22\" S, tab {parse S} N, !, (N = 2 ; print \"  got\" N \"expected\" 2, fail)"
+   },
+   {
+    "name": "tab p23",
+    "goal": "problem \"p23\" S, tab {parse S} N, !, (N = 1 ; print \"  got\" N \"expected\" 1, fail)"
+   },
+   {
+    "name": "tab p24",
+    "goal": "problem \"p24\" S, tab {parse S} N, !, (N = 6 ; print \"  got\" N \"expected\" 6, fail)"
+   },
+   {
+    "name": "tab p25",
+    "goal": "problem \"p25\" S, tab {parse S} N, !, (N = 2 ; print \"  got\" N \"expected\" 2, fail)"
+   },
+   {
+    "name": "tab p26",
+    "goal": "problem \"p26\" S, tab {parse S} N, !, (N = 5 ; print \"  got\" N \"expected\" 5, fail)"
+   },
+   {
+    "name": "tab p27",
+    "goal": "problem \"p27\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab p28",
+    "goal": "problem \"p28\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab p29",
+    "goal": "problem \"p29\" S, tab {parse S} N, !, (N = 2 ; print \"  got\" N \"expected\" 2, fail)"
+   },
+   {
+    "name": "tab p30",
+    "goal": "problem \"p30\" S, tab {parse S} N, !, (N = 2 ; print \"  got\" N \"expected\" 2, fail)"
+   },
+   {
+    "name": "tab p31",
+    "goal": "problem \"p31\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab p32",
+    "goal": "problem \"p32\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab p33",
+    "goal": "problem \"p33\" S, tab {parse S} N, !, (N = 1 ; print \"  got\" N \"expected\" 1, fail)"
+   },
+   {
+    "name": "tab p34",
+    "goal": "problem \"p34\" S, tab {parse S} N, !, (N = 5 ; print \"  got\" N \"expected\" 5, fail)"
+   },
+   {
+    "name": "tab p35",
+    "goal": "problem \"p35\" S, tab {parse S} N, !, (N = 2 ; print \"  got\" N \"expected\" 2, fail)"
+   },
+   {
+    "name": "tab p36",
+    "goal": "problem \"p36\" S, tab {parse S} N, !, (N = 6 ; print \"  got\" N \"expected\" 6, fail)"
+   },
+   {
+    "name": "tab p37",
+    "goal": "problem \"p37\" S, tab {parse S} N, !, (N = 6 ; print \"  got\" N \"expected\" 6, fail)"
+   },
+   {
+    "name": "tab p38",
+    "goal": "problem \"p38\" S, tab {parse S} N, !, (N = 4 ; print \"  got\" N \"expected\" 4, fail)"
+   },
+   {
+    "name": "tab p39",
+    "goal": "problem \"p39\" S, tab {parse S} N, !, (N = 1 ; print \"  got\" N \"expected\" 1, fail)"
+   },
+   {
+    "name": "tab p40",
+    "goal": "problem \"p40\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab p41",
+    "goal": "problem \"p41\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab p42",
+    "goal": "problem \"p42\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab p43",
+    "goal": "problem \"p43\" S, tab {parse S} N, !, (N = 5 ; print \"  got\" N \"expected\" 5, fail)"
+   },
+   {
+    "name": "tab p44",
+    "goal": "problem \"p44\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab p45",
+    "goal": "problem \"p45\" S, tab {parse S} N, !, (N = 6 ; print \"  got\" N \"expected\" 6, fail)"
+   },
+   {
+    "name": "tab p55",
+    "goal": "problem \"p55\" S, tab {parse S} N, !, (N = 8 ; print \"  got\" N \"expected\" 8, fail)"
+   },
+   {
+    "name": "tab p57",
+    "goal": "problem \"p57\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab p58",
+    "goal": "problem \"p58\" S, tab {parse S} N, !, (N = 4 ; print \"  got\" N \"expected\" 4, fail)"
+   },
+   {
+    "name": "tab p59",
+    "goal": "problem \"p59\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab p60",
+    "goal": "problem \"p60\" S, tab {parse S} N, !, (N = 1 ; print \"  got\" N \"expected\" 1, fail)"
+   },
+   {
+    "name": "tab gilmore_3",
+    "goal": "problem \"gilmore_3\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab gilmore_4",
+    "goal": "problem \"gilmore_4\" S, tab {parse S} N, !, (N = 7 ; print \"  got\" N \"expected\" 7, fail)"
+   },
+   {
+    "name": "tab gilmore_5",
+    "goal": "problem \"gilmore_5\" S, tab {parse S} N, !, (N = 4 ; print \"  got\" N \"expected\" 4, fail)"
+   },
+   {
+    "name": "tab gilmore_6",
+    "goal": "problem \"gilmore_6\" S, tab {parse S} N, !, (N = 3 ; print \"  got\" N \"expected\" 3, fail)"
+   },
+   {
+    "name": "tab gilmore_7",
+    "goal": "problem \"gilmore_7\" S, tab {parse S} N, !, (N = 4 ; print \"  got\" N \"expected\" 4, fail)"
+   },
+   {
+    "name": "tab gilmore_8",
+    "goal": "problem \"gilmore_8\" S, tab {parse S} N, !, (N = 7 ; print \"  got\" N \"expected\" 7, fail)"
+   },
+   {
+    "name": "tab gilmore_9",
+    "goal": "problem \"gilmore_9\" S, tab {parse S} N, !, (N = 6 ; print \"  got\" N \"expected\" 6, fail)"
+   },
+   {
+    "name": "tab davis_putnam_example",
+    "goal": "problem \"davis_putnam_example\" S, tab {parse S} N, !, (N = 7 ; print \"  got\" N \"expected\" 7, fail)"
+   }
+  ]
+ },
+ "unif": {
+  "main": "unif-examples.elpi",
+  "examples": [
+   {
+    "name": "f(x,g(y)) = f(f(z),w)",
+    "goal": "unifies [pr \"f(x,g(y))\" \"f(f(z),w)\"] \"eqs(f(f(z),g(y)))\""
+   },
+   {
+    "name": "f(x,y) = f(y,x)",
+    "goal": "unifies [pr \"f(x,y)\" \"f(y,x)\"] \"eqs(f(y,y))\""
+   },
+   {
+    "name": "occurs check: f(x,g(y)) = f(y,x) fails",
+    "goal": "problem-pairs [pr \"f(x,g(y))\" \"f(y,x)\"] Eqs, not (unify Eqs)"
+   },
+   {
+    "name": "x_0 = f(x_1,x_1), x_1 = f(x_2,x_2), x_2 = f(x_3,x_3)",
+    "goal": "unifies [pr \"x_0\" \"f(x_1,x_1)\", pr \"x_1\" \"f(x_2,x_2)\", pr \"x_2\" \"f(x_3,x_3)\"]\n  \"eqs(f(f(f(x_3,x_3),f(x_3,x_3)),f(f(x_3,x_3),f(x_3,x_3))), f(f(x_3,x_3),f(x_3,x_3)), f(x_3,x_3))\""
+   }
+  ]
+ }
+}

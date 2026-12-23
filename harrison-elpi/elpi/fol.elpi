@@ -1,0 +1,143 @@
+% First-order terms and formulas: copying, free variables, unknowns (Harrison's fol.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Substitution needs no code: a bound variable is replaced by applying the
+% body, and a free variable fvar N is replaced by the λProlog idiom
+% `copy (fvar N) T => copy F G` (a local hypothesis overriding the default).
+
+% Structural copy of terms and formulas, the base of all substitutions.
+pred copy i:term, o:term.
+copy X Y :- var X, !, Y = X.
+copy (fn F As) (fn F Bs) :- !, std.map As copy Bs.
+copy X X.
+
+pred copyf i:form, o:form.
+copyf (atom R As) (atom R Bs) :- !, std.map As copy Bs.
+copyf (all F) (all G) :- !, pi x\ copyf (F x) (G x).
+copyf (ex F) (ex G) :- !, pi x\ copyf (F x) (G x).
+copyf F (C A1 B1) :- conn F C A B, !, copyf A A1, copyf B B1.
+copyf (neg A) (neg B) :- !, copyf A B.
+copyf F F.
+
+% Binary connectives: F is C A B.
+pred conn o:form, o:(form -> form -> form), o:form, o:form.
+conn (A && B) (&&) A B.
+conn (A || B) (||) A B.
+conn (A --> B) (-->) A B.
+conn (A <--> B) (<-->) A B.
+
+% Names of the free variables of a formula (fvar N), as a set.
+func fvars form -> list string.
+fvars F Ns :- setify {solutions (fvar-of F)} Ns.
+
+pred fvar-of i:form, o:string.
+fvar-of F N :- on-args F fvar-in N.
+
+pred fvar-in i:term, o:string.
+fvar-in (fvar N) N.
+fvar-in (fn _ As) N :- std.mem As T, fvar-in T N.
+
+% Universal closure: forall x1 ... xn. F with the free variables of F bound.
+pred generalize i:form, o:form.
+generalize F G :- fvars F Ns,
+  std.fold-right Ns F (n\ f\ g\ sigma B\ (pi x\ bind-fvar n x f (B x)), g = all B) G.
+
+% Replace the free variable N by the term X.
+pred bind-fvar i:string, i:term, i:form, o:form.
+bind-fvar N X F G :- (copy (fvar N) X :- !) => copyf F G.
+
+% Replace every free variable by an Elpi unification variable (one per name).
+pred unknowns i:form, o:form.
+unknowns F G :- std.fold {fvars F} F (n\ f\ g\ sigma X\ bind-fvar n X f g) G.
+
+% Function symbols of a formula with their arities, as a set.
+func functions form -> list (pair string int).
+functions F S :- setify {solutions (function-of F)} S.
+
+pred function-of i:form, o:pair string int.
+function-of F S :- on-args F function-in S.
+
+% R is an answer of P on an argument of an atom of F (under its binders).
+pred on-args i:form, i:(pred i:term, o:A), o:A.
+on-args (atom _ As) P R :- std.mem As T, P T R.
+on-args (all F) P R :- pi x\ on-args (F x) P R.
+on-args (ex F) P R :- pi x\ on-args (F x) P R.
+on-args F P R :- sub F G, on-args G P R.
+
+pred function-in i:term, o:pair string int.
+function-in (fn F As) (pr F N) :- std.length As N.
+function-in (fn _ As) S :- std.mem As T, function-in T S.
+
+% Unknowns for the free variables of a term.
+pred unknowns-term i:term, o:term.
+unknowns-term T U :- setify {solutions (fvar-in T)} Ns,
+  std.fold Ns T (n\ t\ u\ sigma X\ (copy (fvar n) X :- !) => copy t u) U.
+
+% The distinct unknowns (Elpi unification variables) of a list of literals,
+% in order of first occurrence.
+func unknowns-of list form -> list term.
+unknowns-of Ls Vs :- std.fold Ls [] unknowns-literal Rev, std.rev Rev Vs.
+
+func unknowns-literal form, list term -> list term.
+unknowns-literal (neg A) Vs R :- !, unknowns-literal A Vs R.
+unknowns-literal (atom _ As) Vs R :- std.fold As Vs unknowns-in-term R.
+
+func unknowns-in-term term, list term -> list term.
+unknowns-in-term T Vs R :- var T, !, if (mem T Vs) (R = Vs) (R = [T|Vs]).
+unknowns-in-term (fn _ As) Vs R :- !, std.fold As Vs unknowns-in-term R.
+unknowns-in-term _ Vs Vs.
+
+% ---------------------------------------------------------------------------
+% Closures. A formula, a clause set or a DNF computed under the binders of a
+% universal prefix is a closure: bind (x\ ...) per binder, then body R. An
+% instance is the application of the closure to terms, so no substitution
+% is ever built (herbrand.elpi, tableaux.elpi, resolution.elpi, meson.elpi).
+
+kind inst type -> type.
+type body A -> inst A.
+type bind (term -> inst A) -> inst A.
+
+% P applied to the matrix of a universally quantified formula, under its binders.
+pred under i:form, i:(pred i:form, o:A), o:inst A.
+under (all F) P (bind C) :- !, pi x\ under (F x) P (C x).
+under M P (body R) :- P M R.
+
+% Number of binders and instance of a closure.
+func arity inst A -> int.
+arity (bind C) N :- !, (pi x\ arity (C x) M), N is M + 1.
+arity (body _) 0.
+
+func instance inst A, list term -> A.
+instance (bind C) [T|Ts] R :- instance (C T) Ts R.
+instance (body R) [] R.
+
+% The instance of a closure by fresh unknowns.
+func fresh-instance inst A -> A.
+fresh-instance (bind C) R :- fresh-instance (C X_) R.
+fresh-instance (body R) R.
+
+% P applied under the binders of a closure.
+pred under-inst i:inst A, i:(pred i:A, o:B), o:inst B.
+under-inst (bind C) P (bind D) :- pi x\ under-inst (C x) P (D x).
+under-inst (body A) P (body B) :- P A B.
+
+% The closure of a list as the list of the closures of its elements, each
+% over the binders that its element uses (the pattern _\ I only matches a
+% closure that does not depend on its variable).
+func distribute inst (list A) -> list (inst A).
+distribute (body L) R :- std.map L body-of R.
+distribute (bind C) R :- (pi x\ distribute (C x) (D x)), push-bind D R.
+
+func body-of A -> inst A.
+body-of A (body A).
+
+func push-bind (term -> list (inst A)) -> list (inst A).
+push-bind (_\ []) [] :- !.
+push-bind (x\ [I x|Is x]) [J|Js] :- maybe-bind I J, push-bind Is Js.
+
+func maybe-bind (term -> inst A) -> inst A.
+maybe-bind (_\ I) I :- !.
+maybe-bind I (bind I).

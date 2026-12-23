@@ -1,0 +1,30 @@
+% resolution (set of support, subsumption) and positive resolution on the
+% problems that Harrison's OCaml code solves within 30 s.
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate resolution.
+accumulate problems.
+accumulate check.
+
+pred solves i:(pred i:form), i:string.
+solves P Name :- problem Name S, P {parse S}.
+
+example "resolution davis_putnam_example" (solves resolution "davis_putnam_example").
+example "resolution p18" (solves resolution "p18").
+example "resolution p20" (solves resolution "p20").
+example "resolution p24" (solves resolution "p24").
+example "resolution p26" (solves resolution "p26").
+example "resolution p29" (solves resolution "p29").
+example "resolution p34" (solves resolution "p34").
+example "resolution p36" (solves resolution "p36").
+example "resolution p46" (solves resolution "p46").
+example "presolution p20" (solves presolution "p20").
+example "presolution p34" (solves presolution "p34").
+
+% The occurs check makes P(x, f(x)) and ~P(y, y) not resolve: no clause is
+% left to give and the search fails (OCaml: "No proof found").
+example "resolution fails without occurs-check unifier"
+  (not (resolution {parse "(forall x. P(x, f(x))) ==> exists y. P(y, y)"})).

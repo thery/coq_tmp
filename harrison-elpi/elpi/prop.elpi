@@ -1,0 +1,330 @@
+% Propositional logic: evaluation, tautologies, normal forms (Harrison's prop.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A formula is evaluated by translating it once into a goal with one
+% unification variable per atom (eval-goal): a valuation is a binding of
+% these variables to tt or ff, evaluating is running the goal, and trying
+% all valuations is backtracking over the bindings.
+
+% The variable of an atom, while a formula is translated (indexed on the
+% relation name).
+:index (2)
+pred atom-var o:form, o:bool.
+
+% The goal that holds when F is true for the values of the variables of its
+% atoms: the connectives become Elpi's conjunction, disjunction and
+% negation, so that running it involves no clause selection per connective.
+func eval-goal form -> prop.
+eval-goal top true.
+eval-goal bot fail.
+eval-goal (atom R As) (V = tt) :- atom-var (atom R As) V, !.
+eval-goal (neg P) (not G) :- eval-goal P G.
+eval-goal (P && Q) (G, H) :- eval-goal P G, eval-goal Q H.
+eval-goal (P || Q) (G ; H) :- eval-goal P G, eval-goal Q H.
+eval-goal (P --> Q) (not G ; H) :- eval-goal P G, eval-goal Q H.
+eval-goal (P <--> Q) (iff G H) :- eval-goal P G, eval-goal Q H.
+
+% G and H are both true or both false.
+pred iff i:prop, i:prop.
+iff G H :- G, !, H.
+iff _ H :- not H.
+
+% The goal G of F, on the variables Vs of the atoms As of F.
+func valuation-goal list form, form -> list bool, prop.
+valuation-goal As F Vs G :- std.map As (_\ _\ true) Vs,
+  std.map2 As Vs (a\ v\ h\ h = atom-var a v) Hs, Hs => eval-goal F G.
+
+% Truth of F when the atoms of Ts are true and the others false.
+func eval form, list form.
+eval F Ts :- atoms F As, valuation-goal As F Vs G,
+  std.forall2 As Vs (a\ v\ if (mem a Ts) (v = tt) (v = ff)), G, !.
+
+% Apply a function to every atom.
+func onatoms (func form -> form), form -> form.
+onatoms _ bot bot.
+onatoms _ top top.
+onatoms F (atom R As) G :- F (atom R As) G.
+onatoms F (neg P) (neg P1) :- onatoms F P P1.
+onatoms F (P && Q) (P1 && Q1) :- onatoms F P P1, onatoms F Q Q1.
+onatoms F (P || Q) (P1 || Q1) :- onatoms F P P1, onatoms F Q Q1.
+onatoms F (P --> Q) (P1 --> Q1) :- onatoms F P P1, onatoms F Q Q1.
+onatoms F (P <--> Q) (P1 <--> Q1) :- onatoms F P P1, onatoms F Q Q1.
+onatoms F (all P) (all P1) :- pi x\ onatoms F (P x) (P1 x).
+onatoms F (ex P) (ex P1) :- pi x\ onatoms F (P x) (P1 x).
+
+% An atom of a quantifier-free formula.
+pred atom-of i:form, o:form.
+atom-of (atom R As) (atom R As).
+atom-of F A :- sub F G, atom-of G A.
+
+% Set of the atoms of a quantifier-free formula.
+func atoms form -> list form.
+atoms F S :- setify {solutions (atom-of F)} S.
+
+% Some values of the variables Vs make the goal G false (backtracking over
+% valuations, true first).
+pred falsifiable o:list bool, i:prop.
+falsifiable [] G :- not G.
+falsifiable [V|Vs] G :- V = tt, falsifiable Vs G.
+falsifiable [V|Vs] G :- V = ff, falsifiable Vs G.
+
+% Tautology, unsatisfiability and satisfiability by truth tables.
+func tautology form.
+tautology F :- valuation-goal {atoms F} F Vs G, not (falsifiable Vs G).
+
+func unsatisfiable form.
+unsatisfiable F :- tautology (neg F).
+
+func satisfiable form.
+satisfiable F :- not (unsatisfiable F).
+
+% Replace the atom P by the formula Q.
+func psubst form, form, form -> form.
+psubst P Q F G :- onatoms (a\ b\ if (a = P) (b = Q) (b = a)) F G.
+
+% Dual of a formula built with negation, conjunction and disjunction.
+func dual form -> form.
+dual bot top.
+dual top bot.
+dual (atom R As) (atom R As).
+dual (neg P) (neg P1) :- dual P P1.
+dual (P && Q) (P1 || Q1) :- dual P P1, dual Q Q1.
+dual (P || Q) (P1 && Q1) :- dual P P1, dual Q Q1.
+
+% One step of simplification at the root.
+func psimplify1 form -> form.
+psimplify1 (neg bot) top :- !.
+psimplify1 (neg top) bot :- !.
+psimplify1 (neg (neg P)) P :- !.
+psimplify1 (_ && bot) bot :- !.
+psimplify1 (bot && _) bot :- !.
+psimplify1 (P && top) P :- !.
+psimplify1 (top && P) P :- !.
+psimplify1 (P || bot) P :- !.
+psimplify1 (bot || P) P :- !.
+psimplify1 (_ || top) top :- !.
+psimplify1 (top || _) top :- !.
+psimplify1 (bot --> _) top :- !.
+psimplify1 (_ --> top) top :- !.
+psimplify1 (top --> P) P :- !.
+psimplify1 (P --> bot) (neg P) :- !.
+psimplify1 (P <--> top) P :- !.
+psimplify1 (top <--> P) P :- !.
+psimplify1 (P <--> bot) (neg P) :- !.
+psimplify1 (bot <--> P) (neg P) :- !.
+:name "psimplify1.default"
+psimplify1 F F.
+
+% Bottom-up simplification with psimplify1.
+func psimplify form -> form.
+psimplify (neg P) G :- !, psimplify1 (neg {psimplify P}) G.
+psimplify (P && Q) G :- !, psimplify1 ({psimplify P} && {psimplify Q}) G.
+psimplify (P || Q) G :- !, psimplify1 ({psimplify P} || {psimplify Q}) G.
+psimplify (P --> Q) G :- !, psimplify1 ({psimplify P} --> {psimplify Q}) G.
+psimplify (P <--> Q) G :- !, psimplify1 ({psimplify P} <--> {psimplify Q}) G.
+:name "psimplify.default"
+psimplify F F.
+
+% Literals.
+func negative form.
+negative (neg _).
+
+func positive form.
+positive L :- not (negative L).
+
+func negate form -> form.
+negate (neg P) P :- !.
+negate P (neg P).
+
+% Two literals unify as complements (output modes: unification, not matching).
+pred complementary o:form, o:form.
+complementary (neg P) Q :- !, P = Q.
+complementary P (neg P).
+
+% Negation normal form, after simplification.
+func nnf form -> form.
+nnf F G :- nnf.raw {psimplify F} G.
+
+% NNF of a simplified formula.
+func nnf.raw form -> form.
+nnf.raw (P && Q) (P1 && Q1) :- !, nnf.raw P P1, nnf.raw Q Q1.
+nnf.raw (P || Q) (P1 || Q1) :- !, nnf.raw P P1, nnf.raw Q Q1.
+nnf.raw (P --> Q) (P1 || Q1) :- !, nnf.raw (neg P) P1, nnf.raw Q Q1.
+nnf.raw (P <--> Q) ((P1 && Q1) || (P2 && Q2)) :- !,
+  nnf.raw P P1, nnf.raw Q Q1, nnf.raw (neg P) P2, nnf.raw (neg Q) Q2.
+nnf.raw (neg (neg P)) P1 :- !, nnf.raw P P1.
+nnf.raw (neg (P && Q)) (P1 || Q1) :- !, nnf.raw (neg P) P1, nnf.raw (neg Q) Q1.
+nnf.raw (neg (P || Q)) (P1 && Q1) :- !, nnf.raw (neg P) P1, nnf.raw (neg Q) Q1.
+nnf.raw (neg (P --> Q)) (P1 && Q1) :- !, nnf.raw P P1, nnf.raw (neg Q) Q1.
+nnf.raw (neg (P <--> Q)) ((P1 && Q2) || (P2 && Q1)) :- !,
+  nnf.raw P P1, nnf.raw Q Q1, nnf.raw (neg P) P2, nnf.raw (neg Q) Q2.
+:name "nnf.raw.default"
+nnf.raw F F.
+
+% Negation pushed inwards, keeping equivalences.
+func nenf form -> form.
+nenf F G :- nenf.raw {psimplify F} G.
+
+% NENF of a simplified formula.
+func nenf.raw form -> form.
+nenf.raw (neg (neg P)) P1 :- !, nenf.raw P P1.
+nenf.raw (neg (P && Q)) (P1 || Q1) :- !, nenf.raw (neg P) P1, nenf.raw (neg Q) Q1.
+nenf.raw (neg (P || Q)) (P1 && Q1) :- !, nenf.raw (neg P) P1, nenf.raw (neg Q) Q1.
+nenf.raw (neg (P --> Q)) (P1 && Q1) :- !, nenf.raw P P1, nenf.raw (neg Q) Q1.
+nenf.raw (neg (P <--> Q)) (P1 <--> Q1) :- !, nenf.raw P P1, nenf.raw (neg Q) Q1.
+nenf.raw (P && Q) (P1 && Q1) :- !, nenf.raw P P1, nenf.raw Q Q1.
+nenf.raw (P || Q) (P1 || Q1) :- !, nenf.raw P P1, nenf.raw Q Q1.
+nenf.raw (P --> Q) (P1 || Q1) :- !, nenf.raw (neg P) P1, nenf.raw Q Q1.
+nenf.raw (P <--> Q) (P1 <--> Q1) :- !, nenf.raw P P1, nenf.raw Q Q1.
+nenf.raw F F.
+
+% DNF by truth tables: one conjunction of literals per satisfying valuation.
+func dnf-tt form -> form.
+dnf-tt F G :- atoms F As, valuation-goal As F Vs Goal,
+  solutions (satisfying As Vs Goal) Cs, list-disj Cs G.
+
+% A conjunction of literals, one per atom of As, true for the values of the
+% variables Vs of the atoms, which make the goal G true (false first).
+pred satisfying i:list form, o:list bool, i:prop, o:form.
+satisfying [] [] G top :- G, !.
+satisfying [A|As] [V|Vs] G C :- V = ff, satisfying As Vs G C1, lit-and (neg A) C1 C.
+satisfying [A|As] [V|Vs] G C :- V = tt, satisfying As Vs G C1, lit-and A C1 C.
+
+% L && C, without a trailing true.
+func lit-and form, form -> form.
+lit-and L top L :- !.
+lit-and L C (L && C).
+
+% DNF by distribution of conjunction over disjunction.
+func rawdnf form -> form.
+rawdnf (P && Q) G :- !, distrib ({rawdnf P} && {rawdnf Q}) G.
+rawdnf (P || Q) (P1 || Q1) :- !, rawdnf P P1, rawdnf Q Q1.
+rawdnf F F.
+
+% Distribute a conjunction of two DNFs.
+func distrib form -> form.
+distrib (P && (Q || R)) (A || B) :- !, distrib (P && Q) A, distrib (P && R) B.
+distrib ((P || Q) && R) (A || B) :- !, distrib (P && R) A, distrib (Q && R) B.
+distrib F F.
+
+% The disjuncts of F in DNF, as sets of literals, added in front of Acc: the
+% unions of a disjunct of each side of a conjunction, the disjuncts of both
+% sides of a disjunction (functions, not relations with all their
+% solutions: findall costs 40 µs on a CNF of 12 clauses). Dually, the
+% clauses of F in CNF.
+% No occurs check: binds only its fresh output, to unions of the literals.
+:nooc
+func dnf-sets form, list (list form) -> list (list form).
+dnf-sets (P && Q) Acc R :- !, allpairs-union {dnf-sets P []} {dnf-sets Q []} Acc R.
+dnf-sets (P || Q) Acc R :- !, dnf-sets P {dnf-sets Q Acc} R.
+dnf-sets L Acc [[L]|Acc].
+
+% No occurs check: as dnf-sets.
+:nooc
+func cnf-sets form, list (list form) -> list (list form).
+cnf-sets (P || Q) Acc R :- !, allpairs-union {cnf-sets P []} {cnf-sets Q []} Acc R.
+cnf-sets (P && Q) Acc R :- !, cnf-sets P {cnf-sets Q Acc} R.
+cnf-sets L Acc [[L]|Acc].
+
+% The unions of a set of As and a set of Bs, in front of Acc.
+% No occurs check: binds only its fresh output, to unions of the inputs.
+:nooc
+func allpairs-union list (list A), list (list A), list (list A) -> list (list A).
+allpairs-union [] _ Acc Acc.
+allpairs-union [A|As] Bs Acc R :- union-each Bs A {allpairs-union As Bs Acc} R.
+
+% No occurs check: as allpairs-union.
+:nooc
+func union-each list (list A), list A, list (list A) -> list (list A).
+union-each [] _ Acc Acc.
+union-each [B|Bs] A Acc [C|R] :- union A B C, union-each Bs A Acc R.
+
+% DNF and CNF as sets of sets of literals.
+func purednf form -> list (list form).
+purednf F S :- setify {dnf-sets F []} S.
+
+func purecnf form -> list (list form).
+purecnf F S :- purecnf.nnf {nnf F} S.
+
+% The same for F already in NNF and simplified (the matrix of a prenex
+% form: nnf would give it back unchanged).
+func purecnf.nnf form -> list (list form).
+purecnf.nnf F S :- setify {cnf-sets F []} S.
+
+% A conjunction (or disjunction) containing a literal and its negation.
+func trivial list form.
+trivial Lits :- trivial.in Lits Lits.
+
+% A negative literal of the first list whose atom is in the second one (each
+% literal matched by a clause head, without the enumeration of std.mem).
+func trivial.in list form, list form.
+trivial.in [neg A|_] Lits :- mem A Lits, !.
+trivial.in [_|Ls] Lits :- trivial.in Ls Lits.
+
+% A set without complementary literals.
+func non-trivial list form.
+non-trivial Lits :- not (trivial Lits).
+
+% Drop trivial sets and the sets with a proper subset in the set (all sorted
+% and ground). A subset of D starts with a literal of D: each set is a
+% hypothesis indexed on its first literal, so that only the sets starting
+% with a literal of D are tested (instead of all of them). The empty set is a
+% subset of all the others.
+func simplify-sets list (list form) -> list (list form).
+simplify-sets S1 S :- filter S1 non-trivial S2,
+  if (std.mem! S2 []) (S = [[]]) (simplify-sets.nonempty S2 S).
+
+func simplify-sets.nonempty list (list form) -> list (list form).
+simplify-sets.nonempty Ds S :- std.map Ds starting-set Hs, Hs => filter Ds not-subsumed S.
+
+% The set D starts with the literal L.
+:index (6) "DTree"
+pred starts-with o:form, o:list form.
+
+func starting-set list form -> prop.
+starting-set [L|Ls] (starts-with L [L|Ls]).
+
+% D has no proper subset among the sets in context.
+func not-subsumed list form.
+not-subsumed D :- not (has-proper-subset D).
+
+pred has-proper-subset i:list form.
+has-proper-subset D :- has-proper-subset.at D D.
+
+% A proper subset of D starting with a literal of the first list.
+pred has-proper-subset.at i:list form, i:list form.
+has-proper-subset.at [L|_] D :- starts-with L D1, ord-subset D1 D, not (D1 == D), !.
+has-proper-subset.at [_|Ls] D :- has-proper-subset.at Ls D.
+
+% Proper inclusion of sorted sets.
+func proper-subset list form, list form.
+proper-subset A B :- ord-subset A B, not (A == B).
+
+% DNF with trivial and subsumed disjuncts removed.
+func simpdnf form -> list (list form).
+simpdnf bot [] :- !.
+simpdnf top [[]] :- !.
+simpdnf F S :- simplify-sets {purednf {nnf F}} S.
+
+% DNF as a formula.
+func dnf form -> form.
+dnf F G :- std.map {simpdnf F} list-conj Ds, list-disj Ds G.
+
+% CNF dually.
+func simpcnf form -> list (list form).
+simpcnf bot [[]] :- !.
+simpcnf top [] :- !.
+simpcnf F S :- simplify-sets {purecnf F} S.
+
+% CNF of the matrix of a prenex form (see purecnf.nnf).
+func simpcnf.nnf form -> list (list form).
+simpcnf.nnf bot [[]] :- !.
+simpcnf.nnf top [] :- !.
+simpcnf.nnf F S :- simplify-sets {purecnf.nnf F} S.
+
+% CNF as a formula.
+func cnf form -> form.
+cnf F G :- std.map {simpcnf F} list-disj Cs, list-conj Cs G.

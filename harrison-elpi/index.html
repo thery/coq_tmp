@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harrison's Handbook of Practical Logic, in Elpi</title>
+<meta name="description" content="The automated reasoning procedures of John Harrison's Handbook of Practical Logic and Automated Reasoning, written in Elpi (λProlog) and running in your browser.">
+<link rel="preload" href="fonts/NotoSerif-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/NotoSans-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233b4cca%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22serif%22%3E%CE%BB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<!-- ================================================================ HERO -->
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="kicker">Automated reasoning · <span class="nocase">λProlog</span> · in your browser</div>
+      <h1>Harrison's <em>Handbook of Practical Logic</em>, in Elpi</h1>
+      <p class="lead">How does a computer prove a theorem of logic? This page builds the classic answers one by one: truth tables, DPLL, Skolem functions, unification, tableaux, resolution, MESON, rewriting and completion. Each procedure is explained with pictures, and each one runs here, in a logic programming language, on examples you can edit.</p>
+      <div class="cta"><a class="primary" href="#elpi">Start with Elpi in 5 minutes</a><a class="ghost" href="#formulas">Jump to the logic</a></div>
+      <div class="status-line elpi-status"><span class="dot busy"></span>Starting Elpi…</div>
+    </div>
+    <div class="hero-art" aria-label="A resolution proof drawn step by step">
+      <script type="application/json" class="tree">{"flip": true, "gx": 30, "gy": 80, "hero": true, "tree":
+        {"t": "□", "k": "bad", "s": 3, "c": [
+          {"t": "Q(a)", "k": "pos", "s": 2, "e": "x := a", "c": [
+            {"t": "¬P(x) ∨ Q(x)", "k": "cls", "s": 0},
+            {"t": "P(a)", "k": "cls", "s": 0}]},
+          {"t": "¬Q(a)", "k": "cls", "s": 1}]}}</script>
+      <ol class="captions">
+        <li>Facts: every P is a Q (<b>¬P(x) ∨ Q(x)</b>), and <b>P(a)</b> holds.</li>
+        <li>To prove Q(a), assume the opposite: <b>¬Q(a)</b>.</li>
+        <li>Unify P(x) with P(a): <b>x := a</b>. Cancelling them gives <b>Q(a)</b>.</li>
+        <li>Q(a) and ¬Q(a) cancel: the empty clause <b>□</b>, a contradiction. Proved.</li>
+      </ol>
+      <div class="cap"></div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<!-- ================================================================= TOC -->
+<nav class="toc" aria-label="Contents">
+  <div class="brand">Practical Logic in Elpi</div>
+  <ol>
+    <li><a href="#about"><span class="n">·</span>About this page</a></li>
+    <li><a href="#elpi"><span class="n">λ</span>Elpi in 5 minutes</a></li>
+    <li><a href="#toolbox"><span class="n">0</span>A small toolbox</a></li>
+    <li class="part">Propositional logic</li>
+    <li><a href="#formulas"><span class="n">1</span>Formulas</a></li>
+    <li><a href="#prop"><span class="n">2</span>Truth tables, normal forms</a></li>
+    <li><a href="#propexamples"><span class="n">3</span>Puzzles as formulas</a></li>
+    <li><a href="#defcnf"><span class="n">4</span>Definitional CNF</a></li>
+    <li><a href="#dp"><span class="n">5</span>Davis–Putnam and DPLL</a></li>
+    <li class="part">First-order logic</li>
+    <li><a href="#fol"><span class="n">6</span>Terms and variables</a></li>
+    <li><a href="#skolem"><span class="n">7</span>Prenex form, Skolem</a></li>
+    <li><a href="#herbrand"><span class="n">8</span>Herbrand's method</a></li>
+    <li><a href="#unif"><span class="n">9</span>Unification</a></li>
+    <li><a href="#tableaux"><span class="n">10</span>Tableaux</a></li>
+    <li><a href="#resolution"><span class="n">11</span>Resolution</a></li>
+    <li><a href="#meson"><span class="n">12</span>MESON</a></li>
+    <li class="part">Equality</li>
+    <li><a href="#cong"><span class="n">13</span>Congruence closure</a></li>
+    <li><a href="#rewrite"><span class="n">14</span>Rewriting</a></li>
+    <li><a href="#order"><span class="n">15</span>Term orderings</a></li>
+    <li><a href="#completion"><span class="n">16</span>Knuth–Bendix</a></li>
+    <li class="part">End</li>
+    <li><a href="#credits"><span class="n">©</span>Credits</a></li>
+  </ol>
+  <div class="toolbar"><button class="iconbtn" id="theme" title="Light or dark">◐ Theme</button></div>
+</nav>
+
+<main>
+
+<!-- =============================================================== ABOUT -->
+<section class="chapter" id="about">
+  <header><div class="chnum">·</div><div><h2>About this page</h2><div class="sub">What you are looking at, and how to use it</div></div></header>
+  <p>In 2009 John Harrison published <em>Handbook of Practical Logic and Automated Reasoning</em> (Cambridge University Press), a book that explains how programs prove theorems, with the source code of every procedure, written in OCaml. This page presents a new version of those procedures, written in <strong>Elpi</strong>, a dialect of the logic programming language <strong>λProlog</strong>. The Elpi version computes the same results as Harrison's programs on the book's examples, but it is written in Elpi's own way: much of the work that a program must usually do by hand (renaming variables, solving equations between terms, searching and undoing choices) is done by the language itself.</p>
+  <p>Everything runs in your browser: Elpi itself has been compiled to WebAssembly, and the Elpi files of the port are loaded into it. Nothing is sent anywhere.</p>
+  <div class="how">
+    <div><span class="ic">▶</span><p><b>Run boxes.</b> Each box holds an Elpi <em>query</em>, a question asked to the program. Edit it and press <b>Run</b> (or Ctrl+Enter). Elpi answers <span class="c-good">success</span>, with the values found for the capital-letter variables and anything printed, or <span class="c-bad">failure</span>: there is no way to make the query true. A query stops after 30 seconds, or when you press <b>Stop</b>.</p></div>
+    <div><span class="ic">›</span><p><b>Step-by-step drawings.</b> Most pictures have a <b>Next step</b> button: they show a procedure at work, one step at a time.</p></div>
+    <div><span class="ic">\\</span><p><b>Writing formulas.</b> In queries, formulas are text in Harrison's notation, inside Elpi strings: <code>~</code> for not, <code>/\</code> and, <code>\/</code> or, <code>==&gt;</code> implies, <code>&lt;=&gt;</code> if and only if, <code>forall x.</code> and <code>exists x.</code>. Inside an Elpi string a backslash is written twice, so p ∧ q is typed <code>"p /\\ q"</code>.</p></div>
+  </div>
+  <p class="legend"><span class="lg-pos">atom, positive literal</span><span class="lg-neg">negated literal</span><span class="lg-var">variable</span><span class="lg-sub">substitution, binding</span><span class="lg-cls">clause, set</span><span class="lg-bad">contradiction, closed</span><span class="lg-good">success</span></p>
+  <p class="note">These colours mean the same thing in every drawing of the page.</p>
+</section>
+
+<!-- ================================================================ ELPI -->
+<section class="chapter" id="elpi">
+  <header><div class="chnum">λ</div><div><h2>Elpi in 5 minutes</h2><div class="sub">Just enough λProlog to read every line of code on this page</div></div></header>
+  <p class="idea">An Elpi program is a list of <dfn>clauses</dfn>: facts and rules that say when something is true. You do not tell the computer what to do step by step: you ask a question, and Elpi searches for a way to make it true.</p>
+
+  <h3>Facts, rules and queries</h3>
+  <p>The program below has three facts about parents, and two rules: X is an ancestor of Z if X is a parent of Z, or if X is a parent of some Y who is an ancestor of Z. Words starting with a capital letter are <dfn>variables</dfn>: unknowns that Elpi tries to fill in. <code>:-</code> reads "if", and a comma reads "and".</p>
+<pre class="elpi">
+pred parent o:string, o:string.
+parent "ada" "bea".
+parent "bea" "cid".
+parent "cid" "dan".
+
+pred ancestor o:string, o:string.
+ancestor X Y :- parent X Y.
+ancestor X Z :- parent X Y, ancestor Y Z.
+</pre>
+  <div class="runner" data-main="intro.elpi"><textarea>ancestor "ada" X</textarea></div>
+  <p class="explain">Elpi answers <code>X = bea</code>: the first rule applies with the first fact. Ask for all the answers at once with <code>std.findall (ancestor "ada" X_) L</code>.</p>
+
+  <h3>Search and backtracking</h3>
+  <p>When several clauses could apply, Elpi tries them in order. If a choice leads to a dead end, it goes back to the last choice and tries the next possibility: this is <dfn>backtracking</dfn>. It turns any program into a search procedure, and the provers on this page use it all the time.</p>
+  <figure class="fig stepper">
+    <script type="application/json" class="tree">{"gx": 16, "tree":
+      {"t": "ancestor \"ada\" X", "k": "plain", "c": [
+        {"t": "parent \"ada\" X", "s": 1, "e": "rule 1", "c": [
+          {"t": "X = bea", "k": "good", "s": 1, "m": "ok", "ms": 1}]},
+        {"t": "parent \"ada\" Y, ancestor Y X", "s": 2, "e": "rule 2", "c": [
+          {"t": "ancestor \"bea\" X", "s": 3, "e": "Y = bea", "c": [
+            {"t": "X = cid", "k": "good", "s": 4, "e": "rule 1", "m": "ok", "ms": 4}]}]}]}}</script>
+    <ol class="captions">
+      <li>The query: of whom is "ada" an ancestor?</li>
+      <li>First try rule 1: is X a child of "ada"? The fact <code>parent "ada" "bea"</code> matches: first answer, <b>X = bea</b>.</li>
+      <li>Asked for more answers, Elpi backtracks and tries rule 2: a child Y of "ada", then someone X that Y is an ancestor of.</li>
+      <li>The only child is Y = bea; the goal left is <code>ancestor "bea" X</code>.</li>
+      <li>Rule 1 again: <b>X = cid</b>, the second answer. Going on in the same way gives X = dan.</li>
+    </ol>
+    <figcaption><b>Backtracking.</b> Each branch is a choice of clause; a branch that fails is abandoned and the next one is tried.</figcaption>
+  </figure>
+  <div class="runner" data-main="intro.elpi"><textarea>std.mem [1, 2, 3, 4] X, print "trying" X, X > 2</textarea></div>
+  <p class="explain"><code>std.mem L X</code> picks an element X of the list L. The test <code>X &gt; 2</code> fails for 1 and 2, so Elpi backtracks into <code>std.mem</code>, which gives the next element.</p>
+
+  <h3>Unification: solving equations between terms</h3>
+  <p>Data in Elpi are <dfn>terms</dfn>: constants, numbers, strings, and applications such as <code>g a (f b)</code>. Asking <code>s = t</code> does not just compare two values: it finds values for the variables of both sides that make them identical. This is <dfn>unification</dfn>, and it is the engine of every first-order prover on this page.</p>
+  <figure class="fig stepper">
+    <svg viewBox="0 0 560 196" style="max-width:560px;margin:0 auto">
+      <g class="node k-plain"><rect x="95" y="10" width="40" height="28" rx="8"/><text x="115" y="29" text-anchor="middle">g</text></g>
+      <path class="edge" d="M108,38 L70,80"/><path class="edge" d="M122,38 L160,80"/>
+      <g class="node k-var"><rect x="50" y="80" width="40" height="28" rx="8"/><text x="70" y="99" text-anchor="middle">X</text></g>
+      <g class="node k-plain"><rect x="140" y="80" width="40" height="28" rx="8"/><text x="160" y="99" text-anchor="middle">f</text></g>
+      <path class="edge" d="M160,108 L160,145"/>
+      <g class="node k-plain"><rect x="140" y="145" width="40" height="28" rx="8"/><text x="160" y="164" text-anchor="middle">b</text></g>
+      <text x="280" y="100" text-anchor="middle" class="t-sans" style="font-size:24px">=</text>
+      <g class="node k-plain"><rect x="425" y="10" width="40" height="28" rx="8"/><text x="445" y="29" text-anchor="middle">g</text></g>
+      <path class="edge" d="M438,38 L400,80"/><path class="edge" d="M452,38 L490,80"/>
+      <g class="node k-plain"><rect x="380" y="80" width="40" height="28" rx="8"/><text x="400" y="99" text-anchor="middle">a</text></g>
+      <g class="node k-var"><rect x="470" y="80" width="40" height="28" rx="8"/><text x="490" y="99" text-anchor="middle">Y</text></g>
+      <g data-step="1"><path class="arc k-sub" d="M80,80 C140,50 330,50 392,80" stroke-dasharray="5 4"/><text x="235" y="58" text-anchor="middle" class="elabel">X := a</text></g>
+      <g data-step="2"><path class="arc k-sub" d="M182,160 C300,192 450,180 490,110" stroke-dasharray="5 4"/><text x="335" y="190" text-anchor="middle" class="elabel">Y := f b</text></g>
+    </svg>
+    <ol class="captions">
+      <li>Two terms with the same head <code>g</code>: they are equal when their arguments are equal, one by one.</li>
+      <li>First arguments: the variable X must be the constant a. Elpi records the <b>binding X := a</b>.</li>
+      <li>Second arguments: Y must be the term <code>f b</code>. Both sides are now <code>g a (f b)</code>.</li>
+    </ol>
+    <figcaption><b>Unification</b> of <code>g X (f b)</code> with <code>g a Y</code>. A variable is never bound to a term that contains it: <code>X = f X</code> fails (the <em>occurs check</em>).</figcaption>
+  </figure>
+  <div class="runner" data-main="intro.elpi"><textarea>g X (f b) = g a Y</textarea></div>
+
+  <h3>Functions as relations: <code>pred</code> and <code>func</code></h3>
+  <p>A procedure is written as a relation between its inputs and its outputs, and declared with the types of its arguments. <code>pred</code> declares a relation that may have many solutions, each argument marked <code>i:</code> (input, given by the caller) or <code>o:</code> (output). <code>func</code> declares a function: inputs before the arrow, outputs after it, and Elpi checks that it has at most one solution. <code>is</code> computes arithmetic, and braces <code>{…}</code> call a function in place and use its result.</p>
+<pre class="elpi">
+func double int -> int.
+double N M :- M is 2 * N.
+</pre>
+  <div class="runner" data-main="intro.elpi"><textarea>double 21 X, print "and twice 4 is" {double 4}</textarea></div>
+  <p>A few more pieces of syntax: <code>;</code> is "or"; <code>!</code> (the <dfn>cut</dfn>) drops the other choices of the current clause once it is reached; <code>not G</code> succeeds when G has no solution; <code>if C T E</code> is if-then-else; <code>sigma X\ G</code> introduces a local variable X; <code>%</code> starts a comment.</p>
+
+  <h3>Hypothetical reasoning: <code>=&gt;</code></h3>
+  <p><code>H =&gt; G</code> proves G in the program extended with the clause H. The extension is <em>local</em>: H is forgotten as soon as G is proved, and also when Elpi backtracks out of G. The provers use it to keep a growing set of facts (the literals of a branch, the clauses of a problem, the rules of a rewriting system) without building or copying any data structure.</p>
+  <figure class="fig stepper">
+    <svg viewBox="0 0 560 180" style="max-width:560px;margin:0 auto">
+      <text x="20" y="22" class="t-sans t-small">program</text>
+      <rect class="box" x="20" y="32" width="236" height="40" rx="9"/><text x="34" y="57">welcome X :- friend X.</text>
+      <g data-step="1" data-until="3"><rect class="box k-sub" x="20" y="84" width="236" height="40" rx="9"/><text x="34" y="109" class="fill-sub b">friend "eve".</text>
+        <text x="138" y="146" class="t-sans t-small fill-sub" text-anchor="middle">added by =&gt;, for one goal</text></g>
+      <text x="320" y="22" class="t-sans t-small">goal</text>
+      <rect class="box" x="320" y="32" width="220" height="40" rx="9"/><text x="334" y="57">welcome "eve"</text>
+      <g data-until="1"><text x="518" y="58" class="mark-bad">✕</text></g>
+      <g data-step="2" data-until="3"><text x="518" y="58" class="mark-good">✓</text><path class="arc k-good" d="M330,72 C320,110 300,104 260,104"/></g>
+      <g data-step="3"><text x="518" y="58" class="mark-bad">✕</text>
+        <text x="20" y="170" class="t-sans t-small">Once the goal is proved, the fact is gone again.</text></g>
+    </svg>
+    <ol class="captions">
+      <li>On its own, <code>welcome "eve"</code> fails: nobody is a friend.</li>
+      <li><code>friend "eve" =&gt; welcome "eve"</code>: the fact is added to the program, for this goal only.</li>
+      <li>Now <code>welcome "eve"</code> succeeds, using the added fact.</li>
+      <li>Afterwards the program is back to what it was.</li>
+    </ol>
+    <figcaption><b>Local clauses.</b> <code>=&gt;</code> extends the program for one goal; leaving the goal, or backtracking, removes the extension.</figcaption>
+  </figure>
+  <div class="runner" data-main="intro.elpi"><textarea>friend "eve" => welcome "eve"</textarea></div>
+
+  <h3>Fresh names (<code>pi</code>) and binders (<code>x\ …</code>)</h3>
+  <p><code>pi x\ G</code> proves G for a brand-new constant x, different from everything else in the program. With <code>=&gt;</code> it reads "for an arbitrary x such that …". The other way round, <code>x\ t</code> is a term with a <dfn>binder</dfn>: a function of x, applied to an argument by writing the argument after it. This is how Elpi represents the bound variables of formulas (<code>forall x.</code>), as chapter 1 shows: putting a term in place of a bound variable is just an application, done by Elpi.</p>
+  <div class="runner" data-main="intro.elpi"><textarea>F = all (x\ atom "P" [x]), F = all G, H = G (fn "a" [])</textarea></div>
+  <p class="explain"><code>G</code> is the body of the quantifier, a function; <code>G (fn "a" [])</code> is the body with the constant a in place of x. In answers, fresh constants and bound variables are printed <code>c0</code>, <code>c1</code>…</p>
+
+  <h3>Two attributes you will meet</h3>
+  <p><code>:index (…)</code> tells Elpi how to find quickly the clauses that match a call (for example by looking deep into the first argument). <code>:nooc</code> turns off the occurs check when the outputs of a predicate are bound: it is used only where those outputs are fresh variables receiving pieces of the inputs, so that the check could never fail, and it saves time on large terms.</p>
+</section>
+
+<!-- ============================================================= TOOLBOX -->
+<section class="chapter" id="toolbox">
+  <header><div class="chnum">0</div><div><h2>A small toolbox <span class="file-tag">lib.elpi</span></h2><div class="sub">Sets, all the solutions of a relation, and iterative deepening</div></div></header>
+  <p class="idea">Three general tools used by all the chapters: finite sets, collecting all the answers of a query, and searching with a growing bound.</p>
+  <div class="defs">
+    <div class="def"><b>Sets</b>Lists sorted by Elpi's built-in order on terms, without repetitions. The union of two sets is a merge of two sorted lists.</div>
+    <div class="def"><b>All solutions</b><code>solutions P L</code> collects in L every X for which the relation <code>P X</code> holds, in the order of the search.</div>
+    <div class="def"><b>Iterative deepening</b>Run a search with a bound 0, then 1, then 2… until it succeeds. It finds the smallest proof first and never gets lost down an infinite branch.</div>
+  </div>
+<pre class="elpi">
+% The least bound from M on, by Next, for which G succeeds.
+pred deepen i:A, i:(func A -> A), i:(pred i:A), o:A.
+deepen M _ G M :- G M, !.
+deepen M Next G N :- deepen {Next M} Next G N.
+</pre>
+  <p>Bounds are often unary numbers <code>z</code>, <code>s z</code>, <code>s (s z)</code>: using one unit of the bound is just matching <code>s N</code> in a clause head, with no arithmetic.</p>
+  <div class="runner" data-main="intro.elpi"><textarea>setify [3, 1, 2, 1] S, union [1, 3] [2, 4] U</textarea></div>
+  <details class="src" data-file="lib.elpi"></details>
+</section>
+
+<!-- ============================================================ FORMULAS -->
+<section class="chapter" id="formulas">
+  <header><div class="chnum">1</div><div><h2>Formulas <span class="file-tag">formulas.elpi</span></h2><div class="sub">The language of logic, its parser and its printer</div></div></header>
+  <p class="idea">A formula is a tree. Its leaves are basic statements; its inner nodes are the connectives "not", "and", "or", "implies", "if and only if", and the quantifiers "for all" and "there exists".</p>
+  <div class="defs">
+    <div class="def"><b>Term</b>A name for an object: a <span class="c-var">variable</span> x, a constant a, or a function applied to terms, f(x, a).</div>
+    <div class="def"><b>Atom</b>A basic statement: a relation applied to terms, P(f(x)) or x &lt; y. With no arguments, p is a <em>propositional variable</em>.</div>
+    <div class="def"><b>Formula</b>Atoms combined with ¬ (not), ∧ (and), ∨ (or), ⇒ (implies), ⇔ (if and only if), ∀x. (for all x) and ∃x. (there exists x).</div>
+    <div class="def"><b>Bound, free</b>In ∀x. P(x, y), x is <em>bound</em> by the quantifier; y is <em>free</em>: its meaning comes from outside.</div>
+  </div>
+  <figure class="fig stepper">
+    <svg viewBox="0 0 520 256" style="max-width:520px;margin:0 auto">
+      <g class="node k-op"><rect x="200" y="10" width="64" height="30" rx="8"/><text x="232" y="31" text-anchor="middle">∀ x\</text></g>
+      <path class="edge" d="M232,40 L232,70"/>
+      <g class="node k-op"><rect x="212" y="70" width="40" height="30" rx="8"/><text x="232" y="91" text-anchor="middle">⇒</text></g>
+      <path class="edge" d="M222,100 L150,135"/><path class="edge" d="M242,100 L314,135"/>
+      <g class="node k-pos"><rect x="125" y="135" width="50" height="30" rx="8"/><text x="150" y="155" text-anchor="middle">P</text></g>
+      <g class="node k-pos"><rect x="289" y="135" width="50" height="30" rx="8"/><text x="314" y="155" text-anchor="middle">Q</text></g>
+      <path class="edge" d="M150,165 L150,205"/><path class="edge" d="M314,165 L314,180"/>
+      <g class="node k-plain"><rect x="294" y="180" width="40" height="26" rx="8"/><text x="314" y="198" text-anchor="middle">f</text></g>
+      <path class="edge" d="M314,206 L314,220"/>
+      <g class="node k-var"><rect x="130" y="205" width="40" height="28" rx="8"/><text x="150" y="224" text-anchor="middle">x</text></g>
+      <g class="node k-var"><rect x="294" y="220" width="40" height="28" rx="8"/><text x="314" y="239" text-anchor="middle">x</text></g>
+      <g data-step="1"><path class="arc k-var" d="M130,219 C40,200 60,30 198,25" stroke-dasharray="4 3"/><path class="arc k-var" d="M334,234 C470,220 460,30 266,25" stroke-dasharray="4 3"/>
+        <text x="60" y="112" class="t-sans t-small fill-var" text-anchor="middle">bound by ∀</text></g>
+    </svg>
+    <ol class="captions">
+      <li>The tree of <code>forall x. P(x) ==&gt; Q(f(x))</code>.</li>
+      <li>In Elpi each occurrence of x is the variable of an Elpi binder <code>x\</code>: the quantifier holds a <em>function</em> from terms to formulas. No names that could clash, no renaming code.</li>
+    </ol>
+    <figcaption><b>Higher-order abstract syntax.</b> The bound variables of formulas are Elpi's own bound variables.</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>The types of terms and formulas are declared once; the quantifiers take a function <code>term -&gt; form</code>:</p>
+<pre class="elpi">
+kind term type.
+type fn   string -> list term -> term.   % function application f(t1,...,tn)
+type fvar string -> term.                % free variable as written in a source text
+
+kind form type.
+type bot, top form.
+type atom  string -> list term -> form.  % relation R(t1,...,tn)
+type neg   form -> form.
+type (&&)  form -> form -> form.
+type (||)  form -> form -> form.
+type (-->) form -> form -> form.
+type (<-->) form -> form -> form.
+type all, ex (term -> form) -> form.
+</pre>
+  <p>The parser reads text such as <code>forall x. P(x)</code>. Meeting a quantifier, it introduces a fresh constant with <code>pi</code>, records that the name "x" stands for it, and parses the body; the body becomes the function <code>G</code>:</p>
+<pre class="elpi">
+quant Q E [X|I] O (Q G) :- pi x\ quant Q [bnd X x|E] I O (G x).
+</pre>
+  <p>Where a hand-written parser must recover from failure (a parenthesis may open a term or a formula), the Elpi parser simply has two clauses, and backtracking tries the second one when the first fails. The printer names bound variables x1, x2… with a local fact <code>name-of x "x1" =&gt;</code>.</p>
+  <div class="runner" data-main="intro.elpi"><textarea>F = {parse "forall x. exists y. x < y ==> P(f(x), y)"}, print {pp F}</textarea></div>
+  <p class="explain">The answer shows the Elpi term, <code>all c0 \ ex c1 \ …</code>; the printed line is the same formula in Harrison's notation.</p>
+  <details class="src" data-file="formulas.elpi"></details>
+</section>
+
+<!-- ================================================================ PROP -->
+<section class="chapter" id="prop">
+  <header><div class="chnum">2</div><div><h2>Truth tables and normal forms <span class="file-tag">prop.elpi</span></h2><div class="sub">Propositional logic: formulas built from p, q, r… without quantifiers</div></div></header>
+  <p class="idea">Give each propositional variable the value true or false: this is a <dfn>valuation</dfn>, and it makes the formula true or false. A <dfn>tautology</dfn> is true in every valuation. With n variables there are 2<sup>n</sup> valuations: check them all.</p>
+  <div class="defs">
+    <div class="def"><b>Satisfiable</b>True in at least one valuation. A formula is a tautology exactly when its negation is not satisfiable.</div>
+    <div class="def"><b>Literal</b>A variable <span class="c-pos">p</span> or its negation <span class="c-neg">¬p</span>.</div>
+    <div class="def"><b>Clause</b>A disjunction of literals, written as a set: <span class="c-cls">{¬p, q}</span> means ¬p ∨ q. The empty clause □ is false.</div>
+    <div class="def"><b>CNF and DNF</b>Conjunctive normal form: an "and" of clauses. Disjunctive normal form: an "or" of conjunctions of literals.</div>
+    <div class="def"><b>NNF</b>Negation normal form: only ∧ and ∨, with negations on variables only.</div>
+  </div>
+  <figure class="fig">
+    <table class="tt">
+      <tr><th>p</th><th>q</th><th>r</th><th class="sep">p ∧ q</th><th>q ∧ r</th><th class="sep">p ∧ q ⇒ q ∧ r</th></tr>
+      <tr><td class="F">F</td><td class="F">F</td><td class="F">F</td><td class="sep F">F</td><td class="F">F</td><td class="sep T">T</td></tr>
+      <tr><td class="F">F</td><td class="F">F</td><td class="T">T</td><td class="sep F">F</td><td class="F">F</td><td class="sep T">T</td></tr>
+      <tr><td class="F">F</td><td class="T">T</td><td class="F">F</td><td class="sep F">F</td><td class="F">F</td><td class="sep T">T</td></tr>
+      <tr><td class="F">F</td><td class="T">T</td><td class="T">T</td><td class="sep F">F</td><td class="T">T</td><td class="sep T">T</td></tr>
+      <tr><td class="T">T</td><td class="F">F</td><td class="F">F</td><td class="sep F">F</td><td class="F">F</td><td class="sep T">T</td></tr>
+      <tr><td class="T">T</td><td class="F">F</td><td class="T">T</td><td class="sep F">F</td><td class="F">F</td><td class="sep T">T</td></tr>
+      <tr class="hl"><td class="T">T</td><td class="T">T</td><td class="F">F</td><td class="sep T">T</td><td class="F">F</td><td class="sep F">F</td></tr>
+      <tr><td class="T">T</td><td class="T">T</td><td class="T">T</td><td class="sep T">T</td><td class="T">T</td><td class="sep T">T</td></tr>
+    </table>
+    <figcaption><b>A truth table.</b> One row per valuation. <code>p ∧ q ⇒ q ∧ r</code> is false in one row (p and q true, r false), so it is satisfiable but not a tautology.</figcaption>
+  </figure>
+
+  <h3>How it is written in Elpi: valuations are unification variables</h3>
+  <p>The formula is translated <em>once</em> into an Elpi goal, with one Elpi variable per propositional variable: <code>p ∧ ¬q</code> becomes <code>(P = tt, not (Q = tt))</code>. The connectives become Elpi's own "and", "or" and "not". A valuation is then a binding of these variables, and evaluating the formula is running the goal:</p>
+<pre class="elpi">
+func eval-goal form -> prop.
+eval-goal top true.
+eval-goal bot fail.
+eval-goal (atom R As) (V = tt) :- atom-var (atom R As) V, !.
+eval-goal (neg P) (not G) :- eval-goal P G.
+eval-goal (P && Q) (G, H) :- eval-goal P G, eval-goal Q H.
+eval-goal (P || Q) (G ; H) :- eval-goal P G, eval-goal Q H.
+eval-goal (P --> Q) (not G ; H) :- eval-goal P G, eval-goal Q H.
+eval-goal (P <--> Q) (iff G H) :- eval-goal P G, eval-goal Q H.
+</pre>
+  <div class="runner" data-main="prop-examples.elpi"><textarea>F = {parse "p /\\ ~q"}, valuation-goal {atoms F} F Vs G</textarea></div>
+  <p>Looking for a valuation that makes the formula false is a search: try tt for the first variable, then ff, and so on. Backtracking does the enumeration, and stops at the first counter-example:</p>
+<pre class="elpi">
+pred falsifiable o:list bool, i:prop.
+falsifiable [] G :- not G.
+falsifiable [V|Vs] G :- V = tt, falsifiable Vs G.
+falsifiable [V|Vs] G :- V = ff, falsifiable Vs G.
+
+func tautology form.
+tautology F :- valuation-goal {atoms F} F Vs G, not (falsifiable Vs G).
+</pre>
+  <figure class="fig stepper">
+    <script type="application/json" class="tree">{"gx": 26, "tree":
+      {"t": "p ∨ q ⇒ p", "k": "plain", "c": [
+        {"t": "true", "k": "good", "s": 1, "e": "p := tt"},
+        {"t": "q ?", "s": 2, "e": "p := ff", "c": [
+          {"t": "false", "k": "bad", "s": 3, "e": "q := tt", "m": "x", "ms": 3},
+          {"t": "not tried", "k": "plain", "s": 4, "e": "q := ff"}]}]}}</script>
+    <ol class="captions">
+      <li>Is <code>p ∨ q ⇒ p</code> a tautology? Search for a valuation that makes it false.</li>
+      <li>p true: the formula is true whatever q is. Dead end for the search.</li>
+      <li>Backtrack: p false. Now try values for q.</li>
+      <li>q true: p ∨ q is true but p is false, so the formula is <b>false</b>. A counter-example: not a tautology.</li>
+      <li>The search stops at the first counter-example: the last valuation is never looked at.</li>
+    </ol>
+    <figcaption><b>Truth tables by backtracking.</b> Each level binds one variable; failure undoes the binding.</figcaption>
+  </figure>
+  <div class="runner" data-main="prop-examples.elpi"><textarea>tautology {parse "(p ==> q) \\/ (q ==> p)"}</textarea></div>
+  <p class="explain">A famous surprise: for any p and q, either p implies q or q implies p. Try also <code>"p \\/ q ==&gt; p"</code>, which fails.</p>
+
+  <h3>Normal forms</h3>
+  <p>Many procedures want a formula in a standard shape. <dfn>NNF</dfn> pushes negations down to the variables, with rules such as ¬(A ∧ B) = ¬A ∨ ¬B. <dfn>CNF</dfn> then distributes ∨ over ∧ and gives a set of clauses; <dfn>DNF</dfn> does the opposite.</p>
+  <figure class="fig stepper">
+    <div style="display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:center">
+      <div style="flex:1 1 200px"><script type="application/json" class="tree">{"gx": 10, "gy": 50, "tree":
+        {"t": "¬", "k": "op", "c": [{"t": "∧", "k": "op", "c": [{"t": "p", "k": "pos"}, {"t": "⇒", "k": "op", "c": [{"t": "q", "k": "pos"}, {"t": "r", "k": "pos"}]}]}]}}</script></div>
+      <div data-step="1" style="font-size:1.6rem;color:var(--muted)">→</div>
+      <div data-step="1" style="flex:1 1 200px"><script type="application/json" class="tree">{"gx": 10, "gy": 50, "tree":
+        {"t": "∨", "k": "op", "c": [{"t": "¬p", "k": "neg"}, {"t": "∧", "k": "op", "c": [{"t": "q", "k": "pos"}, {"t": "¬r", "k": "neg"}]}]}}</script></div>
+      <div data-step="2" style="font-size:1.6rem;color:var(--muted)">→</div>
+      <div data-step="2" style="flex:0 1 150px;display:grid;gap:8px">
+        <div class="def" style="text-align:center;background:var(--cls-bg);border-color:var(--cls)"><span class="c-neg">¬p</span>, <span class="c-pos">q</span></div>
+        <div class="def" style="text-align:center;background:var(--cls-bg);border-color:var(--cls)"><span class="c-neg">¬p</span>, <span class="c-neg">¬r</span></div>
+      </div>
+    </div>
+    <ol class="captions">
+      <li><code>¬(p ∧ (q ⇒ r))</code>: a negation above everything.</li>
+      <li>NNF: ¬(A ∧ B) becomes ¬A ∨ ¬B, and ¬(q ⇒ r) becomes q ∧ ¬r.</li>
+      <li>CNF: distribute ∨ over ∧: (¬p ∨ q) ∧ (¬p ∨ ¬r), that is, two clauses.</li>
+    </ol>
+    <figcaption><b>From a formula to clauses.</b></figcaption>
+  </figure>
+  <p>In Elpi each transformation is a function with one clause per shape of formula; for example, part of NNF:</p>
+<pre class="elpi">
+nnf.raw (P && Q) (P1 && Q1) :- !, nnf.raw P P1, nnf.raw Q Q1.
+nnf.raw (neg (P && Q)) (P1 || Q1) :- !, nnf.raw (neg P) P1, nnf.raw (neg Q) Q1.
+nnf.raw (neg (P || Q)) (P1 && Q1) :- !, nnf.raw (neg P) P1, nnf.raw (neg Q) Q1.
+nnf.raw (neg (P --> Q)) (P1 && Q1) :- !, nnf.raw P P1, nnf.raw (neg Q) Q1.
+</pre>
+  <p>Clauses are kept as sets, and the CNF is simplified: a clause containing both p and ¬p is always true and is dropped, and so is a clause that contains another clause of the set (it says less).</p>
+  <div class="runner" data-main="prop-examples.elpi"><textarea>F = {parse "~(p /\\ (q ==> r))"}, print "nnf:" {pp {nnf F}}, print "cnf:" {pp {cnf F}}, print "dnf:" {pp {dnf F}}</textarea></div>
+  <div class="examples" data-file="prop"></div>
+  <details class="src" data-file="prop.elpi"></details>
+</section>
+
+<!-- ======================================================== PROPEXAMPLES -->
+<section class="chapter" id="propexamples">
+  <header><div class="chnum">3</div><div><h2>Puzzles as formulas <span class="file-tag">propexamples.elpi</span></h2><div class="sub">Big tautologies from combinatorics and circuits</div></div></header>
+  <p class="idea">Programs can generate large formulas that say something interesting, and a tautology checker then proves it. Two families: Ramsey's theorem, and the primality of a number stated through a multiplication circuit.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 520 210" style="max-width:520px;margin:0 auto">
+      <g stroke-width="3" stroke-linecap="round">
+        <line class="stroke-pos" x1="110" y1="20" x2="186" y2="75"/><line class="stroke-pos" x1="186" y1="75" x2="157" y2="165"/>
+        <line class="stroke-pos" x1="157" y1="165" x2="63" y2="165"/><line class="stroke-pos" x1="63" y1="165" x2="34" y2="75"/><line class="stroke-pos" x1="34" y1="75" x2="110" y2="20"/>
+        <line class="stroke-neg" x1="110" y1="20" x2="157" y2="165"/><line class="stroke-neg" x1="110" y1="20" x2="63" y2="165"/>
+        <line class="stroke-neg" x1="186" y1="75" x2="63" y2="165"/><line class="stroke-neg" x1="186" y1="75" x2="34" y2="75"/><line class="stroke-neg" x1="157" y1="165" x2="34" y2="75"/>
+      </g>
+      <g class="fill-ink2"><circle cx="110" cy="20" r="7"/><circle cx="186" cy="75" r="7"/><circle cx="157" cy="165" r="7"/><circle cx="63" cy="165" r="7"/><circle cx="34" cy="75" r="7"/></g>
+      <text x="110" y="200" text-anchor="middle" class="t-sans t-small">5 people: no 3 friends, no 3 strangers</text>
+      <g transform="translate(300,0)">
+        <g stroke-width="2.4" stroke-linecap="round" opacity=".9">
+          <line class="stroke-pos" x1="110" y1="15" x2="180" y2="55"/><line class="stroke-neg" x1="110" y1="15" x2="180" y2="135"/>
+          <line class="stroke-pos" x1="110" y1="15" x2="110" y2="175"/><line class="stroke-neg" x1="110" y1="15" x2="40" y2="135"/><line class="stroke-pos" x1="110" y1="15" x2="40" y2="55"/>
+          <line class="stroke-neg" x1="180" y1="55" x2="180" y2="135"/><line class="stroke-pos" x1="180" y1="55" x2="110" y2="175"/><line class="stroke-neg" x1="180" y1="55" x2="40" y2="135"/><line class="stroke-neg" x1="180" y1="55" x2="40" y2="55"/>
+          <line class="stroke-pos" x1="180" y1="135" x2="110" y2="175"/><line class="stroke-pos" x1="180" y1="135" x2="40" y2="135"/><line class="stroke-neg" x1="180" y1="135" x2="40" y2="55"/>
+          <line class="stroke-neg" x1="110" y1="175" x2="40" y2="135"/><line class="stroke-pos" x1="110" y1="175" x2="40" y2="55"/><line class="stroke-pos" x1="40" y1="135" x2="40" y2="55"/>
+        </g>
+        <path d="M110,15 L110,175 L40,55 Z" fill="none" stroke-width="9" class="stroke-pos" opacity=".28" stroke-linejoin="round"/>
+        <g class="fill-ink2"><circle cx="110" cy="15" r="7"/><circle cx="180" cy="55" r="7"/><circle cx="180" cy="135" r="7"/><circle cx="110" cy="175" r="7"/><circle cx="40" cy="135" r="7"/><circle cx="40" cy="55" r="7"/></g>
+        <text x="110" y="200" text-anchor="middle" class="t-sans t-small">6 people: always a one-colour triangle</text>
+      </g>
+    </svg>
+    <figcaption><b>Ramsey's theorem R(3,3) = 6.</b> Colour each pair of people <span class="c-pos">friends</span> or <span class="c-neg">strangers</span>. With 5 people one can avoid three mutual friends and three mutual strangers (left). With 6 one cannot: whatever the colouring, a triangle of one colour appears (right, one example). <code>ramsey 3 3 n</code> is the formula "some 3 of n people are all friends or all strangers", with one variable per pair: a tautology for n = 6, not for n = 5.</figcaption>
+  </figure>
+  <p>For primality, a formula describes a circuit that multiplies two binary numbers x and y, and says that the output is p while x and y are both bigger than 1. The formula <code>prime p</code> is its negation: a tautology exactly when no such x and y exist, that is, when p is prime.</p>
+  <h3>How it is written in Elpi</h3>
+  <p>A vector of bits x<sub>0</sub>, x<sub>1</sub>… is a function from indices to formulas, an Elpi relation of type <code>func int -&gt; form</code>; new vectors are built with binders <code>i\ …</code>. The k-element subsets of people used by <code>ramsey</code> are all the solutions of a relation, found by backtracking:</p>
+<pre class="elpi">
+pred choose i:int, i:list A, o:list A.
+choose 0 _ [] :- !.
+choose K [X|Xs] [X|S] :- K1 is K - 1, choose K1 Xs S.
+choose K [_|Xs] S :- choose K Xs S.
+</pre>
+  <div class="runner" data-main="propexamples-examples.elpi"><textarea>print {pp {ramsey 3 3 4}}, (tautology {ramsey 3 3 5}, print "5 people suffice" ; print "5 people are not enough")</textarea></div>
+  <div class="examples" data-file="propexamples"></div>
+  <details class="src" data-file="propexamples.elpi"></details>
+</section>
+
+<!-- ============================================================== DEFCNF -->
+<section class="chapter" id="defcnf">
+  <header><div class="chnum">4</div><div><h2>Definitional CNF <span class="file-tag">defcnf.elpi</span></h2><div class="sub">Clauses without the explosion</div></div></header>
+  <p class="idea">Distributing ∨ over ∧ can make a formula exponentially larger. Instead, give a new name to each subformula, with a definition such as "v ⇔ A ∧ B": each definition gives at most four short clauses. The result is not equivalent to the formula, but it is <dfn>equisatisfiable</dfn>: satisfiable exactly when the formula is, which is all a satisfiability checker needs.</p>
+  <figure class="fig stepper">
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:center">
+      <div style="flex:1 1 230px"><script type="application/json" class="tree">{"gx": 12, "gy": 54, "tree":
+        {"t": "v3 = ∧", "k": "sub", "c": [
+          {"t": "v2 = ∨", "k": "sub", "c": [{"t": "p", "k": "pos"}, {"t": "v1 = ∧", "k": "sub", "c": [{"t": "q", "k": "pos"}, {"t": "¬r", "k": "neg"}]}]},
+          {"t": "s", "k": "pos"}]}}</script></div>
+      <table class="tt" style="margin:0">
+        <tr><th>definition</th><th>clauses</th></tr>
+        <tr data-step="1"><td class="left">v1 ⇔ q ∧ ¬r</td><td class="left">{¬v1, q} {¬v1, ¬r} {v1, ¬q, r}</td></tr>
+        <tr data-step="2"><td class="left">v2 ⇔ p ∨ v1</td><td class="left">{¬v2, p, v1} {v2, ¬p} {v2, ¬v1}</td></tr>
+        <tr data-step="3"><td class="left">v3 ⇔ v2 ∧ s</td><td class="left">{¬v3, v2} {¬v3, s} {v3, ¬v2, ¬s}</td></tr>
+        <tr data-step="4"><td class="left"><b>the formula</b></td><td class="left">{v3}</td></tr>
+      </table>
+    </div>
+    <ol class="captions">
+      <li>The formula <code>(p ∨ (q ∧ ¬r)) ∧ s</code>, with a name for each inner node.</li>
+      <li>Name q ∧ ¬r by a new variable v1. "v1 ⇔ q ∧ ¬r" is three clauses.</li>
+      <li>Name p ∨ v1 by v2.</li>
+      <li>Name v2 ∧ s by v3.</li>
+      <li>Finally assert v3: ten clauses in all. Their number grows only in proportion to the size of the formula.</li>
+    </ol>
+    <figcaption><b>Naming subformulas</b> (Tseitin's method).</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>A new variable is a fresh Elpi constant made by <code>pi</code>, so it cannot clash with any existing name. The definitions are not kept in a table: each one is a local fact <code>defined F v</code>, added with <code>=&gt;</code>; a subformula met again finds its name by a query.</p>
+<pre class="elpi">
+define F K :- defined F V, !, K V.
+define F K :- pi v\ defined F v => K v.
+</pre>
+  <p>Because the new constant exists only inside its <code>pi</code>, the rest of the work is passed as an argument <code>K</code> (a <dfn>continuation</dfn>) and runs inside it: <code>defcnf F K</code> calls K with the clauses.</p>
+  <div class="runner" data-main="dp-examples.elpi"><textarea>defcnf {parse "(p \\/ (q /\\ ~r)) /\\ s"} (cls\ std.forall cls (c\ print c))</textarea></div>
+  <p class="explain">Ten clauses; the new variables are printed <code>c0</code>, <code>c1</code>, <code>c2</code>.</p>
+  <details class="src" data-file="defcnf.elpi"></details>
+</section>
+
+<!-- ================================================================== DP -->
+<section class="chapter" id="dp">
+  <header><div class="chnum">5</div><div><h2>Davis–Putnam and DPLL <span class="file-tag">dp.elpi</span></h2><div class="sub">Deciding whether a set of clauses is satisfiable</div></div></header>
+  <p class="idea">Truth tables try every valuation. Davis, Putnam, Logemann and Loveland do much better by working on clauses and deducing values: if a clause has a single literal left, that literal must be true.</p>
+  <div class="defs">
+    <div class="def"><b>Unit rule</b>A clause {L} forces L true: remove the clauses containing L, and remove ¬L from the others.</div>
+    <div class="def"><b>Pure literal rule</b>If ¬L appears nowhere, make L true: it can only help.</div>
+    <div class="def"><b>Splitting (DPLL)</b>Pick a variable p; try p true; if that fails, try p false.</div>
+    <div class="def"><b>Resolution (DP)</b>Instead of splitting on p, replace the clauses {p} ∪ A and {¬p} ∪ B by all the combinations A ∪ B.</div>
+  </div>
+  <figure class="fig stepper">
+    <script type="application/json" class="tree">{"gx": 22, "gy": 66, "tree":
+      {"t": "{p,q} {¬p,q} {p,¬q} {¬p,¬q}", "k": "cls", "c": [
+        {"t": "{q} {¬q}", "k": "cls", "s": 1, "e": "p := true", "c": [
+          {"t": "□", "k": "bad", "s": 2, "e": "unit: q := true", "m": "x", "ms": 2}]},
+        {"t": "{q} {¬q}", "k": "cls", "s": 3, "e": "p := false", "c": [
+          {"t": "□", "k": "bad", "s": 4, "e": "unit: q := true", "m": "x", "ms": 4}]}]}}</script>
+    <ol class="captions">
+      <li>Four clauses on p and q. No unit clause, no pure literal: split on p.</li>
+      <li>p true: the clauses with p disappear, and ¬p is removed from the others. Left: {q} and {¬q}.</li>
+      <li>{q} is a unit: q must be true. Then {¬q} becomes empty: □, a contradiction. This branch fails.</li>
+      <li>Backtrack: p false. Again {q} and {¬q} are left.</li>
+      <li>Same contradiction. Both branches fail: the clauses are <b>unsatisfiable</b>.</li>
+    </ol>
+    <figcaption><b>DPLL.</b> Splitting, unit propagation, and backtracking when a clause becomes empty.</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>The clause set is not a data structure that the rules rewrite: the clauses live in the program, and making a literal true only <em>adds</em> facts with <code>=&gt;</code>. "L is now true" hides the clauses that contain L; "¬L is now false" hides ¬L inside the others. Backtracking removes the added facts, which undoes everything at once. Literals are coded as numbers, and for each literal a fact <code>with L Cs</code> lists the clauses that contain it, so that finding them is an indexed lookup; a new clause adds a new fact, which hides the old list.</p>
+<pre class="elpi">
+assume L K T :- opposite L NL, remove-clauses L T T1, std.int.map.remove NL T1 T2,
+  (status L removed, status NL deleted) => units {with-list NL} K T2.
+
+apply splitting P T :- assume P (sat splitting) T ; assume {opposite P} (sat splitting) T.
+</pre>
+  <p>The split is literally an "or" (<code>;</code>): the second case runs only if the first fails. <code>units</code> applies the unit rule to the clauses that contained ¬L, the only ones that can have become units. <code>T</code> counts how often each literal occurs, to choose the variable to split on.</p>
+  <div class="runner" data-main="dp-examples.elpi"><textarea>dpll [[{parse "p"}, {parse "q"}], [{parse "~p"}, {parse "q"}], [{parse "p"}, {parse "~q"}], [{parse "~p"}, {parse "~q"}]]</textarea></div>
+  <p class="explain">Failure: the four clauses of the drawing are unsatisfiable. <code>dplltaut F</code> proves a tautology by showing that the definitional CNF of ¬F is unsatisfiable; try <code>dplltaut {prime 11}</code>: 11 is prime.</p>
+  <div class="examples" data-file="dp"></div>
+  <details class="src" data-file="dp.elpi"></details>
+</section>
+
+<!-- ================================================================= FOL -->
+<section class="chapter" id="fol">
+  <header><div class="chnum">6</div><div><h2>Terms and variables <span class="file-tag">fol.elpi</span></h2><div class="sub">First-order logic: quantifiers over objects</div></div></header>
+  <p class="idea">With quantifiers we often <dfn>substitute</dfn> a term for a variable: from ∀x. P(x) we may conclude P(t) for any term t. Done naively, substitution goes wrong when a variable of t gets <em>captured</em> by a quantifier.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 560 150" style="max-width:560px;margin:0 auto">
+      <rect class="box" x="10" y="10" width="255" height="120" rx="12"/>
+      <text x="26" y="36" class="t-sans b">With names</text>
+      <text x="26" y="66">∀y. <tspan class="fill-var b">x</tspan> &lt; y   [x := <tspan class="fill-sub b">y</tspan>]</text>
+      <text x="26" y="94">= ∀y. <tspan class="fill-bad b">y</tspan> &lt; y</text>
+      <text x="26" y="118" class="t-sans t-small fill-bad">wrong: the free y got captured</text>
+      <rect class="box k-good" x="295" y="10" width="255" height="120" rx="12"/>
+      <text x="311" y="36" class="t-sans b">With binders (Elpi)</text>
+      <text x="311" y="66">all (z\ atom "&lt;" [<tspan class="fill-var b">X</tspan>, z])</text>
+      <text x="311" y="94">X := <tspan class="fill-sub b">y</tspan>:  ∀z. y &lt; z</text>
+      <text x="311" y="118" class="t-sans t-small fill-good">a bound variable has no name: no capture</text>
+    </svg>
+    <figcaption><b>Capture.</b> With named variables, substitution must first rename bound variables. With binders, bound variables have no names, and Elpi's substitution is always correct.</figcaption>
+  </figure>
+  <div class="defs">
+    <div class="def"><b>Universal closure</b>∀x<sub>1</sub> … x<sub>n</sub>. F, where x<sub>1</sub> … x<sub>n</sub> are the free variables of F.</div>
+    <div class="def"><b>Unknowns</b>The provers turn the free variables of a problem into Elpi unification variables, which they then solve for.</div>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>Replacing a free variable "x" by a term X is a copy of the formula, with a local rule saying what to do with <code>fvar "x"</code> (the usual λProlog idiom). The closure binds each free variable with a <code>pi</code> and abstracts it:</p>
+<pre class="elpi">
+bind-fvar N X F G :- (copy (fvar N) X :- !) => copyf F G.
+
+generalize F G :- fvars F Ns,
+  std.fold-right Ns F (n\ f\ g\ sigma B\ (pi x\ bind-fvar n x f (B x)), g = all B) G.
+</pre>
+  <p>The free variables themselves are all the solutions of a relation that walks the formula, going under binders with <code>pi</code>.</p>
+  <div class="runner" data-main="skolem-examples.elpi"><textarea>F = {parse "forall x. P(x, y) /\\ Q(z)"}, fvars F Vs, generalize F G, print {pp G}</textarea></div>
+  <details class="src" data-file="fol.elpi"></details>
+</section>
+
+<!-- ============================================================== SKOLEM -->
+<section class="chapter" id="skolem">
+  <header><div class="chnum">7</div><div><h2>Prenex form and Skolem functions <span class="file-tag">skolem.elpi</span></h2><div class="sub">Getting rid of "there exists"</div></div></header>
+  <p class="idea">Provers prefer formulas with all their quantifiers in front (<dfn>prenex form</dfn>), and no ∃ at all. "For every x there is a y such that Q(x, y)" is replaced by "Q(x, f(x)) for every x", with a new function f that picks the y: a <dfn>Skolem function</dfn>. The new formula is equisatisfiable with the old one.</p>
+  <figure class="fig stepper">
+    <table class="tt">
+      <tr><th>step</th><th>formula</th></tr>
+      <tr><td class="left">start</td><td class="left">∀x. P(x) ⇒ ∃y. Q(x, y)</td></tr>
+      <tr data-step="1"><td class="left">NNF</td><td class="left">∀x. <span class="c-neg">¬P(x)</span> ∨ (∃y. Q(x, y))</td></tr>
+      <tr data-step="2"><td class="left">prenex</td><td class="left">∀x. <b>∃y.</b> ¬P(x) ∨ Q(x, y)</td></tr>
+      <tr data-step="3"><td class="left">Skolem</td><td class="left">∀x. ¬P(x) ∨ Q(x, <span class="c-sub">f<sub>y</sub>(x)</span>)</td></tr>
+    </table>
+    <ol class="captions">
+      <li>The formula: every P has a Q-partner.</li>
+      <li>Negation normal form: A ⇒ B becomes ¬A ∨ B.</li>
+      <li>Pull the quantifiers to the front: ∃y does not concern ¬P(x), so it can move out.</li>
+      <li>Replace y by a new function of the universal variables before it: f<sub>y</sub>(x) names "the partner of x".</li>
+    </ol>
+    <figcaption><b>Skolemisation.</b> Satisfiability is kept: if partners exist, f<sub>y</sub> can be a function that picks one.</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>Pulling a quantifier out moves the Elpi binder; nothing is renamed:</p>
+<pre class="elpi">
+pullquants (all P && all Q) (all R) :- !, pi x\ pullquants (P x && Q x) (R x).
+</pre>
+  <p>A Skolem function is a fresh constant made by <code>pi</code>, so it cannot clash with a symbol of the formula; it is applied to the universal variables that occur in the body (builtin <code>occurs</code>). The quantifier rules of simplification and NNF are not new functions: they are clauses added to the propositional ones of chapter 2 with the attribute <code>:before</code>.</p>
+<pre class="elpi">
+skolem (ex P) Xs [F|Fs] Fs1 G :- !,
+  std.filter Xs (x\ occurs x P) Args, skolem (P (fn F Args)) Xs Fs Fs1 G.
+skolem (all P) Xs Fs Fs1 (all Q) :- !, pi x\ skolem (P x) [x|Xs] Fs Fs1 (Q x).
+</pre>
+  <div class="runner" data-main="skolem-examples.elpi"><textarea>F = {parse "forall x. P(x) ==> exists y. Q(x, y)"},
+print "nnf:" {pp {nnf F}}, print "pnf:" {pp {pnf F}},
+skolemize F (g\ print "skolem:" {pp g})</textarea></div>
+  <p class="explain">The Skolem function is printed <code>c0</code>: it is a fresh Elpi constant.</p>
+  <div class="examples" data-file="skolem"></div>
+  <details class="src" data-file="skolem.elpi"></details>
+</section>
+
+<!-- ============================================================ HERBRAND -->
+<section class="chapter" id="herbrand">
+  <header><div class="chnum">8</div><div><h2>Herbrand's method <span class="file-tag">herbrand.elpi</span></h2><div class="sub">First-order proofs from propositional ones</div></div></header>
+  <p class="idea">To prove F, show that ¬F is unsatisfiable. After Skolemisation, ¬F is ∀x. M(x) with no ∃ in M. Herbrand's theorem says that it is unsatisfiable exactly when some finite set of <dfn>ground instances</dfn> M(t<sub>1</sub>), …, M(t<sub>k</sub>) is propositionally unsatisfiable. So: generate instances, and check them with the methods of chapters 2 and 5.</p>
+  <div class="defs">
+    <div class="def"><b>Ground term</b>A term without variables, such as f(c) or g(c, f(c)).</div>
+    <div class="def"><b>Herbrand universe</b>All the ground terms built from the constants and functions of the formula (a constant c is added if there is none).</div>
+  </div>
+  <figure class="fig stepper">
+    <svg viewBox="0 0 560 190" style="max-width:560px;margin:0 auto">
+      <text x="10" y="32" class="t-sans t-small">size 0</text>
+      <g class="node k-pos"><rect x="90" y="14" width="40" height="28" rx="8"/><text x="110" y="33" text-anchor="middle">c</text></g>
+      <g data-step="1"><text x="10" y="86" class="t-sans t-small">size 1</text>
+        <g class="node k-pos"><rect x="90" y="68" width="56" height="28" rx="8"/><text x="118" y="87" text-anchor="middle">f(c)</text></g>
+        <g class="node k-pos"><rect x="156" y="68" width="72" height="28" rx="8"/><text x="192" y="87" text-anchor="middle">g(c,c)</text></g></g>
+      <g data-step="2"><text x="10" y="140" class="t-sans t-small">size 2</text>
+        <g class="node k-pos"><rect x="90" y="122" width="72" height="28" rx="8"/><text x="126" y="141" text-anchor="middle">f(f(c))</text></g>
+        <g class="node k-pos"><rect x="168" y="122" width="88" height="28" rx="8"/><text x="212" y="141" text-anchor="middle">f(g(c,c))</text></g>
+        <g class="node k-pos"><rect x="262" y="122" width="88" height="28" rx="8"/><text x="306" y="141" text-anchor="middle">g(c,f(c))</text></g>
+        <g class="node k-pos"><rect x="356" y="122" width="88" height="28" rx="8"/><text x="400" y="141" text-anchor="middle">g(f(c),c)</text></g>
+        <g class="node k-pos"><rect x="450" y="122" width="104" height="28" rx="8"/><text x="502" y="141" text-anchor="middle">g(c,g(c,c)) …</text></g>
+        <text x="90" y="178" class="t-sans t-small">and so on forever: the search must go through the terms fairly, by size</text></g>
+    </svg>
+    <ol class="captions">
+      <li>With a constant c, a function f of one argument and a function g of two: start with c.</li>
+      <li>Size 1: apply each function once.</li>
+      <li>Size 2: six terms. The universe is infinite, so instances are generated in order of size.</li>
+    </ol>
+    <figcaption><b>The Herbrand universe</b> grows level by level.</figcaption>
+  </figure>
+  <figure class="fig stepper">
+    <svg viewBox="0 0 560 150" style="max-width:560px;margin:0 auto">
+      <text x="10" y="22" class="t-sans t-small">¬(∃x. ∀y. P(x) ⇒ P(y)), Skolemised:  ∀x. P(x) ∧ ¬P(f(x))</text>
+      <g data-step="1"><text x="10" y="62" class="t-sans t-small">x := c</text><text x="110" y="62"><tspan class="fill-pos b">P(c)</tspan> ∧ <tspan class="fill-neg b">¬P(f(c))</tspan></text>
+        <text x="420" y="62" class="t-sans t-small fill-good">consistent</text></g>
+      <g data-step="2"><text x="10" y="112" class="t-sans t-small">x := f(c)</text><text x="110" y="112"><tspan class="fill-pos b">P(f(c))</tspan> ∧ <tspan class="fill-neg b">¬P(f(f(c)))</tspan></text></g>
+      <g data-step="3"><path class="arc k-bad" d="M200,68 C200,88 150,86 140,98"/><text x="420" y="112" class="t-sans t-small fill-bad b">contradiction ✕</text></g>
+    </svg>
+    <ol class="captions">
+      <li>Prove <code>∃x. ∀y. P(x) ⇒ P(y)</code> (the "drinker's principle"). Negate it and Skolemise.</li>
+      <li>First instance, x := c. On its own it is satisfiable.</li>
+      <li>Second instance, x := f(c).</li>
+      <li>¬P(f(c)) from the first instance contradicts P(f(c)) from the second: two instances suffice.</li>
+    </ol>
+    <figcaption><b>Gilmore's procedure</b>: add instances until the propositional formula becomes false.</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>The normal form of the body is computed once, under the binders of the ∀ prefix. The result is a <em>closure</em> <code>bind (x\ …)</code>, and a ground instance is just an application to terms. The ground terms of a given size are the solutions of two small relations, enumerated by backtracking.</p>
+<pre class="elpi">
+under (all F) P (bind C) :- !, pi x\ under (F x) P (C x).
+under M P (body R) :- P M R.
+instance (bind C) [T|Ts] R :- instance (C T) Ts R.
+instance (body R) [] R.
+
+ground-term Cs _ 0 C :- std.mem Cs C.
+ground-term Cs Fs N (fn F Args) :- N > 0, std.mem Fs (pr F M), M > 0, N1 is N - 1,
+  ground-tuple Cs Fs N1 M Args.
+</pre>
+  <p>In the Davis–Putnam version, the clauses of each new instance are added to the program with <code>=&gt;</code>, and the rest of the loop runs in their scope, so the clause set is never rebuilt.</p>
+  <div class="runner" data-main="herbrand-examples.elpi"><textarea>gilmore {parse "exists x. forall y. P(x) ==> P(y)"} N</textarea></div>
+  <p class="explain"><code>N = 2</code>: the number of ground instances needed, as in the drawing.</p>
+  <div class="examples" data-file="herbrand" data-intro="Each one runs a procedure on a problem and compares the number of ground instances with the original program's (on two problems the numbers differ, because the universe is enumerated in another order; the goal says so)."></div>
+  <details class="src" data-file="herbrand.elpi"></details>
+</section>
+
+<!-- ================================================================ UNIF -->
+<section class="chapter" id="unif">
+  <header><div class="chnum">9</div><div><h2>Unification <span class="file-tag">unif.elpi</span></h2><div class="sub">Choosing instances by solving equations</div></div></header>
+  <p class="idea">Herbrand's method guesses instances blindly. Better: leave the variables open, and choose their values when they are needed, to make two literals clash. That means solving equations between terms: <dfn>unification</dfn>.</p>
+  <div class="defs">
+    <div class="def"><b>Substitution</b>A mapping from variables to terms, applied everywhere: σ = {x ↦ f(z), w ↦ g(y)}.</div>
+    <div class="def"><b>Unifier</b>A substitution that makes the two sides of every equation identical.</div>
+    <div class="def"><b>Most general unifier</b>The unifier that commits to as little as possible: every other unifier is an instance of it.</div>
+    <div class="def"><b>Occurs check</b>x = g(x) has no solution among finite terms: a variable is never bound to a term containing it.</div>
+  </div>
+  <figure class="fig stepper">
+    <table class="tt">
+      <tr><th>equations to solve</th><th>substitution so far</th></tr>
+      <tr data-until="1"><td class="left">f(x, g(y)) = f(f(z), w)</td><td class="left">{ }</td></tr>
+      <tr data-step="1" data-until="2"><td class="left"><span class="c-var">x</span> = f(z),  g(y) = <span class="c-var">w</span></td><td class="left">{ }</td></tr>
+      <tr data-step="2" data-until="3"><td class="left">g(y) = <span class="c-var">w</span></td><td class="left"><span class="c-sub">x ↦ f(z)</span></td></tr>
+      <tr data-step="3"><td class="left">(solved)</td><td class="left"><span class="c-sub">x ↦ f(z), w ↦ g(y)</span></td></tr>
+    </table>
+    <ol class="captions">
+      <li>One equation between two applications of f.</li>
+      <li>The same function f on both sides: the arguments must be equal, pair by pair.</li>
+      <li>x is a variable that does not occur in f(z): bind it.</li>
+      <li>Bind w the same way. Both sides become f(f(z), g(y)). This is the most general unifier.</li>
+    </ol>
+    <figcaption><b>Unification step by step.</b></figcaption>
+  </figure>
+  <figure class="fig stepper">
+    <table class="tt">
+      <tr><th>equations to solve</th><th>substitution so far</th></tr>
+      <tr data-until="1"><td class="left">f(x, g(y)) = f(y, x)</td><td class="left">{ }</td></tr>
+      <tr data-step="1" data-until="2"><td class="left"><span class="c-var">x</span> = y,  g(y) = x</td><td class="left">{ }</td></tr>
+      <tr data-step="2" data-until="3"><td class="left">g(y) = <span class="c-var">y</span></td><td class="left"><span class="c-sub">x ↦ y</span></td></tr>
+      <tr data-step="3"><td class="left"><span class="c-bad">y occurs in g(y): no solution ✕</span></td><td class="left"><span class="c-sub">x ↦ y</span></td></tr>
+    </table>
+    <ol class="captions">
+      <li>Another problem.</li>
+      <li>Split it argument by argument.</li>
+      <li>Bind x to y, and apply the binding to the remaining equation.</li>
+      <li>y would have to equal g(y): impossible. The <b>occurs check</b> fails, and so does the unification.</li>
+    </ol>
+    <figcaption><b>Occurs-check failure.</b> Without the check, a prover could "prove" false statements.</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>Nothing to write: Elpi's <code>=</code> is unification, with the occurs check. The variables of a problem become Elpi variables, and the unifier is what Elpi binds them to. The whole file is one line:</p>
+<pre class="elpi">
+unify Eqs :- std.forall Eqs (e\ sigma S T\ e = pr S T, S = T).
+</pre>
+  <div class="runner" data-main="unif-examples.elpi"><textarea>fn "f" [X, fn "g" [Y]] = fn "f" [fn "f" [Z], W]</textarea></div>
+  <p class="explain">The answer is the unifier: X is f of Z, W is g of Y (Elpi names the unknowns still open X0, X1). Replace the right side by <code>fn "f" [Y, X]</code> to see the occurs check fail.</p>
+  <div class="examples" data-file="unif"></div>
+  <details class="src" data-file="unif.elpi"></details>
+</section>
+
+<!-- ============================================================ TABLEAUX -->
+<section class="chapter" id="tableaux">
+  <header><div class="chnum">10</div><div><h2>Tableaux <span class="file-tag">tableaux.elpi</span></h2><div class="sub">Refutation by building a tree of cases</div></div></header>
+  <p class="idea">To refute a formula, break it apart: a conjunction puts both parts on the current <dfn>branch</dfn>, a disjunction splits the branch in two, a ∀ adds an instance with a fresh unknown. A branch is <dfn>closed</dfn> when it contains a literal and its negation, after unifying their arguments. When every branch is closed, the formula is refuted.</p>
+  <figure class="fig stepper">
+    <script type="application/json" class="tree">{"gx": 30, "gy": 54, "tree":
+      {"t": "∀x. P(x) ∨ Q(x)", "c": [
+        {"t": "∀x. ¬P(x) ∧ ¬Q(x)", "c": [
+          {"t": "P(X) ∨ Q(X)", "s": 1, "e": "X fresh", "c": [
+            {"t": "¬P(Y) ∧ ¬Q(Y)", "s": 2, "e": "Y fresh", "c": [
+              {"t": "¬P(Y)", "k": "neg", "s": 3, "c": [
+                {"t": "¬Q(Y)", "k": "neg", "s": 3, "c": [
+                  {"t": "P(X)", "k": "pos", "s": 4, "m": "x", "ms": 5},
+                  {"t": "Q(X)", "k": "pos", "s": 4, "m": "x", "ms": 6}]}]}]}]}]}]}}</script>
+    <ol class="captions">
+      <li>Refute the negation of <code>(∀x. P(x) ∨ Q(x)) ⇒ ∃x. P(x) ∨ Q(x)</code>: both parts are on the branch, the second in NNF.</li>
+      <li>Instantiate the first ∀ with a fresh unknown X.</li>
+      <li>Instantiate the second ∀ with a fresh unknown Y.</li>
+      <li>The conjunction puts ¬P(Y) and ¬Q(Y) on the branch.</li>
+      <li>The disjunction splits the branch: P(X) on the left, Q(X) on the right.</li>
+      <li>Left: P(X) and ¬P(Y) clash if X = Y. Unify: <b>X := Y</b>. Closed.</li>
+      <li>Right: Q(X) is now Q(Y), which clashes with ¬Q(Y). Closed. The formula is proved, with 2 instantiations.</li>
+    </ol>
+    <figcaption><b>A free-variable tableau.</b> A single unifier must close all the branches.</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>The literals of the current branch are local facts (<code>pos-on-branch</code>, <code>neg-on-branch</code>), added with <code>=&gt;</code>: they vanish when the branch is left. Instantiating a ∀ is applying its body to a fresh Elpi variable <code>X_</code>. Closing a branch is finding the opposite literal and unifying. A disjunction is two goals in a row: if the second branch cannot be closed, Elpi backtracks into the choices made in the first. <code>N</code> bounds the number of ∀ instantiations (<code>s N</code> uses one), and iterative deepening raises the bound.</p>
+<pre class="elpi">
+expand (A && B) Fs Bs N :- expand A [B|Fs] Bs N.
+expand (A || B) Fs Bs N :- expand A Fs Bs N, expand B Fs Bs N.
+expand (all P) Fs Bs (s N) :- expand (P X_) Fs [all P|Bs] N.
+expand (atom R As) _ _ _ :- neg-on-branch R As.
+expand (atom R As) Fs Bs N :- pos-on-branch R As => expand-next Fs Bs N.
+</pre>
+  <div class="runner" data-main="tableaux-examples.elpi"><textarea>tab {parse "(forall x. P(x) \\/ Q(x)) ==> exists x. P(x) \\/ Q(x)"} N</textarea></div>
+  <p class="explain"><code>N = 2</code>, the number of ∀ instantiations, as in the drawing. The file also has Prawitz's procedure, an ancestor of tableaux, which unifies over more and more copies of the formula.</p>
+  <div class="examples" data-file="tableaux" data-intro="Classic test problems (Pelletier's and others), with the numbers found by the original program; <code>splittab</code> first splits the problem into cases."></div>
+  <details class="src" data-file="tableaux.elpi"></details>
+</section>
+
+<!-- ========================================================== RESOLUTION -->
+<section class="chapter" id="resolution">
+  <header><div class="chnum">11</div><div><h2>Resolution <span class="file-tag">resolution.elpi</span></h2><div class="sub">One rule, until the empty clause</div></div></header>
+  <p class="idea">Write the negated problem as clauses, whose variables are implicitly universal. From {L} ∪ A and {¬L′} ∪ B, where L and L′ unify with σ, derive the <dfn>resolvent</dfn> (A ∪ B)σ. Go on until the empty clause □ appears: the clauses are then contradictory.</p>
+  <div class="defs">
+    <div class="def"><b>Renaming apart</b>Each use of a clause gets fresh variables: the x of one clause has nothing to do with the x of another, or of another use of the same clause.</div>
+    <div class="def"><b>Factoring</b>Several literals of one clause may be unified together before resolving.</div>
+    <div class="def"><b>Subsumption</b>A clause that is an instance of part of another is redundant, and is thrown away.</div>
+    <div class="def"><b>Given clause loop</b>Keep "used" and "unused" clauses; repeatedly move one unused clause to the used ones, resolving it with each of them. With a <em>set of support</em>, the unused clauses start as those of the negated goal.</div>
+  </div>
+  <figure class="fig stepper">
+    <script type="application/json" class="tree">{"flip": true, "gx": 20, "gy": 70, "tree":
+      {"t": "□", "k": "bad", "s": 3, "c": [
+        {"t": "P(f(f(a)))", "k": "pos", "s": 2, "e": "x′ := f(a)", "c": [
+          {"t": "¬P(x′) ∨ P(f(x′))", "k": "cls", "s": 2},
+          {"t": "P(f(a))", "k": "pos", "s": 1, "e": "x := a", "c": [
+            {"t": "¬P(x) ∨ P(f(x))", "k": "cls"},
+            {"t": "P(a)", "k": "cls"}]}]},
+        {"t": "¬P(f(f(a)))", "k": "cls"}]}}</script>
+    <ol class="captions">
+      <li>Prove P(f(f(a))) from P(a) and ∀x. P(x) ⇒ P(f(x)). The three clauses include the negated goal ¬P(f(f(a))).</li>
+      <li>Resolve P(a) with ¬P(x): unify, x := a. Resolvent: P(f(a)).</li>
+      <li>Use the first clause again, renamed apart with x′. Resolve P(f(a)) with ¬P(x′): x′ := f(a). Resolvent: P(f(f(a))).</li>
+      <li>It clashes with the negated goal: □. Proved.</li>
+    </ol>
+    <figcaption><b>A resolution refutation</b>, read from the top down to □.</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>Each kept clause, numbered N, becomes an Elpi rule <code>pi x1 … xn\ lits N [L1, …, Lk]</code>. Calling <code>lits N L</code> renames its variables, as for any Elpi rule: renaming apart is done by Elpi. The unifier of a resolution step is Elpi's unification. Picking the literals to resolve on, with factoring, is a relation explored by backtracking, and the resolvents of two clauses are all its solutions:</p>
+<pre class="elpi">
+pred pick i:list form, o:form, o:list form.
+pick [X|Xs] X Rest :- pick.with Xs X Rest.
+pick [X|Xs] P [X|Rest] :- pick Xs P Rest.
+
+pred pick.with i:list form, o:form, o:list form.
+pick.with [] _ [].
+pick.with [X|Xs] P Rest :- X = P, pick.with Xs P Rest.
+pick.with [X|Xs] P [X|Rest] :- pick.with Xs P Rest.
+
+resolvent N1 N2 R :- lits N1 L1, lits N2 L2,
+  pick L1 P Rest1, pick-complementary L2 P Rest2,
+  nub {std.append Rest1 Rest2} R, rigidify-literals R 0.
+</pre>
+  <p>Subsumption also uses the program: each kept clause becomes an Elpi rule "this clause subsumes D if its literals match literals of D", indexed on its first literal, so that testing a new clause against all the kept ones is a single query.</p>
+  <div class="runner" data-main="resolution-examples.elpi"><textarea>resolution {parse "(forall x. P(x) ==> P(f(x))) /\\ P(a) ==> P(f(f(a)))"}</textarea></div>
+  <div class="examples" data-file="resolution" data-intro="Each one is a problem that resolution must prove; the last one must fail, because the occurs check forbids a false proof."></div>
+  <details class="src" data-file="resolution.elpi"></details>
+</section>
+
+<!-- =============================================================== MESON -->
+<section class="chapter" id="meson">
+  <header><div class="chnum">12</div><div><h2>MESON <span class="file-tag">meson.elpi</span></h2><div class="sub">Model elimination: Prolog, plus one rule</div></div></header>
+  <p class="idea">Read each clause as Prolog rules, one per literal: from {¬P(x), Q(x)} we get "Q(x) if P(x)" and "¬P(x) if ¬Q(x)", its <dfn>contrapositives</dfn>. A clause with only negative literals, like {¬Q(a)}, gives the start rule "⊥ if Q(a)". Then prove ⊥ by Prolog search, with one extra rule: a goal is also solved when its negation is one of its <dfn>ancestors</dfn> in the proof tree.</p>
+  <figure class="fig stepper">
+    <svg viewBox="0 0 560 230" style="max-width:560px;margin:0 auto">
+      <text x="20" y="20" class="t-sans t-small">the clauses as a matrix: one column per clause</text>
+      <rect class="box k-cls" x="40" y="34" width="120" height="110" rx="12"/><rect class="box k-cls" x="220" y="34" width="120" height="110" rx="12"/><rect class="box k-cls" x="400" y="34" width="120" height="110" rx="12"/>
+      <text x="100" y="74" text-anchor="middle" class="fill-neg b">¬P(x)</text><text x="100" y="116" text-anchor="middle" class="fill-pos b">Q(x)</text>
+      <text x="280" y="94" text-anchor="middle" class="fill-pos b">P(a)</text>
+      <text x="460" y="94" text-anchor="middle" class="fill-neg b">¬Q(a)</text>
+      <g data-step="1"><path class="arc k-sub" d="M135,116 C250,170 400,150 440,102"/><text x="290" y="160" text-anchor="middle" class="elabel">x := a</text></g>
+      <g data-step="2"><path class="arc k-sub" d="M132,66 C180,30 230,50 252,82"/></g>
+      <g data-step="3"><text x="280" y="200" text-anchor="middle" class="t-sans fill-good b">every path through the matrix contains a connected pair ✓</text>
+        <text x="280" y="220" text-anchor="middle" class="t-sans t-small">(a path takes one literal from each column)</text></g>
+    </svg>
+    <ol class="captions">
+      <li>The clauses of P(a), ∀x. P(x) ⇒ Q(x), and the negated goal ¬Q(a).</li>
+      <li>Start from the goal clause: ⊥ if Q(a). The rule "Q(x) if P(x)" applies with x := a: a <b>connection</b> between ¬Q(a) and Q(x).</li>
+      <li>The new goal P(a) is solved by the fact P(a): a second connection.</li>
+      <li>No goal is left: ⊥ is proved, so the clauses are contradictory.</li>
+    </ol>
+    <figcaption><b>Connections.</b> A MESON proof links complementary literals, with one unifier for all the links.</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>Elpi is a Prolog, so MESON takes four clauses. The contrapositives become real Elpi rules <code>contra Goal Assumptions K</code>, added with <code>=&gt;</code>; Elpi renames their variables at each use and unifies their heads with the goal. The ancestors are local facts. <code>N</code> is a budget on the size of the proof, raised by iterative deepening:</p>
+<pre class="elpi">
+mexpand _ N _ :- N < 0, !, fail.
+mexpand G _ _ :- ancestor A, A == G, !, fail.
+mexpand G N N :- ancestor A, complementary G A.
+mexpand G N M :- contra G Asms K, N1 is N - K, ancestor G => mexpands Asms N1 M.
+</pre>
+  <p>The second clause stops a goal that repeats one of its ancestors; the third is the ancestor rule; the last one is a Prolog step. <code>mexpands</code> proves a list of goals, sharing the budget between its two halves.</p>
+  <div class="runner" data-main="meson-examples.elpi"><textarea>meson {parse "(forall x. P(x) ==> Q(x)) /\\ P(a) ==> Q(a)"} Ns</textarea></div>
+  <p class="explain"><code>Ns</code> lists the size of the proof found for each case of the problem.</p>
+  <div class="examples" data-file="meson" data-intro="The test problems of the original program, with the proof sizes it finds."></div>
+  <details class="src" data-file="meson.elpi"></details>
+</section>
+
+<!-- ================================================================ CONG -->
+<section class="chapter" id="cong">
+  <header><div class="chnum">13</div><div><h2>Congruence closure <span class="file-tag">cong.elpi</span></h2><div class="sub">Reasoning with equations between ground terms</div></div></header>
+  <p class="idea">Equality has its own laws: it is an equivalence, and a <dfn>congruence</dfn>: if s = t then f(s) = f(t). Given some equations between ground terms, sort the terms into <dfn>classes</dfn> of equal terms, merging classes as the laws require, until nothing changes.</p>
+  <figure class="fig stepper">
+    <svg viewBox="0 -22 640 172" style="max-width:640px;margin:0 auto">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fill-muted"/></marker></defs>
+      <g class="stroke-muted" fill="none" stroke-width="1.4">
+        <path d="M76,98 C100,126 130,126 154,98" marker-end="url(#arr)"/><path d="M186,98 C210,126 240,126 264,98" marker-end="url(#arr)"/>
+        <path d="M296,98 C320,126 350,126 374,98" marker-end="url(#arr)"/><path d="M406,98 C430,126 460,126 484,98" marker-end="url(#arr)"/>
+        <path d="M516,98 C540,126 570,126 594,98" marker-end="url(#arr)"/>
+      </g>
+      <text x="115" y="138" text-anchor="middle" class="t-small t-muted">f</text><text x="225" y="138" text-anchor="middle" class="t-small t-muted">f</text>
+      <text x="335" y="138" text-anchor="middle" class="t-small t-muted">f</text><text x="445" y="138" text-anchor="middle" class="t-small t-muted">f</text><text x="555" y="138" text-anchor="middle" class="t-small t-muted">f</text>
+      <g stroke-width="2">
+        <circle cx="60" cy="80" r="25" class="box" data-until="1"/><circle cx="60" cy="80" r="25" class="box k-pos" data-step="1"/>
+        <circle cx="170" cy="80" r="25" class="box" data-until="2"/><circle cx="170" cy="80" r="25" class="box k-var" data-step="2" data-until="4"/><circle cx="170" cy="80" r="25" class="box k-pos" data-step="4"/>
+        <circle cx="280" cy="80" r="25" class="box" data-until="2"/><circle cx="280" cy="80" r="25" class="box k-cls" data-step="2" data-until="3"/><circle cx="280" cy="80" r="25" class="box k-pos" data-step="3"/>
+        <circle cx="390" cy="80" r="25" class="box" data-until="1"/><circle cx="390" cy="80" r="25" class="box k-pos" data-step="1"/>
+        <circle cx="500" cy="80" r="25" class="box" data-until="2"/><circle cx="500" cy="80" r="25" class="box k-var" data-step="2" data-until="4"/><circle cx="500" cy="80" r="25" class="box k-pos" data-step="4"/>
+        <circle cx="610" cy="80" r="25" class="box" data-until="2"/><circle cx="610" cy="80" r="25" class="box k-cls" data-step="2" data-until="3"/><circle cx="610" cy="80" r="25" class="box k-pos" data-step="3"/>
+      </g>
+      <text x="60" y="85" text-anchor="middle">c</text><text x="170" y="85" text-anchor="middle">f c</text><text x="280" y="85" text-anchor="middle">f²c</text>
+      <text x="390" y="85" text-anchor="middle">f³c</text><text x="500" y="85" text-anchor="middle">f⁴c</text><text x="610" y="85" text-anchor="middle">f⁵c</text>
+      <g data-step="1"><path class="arc k-sub" d="M72,56 C150,18 300,18 378,56" stroke-dasharray="5 4"/><text x="225" y="20" text-anchor="middle" class="elabel">f³c = c</text></g>
+      <g data-step="3"><path class="arc k-sub" d="M78,60 C200,-14 480,-14 594,60" stroke-dasharray="5 4"/><text x="335" y="-6" text-anchor="middle" class="elabel">f⁵c = c</text></g>
+    </svg>
+    <ol class="captions">
+      <li>The subterms of the problem, c, f(c), …, f⁵(c), each in its own class. Assume f³(c) = c and f⁵(c) = c; prove f(c) = c.</li>
+      <li>First equation: c and f³c are merged (same colour).</li>
+      <li>Congruence: c = f³c gives f(c) = f⁴(c), and f²(c) = f⁵(c). Two more merges.</li>
+      <li>Second equation: f⁵c = c merges the amber and teal classes: c, f²c, f³c, f⁵c.</li>
+      <li>Congruence again: c = f²c gives f(c) = f³(c) = c. A single class: <b>f(c) = c</b> is proved.</li>
+    </ol>
+    <figcaption><b>Congruence closure.</b> Each colour is a class of terms known to be equal.</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>A class is an Elpi unification variable: each subterm gets one (a local fact <code>class-of T C</code>), and merging two classes is unifying their variables. The <em>signature</em> of f(s<sub>1</sub>, …, s<sub>n</sub>) is f applied to the classes of its arguments. It contains class variables, so every merge updates every signature by itself. Two terms with identical signatures must be merged; repeat until no such pair is left:</p>
+<pre class="elpi">
+congruence Sigs :- std.mem Sigs (pr C S), std.mem Sigs (pr D S1), S == S1, not (C == D), !,
+  C = D, congruence Sigs.
+congruence _.
+</pre>
+  <div class="runner" data-main="cong-examples.elpi"><textarea>ccvalid {parse "f(f(f(c))) = c /\\ f(f(f(f(f(c))))) = c ==> f(c) = c"}</textarea></div>
+  <div class="examples" data-file="cong"></div>
+  <details class="src" data-file="cong.elpi"></details>
+</section>
+
+<!-- ============================================================= REWRITE -->
+<section class="chapter" id="rewrite">
+  <header><div class="chnum">14</div><div><h2>Rewriting <span class="file-tag">rewrite.elpi</span></h2><div class="sub">Equations used in one direction</div></div></header>
+  <p class="idea">An equation l = r can be used as a <dfn>rewrite rule</dfn> l → r: wherever a part of a term <em>matches</em> l (is an instance of it), replace it by the same instance of r. Repeat until no rule applies: the result is a <dfn>normal form</dfn>.</p>
+  <figure class="fig stepper">
+    <table class="tt">
+      <tr><th>term</th><th>rule used</th></tr>
+      <tr><td class="left"><span class="c-sub">S(0) * S(S(0))</span></td><td class="left"></td></tr>
+      <tr data-step="1"><td class="left"><span class="c-sub">S(S(0)) + 0 * S(S(0))</span></td><td class="left">S(x) * y → y + x * y</td></tr>
+      <tr data-step="2"><td class="left">S(<span class="c-sub">S(0) + 0 * S(S(0))</span>)</td><td class="left">S(x) + y → S(x + y)</td></tr>
+      <tr data-step="3"><td class="left">S(S(<span class="c-sub">0 + 0 * S(S(0))</span>))</td><td class="left">S(x) + y → S(x + y)</td></tr>
+      <tr data-step="4"><td class="left">S(S(<span class="c-sub">0 * S(S(0))</span>))</td><td class="left">0 + x → x</td></tr>
+      <tr data-step="5"><td class="left"><b>S(S(0))</b></td><td class="left">0 * x → 0   (normal form)</td></tr>
+    </table>
+    <ol class="captions">
+      <li>1 × 2 in successor notation (S(x) is x + 1), with the rules of + and ×. The part about to be rewritten is in blue.</li>
+      <li>The whole term matches S(x) * y, with x := 0 and y := S(S(0)).</li>
+      <li>The whole term now matches S(x) + y.</li>
+      <li>Inside S(…), the same rule again.</li>
+      <li>0 + x → x.</li>
+      <li>0 * x → 0. No rule applies any more: the normal form is S(S(0)), that is, 2.</li>
+    </ol>
+    <figcaption><b>Rewriting to normal form.</b></figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>Each equation becomes an Elpi rule <code>pi x\ rw l r</code>, added to the program with <code>=&gt;</code>. The first argument of <code>rw</code> is declared as an input, and Elpi <em>matches</em> input arguments (it never binds the caller's variables): a call <code>rw T T1</code> finds a rule whose left side matches T, renames the rule's variables, and gives the right side.</p>
+<pre class="elpi">
+rule-of (all F) (pi x\ R x) :- !, pi x\ rule-of (F x) (R x).
+rule-of (atom "=" [L, R]) (rw L R).
+
+rewrite T R :- rw T T1, !, rewrite T1 R.
+rewrite (fn F As) R :- !, std.map As rewrite Bs, rewrite.root (fn F Bs) R.
+rewrite T T.
+</pre>
+  <div class="runner" data-main="rewrite-examples.elpi"><textarea>std.map ["0 + x = x", "S(x) + y = S(x + y)", "0 * x = 0", "S(x) * y = y + x * y"] parse Fs,
+rules Fs Rs, (Rs => rewrite {parset "S(0) * S(S(0))"} R), print {ppt R}</textarea></div>
+  <div class="examples" data-file="rewrite"></div>
+  <details class="src" data-file="rewrite.elpi"></details>
+</section>
+
+<!-- =============================================================== ORDER -->
+<section class="chapter" id="order">
+  <header><div class="chnum">15</div><div><h2>Term orderings <span class="file-tag">order.elpi</span></h2><div class="sub">Which way should an equation be used?</div></div></header>
+  <p class="idea">Rewriting must stop. It does if every rule makes terms smaller for a well-chosen order. The <dfn>lexicographic path order</dfn> (LPO) compares terms by their head symbols, using a <dfn>precedence</dfn> between symbols (for example i &gt; * &gt; 1), then compares arguments from left to right.</p>
+  <div class="defs">
+    <div class="def"><b>s &gt; t in the LPO</b>when some argument of s is ≥ t; or when the head of s is bigger than the head of t and s &gt; every argument of t; or when the heads are equal, s &gt; every argument of t, and the arguments of s beat those of t, left to right.</div>
+    <div class="def"><b>Variables</b>A term is bigger than each variable it contains; a variable is bigger than nothing.</div>
+  </div>
+  <p>For example (x * y) * z &gt; x * (y * z): both heads are *, the first arguments give x * y &gt; x, and (x * y) * z is bigger than x and than y * z. So associativity is used from left to right.</p>
+  <h3>How it is written in Elpi</h3>
+  <p>The precedence is a set of facts <code>bigger F G</code>, added with <code>=&gt;</code>; the variables of the terms compared are fresh constants marked by local facts <code>var-c x</code>.</p>
+<pre class="elpi">
+lpo-gt S X :- var-c X, !, not (S == X), occurs-in X S.
+lpo-gt (fn _ As) T :- std.exists As (lpo-le T), !.
+lpo-gt (fn F As) (fn G Bs) :- std.forall Bs (lpo-gt (fn F As)),
+  (F = G, lpo-lex As Bs ; heavier F {std.length As} G {std.length Bs}), !.
+</pre>
+  <div class="runner" data-main="completion-examples.elpi"><textarea>pi x y z\ var-c x => var-c y => var-c z =>
+  lpo-gt (fn "*" [fn "*" [x, y], z]) (fn "*" [x, fn "*" [y, z]])</textarea></div>
+  <details class="src" data-file="order.elpi"></details>
+</section>
+
+<!-- ========================================================== COMPLETION -->
+<section class="chapter" id="completion">
+  <header><div class="chnum">16</div><div><h2>Knuth–Bendix completion <span class="file-tag">completion.elpi</span></h2><div class="sub">Turning equations into a perfect rewriting system</div></div></header>
+  <p class="idea">A rewriting system is <dfn>confluent</dfn> when the order of rewriting never matters: every term has a single normal form. Then two terms are equal exactly when their normal forms are identical. Completion tries to reach confluence by adding rules: it looks for terms where two rules overlap, and makes sure that both results meet again.</p>
+  <div class="defs">
+    <div class="def"><b>Overlap</b>The left side of one rule unifies with a part, not a variable, of the left side of another rule (or of the same one).</div>
+    <div class="def"><b>Critical pair</b>The two results of rewriting the overlapped term in the two ways. If their normal forms differ, they make a new equation, oriented by the LPO into a new rule.</div>
+  </div>
+  <figure class="fig stepper">
+    <svg viewBox="0 0 560 220" style="max-width:560px;margin:0 auto">
+      <g class="node k-plain"><rect x="200" y="10" width="160" height="32" rx="9"/><text x="280" y="31" text-anchor="middle"><tspan class="fill-sub b">f(f(</tspan>f(x)<tspan class="fill-sub b">))</tspan></text></g>
+      <g data-step="1"><path class="edge" d="M240,42 L140,110"/><text x="176" y="74" class="elabel" text-anchor="end">at the top, y := f(x)</text>
+        <g class="node k-plain"><rect x="70" y="110" width="140" height="32" rx="9"/><text x="140" y="131" text-anchor="middle">g(f(x))</text></g></g>
+      <g data-step="2"><path class="edge" d="M320,42 L420,110"/><text x="384" y="74" class="elabel">inside, y := x</text>
+        <g class="node k-plain"><rect x="350" y="110" width="140" height="32" rx="9"/><text x="420" y="131" text-anchor="middle">f(g(x))</text></g></g>
+      <g data-step="3"><path class="arc k-bad" d="M214,126 L346,126" stroke-dasharray="5 4"/><text x="280" y="118" text-anchor="middle" class="t-sans t-small fill-bad">normal forms differ</text></g>
+      <g data-step="4"><rect class="box k-good" x="150" y="166" width="260" height="38" rx="10"/><text x="280" y="190" text-anchor="middle" class="b">new rule: f(g(x)) → g(f(x))</text></g>
+    </svg>
+    <ol class="captions">
+      <li>One rule, f(f(y)) → g(y). It overlaps itself in the term f(f(f(x))).</li>
+      <li>Rewrite at the top (y := f(x)): g(f(x)).</li>
+      <li>Rewrite the inner f(f(x)) (y := x): f(g(x)).</li>
+      <li>Both are normal, and different: the system is not confluent. g(f(x)) = f(g(x)) is a critical pair.</li>
+      <li>Orient it with the LPO (here f &gt; g) and add it as a rule. Then look for the overlaps of the new rule, and so on.</li>
+    </ol>
+    <figcaption><b>A critical pair.</b> Completion repeats this until every critical pair has equal normal forms.</figcaption>
+  </figure>
+  <h3>How it is written in Elpi</h3>
+  <p>A part of a term that is not a variable, together with its context (the term with a hole, written as a binder <code>x\ C[x]</code>), is a solution of a relation; the critical pairs are all its solutions where the part unifies with the other rule's left side. The input mode makes <code>overlap</code> fail on variables, which excludes variable positions.</p>
+<pre class="elpi">
+overlap (fn F As) S (x\ fn F (C x)) :- overlap-args As S C.
+overlap (fn F As) (fn F As) (x\ x).
+
+crit1 E1 E2 Ps :- solutions (crit1.one E1 E2) Ps.
+crit1.one E1 E2 P :- instance-eq E1 L1 R1, instance-eq E2 L2 R2,
+  overlap L2 S C, L1 = S, P = atom "=" [C R1, R2], number-eq P.
+</pre>
+  <p>Each new rule joins the program with <code>=&gt;</code> for the rest of the completion, so rewriting always uses the current system without rebuilding it.</p>
+  <div class="runner" data-main="completion-examples.elpi"><textarea>generalize {parse "f(f(x)) = g(x)"} E, critical-pairs E E Ps, std.forall Ps (p\ sigma C\ close-eq p C, print {pp C})</textarea></div>
+  <p class="explain">The first pair is the one of the drawing; the second is trivial (the rule overlapping itself entirely).</p>
+  <p>The classic success: the three axioms of groups complete to ten rules, which decide every equation between group expressions.</p>
+  <div class="runner" data-main="completion-examples.elpi"><textarea>complete-and-simplify ["1", "*", "i"] {eqs ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"]} R, show R</textarea></div>
+  <div class="examples" data-file="completion" data-intro="Path-order checks, critical pairs, and completed systems compared rule by rule with the original program's."></div>
+  <details class="src" data-file="completion.elpi"></details>
+</section>
+
+</main>
+</div>
+
+<!-- ============================================================= CREDITS -->
+<footer class="layout" id="credits">
+  <div></div>
+  <div class="card" style="margin-bottom:60px">
+    <h2>Credits</h2>
+    <p><strong>The procedures</strong> are those of John Harrison, <em>Handbook of Practical Logic and Automated Reasoning</em>, Cambridge University Press, 2009. Harrison's original OCaml code is © 2003–2007 John Harrison, distributed under a BSD licence; its notice is kept with the Elpi files: <a href="elpi/LICENSE-Harrison.txt">LICENSE-Harrison.txt</a>. The Elpi files are a new version written from that code, and carry the same notice.</p>
+    <p><strong>Elpi</strong> is by Enrico Tassi and its contributors, here version 3.7.3 compiled to WebAssembly with wasm_of_ocaml. Fonts: Noto Serif, Noto Sans and Noto Sans Mono (<a href="fonts/LICENSE-Noto.txt">licence</a>).</p>
+    <p><strong>Going further.</strong> The Elpi sources with their tests: <a href="https://github.com/thery/coq_tmp/tree/harrison-elpi/harrison-elpi">github.com/thery/coq_tmp, harrison-elpi</a>. Its document <code>doc/harrison-elpi.typ</code> compares the running times of the Elpi and OCaml versions, procedure by procedure.</p>
+  </div>
+</footer>
+</body>
+</html>

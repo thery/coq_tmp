@@ -1,0 +1,93 @@
+% Definitional CNF (Harrison's defcnf.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A new atom naming a subformula is a fresh Elpi constant (pi v\), not a
+% numbered p_n, and each definition is a local hypothesis `defined F v`: the
+% program itself is the table of definitions, queried by indexing on F.
+% The new constants only exist inside their pi, so the procedures pass the
+% literal standing for a formula to a continuation K.
+
+typeabbrev clauses (list (list form)).
+
+% The literal V names the formula F.
+:index (4) "DTree"
+pred defined o:form, o:form.
+
+% Name the non-literal subformulas of F (in NNF with equivalences); K gets the
+% literal standing for F.
+pred maincnf i:form, i:(pred i:form).
+maincnf (P && Q) K :- !, defstep (&&) P Q K.
+maincnf (P || Q) K :- !, defstep (||) P Q K.
+maincnf (P <--> Q) K :- !, defstep (<-->) P Q K.
+maincnf L K :- K L.
+
+% Name Op P Q, after naming P and Q.
+pred defstep i:(form -> form -> form), i:form, i:form, i:(pred i:form).
+defstep Op P Q K :- maincnf P (defstep.right Op Q K).
+
+% The continuations are partial applications of named predicates: applying a
+% lambda copies its body with the formulas it captures (see lib.elpi).
+pred defstep.right i:(form -> form -> form), i:form, i:(pred i:form), i:form.
+defstep.right Op Q K P :- maincnf Q (define-op Op P K).
+
+pred define-op i:(form -> form -> form), i:form, i:(pred i:form), i:form.
+define-op Op P K Q :- define (Op P Q) K.
+
+% The name of F: the one of an identical formula met before, or a fresh one.
+pred define i:form, i:(pred i:form).
+define F K :- defined F V, !, K V.
+define F K :- pi v\ defined F v => K v.
+
+% As maincnf, but keeping the top conjunctions (andcnf) and the
+% disjunctions below them (orcnf) as they are.
+pred andcnf i:form, i:(pred i:form).
+andcnf (P && Q) K :- !, andcnf P (andcnf.right Q K).
+andcnf F K :- orcnf F K.
+
+pred andcnf.right i:form, i:(pred i:form), i:form.
+andcnf.right Q K P :- andcnf Q (join (&&) P K).
+
+pred orcnf i:form, i:(pred i:form).
+orcnf (P || Q) K :- !, orcnf P (orcnf.right Q K).
+orcnf F K :- maincnf F K.
+
+pred orcnf.right i:form, i:(pred i:form), i:form.
+orcnf.right Q K P :- orcnf Q (join (||) P K).
+
+% K applied to Op P Q.
+pred join i:(form -> form -> form), i:form, i:(pred i:form), i:form.
+join Op P K Q :- K (Op P Q).
+
+% The clauses of a definition in scope.
+pred definition o:clauses.
+definition Cls :- defined F V, definition-cnf V F Cls.
+
+% The clauses of V <--> F, for F an operation on two literals: those that
+% simpcnf gives, written directly (compared with simpcnf in the tests).
+func definition-cnf form, form -> clauses.
+definition-cnf V (P && Q) Cls :- !,
+  definition-sets P Q [[neg V, P], [neg V, Q], [V, {negate P}, {negate Q}]] Cls.
+definition-cnf V (P || Q) Cls :- !,
+  definition-sets P Q [[neg V, P, Q], [V, {negate P}], [V, {negate Q}]] Cls.
+definition-cnf V (P <--> Q) Cls :- negate P NP, negate Q NQ,
+  definition-sets P Q [[neg V, NP, Q], [neg V, P, NQ], [V, P, Q], [V, NP, NQ]] Cls.
+
+% The clauses Cs as sets, simplified as by simpcnf. When P and Q are on
+% different atoms, no clause is trivial or subsumed: only the sorting is left.
+func definition-sets form, form, clauses -> clauses.
+definition-sets P Q Cs Cls :- setify {std.map Cs setify} Cs1,
+  if (P == Q ; negate Q NQ, P == NQ) (simplify-sets Cs1 Cls) (Cls = Cs1).
+
+% Definitional CNF of F given to K, with the naming strategy Def
+% (maincnf for defcnf, andcnf for defcnfs).
+pred mk_defcnf i:(pred i:form, i:(pred i:form)), i:form, i:(pred i:clauses).
+mk_defcnf Def F K :- Def {nenf F} (g\ K {unions [{simpcnf g} | {solutions definition}]}).
+
+pred defcnf i:form, i:(pred i:clauses).
+defcnf F K :- mk_defcnf maincnf F K.
+
+pred defcnfs i:form, i:(pred i:clauses).
+defcnfs F K :- mk_defcnf andcnf F K.

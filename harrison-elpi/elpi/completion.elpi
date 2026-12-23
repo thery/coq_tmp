@@ -1,0 +1,152 @@
+% Knuth-Bendix completion (Harrison's completion.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A rule is kept closed by its universal quantifiers; the rewrite rules are
+% program clauses (see rewrite.elpi). Critical pairs instantiate two rules
+% by fresh unknowns (renaming apart), unify a left-hand side with a
+% non-variable subterm of the other with Elpi's unification (with occurs
+% check), and number the unknowns of the result: a pending pair is a plain
+% term, normalised and oriented without binders, and closed only if it
+% becomes a rule.
+
+% An instance of an equation by fresh unknowns.
+pred instance-eq i:form, o:term, o:term.
+instance-eq (all F) L R :- !, instance-eq (F _) L R.
+instance-eq (atom "=" [L, R]) L R.
+
+% T is C[S] for a non-variable subterm S (subterms of arguments first).
+pred overlap i:term, o:term, o:(term -> term).
+overlap (fn F As) S (x\ fn F (C x)) :- overlap-args As S C.
+overlap (fn F As) (fn F As) (x\ x).
+
+pred overlap-args i:list term, o:term, o:(term -> list term).
+overlap-args [A|As] S (x\ [C x|As]) :- overlap A S C.
+overlap-args [A|As] S (x\ [A|C x]) :- overlap-args As S C.
+
+% A variable of a pending equation: a critical pair is computed with
+% unknowns, which are then bound to numbered variables in one walk; it is
+% closed over its variables only if it is kept as a rule.
+type var-n int -> term.
+var-c (var-n _).
+
+% Bind the unknowns of E to numbered variables, in order of first occurrence.
+pred number-eq i:form.
+number-eq (atom "=" [L, R]) :- number-term L 0 N, number-term R N _.
+
+pred number-term i:term, i:int, o:int.
+number-term X N N1 :- var X, !, X = var-n N, N1 is N + 1.
+number-term (fn _ As) N N1 :- !, number-terms As N N1.
+number-term _ N N.
+
+pred number-terms i:list term, i:int, o:int.
+number-terms [] N N.
+number-terms [T|Ts] N N2 :- number-term T N N1, number-terms Ts N1 N2.
+
+% The closure of an equation over its numbered variables, in the order of
+% their numbers; a closed equation is left as it is.
+pred close-eq i:form, o:form.
+close-eq (all F) (all F) :- !.
+close-eq (atom "=" [L, R]) C :- numbered-in R {numbered-in L []} Vs,
+  close-eq.over {setify Vs} [] (atom "=" [L, R]) C.
+
+% One binder per variable, Sub mapping the variables to the bound ones.
+pred close-eq.over i:list term, i:list (pair term term), i:form, o:form.
+close-eq.over [] Sub (atom "=" [L, R]) (atom "=" [L1, R1]) :- rename Sub L L1, rename Sub R R1.
+close-eq.over [V|Vs] Sub E (all G) :- pi x\ close-eq.over Vs [pr V x|Sub] E (G x).
+
+% The numbered variables of T added to Vs.
+func numbered-in term, list term -> list term.
+numbered-in (var-n N) Vs Vs1 :- !, if (mem (var-n N) Vs) (Vs1 = Vs) (Vs1 = [var-n N|Vs]).
+numbered-in (fn _ As) Vs Vs1 :- !, std.fold As Vs numbered-in Vs1.
+numbered-in _ Vs Vs.
+
+func rename list (pair term term), term -> term.
+rename Sub (var-n N) X :- !, std.lookup Sub (var-n N) X, !.
+rename Sub (fn F As) (fn F Bs) :- !, std.map As (rename Sub) Bs.
+rename _ T T.
+
+% The critical pairs of E1 = l1 = r1 into E2 = l2 = r2: C[r1] = r2 where
+% l2 = C[S] and S unifies with l1.
+pred crit1 i:form, i:form, o:list form.
+crit1 E1 E2 Ps :- solutions (crit1.one E1 E2) Ps.
+
+% One critical pair (a named predicate, not a lambda: applying a lambda copies
+% its body, the equations included).
+pred crit1.one i:form, i:form, o:form.
+crit1.one E1 E2 P :- instance-eq E1 L1 R1, instance-eq E2 L2 R2,
+  overlap L2 S C, L1 = S, P = atom "=" [C R1, R2], number-eq P.
+
+% The two lists are merged in the order of their pairs (not setified first, as
+% Harrison's union does): this order of the critical pairs gives OCaml's 32
+% equations for group theory, sorted lists give 31.
+pred critical-pairs i:form, i:form, o:list form.
+critical-pairs E E Ps :- !, crit1 E E Ps.
+critical-pairs E1 E2 Ps :- union {crit1 E1 E2} {crit1 E2 E1} Ps.
+
+% Normalise both sides of an equation by the rules in context and orient it.
+pred orient i:form, o:form.
+orient E R :- orient.body E E1, drop-vacuous E1 R.
+
+pred orient.body i:form, o:form.
+orient.body (all F) (all G) :- !, pi x\ var-c x => orient.body (F x) (G x).
+orient.body (atom "=" [S, T]) E :- rewrite S S1, rewrite T T1,
+  if (lpo-ge S1 T1) (E = atom "=" [S1, T1]) (lpo-ge T1 S1, E = atom "=" [T1, S1]).
+
+% Drop the quantifiers whose variable does not occur (the pattern _\ F
+% only matches a body that does not depend on its variable).
+pred drop-vacuous i:form, o:form.
+drop-vacuous (all (_\ F)) G :- !, drop-vacuous F G.
+drop-vacuous (all F) (all G) :- !, pi x\ drop-vacuous (F x) (G x).
+drop-vacuous F F.
+
+pred trivial-eq i:form.
+trivial-eq (all F) :- !, pi x\ trivial-eq (F x).
+trivial-eq (atom "=" [S, T]) :- S == T.
+
+% Completion of the rules Eqs with the deferred equations Def and the
+% critical pairs Cs; the precedence is in context.
+pred complete i:list form, i:list form, i:list form, o:list form.
+complete Eqs Def Cs R :- rules-of Eqs Rs, Rs => completing Eqs Def Cs R.
+
+% complete, with the rules of Eqs in context: a new rule is added to the
+% program for the rest of the completion.
+pred completing i:list form, i:list form, i:list form, o:list form.
+completing Eqs Def [E|Cs] R :- orient E E0, !,
+  if (trivial-eq E0) (completing Eqs Def Cs R)
+     (close-eq E0 E1, std.map [E1|Eqs] (critical-pairs E1) Pss, flatten [Cs|Pss] Cs1,
+      rule-of E1 R1, R1 => completing [E1|Eqs] Def Cs1 R).
+completing Eqs Def [E|Cs] R :- !, completing Eqs [E|Def] Cs R.
+completing Eqs [] [] Eqs :- !.
+completing Eqs Def [] R :- std.mem Def E, orient E _, !,
+  std.filter Def (d\ not (d == E)) Def1, completing Eqs Def1 [E] R.
+
+% The rewrite rules of closed equations.
+pred rules-of i:list form, o:list prop.
+rules-of Eqs Rs :- std.map Eqs rule-of Rs.
+
+% Interreduction: drop an equation whose left-hand side the others rewrite,
+% normalise the right-hand sides of the others.
+pred interreduce i:list form, i:list form, o:list form.
+interreduce Dun [] R :- std.rev Dun R.
+interreduce Dun [E|Es] R :- rules-of {std.append Dun Es} Rs, (Rs => reducible E), !, interreduce Dun Es R.
+interreduce Dun [E|Es] R :- rules-of {std.append Dun [E|Es]} Rs, (Rs => normalise-rhs E E2), drop-vacuous E2 E1,
+  interreduce [E1|Dun] Es R.
+
+pred reducible i:form.
+reducible (all F) :- !, pi x\ reducible (F x).
+reducible (atom "=" [L, _]) :- rewrite L L1, not (L1 == L).
+
+pred normalise-rhs i:form, o:form.
+normalise-rhs (all F) (all G) :- !, pi x\ normalise-rhs (F x) (G x).
+normalise-rhs (atom "=" [L, R]) (atom "=" [L, R1]) :- rewrite R R1.
+
+% Orient the equations Eqs (with free variables) for the precedence Ws,
+% complete them and interreduce the result.
+pred complete-and-simplify i:list string, i:list form, o:list form.
+complete-and-simplify Ws Eqs R :- precedence Ws Ps, Ps => (
+  std.map Eqs (e\ orient {generalize e}) Eqs1,
+  solutions (p\ sigma E1 E2 Ps\ std.mem Eqs1 E1, std.mem Eqs1 E2, critical-pairs E1 E2 Ps, std.mem Ps p) Cs,
+  complete Eqs1 [] {setify Cs} R1, interreduce [] R1 R).

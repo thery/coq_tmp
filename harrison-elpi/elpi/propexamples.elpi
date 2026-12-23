@@ -1,0 +1,132 @@
+% Families of propositional problems: Ramsey, adders, primality (Harrison's propexamples.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A bit vector is a function from indices to formulas: an Elpi relation
+% (func int -> form), built with lambda-abstraction where OCaml uses closures.
+
+typeabbrev bits (func int -> form).
+typeabbrev bits2 (func int, int -> form).
+
+% A K-element sublist of a list (all of them on backtracking, in Harrison's order).
+pred choose i:int, i:list A, o:list A.
+choose 0 _ [] :- !.
+choose K [X|Xs] [X|S] :- K1 is K - 1, choose K1 Xs S.
+choose K [_|Xs] S :- choose K Xs S.
+
+% [M, M+1, ..., N].
+func range int, int -> list int.
+range M N [] :- M > N, !.
+range M N [M|L] :- M1 is M + 1, range M1 N L.
+
+% Conjunction of F i for i = 0 .. N-1.
+func conjoin bits, int -> form.
+conjoin F N C :- N1 is N - 1, std.map {range 0 N1} F L, list-conj L C.
+
+% Propositional variables x_i and x_i_j.
+func index string, int -> form.
+index X I (atom N []) :- N is X ^ "_" ^ int_to_string I.
+
+func index2 string, int, int -> form.
+index2 X I J (atom N []) :- N is X ^ "_" ^ int_to_string I ^ "_" ^ int_to_string J.
+
+% R(s,t) <= n: any colouring of the edges of K_n has a red s-clique or a blue t-clique.
+func ramsey int, int, int -> form.
+ramsey S T N (Red || Blue) :- range 1 N Vs,
+  list-disj {solutions (clique S Vs (e\ f\ f = e))} Red,
+  list-disj {solutions (clique T Vs (e\ f\ f = neg e))} Blue.
+
+% Conjunction of Col applied to the edges of a K-subset of Vs.
+pred clique i:int, i:list int, i:(func form -> form), o:form.
+clique K Vs Col C :- choose K Vs G, list-conj {std.map {solutions (edge G)} Col} C.
+
+% The atom p_i_j of an edge of the vertex set G.
+pred edge i:list int, o:form.
+edge G A :- choose 2 G [I, J], index2 "p" I J A.
+
+% Half and full adders.
+func halfsum form, form -> form.
+halfsum X Y (X <--> neg Y).
+
+func carry form, form, form -> form.
+carry X Y Z ((X && Y) || ((X || Y) && Z)).
+
+func fa form, form, form, form, form -> form.
+fa X Y Z S C ((S <--> Sum) && (C <--> Carry)) :- halfsum {halfsum X Y} Z Sum, carry X Y Z Carry.
+
+% N-bit ripple carry adder with carry in C 0 and carry out C N.
+func ripplecarry bits, bits, bits, bits, int -> form.
+ripplecarry X Y C Out N F :-
+  conjoin (i\ f\ sigma I1\ I1 is i + 1, fa {X i} {Y i} {C i} {Out i} {C I1} f) N F.
+
+% Carry in fixed to false (ripplecarry0) or true (ripplecarry1).
+func ripplecarry0 bits, bits, bits, bits, int -> form.
+ripplecarry0 X Y C Out N F :- psimplify {ripplecarry X Y (i\ f\ if (i = 0) (f = bot) (C i f)) Out N} F.
+
+func ripplecarry1 bits, bits, bits, bits, int -> form.
+ripplecarry1 X Y C Out N F :- psimplify {ripplecarry X Y (i\ f\ if (i = 0) (f = top) (C i f)) Out N} F.
+
+func mux form, form, form -> form.
+mux Sel In0 In1 ((neg Sel && In0) || (Sel && In1)).
+
+% Vector X shifted by N.
+func offset int, bits, int -> form.
+offset N X I F :- J is N + I, X J F.
+
+% Carry-select adder in blocks of K bits.
+func carryselect bits, bits, bits, bits, bits, bits, bits, bits, int, int -> form.
+carryselect X Y C0 C1 S0 S1 C S N K F :- K1 is min N K,
+  Fm = ((({ripplecarry0 X Y C0 S0 K1} && {ripplecarry1 X Y C1 S1 K1})
+        && ((({C K1}) <--> {mux {C 0} {C0 K1} {C1 K1}})
+        && {conjoin (i\ f\ f = ({S i} <--> {mux {C 0} {S0 i} {S1 i}})) K1}))),
+  if (K1 < K) (F = Fm)
+     (N1 is N - K, F = (Fm && G),
+      carryselect (offset K X) (offset K Y) (offset K C0) (offset K C1)
+                  (offset K S0) (offset K S1) (offset K C) (offset K S) N1 K G).
+
+% Carry-select and ripple carry adders agree.
+func mk_adder_test int, int -> form.
+mk_adder_test N K F :-
+  carryselect (index "x") (index "y") (index "c0") (index "c1") (index "s0") (index "s1")
+              (index "c") (index "s") N K CS,
+  ripplecarry0 (index "x") (index "y") (index "c2") (index "s2") N R,
+  conjoin (i\ f\ f = ({index "s" i} <--> {index "s2" i})) N Eq,
+  F = (((CS && neg {index "c" 0}) && R) --> (({index "c" N} <--> {index "c2" N}) && Eq)).
+
+% Ripple carry stage separating off the lowest bit Z of the result.
+func rippleshift bits, bits, bits, form, bits, int -> form.
+rippleshift U V C Z W N F :- N1 is N - 1,
+  ripplecarry0 U V (i\ f\ sigma J\ if (i = N) (W N1 f) (J is i + 1, C J f))
+                   (i\ f\ sigma J\ if (i = 0) (f = Z) (J is i - 1, W J f)) N F.
+
+% Naive N-bit multiplier by repeated ripple carry.
+func multiplier bits2, bits2, bits2, bits, int -> form.
+multiplier X _ _ Out 1 F :- !, F = (({Out 0} <--> {X 0 0}) && neg {Out 1}).
+multiplier X U V Out N F :- N1 is N - 1,
+  rippleshift (i\ f\ if (i = N1) (f = bot) (sigma J\ J is i + 1, X 0 J f)) (X 1) (V 2) {Out 1} (U 2) N Shift,
+  if (N = 2) (Rest = (({Out 2} <--> {U 2 0}) && ({Out 3} <--> {U 2 1})))
+     (std.map {range 2 N1} (k\ f\ sigma K1\ K1 is k + 1,
+        rippleshift (U k) (X k) (V K1) {Out k} (i\ g\ if (k = N1) (sigma J\ J is N + i, Out J g) (U K1 i g)) N f) Rs,
+      list-conj Rs Rest),
+  psimplify (({Out 0} <--> {X 0 0}) && (Shift && Rest)) F.
+
+% Number of bits and i-th bit of a natural number.
+func bitlength int -> int.
+bitlength 0 0 :- !.
+bitlength X N :- bitlength {calc (X div 2)} M, N is M + 1.
+
+func bit int, int.
+bit 0 X :- !, 1 is X mod 2.
+bit N X :- bit {calc (N - 1)} {calc (X div 2)}.
+
+% The bits X agree with the number M on N bits.
+func congruent_to bits, int, int -> form.
+congruent_to X M N F :- conjoin (i\ f\ if (bit i M) (X i f) (sigma A\ X i A, f = neg A)) N F.
+
+% Tautology iff P is prime: no product of two smaller numbers equals P.
+func prime int -> form.
+prime P (neg (Mul && Cong)) :- bitlength P N,
+  multiplier (i\ j\ f\ f = ({index "x" i} && {index "y" j})) (index2 "u") (index2 "v") (index "out") {calc (N - 1)} Mul,
+  congruent_to (index "out") P {calc (max N (2 * N - 2))} Cong.

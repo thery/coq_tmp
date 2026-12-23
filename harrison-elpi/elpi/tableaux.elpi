@@ -1,0 +1,83 @@
+% Prawitz procedure and free-variable tableaux (Harrison's tableaux.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Free variables are Elpi unification variables, so instantiation and its
+% undoing are Elpi's unification and backtracking (with occurs check: sound).
+% The literals of a tableau branch are local hypotheses (pos-on-branch,
+% neg-on-branch).
+
+% ---------------------------------------------------------------------------
+% Prawitz: the DNF of N copies of the matrix is built under the binders of
+% all the copies (on fresh constants, so as sets), then instantiated by fresh
+% unknowns; every disjunct must then contain two literals unifying as
+% complements, for one common instantiation found by backtracking.
+
+% Every disjunct contains a negative literal ~P and a literal unifying with P.
+pred refute i:list (list form).
+refute Ds :- std.forall Ds (d\ sigma P\ std.mem d (neg P), std.mem d P).
+
+% Number of copies of the matrix needed to refute the negation of F.
+pred prawitz i:form, o:int.
+prawitz F N :- skolemize (neg {generalize F}) (g\ sigma D\ under g simpdnf D,
+  deepen (s z) next-nat (n\ sigma Dn\ copies D n Dn, refute {fresh-instance Dn}) M,
+  nat-int M N).
+
+% The DNF of the conjunction of N copies of the DNF D, as one closure.
+pred copies i:inst (list (list form)), i:nat, o:inst (list (list form)).
+copies D (s z) D :- !.
+copies D (s N) C :- copies D N C1, combine gilmore.add D C1 C.
+
+% Op applied to the bodies of two closures, under the binders of both.
+pred combine i:(func A, A -> A), i:inst A, i:inst A, o:inst A.
+combine Op (bind C) D (bind R) :- !, pi x\ combine Op (C x) D (R x).
+combine Op (body A) (bind C) (bind R) :- !, pi x\ combine Op (body A) (C x) (R x).
+combine Op (body A) (body B) (body R) :- Op A B R.
+
+% ---------------------------------------------------------------------------
+% Tableaux: expand the formulas of the branch in order; a universal formula
+% is instantiated and goes back to the end of the formulas, at most N more
+% times on the branch.
+
+% The literals of the current branch, by sign, indexed on the relation name:
+% the complement of a literal is found by unification with the facts of the
+% other sign for the same relation.
+pred pos-on-branch o:string, o:list term.
+pred neg-on-branch o:string, o:list term.
+
+% Expand F, then the formulas Fs, then the formulas Bs (a queue: Bs is in
+% reverse order, so that adding at the end is adding in front of Bs). The
+% clauses are selected by indexing on the connective of F.
+pred expand i:form, i:list form, i:list form, i:nat.
+expand (A && B) Fs Bs N :- expand A [B|Fs] Bs N.
+expand (A || B) Fs Bs N :- expand A Fs Bs N, expand B Fs Bs N.
+expand (all P) Fs Bs (s N) :- expand (P X_) Fs [all P|Bs] N.
+expand (atom R As) _ _ _ :- neg-on-branch R As.
+expand (atom R As) Fs Bs N :- pos-on-branch R As => expand-next Fs Bs N.
+expand (neg (atom R As)) _ _ _ :- pos-on-branch R As.
+expand (neg (atom R As)) Fs Bs N :- neg-on-branch R As => expand-next Fs Bs N.
+
+% Expand the formulas Fs, then Bs (in reverse order).
+pred expand-next i:list form, i:list form, i:nat.
+expand-next [F|Fs] Bs N :- expand F Fs Bs N.
+expand-next [] [B|Bs] N :- expand-rev Bs [B] N.
+
+% Expand the reverse of a list (passed, not bound: binding the reversed list
+% would walk all its formulas).
+pred expand-rev i:list form, i:list form, i:nat.
+expand-rev [B|Bs] Acc N :- expand-rev Bs [B|Acc] N.
+expand-rev [] [F|Fs] N :- expand F Fs [] N.
+
+% Least instantiation bound refuting the formulas Fs.
+pred tabrefute i:list form, o:int.
+tabrefute Fs N :- deepen z next-nat (expand-next Fs []) M, nat-int M N.
+
+% Least bound proving F (its Skolemised negation refuted).
+pred tab i:form, o:int.
+tab F N :- askolemize (neg {generalize F}) (g\ if (g = bot) (N = 0) (tabrefute [g] N)).
+
+% Refute each disjunct of the DNF of the negation separately.
+pred splittab i:form, o:list int.
+splittab F Ns :- askolemize (neg {generalize F}) (g\ std.map {simpdnf g} tabrefute Ns).

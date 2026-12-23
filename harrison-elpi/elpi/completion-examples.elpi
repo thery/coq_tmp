@@ -1,0 +1,57 @@
+% The examples of order.ml and completion.ml, with the OCaml results.
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate rewrite.
+accumulate order.
+accumulate completion.
+accumulate check.
+
+pred eqs i:list string, o:list form.
+eqs Ss Fs :- std.map Ss parse Fs.
+
+% Print the equations of a completed system, with the variables named.
+pred show i:list form.
+show Es :- std.forall Es (e\ print "   " {pp e}).
+
+example "lpo: not f(x,x,x) > g(x,y)" ([bigger "f" "g"] => pi x y\ var-c x => var-c y =>
+  not (lpo-gt (fn "f" [x, x, x]) (fn "g" [x, y]))).
+example "lpo x * y < (x * y) * z" (pi x y z\ var-c x => var-c y => var-c z =>
+  lpo-gt (fn "*" [fn "*" [x, y], z]) (fn "*" [x, fn "*" [y, z]])).
+example "critical pairs f(f(x)) = g(x)" (
+  generalize {parse "f(f(x)) = g(x)"} E, critical-pairs E E Ps, std.length Ps 2).
+example "group complete, 32 equations, rewrite to z" (eqs ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"] Es,
+  precedence ["1", "*", "i"] Ps, (Ps => (std.map Es (e\ orient {generalize e}) Es1,
+  solutions (p\ sigma E1 E2 Cs\ std.mem Es1 E1, std.mem Es1 E2, critical-pairs E1 E2 Cs, std.mem Cs p) Cs0,
+  complete Es1 [] {setify Cs0} R)), std.length R N, print "   " N "equations (OCaml 32)", N = 32,
+  rules-of R Rs, (Rs => rewrite {parset "i(x * i(x)) * (i(i((y * z) * u) * y) * i(u))"} T), T = fvar "z").
+% The closed equations Es are the equations Ss printed by the OCaml code, up
+% to the order of the equations and the names and order of their variables.
+pred same-eqs i:list form, i:list string.
+same-eqs Es Ss :- std.length Es N, std.length Ss N,
+  std.forall Ss (s\ sigma F\ generalize {parse s} F, std.exists Es (variant F)), !.
+same-eqs Es _ :- show Es, fail.
+
+pred variant i:form, i:form.
+variant E F :- instance-of E F, instance-of F E.
+
+% The closed equation F is an instance of E.
+pred instance-of i:form, i:form.
+instance-of E (all F) :- !, pi x\ instance-of E (F x).
+instance-of E (atom "=" [L, R]) :- instance-eq E L R.
+
+example "group" (complete-and-simplify ["1", "*", "i"] {eqs ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"]} R,
+  same-eqs R ["i(x4 * x5) = i(x5) * i(x4)", "i(i(x1)) = x1", "i(1) = 1", "x0 * i(x0) = 1", "x0 * i(x0) * x3 = x3",
+    "x1 * 1 = x1", "i(x1) * x1 * x2 = x2", "1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"]).
+example "inverse" (complete-and-simplify ["1", "*", "i"] {eqs ["i(a) * (a * b) = b"]} R,
+  same-eqs R ["x0 * i(x0) * x3 = x3", "i(i(x0)) * x1 = x0 * x1", "i(a) * a * b = b"]).
+example "central groupoid" (complete-and-simplify ["*"] {eqs ["(a * b) * (b * c) = b"]} R,
+  same-eqs R ["(x3 * x0 * x1) * x1 = x0 * x1", "x1 * (x1 * x2) * x5 = x1 * x2", "(a * b) * b * c = b"]).
+example "example 9" (complete-and-simplify ["1", "*", "f", "g"]
+  {eqs ["f(a,a*b) = b", "g(a*b,b) = a", "1 * a = a", "a * 1 = a"]} R,
+  same-eqs R ["g(x1,x1) = 1", "g(x0,1) = x0", "f(1,x1) = x1", "f(x0,x0) = 1", "f(a,a * b) = b", "g(a * b,b) = a",
+    "1 * a = a", "a * 1 = a"]).
+example "example 7" (complete-and-simplify ["h", "g", "f"]
+  {eqs ["f(a,f(b,c,a),d) = c", "f(a,b,c) = g(a,b)", "g(a,b) = h(b)"]} R,
+  same-eqs R ["h(h(x2)) = x2", "f(a,b,c) = h(b)", "g(a,b) = h(b)"]).
