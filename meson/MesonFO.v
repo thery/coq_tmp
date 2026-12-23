@@ -23,6 +23,11 @@ Proof. by case=> H; split. Qed.
 Lemma meson_eqb (a b : bool) : a = b -> (is_true a <-> is_true b).
 Proof. by move=> ->. Qed.
 
+(* The goal [a = b] between booleans is proved as [a <-> b] (when meson
+   fails on [a = b]). *)
+Lemma meson_eqb_goal (a b : bool) : (is_true a <-> is_true b) -> a = b.
+Proof. by case: a; case: b => -[H1 H2] //; [rewrite H1 | rewrite H2]. Qed.
+
 (* A case split that replaces a Skolem term by a variable: either
    [forall y, P y] holds, or [~ P y] for some y. *)
 Lemma meson_skolem (T : Type) (P : T -> Prop) (G : Prop) :
@@ -48,15 +53,19 @@ Qed.
      read as this product (the proof is the same, Rocq checks the
      conversion);
    - views: a conclusion [reflect P b] is read as [P <-> b] (tag
-     noviews, the proof is [meson_view]). *)
+     noviews, the proof is [meson_view]).
+   - boolean equations: a conclusion [b1 = b2] between booleans is read as
+     [b1 <-> b2] ([meson_eqb]), in a second search only ([eqb-on]). *)
 Elpi Db meson.readings lp:{{
 
 % Settings and unfolding, from meson.db (Meson.v).
 pred unfold-ok i:constant.
 pred views-on.
+% [eqb-on]: the boolean equations of the statements are read as
+% equivalences.
+pred eqb-on.
 pred unfold-head i:term, o:term.
 pred beta i:term, o:term.
-pred with-shared i:list term, i:prop.
 
 % [unfold-prod A B]: B is the head normal form of the atom A
 % ([unfold-head]), a product.  The connective [~] is not an atom.
@@ -73,16 +82,26 @@ pred reading i:term, i:term, o:term, o:term.
 reading (prod N T B) P (prod N T B1) (fun N T P1) :- !,
   @pi-decl N T x\ reading (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
 reading A P B P :- unfold-prod A B, !.
-reading {{ @ex lp:T lp:Q }} P {{ lp:H -> False }} (fun `h` H (h\ {{ @ex_ind lp:T lp:Q False lp:h lp:P }})) :-
-  Q = fun N _ F, !, H = prod N T (x\ prod `_` (F x) (_\ {{ False }})).
-reading {{ @ex2 lp:T lp:Q lp:R }} P {{ lp:H -> False }}
-    (fun `h` H (h\ {{ @ex2_ind lp:T lp:Q lp:R False lp:h lp:P }})) :-
-  Q = fun N _ F, R = fun _ _ G, !,
-  H = prod N T (x\ prod `_` (F x) (_\ prod `_` (G x) (_\ {{ False }}))).
+reading A P {{ lp:H -> False }} (fun `h` H Pf) :- ex-parts A Ind _ Args N T Fs, !,
+  H = prod N T H1, (pi x\ prems Fs x {{ False }} (H1 x)),
+  pi h\ coq.mk-app Ind {std.append Args [{{ False }}, h, P]} (Pf h).
 reading {{ reflect lp:X lp:Bo }} P {{ lp:X <-> is_true lp:Bo }} {{ meson_view lp:X lp:Bo lp:P }} :-
   views-on.
 reading {{ @eq bool lp:A lp:B }} P {{ is_true lp:A <-> is_true lp:B }} {{ meson_eqb lp:A lp:B lp:P }} :-
-  views-on.
+  views-on, eqb-on.
+% [ex-parts A Ind Intro Args N T Fs]: A is [exists N : T, F N] (Fs = [F])
+% or [exists2 N : T, F N & G N] (Fs = [F, G]), with its arguments Args,
+% its eliminator Ind and its constructor Intro.
+pred ex-parts i:term, o:term, o:term, o:list term, o:name, o:term, o:list (term -> term).
+ex-parts {{ @ex lp:T lp:Q }} {{ @ex_ind }} {{ @ex_intro }} [T, Q] N T [F] :- Q = fun N _ F.
+ex-parts {{ @ex2 lp:T lp:Q lp:R }} {{ @ex2_ind }} {{ @ex_intro2 }} [T, Q, R] N T [F, G] :-
+  Q = fun N _ F, R = fun _ _ G.
+
+% [prems Fs X B R]: R is [F1 X -> .. -> Fn X -> B].
+pred prems i:list (term -> term), i:term, i:term, o:term.
+prems [] _ B B.
+prems [F|Fs] X B (prod `_` (F X) (_\ R)) :- prems Fs X B R.
+
 % [readings P S Rs]: S proved by P and its other readings; a statement
 % whose conclusion is a conjunction or an equivalence is replaced by its
 % two parts ([concl-part]).
@@ -135,11 +154,8 @@ type qbody term -> qform.
 
 pred quant i:term, o:qform.
 quant {{ ~ lp:A }} Q :- !, quant (prod `_` A (_\ {{ False }})) Q.
-quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ F, !,
-  @pi-decl `z` T z\ quant (prod `_` (F z) (_\ B)) (Q z).
-quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, A = {{ @ex2 lp:T lp:C lp:D }},
-  C = fun _ _ F, D = fun _ _ G, !,
-  @pi-decl `z` T z\ quant (prod `_` (F z) (_\ prod `_` (G z) (_\ B))) (Q z).
+quant (prod _ A (_\ B)) (qall T Q) :- is-prop A, ex-parts A _ _ _ _ T Fs, !,
+  @pi-decl `z` T z\ sigma B1\ prems Fs z B B1, quant B1 (Q z).
 quant (prod _ A (_\ B)) Q :- is-prop A, !, quant B QB, push A QB Q.
 quant (prod N T B) (qall T Q) :- !, @pi-decl N T x\ quant (B x) (Q x).
 quant B (qbody B).
@@ -298,19 +314,22 @@ copy-pair (pr A B) (pr A1 B1) :- copy A A1, copy B B1.
 % (types may be empty: without one, Rocq rejects the instance).
 pred instance i:list prop, i:term, i:term, i:list term, o:term, o:term.
 instance Ctx {{ ~ lp:A }} P Vs Pf F :- !, instance Ctx (prod `_` A (_\ {{ False }})) P Vs Pf F.
-instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, A = {{ @ex lp:T lp:C }}, C = fun _ _ G, !,
-  ground-var Ctx T V, Pf = fun `h` (G V) (h\ Pf1 h), F = prod `_` (G V) (_\ F1),
-  pi h\ instance Ctx B {coq.mk-app P [{{ @ex_intro lp:T lp:C lp:V lp:h }}]} Vs (Pf1 h) F1.
-instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, A = {{ @ex2 lp:T lp:C lp:D }},
-  C = fun _ _ G1, D = fun _ _ G2, !, ground-var Ctx T V,
-  Pf = fun `h` (G1 V) (h\ fun `k` (G2 V) (k\ Pf1 h k)),
-  F = prod `_` (G1 V) (_\ prod `_` (G2 V) (_\ F1)),
-  pi h k\ instance Ctx B {coq.mk-app P [{{ @ex_intro2 lp:T lp:C lp:D lp:V lp:h lp:k }}]} Vs (Pf1 h k) F1.
+instance Ctx (prod _ A (_\ B)) P [V|Vs] Pf F :- is-prop A, ex-parts A _ Intro Args _ T Fs, !,
+  ground-var Ctx T V, coq.mk-app Intro {std.append Args [V]} W,
+  instance-ex Ctx Fs V W B P Vs Pf F.
 instance Ctx (prod _ A (_\ B)) P Vs (fun `h` A Pf) (prod `_` A (_\ F)) :- is-prop A, !,
   pi h\ instance Ctx B {coq.mk-app P [h]} Vs (Pf h) F.
 instance Ctx (prod _ T B) P [V|Vs] Pf F :- !,
   ground-var Ctx T V, instance Ctx (B V) {coq.mk-app P [V]} Vs Pf F.
 instance _ S P [] P S.
+
+% [instance-ex Ctx Fs V W B P Vs Pf F]: [instance] of B after the premises
+% Fs V of an existential premise of P; W applied to their proofs proves
+% that premise.
+pred instance-ex i:list prop, i:list (term -> term), i:term, i:term, i:term, i:term, i:list term, o:term, o:term.
+instance-ex Ctx [] _ W B P Vs Pf F :- instance Ctx B {coq.mk-app P [W]} Vs Pf F.
+instance-ex Ctx [G|Gs] V W B P Vs (fun `h` (G V) Pf) (prod `_` (G V) (_\ F)) :-
+  pi h\ instance-ex Ctx Gs V {coq.mk-app W [h]} B P Vs (Pf h) F.
 
 pred ground-var i:list prop, i:term, i:term.
 ground-var Ctx T V :- var V, !, std.mem Ctx (decl V _ T1), T1 == T, !.
@@ -391,7 +410,7 @@ fits-list [] N N.
 fits-list [X|Xs] N M :- fits X N N1, fits-list Xs N1 M.
 
 % [unify-lit C C1]: Elpi's unification, else first-order unification on
-% curried applications ([unif]), else (Meson Conversion "unification")
+% curried applications ([unif]), else (unless the tag noconv is given)
 % Rocq's unification, only when one atom is ground (on two open atoms it
 % can run for minutes, not stopped by [timeout]).  A match is kept only
 % when it leaves both atoms ground: an evar left by Rocq is outside Elpi's
@@ -407,7 +426,7 @@ unify-lit (neg A) (neg B) :- unify-atom A B.
 pred unify-atom i:term, i:term.
 unify-atom A B :- unif A B, !.
 unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (clash A B),
-  not (open-binder A), not (open-binder B), !, step,
+  type-binders A, type-binders B, !, step,
   unify-failures S, open_safe S Fs, skel A SA, skel B SB,
   not (known-failure Fs SA SB A B),
   gettimeofday T0,
@@ -415,17 +434,16 @@ unify-atom A B :- conv-unify, (ground_term A ; ground_term B), not (clash A B),
      (gettimeofday T1, D is T1 - T0,
       if (D > 0.005) (freeze [A, B] K, stash_in_safe S (pr [SA, SB] K)) true, fail).
 
-% [open-binder A]: the type of a λ-binder of A is a unification variable.
-% Rocq-Elpi gives it to Rocq as an evar of unknown type, and Rocq's
-% unification then stopped with an anomaly ("in retyping: Not a sort",
-% bigop.sub_le_big_seq, finset.subset_le_big_cond of the boot scan): it is
-% not called on such atoms (an unknown type of a [forall] binder is fine:
-% in1W needs it).
-pred open-binder i:term.
-open-binder (app L) :- !, std.exists L open-binder.
-open-binder (fun _ T F) :- !, (var T ; pi x\ open-binder (F x)).
-open-binder (prod _ T F) :- !, (open-binder T ; pi x\ open-binder (F x)).
-open-binder (let _ T V F) :- !, (open-binder V ; pi x\ open-binder (F x)).
+% [type-binders A]: the types of the λ-binders of A that are unification
+% variables are declared to be types.  Rocq-Elpi gives such a variable to
+% Rocq as an evar, of unknown type otherwise, and Rocq's unification then
+% stopped with an anomaly ("in retyping: Not a sort",
+% bigop.sub_le_big_seq, finset.subset_le_big_cond of the boot scan).
+pred type-binders i:term.
+type-binders (app L) :- !, std.forall L type-binders.
+type-binders (fun _ T F) :- !, (if (var T) (coq.typecheck-ty T _ ok) true), pi x\ type-binders (F x).
+type-binders (prod _ T F) :- !, type-binders T, pi x\ type-binders (F x).
+type-binders _.
 
 pred known-failure i:list (pair (list term) (list term)), i:term, i:term, i:term, i:term.
 known-failure Fs SA SB A B :-
@@ -546,7 +564,7 @@ check-instances Ctx Hs SDs T Ps Os :-
     std.map {std.nth K SDs} (d\ o\ sigma S D\ d = sk-def S D,
       o = pr {coq.mk-app S Vs} {subst-args D Vs}) os)} Os.
 
-% Equality (tag noeq), as HOL Light's MESON
+% Equality with the equality axioms, as HOL Light's MESON
 % (create_equality_axioms in meson.ml): reflexivity, [x = y -> x = z ->
 % y = z] (symmetry and transitivity) and, for each symbol H applied to n
 % arguments and each position j, the congruence axiom [aj = y ->
@@ -554,10 +572,7 @@ check-instances Ctx Hs SDs T Ps Os :-
 % for a predicate), as lemmas with their proofs.  [Syms]: the symbols of
 % the statements ([syms-of]).
 pred eq-axioms i:list (pair term int), o:list (pair term term).
-eq-axioms Syms [Refl, Trans|Congs] :-
-  Refl = pr {{ fun (A : Type) (x : A) => @eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }},
-  Trans = pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
-             {{ forall (A : Type) (x y z : A), @eq A x y -> @eq A x z -> @eq A y z }},
+eq-axioms Syms [Refl, Trans|Congs] :- refl-axiom Refl, trans-axiom Trans,
   std.filter Syms (s\ not (s = pr {{ @eq }} _)) Syms1,
   std.flatten {std.map Syms1 cong-axioms} Congs.
 
@@ -574,6 +589,15 @@ pred sym-ok i:term.
 sym-ok (global _).
 sym-ok (pglobal _ _).
 sym-ok X :- name X, decl X _ _.
+
+% Reflexivity, and [x = y -> x = z -> y = z] (symmetry and transitivity),
+% with their proofs.
+func refl-axiom -> pair term term.
+refl-axiom (pr {{ fun (A : Type) (x : A) => @eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }}).
+
+func trans-axiom -> pair term term.
+trans-axiom (pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
+                {{ forall (A : Type) (x y z : A), @eq A x y -> @eq A x z -> @eq A y z }}).
 
 pred cong-axioms i:pair term int, o:list (pair term term).
 cong-axioms (pr H N) Ax :-
@@ -609,6 +633,144 @@ pred replace-nth i:int, i:term, i:list term, o:list term.
 replace-nth 0 Z [_|Xs] [Z|Xs] :- !.
 replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
 
+% Equality with Brand's modification method, the last search (D. Brand, Proving
+% theorems with the modification method, SIAM J. Comput. 4, 1975; the
+% E-, S- and T-modifications of Harrison's Handbook, section 4.8,
+% eqelim.ml), done on the statements with their proofs.
+% - E ([flatten]): an argument s of a function or of a predicate inside
+%   an atom (not a side of an equation), which is not a variable of the
+%   statement, is replaced by a new variable w with the premise [s = w],
+%   until there is none left; only the arguments whose type is the type
+%   of an equation of the statements are replaced (no other equation can
+%   be derived).  Proof: [eq_ind] ([B s] is [forall w, s = w -> B w]).
+% - S and T ([tmodify]): a statement whose conclusion is an equation
+%   [s = t] is replaced by [.. -> t = w -> s = w] and [.. -> s = w -> t = w]
+%   (proofs: [eq_trans], [eq_sym]).
+% Then reflexivity is the only equality axiom needed, no congruence;
+% [x = y -> x = z -> y = z] (symmetry and transitivity) is added only when
+% an equation is left in a positive position that is not a conclusion.
+pred brand-axioms i:list (pair term term), o:list (pair term term).
+brand-axioms Hs [Refl|Trans] :- refl-axiom Refl,
+  if (std.exists Hs (h\ sigma S\ h = pr _ S, pos-eq-spine S)) (trans-axiom T, Trans = [T]) (Trans = []).
+
+% [tmodify H Hs]: the S- and T-modifications of the statement and proof H.
+pred tmodify i:pair term term, o:list (pair term term).
+tmodify (pr P S) [pr P1 S1, pr P2 S2] :- tmod 1 S P S1 P1, !, tmod 2 S P S2 P2.
+tmodify H [H].
+
+pred tmod i:int, i:term, i:term, o:term, o:term.
+tmod I (prod N T B) P (prod N T B1) (fun N T P1) :- !,
+  @pi-decl N T x\ tmod I (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
+tmod 1 {{ @eq lp:Ty lp:S lp:T }} P (prod `w` Ty S1) (fun `w` Ty P1) :-
+  pi w\ S1 w = {{ @eq lp:Ty lp:T lp:w -> @eq lp:Ty lp:S lp:w }},
+    P1 w = {{ fun e : @eq lp:Ty lp:T lp:w => @eq_trans lp:Ty lp:S lp:T lp:w lp:P e }}.
+tmod 2 {{ @eq lp:Ty lp:S lp:T }} P (prod `w` Ty S1) (fun `w` Ty P1) :-
+  pi w\ S1 w = {{ @eq lp:Ty lp:S lp:w -> @eq lp:Ty lp:T lp:w }},
+    P1 w = {{ fun e : @eq lp:Ty lp:S lp:w => @eq_trans lp:Ty lp:T lp:S lp:w (@eq_sym lp:Ty lp:S lp:T lp:P) e }}.
+
+% [pos-eq-spine S]: an equation occurs in a positive position of S that is
+% not its conclusion; [pos-eq Pol A]: an equation occurs in A with the
+% polarity Pol (tt: positive).
+pred pos-eq-spine i:term.
+pos-eq-spine (prod _ T F) :- is-prop T, !, (pos-eq ff T ; pi x\ pos-eq-spine (F x)).
+pos-eq-spine (prod N T F) :- !, @pi-decl N T x\ pos-eq-spine (F x).
+pos-eq-spine {{ @eq _ _ _ }} :- !, fail.
+pos-eq-spine A :- pos-eq tt A.
+
+pred pos-eq i:bool, i:term.
+pos-eq tt {{ @eq _ _ _ }} :- !.
+pos-eq P {{ ~ lp:A }} :- !, neg P Q, pos-eq Q A.
+pos-eq P {{ lp:A /\ lp:B }} :- !, (pos-eq P A ; pos-eq P B).
+pos-eq P {{ lp:A \/ lp:B }} :- !, (pos-eq P A ; pos-eq P B).
+pos-eq _ {{ lp:A <-> lp:B }} :- !, (pos-eq tt A ; pos-eq ff A ; pos-eq tt B ; pos-eq ff B).
+pos-eq P (prod _ T F) :- is-prop T, !, ((neg P Q, pos-eq Q T) ; pi x\ pos-eq P (F x)).
+
+pred neg i:bool, o:bool.
+neg tt ff.
+neg ff tt.
+
+% [eq-types T Tys0 Tys]: Tys is Tys0 with the types of the equations in T;
+% [any] when such a type depends on a variable of the statement.
+kind eqty type.
+type ty term -> eqty.
+type any eqty.
+
+pred bound o:term.
+
+pred eq-types i:term, i:list eqty, o:list eqty.
+eq-types {{ @eq lp:T lp:X lp:Y }} L0 L :- !,
+  if (bound V, occurs V T) (E = any) (E = ty T),
+  if (std.mem! L0 E) (L1 = L0) (L1 = [E|L0]),
+  eq-types X L1 L2, eq-types Y L2 L.
+eq-types (app As) L0 L :- !, std.fold As L0 eq-types L.
+eq-types (prod _ T F) L0 L :- !, eq-types T L0 L1, pi x\ bound x => eq-types (F x) L1 L.
+eq-types (fun _ T F) L0 L :- !, eq-types T L0 L1, pi x\ bound x => eq-types (F x) L1 L.
+eq-types _ L L.
+
+% [flatten Tys H H1]: H1 is the statement and proof H after the
+% E-modification, for the types of equations Tys.
+pred flatten i:list eqty, i:pair term term, o:pair term term.
+flatten Tys (pr P S) (pr P1 S1) :- flat-spine Tys [] S P S1 P1.
+
+% [flat-spine Tys Vs S P S1 P1]: under the variables Vs of the statement.
+pred flat-spine i:list eqty, i:list term, i:term, i:term, o:term, o:term.
+flat-spine Tys Vs (prod N T F) P (prod N T F1) (fun N T P1) :- not (is-prop T), !,
+  @pi-decl N T x\ flat-spine Tys [x|Vs] (F x) {coq.mk-app P [x]} (F1 x) (P1 x).
+flat-spine Tys Vs B P (prod `w` Ty S1) (fun `w` Ty P1) :-
+  flat-arg Vs ff B S, coq.typecheck S Ty ok, eq-type Tys Ty,
+  (pi w\ abstract S w B (Bw w)),
+  M = fun `w` Ty Bw,
+  (@pi-decl `w` Ty w\ sigma Eq\ Eq = {{ @eq lp:Ty lp:S lp:w }},
+     occurs w (Bw w),
+     Q w = fun `e` Eq (e\ {{ @eq_ind lp:Ty lp:S lp:M lp:P lp:w lp:e }}),
+     coq.typecheck (Q w) (prod `_` Eq (_\ Bw w)) ok), !,
+  @pi-decl `w` Ty w\ flat-spine Tys [w|Vs] (prod `_` {{ @eq lp:Ty lp:S lp:w }} (_\ Bw w)) (Q w) (S1 w) (P1 w).
+flat-spine _ _ B P B P.
+
+% [abstract S W T T1]: T1 is T with S replaced by W where the type of the
+% context does not depend on it: an argument of a function whose type is
+% not dependent in it, the premise of an implication.  So T1 is well typed
+% when W has the type of S, and the type check of the proof of the
+% E-modification only meets syntactic equalities (a failed check of
+% [S = W -> T] could make Rocq unfold large terms: finset.pblock_inj).
+pred abstract i:term, i:term, i:term, o:term.
+abstract S W T W :- T == S, !.
+abstract S W (app [H|As]) (app [H|As1]) :- !,
+  coq.typecheck H TH ok, abstract-args S W TH As As1.
+abstract S W (prod N T F) (prod N T1 F1) :- !,
+  if (pi x\ F x = _) (abstract S W T T1) (T1 = T),
+  @pi-decl N T x\ abstract S W (F x) (F1 x).
+abstract S W (fun N T F) (fun N T F1) :- !, @pi-decl N T x\ abstract S W (F x) (F1 x).
+abstract _ _ T T.
+
+pred abstract-args i:term, i:term, i:term, i:list term, o:list term.
+abstract-args _ _ _ [] [] :- !.
+abstract-args S W TH [A|As] [A1|As1] :-
+  coq.reduction.lazy.whd TH (prod _ _ F), !,
+  if (pi x\ F x = F0) (abstract S W A A1, TH1 = F0) (A1 = A, TH1 = F A),
+  abstract-args S W TH1 As As1.
+abstract-args _ _ _ As As.
+
+% [flat-arg Vs L A S]: S is an argument to replace in the formula A of
+% level L (as in [reify]); the sides of an equation are not replaced,
+% their arguments are.
+pred flat-arg i:list term, i:bool, i:term, o:term.
+flat-arg Vs L A S :- connective L A _ Ss, !, std.mem Ss (sub L1 A1 _), flat-arg Vs L1 A1 S.
+flat-arg Vs L A S :- unfold-connective L A A1, !, flat-arg Vs L A1 S.
+flat-arg Vs ff {{ @eq _ lp:X lp:Y }} S :- !, std.mem [X, Y] (app [_|As]), std.mem As S, flat-ok Vs S.
+flat-arg Vs _ (app [_|As]) S :- std.mem As S, flat-ok Vs S.
+
+% [flat-ok Vs S]: S is not a variable of the statement, not a type, a
+% proof or a function.
+pred flat-ok i:list term, i:term.
+flat-ok Vs S :- not (std.exists Vs (v\ v == S)),
+  coq.typecheck S Ty ok, coq.typecheck Ty Sort ok, coq.reduction.lazy.whd Sort (sort (typ _)),
+  coq.reduction.lazy.whd Ty Ty1, not (Ty1 = sort _), not (Ty1 = prod _ _ _).
+
+pred eq-type i:list eqty, i:term.
+eq-type Tys _ :- std.mem! Tys any, !.
+eq-type Tys Ty :- std.exists Tys (e\ sigma T\ e = ty T, (T == Ty ; coq.unify-eq T Ty ok)).
+
 % A lemma given, with its statement.
 pred lemma i:argument, o:pair term term.
 lemma (trm P) (pr P S) :- coq.typecheck P S ok.
@@ -638,22 +800,144 @@ prove Ctx G Hs N SSs T :-
   search [unify-failures Failures|Rules] (t\ step, check-instances Ctx Hs SDs t Ps Os) _,
   split-term Ds Ctx Os Ps G T.
 
-% A first search without the equality axioms; unless the tag
-% noeq is given, when [=] occurs, a second one with them if the first one fails
-% (from the start, their clauses use up the budget).  The first search
-% fails quietly, and the choice points before it are cut.
+% Several searches, one after the other ([solve-hs]): without equality,
+% then, unless the tag noeq is given and when [=] occurs, with the
+% equality axioms and with Brand's method ([solve-eq]); each method proves
+% problems that the others do not (bench/BOOSTFIX.md).  All but the last
+% search fail quietly.
 solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args Lemmas (solve-goal Goal Lemmas GL).
 
+% [stmt-hyps Ctx Hs]: the hypotheses of the context in Prop, and the
+% others with a reading in Prop (a view [reflect P b], in Set).
+pred stmt-hyps i:list prop, o:list (pair term term).
+stmt-hyps Ctx Hs :- std.map-filter Ctx (d\ h\ sigma X T Rs\ d = decl X _ T,
+  (is-prop T ; readings X T Rs, std.exists Rs (r\ sigma S\ r = pr _ S, is-prop S)), !,
+  h = pr X T) Hs.
+
+% [const-atom B T]: T (level B, as in [reify]) has an atom whose head is
+% not a variable bound in T.
+pred const-atom i:bool, i:term.
+const-atom B T :- connective B T _ Ss, !,
+  std.exists Ss (s\ sigma B1 T1\ s = sub B1 T1 _, const-atom B1 T1).
+const-atom _ (prod N T F) :- !, @pi-decl N T x\ const-atom ff (F x).
+const-atom _ (app [H|_]) :- !, not (name H).
+const-atom _ T :- not (name T).
+
 pred solve-goal i:goal, i:list argument, o:list sealed-goal.
+% The given lemmas without atoms other than variables of the statement
+% (contraNN, isT) are dropped: the search does propositional reasoning
+% itself, and their clauses only take up the budget.  The goals tried
+% ([variant]) are the goal, and, for [b1 = b2] between booleans, [b1 <->
+% b2] ([meson_eqb_goal]); the readings are the statements as they are,
+% and with their boolean equations read as equivalences ([eqb-on]), when
+% there are some.  [solve-hs] orders the searches.
 solve-goal (goal Ctx _ G _ _ as Goal) Args GL :-
-  std.map Args lemma Ls, prop-hyps Ctx Cs,
-  std.flatten {std.map {std.append Ls Cs} (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs, !,
-  std.unzip {std.append Ls Cs} _ Ss0, with-shared [G|Ss0] (
-  if (eq-on, std.unzip Hs _ Ss, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
-     (if (quiet-failure => solve-with Goal Hs T) true
-         (eq-axioms Syms EAx, solve-with Goal {std.append Hs EAx} T))
-     (solve-with Goal Hs T)),
+  std.map Args lemma Ls0, std.filter Ls0 (l\ sigma S\ l = pr _ S, const-atom ff S) Ls,
+  stmt-hyps Ctx Cs, std.append Ls Cs LCs,
+  all-readings LCs Hs1, (eqb-on => all-readings LCs Hs2), !,
+  if (std.length Hs1 N, std.length Hs2 N) (Hss = [Hs1]) (Hss = [Hs1, Hs2]),
+  solve-hs Ctx {goal-variants G} LCs Hss T,
   refine T Goal GL.
+
+% A goal G1 to prove instead of G, with W, from a proof of G1 to one of G.
+kind variant type.
+type variant term -> (term -> term) -> variant.
+
+% [goal-variants G Vs]: G, and [b1 <-> b2] when G is [b1 = b2] between
+% booleans.
+pred goal-variants i:term, o:list variant.
+goal-variants ({{ @eq bool lp:X lp:Y }} as G)
+    [variant G (t\ t), variant {{ is_true lp:X <-> is_true lp:Y }} (t\ {{ meson_eqb_goal lp:X lp:Y lp:t }})] :- !.
+goal-variants G [variant G (t\ t)].
+
+pred all-readings i:list (pair term term), o:list (pair term term).
+all-readings LCs Hs :- std.flatten {std.map LCs (h\ rs\ sigma P S\ h = pr P S, readings P S rs)} Hs.
+
+% [solve-hs Ctx Gs LCs Hss T]: the searches for the goals Gs, with the
+% statements LCs read as each of Hss, in each mode of [shared-modes], one
+% after the other, each with the whole budget.  First the goal and the
+% statements as they are, without then with the equality axioms (the
+% searches before the boot scan); then the other goals, readings and modes,
+% without then with the equality axioms (first reading only); then
+% Brand's method.  The cheap searches that succeed most often come first
+% (bench/BOOSTFIX.md); the last one fails with the message.
+pred solve-hs i:list prop, i:list variant, i:list (pair term term), i:list (list (pair term term)), o:term.
+solve-hs Ctx [variant G W|Gs] LCs [Hs|Hss] T :-
+  std.unzip LCs _ Ss0, shared-modes [G|Ss0] Ms0, std.unzip Hs _ Ss,
+  number 1 Ms0 Ms, number 1 [variant G W|Gs] Vs, number 1 [Hs|Hss] Rs,
+  each-goal Ms Vs (m\ v\ ts\ std.map Rs (plain-try "plain" Ctx m v) ts) Plain,
+  if (eq-on, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
+     (eq-tries Ctx Ms Vs Ss Hs Syms Plain Tries)
+     (Tries = Plain),
+  run-tries Tries T.
+
+% [eq-tries Ctx Ms Vs Ss Hs Syms Plain Tries]: the searches Plain without
+% equality, interleaved with those with the equality axioms for the
+% symbols Syms (the first ones after the first plain search), then those
+% with Brand's method.
+pred eq-tries i:list prop, i:list (pair int (list prop)), i:list (pair int variant), i:list term,
+  i:list (pair term term), i:list (pair term int), i:list try, o:list try.
+eq-tries Ctx Ms Vs Ss Hs Syms [P1|Ps] Tries :-
+  EHs = {std.append Hs {eq-axioms Syms} },
+  each-goal Ms Vs (m\ v\ ts\ sigma C\ plain-try "cong" Ctx m v (pr 1 EHs) C, ts = [C]) [C1|Cs],
+  each-goal Ms Vs (m\ v\ ts\ sigma B\ brand-try Ctx m v Ss Hs B, ts = [B]) Brand,
+  std.flatten [[P1, C1], Ps, Cs, Brand] Tries.
+
+% [each-goal Ms Vs F Ts]: the searches [F m v] for each mode m of Ms and
+% each goal v of Vs, in this order.
+pred each-goal i:list A, i:list B, i:(A -> B -> list try -> prop), o:list try.
+each-goal Ms Vs F Ts :- std.flatten {std.map Ms (m\ ts\ std.flatten {std.map Vs (F m)} ts)} Ts.
+
+% A search, with its name, given the term to prove.
+kind try type.
+type try string -> (term -> prop) -> try.
+
+pred try-name i:string, i:int, i:int, i:int, o:string.
+try-name K M V R S :- S is K ^ "/m" ^ {std.any->string M} ^ "/g" ^ {std.any->string V} ^ "/r" ^ {std.any->string R}.
+
+pred plain-try i:string, i:list prop, i:pair int (list prop), i:pair int variant, i:pair int (list (pair term term)), o:try.
+% [plain-try K Ctx M V R Try]: the search named K in the mode M, for the goal
+% V, with the statements R (each with its rank).
+plain-try K Ctx (pr Mi M) (pr Vi (variant G W)) (pr Ri Hs) (try S P) :-
+  try-name K Mi Vi Ri S,
+  P = (t\ sigma T1\ (M => solve-with (goal Ctx _ G _ []) Hs T1), t = W T1).
+
+pred brand-try i:list prop, i:pair int (list prop), i:pair int variant, i:list term, i:list (pair term term), o:try.
+% [brand-try Ctx M V Ss Hs Try]: the search with Brand's method, when the
+% statements Ss have equations.
+brand-try Ctx (pr Mi M) (pr Vi (variant G W)) Ss Hs (try S P) :-
+  try-name "brand" Mi Vi 1 S,
+  P = (t\ sigma Tys T1\ std.fold [G|Ss] [] eq-types Tys, not (Tys = []),
+         (M => solve-eq (goal Ctx _ G _ []) Tys Hs T1), t = W T1).
+
+% [run-tries Ps T]: the first search of Ps that succeeds, the last one with
+% the failure message.  With the environment variable MESON_PROFILE set,
+% every search is run and timed (bench/BOOSTFIX.md).
+pred run-tries i:list try, o:term.
+run-tries Ps T :- getenv "MESON_PROFILE" (some _), !, profile-tries Ps none T.
+run-tries [try _ P] T :- !, P T.
+run-tries [try _ P|Ps] T :- if (quiet-failure => P T) true (run-tries Ps T).
+
+pred profile-tries i:list try, i:option term, o:term.
+profile-tries [] (some T) T :- !.
+profile-tries [] none _ :- coq.ltac.fail _ "meson: no proof (profile)".
+profile-tries [try S P|Ps] A T :-
+  new_int N0, gettimeofday T0,
+  if (quiet-failure => P T1) (R = "ok") (R = "fail"),
+  gettimeofday T2, new_int N1, Steps is N1 - N0, Ms is (T2 - T0) * 1000.0,
+  coq.say "TRY" S R Steps Ms,
+  if (A = none, R = "ok") (profile-tries Ps (some T1) T) (profile-tries Ps A T).
+
+% [solve-eq Goal Tys Hs T]: the search with Brand's method: the goal G
+% is refuted (its negation is a hypothesis h, the goal is False), the
+% statements are modified by Brand's method ([flatten], [tmodify]) and
+% reflexivity is added ([brand-axioms]).
+pred solve-eq i:goal, i:list eqty, i:list (pair term term), o:term.
+solve-eq (goal Ctx _ G _ _) Tys Hs {{ NNPP lp:G lp:F }} :-
+  NG = {{ ~ lp:G }}, F = fun `h` NG Th, std.map Hs (flatten Tys) Hs1, brand-axioms Hs1 EAx,
+  std.flatten {std.map Hs1 tmodify} Hs2,
+  @pi-decl `h` NG h\ sigma H\ flatten Tys (pr h NG) H,
+    solve-with (goal [decl h `h` NG|Ctx] _ {{ False }} _ []) [H|{std.append Hs2 EAx}] (Th h).
 
 % [solve-with Goal Hs T]: T proves the goal from the hypotheses Hs (proofs
 % and statements) and the definitions hidden in their premises ([defs-of]).
@@ -685,7 +969,8 @@ Ltac meson_ex_goal :=
 (* [meson tags [..]]: [u], [f] and [m] are the Elpi tactics, given the tags,
    that unfold the goal, search with the lemmas and close the propositional
    goal left. *)
-Ltac meson_go u f m := intros; repeat (u; intros); meson_ex_goal; f; meson_close m.
+Ltac meson_go u f m := intros; repeat (u; intros); meson_ex_goal;
+  f; meson_close m.
 Tactic Notation "meson" ident_list(t) "[" constr_list_sep(ls, ";") "]" :=
   meson_go ltac:(elpi meson_unfold_goal ltac_string_list:(t))
     ltac:(elpi meson_fo ltac_string_list:(t) ltac_term_list:(ls)) ltac:(elpi meson ltac_string_list:(t)).
@@ -702,3 +987,64 @@ Tactic Notation "meson" ident_list(t) integer(n) ident_list(t2) integer(n2) iden
       ltac_int:(n2) ltac_string_list:(t3) ltac_term_list:(ls))
     ltac:(elpi meson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
       ltac_int:(n2) ltac_string_list:(t3)).
+
+(* [rw_meson [l1; ..; ln]]: HOL Light's REWRITE then MESON.  The given
+   lemmas whose conclusion (after their variables and premises) is an
+   equation [a = b], not permutative, rewrite the goal left to right
+   ([rw_meson_rewrite]); [meson [l1; ..; ln]] is then called on the goal
+   and on the side goals of the conditional equations (with all the
+   lemmas).  Before, [meson [l1; ..; ln]] is tried on the goal as it is:
+   rw_meson proves all that meson proves. *)
+Ltac rw_meson_rw1 l := rewrite l.
+
+Elpi Tactic rw_meson_rewrite.
+Elpi Accumulate Db meson.db.
+Elpi Accumulate lp:{{
+
+% At most 5 rounds; a round rewrites once with each equation, in order
+% (the default settings for the unfolding of the statements).
+solve (goal _ _ _ _ Args as G) GL :- with-tags [] _ (
+  std.map-filter Args (a\ l\ sigma T S\ a = trm T, coq.typecheck T S ok, rewrite-rule S, l = T) Eqs,
+  rw-rounds 5 Eqs (seal G) GL).
+
+% [rewrite-rule S]: the conclusion of S (unfolded by [unfold-head]) is an
+% equation [a = b] where a is not a variable of S and b is not a with its
+% variables permuted (as [addnC]: such an equation rewrites forever).
+pred rewrite-rule i:term.
+rewrite-rule (prod N T F) :- !, @pi-decl N T x\ rewrite-rule (F x).
+rewrite-rule {{ @eq _ lp:A lp:B }} :- !, not (name A),
+  shape A SA, shape B SB, not (SA == SB).
+rewrite-rule T :- unfold-head T T1, rewrite-rule T1.
+
+% [shape A S]: A with its variables replaced by one mark.
+pred shape i:term, o:term.
+shape A S :- (pi x\ copy x {{ tt }} :- name x, !) => copy A S.
+
+% [rw-rounds N Eqs G GL]: GL is the goal G rewritten in at most N rounds
+% (until a round changes nothing), then the side goals.
+pred rw-rounds i:int, i:list term, i:sealed-goal, o:list sealed-goal.
+rw-rounds 0 _ G [G] :- !.
+rw-rounds N Eqs G GL :-
+  goal-string G S0, rw-round Eqs G G1 Sides, goal-string G1 S1,
+  if (S0 = S1) (GL = [G1|Sides])
+     (N1 is N - 1, rw-rounds N1 Eqs G1 GL1, std.append GL1 Sides GL).
+
+pred rw-round i:list term, i:sealed-goal, o:sealed-goal, o:list sealed-goal.
+rw-round [] G G [].
+rw-round [L|Ls] G G2 Sides :-
+  if (coq.ltac.open (coq.ltac.call "rw_meson_rw1" [trm L]) G [G1|S1]) true (G1 = G, S1 = []),
+  rw-round Ls G1 G2 S2, std.append S1 S2 Sides.
+
+% [goal-string G S]: S prints the statement of the goal G.
+pred goal-string i:sealed-goal, o:string.
+goal-string G S :- coq.ltac.open (g\ gl\ sigma T\ g = goal _ _ T _ _, coq.term->string T S, gl = []) G _.
+
+}}.
+
+Ltac rw_meson_go f :=
+  meson_go ltac:(elpi meson_unfold_goal) f ltac:(elpi meson).
+Tactic Notation "rw_meson" "[" constr_list_sep(ls, ";") "]" :=
+  intros;
+  first [ rw_meson_go ltac:(elpi meson_fo ltac_term_list:(ls))
+        | elpi rw_meson_rewrite ltac_term_list:(ls);
+          solve [done | rw_meson_go ltac:(elpi meson_fo ltac_term_list:(ls))] ].
