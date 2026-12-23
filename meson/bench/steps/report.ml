@@ -104,10 +104,10 @@ let () =
       let ps = List.filter_map (fun (m', p, r) -> if m' = m then Some (p, r) else None) !all in
       match ps with [] -> [] | (_, r) :: _ ->
         List.map (fun p -> (m, p, r)) (outermost r (List.map fst ps))) mods in
-  let om = List.sort (fun (_, p, _) (_, q, _) -> compare q.n p.n) om in
+  let om = List.sort (fun (_, p, _) (_, q, _) -> compare (q.n, String.length q.script) (p.n, String.length p.script)) om in
   let seen = Hashtbl.create 17 in
   List.iter (fun (m, p, res) ->
-      if p.n >= 2 && not (Hashtbl.mem seen p.lemma) then begin
+      if not (Hashtbl.mem seen p.lemma) then begin
         Hashtbl.add seen p.lemma ();
         let tac, t = first_tac res p in
         Printf.printf "EX\t%s.%s\t%d\t%s\t%.2f\t%s\t%s\n" m p.lemma p.n tac t p.goal p.script
