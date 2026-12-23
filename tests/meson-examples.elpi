@@ -9,9 +9,19 @@ accumulate meson.
 accumulate meson-problems.
 accumulate check.
 
-% meson finds the depths Ds on the problem Name.
+% Print the problem Name and the depths that meson finds on it (one per part
+% of its negation), which are Ds up to order.
 pred depths i:string, i:list int.
-depths Name Ds :- meson-problem Name S, meson {parse S} Es, !, (same-ints Es Ds ; print "  got" Es "expected" Ds, fail).
+depths Name Ds :- meson-problem Name S, show-problem Name {parse S}, meson {parse S} Es, !,
+  print {calc ("meson: " ^ {meson-text Es})},
+  (same-ints Es Ds ; print "  got" Es "expected" Ds, fail).
+
+% What the list of depths, one per part of the negation, means.
+func meson-text list int -> string.
+meson-text [] "valid, its Skolemized negation simplifies to false, nothing to refute" :- !.
+meson-text [D] S :- !, S is "valid, its negation is refuted at depth " ^ {std.any->string D}.
+meson-text Ds S :- S is "valid, its negation splits into " ^ {std.any->string {std.length Ds}} ^
+  " parts, refuted at depths " ^ {pp-ints Ds}.
 
 example "meson prop_1" (depths "prop_1" []).
 example "meson prop_2" (depths "prop_2" []).

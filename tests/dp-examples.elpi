@@ -7,25 +7,45 @@ accumulate defcnf.
 accumulate dp.
 accumulate check.
 
-% The clause set has N clauses.
-pred size-is i:int, i:clauses.
-size-is N Cls :- std.length Cls N.
+% The atoms naming subformulas, fresh constants (see defcnf.elpi), are
+% printed p_1, p_2, ... in the order of their definitions.
+func def-name form -> string.
+pp.form _ _ V S :- def-name V S.
 
-example "defcnf: 10 clauses" (defcnf {parse "(p \\/ (q /\\ ~r)) /\\ s"} (size-is 10)).
-example "defcnfs: 5 clauses" (defcnfs {parse "(p \\/ (q /\\ ~r)) /\\ s"} (size-is 5)).
+% The clause set Cls, made by Label, has N clauses.
+pred size-is i:string, i:int, i:clauses.
+size-is Label N Cls :- std.length Cls M,
+  std.findall (defined _ _) Ds, std.rev Ds Ds1,
+  std.map2 Ds1 {std.iota {std.length Ds1}} (d\ i\ c\ sigma V I S\ d = defined _ V,
+    I is i + 1, S is "p_" ^ {std.any->string I}, c = def-name V S) Names,
+  Names => (print {calc (Label ^ ": " ^ {std.any->string M} ^ " clauses " ^ {pp-sets Cls})}, M = N).
+
+% Clauses of the input S by defcnf and defcnfs: their number is N.
+pred cnf-size i:string, i:(pred i:form, i:(pred i:clauses)), i:string, i:int.
+cnf-size Label Def S N :- show-formula "Input" {parse S}, Def {parse S} (size-is Label N).
+
+% The formula F, named Name, is (B = tt) or is not (B = ff) a tautology for
+% the procedure P, called Label.
+pred taut i:string, i:(pred i:form), i:string, i:form, i:bool.
+taut Label P Name F B :- show-problem Name F, answers P F B Label "a tautology" "not a tautology".
+
+example "defcnf: 10 clauses" (cnf-size "defcnf (definitional CNF)" defcnf "(p \\/ (q /\\ ~r)) /\\ s" 10).
+example "defcnfs: 5 clauses" (cnf-size "defcnfs (definitional CNF, conjunctions kept)" defcnfs "(p \\/ (q /\\ ~r)) /\\ s" 5).
 example "definition clauses are those of simpcnf" (pi v\ std.forall [(&&), (||), (<-->)] (op\
   std.forall {std.map ["p", "~p", "q", "~q"] parse} (p\ std.forall {std.map ["p", "~p", "q", "~q"] parse} (q\
-    sigma A B\ definition-cnf v (op p q) A, simpcnf (v <--> op p q) B, A == B)))).
+    sigma A B\ definition-cnf v (op p q) A, simpcnf (v <--> op p q) B, A == B))),
+  print "definition-cnf v (p op q) = simpcnf (v <=> p op q) for op = /\\, \\/, <=> and p, q among p, ~p, q, ~q (48 cases)").
 example "defcnf is equisatisfiable" (std.forall ["p /\\ ~p", "(p ==> q) /\\ p /\\ ~q", "p \\/ (q <=> ~p)"]
-  (s\ sigma F\ parse s F, (satisfiable F, dpllsat F, dpsat F ; not (satisfiable F), not (dpllsat F), not (dpsat F)))).
+  (s\ sigma F\ parse s F, (satisfiable F, dpllsat F, dpsat F, print {calc ({pp F} ^ ": satisfiable (truth tables, dpllsat, dpsat)")}
+    ; not (satisfiable F), not (dpllsat F), not (dpsat F), print {calc ({pp F} ^ ": unsatisfiable (truth tables, dpllsat, dpsat)")}))).
 example "tautologies" (std.forall ["p \\/ ~p", "(p ==> q) \\/ (q ==> p)", "((p ==> q) ==> p) ==> p"]
-  (s\ sigma F\ parse s F, dptaut F, dplltaut F)).
+  (s\ sigma F\ parse s F, dptaut F, dplltaut F, print {calc ({pp F} ^ ": a tautology (dptaut, dplltaut)")})).
 example "non-tautologies" (std.forall ["p \\/ q ==> p", "p /\\ ~p"]
-  (s\ sigma F\ parse s F, not (dptaut F), not (dplltaut F))).
-example "dptaut (prime 11)" (dptaut {prime 11}).
-example "dplltaut (prime 11)" (dplltaut {prime 11}).
-example "not dplltaut (prime 9)" (not (dplltaut {prime 9})).
-example "dplltaut (prime 13)" (dplltaut {prime 13}).
-example "dplltaut (prime 17)" (dplltaut {prime 17}).
-example "dptaut (ramsey 3 3 6)" (dptaut {ramsey 3 3 6}).
-example "dplltaut (ramsey 3 3 6)" (dplltaut {ramsey 3 3 6}).
+  (s\ sigma F\ parse s F, not (dptaut F), not (dplltaut F), print {calc ({pp F} ^ ": not a tautology (dptaut, dplltaut)")})).
+example "dptaut (prime 11)" (taut "dptaut (Davis-Putnam)" dptaut "prime 11" {prime 11} tt).
+example "dplltaut (prime 11)" (taut "dplltaut (DPLL)" dplltaut "prime 11" {prime 11} tt).
+example "not dplltaut (prime 9)" (taut "dplltaut (DPLL)" dplltaut "prime 9" {prime 9} ff).
+example "dplltaut (prime 13)" (taut "dplltaut (DPLL)" dplltaut "prime 13" {prime 13} tt).
+example "dplltaut (prime 17)" (taut "dplltaut (DPLL)" dplltaut "prime 17" {prime 17} tt).
+example "dptaut (ramsey 3 3 6)" (taut "dptaut (Davis-Putnam)" dptaut "ramsey 3 3 6" {ramsey 3 3 6} tt).
+example "dplltaut (ramsey 3 3 6)" (taut "dplltaut (DPLL)" dplltaut "ramsey 3 3 6" {ramsey 3 3 6} tt).

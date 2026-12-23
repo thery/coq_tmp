@@ -9,8 +9,10 @@ accumulate resolution.
 accumulate problems.
 accumulate check.
 
+% Print the problem Name and prove it with the prover P.
 pred solves i:(pred i:form), i:string.
-solves P Name :- problem Name S, P {parse S}.
+solves P Name :- problem Name S, show-problem Name {parse S}, P {parse S},
+  print {calc ({std.any->string P} ^ ": valid, its negation is refuted (the empty clause is derived)")}.
 
 example "resolution davis_putnam_example" (solves resolution "davis_putnam_example").
 example "resolution p18" (solves resolution "p18").
@@ -27,4 +29,5 @@ example "presolution p34" (solves presolution "p34").
 % The occurs check makes P(x, f(x)) and ~P(y, y) not resolve: no clause is
 % left to give and the search fails (OCaml: "No proof found").
 example "resolution fails without occurs-check unifier"
-  (not (resolution {parse "(forall x. P(x, f(x))) ==> exists y. P(y, y)"})).
+  (sigma F\ parse "(forall x. P(x, f(x))) ==> exists y. P(y, y)" F, show-formula "Formula" F,
+   not (resolution F), print "resolution: no proof, the search runs out of clauses to resolve").

@@ -17,7 +17,7 @@ OCaml without his quotations, the backslashes of the connectives are doubled:
 need no escapes: `parse "p ∧ q ⇒ q ∨ r"`.
 
 - `*.elpi`: one file per chapter section (`formulas`, `prop`, ...), `lib.elpi` for finite sets.
-- `tests/*-examples.elpi`: the book's examples with the results of the OCaml code; run `./test.sh`.
+- `tests/*-examples.elpi`: the book's examples, checked against the results of the OCaml code; each one prints what it runs and what it gets (helpers in `tests/check.elpi`); run `./test.sh`, full output in `tests/logs/`.
 - `tools/`: building Harrison's OCaml code from a preprocessed copy
   (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,
   run with `ocaml-run.sh NAME`), line counts (`count.sh`) and timings of
