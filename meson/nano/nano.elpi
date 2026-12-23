@@ -207,7 +207,7 @@ type ground, nonground grnd.
 % variables of its clauses, so that each use is a fresh copy (nanoCoP
 % asserts lit/4 facts, l. 159-165); indexed on polarity and predicate.
 :index(1 1)
-pred literal o:pol, o:form, o:grnd, o:route.
+pred literal o:pol, o:form, o:grnd, o:pair int int, o:route.
 
 % [index M Fs]: Fs are the literal facts of M, in nanoCoP's order.
 pred index i:matrix, o:list prop.
@@ -248,14 +248,15 @@ pred index-elems i:(route -> route), i:list ind, i:int, i:list ind, i:grnd,
   i:list elem, i:list elem, o:list prop.
 index-elems _ _ _ _ _ _ [] [].
 index-elems R Xs I Vs G Before [E|After] Fs :-
-  std.rev Before Bs, std.append Bs After Others,
-  index-elem R Xs I Vs G Others E F1,
+  std.rev Before Bs, std.append Bs After Others, std.length Before N,
+  index-elem R Xs (pr I N) Vs G Others E F1,
   index-elems R Xs I Vs G [E|Before] After F2, std.append F1 F2 Fs.
 
-pred index-elem i:(route -> route), i:list ind, i:int, i:list ind, i:grnd,
-  i:list elem, i:elem, o:list prop.
-index-elem R _ I Vs G Others (lit P A) [literal P A G (R (last I Vs Others))].
-index-elem R Xs I Vs _ Others (mat J Cs) Fs :-
+pred index-elem i:(route -> route), i:list ind, i:pair int int, i:list ind,
+  i:grnd, i:list elem, i:elem, o:list prop.
+index-elem R _ (pr I N) Vs G Others (lit P A)
+  [literal P A G (pr I N) (R (last I Vs Others))].
+index-elem R Xs (pr I _) Vs _ Others (mat J Cs) Fs :-
   index-mat (r\ R (step I Vs Others J r)) Xs Cs Fs.
 
 % ------------------------------------------------------------ certificates
@@ -328,7 +329,7 @@ pred close i:int, i:pol, i:form, o:cert.
 close _ P A (c-lem P A) :- lemma P B, A == B.
 close _ P A (c-red Q A) :- flip P Q, path Q A.
 close D P A (c-ext Q A I K Vs Cs) :-
-  flip P Q, literal Q A G R, within D G, ext R 0 I Vs Es, extended,
+  flip P Q, connect D Q A R, ext R 0 I Vs Es, extended,
   K is D + 1,
   (path P A => copied I K => in-clause I K Vs => prove K Es Cs).
 
@@ -337,13 +338,19 @@ close D P A (c-ext Q A I K Vs Cs) :-
 pred extended.
 extended.
 
-% [within D G]: an extension at path length D into a clause G is allowed;
-% when the bound refuses it, the flag is set (l. 68-69).
-pred within i:int, i:grnd.
-within _ ground :- !.
-within D _ :- limit L, D < L, !.
-within _ _ :- flag S, open_safe S L, if (L = []) (stash_in_safe S "hit") true,
-  fail.
+% [connect D Q A R]: A^Q is a literal of the matrix, with route R, that
+% the bound allows at path length D: any below the bound, else only those
+% of a ground clause; a refusal sets the flag (l. 67-69).  At the bound the
+% route of a literal is fetched only once the literal is allowed: binding
+% R copies it, and most literals are refused there.
+pred connect i:int, i:pol, i:form, o:route.
+connect D Q A R :- limit L, D < L, !, literal Q A _ _ R.
+connect _ Q A R :- literal Q A G Id _, allowed G Q A Id R.
+
+pred allowed i:grnd, i:pol, i:form, i:pair int int, o:route.
+allowed ground Q A Id R :- literal Q A ground Id R, !.
+allowed nonground _ _ _ _ :-
+  flag S, open_safe S L, if (L = []) (stash_in_safe S "hit") true, fail.
 
 % [ext R Kp I Vs Es]: nanoCoP's extension clause (prove_ec, l. 77-87).
 % The route R starts in a clause whose enclosing copy is Kp.  At each

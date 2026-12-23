@@ -170,20 +170,43 @@ On these problems nano's own preprocessing (`deltas`, the matrix, the
 literal index) then takes several seconds: on GRP648+4 `deltas` alone
 takes 7.3 s in both paths. So most stay timeouts at 10 s.
 
-## The faithful port: nanoCoP's 84 extra problems
+## The faithful port against nanoCoP 2.0 (22-23 December 2026, 7f44dcc)
 
-nano now runs nanoCoP 2.0's search and strategy schedule (../nano/doc/nano.typ).
-On the 84 problems of the FOF sample that nanoCoP 2.0 (full mode) proves
-and nano at 8c5ef39 did not ([lists/nanocop-only.list](lists/nanocop-only.list)),
-with the schedule at TIMEOUT=10, 2 jobs, machine load about 13 on 14
-cores: **77 proved** (74 THM, 1 UNS, 2 CAX), 7 timeouts (COM007+1,
-GEO222+1, GEO222+2, KLE148+1, NLP258+1, NUM468+2, SEU169+2). Raw results:
-[results/nanocop-only-sched.txt](results/nanocop-only-sched.txt). On a
-first subset of 20 run just before, GEO222+1 and GEO222+2 were proved
-(1.96 s and 3.18 s wall) and NUM468+2 is proved in 1.4 s CPU alone: the
-first entry has 2 CPU seconds, and under this load these problems fall
-on either side of it. nanoCoP proved KLE148+1 and SEU169+2 after 23.7 s
-and 15.5 s (late entries).
+nano now runs nanoCoP 2.0's search and strategy schedule
+(../nano/doc/nano.typ). Runs with the schedule, TIMEOUT=10, one job,
+`MEM=4000000`, `nice -n 19`, machine shared (load 3 to 7 on 14 cores);
+nanoCoP 2.0 full mode at 10 s from ~/claudeExp/nanocop-run (same
+problems, same limit; its wall times include 1 s of polling).
+
+| set | nanoCoP 2.0 | nano | both | only nanoCoP | only nano |
+|---|---|---|---|---|---|
+| FOF sample (600) | 135 | 140 | 134 | 1 (KLE148+1) | 6 |
+| propositional valid (61) | 57 | 58 | 57 | 0 | 1 (PUZ016-2.005) |
+
+nano only, FOF: CSR050+2, CSR056+2, KRS155+1, SCT171+6, SEU224+1,
+SEU292+1. Earlier nano (8c5ef39) proved 51 of the 600 and 52 of the 61.
+Of the 84 problems nanoCoP proved and nano at 8c5ef39 did not
+([lists/nanocop-only.list](lists/nanocop-only.list)), nano now proves
+82; COM007+1 and KLE148+1 time out (in the 600 run COM007+1 is proved:
+its proving entry has 2 CPU seconds and needs about that). One problem,
+SEU448+4, was cut by a suspension of the machine's session and rerun
+(timeout both times). Raw results:
+[results/fof64-sample-sched.txt](results/fof64-sample-sched.txt),
+[results/nanocop-only-sched.txt](results/nanocop-only-sched.txt),
+[results/prop-sched.txt](results/prop-sched.txt) (last column: the
+extension steps of the proving entry).
+
+*Extension steps.* nanorun counts nano's extensions; an instrumented copy
+of nanoCoP (not committed) counts its `prove_ec` successes. Measured on
+37 proved problems before the run was stopped (machine load): 33 have
+the same proving entry and the same count (from 2 to 26,625 steps).
+Three differ only by the entry (nanoCoP's entry 1 ran out of CPU under
+load 14 to 19; on GEO222+1, entry 1, both count 37,247 in an earlier
+trace). One differs: GRP644+1, entry 1, nanoCoP 1,776 and nano 1,772;
+not investigated yet.
+
+These runs used 7f44dcc; the next commit only makes the bound check
+cheaper (same steps, ../nano/doc/nano.typ).
 
 ## Results (22 December 2026, nano at 8c5ef39, term path, 10 s CPU)
 

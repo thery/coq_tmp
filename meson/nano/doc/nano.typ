@@ -139,7 +139,7 @@ prove D [lit P A | Es] [C | Cs] :-                % lemma, reduction, extension
 close _ P A (c-lem P A) :- lemma P B, A == B.
 close _ P A (c-red Q A) :- flip P Q, path Q A.
 close D P A (c-ext Q A I K Vs Cs) :-
-  flip P Q, literal Q A G R, within D G, K is D + 1, ext R 0 K I Vs Es,
+  flip P Q, connect D Q A R, ext R 0 I Vs Es, extended, K is D + 1,
   (path P A => copied I K => in-clause I K Vs => prove K Es Cs).
 ```
 
@@ -152,9 +152,9 @@ unless the clause is on the path with the same variables, and the
 extension clause is what is left of the route from there:
 
 ```
-ext (step I Vs _ J R) Kp K I' Vs' Es :-
-  current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc K I' Vs' Es.
-ext R Kp _ I Vs Es :-
+ext (step I Vs _ J R) Kp I' Vs' Es :-
+  current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc I' Vs' Es.
+ext R Kp I Vs Es :-
   head R I Vs, current I Kp Kc, not (in-clause I Kc Ws, Vs == Ws),
   beta R Es.
 ```
@@ -162,14 +162,30 @@ ext R Kp _ I Vs Es :-
 *The bound* (l. 68-69): an extension into a clause without variables and
 without matrix (nanoCoP's `ground/1` on the clause: a matrix carries the
 unbound copy number) is never bounded; otherwise the path length must be
-below the bound, and when it is not, the flag is set:
+below the bound, and when it is not, the flag is set. The literals are
+tried in nanoCoP's order; at the bound the route of a literal (its `_`
+argument is not bound) is fetched again, by its key `pr I N` (clause,
+position), only when the literal is allowed:
 
 ```
-within _ ground :- !.
-within D _ :- limit L, D < L, !.
-within _ _ :- flag S, open_safe S L, if (L = []) (stash_in_safe S "hit") true,
-  fail.
+connect D Q A R :- limit L, D < L, !, literal Q A _ _ R.
+connect _ Q A R :- literal Q A G Id _, allowed G Q A Id R.
+
+allowed ground Q A Id R :- literal Q A ground Id R, !.
+allowed nonground _ _ _ _ :-
+  flag S, open_safe S L, if (L = []) (stash_in_safe S "hit") true, fail.
 ```
+
+The reason is Elpi's cost of binding: binding a variable of the goal
+to a term of a clause copies the term, and the route holds the other
+elements of each clause on the way (nested matrices included). At the
+bound most matching literals are refused (79 % of 175,908 matches on
+GEO222+1, 93 % of 141,366 on NUM468+2). Fetching the route only for the
+allowed ones lowers the CPU time by 4 to 22 % (medians of 6 interleaved
+runs: GEO222+1 2.25 → 2.16 s, GEO189+3 0.72 → 0.66 s, NUM468+2 1.21 →
+0.94 s), with the same extension counts. Another change of the same kind (the
+decomposition rule passing the clause as input instead of binding it)
+gave nothing measurable and was dropped.
 
 *Start and deepening* (l. 34-45). The start clause is a clause of the
 conjecture (setting `conj`) or a positive clause (`positiveC`, l. 92-100);
