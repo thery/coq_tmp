@@ -154,10 +154,29 @@ extension clause is what is left of the route from there:
 ```
 ext (step I Vs _ J R) Kp I' Vs' Es :-
   current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc I' Vs' Es.
+ext (last I Vs [mat J [cl I2 A] | _]) Kp I' Vs' Es :-   % see below
+  current I Kp Kc, entered J Kc, in-clause I Kc Vs,
+  inst A Ws Fs, ext (last I2 Ws Fs) Kc I' Vs' Es.
 ext R Kp I Vs Es :-
   head R I Vs, current I Kp Kc, not (in-clause I Kc Ws, Vs == Ws),
   beta R Es.
 ```
+
+The second rule copies a detail of nanoCoP. Its β-clause has no mark
+for a step of the route: `prove_ec` (l. 80) takes a first element that
+is a matrix of one clause, `[J^K:[ClaB2]|_]`, for a step. The β-clause
+of a literal of the clause itself (route `last`) has that shape when the
+first of its other elements is a matrix of one clause (a clause with
+variables under a β node, as $forall y. (q(y) and s)$ beside the
+literal). nanoCoP then takes it for a step: if the path went into that
+matrix of the copy in `MI`, the extension clause is that inner clause
+alone (a new copy, unless it is on the path with the same variables),
+tried before the usual one, the whole clause. The connected literal is
+not in it; the other elements of the clause are those of the copy in
+`MI`, proved elsewhere in the proof. nano does the same, so that its
+traces stay nanoCoP's (found on GRP644+1, below). A checker of the
+certificates will have to accept such steps (the clause `I` of `c-ext`
+is then the inner clause); their soundness is not checked here.
 
 *The bound* (l. 68-69): an extension into a clause without variables and
 without matrix (nanoCoP's `ground/1` on the clause: a matrix carries the
@@ -214,7 +233,15 @@ in the new-copy test that gave two solutions, the new-copy test itself
 (nanoCoP compares the variables after unification, `V\==V1`), the
 groundness of a clause holding a matrix, and `std.mem!` (input mode in
 Elpi 3: it does not bind `reo N`, so `reo` and one case of `comp` were
-ignored).
+ignored). A fifth was found later by the step counts on the TPTP sample
+(`../nanobench/README.md`): on GRP644+1 (`[cut,comp(7)]`) nanoCoP made
+1,776 extensions and nano 1,772. The traces part at nanoCoP's extension 1,036:
+at path length 2 nanoCoP extends the literal $not v_3(X)$ into clause
+524, then extends inside it once more, fails and goes on with clause
+512, where nano went to 512 at once (twice in the run: 4 steps). The
+literal $v_3(X)$ is in clause 512, next to a matrix whose only clause
+is 524, and the path was inside that matrix: the step shape above.
+With the rule for it the two traces are identical (1,776).
 
 *Elpi cost note.* Elpi's unification has the occurs check: binding a
 variable to a long list built before costs the length of the list. The

@@ -361,6 +361,16 @@ allowed nonground _ _ _ _ :-
 pred ext i:route, i:int, o:int, o:list ind, o:list elem.
 ext (step I Vs _ J R) Kp I' Vs' Es :-
   current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc I' Vs' Es.
+% nanoCoP recognizes a step of the route by the shape of the β-clause: a
+% first element that is a matrix of one clause (l. 80).  The β-clause of a
+% literal of the clause itself has that shape when the first of its other
+% elements is such a matrix: nanoCoP then takes it as a step and, if the
+% path went into that matrix of this copy, tries that one clause (a new
+% copy of it, unless on the path with the same variables) as extension
+% clause, before the usual one.  nano does the same.
+ext (last I Vs [mat J [cl I2 A] | _]) Kp I' Vs' Es :-
+  current I Kp Kc, entered J Kc, in-clause I Kc Vs,
+  inst A Ws Fs, ext (last I2 Ws Fs) Kc I' Vs' Es.
 ext R Kp I Vs Es :-
   head R I Vs, current I Kp Kc, not (in-clause I Kc Ws, Vs == Ws),
   beta R Es.

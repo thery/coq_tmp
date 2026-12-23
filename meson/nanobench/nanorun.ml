@@ -11,12 +11,17 @@
    the problem (t-f, ...) are global constants declared before Elpi is
    initialized; the connectives and tptp-eq are the program's constants.
    Quantifiers become λ-terms: bound variables are de Bruijn levels, x\ at
-   depth d binds level d.  The loading times go to stderr. *)
+   depth d binds level d.  The loading times go to stderr; on success it
+   prints the number of extension steps (STEPS) and the CPU time from the
+   problem handed to the prover to the end (CPU, seconds). *)
 
 open Elpi.API
 open Tptp
 
 let time = Unix.gettimeofday
+
+(* CPU time when the problem was handed to the prover (see [embed]). *)
+let cpu0 = ref 0.
 
 let () =
   let t0 = time () in
@@ -65,6 +70,7 @@ let () =
     let t = fm depth SMap.empty f in
     let t3 = time () in
     Printf.eprintf "LOAD %s tptp %.2f total %.2f\n%!" pname (t1 -. t0) (t3 -. t0);
+    cpu0 := Sys.time ();
     st, t, [] in
   let form = { Conversion.ty = TyName "form"; pp_doc = (fun _ () -> ());
                pp = (fun fmt _ -> Format.pp_print_string fmt "<form>");
@@ -87,5 +93,6 @@ let () =
                 "tptp-problem Name F, (extended :- bench-step, !) => run-problem Name [%s] F."
                 !set) in
   match Execute.once (Compile.optimize (Compile.query prog goal)) with
-  | Success _ -> Printf.printf "STEPS %d\n" !steps
+  | Success _ ->
+    Printf.printf "STEPS %d\nCPU %.3f\n" !steps (Sys.time () -. !cpu0)
   | Failure | NoMoreSteps -> exit 1

@@ -131,7 +131,7 @@ tptp2elpi (≤ 120 s, 8 GB) then elpi with `[cut, comp 7]`. Each process:
 complete search ended without proof: nanoCoP's "Non-Theorem"),
 `timeout`, `memout`, `error`, `transl` (translation failed, file mode);
 then the schedule entry that ended the run and its number of extension
-steps (nanorun counts the calls of nano's `extended` hook). `MEM`
+steps (nanorun counts the calls of nano's `extended` hook; it also prints the CPU time of the search). `MEM`
 sets the memory limit in KB (default 8000000). "proof time"
 is the prover time of the setting that proved it (`std.time` around
 `nano-set`), "wall" the wall time of the whole run of the problem.
@@ -205,8 +205,9 @@ of nanoCoP (not committed) counts its `prove_ec` successes. Measured on
 the same proving entry and the same count (from 2 to 26,625 steps).
 Three differ only by the entry (nanoCoP's entry 1 ran out of CPU under
 load 14 to 19; on GEO222+1, entry 1, both count 37,247 in an earlier
-trace). One differs: GRP644+1, entry 1, nanoCoP 1,776 and nano 1,772;
-not investigated yet.
+trace). One differed: GRP644+1, entry 1, nanoCoP 1,776 and nano 1,772: a
+detail of nanoCoP's extension clause that nano now copies (same
+traces, 1,776; ../nano/doc/nano.typ, "How the port was checked").
 
 These runs used 7f44dcc; the next commit only makes the bound check
 cheaper (same steps, ../nano/doc/nano.typ).
