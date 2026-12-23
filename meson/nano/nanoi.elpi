@@ -11,372 +11,10 @@
 % path, the lemmas and the copies in use, the certificate for the prefix
 % equations, a safe for the pathlim flag (doc/nanoi.typ).
 %
-% Sections: formulas; prefixes; matrix; reordering; start clauses; literal
-% database; certificates; prefix unification; equations and domains;
-% search; extension clause; start and deepening.
-%
-% Signatures: func for the deterministic predicates (checked by Elpi);
-% :nooc (no occurs check) only on predicates that build data, whose
-% outputs are fresh and bound to input data, each with its reason.  The
-% search and the prefix unification keep the occurs check: it makes them
-% sound, as nanoCoP-i's unify_with_occurs_check.
+% This file: the certificates and the rules that build them; the rest is
+% in nanoi-core.elpi, shared with nanoi-search.elpi (the search alone).
 
-% ------------------------------------------------------------------ formulas
-
-kind ind type.                       % individuals
-kind form type.
-type and, or, imp, iff form -> form -> form.
-type neg form -> form.
-type top, bot form.
-type all, ex (ind -> form) -> form.
-
-% [connective F]: F is not an atom.
-pred connective i:form.
-connective (and _ _).
-connective (or _ _).
-connective (imp _ _).
-connective (iff _ _).
-connective (neg _).
-connective top.
-connective bot.
-connective (all _).
-connective (ex _).
-
-% Polarity: p0 for the goal side, p1 for the hypotheses (Otten's F^0, F^1).
-kind pol type.
-type p0, p1 pol.
-
-% [flip P Q]: Q is the other polarity (-Lit / Lit, l. 64).
-func flip pol -> pol.
-flip p0 p1.
-flip p1 p0.
-
-% A position: the directions from a node up to the root (left: the first
-% child; the only child of ¬ and of a quantifier is left).  It names the
-% node, as Otten's index I.
-kind dir type.
-type left, right dir.
-typeabbrev pos (list dir).
-
-% ----------------------------------------------------------------- prefixes
-
-% A prefix is a list of characters: prefix constants, and prefix variables
-% (unification variables, bound only by the final unification, to [ps S]).
-% A constant or a Skolem term is Otten's I^FreeV or I^FreeV^Pre: the
-% position of its node and the variables in scope there (l. 132, 143-145).
-kind pre type.
-kind val type.
-type tv ind -> val.                      % a term variable
-type pv pos -> pre -> val.               % a prefix variable, its node
-type pc pos -> list val -> pre.          % a prefix constant
-type ps list pre -> pre.                 % the value of a prefix variable
-typeabbrev pstr (list pre).
-type sk pos -> list val -> pstr -> ind. % a Skolem term, with its prefix
-
-% ------------------------------------------------------------------- matrix
-
-% Otten's indexed matrix (bmatrix, l. 118-175): a matrix is a list of
-% clauses, a clause a list of elements (literals and nested matrices).  A
-% clause binds its own variables: those met since the clause above (FV).
-kind elem type.
-kind clause type.
-kind body type.
-type lit pol -> form -> pstr -> pos -> elem. % A^P, its prefix and position
-type mat pos -> list clause -> elem.         % a nested matrix
-type cla pos -> body -> clause.              % a clause and its position
-type bx pstr -> (ind -> body) -> body.       % a term variable, its prefix
-type bv pos -> (pre -> body) -> body.        % a prefix variable, its node
-type bd list elem -> body.                   % the elements
-
-% Settings (Otten's Set), in the context.
-kind setting type.
-type cut, scut, conj, noeq setting.
-type comp, reo int -> setting.
-pred setting o:setting.
-
-% [matrix Vs Q P F Pre N M]: M is the matrix of F^P with prefix Pre at the
-% position Q, under the variables Vs; N is its number of paths, a float:
-% Elpi's integers have 63 bits, Prolog's are unbounded.  nanoCoP-i has no ⊤
-% and ⊥ (doc/nanoi.typ).
-func matrix list val, pos, pol, form, pstr -> float, list clause.
-matrix _ Q P A Pre 1.0 [cla Q (bd [lit P A Pre Q])] :- % literal, l. 169-175
-  not (connective A), !.
-matrix _ Q p0 top _ 1.0 [cla Q (bd [])] :- !.          % ⊤^0: an empty clause
-matrix _ Q p1 bot _ 1.0 [cla Q (bd [])] :- !.          % ⊥^1: an empty clause
-matrix _ _ p0 bot _ 1.0 [] :- !.                       % ⊥^0: an empty matrix
-matrix _ _ p1 top _ 1.0 [] :- !.                       % ⊤^1: an empty matrix
-matrix Vs Q P (iff A B) Pre N M :- !,                  % l. 128-129
-  matrix Vs Q P (and (imp A B) (imp B A)) Pre N M.
-matrix Vs Q p0 (neg A) Pre N M :- !,                   % ¬^0: a constant, l. 131-134
-  matrix Vs [left|Q] p1 A {std.append Pre [pc Q Vs]} N M.
-matrix Vs Q p1 (neg A) Pre N M :- !,                   % ¬^1: a variable, l. 131-134
-  (pi v\ matrix [pv Q v|Vs] [left|Q] p0 A {std.append Pre [v]} N (M0 v)),
-  bind-v Q M0 M.
-matrix Vs Q p1 (all B) Pre N M :- !,                   % γ, ∀^1: l. 136-139
-  (pi v x\ matrix [tv x, pv Q v|Vs] [left|Q] p1 (B x) {std.append Pre [v]} N (M0 v x)),
-  (pi v\ bind-x {std.append Pre [v]} (M0 v) (M1 v)), bind-v Q M1 M.
-matrix Vs Q p0 (ex B) Pre N M :- !,                    % γ, ∃^0: l. 136-139
-  (pi x\ matrix [tv x|Vs] [left|Q] p0 (B x) Pre N (M0 x)), bind-x Pre M0 M.
-matrix Vs Q p0 (all B) Pre N M :- !,                   % δ, ∀^0: l. 141-146
-  std.append Pre [pc Q Vs] Pre1, matrix Vs [left|Q] p0 (B (sk Q Vs Pre1)) Pre1 N M.
-matrix Vs Q p1 (ex B) Pre N M :- !,                    % δ, ∃^1: l. 141-146
-  matrix Vs [left|Q] p1 (B (sk Q Vs Pre)) Pre N M.
-matrix Vs Q p0 (imp A B) Pre N M :- !,                 % α, ⇒^0: l. 148-155
-  alpha Vs Q p1 A p0 B {std.append Pre [pc Q Vs]} N M.
-matrix Vs Q p1 (and A B) Pre N M :- !,                 % α, ∧^1
-  alpha Vs Q p1 A p1 B Pre N M.
-matrix Vs Q p0 (or A B) Pre N M :- !,                  % α, ∨^0
-  alpha Vs Q p0 A p0 B Pre N M.
-matrix Vs Q p0 (and A B) Pre N [cla Q (bd Es)] :- !,   % β, ∧^0: l. 157-167
-  beta Vs Q p0 A p0 B Pre N Es.
-matrix Vs Q p1 (or A B) Pre N [cla Q (bd Es)] :- !,    % β, ∨^1
-  beta Vs Q p1 A p1 B Pre N Es.
-matrix Vs Q p1 (imp A B) Pre N [cla Q (bv Q v\ bd (Es v))] :- % β, ⇒^1
-  pi v\ beta [pv Q v|Vs] Q p0 A p1 B {std.append Pre [v]} N (Es v).
-
-% [alpha ...]: the clauses of both children, the one with fewer paths
-% first (l. 152-155).
-func alpha list val, pos, pol, form, pol, form, pstr -> float, list clause.
-alpha Vs Q PA A PB B Pre N M :-
-  matrix Vs [left|Q] PA A Pre NA MA, matrix Vs [right|Q] PB B Pre NB MB,
-  N is NA * NB, fewer-first NA MA NB MB M.
-
-% [beta ...]: the elements of a clause with both children, the one with
-% fewer paths first (l. 163-167).
-func beta list val, pos, pol, form, pol, form, pstr -> float, list elem.
-beta Vs Q PA A PB B Pre N Es :-
-  matrix Vs [left|Q] PA A Pre NA MA, matrix Vs [right|Q] PB B Pre NB MB,
-  N is NA + NB, elements [left|Q] MA EA, elements [right|Q] MB EB,
-  fewer-first NA EA NB EB Es.
-
-% [fewer-first NA A NB B L]: A then B, B first if A has more paths.
-% No occurs check: binds only its fresh output, to the input lists.
-:nooc
-func fewer-first float, list A, float, list A -> list A.
-fewer-first NA A NB B L :- if (NA > NB) (std.append B A L) (std.append A B L).
-
-% [elements Q M Es]: the matrix M of the child Q as elements of a clause:
-% one clause without variables is spliced in, any other matrix nested
-% (l. 166).
-% No occurs check: binds only its fresh output, to the input clauses.
-:nooc
-func elements pos, list clause -> list elem.
-elements _ [cla _ (bd Es)] Es :- !.
-elements Q M [mat Q M].
-
-% [bind-x P M M']: each clause of M binds the term variable (prefix P)
-% (nanoCoP-i copies the pending variables at each clause, l. 160-161).
-func bind-x pstr, (ind -> list clause) -> list clause.
-bind-x _ (x\ []) [] :- !.
-bind-x P (x\ [cla Q (B x)|Cs x]) [cla Q (bx P B)|Ds] :- bind-x P Cs Ds.
-
-% [bind-v N M M']: each clause of M binds the prefix variable of the node N.
-func bind-v pos, (pre -> list clause) -> list clause.
-bind-v _ (v\ []) [] :- !.
-bind-v N (v\ [cla Q (B v)|Cs v]) [cla Q (bv N B)|Ds] :- bind-v N Cs Ds.
-
-% A top-level matrix: plain, or, with [conj], the matrices of the
-% conclusion and of the premises (Otten's [!] separator, l. 120-124).
-kind mtx type.
-type plain list clause -> mtx.
-type split list clause -> list clause -> mtx.
-
-% [matrix-of F M]: the matrix of the problem F (bmatrix/3, l. 118-126).
-func matrix-of form -> mtx.
-matrix-of (imp A C) (split MC MA) :- setting conj, !,
-  matrix [] [left] p1 A [] _ MA0, matrix [] [right] p0 C [] _ MC0,
-  reorder MA0 MA, reorder MC0 MC.
-matrix-of F (plain M) :- matrix [] [] p0 F [] _ M0, reorder M0 M.
-
-% [clauses M Cs]: the clauses of M, conclusion first (l. 124).
-func clauses mtx -> list clause.
-clauses (plain M) M.
-clauses (split MC MA) M :- std.append MC MA M.
-
-% --------------------------------------------------------------- reordering
-
-% [reorder M M']: with [reo I], Otten's pseudo-random reordering of every
-% matrix (l. 122-126).
-func reorder list clause -> list clause.
-reorder M M' :- setting (reo I), !, reorder-matrix I M M'.
-reorder M M.
-
-% [reorder-matrix I M M']: the clauses reordered inside, then shuffled
-% (reorderC, l. 196-199).
-% No occurs check: binds only its fresh output, to the input clauses.
-:nooc
-func reorder-matrix int, list clause -> list clause.
-reorder-matrix I Cs Ds :-
-  std.map Cs (reorder-clause I) Cs1, std.length Cs L,
-  if (L = 0) (Ds = Cs1) (J is I mod (L * L), shuffle J Cs1 Ds).
-
-func reorder-clause int, clause -> clause.               % reorderM, l. 201-202
-reorder-clause I (cla Q B) (cla Q B1) :- reorder-body I B B1.
-
-func reorder-body int, body -> body.
-reorder-body I (bx P B) (bx P B1) :- pi x\ reorder-body I (B x) (B1 x).
-reorder-body I (bv N B) (bv N B1) :- pi v\ reorder-body I (B v) (B1 v).
-reorder-body I (bd Es) (bd Es1) :- std.map Es (reorder-elem I) Es1.
-
-func reorder-elem int, elem -> elem.
-reorder-elem I (mat J Cs) (mat J Ds) :- !, reorder-matrix I Cs Ds.
-reorder-elem _ E E.
-
-% [shuffle I L L']: I rounds of a split by 67·A mod 101 (mreord, l. 204-206).
-% No occurs check: binds only its fresh output, to the input elements.
-:nooc
-func shuffle int, list A -> list A.
-shuffle 0 L L :- !.
-shuffle I L L' :-
-  split-by I L X Y, std.append Y X L1, I1 is I - 1, shuffle I1 L1 L'.
-
-% [split-by A L X Y]: the elements of L at odd and even steps of the
-% sequence A, 67·A mod 101, ... (mreord1, l. 208-211).
-% No occurs check: binds only its fresh outputs, to the input elements.
-:nooc
-func split-by int, list A -> list A, list A.
-split-by _ [] [] [].
-split-by A [C|L] X Y :-
-  B is (67 * A) mod 101, P is B mod 2, split-by B L X0 Y0,
-  if (P = 1) (X = [C|X0], Y = Y0) (X = X0, Y = [C|Y0]).
-
-% ------------------------------------------------------------ start clauses
-
-% [positive C C']: C' is C without the clauses of its nested matrices that
-% have a literal of polarity 1; fails if C has one (positiveC, l. 184-187).
-func positive clause -> clause.
-positive (cla Q B) (cla Q B1) :- positive-body B B1.
-
-func positive-body body -> body.
-positive-body (bx P B) (bx P B1) :- pi x\ positive-body (B x) (B1 x).
-positive-body (bv N B) (bv N B1) :- pi v\ positive-body (B v) (B1 v).
-positive-body (bd Es) (bd Es1) :- positive-elems Es Es1.
-
-func positive-elems list elem -> list elem.
-positive-elems [] [].
-positive-elems [lit p0 A Pre Q|Es] [lit p0 A Pre Q|Es1] :- positive-elems Es Es1.
-positive-elems [mat J Cs|Es] [mat J [D|Ds]|Es1] :-     % a non-empty matrix
-  positive-clauses Cs [D|Ds], positive-elems Es Es1.
-
-func positive-clauses list clause -> list clause.        % positiveM, l. 189-191
-positive-clauses [] [].
-positive-clauses [C|Cs] Ds :-
-  if (positive C D) (Ds = [D|Ds1]) (Ds = Ds1), positive-clauses Cs Ds1.
-
-% [open B Vs Ds Es]: the elements Es of the body B, with fresh variables
-% Vs; Ds are the term variables with their prefixes (a copy, l. 54, 85).
-func open body -> list val, list (pair ind pstr), list elem.
-open (bx P B) [tv X|Vs] [pr X P|Ds] Es :- open (B X) Vs Ds Es.
-open (bv N B) [pv N V|Vs] Ds Es :- open (B V) Vs Ds Es.
-open (bd Es) [] [] Es.
-
-% --------------------------------------------------------- literal database
-
-% Otten's lit/4 facts (assert_matrix, assert_clauses, l. 100-113): each
-% literal with the way from a top clause down to it, one level per clause:
-% its position, variables, domains, other elements, and the nested matrix
-% to go on with (ClaB).
-kind level type.
-kind next type.
-type lv pos -> list val -> list (pair ind pstr) -> list elem -> next -> level.
-type here next.                          % the literal is in this clause
-type inside pos -> level -> next.        % it is in this nested matrix
-
-% gr: the clause of the literal has no variable (Grnd, l. 112).
-kind grnd type.
-type gr, ng grnd.
-
-kind entry type.
-type entry form -> pstr -> pos -> level -> grnd -> entry.
-
-% An entry abstracted over the variables of the clauses on its way.
-kind abs type -> type.
-type ax (ind -> abs A) -> abs A.
-type av (pre -> abs A) -> abs A.
-type done A -> abs A.
-
-% [fresh E E']: E' is E with fresh variables (a database copy).
-func fresh abs A -> A.
-fresh (ax F) E :- fresh (F _) E.
-fresh (av F) E :- fresh (F _) E.
-fresh (done E) E.
-
-% The clauses above a literal: position, variables, domains, other
-% elements, nested matrix entered.
-kind frame type.
-type frame pos -> list val -> list (pair ind pstr) -> list elem -> pos -> frame.
-
-% [leaf C Fs Us P E]: E is the entry of a literal of polarity P in the
-% clause C, below the frames Fs; Us are the variables bound above (all
-% solutions, in Otten's order: append(ClaD,[M|ClaE],C), l. 105).
-pred leaf i:clause, i:list frame, i:list val, o:pol, o:abs entry.
-leaf (cla I B) Fs Us P E :- leaf-body I B [] [] Fs Us P E.
-
-pred leaf-body i:pos, i:body, i:list val, i:list (pair ind pstr),
-  i:list frame, i:list val, o:pol, o:abs entry.
-leaf-body I (bx Pr B) Vs Ds Fs Us P (ax E) :-
-  pi x\ leaf-body I (B x) [tv x|Vs] [pr x Pr|Ds] Fs [tv x|Us] P (E x).
-leaf-body I (bv N B) Vs Ds Fs Us P (av E) :-
-  pi v\ leaf-body I (B v) [pv N v|Vs] Ds Fs [pv N v|Us] P (E v).
-leaf-body I (bd Es) Vs Ds Fs Us P E :-
-  pick Es X Others, leaf-elem X I {std.rev Vs} {std.rev Ds} Others Fs Us Es P E.
-
-% [leaf-elem X I Vs Ds Others Fs Us Es P E]: as [leaf], for the element X
-% of the clause I (variables Vs, domains Ds, elements Es, Others but X).
-pred leaf-elem i:elem, i:pos, i:list val, i:list (pair ind pstr), i:list elem,
-  i:list frame, i:list val, i:list elem, o:pol, o:abs entry.
-leaf-elem (lit P A Pre Q) I Vs Ds Others Fs Us Es P    % l. 111-113
-    (done (entry A Pre Q L G)) :-
-  wrap Fs (lv I Vs Ds Others here) L, ground-flag Us Es G.
-leaf-elem (mat J Cs) I Vs Ds Others Fs Us _ P E :-       % l. 106-110
-  std.mem Cs C, leaf C [frame I Vs Ds Others J|Fs] Us P E.
-
-% [pick L X L']: X is an element of L, L' the others in order.
-pred pick i:list A, o:A, o:list A.
-pick [X|L] X L.
-pick [Y|L] X [Y|L'] :- pick L X L'.
-
-% [wrap Fs L L']: the level L below the frames Fs.
-func wrap list frame, level -> level.
-wrap [] L L.
-wrap [frame I Vs Ds Others J|Fs] L L' :- wrap Fs (lv I Vs Ds Others (inside J L)) L'.
-
-% [ground-flag Us Es G]: G is gr if no variable of Us occurs in Es
-% (ground(C), l. 112).
-func ground-flag list val, list elem -> grnd.
-ground-flag Us Es ng :- std.exists Us (u\ occurs-in u Es), !.
-ground-flag _ _ gr.
-
-pred occurs-in i:val, i:list elem.
-occurs-in (tv X) Es :- occurs X Es.
-occurs-in (pv _ V) Es :- occurs V Es.
-
-% [with-index M G]: G with the facts [literal P K E] of the matrix M in
-% the context, in Otten's database order; K is the predicate symbol
-% (first-argument indexing, as Prolog's on lit/4).
-pred with-index i:mtx, i:prop.
-with-index M G :-
-  clauses M Cs, std.findall (leaf-of Cs _ _) Ls, with-literals {std.rev Ls} G.
-
-% [with-literals Ls G]: G with the literals Ls in the context; => puts a
-% clause before those given earlier, so the first of Ls comes last.
-pred with-literals i:list prop, i:prop.
-with-literals [] G :- G.
-with-literals [leaf-of _ P E|Ls] G :-
-  entry-key E K, (literal P K E => with-literals Ls G).
-
-pred leaf-of i:list clause, o:pol, o:abs entry.          % assert_matrix, l. 100-102
-leaf-of Cs P E :- std.mem Cs C, leaf C [] [] P E.
-
-% [entry-key E K]: K is the predicate symbol of the literal of E.
-func entry-key abs entry -> any.
-entry-key (ax F) K :- pi x\ entry-key (F x) K.
-entry-key (av F) K :- pi v\ entry-key (F v) K.
-entry-key (done (entry A _ _ _ _)) K :- key A K.
-
-% [key A K]: K is the predicate symbol of the atom A.
-func key form -> any.
-key A K :- constant A K _.
+accumulate nanoi-core.
 
 % ------------------------------------------------------------- certificates
 
@@ -388,11 +26,6 @@ kind cert type.
 kind clause-cert type.
 type cc pos -> list val -> list (pair ind pstr) -> list cert -> clause-cert.
 
-% A connection gives the equation S·W = T, S of polarity 1 (Otten's
-% Pre=PreN, W his fresh variable, l. 217-218).
-kind eqn type.
-type eqn pstr -> pre -> pstr -> eqn.
-
 % The certificates of the elements give their positions.
 type c-start clause-cert -> cert.          % the start clause
 type c-mat pos -> clause-cert -> cert.     % a clause of a nested matrix
@@ -402,65 +35,7 @@ type c-ext pos -> pos -> clause-cert -> eqn -> list val -> cert.
   % extension: the literal, the extension clause, the variables of all the
   % clauses on the way to the literal
 
-% ------------------------------------------------------- prefix unification
-
-% [prefix-unify S W T]: S·W = T, S the prefix of the literal of polarity 1,
-% W a new variable; all solutions on backtracking (prefix_unify, l. 216-219).
-pred prefix-unify i:pstr, i:pre, i:pstr.
-prefix-unify S W T :- flat S S1, std.append S1 [W] S2, flat T T1, tunify S2 [] T1.
-
-% [flat S S']: the characters of S, values of bound variables spliced in
-% (flatten, l. 218).
-func flat pstr -> pstr.
-flat [] [].
-flat [X|S] [X|L] :- var X, !, flat S L.
-flat [ps P|S] L :- !, flat P L1, flat S L2, std.append L1 L2 L.
-flat [C|S] [C|L] :- flat S L.
-
-% [tunify S Z T]: Otten and Kreitz's T-string unification, rule for rule
-% as Otten's tunify (ARQNL 2016, Fig. 4); Z is the part of T already
-% given to the variable at the head of S.
-pred tunify i:pstr, i:pstr, i:pstr.
-tunify [] [] [].                                          % l. 221
-tunify [] [] [X|T] :- tunify [X|T] [] [].                 % l. 222
-tunify [X|S] [] [Y|T] :- same-char X Y, !, tunify S [] T. % l. 223-225
-tunify [C|S] [] [V|T] :- not (var C), !, var V,           % l. 226
-  tunify [V|T] [] [C|S].
-tunify [V|S] Z [] :- V = ps Z, tunify S [] [].            % l. 227
-tunify [V|S] [] [C|T] :- not (var C), V = ps [],          % l. 228
-  tunify S [] [C|T].
-tunify [V|S] Z [C1, C2|T] :- not (var C1), not (var C2),  % l. 229-231
-  std.append Z [C1] Z1, V = ps Z1, tunify S [] [C2|T].
-tunify [V, X|S] [] [V1|T] :- var V1,                      % l. 232
-  tunify [V1|T] [V] [X|S].
-tunify [V, X|S] [Z1|Z] [V1|T] :- var V1,                  % l. 233-235
-  std.append [Z1|Z] [W] Z2, V = ps Z2, tunify [V1|T] [W] [X|S].
-tunify [V|S] Z [X|T] :- shift S T X,                      % l. 236-237
-  std.append Z [X] Z1, tunify [V|S] Z1 T.
-
-% [same-char X Y]: the same variable, or two constants that unify.
-pred same-char i:pre, i:pre.
-same-char X Y :- var X, !, var Y, same_var X Y.
-same-char X Y :- not (var Y), X = Y.
-
-% [shift S T X]: the guard of l. 236, (S=[]; T\=[]; \+var(X)).
-func shift pstr, pstr, pre.
-shift [] _ _ :- !.
-shift _ [_|_] _ :- !.
-shift _ _ X :- not (var X).
-
-% ---------------------------------------------------- equations and domains
-
-% [check P Pre Pre']: the prefixes of a connection, the first of polarity
-% P, can be made equal (\+ \+ prefix_unify, l. 70, 75).
-func check pol, pstr, pstr.
-check p1 S T :- not (not (prefix-unify S _ T)).
-check p0 T S :- not (not (prefix-unify S _ T)).
-
-% [equation P Pre Pre' E]: the equation of the connection (Pre=PreN).
-func equation pol, pstr, pstr -> eqn.
-equation p1 S T (eqn S _ T).
-equation p0 T S (eqn S _ T).
+% ------------------------------------------------------------ certificate data
 
 % [solve C]: the domain conditions, then the equations of the proof C
 % (l. 41); C holds them, in the order of Otten's VarS and PreS.
@@ -490,53 +65,7 @@ equations [c-red _ _ E|Rest] [E|Es] :- equations Rest Es.
 equations [c-ext _ _ (cc _ _ _ Cs) E _|Rest] [E|Es] :-
   std.append {equations Cs} {equations Rest} Es.
 
-pred domain-all i:list (pair ind pstr).                  % domain_cond, l. 242-243
-domain-all [].
-domain-all [pr X P|Ds] :- addco X P, domain-all Ds.
-
-% [addco X P]: the Skolem terms of the value of X have prefixes that are
-% initial parts of P (Otten 2005, Lemma 1; addco, l. 245-247).
-pred addco i:ind, i:pstr.
-addco X _ :- var X, !.
-addco (sk _ _ P1) P :- !, prefix-unify P1 _ P.
-:untyped
-addco T P :- constant T _ Args, addco-all Args P.
-
-pred addco-all i:list ind, i:pstr.
-addco-all [] _.
-addco-all [X|Xs] P :- addco X P, addco-all Xs P.
-
-pred unify-all i:list eqn.                               % prefix_unify, l. 216-219
-unify-all [].
-unify-all [eqn S W T|Es] :- prefix-unify S W T, unify-all Es.
-
-% ------------------------------------------------------------------- search
-
-% Path lengths left before the limit, as a unary number (no arithmetic in
-% the search loop).
-kind nat type.
-type z nat.
-type s nat -> nat.
-
-% Clause instances (Otten's K): eigenvariables; root is the parent of the
-% top clauses.
-kind copy type.
-type root copy.
-
-% The search context, extended with => and so undone on backtracking.
-:index(1 1)
-pred literal o:pol, o:any, o:abs entry.   % the database (lit/4)
-pred on-path o:pol, o:form, o:pstr, o:pos. % Path
-pred lemma o:pol, o:form, o:pstr.          % Lem
-pred entered o:pos, o:copy.                % PI: a matrix entered in an instance
-pred on-clause o:pos, o:copy.              % PI: a clause instance
-pred instance o:copy, o:pos, o:copy, o:list val.
-  % MI: in the instance of its parent, the latest instance of a clause
-func hits -> safe.                         % the pathlim flag
-
-% The rest of a clause instance whose variables are already chosen (the
-% e-clause's J^K:[ClaB2], l. 87).
-type sub pos -> pos -> list val -> list (pair ind pstr) -> list elem -> elem.
+% ------------------------------------------------------------------- rules
 
 % [prove B K Es Cs]: Cs proves the elements Es of the instance K, with B
 % path extensions left.
@@ -560,11 +89,6 @@ pred enter i:nat, i:copy, i:pos, i:pos, i:list val, i:list elem, o:list cert.
 enter B K J I Vs Es Ps :-
   entered J K => on-clause I K => instance K I K Vs => prove B K Es Ps.
 
-% [regular Es]: no literal of Es is on the path (l. 63).
-func regular list elem.
-regular Es :-
-  not (std.mem Es (lit P A Pre _), on-path P A' Pre' _, A' == A, Pre' == Pre).
-
 % [close B P A Pre Q C]: the literal A^P (prefix Pre, position Q) is
 % closed by a lemma, a reduction or an extension.
 pred close i:nat, i:pol, i:form, i:pstr, i:pos, o:cert.
@@ -579,51 +103,12 @@ close B P A Pre Q (c-ext Q Q' (cc I Vs Ds Cs) E Way) :-   % extension, l. 72-78
   pi k\ on-path P A Pre Q => on-clause I k => instance Parent I k Vs =>
         prove B' k Es Cs.
 
-% [within B G B']: an extension may go on, B' extensions are left after
-% it: a clause without variables is not limited; at the limit, the flag
-% is set (l. 73-74).
-pred within i:nat, i:grnd, o:nat.
-within (s B) _ B :- !.
-within z gr z :- !.
-within z ng _ :- hits S, open_safe S [], stash_in_safe S "hit", fail.
-
-% ---------------------------------------------------------- extension clause
-
-% [e-clause Parent L Parent' I Vs Ds Es]: the extension clause of the way
-% L (prove_ec, l. 85-95).
-pred e-clause i:copy, i:level, o:copy, o:pos, o:list val,
-  o:list (pair ind pstr), o:list elem.
-% l. 87-92: the path entered the latest instance; go down in it
-e-clause Parent (lv I Vs _ _ (inside J L)) Parent' I' Vs' Ds' Es' :-
-  latest Parent I K V, entered J K, Vs = V,
-  e-clause K L Parent' I' Vs' Ds' Es'.
-% l. 94-95: a new instance
-e-clause Parent (lv I Vs Ds Others N) Parent I Vs Ds Es :-
-  new-allowed Parent I Vs, rest-of N Others Es.
-
-% [latest P I K V]: K, with the variables V, is the latest instance of the
-% clause I in the instance P (MIA,[(I^K1)^V1:Cla1|MIB], l. 86).
-func latest copy, pos -> copy, list val.
-latest P I K V :- instance P I K V, !.
-
-% [new-allowed P I Vs]: a new instance is allowed unless the latest one is
-% on the path and the clause has no variable (l. 94).
-func new-allowed copy, pos, list val.
-new-allowed _ _ [_|_] :- !.
-new-allowed P I [] :- not (latest P I K _, on-clause I K).
-
 % [way L Vs]: the variables of all the clauses of the way L.
 func way level -> list val.
 way (lv _ Vs _ _ here) Vs.
 way (lv _ Vs _ _ (inside _ L)) Ws :- std.append Vs {way L} Ws.
 
-% [rest-of N Others Es]: the elements of the e-clause (ClaB1, l. 95).
-func rest-of next, list elem -> list elem.
-rest-of here Others Others.
-rest-of (inside J (lv I Vs Ds Os N)) Others [sub J I Vs Ds Es|Others] :-
-  rest-of N Os Es.
-
-% ------------------------------------------------------- start and deepening
+% ---------------------------------------------------------------- start rule
 
 % [start B M C]: the start clause proved with B extensions, then the prefix
 % equations solved (start rule, l. 35-41).
@@ -632,46 +117,10 @@ start B M C :-
   start-clause M (cla I Bd), open Bd Vs Ds Es, C = c-start (cc I Vs Ds Cs),
   (pi k\ on-clause I k => instance root I k Vs => prove B k Es Cs), solve C.
 
-% [start-clause M C]: with [scut], the first one only; with [conj], a
-% clause of the conclusion; otherwise a positive clause (l. 36-39).
-pred start-clause i:mtx, o:clause.
-start-clause M C :- setting scut, !, first-start M C, !.
-start-clause (split MC _) C :- !, std.mem MC C.
-start-clause (plain M) C :- std.mem M C0, positive C0 C.
-
-pred first-start i:mtx, o:clause.
-first-start (split [C|_] _) C.
-first-start M C :- clauses M Cs, std.mem Cs C0, positive C0 C.
-
-% [search M Set N C]: path limit N, then the next one if the limit was hit
-% (or the complete search from comp(N)); comp: complete search if the
-% limit was not hit (l. 43-47).  [bound N] in the context stops at N
-% (tests).
-pred search i:mtx, i:list setting, i:int, o:cert.
-search M Set N C :-
-  new_safe S, ( with Set (hits S => start {nat N} M C)
-              ; next M Set N S C ).
-
-pred next i:mtx, i:list setting, i:int, i:safe, o:cert.
-next M Set N S C :- open_safe S [_|_], !, not (bound N),
-  if (std.mem! Set (comp N)) (search M [] 1 C) (N1 is N + 1, search M Set N1 C).
-next M Set _ _ C :- std.mem! Set (comp _), !, search M [] 1 C.
-
-pred bound o:int.
-
-func nat int -> nat.
-nat 0 z :- !.
-nat N (s M) :- N1 is N - 1, nat N1 M.
-
-% [with Set G]: G with the settings Set in the context.
-pred with i:list setting, i:prop.
-with [] G :- G.
-with [S|Set] G :- setting S => with Set G.
-
 % [nanoi-with Set F C]: C proves F with the settings Set (prove2, l. 30-32).
 pred nanoi-with i:list setting, i:form, o:cert.
 nanoi-with Set F C :-
-  with Set (matrix-of F M), with-index M (search M Set 1 C).
+  with Set (matrix-of F M), with-index M (search Set 1 (b\ start b M C)).
 
 % [nanoi F C]: Otten's default settings [cut,comp(6)] (prove/2, l. 28).
 pred nanoi i:form, o:cert.
