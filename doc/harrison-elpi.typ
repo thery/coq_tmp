@@ -957,9 +957,8 @@ proof found"). The unification tests already check `f(x,g(y)) = f(y,x)`.
   set D only the sets starting with a literal of D are tested, instead of
   all the n#super[2] pairs: 220 → 140 µs for the 12 clauses of one
   disjunct of p34 (alternated in one process); `gilmore p45` 0.26 → 0.23
-  s. The formula transformations (`psimplify`, `nnf`, `nenf`, `prenex`,
-  `pullquants`, `rawdnf`, `distrib`) are `:nooc` (no gain measurable on
-  the whole runs).
+  s. Declaring the formula transformations (`psimplify`, `nnf`, `prenex`,
+  ...) `:nooc` gave no measurable gain; they keep the check.
 
 = Timings and line counts
 
