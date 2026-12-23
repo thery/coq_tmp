@@ -47,9 +47,19 @@ reo 48,cut|n|1
 reo 64,scut|n|1
 |y|99'
 
-# [attempt ROOT PATH SETTING CPU WALL]: one nanorun; prints "proved T N",
-# "failed T N" (T seconds, N extension steps), or how it ended (timeout,
-# memout, error).
+# [verdict]: reads the output of a run (ending with "rc=CODE") on stdin;
+# prints "proved T N", "failed T N" (T seconds, N extension steps, none in
+# file mode), or how it ended (memout, timeout, error).
+verdict () {
+  local r; r=$(cat)
+  if printf '%s\n' "$r" | grep -q '^RESULT '; then
+    printf '%s\n' "$r" | awk '/^RESULT /{ r = $3 " " $4 } /^STEPS /{ n = $2 } END { print r, n }'
+  elif printf '%s' "$r" | grep -q -i -E 'out of memory|stack overflow'; then echo memout
+  elif printf '%s' "$r" | grep -q -E 'rc=(124|137|152)$'; then echo timeout
+  else echo error; fi
+}
+
+# [attempt ROOT PATH SETTING CPU WALL]: one nanorun, its verdict.
 attempt () {
   local root=$1 p=$2 st=$3 cpu=$4 wall=$5 noeq= r n
   n=$(basename "$p" .p)
@@ -61,11 +71,7 @@ attempt () {
           $noeq -set "$(echo "$st" | sed 's/,/, /g')" -root "$root" "$root/$p") 2>&1
        echo "rc=$?")
   printf '%s\n' "$r" >> "$WORK/log/$n.log"
-  if printf '%s\n' "$r" | grep -q '^RESULT '; then
-    printf '%s\n' "$r" | awk '/^RESULT /{ r = $3 " " $4 } /^STEPS /{ n = $2 } END { print r, n }'
-  elif printf '%s' "$r" | grep -q -i -E 'out of memory|stack overflow'; then echo memout
-  elif printf '%s' "$r" | grep -q -E 'rc=(124|137|152)$'; then echo timeout
-  else echo error; fi
+  printf '%s\n' "$r" | verdict
 }
 
 # One problem: $1 root, $2 path, $3 status.
@@ -101,17 +107,13 @@ one () {
           cd "$here" && timeout $((3 * TIMEOUT + 30)) nice -n 19 elpi -I ../nano -I . -exec run "$out") 2>&1; echo "rc=$?")
     printf '%s\n' "$r" > "$WORK/log/$n.log"
     [ -n "$KEEP" ] || rm -f "$out"
-    if printf '%s\n' "$r" | grep -q '^RESULT '; then
-      read -r res pt <<< "$(printf '%s\n' "$r" | awk '/^RESULT /{ print $3, $4 }')"
-    elif printf '%s' "$r" | grep -q -i -E 'out of memory|stack overflow'; then res=memout
-    elif printf '%s' "$r" | grep -q -E 'rc=(124|137|152)$'; then res=timeout
-    else res=error; fi
+    read -r res pt <<< "$(printf '%s\n' "$r" | verdict)"
     last=1
   fi
   case $res in proved|failed) ;; *) pt=- ns=- ;; esac
   echo "$p $s $res $pt $(echo "$(date +%s.%N) $t0" | awk '{ printf "%.2f", $1 - $2 }') $last ${ns:--}"
 }
-export -f one attempt; export here
+export -f one attempt verdict; export here
 
 [ $# -eq 3 ] || { echo "usage: $0 ROOT LIST OUT"; exit 2; }
 root=$(cd "$1" && pwd); list=$2; res=$3

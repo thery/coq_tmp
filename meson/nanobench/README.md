@@ -9,9 +9,9 @@ libraries are not in the repository.
 | [tptp.ml](tptp.ml) | 418 | TPTP/ILTP fof+cnf parser, nanoCoP's formula and equality axioms (OCaml) |
 | [nanorun.ml](nanorun.ml) | 98 | runs `nano` with one setting on a problem given to Elpi as a term (OCaml, Elpi API) |
 | [tptp2elpi.ml](tptp2elpi.ml) | 77 | translator TPTP/ILTP → λProlog problem file (OCaml) |
-| [bench.elpi](bench.elpi) | 21 | driver: runs `nano` with a setting on the problem |
+| [bench.elpi](bench.elpi) | 23 | driver: runs `nano` with a setting on the problem |
 | [select.sh](select.sh) | 55 | builds the problem lists of [lists/](lists) |
-| [run.sh](run.sh) | 122 | runs a list with nanoCoP's strategy schedule (or one setting), one line per problem |
+| [run.sh](run.sh) | 127 | runs a list with nanoCoP's strategy schedule (or one setting), one line per problem |
 | [summary.sh](summary.sh) | 17 | results table of a run |
 | [results/](results) | | raw results (`path status result prover-s wall-s [entry steps]`; steps-*, speed-*: comparison with nanoCoP) |
 

@@ -1,10 +1,9 @@
-% Driver for the TPTP problems.  Old path: each translated problem file
-% starts with "accumulate bench." and gives one [bench-problem Name F]
-% clause, [run] runs it with nanoCoP's default settings [cut, comp 7].
-% New path (nanorun): the query is [tptp-problem Name F, run-problem Name
-% Set F], tptp-problem being a builtin of nanorun.  [run-problem] prints
-% "RESULT Name proved|failed Seconds" (prover time only, std.time; failed:
-% the search with these settings ended without a proof).
+% Driver for the TPTP problems (run.sh).
+% Term mode (nanorun): the query is [tptp-problem Name F, run-problem Name
+% Set F], tptp-problem being a builtin of nanorun.
+% File mode (tptp2elpi): each translated problem file starts with
+% "accumulate bench." and gives one [bench-problem Name F] clause; [run]
+% runs it with nanoCoP's default settings [cut, comp 7].
 
 accumulate nano.
 
@@ -12,6 +11,9 @@ type tptp-eq ind -> ind -> form.     % TPTP equality, a plain predicate
 
 pred bench-problem o:string, o:form.
 
+% [run-problem Name Set F]: prints "RESULT Name proved|failed Seconds"
+% (prover time only, std.time; failed: the search with the settings Set
+% ended without a proof).
 pred run-problem i:string, i:list opt, i:form.
 run-problem Name Set F :-
   std.time (if (nano-set Set F _) (R = "proved") (R = "failed")) T,
