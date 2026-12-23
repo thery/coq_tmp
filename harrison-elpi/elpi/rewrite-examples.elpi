@@ -6,11 +6,16 @@ accumulate fol.
 accumulate rewrite.
 accumulate check.
 
-example "rewrite 3 * 2 + 4" (
-  Eqs = ["0 + x = x", "S(x) + y = S(x + y)", "0 * x = 0", "S(x) * y = y + x * y"],
-  std.map Eqs parse Fs, rules Fs Rs,
-  print "Rules (each equation used from left to right):", std.forall Eqs (e\ print "  " {rex.replace " = " " -> " e}),
-  T = {parset "S(S(S(0))) * S(S(0)) + S(S(S(S(0))))"}, print {calc ("Term: " ^ {ppt T})},
+% Rewriting the term S with the equations Eqs, each used from left to right,
+% gives the normal form N: prints the rules, the term and its normal form.
+pred rewrites-to i:list string, i:string, i:string.
+rewrites-to Eqs S N :- std.map Eqs parse Fs, rules Fs Rs,
+  print "Rules (each equation used from left to right):", std.forall Eqs (e\ print "  " {rex.replace " = " " → " e}),
+  T = {parset S}, print {calc ("Term: " ^ {ppt T})},
   (Rs => rewrite T R),
   print {calc ("rewrite (to normal form): " ^ {ppt R})},
-  R = {parset "S(S(S(S(S(S(S(S(S(S(0))))))))))"}).
+  R = {parset N}.
+
+example "rewrite 3 * 2 + 4" (rewrites-to
+  ["0 + x = x", "S(x) + y = S(x + y)", "0 * x = 0", "S(x) * y = y + x * y"]
+  "S(S(S(0))) * S(S(0)) + S(S(S(S(0))))" "S(S(S(S(S(S(S(S(S(S(0))))))))))").

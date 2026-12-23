@@ -105,6 +105,7 @@ section.chapter > header { display: flex; gap: 18px; align-items: flex-start; ma
   color: var(--accent-ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 6px 18px -8px var(--accent); }
 .chapter header .sub { color: var(--muted); font-size: .95rem; margin-top: .1rem; }
 .file-tag { font: 500 .78rem "Mono"; color: var(--muted); background: var(--bg2); border-radius: 6px; padding: .15em .5em; margin-left: .3em; white-space: nowrap; }
+.idea p { margin: .25rem 0; } .idea ol { margin: .35rem 0 .25rem; padding-left: 1.4rem; } .idea li { margin: .12rem 0; }
 .idea { font-size: 1.07rem; color: var(--ink); border-left: 3px solid var(--accent); padding: .2rem 0 .2rem 1.1rem; margin: 1.2rem 0; }
 .defs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 1.2rem 0; }
 .def { background: var(--bg); border-radius: 10px; padding: .75rem 1rem; font-size: .93rem; line-height: 1.5; border: 1px solid var(--rule); }
@@ -141,6 +142,12 @@ figure.fig figcaption b { color: var(--ink); }
 .stepbar .pips i.on { background: var(--accent); }
 .stepcap { min-height: 3em; font-size: .93rem; color: var(--ink); margin-top: 8px; padding: .55rem .9rem; background: var(--card); border-radius: 9px; border: 1px solid var(--rule); }
 ol.captions { display: none; }
+/* the state of a stepper figure, written out (classes, substitution, clauses, rules...) */
+.figstate { display: grid; gap: 3px; margin: 10px auto 0; max-width: 720px; font: 500 .84rem/1.5 "Mono", monospace; color: var(--ink); }
+.figstate > div { background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: .3rem .7rem; }
+.figstate > div.hidden-step { display: none; }
+.figstate b { font: 650 .8rem "Text", sans-serif; color: var(--ink2); margin-right: .4em; }
+.figstate .ok { color: var(--good); font-weight: 700; } .figstate .ko { color: var(--bad); font-weight: 700; }
 [data-step], [data-until] { transition: opacity .45s ease, transform .45s ease; }
 .hidden-step { opacity: 0 !important; pointer-events: none; }
 .dim-step { opacity: .16; }
@@ -169,6 +176,8 @@ svg .mark-bad { fill: var(--bad); font-family: "Text"; font-weight: 800; font-si
 svg .mark-good { fill: var(--good); font-family: "Text"; font-weight: 800; font-size: 18px; }
 svg .arc { fill: none; stroke-width: 2; }
 svg .arc.k-sub { stroke: var(--sub); } svg .arc.k-var { stroke: var(--var); } svg .arc.k-bad { stroke: var(--bad); } svg .arc.k-good { stroke: var(--good); }
+svg .arc.k-cls { stroke: var(--cls); } svg .arc.k-pos { stroke: var(--pos); } svg .arc.k-neg { stroke: var(--neg); } svg .arc.k-muted { stroke: var(--muted); }
+svg .lbg { fill: var(--bg); }
 svg .box { fill: var(--card); stroke: var(--rule); stroke-width: 1.3; }
 svg .box.k-cls { fill: var(--cls-bg); stroke: var(--cls); }
 svg .box.k-sub { fill: var(--sub-bg); stroke: var(--sub); }
@@ -298,3 +307,10 @@ footer .card { background: var(--card); border-radius: var(--radius); box-shadow
   figure.fig { padding: 12px 10px; margin-left: -6px; margin-right: -6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* discreet links to Wikipedia, for further reading only */
+a.wp { font-size: .78em; color: var(--muted); border-bottom: 1px dotted var(--rule); white-space: nowrap; }
+a.wp:hover { color: var(--accent); }
+.hero-art svg .lbg { fill: none; }
+.arr { font-family: "Text", sans-serif; font-size: 1.25em; line-height: 1; }
+svg .t-arr { font-family: "Text", sans-serif; font-size: 1.25em; }
+table.tt.compact { font-size: .8rem; } table.tt.compact td, table.tt.compact th { white-space: nowrap; padding: .3em .7em; }

@@ -2,7 +2,8 @@
 //  - tree(spec): a tidy tree as SVG. spec = {tree, flip?, gx?, gy?}; a node is
 //    {t: label, k: kind (pos neg var sub cls bad good op plain), s: step at which it
 //    appears, e: edge label, ek: edge kind, m: mark under the node ("x" closed, "ok"),
-//    ms: step of the mark, c: children}. flip draws the root at the bottom.
+//    ms: step of the mark, mt: text written under the mark (from step ms), c: children}.
+//    flip draws the root at the bottom.
 //  - stepper(figure): the elements with data-step="k" appear at step k, those with
 //    data-until="k" disappear at step k; captions from <ol class="captions">.
 const NS = 'http://www.w3.org/2000/svg';
@@ -11,15 +12,16 @@ const CW = 7.9, NH = 28;
 
 function measure(n) {
   n.w = Math.max(30, [...n.t].length * CW + 18);
+  n.nw = n.mt ? Math.max(...n.mt.split('\n').map(l => [...l].length * 6.8 + 10)) : 0;
   (n.c || []).forEach(measure);
 }
 function place(n, x0, gx) {
   const cs = n.c || [];
-  if (!cs.length) { n.span = n.w; n.x = x0 + n.w / 2; return; }
+  if (!cs.length) { n.span = Math.max(n.w, n.nw); n.x = x0 + n.span / 2; return; }
   let x = x0;
   cs.forEach((c, i) => { place(c, x, gx); x += c.span + gx; });
   const inner = x - gx - x0;
-  n.span = Math.max(n.w, inner);
+  n.span = Math.max(n.w, n.nw, inner);
   const shift = (n.span - inner) / 2;
   if (shift > 0) cs.forEach(c => shiftTree(c, shift));
   n.x = (cs[0].x + cs[cs.length - 1].x) / 2;
@@ -30,7 +32,8 @@ function depth(n) { return 1 + Math.max(0, ...(n.c || []).map(depth)); }
 export function tree(spec) {
   const root = spec.tree, gx = spec.gx ?? 18, gy = spec.gy ?? 62;
   measure(root); place(root, 0, gx);
-  const D = depth(root), H = (D - 1) * gy + NH + 34, W = root.span;
+  const notes = []; (function f(n) { if (n.mt) notes.push(n); (n.c || []).forEach(f); })(root);
+  const D = depth(root), H = (D - 1) * gy + NH + 34 + (notes.length ? 34 : 0), W = root.span;
   const y = d => spec.flip ? H - 26 - NH / 2 - d * gy : 14 + NH / 2 + d * gy;
   let edges = '', nodes = '', labels = '';
   const walk = (n, d, parent) => {
@@ -43,7 +46,9 @@ export function tree(spec) {
         const vertical = Math.abs(n.x - parent.x) < 4;
         const lx = vertical ? n.x + 9 : (parent.x + n.x) / 2 + (n.x > parent.x ? 8 : -8), ly = my + 4;
         const anchor = vertical || n.x > parent.x ? 'start' : 'end';
-        labels += `<text class="elabel" data-step="${es}" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(n.e)}</text>`;
+        const lw = [...n.e].length * 6.7 + 6, rx = anchor === 'start' ? lx - 3 : lx - lw + 3;
+        labels += `<g data-step="${es}"><rect class="lbg" x="${rx}" y="${ly - 11}" width="${lw}" height="15" rx="3"/>` +
+          `<text class="elabel" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(n.e)}</text></g>`;
       }
     }
     nodes += `<g class="node k-${n.k || 'plain'}" data-step="${s}"><rect x="${n.x - n.w / 2}" y="${cy - NH / 2}" width="${n.w}" height="${NH}" rx="8"/>` +
@@ -51,6 +56,11 @@ export function tree(spec) {
     if (n.m) {
       const my = cy + (spec.flip ? -NH / 2 - 8 : NH / 2 + 19);
       nodes += `<text class="${n.m === 'x' ? 'mark-bad' : 'mark-good'}" data-step="${n.ms ?? s}" x="${n.x}" y="${my}" text-anchor="middle">${n.m === 'x' ? '✕' : '✓'}</text>`;
+    }
+    if (n.mt) {
+      const lines = n.mt.split('\n'), ty = cy + NH / 2 + (n.m ? 36 : 16);
+      nodes += `<text class="t-small mnote" data-step="${n.ms ?? s}" x="${n.x}" y="${ty}" text-anchor="middle">` +
+        lines.map((l, i) => `<tspan x="${n.x}" dy="${i ? 14 : 0}">${esc(l)}</tspan>`).join('') + `</text>`;
     }
     (n.c || []).forEach(c => walk(c, d + 1, n));
   };

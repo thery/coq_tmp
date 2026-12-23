@@ -4,19 +4,19 @@
   "examples": [
    {
     "name": "lpo: not f(x,x,x) > g(x,y)",
-    "goal": "[bigger \"f\" \"g\"] => pi x y\\ (var-c x => var-c y =>\n  not (lpo-gt (fn \"f\" [x, x, x]) (fn \"g\" [x, y]))),\n  print \"lpo (lexicographic path order, g < f): f(x,x,x) > g(x,y) is false (y does not occur on the left)\""
+    "goal": "lpo-greater [\"g\", \"f\"] \"f(x,x,x)\" \"g(x,y)\" ff"
    },
    {
     "name": "lpo x * y < (x * y) * z",
-    "goal": "pi x y z\\ (var-c x => var-c y => var-c z =>\n  lpo-gt (fn \"*\" [fn \"*\" [x, y], z]) (fn \"*\" [x, fn \"*\" [y, z]])),\n  print \"lpo (lexicographic path order): (x * y) * z > x * (y * z) is true\""
+    "goal": "lpo-greater [] \"(x * y) * z\" \"x * (y * z)\" tt"
    },
    {
     "name": "critical pairs f(f(x)) = g(x)",
-    "goal": "generalize {parse \"f(f(x)) = g(x)\"} E, critical-pairs E E Ps, std.length Ps 2,\n  show \"Critical pairs of f(f(x)) = g(x) with itself:\" \"=\" Ps"
+    "goal": "critical-pairs-of \"f(f(x)) = g(x)\" 2"
    },
    {
     "name": "group complete, 32 equations, rewrite to z",
-    "goal": "eqs [\"1 * x = x\", \"i(x) * x = 1\", \"(x * y) * z = x * y * z\"] Es,\n  show \"Input equations:\" \"=\" Es, print \"Order of the symbols: 1 < * < i\",\n  precedence [\"1\", \"*\", \"i\"] Ps, (Ps => (std.map Es (e\\ orient {generalize e}) Es1,\n  solutions (p\\ sigma E1 E2 Cs\\ std.mem Es1 E1, std.mem Es1 E2, critical-pairs E1 E2 Cs, std.mem Cs p) Cs0,\n  complete Es1 [] {setify Cs0} R)), std.length R N,\n  print {calc (\"Rewrite system obtained by completion (not interreduced): \" ^ {count N \"rule\" \"rules\"})}, N = 32,\n  S = {parset \"i(x * i(x)) * (i(i((y * z) * u) * y) * i(u))\"},\n  rules-of R Rs, (Rs => rewrite S T),\n  print {calc (\"with these rules \" ^ {ppt S} ^ \" rewrites to \" ^ {ppt T})}, T = fvar \"z\""
+    "goal": "completes-unreduced [\"1\", \"*\", \"i\"]\n  [\"1 * x = x\", \"i(x) * x = 1\", \"(x * y) * z = x * y * z\"] 32\n  \"i(x * i(x)) * (i(i((y * z) * u) * y) * i(u))\" \"z\""
    },
    {
     "name": "group",
@@ -45,19 +45,19 @@
   "examples": [
    {
     "name": "ccvalid f5 f3",
-    "goal": "cc \"f(f(f(f(f(c))))) = c /\\\\ f(f(f(c))) = c ==> f(c) = c \\\\/ f(g(c)) = g(f(c))\" tt"
+    "goal": "cc \"f(f(f(f(f(c))))) = c ∧ f(f(f(c))) = c ⇒ f(c) = c ∨ f(g(c)) = g(f(c))\" tt"
    },
    {
     "name": "ccvalid f4 f2 not valid",
-    "goal": "cc \"f(f(f(f(c)))) = c /\\\\ f(f(c)) = c ==> f(c) = c\" ff"
+    "goal": "cc \"f(f(f(f(c)))) = c ∧ f(f(c)) = c ⇒ f(c) = c\" ff"
    },
    {
     "name": "ccvalid f(a)=b",
-    "goal": "cc \"a = b ==> f(a) = f(b)\" tt"
+    "goal": "cc \"a = b ⇒ f(a) = f(b)\" tt"
    },
    {
     "name": "ccvalid not f(a)=a",
-    "goal": "cc \"f(f(a)) = a ==> f(a) = a\" ff"
+    "goal": "cc \"f(f(a)) = a ⇒ f(a) = a\" ff"
    }
   ]
  },
@@ -66,55 +66,55 @@
   "examples": [
    {
     "name": "defcnf: 10 clauses",
-    "goal": "cnf-size \"defcnf (definitional CNF)\" defcnf \"(p \\\\/ (q /\\\\ ~r)) /\\\\ s\" 10"
+    "goal": "cnf-size \"defcnf (definitional CNF)\" defcnf \"(p ∨ (q ∧ ¬r)) ∧ s\" 10"
    },
    {
     "name": "defcnfs: 5 clauses",
-    "goal": "cnf-size \"defcnfs (definitional CNF, conjunctions kept)\" defcnfs \"(p \\\\/ (q /\\\\ ~r)) /\\\\ s\" 5"
+    "goal": "cnf-size \"defcnfs (definitional CNF, conjunctions kept)\" defcnfs \"(p ∨ (q ∧ ¬r)) ∧ s\" 5"
    },
    {
     "name": "definition clauses are those of simpcnf",
-    "goal": "pi v\\ std.forall [(&&), (||), (<-->)] (op\\\n  std.forall {std.map [\"p\", \"~p\", \"q\", \"~q\"] parse} (p\\ std.forall {std.map [\"p\", \"~p\", \"q\", \"~q\"] parse} (q\\\n  sigma A B\\ definition-cnf v (op p q) A, simpcnf (v <--> op p q) B, A == B))),\n  print \"definition-cnf v (p op q) = simpcnf (v <=> p op q) for op = /\\\\, \\\\/, <=> and p, q among p, ~p, q, ~q (48 cases)\""
+    "goal": "definitions-as-simpcnf [\"p\", \"¬p\", \"q\", \"¬q\"]"
    },
    {
     "name": "defcnf is equisatisfiable",
-    "goal": "std.forall [\"p /\\\\ ~p\", \"(p ==> q) /\\\\ p /\\\\ ~q\", \"p \\\\/ (q <=> ~p)\"]\n  (s\\ sigma F\\ parse s F, (satisfiable F, dpllsat F, dpsat F, print {calc ({pp F} ^ \": satisfiable (truth tables, dpllsat, dpsat)\")}\n  ; not (satisfiable F), not (dpllsat F), not (dpsat F), print {calc ({pp F} ^ \": unsatisfiable (truth tables, dpllsat, dpsat)\")}))"
+    "goal": "same-satisfiability [\"p ∧ ¬p\", \"(p ⇒ q) ∧ p ∧ ¬q\", \"p ∨ (q ⇔ ¬p)\"]"
    },
    {
     "name": "tautologies",
-    "goal": "std.forall [\"p \\\\/ ~p\", \"(p ==> q) \\\\/ (q ==> p)\", \"((p ==> q) ==> p) ==> p\"]\n  (s\\ sigma F\\ parse s F, dptaut F, dplltaut F, print {calc ({pp F} ^ \": a tautology (dptaut, dplltaut)\")})"
+    "goal": "dp-tautologies [\"p ∨ ¬p\", \"(p ⇒ q) ∨ (q ⇒ p)\", \"((p ⇒ q) ⇒ p) ⇒ p\"]"
    },
    {
     "name": "non-tautologies",
-    "goal": "std.forall [\"p \\\\/ q ==> p\", \"p /\\\\ ~p\"]\n  (s\\ sigma F\\ parse s F, not (dptaut F), not (dplltaut F), print {calc ({pp F} ^ \": not a tautology (dptaut, dplltaut)\")})"
+    "goal": "dp-non-tautologies [\"p ∨ q ⇒ p\", \"p ∧ ¬p\"]"
    },
    {
     "name": "dptaut (prime 11)",
-    "goal": "taut \"dptaut (Davis-Putnam)\" dptaut \"prime 11\" {prime 11} tt"
+    "goal": "taut dptaut \"prime 11\" tt"
    },
    {
     "name": "dplltaut (prime 11)",
-    "goal": "taut \"dplltaut (DPLL)\" dplltaut \"prime 11\" {prime 11} tt"
+    "goal": "taut dplltaut \"prime 11\" tt"
    },
    {
     "name": "not dplltaut (prime 9)",
-    "goal": "taut \"dplltaut (DPLL)\" dplltaut \"prime 9\" {prime 9} ff"
+    "goal": "taut dplltaut \"prime 9\" ff"
    },
    {
     "name": "dplltaut (prime 13)",
-    "goal": "taut \"dplltaut (DPLL)\" dplltaut \"prime 13\" {prime 13} tt"
+    "goal": "taut dplltaut \"prime 13\" tt"
    },
    {
     "name": "dplltaut (prime 17)",
-    "goal": "taut \"dplltaut (DPLL)\" dplltaut \"prime 17\" {prime 17} tt"
+    "goal": "taut dplltaut \"prime 17\" tt"
    },
    {
     "name": "dptaut (ramsey 3 3 6)",
-    "goal": "taut \"dptaut (Davis-Putnam)\" dptaut \"ramsey 3 3 6\" {ramsey 3 3 6} tt"
+    "goal": "taut dptaut \"ramsey 3 3 6\" tt"
    },
    {
     "name": "dplltaut (ramsey 3 3 6)",
-    "goal": "taut \"dplltaut (DPLL)\" dplltaut \"ramsey 3 3 6\" {ramsey 3 3 6} tt"
+    "goal": "taut dplltaut \"ramsey 3 3 6\" tt"
    }
   ]
  },
@@ -122,8 +122,8 @@
   "main": "herbrand-examples.elpi",
   "examples": [
    {
-    "name": "gilmore: exists x. forall y. P(x) ==> P(y)",
-    "goal": "sigma F N\\ parse \"exists x. forall y. P(x) ==> P(y)\" F, show-formula \"Formula\" F,\n  gilmore F N, print {calc (\"gilmore: valid, proved after trying \" ^ {count N \"ground instance\" \"ground instances\"})}"
+    "name": "gilmore: ∃x. ∀y. P(x) ⇒ P(y)",
+    "goal": "proved-by gilmore \"∃x. ∀y. P(x) ⇒ P(y)\""
    },
    {
     "name": "gilmore p1",
@@ -405,87 +405,87 @@
   "examples": [
    {
     "name": "tautologies",
-    "goal": "std.forall [\n  \"p \\\\/ ~p\", \"(p \\\\/ q) /\\\\ ~(p /\\\\ q) ==> (~p <=> q)\", \"(p ==> q) \\\\/ (q ==> p)\",\n  \"p \\\\/ (q <=> r) <=> (p \\\\/ q <=> p \\\\/ r)\", \"p /\\\\ q <=> ((p <=> q) <=> p \\\\/ q)\",\n  \"(p ==> q) <=> (~q ==> ~p)\", \"(p ==> ~q) <=> (q ==> ~p)\", \"true <=> false ==> false\",\n  \"~p <=> p ==> false\", \"p /\\\\ q <=> (p ==> q ==> false) ==> false\",\n  \"p \\\\/ q <=> (p ==> false) ==> q\",\n  \"(p <=> q) <=> ((p ==> q) ==> (q ==> p) ==> false) ==> false\",\n  \"(p ==> p') /\\\\ (q ==> q') ==> (p /\\\\ q ==> p' /\\\\ q')\",\n  \"(p ==> p') /\\\\ (q ==> q') ==> (p \\\\/ q ==> p' \\\\/ q')\", \"((p ==> q) ==> p) ==> p\"] (taut tt)"
+    "goal": "all-tautologies [\n  \"p ∨ ¬p\", \"(p ∨ q) ∧ ¬(p ∧ q) ⇒ (¬p ⇔ q)\", \"(p ⇒ q) ∨ (q ⇒ p)\",\n  \"p ∨ (q ⇔ r) ⇔ (p ∨ q ⇔ p ∨ r)\", \"p ∧ q ⇔ ((p ⇔ q) ⇔ p ∨ q)\",\n  \"(p ⇒ q) ⇔ (¬q ⇒ ¬p)\", \"(p ⇒ ¬q) ⇔ (q ⇒ ¬p)\", \"true ⇔ false ⇒ false\",\n  \"¬p ⇔ p ⇒ false\", \"p ∧ q ⇔ (p ⇒ q ⇒ false) ⇒ false\",\n  \"p ∨ q ⇔ (p ⇒ false) ⇒ q\",\n  \"(p ⇔ q) ⇔ ((p ⇒ q) ⇒ (q ⇒ p) ⇒ false) ⇒ false\",\n  \"(p ⇒ p') ∧ (q ⇒ q') ⇒ (p ∧ q ⇒ p' ∧ q')\",\n  \"(p ⇒ p') ∧ (q ⇒ q') ⇒ (p ∨ q ⇒ p' ∨ q')\", \"((p ⇒ q) ⇒ p) ⇒ p\"]"
    },
    {
     "name": "non-tautologies",
-    "goal": "std.forall [\n  \"p \\\\/ q ==> p\", \"p \\\\/ q ==> q \\\\/ (p <=> q)\", \"(p ==> q) <=> (q ==> p)\", \"p /\\\\ ~p\"]\n  (taut ff)"
+    "goal": "no-tautologies [\n  \"p ∨ q ⇒ p\", \"p ∨ q ⇒ q ∨ (p ⇔ q)\", \"(p ⇒ q) ⇔ (q ⇒ p)\", \"p ∧ ¬p\"]"
    },
    {
     "name": "eval true",
-    "goal": "value-for \"p /\\\\ q ==> q /\\\\ r\" [\"p\", \"r\"] tt"
+    "goal": "value-for \"p ∧ q ⇒ q ∧ r\" [\"p\", \"r\"] tt"
    },
    {
     "name": "eval false",
-    "goal": "value-for \"p /\\\\ q ==> q /\\\\ r\" [\"p\", \"q\"] ff"
+    "goal": "value-for \"p ∧ q ⇒ q ∧ r\" [\"p\", \"q\"] ff"
    },
    {
-    "name": "unicode notation",
-    "goal": "std.forall [pr \"p ∧ ¬q ⇒ r ∨ ⊥\" \"p /\\\\ ~q ==> r \\\\/ false\", pr \"∀x. ∃y. P(x) ⇔ Q(y)\" \"forall x. exists y. P(x) <=> Q(y)\", pr \"⊤ ∨ p\" \"true \\\\/ p\"] (p\\ sigma U A\\ p = pr U A, {parse U} = {parse A}, print {calc (U ^ \" reads as \" ^ {pp {parse U}})})"
+    "name": "Harrison's ASCII notation is read too",
+    "goal": "ascii-reads-as [\n  pr \"p ∧ ¬q ⇒ r ∨ ⊥\" \"p /\\\\ ~q ==> r \\\\/ false\",\n  pr \"∀x. ∃y. P(x) ⇔ Q(y)\" \"forall x. exists y. P(x) <=> Q(y)\",\n  pr \"⊤ ∨ p\" \"true \\\\/ p\"]"
    },
    {
-    "name": "unicode printing",
-    "goal": "show-formula \"Input\" {parse \"~(p /\\\\ q) ==> (forall x y. P(x) \\\\/ false)\"},\n  pp-unicode => (pp {parse \"~(p /\\\\ q) ==> (forall x y. P(x) \\\\/ false)\"} S, S = \"¬(p ∧ q) ⇒ (∀x1 x2. P(x1) ∨ ⊥)\",\n  print {calc (\"printed with symbols: \" ^ S)})"
+    "name": "printing with symbols",
+    "goal": "printed-with-symbols \"~(p /\\\\ q) ==> (forall x y. P(x) \\\\/ false)\"\n  \"¬(p ∧ q) ⇒ (∀x1 x2. P(x1) ∨ ⊥)\""
    },
    {
     "name": "psubst",
-    "goal": "gives \"psubst p := p /\\\\ q\" (psubst {parse \"p\"} {parse \"p /\\\\ q\"}) \"p /\\\\ q /\\\\ p /\\\\ q\" \"(p /\\\\ q) /\\\\ q /\\\\ (p /\\\\ q) /\\\\ q\""
+    "goal": "psubst-gives \"p\" \"p ∧ q\" \"p ∧ q ∧ p ∧ q\" \"(p ∧ q) ∧ q ∧ (p ∧ q) ∧ q\""
    },
    {
     "name": "dual",
-    "goal": "gives \"dual\" dual \"p \\\\/ ~p\" \"p /\\\\ ~p\""
+    "goal": "gives \"dual\" dual \"p ∨ ¬p\" \"p ∧ ¬p\""
    },
    {
     "name": "psimplify 1",
-    "goal": "gives \"psimplify\" psimplify \"(true ==> (x <=> false)) ==> ~(y \\\\/ false /\\\\ z)\" \"~x ==> ~y\""
+    "goal": "gives \"psimplify\" psimplify \"(true ⇒ (x ⇔ false)) ⇒ ¬(y ∨ false ∧ z)\" \"¬x ⇒ ¬y\""
    },
    {
     "name": "psimplify 2",
-    "goal": "gives \"psimplify\" psimplify \"((x ==> y) ==> true) \\\\/ ~false\" \"true\""
+    "goal": "gives \"psimplify\" psimplify \"((x ⇒ y) ⇒ true) ∨ ¬false\" \"true\""
    },
    {
     "name": "nnf",
-    "goal": "gives \"nnf\" nnf \"(p <=> q) <=> ~(r ==> s)\" \"(p /\\\\ q \\\\/ ~p /\\\\ ~q) /\\\\ r /\\\\ ~s \\\\/ (p /\\\\ ~q \\\\/ ~p /\\\\ q) /\\\\ (~r \\\\/ s)\""
+    "goal": "gives \"nnf\" nnf \"(p ⇔ q) ⇔ ¬(r ⇒ s)\" \"(p ∧ q ∨ ¬p ∧ ¬q) ∧ r ∧ ¬s ∨ (p ∧ ¬q ∨ ¬p ∧ q) ∧ (¬r ∨ s)\""
    },
    {
     "name": "nnf is equivalent",
-    "goal": "sigma F\\ parse \"(p <=> q) <=> ~(r ==> s)\" F, tautology (F <--> {nnf F}),\n  show-formula \"Input\" F, show-formula \"nnf\" {nnf F}, print \"the input <=> its nnf: a tautology\""
+    "goal": "equivalent-forms [nnf] \"(p ⇔ q) ⇔ ¬(r ⇒ s)\""
    },
    {
     "name": "nenf",
-    "goal": "gives \"nenf\" nenf \"(p <=> q) <=> ~(r ==> s)\" \"(p <=> q) <=> r /\\\\ ~s\""
+    "goal": "gives \"nenf\" nenf \"(p ⇔ q) ⇔ ¬(r ⇒ s)\" \"(p ⇔ q) ⇔ r ∧ ¬s\""
    },
    {
     "name": "rawdnf",
-    "goal": "gives \"rawdnf\" rawdnf \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" \"(p /\\\\ ~p \\\\/ (q /\\\\ r) /\\\\ ~p) \\\\/ p /\\\\ ~r \\\\/ (q /\\\\ r) /\\\\ ~r\""
+    "goal": "gives \"rawdnf\" rawdnf \"(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)\" \"(p ∧ ¬p ∨ (q ∧ r) ∧ ¬p) ∨ p ∧ ¬r ∨ (q ∧ r) ∧ ¬r\""
    },
    {
     "name": "dnf by truth table",
-    "goal": "gives \"dnf by truth table\" dnf-tt \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" \"~p /\\\\ q /\\\\ r \\\\/ p /\\\\ ~q /\\\\ ~r \\\\/ p /\\\\ q /\\\\ ~r\""
+    "goal": "gives \"dnf by truth table\" dnf-tt \"(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)\" \"¬p ∧ q ∧ r ∨ p ∧ ¬q ∧ ¬r ∨ p ∧ q ∧ ¬r\""
    },
    {
     "name": "purednf",
-    "goal": "gives-sets \"purednf (disjuncts)\" purednf \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" [[\"p\", \"~p\"], [\"p\", \"~r\"], [\"q\", \"r\", \"~p\"], [\"q\", \"r\", \"~r\"]]"
+    "goal": "gives-sets \"purednf (disjuncts)\" purednf \"(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)\" [[\"p\", \"¬p\"], [\"p\", \"¬r\"], [\"q\", \"r\", \"¬p\"], [\"q\", \"r\", \"¬r\"]]"
    },
    {
     "name": "simpdnf",
-    "goal": "gives-sets \"simpdnf (disjuncts)\" simpdnf \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" [[\"p\", \"~r\"], [\"q\", \"r\", \"~p\"]]"
+    "goal": "gives-sets \"simpdnf (disjuncts)\" simpdnf \"(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)\" [[\"p\", \"¬r\"], [\"q\", \"r\", \"¬p\"]]"
    },
    {
     "name": "simpcnf",
-    "goal": "gives-sets \"simpcnf (clauses)\" simpcnf \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" [[\"p\", \"q\"], [\"p\", \"r\"], [\"~p\", \"~r\"]]"
+    "goal": "gives-sets \"simpcnf (clauses)\" simpcnf \"(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)\" [[\"p\", \"q\"], [\"p\", \"r\"], [\"¬p\", \"¬r\"]]"
    },
    {
     "name": "simpdnf 2",
-    "goal": "gives-sets \"simpdnf (disjuncts)\" simpdnf \"p /\\\\ q /\\\\ r /\\\\ s /\\\\ t /\\\\ u \\\\/ u /\\\\ v\" [[\"p\", \"q\", \"r\", \"s\", \"t\", \"u\"], [\"u\", \"v\"]]"
+    "goal": "gives-sets \"simpdnf (disjuncts)\" simpdnf \"p ∧ q ∧ r ∧ s ∧ t ∧ u ∨ u ∧ v\" [[\"p\", \"q\", \"r\", \"s\", \"t\", \"u\"], [\"u\", \"v\"]]"
    },
    {
     "name": "simpcnf 2",
-    "goal": "gives-sets \"simpcnf (clauses)\" simpcnf \"p <=> (q <=> r)\" [[\"p\", \"q\", \"r\"], [\"p\", \"~q\", \"~r\"], [\"q\", \"~p\", \"~r\"], [\"r\", \"~p\", \"~q\"]]"
+    "goal": "gives-sets \"simpcnf (clauses)\" simpcnf \"p ⇔ (q ⇔ r)\" [[\"p\", \"q\", \"r\"], [\"p\", \"¬q\", \"¬r\"], [\"q\", \"¬p\", \"¬r\"], [\"r\", \"¬p\", \"¬q\"]]"
    },
    {
     "name": "dnf and cnf are equivalent",
-    "goal": "sigma F\\ parse \"(p \\\\/ q /\\\\ r) /\\\\ (~p \\\\/ ~r)\" F,\n  tautology (F <--> {dnf F}), tautology (F <--> {cnf F}),\n  show-formula \"Input\" F, show-formula \"dnf\" {dnf F}, show-formula \"cnf\" {cnf F},\n  print \"the input <=> its dnf, the input <=> its cnf: both tautologies\""
+    "goal": "equivalent-forms [dnf, cnf] \"(p ∨ q ∧ r) ∧ (¬p ∨ ¬r)\""
    }
   ]
  },
@@ -494,27 +494,27 @@
   "examples": [
    {
     "name": "ramsey 3 3 4",
-    "goal": "generated \"ramsey 3 3 4\" {ramsey 3 3 4} \"(p_1_2 /\\\\ p_1_3 /\\\\ p_2_3 \\\\/ p_1_2 /\\\\ p_1_4 /\\\\ p_2_4 \\\\/ p_1_3 /\\\\ p_1_4 /\\\\ p_3_4 \\\\/ p_2_3 /\\\\ p_2_4 /\\\\ p_3_4) \\\\/ ~p_1_2 /\\\\ ~p_1_3 /\\\\ ~p_2_3 \\\\/ ~p_1_2 /\\\\ ~p_1_4 /\\\\ ~p_2_4 \\\\/ ~p_1_3 /\\\\ ~p_1_4 /\\\\ ~p_3_4 \\\\/ ~p_2_3 /\\\\ ~p_2_4 /\\\\ ~p_3_4\""
+    "goal": "generated \"ramsey 3 3 4\" \"(p_1_2 ∧ p_1_3 ∧ p_2_3 ∨ p_1_2 ∧ p_1_4 ∧ p_2_4 ∨ p_1_3 ∧ p_1_4 ∧ p_3_4 ∨ p_2_3 ∧ p_2_4 ∧ p_3_4) ∨ ¬p_1_2 ∧ ¬p_1_3 ∧ ¬p_2_3 ∨ ¬p_1_2 ∧ ¬p_1_4 ∧ ¬p_2_4 ∨ ¬p_1_3 ∧ ¬p_1_4 ∧ ¬p_3_4 ∨ ¬p_2_3 ∧ ¬p_2_4 ∧ ¬p_3_4\""
    },
    {
     "name": "ripplecarry 2",
-    "goal": "generated \"ripplecarry 2\" {ripplecarry (index \"X\") (index \"Y\") (index \"C\") (index \"OUT\") 2} \"((OUT_0 <=> (X_0 <=> ~Y_0) <=> ~C_0) /\\\\ (C_1 <=> X_0 /\\\\ Y_0 \\\\/ (X_0 \\\\/ Y_0) /\\\\ C_0)) /\\\\ (OUT_1 <=> (X_1 <=> ~Y_1) <=> ~C_1) /\\\\ (C_2 <=> X_1 /\\\\ Y_1 \\\\/ (X_1 \\\\/ Y_1) /\\\\ C_1)\""
+    "goal": "generated \"ripplecarry 2\" \"((OUT_0 ⇔ (X_0 ⇔ ¬Y_0) ⇔ ¬C_0) ∧ (C_1 ⇔ X_0 ∧ Y_0 ∨ (X_0 ∨ Y_0) ∧ C_0)) ∧ (OUT_1 ⇔ (X_1 ⇔ ¬Y_1) ⇔ ¬C_1) ∧ (C_2 ⇔ X_1 ∧ Y_1 ∨ (X_1 ∨ Y_1) ∧ C_1)\""
    },
    {
     "name": "prime 7",
-    "goal": "generated \"prime 7\" {prime 7} \"~(((out_0 <=> x_0 /\\\\ y_0) /\\\\ (((out_1 <=> x_0 /\\\\ y_1 <=> ~(x_1 /\\\\ y_0)) /\\\\ (v_2_2 <=> (x_0 /\\\\ y_1) /\\\\ x_1 /\\\\ y_0)) /\\\\ (u_2_0 <=> x_1 /\\\\ y_1 <=> ~v_2_2) /\\\\ (u_2_1 <=> (x_1 /\\\\ y_1) /\\\\ v_2_2)) /\\\\ (out_2 <=> u_2_0) /\\\\ (out_3 <=> u_2_1)) /\\\\ out_0 /\\\\ out_1 /\\\\ out_2 /\\\\ ~out_3)\""
+    "goal": "generated \"prime 7\" \"¬(((out_0 ⇔ x_0 ∧ y_0) ∧ (((out_1 ⇔ x_0 ∧ y_1 ⇔ ¬(x_1 ∧ y_0)) ∧ (v_2_2 ⇔ (x_0 ∧ y_1) ∧ x_1 ∧ y_0)) ∧ (u_2_0 ⇔ x_1 ∧ y_1 ⇔ ¬v_2_2) ∧ (u_2_1 ⇔ (x_1 ∧ y_1) ∧ v_2_2)) ∧ (out_2 ⇔ u_2_0) ∧ (out_3 ⇔ u_2_1)) ∧ out_0 ∧ out_1 ∧ out_2 ∧ ¬out_3)\""
    },
    {
     "name": "not tautology (ramsey 3 3 5)",
-    "goal": "taut \"ramsey 3 3 5\" {ramsey 3 3 5} ff"
+    "goal": "taut \"ramsey 3 3 5\" ff"
    },
    {
     "name": "tautology (prime 7)",
-    "goal": "taut \"prime 7\" {prime 7} tt"
+    "goal": "taut \"prime 7\" tt"
    },
    {
     "name": "tautology (ramsey 3 3 6)",
-    "goal": "taut \"ramsey 3 3 6\" {ramsey 3 3 6} tt"
+    "goal": "taut \"ramsey 3 3 6\" tt"
    }
   ]
  },
@@ -567,7 +567,7 @@
    },
    {
     "name": "resolution fails without occurs-check unifier",
-    "goal": "sigma F\\ parse \"(forall x. P(x, f(x))) ==> exists y. P(y, y)\" F, show-formula \"Formula\" F,\n  not (resolution F), print \"resolution: no proof, the search runs out of clauses to resolve\""
+    "goal": "runs-out resolution \"(∀x. P(x, f(x))) ⇒ ∃y. P(y, y)\""
    }
   ]
  },
@@ -576,7 +576,7 @@
   "examples": [
    {
     "name": "rewrite 3 * 2 + 4",
-    "goal": "Eqs = [\"0 + x = x\", \"S(x) + y = S(x + y)\", \"0 * x = 0\", \"S(x) * y = y + x * y\"],\n  std.map Eqs parse Fs, rules Fs Rs,\n  print \"Rules (each equation used from left to right):\", std.forall Eqs (e\\ print \"  \" {rex.replace \" = \" \" -> \" e}),\n  T = {parset \"S(S(S(0))) * S(S(0)) + S(S(S(S(0))))\"}, print {calc (\"Term: \" ^ {ppt T})},\n  (Rs => rewrite T R),\n  print {calc (\"rewrite (to normal form): \" ^ {ppt R})},\n  R = {parset \"S(S(S(S(S(S(S(S(S(S(0))))))))))\"}"
+    "goal": "rewrites-to\n  [\"0 + x = x\", \"S(x) + y = S(x + y)\", \"0 * x = 0\", \"S(x) * y = y + x * y\"]\n  \"S(S(S(0))) * S(S(0)) + S(S(S(S(0))))\" \"S(S(S(S(S(S(S(S(S(S(0))))))))))\""
    }
   ]
  },
@@ -585,23 +585,23 @@
   "examples": [
    {
     "name": "simplify",
-    "goal": "gives \"psimplify\" psimplify \"(forall x y. P(x) \\\\/ (P(y) /\\\\ false)) ==> exists z. Q\" \"(forall x. P(x)) ==> Q\""
+    "goal": "gives \"psimplify\" psimplify \"(∀x y. P(x) ∨ (P(y) ∧ false)) ⇒ ∃z. Q\" \"(∀x. P(x)) ⇒ Q\""
    },
    {
     "name": "nnf",
-    "goal": "gives \"nnf\" nnf \"(forall x. P(x)) ==> ((exists y. Q(y)) <=> exists z. P(z) /\\\\ Q(z))\"\n  \"(exists x. ~P(x)) \\\\/ (exists y. Q(y)) /\\\\ (exists z. P(z) /\\\\ Q(z)) \\\\/ (forall y. ~Q(y)) /\\\\ (forall z. ~P(z) \\\\/ ~Q(z))\""
+    "goal": "gives \"nnf\" nnf \"(∀x. P(x)) ⇒ ((∃y. Q(y)) ⇔ ∃z. P(z) ∧ Q(z))\"\n  \"(∃x. ¬P(x)) ∨ (∃y. Q(y)) ∧ (∃z. P(z) ∧ Q(z)) ∨ (∀y. ¬Q(y)) ∧ (∀z. ¬P(z) ∨ ¬Q(z))\""
    },
    {
     "name": "pnf",
-    "goal": "gives \"pnf (prenex normal form)\" pnf \"(forall x. P(x) \\\\/ R(y)) ==> exists y z. Q(y) \\\\/ ~(exists z. P(z) /\\\\ Q(z))\"\n  \"exists x. forall z. ~P(x) /\\\\ ~R(y) \\\\/ Q(x) \\\\/ ~P(z) \\\\/ ~Q(z)\""
+    "goal": "gives \"pnf (prenex normal form)\" pnf \"(∀x. P(x) ∨ R(y)) ⇒ ∃y z. Q(y) ∨ ¬(∃z. P(z) ∧ Q(z))\"\n  \"∃x. ∀z. ¬P(x) ∧ ¬R(y) ∨ Q(x) ∨ ¬P(z) ∨ ¬Q(z)\""
    },
    {
     "name": "skolemize 1",
-    "goal": "skolemizes \"exists y. x < y ==> forall u. exists v. x * u < y * v\"\n  \"~x < f_y(x) \\\\/ x * u < f_y(x) * f_v(u,x)\" [\"f_y\", \"f_v\"]"
+    "goal": "skolemizes \"∃y. x < y ⇒ ∀u. ∃v. x * u < y * v\"\n  \"¬x < f_y(x) ∨ x * u < f_y(x) * f_v(u,x)\" [\"f_y\", \"f_v\"]"
    },
    {
     "name": "skolemize 2",
-    "goal": "skolemizes \"forall x. P(x) ==> (exists y z. Q(y) \\\\/ ~(exists z. P(z) /\\\\ Q(z)))\"\n  \"~P(x) \\\\/ Q(c_y) \\\\/ ~P(z) \\\\/ ~Q(z)\" [\"c_y\"]"
+    "goal": "skolemizes \"∀x. P(x) ⇒ (∃y z. Q(y) ∨ ¬(∃z. P(z) ∧ Q(z)))\"\n  \"¬P(x) ∨ Q(c_y) ∨ ¬P(z) ∨ ¬Q(z)\" [\"c_y\"]"
    }
   ]
  },
@@ -1123,7 +1123,7 @@
    },
    {
     "name": "occurs check: f(x,g(y)) = f(y,x) fails",
-    "goal": "show-pairs [pr \"f(x,g(y))\" \"f(y,x)\"], problem-pairs [pr \"f(x,g(y))\" \"f(y,x)\"] Eqs _, not (unify Eqs),\n  print \"no unifier: x would have to be g(x) (occurs check)\""
+    "goal": "no-unifier [pr \"f(x,g(y))\" \"f(y,x)\"] \"x would have to be g(x) (occurs check)\""
    },
    {
     "name": "x_0 = f(x_1,x_1), x_1 = f(x_2,x_2), x_2 = f(x_3,x_3)",

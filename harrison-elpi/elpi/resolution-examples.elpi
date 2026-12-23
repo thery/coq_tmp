@@ -14,6 +14,11 @@ pred solves i:(pred i:form), i:string.
 solves P Name :- problem Name S, show-problem Name {parse S}, P {parse S},
   print {calc ({std.any->string P} ^ ": valid, its negation is refuted (the empty clause is derived)")}.
 
+% Print the formula S and check that the prover P finds no proof of it.
+pred runs-out i:(pred i:form), i:string.
+runs-out P S :- show-formula "Formula" {parse S}, not (P {parse S}),
+  print {calc ({std.any->string P} ^ ": no proof, the search runs out of clauses to resolve")}.
+
 example "resolution davis_putnam_example" (solves resolution "davis_putnam_example").
 example "resolution p18" (solves resolution "p18").
 example "resolution p20" (solves resolution "p20").
@@ -29,5 +34,4 @@ example "presolution p34" (solves presolution "p34").
 % The occurs check makes P(x, f(x)) and ~P(y, y) not resolve: no clause is
 % left to give and the search fails (OCaml: "No proof found").
 example "resolution fails without occurs-check unifier"
-  (sigma F\ parse "(forall x. P(x, f(x))) ==> exists y. P(y, y)" F, show-formula "Formula" F,
-   not (resolution F), print "resolution: no proof, the search runs out of clauses to resolve").
+  (runs-out resolution "(∀x. P(x, f(x))) ⇒ ∃y. P(y, y)").

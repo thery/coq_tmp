@@ -134,7 +134,7 @@ async function examples(el) {
   const { main, examples: list } = EXAMPLES[el.dataset.file];
   el.innerHTML = `<div class="eh"><h4>All ${list.length} test examples</h4><span class="score"></span><span class="sp"></span>` +
     `<button class="iconbtn runall">Run all</button></div>` +
-    `<p class="explain">${el.dataset.intro} Click one to load it below and run it; a small mark under its output says whether the result is the expected one, written in the goal (Harrison\'s result; where ours differs, the output says so).</p>` +
+    `<p class="explain">${el.dataset.intro} Click an example to load it into the box below and run it. A mark under its output says whether the result is the expected one. The expected result is written in the query: it is the result of Harrison\'s programs, and where ours differs, the output says so.</p>` +
     `<div class="chips ${list.length <= 30 ? 'all' : ''}"></div>` +
     `<div class="runner" data-main="${main}" data-title="Example"><textarea></textarea></div>`;
   const chips = $('.chips', el), r = makeRunner($('.runner', el)), score = $('.score', el);
