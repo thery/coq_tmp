@@ -7,13 +7,13 @@ libraries are not in the repository.
 | file | lines | content |
 |---|---|---|
 | [tptp.ml](tptp.ml) | 418 | TPTP/ILTP fof+cnf parser, nanoCoP's formula and equality axioms (OCaml) |
-| [nanorun.ml](nanorun.ml) | 86 | runs `nano` with one setting on a problem given to Elpi as a term (OCaml, Elpi API) |
+| [nanorun.ml](nanorun.ml) | 98 | runs `nano` with one setting on a problem given to Elpi as a term (OCaml, Elpi API) |
 | [tptp2elpi.ml](tptp2elpi.ml) | 77 | translator TPTP/ILTP → λProlog problem file (OCaml) |
 | [bench.elpi](bench.elpi) | 21 | driver: runs `nano` with a setting on the problem |
 | [select.sh](select.sh) | 55 | builds the problem lists of [lists/](lists) |
 | [run.sh](run.sh) | 122 | runs a list with nanoCoP's strategy schedule (or one setting), one line per problem |
 | [summary.sh](summary.sh) | 17 | results table of a run |
-| [results/](results) | | raw results (`path status result prover-s wall-s [entry steps]`) |
+| [results/](results) | | raw results (`path status result prover-s wall-s [entry steps]`; steps-*, speed-*: comparison with nanoCoP) |
 
 ## Fetch
 
@@ -201,17 +201,34 @@ SEU448+4, was cut by a suspension of the machine's session and rerun
 extension steps of the proving entry).
 
 *Extension steps.* nanorun counts nano's extensions; an instrumented copy
-of nanoCoP (not committed) counts its `prove_ec` successes. Measured on
-37 proved problems before the run was stopped (machine load): 33 have
-the same proving entry and the same count (from 2 to 26,625 steps).
-Three differ only by the entry (nanoCoP's entry 1 ran out of CPU under
-load 14 to 19; on GEO222+1, entry 1, both count 37,247 in an earlier
-trace). One differed: GRP644+1, entry 1, nanoCoP 1,776 and nano 1,772: a
-detail of nanoCoP's extension clause that nano now copies (same
-traces, 1,776; ../nano/doc/nano.typ, "How the port was checked").
+of nanoCoP 2.0 (not committed, ~/claudeExp/nanocop-run/steps) counts its
+`prove_ec` successes and the CPU time of `prove2`. Each of the 134
+problems both prove in the 600 sample was run by both with the setting
+of nano's proving entry (60 s CPU, one job, load 6 to 10): **all 134
+give the same count** (from 1 to 37,247 steps; 104 with entry 1, the
+others with entries 2 to 12). Raw:
+[results/steps-fof64-sample.txt](results/steps-fof64-sample.txt). An
+earlier partial run had found one difference, GRP644+1 (entry 1, nanoCoP
+1,776, nano 1,772): a detail of nanoCoP's extension clause that nano now
+copies (../nano/doc/nano.typ, "How the port was checked"). The 600 run
+itself was run before that change; its step column differs from
+nanoCoP's on two problems, GRP644+1 and SEU341+1 (1,661 against
+1,663), both fixed by it.
 
-These runs used 7f44dcc; the next commit only makes the bound check
-cheaper (same steps, ../nano/doc/nano.typ).
+*Speed.* The 20 of these problems with the most steps (5,106 to 37,247),
+same setting, CPU time of the search only (nanoCoP: `prove2`, i.e.
+matrix, `assert` of the literals and search, SWI-Prolog 9.2.9; nano:
+from the problem handed to Elpi to the proof, i.e. matrix, index and
+search), median of 3 runs, `nice -n 19`, load 8 to 10: nano / nanoCoP
+has median 0.74 and geometric mean 0.76 (from 0.34 to 1.54); sums of
+the medians 17.1 s (nano) and 22.9 s (nanoCoP). So nano's search is
+about as fast as nanoCoP's under SWI-Prolog, somewhat faster on these.
+The loading (TPTP reading, equality axioms) is not counted on either
+side. Raw: [results/speed-sample.txt](results/speed-sample.txt).
+
+The schedule runs used 7f44dcc (the last 106 FOF problems: 1b3d4fc,
+which only makes the bound check cheaper: same steps). The step and
+speed comparison used the version with the change above.
 
 ## Results (22 December 2026, nano at 8c5ef39, term path, 10 s CPU)
 

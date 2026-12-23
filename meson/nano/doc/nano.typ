@@ -154,9 +154,9 @@ extension clause is what is left of the route from there:
 ```
 ext (step I Vs _ J R) Kp I' Vs' Es :-
   current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc I' Vs' Es.
-ext (last I Vs [mat J [cl I2 A] | _]) Kp I' Vs' Es :-   % see below
+ext (last later I Vs [mat J [cl I2 A] | _]) Kp I' Vs' Es :- % see below
   current I Kp Kc, entered J Kc, in-clause I Kc Vs,
-  inst A Ws Fs, ext (last I2 Ws Fs) Kc I' Vs' Es.
+  inst A Ws Fs, ext (last later I2 Ws Fs) Kc I' Vs' Es.
 ext R Kp I Vs Es :-
   head R I Vs, current I Kp Kc, not (in-clause I Kc Ws, Vs == Ws),
   beta R Es.
@@ -166,9 +166,12 @@ The second rule copies a detail of nanoCoP. Its β-clause has no mark
 for a step of the route: `prove_ec` (l. 80) takes a first element that
 is a matrix of one clause, `[J^K:[ClaB2]|_]`, for a step. The β-clause
 of a literal of the clause itself (route `last`) has that shape when the
-first of its other elements is a matrix of one clause (a clause with
-variables under a β node, as $forall y. (q(y) and s)$ beside the
-literal). nanoCoP then takes it for a step: if the path went into that
+first element of the clause is a matrix of one clause (a clause with
+variables under a β node, as $forall y. (q(y) and s)$ before the
+literal); nanoCoP also checks that the clause starts with a matrix
+(`Cla=[_:[Cla2|_]|_]`, l. 81), so a literal first in its clause is
+excluded: the route records which case it is (`first`, `later`).
+nanoCoP then takes it for a step: if the path went into that
 matrix of the copy in `MI`, the extension clause is that inner clause
 alone (a new copy, unless it is on the path with the same variables),
 tried before the usual one, the whole clause. The connected literal is
@@ -300,7 +303,8 @@ nanoCoP counts as `prove_ec` succeeding); it does nothing, and
 `nanorun` puts a counting clause in front of it. On GEO180+1
 (`[cut,comp(7)]`) and COM003+1 (`[reo(20),conj,cut]`) nano and an
 instrumented nanoCoP count the same number of extensions, 6,022 and
-2,160.
+2,160; so do all 134 problems of the TPTP sample that both prove, each
+with the setting that proved it (`../nanobench/README.md`).
 
 *Cost of the certificate.* Six TPTP problems proved by `[cut, comp 7]` in
 0.3 to 2 s (AGT014+2, COM016+4, CSR057+1, GEO189+3, GEO222+1,
@@ -327,10 +331,10 @@ TPTP results are in `../nanobench/README.md`.
 = What is left
 
 - A checker of the certificates.
-- Speed: on the problems compared, nano is within about 10 % of nanoCoP
-  under SWI-Prolog for the same search, but each entry
-  of the schedule loads and translates the problem again, as nanoCoP
-  does.
+- Speed: on the 20 sample problems with the most steps, same search,
+  nano takes 0.74 times nanoCoP's CPU time under SWI-Prolog (median of
+  the ratios; `../nanobench/README.md`), but each entry of the
+  schedule loads and translates the problem again, as nanoCoP does.
 
 = Intuitionistic logic (nanoCoP-i) <intuitionistic>
 

@@ -194,10 +194,14 @@ mreord1 [C|L] A Odd Even :-
 
 % The way from a top-level clause to a literal: at each clause its index,
 % its variables and its other elements (nanoCoP's β-clause ClaB,
-% l. 159-165), and the matrix taken.
+% l. 159-165), and the matrix taken; at the last clause also whether the
+% literal is its first element (see [ext]).
 kind route type.
 type step int -> list ind -> list elem -> int -> route -> route.
-type last int -> list ind -> list elem -> route.
+type last lead -> int -> list ind -> list elem -> route.
+
+kind lead type.
+type first, later lead.             % the literal is first, or not
 
 % Whether the clause of a literal is ground: no variable, no matrix (l. 164).
 kind grnd type.
@@ -255,7 +259,8 @@ index-elems R Xs I Vs G Before [E|After] Fs :-
 pred index-elem i:(route -> route), i:list ind, i:pair int int, i:list ind,
   i:grnd, i:list elem, i:elem, o:list prop.
 index-elem R _ (pr I N) Vs G Others (lit P A)
-  [literal P A G (pr I N) (R (last I Vs Others))].
+  [literal P A G (pr I N) (R (last L I Vs Others))] :-
+  if (N = 0) (L = first) (L = later).
 index-elem R Xs (pr I _) Vs _ Others (mat J Cs) Fs :-
   index-mat (r\ R (step I Vs Others J r)) Xs Cs Fs.
 
@@ -363,14 +368,15 @@ ext (step I Vs _ J R) Kp I' Vs' Es :-
   current I Kp Kc, entered J Kc, in-clause I Kc Vs, ext R Kc I' Vs' Es.
 % nanoCoP recognizes a step of the route by the shape of the β-clause: a
 % first element that is a matrix of one clause (l. 80).  The β-clause of a
-% literal of the clause itself has that shape when the first of its other
-% elements is such a matrix: nanoCoP then takes it as a step and, if the
-% path went into that matrix of this copy, tries that one clause (a new
+% literal of the clause itself has that shape when the first element of
+% the clause is such a matrix and the literal is not that first element
+% (nanoCoP checks both, l. 80-81): nanoCoP then takes it as a step and,
+% if the path went into that matrix of this copy, tries that one clause (a new
 % copy of it, unless on the path with the same variables) as extension
 % clause, before the usual one.  nano does the same.
-ext (last I Vs [mat J [cl I2 A] | _]) Kp I' Vs' Es :-
+ext (last later I Vs [mat J [cl I2 A] | _]) Kp I' Vs' Es :-
   current I Kp Kc, entered J Kc, in-clause I Kc Vs,
-  inst A Ws Fs, ext (last I2 Ws Fs) Kc I' Vs' Es.
+  inst A Ws Fs, ext (last later I2 Ws Fs) Kc I' Vs' Es.
 ext R Kp I Vs Es :-
   head R I Vs, current I Kp Kc, not (in-clause I Kc Ws, Vs == Ws),
   beta R Es.
@@ -382,11 +388,11 @@ current I Kp K :- if (copied I K1) (std.max Kp K1 K) (K = Kp).
 
 pred head i:route, o:int, o:list ind.
 head (step I Vs _ _ _) I Vs.
-head (last I Vs _) I Vs.
+head (last _ I Vs _) I Vs.
 
 % [beta R Es]: the β-clause of the route R: the matrix of the route first.
 pred beta i:route, o:list elem.
-beta (last _ _ Es) Es.
+beta (last _ _ _ Es) Es.
 beta (step _ _ Es J R) [mat J [ci I Vs Fs] | Es] :- head R I Vs, beta R Fs.
 
 % [start Set M C]: the start rule (l. 34-39).

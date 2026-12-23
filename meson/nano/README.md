@@ -17,7 +17,7 @@ format and the results are in [doc/nano.typ](doc/nano.typ)
 
 | file | content |
 |---|---|
-| [nano.elpi](nano.elpi) | the prover (430 lines) |
+| [nano.elpi](nano.elpi) | the prover (457 lines) |
 | [problems.elpi](problems.elpi) | Pelletier 1-46, 12 invalid formulas |
 | [test.elpi](test.elpi), [test.sh](test.sh) | test driver |
 
