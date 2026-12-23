@@ -3,18 +3,19 @@
 % A named test goal.
 pred example o:string, o:prop.
 
-% Proc maps the parsed formula In to (the parsed formula) Out.
-func gives (func form -> form), string, string.
-gives Proc In Out :- Proc {parse In} R, R == {parse Out}, !.
-gives Proc In Out :- Proc {parse In} R, print "  got:" {pp R}, print "  expected:" Out, fail.
+% The procedure Proc, called Label, maps the formula In to Out: prints the
+% input and the result.
+func gives string, (func form -> form), string, string.
+gives Label Proc In Out :- show-formula "Input" {parse In}, Proc {parse In} R, show-formula Label R,
+  if (R == {parse Out}) true (print "  expected:" Out, fail).
 
 % Like gives, for a procedure returning a list of lists of formulas
 % (clauses, disjuncts), compared as sets of sets.
-func gives-sets (func form -> list (list form)), string, list (list string).
-gives-sets Proc In Out :-
-  Proc {parse In} R, std.map Out (l\ r\ std.map l parse r) E, same-sets R E, !.
-gives-sets Proc In Out :- Proc {parse In} R, print "  got:" {std.map R (c\ s\ std.map c pp s)},
-  print "  expected:" Out, fail.
+func gives-sets string, (func form -> list (list form)), string, list (list string).
+gives-sets Label Proc In Out :- show-formula "Input" {parse In}, Proc {parse In} R,
+  print {calc (Label ^ ": " ^ {pp-sets R})},
+  std.map Out (l\ r\ std.map l parse r) E,
+  if (same-sets R E) true (print "  expected:" Out, fail).
 
 func same-sets list (list A), list (list A).
 same-sets A B :- image setify A A1, image setify B B1, A1 == B1.
@@ -46,3 +47,42 @@ insert-int X Ys [X|Ys].
 % Two lists of integers are equal up to order.
 func same-ints list int, list int.
 same-ints A B :- sort-ints A S, sort-ints B S.
+
+% ---------------------------------------------------------------- printing
+% Every example prints what it runs and what it gets (the demo page shows
+% these lines); the comparison with the book's results stays in the check.
+
+% The text S, cut after 320 characters (saying so).
+func short string -> string.
+short S T :- N is size S, N > 320, !,
+  T is substring S 0 320 ^ " ... (cut: " ^ {std.any->string N} ^ " characters in all)".
+short S S.
+
+% Print the problem Name and its formula F (cut if long).
+func show-problem string, form.
+show-problem Name F :- print {calc ("Problem " ^ Name ^ ": " ^ {short {pp F}})}.
+
+% Print "Label: F" (cut if long).
+func show-formula string, form.
+show-formula Label F :- print {calc (Label ^ ": " ^ {short {pp F}})}.
+
+% A list of sets of formulas (clauses, disjuncts) as {a, b}, {c}.
+func pp-sets list (list form) -> string.
+pp-sets Ss S :- std.map Ss (c\ s\ sigma Ts\ std.map c pp Ts,
+  s is "{" ^ {std.string.concat ", " Ts} ^ "}") Cs, std.string.concat ", " Cs S.
+
+% A list of integers as 1, 2, 3.
+func pp-ints list int -> string.
+pp-ints Ns S :- std.map Ns std.any->string Ts, std.string.concat ", " Ts S.
+
+% Run the test P on F, print "Label: Yes" or "Label: No" and check that the
+% answer is the expected one B (tt: P holds, ff: it does not).
+pred answers i:(pred i:form), i:form, i:bool, i:string, i:string, i:string.
+answers P F B Label Yes No :- (P F, !, R = tt ; R = ff),
+  if (R = tt) (A = Yes) (A = No), print {calc (Label ^ ": " ^ A)},
+  (R = B ; print "  got the other answer", fail).
+
+% "N things": the count N and the noun One, or its plural Many unless N = 1.
+func count int, string, string -> string.
+count 1 One _ S :- !, S is "1 " ^ One.
+count N _ Many S :- S is {std.any->string N} ^ " " ^ Many.

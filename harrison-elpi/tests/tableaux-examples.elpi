@@ -12,20 +12,41 @@ accumulate tableaux.
 accumulate problems.
 accumulate check.
 
-% splittab gives the depths Es on the problem Name; the OCaml depths Ds
-% differ on a few problems: each disjunct is a list of formulas whose
-% order (OCaml's compare there, cmp_term here, on different Skolem names)
-% changes the order of expansion, hence the bound needed.
+% What a list of depth limits, one per part of the negation, means.
+func parts-text list int -> string.
+parts-text [] "valid, its Skolemized negation simplifies to false, nothing to refute" :- !.
+parts-text [D] S :- !, S is "valid, its negation is refuted by a tableau at depth limit " ^ {std.any->string D}.
+parts-text Ds S :- S is "valid, its negation splits into " ^ {std.any->string {std.length Ds}} ^
+  " parts, refuted by tableaux at depth limits " ^ {pp-ints Ds}.
+
+% Print the problem Name and the depths Es that splittab gives on it; the
+% OCaml depths Ds differ on a few problems: each disjunct is a list of
+% formulas whose order (OCaml's compare there, cmp_term here, on different
+% Skolem names) changes the order of expansion, hence the bound needed.
 pred depths-as i:string, i:list int, i:list int.
-depths-as Name Ds Es :- problem Name S, splittab {parse S} Rs, !,
-  (Rs = Es ; print "  " Name ": got" Rs "expected" Es "(OCaml" Ds ")", fail).
+depths-as Name Ds Es :- problem Name S, show-problem Name {parse S}, splittab {parse S} Rs, !,
+  print {calc ("splittab: " ^ {parts-text Rs})},
+  if (Ds = Es) true (print {calc ("  (the book's OCaml code: depth limits " ^ {pp-ints Ds} ^ "; it orders the formulas of a branch differently)")}),
+  (Rs = Es ; print "  got" Rs "expected" Es, fail).
 
 % splittab gives the OCaml depths Ds.
 pred depths i:string, i:list int.
 depths Name Ds :- depths-as Name Ds Ds.
 
+% prawitz needs N copies of the matrix on the problem Name.
+pred copies-needed i:string, i:int.
+copies-needed Name N :- problem Name S, show-problem Name {parse S}, prawitz {parse S} M,
+  print {calc ("prawitz: valid, its negation is refuted with " ^ {count M "copy" "copies"} ^ " of its matrix")}, M = N.
 
-example "prawitz p20" (problem "p20" S, prawitz {parse S} 2).
+% tab: same bound N as the OCaml code (one formula, no reordering).
+pred tab-depth i:string, i:int.
+tab-depth Name N :- problem Name S, show-problem Name {parse S}, tab {parse S} M, !,
+  if (M = 0) (T = "valid, its Skolemized negation simplifies to false (depth limit 0)")
+     (T is "valid, its negation is refuted by a tableau at depth limit " ^ {std.any->string M}),
+  print {calc ("tab: " ^ T)},
+  (M = N ; print "  got" M "expected" N, fail).
+
+example "prawitz p20" (copies-needed "p20" 2).
 example "splittab p1" (depths "p1" []).
 example "splittab p2" (depths "p2" []).
 example "splittab p3" (depths "p3" []).
@@ -86,70 +107,69 @@ example "splittab gilmore_7" (depths "gilmore_7" [4]).
 example "splittab gilmore_8" (depths "gilmore_8" [7]).
 example "splittab gilmore_9" (depths "gilmore_9" [6]).
 example "splittab davis_putnam_example" (depths "davis_putnam_example" [7]).
-example "prawitz p19" (problem "p19" S, prawitz {parse S} 3).
-example "prawitz p24" (problem "p24" S, prawitz {parse S} 1).
-example "prawitz p39" (problem "p39" S, prawitz {parse S} 1).
-example "prawitz p42" (problem "p42" S, prawitz {parse S} 2).
-example "prawitz p44" (problem "p44" S, prawitz {parse S} 2).
-example "prawitz p59" (problem "p59" S, prawitz {parse S} 2).
-example "prawitz p60" (problem "p60" S, prawitz {parse S} 1).
+example "prawitz p19" (copies-needed "p19" 3).
+example "prawitz p24" (copies-needed "p24" 1).
+example "prawitz p39" (copies-needed "p39" 1).
+example "prawitz p42" (copies-needed "p42" 2).
+example "prawitz p44" (copies-needed "p44" 2).
+example "prawitz p59" (copies-needed "p59" 2).
+example "prawitz p60" (copies-needed "p60" 1).
 
-% tab: same bound as the OCaml code (one formula, no reordering).
-example "tab p1" (problem "p1" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p2" (problem "p2" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p3" (problem "p3" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p4" (problem "p4" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p5" (problem "p5" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p6" (problem "p6" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p7" (problem "p7" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p8" (problem "p8" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p9" (problem "p9" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p10" (problem "p10" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p11" (problem "p11" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p12" (problem "p12" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p13" (problem "p13" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p14" (problem "p14" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p15" (problem "p15" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p16" (problem "p16" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p17" (problem "p17" S, tab {parse S} N, !, (N = 0 ; print "  got" N "expected" 0, fail)).
-example "tab p18" (problem "p18" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
-example "tab p19" (problem "p19" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
-example "tab p20" (problem "p20" S, tab {parse S} N, !, (N = 4 ; print "  got" N "expected" 4, fail)).
-example "tab p21" (problem "p21" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
-example "tab p22" (problem "p22" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
-example "tab p23" (problem "p23" S, tab {parse S} N, !, (N = 1 ; print "  got" N "expected" 1, fail)).
-example "tab p24" (problem "p24" S, tab {parse S} N, !, (N = 6 ; print "  got" N "expected" 6, fail)).
-example "tab p25" (problem "p25" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
-example "tab p26" (problem "p26" S, tab {parse S} N, !, (N = 5 ; print "  got" N "expected" 5, fail)).
-example "tab p27" (problem "p27" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab p28" (problem "p28" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab p29" (problem "p29" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
-example "tab p30" (problem "p30" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
-example "tab p31" (problem "p31" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab p32" (problem "p32" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab p33" (problem "p33" S, tab {parse S} N, !, (N = 1 ; print "  got" N "expected" 1, fail)).
-example "tab p34" (problem "p34" S, tab {parse S} N, !, (N = 5 ; print "  got" N "expected" 5, fail)).
-example "tab p35" (problem "p35" S, tab {parse S} N, !, (N = 2 ; print "  got" N "expected" 2, fail)).
-example "tab p36" (problem "p36" S, tab {parse S} N, !, (N = 6 ; print "  got" N "expected" 6, fail)).
-example "tab p37" (problem "p37" S, tab {parse S} N, !, (N = 6 ; print "  got" N "expected" 6, fail)).
-example "tab p38" (problem "p38" S, tab {parse S} N, !, (N = 4 ; print "  got" N "expected" 4, fail)).
-example "tab p39" (problem "p39" S, tab {parse S} N, !, (N = 1 ; print "  got" N "expected" 1, fail)).
-example "tab p40" (problem "p40" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab p41" (problem "p41" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab p42" (problem "p42" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab p43" (problem "p43" S, tab {parse S} N, !, (N = 5 ; print "  got" N "expected" 5, fail)).
-example "tab p44" (problem "p44" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab p45" (problem "p45" S, tab {parse S} N, !, (N = 6 ; print "  got" N "expected" 6, fail)).
-example "tab p55" (problem "p55" S, tab {parse S} N, !, (N = 8 ; print "  got" N "expected" 8, fail)).
-example "tab p57" (problem "p57" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab p58" (problem "p58" S, tab {parse S} N, !, (N = 4 ; print "  got" N "expected" 4, fail)).
-example "tab p59" (problem "p59" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab p60" (problem "p60" S, tab {parse S} N, !, (N = 1 ; print "  got" N "expected" 1, fail)).
-example "tab gilmore_3" (problem "gilmore_3" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab gilmore_4" (problem "gilmore_4" S, tab {parse S} N, !, (N = 7 ; print "  got" N "expected" 7, fail)).
-example "tab gilmore_5" (problem "gilmore_5" S, tab {parse S} N, !, (N = 4 ; print "  got" N "expected" 4, fail)).
-example "tab gilmore_6" (problem "gilmore_6" S, tab {parse S} N, !, (N = 3 ; print "  got" N "expected" 3, fail)).
-example "tab gilmore_7" (problem "gilmore_7" S, tab {parse S} N, !, (N = 4 ; print "  got" N "expected" 4, fail)).
-example "tab gilmore_8" (problem "gilmore_8" S, tab {parse S} N, !, (N = 7 ; print "  got" N "expected" 7, fail)).
-example "tab gilmore_9" (problem "gilmore_9" S, tab {parse S} N, !, (N = 6 ; print "  got" N "expected" 6, fail)).
-example "tab davis_putnam_example" (problem "davis_putnam_example" S, tab {parse S} N, !, (N = 7 ; print "  got" N "expected" 7, fail)).
+example "tab p1" (tab-depth "p1" 0).
+example "tab p2" (tab-depth "p2" 0).
+example "tab p3" (tab-depth "p3" 0).
+example "tab p4" (tab-depth "p4" 0).
+example "tab p5" (tab-depth "p5" 0).
+example "tab p6" (tab-depth "p6" 0).
+example "tab p7" (tab-depth "p7" 0).
+example "tab p8" (tab-depth "p8" 0).
+example "tab p9" (tab-depth "p9" 0).
+example "tab p10" (tab-depth "p10" 0).
+example "tab p11" (tab-depth "p11" 0).
+example "tab p12" (tab-depth "p12" 0).
+example "tab p13" (tab-depth "p13" 0).
+example "tab p14" (tab-depth "p14" 0).
+example "tab p15" (tab-depth "p15" 0).
+example "tab p16" (tab-depth "p16" 0).
+example "tab p17" (tab-depth "p17" 0).
+example "tab p18" (tab-depth "p18" 2).
+example "tab p19" (tab-depth "p19" 2).
+example "tab p20" (tab-depth "p20" 4).
+example "tab p21" (tab-depth "p21" 2).
+example "tab p22" (tab-depth "p22" 2).
+example "tab p23" (tab-depth "p23" 1).
+example "tab p24" (tab-depth "p24" 6).
+example "tab p25" (tab-depth "p25" 2).
+example "tab p26" (tab-depth "p26" 5).
+example "tab p27" (tab-depth "p27" 3).
+example "tab p28" (tab-depth "p28" 3).
+example "tab p29" (tab-depth "p29" 2).
+example "tab p30" (tab-depth "p30" 2).
+example "tab p31" (tab-depth "p31" 3).
+example "tab p32" (tab-depth "p32" 3).
+example "tab p33" (tab-depth "p33" 1).
+example "tab p34" (tab-depth "p34" 5).
+example "tab p35" (tab-depth "p35" 2).
+example "tab p36" (tab-depth "p36" 6).
+example "tab p37" (tab-depth "p37" 6).
+example "tab p38" (tab-depth "p38" 4).
+example "tab p39" (tab-depth "p39" 1).
+example "tab p40" (tab-depth "p40" 3).
+example "tab p41" (tab-depth "p41" 3).
+example "tab p42" (tab-depth "p42" 3).
+example "tab p43" (tab-depth "p43" 5).
+example "tab p44" (tab-depth "p44" 3).
+example "tab p45" (tab-depth "p45" 6).
+example "tab p55" (tab-depth "p55" 8).
+example "tab p57" (tab-depth "p57" 3).
+example "tab p58" (tab-depth "p58" 4).
+example "tab p59" (tab-depth "p59" 3).
+example "tab p60" (tab-depth "p60" 1).
+example "tab gilmore_3" (tab-depth "gilmore_3" 3).
+example "tab gilmore_4" (tab-depth "gilmore_4" 7).
+example "tab gilmore_5" (tab-depth "gilmore_5" 4).
+example "tab gilmore_6" (tab-depth "gilmore_6" 3).
+example "tab gilmore_7" (tab-depth "gilmore_7" 4).
+example "tab gilmore_8" (tab-depth "gilmore_8" 7).
+example "tab gilmore_9" (tab-depth "gilmore_9" 6).
+example "tab davis_putnam_example" (tab-depth "davis_putnam_example" 7).
