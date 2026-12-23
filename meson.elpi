@@ -8,8 +8,9 @@
 % become Elpi clauses: each contrapositive is a local program clause
 % `pi x1 ... xn\ contra Concl Asms K` (K the length of Asms), whose
 % variables Elpi renames at each use (no renaming counter); the ancestors
-% are local hypotheses `ancestor A`; unification is Elpi's, with occurs check; the search is Elpi's, with
-% failure in place of the OCaml exceptions and continuations.
+% are local hypotheses `ancestor A`; unification is Elpi's, with occurs
+% check; the search is Elpi's, with failure in place of the OCaml exceptions
+% and continuations.
 
 % Contrapositive: Concl follows from the K assumptions Asms.
 pred contra o:form, o:list form, o:int.
