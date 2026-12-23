@@ -345,10 +345,20 @@ On SYJ204+1.012 (8295 extensions, same steps) nanoi needs 1.75 s CPU, close
 to the 2.35 s of stage 1: in an earlier run under load 15 it missed stage 1
 and was proved at stage 12.
 
-*Rocq.* `benchi/rocq.sh` on the 21 proofs of the sample: 19 certificates were
-accepted by Rocq, none rejected, 2 not produced. SYJ202+1.005 has 120
-lemma uses among 3123 certificate nodes; expanding them (`icheck` had no
-lemma rule) did not fit in 8 GB within 6 minutes.
+*Rocq.* `benchi/rocq.sh` on the 21 proofs of the sample (23 December, after
+the two fixes below; 4 GB per run, 1 job, load about 8): all 21
+certificates are accepted by Rocq (`benchi/results/rocq-sample21.txt`).
+18 convert in at most 1.3 s and 82 MB and are checked in at most 4.6 s;
+the three largest: SYJ204+1.011 conversion 7.4 s / 412 MB, Rocq 38 s /
+1.2 GB; SYJ202+1.005 15 s / 787 MB, Rocq 59 s / 1.6 GB (3122
+connections, 120 `ILem`); SYJ204+1.012 15 s / 923 MB, Rocq 87 s / 2.2 GB.
+Before, 19 were accepted and 2 not produced: SYJ202+1.005 (120 lemma
+uses, expanded since `icheck` had no lemma rule: out of 8 GB in 6
+minutes) and SYJ205+1.020. What `icheck` proves: the formula is forced
+in every finite Kripke model (`icheck_sound`), not yet a Rocq proof of
+the Prop goal (that needs phase B2 of SOUNDNESS-PLAN.md). The conversion
+is not linear: on SYJ205+1.012 to .020 the time grows about as the
+square of the certificate (`gpre` walks from the root at each use).
 
 *Prefix terms are DAGs.* SYJ205+1.020 has no lemma, but its conversion
 used 7.3 GB and more than 290 s while the search uses 20 MB. Cause,
@@ -374,7 +384,9 @@ small were needed to get there.
 = What is left
 
 - Speed (about 6 times slower than nanoCoP-i for the same steps).
-- First-order certificates have no checker (`icheck` is propositional).
-- Lemma replays expand the proof; on problems with many lemmas the
-  `icheck` certificate can be much larger than nanoi's.
+- First-order certificates have no checker (`icheck` is propositional);
+  design in `FO-CHECK.md` (branch meson-sound), not implemented.
+- A lemma whose reused literal is proved after it in `icheck`'s order is
+  still expanded (none in the 21 proofs of the sample).
+- The conversion is quadratic, not linear (`gpre` from the root).
 - The earlier full ILTP runs (first version of nanoi) were not redone.
