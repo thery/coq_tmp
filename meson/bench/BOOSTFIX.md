@@ -23,7 +23,8 @@ All the proofs found use no axiom or `Classical_Prop.classic` only.
 | + regressions of the sample repaired (0c8e8ab) | | | 9 | 163 |
 | 3. Brand's method (44b69bd) | | | 30 | 161 |
 | before the repair (57d84a4) | | 20 of 216 (one file killed) | | |
-| repair (7850819) | | 41 | 32 | 164 |
+| repair (7850819) | 52 | 41 | 32 | 164 |
+| cleaning (5bd73c9) | | | | 164 |
 
 The solved sample is about one lemma in six of the 985 solved by the scan:
 it measures regressions. Empty cells were not measured.
@@ -81,7 +82,7 @@ run at a time, `ulimit -v 4000000`:
 | bool | 324 (290 for meson) | 52 | 107 (95 of the 290) | 46 | 3 |
 
 The proofs of rw_meson use no axiom (134) or `classic` only (64).
-Lists `list-rweq.txt`, `list-rwbool.txt`; results `results/rw-*`.
+Lists `list-rweq.txt`, `list-rwbool.txt`.
 
 - Examples gained: binomial.bin_sub, finset.cards1, finset.setIDA,
   fintype.eq_card (`cardE`, `eq_enum`), path.sorted_filter_in
@@ -198,3 +199,21 @@ within 5 s, most by the budget in under 3 s: the searches now stop when
 the budget is used up (repair above), where they went on through the
 deeper levels, long enough for the alarm of `timeout` to be lost in
 Rocq's unification.
+
+## After the repair and the cleaning
+
+Same protocol, one job, load below 10, `ulimit -v 4000000`; results
+`results/repair-*` (commit 7850819) and `results/clean-solved-sample.res`
+(commit 5bd73c9, the cleaning: no behaviour change).
+
+| list | meson | rw_meson | lost by rw_meson |
+|---|---|---|---|
+| equation, lemmas of the proof (304) | 47 | 94 | 1 |
+| bool, lemmas of the proof (324) | 114 | 141 | 1 |
+
+rw_meson tries meson first, so it loses only lemmas that meson proves
+close to the 5 s limit: bigop.big_mkcondr (meson 4.86 s) and
+finset.proper0 (4.96 s). hidden_forall: 52 of 542 (43 before the repair).
+The axioms of all the proofs found: `Classical_Prop.classic` or none.
+After the cleaning, the solved sample is again 164 of 164 and BENCH
+level 1 82 of 82 (3.48 s for the attempts, against 3.78 s at 7850819).

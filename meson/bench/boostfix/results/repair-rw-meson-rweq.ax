@@ -14,6 +14,7 @@ mathcomp.boot.binomial.ffact_factd  Classical_Prop.classic
 mathcomp.boot.div.divnBr  Classical_Prop.classic
 mathcomp.boot.div.leq_divM  Classical_Prop.classic
 mathcomp.boot.div.leq_mod  Classical_Prop.classic
+mathcomp.boot.finset.card_in_imset  Classical_Prop.classic
 mathcomp.boot.finset.cards0  Classical_Prop.classic
 mathcomp.boot.finset.cardsX  Classical_Prop.classic
 mathcomp.boot.finset.leq_imset_card  Classical_Prop.classic
@@ -22,6 +23,7 @@ mathcomp.boot.finset.sum_nat_cond_const  Classical_Prop.classic
 mathcomp.boot.fintype.card_ord  Classical_Prop.classic
 mathcomp.boot.fintype.enum_val_nth  Classical_Prop.classic
 mathcomp.boot.fintype.leq_image_card  Classical_Prop.classic
+mathcomp.boot.fintype.nth_image  Classical_Prop.classic
 mathcomp.boot.fintype.size_image  Classical_Prop.classic
 mathcomp.boot.monoid.prodg_const  Classical_Prop.classic
 mathcomp.boot.monoid.prodg_const_nat  Classical_Prop.classic
