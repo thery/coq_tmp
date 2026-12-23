@@ -10,10 +10,11 @@
 #   TIMEOUT seconds (default 10); JOBS parallel runs (default 2); WORK
 #   scratch directory (default ~/claudeExp/tptp/work-nanoi); KEEP=1 keeps
 #   the translated problems in WORK/elpi.
+#   SEARCH=1 runs ../nanoi-search.elpi, the search alone (bench-search.elpi).
 # Each run: nice -n 19, ulimit -v $MEM (default 4000000, 4 GB), ulimit -t per stage.
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
-export TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work-nanoi} MEM=${MEM:-4000000}
+export TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work-nanoi} MEM=${MEM:-4000000} SEARCH
 eval "$(opam env --switch=native 2>/dev/null)"
 
 # stage, share (%), complete (y/n), as in nanocopi.sh
@@ -27,6 +28,7 @@ one () {
   if ! (ulimit -s unlimited; ulimit -v "$MEM"; timeout 120 "$WORK/tptp2elpi" -root "$root" "$root/$p" > "$out" 2> "$WORK/log/$n.transl"); then
     echo "$p $s transl - - -"; return
   fi
+  [ -z "$SEARCH" ] || sed -i '1s/^accumulate bench\./accumulate bench-search./' "$out"
   : > "$WORK/log/$n.log"
   t0=$(date +%s.%N)
   for st in $STAGES; do
