@@ -952,6 +952,14 @@ proof found"). The unification tests already check `f(x,g(y)) = f(y,x)`.
   (alternated, against the start of the pass).
 - *DNF and CNF sets computed, not collected* (see Propositional logic):
   205 → 133 µs for one CNF of p34 (alternated in one process).
+- *Subsumption among sets by indexing* (`simplify-sets`): each set is a
+  hypothesis `starts-with L D` indexed on its first literal, so that for a
+  set D only the sets starting with a literal of D are tested, instead of
+  all the n#super[2] pairs: 220 → 140 µs for the 12 clauses of one
+  disjunct of p34 (alternated in one process); `gilmore p45` 0.26 → 0.23
+  s. The formula transformations (`psimplify`, `nnf`, `nenf`, `prenex`,
+  `pullquants`, `rawdnf`, `distrib`) are `:nooc` (no gain measurable on
+  the whole runs).
 
 = Timings and line counts
 

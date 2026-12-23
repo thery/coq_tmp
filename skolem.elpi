@@ -31,6 +31,8 @@ nnf.raw (neg (ex P)) (all Q) :- !, pi x\ nnf.raw (neg (P x)) (Q x).
 
 % Pull the quantifiers of the two sides of a conjunction or disjunction to the
 % front; a common quantifier variable is shared (forall over /\, exists over \/).
+% No occurs check: binds only its fresh output, to a formula built from the input.
+:nooc
 func pullquants form -> form.
 pullquants (all P && all Q) (all R) :- !, pi x\ pullquants (P x && Q x) (R x).
 pullquants (ex P || ex Q) (ex R) :- !, pi x\ pullquants (P x || Q x) (R x).
@@ -45,6 +47,8 @@ pull-side A (all P) C all (x\ C A (P x)).
 pull-side A (ex P) C ex (x\ C A (P x)).
 
 % Prenex normal form.
+% No occurs check: binds only its fresh output, to a formula built from the input.
+:nooc
 func prenex form -> form.
 prenex (all P) (all Q) :- !, pi x\ prenex (P x) (Q x).
 prenex (ex P) (ex Q) :- !, pi x\ prenex (P x) (Q x).
