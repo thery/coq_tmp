@@ -897,6 +897,31 @@ In the same way MESON's `contra-rules` maps the partial application
 `close-contra Ps` instead of the lambda `(i\ r\ close-contra Ps i r)`, which
 copied the closure `Ps` at each contrapositive (lib.elpi's rule).
 
+= Fifth pass: occurs check and goal counts
+
+*The binding walk is the occurs check.* Binding a unification variable
+checks that it does not occur in the bound term (Elpi's `move` with
+`Check`); with the predicate attribute `:nooc` (Elpi 3.4.3 and later) the
+output is bound without the walk: rebuilding a list of 100 elements of 200
+numbers costs 86 µs instead of 4 070 (Elpi costs). The occurs check is
+what makes first-order unification sound, so `:nooc` is used only on
+predicates whose outputs are fresh and bound to input data (each one says
+so in a comment), never on those that unify the terms of a procedure. A
+new test checks that resolution does not refute `(forall x. P(x, f(x)))
+==> exists y. P(y, y)`: the two clauses do not resolve, the given-clause
+loop now fails when no clause is left (it looped; OCaml fails with "No
+proof found"). The unification tests already check `f(x,g(y)) = f(y,x)`.
+
+- *Sets* (`lib.elpi`). `setify` is a bottom-up merge sort (pairs, then
+  unions two by two): the former split in halves called `std.length` and
+  `std.split-at`, an `is` per element (about six calls each). With
+  `:nooc` on `union` and `setify`: 12 clauses of `resolution p34` sorted in
+  73 µs instead of 176. `simplify-sets` uses a `:nooc` `filter` and tests
+  the subsets with one predicate instead of `std.exists` and two wrappers.
+  `solutions` reads the answers with a `:nooc` predicate instead of a
+  lambda with `=` (which always checks). Alternated runs (median of 5):
+  `resolution p34` 0.136 → 0.114 s, `gilmore p45` 0.31 → 0.23 s.
+
 = Timings and line counts
 
 *Method* (`tools/bench.sh`). CPU time (user + system) of processes, Elpi
@@ -1072,15 +1097,18 @@ Measured by `tools/costs.elpi` (`elpi -test tools/costs.elpi`): loops of
   [extra: call of a lambda capturing 1 000 numbers], [285],
   [extra: rebuilding (as `std.append`) a list of 100 small elements], [88],
   [same, elements of 200 numbers], [3 900],
+  [same, the predicate declared `:nooc` (no occurs check)], [86],
   [extra: walking a list of 100 elements of 200 numbers], [40],
   [extra: passing a list of 20 000 numbers as an argument], [0.7],
   [extra: binding a fresh variable to that list (`X = L`)], [3 400],
+  [same, by `unsound_unif` (no occurs check)], [1.6],
 )
 
 Requests for Elpi that these measurements support, in the order of their
 effect on the examples:
 
-+ *Binding a variable without walking the term.* Binding a unification
++ *Binding a variable without walking the term.* (Fifth pass: the walk is
+  the occurs check; `:nooc` removes it, see Fifth pass.) Binding a unification
   variable walks the bound term (0.17 µs per node), even when it is
   ground: rebuilding a list of 100 elements of 200 numbers costs 45 times
   more than one of small elements, and the third-pass resolution lost two

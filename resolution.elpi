@@ -170,7 +170,7 @@ pred resloop i:(pred i:inst (list form), i:inst (list form), o:list form),
 resloop Res Used (queue [R|F] B) Next :- !, slot R G, !, closure G Cl,
   solutions (resolvent-with Res Cl [Cl|Used]) News,
   if (std.mem! News []) true (gone G => resloop.add Res [Cl|Used] G {std.rev News} F B Next).
-resloop Res Used (queue [] B) Next :- std.rev B F, resloop Res Used (queue F []) Next.
+resloop Res Used (queue [] [B|Bs]) Next :- std.rev [B|Bs] F, resloop Res Used (queue F []) Next.
 
 % A resolvent of C with one of the clauses Ds (each passed, not bound: binding
 % walks the closure).

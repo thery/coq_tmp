@@ -127,11 +127,23 @@ copy-list (s N) L :- copy-list.aux L _, copy-list N L.
 pred copy-list.aux i:list (list int), o:list (list int).
 copy-list.aux [] [].
 copy-list.aux [X|Xs] [X|Ys] :- copy-list.aux Xs Ys.
+% The same without occurs check (:nooc), as the data-building predicates of
+% the procedures.
+pred copy-list-nooc i:nat, i:list (list int).
+copy-list-nooc z _.
+copy-list-nooc (s N) L :- copy-list-nooc.aux L _, copy-list-nooc N L.
+:nooc
+pred copy-list-nooc.aux i:list (list int), o:list (list int).
+copy-list-nooc.aux [] [].
+copy-list-nooc.aux [X|Xs] [X|Ys] :- copy-list-nooc.aux Xs Ys.
 % Binding a fresh variable to a list of 20 000 numbers, against passing the
 % list as an argument.
 pred bind-big i:nat, i:list int.
 bind-big z _.
 bind-big (s N) L :- (X = L, X = X, fail ; true), bind-big N L.
+pred bind-big-nooc i:nat, i:list int.
+bind-big-nooc z _.
+bind-big-nooc (s N) L :- (unsound_unif X L, X = X, fail ; true), bind-big-nooc N L.
 pred pass-big i:nat, i:list int.
 pass-big z _.
 pass-big (s N) L :- (holds L, fail ; true), pass-big N L.
@@ -163,7 +175,9 @@ main :-
   std.map {std.iota 100} (i\ x\ x = []) Small, std.map {std.iota 100} (i\ x\ std.iota 200 x) Big,
   median-time (copy-list Nn2 Small) T15, report "extra: rebuilding a list of 100 small elements" {calc (T15 - E2)} N2,
   median-time (copy-list Nn2 Big) T16, report "extra: rebuilding a list of 100 elements of 200 numbers" {calc (T16 - E2)} N2,
+  median-time (copy-list-nooc Nn2 Big) T16b, report "extra: same, :nooc" {calc (T16b - E2)} N2,
   median-time (walk-list Nn2 Big) T17, report "extra: walking a list of 100 elements of 200 numbers" {calc (T17 - E2)} N2,
   std.iota 20000 L20000,
   median-time (pass-big Nn2 L20000) T18, report "extra: passing a list of 20 000 numbers as argument" {calc (T18 - E2)} N2,
-  median-time (bind-big Nn2 L20000) T19, report "extra: binding a variable to a list of 20 000 numbers" {calc (T19 - E2)} N2.
+  median-time (bind-big Nn2 L20000) T19, report "extra: binding a variable to a list of 20 000 numbers" {calc (T19 - E2)} N2,
+  median-time (bind-big-nooc Nn2 L20000) T20, report "extra: same, by unsound_unif (no occurs check)" {calc (T20 - E2)} N2.

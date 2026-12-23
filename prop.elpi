@@ -239,15 +239,16 @@ non-trivial Lits :- not (trivial Lits).
 
 % Drop trivial sets and the sets with a proper subset in the set (all sorted).
 func simplify-sets list (list form) -> list (list form).
-simplify-sets S1 S :- std.filter S1 non-trivial S2,
-  std.filter S2 (not-subsumed S2) S.
+simplify-sets S1 S :- filter S1 non-trivial S2,
+  filter S2 (not-subsumed S2) S.
 
 % D has no proper subset in Ds.
 func not-subsumed list (list form), list form.
-not-subsumed Ds D :- not (std.exists Ds (proper-superset D)).
+not-subsumed Ds D :- not (has-proper-subset Ds D).
 
-func proper-superset list form, list form.
-proper-superset D D1 :- proper-subset D1 D.
+pred has-proper-subset i:list (list form), i:list form.
+has-proper-subset [D1|_] D :- ord-subset D1 D, not (D1 == D), !.
+has-proper-subset [_|Ds] D :- has-proper-subset Ds D.
 
 % Proper inclusion of sorted sets.
 func proper-subset list form, list form.
