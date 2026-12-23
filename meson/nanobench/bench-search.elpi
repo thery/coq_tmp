@@ -3,7 +3,7 @@
 
 accumulate nano-search.
 
-type tptp-eq ind -> ind -> form.     % TPTP equality, a plain predicate
+symb tptp-eq : ind -> ind -> form.     % TPTP equality, a plain predicate
 
 % [run-problem Name Set F]: prints "RESULT Name proved|failed Seconds"
 % (prover time only, std.time; failed: the search with the settings Set

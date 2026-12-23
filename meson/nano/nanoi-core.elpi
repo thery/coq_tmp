@@ -15,12 +15,12 @@
 
 % ------------------------------------------------------------------ formulas
 
-kind ind type.                       % individuals
-kind form type.
-type and, or, imp, iff form -> form -> form.
-type neg form -> form.
-type top, bot form.
-type all, ex (ind -> form) -> form.
+data ind.                       % individuals
+data form.
+symb and, or, imp, iff : form -> form -> form.
+symb neg : form -> form.
+symb top, bot : form.
+symb all, ex : (ind -> form) -> form.
 
 % [connective F]: F is not an atom.
 pred connective form.
@@ -35,8 +35,8 @@ connective (all _).
 connective (ex _).
 
 % Polarity: p0 for the goal side, p1 for the hypotheses (Otten's F^0, F^1).
-kind pol type.
-type p0, p1 pol.
+data pol.
+symb p0, p1 : pol.
 
 % [flip P Q]: Q is the other polarity (-Lit / Lit, l. 64).
 func flip pol -> pol.
@@ -46,8 +46,8 @@ flip p1 p0.
 % A position: the directions from a node up to the root (left: the first
 % child; the only child of ¬ and of a quantifier is left).  It names the
 % node, as Otten's index I.
-kind dir type.
-type left, right dir.
+data dir.
+symb left, right : dir.
 typeabbrev pos (list dir).
 
 % ----------------------------------------------------------------- prefixes
@@ -56,34 +56,34 @@ typeabbrev pos (list dir).
 % (unification variables, bound only by the final unification, to [ps S]).
 % A constant or a Skolem term is Otten's I^FreeV or I^FreeV^Pre: the
 % position of its node and the variables in scope there (l. 132, 143-145).
-kind pre type.
-kind val type.
-type tv ind -> val.                      % a term variable
-type pv pos -> pre -> val.               % a prefix variable, its node
-type pc pos -> list val -> pre.          % a prefix constant
-type ps list pre -> pre.                 % the value of a prefix variable
+data pre.
+data val.
+symb tv : ind -> val.                      % a term variable
+symb pv : pos -> pre -> val.               % a prefix variable, its node
+symb pc : pos -> list val -> pre.          % a prefix constant
+symb ps : list pre -> pre.                 % the value of a prefix variable
 typeabbrev pstr (list pre).
-type sk pos -> list val -> pstr -> ind. % a Skolem term, with its prefix
+symb sk : pos -> list val -> pstr -> ind. % a Skolem term, with its prefix
 
 % ------------------------------------------------------------------- matrix
 
 % Otten's indexed matrix (bmatrix, l. 118-175): a matrix is a list of
 % clauses, a clause a list of elements (literals and nested matrices).  A
 % clause binds its own variables: those met since the clause above (FV).
-kind elem type.
-kind clause type.
-kind body type.
-type lit pol -> form -> pstr -> pos -> elem. % A^P, its prefix and position
-type mat pos -> list clause -> elem.         % a nested matrix
-type cla pos -> body -> clause.              % a clause and its position
-type bx pstr -> (ind -> body) -> body.       % a term variable, its prefix
-type bv pos -> (pre -> body) -> body.        % a prefix variable, its node
-type bd list elem -> body.                   % the elements
+data elem.
+data clause.
+data body.
+symb lit : pol -> form -> pstr -> pos -> elem. % A^P, its prefix and position
+symb mat : pos -> list clause -> elem.         % a nested matrix
+symb cla : pos -> body -> clause.              % a clause and its position
+symb bx : pstr -> (ind -> body) -> body.       % a term variable, its prefix
+symb bv : pos -> (pre -> body) -> body.        % a prefix variable, its node
+symb bd : list elem -> body.                   % the elements
 
 % Settings (Otten's Set), in the context.
-kind setting type.
-type cut, scut, conj, noeq setting.
-type comp, reo int -> setting.
+data setting.
+symb cut, scut, conj, noeq : setting.
+symb comp, reo : int -> setting.
 pred setting -> setting.
 
 % [matrix Vs Q P F Pre N M]: M is the matrix of F^P with prefix Pre at the
@@ -169,9 +169,9 @@ bind-v N (v\ [cla Q (B v)|Cs v]) [cla Q (bv N B)|Ds] :- bind-v N Cs Ds.
 
 % A top-level matrix: plain, or, with [conj], the matrices of the
 % conclusion and of the premises (Otten's [!] separator, l. 120-124).
-kind mtx type.
-type plain list clause -> mtx.
-type split list clause -> list clause -> mtx.
+data mtx.
+symb plain : list clause -> mtx.
+symb split : list clause -> list clause -> mtx.
 
 % [matrix-of F M]: the matrix of the problem F (bmatrix/3, l. 118-126).
 func matrix-of form -> mtx.
@@ -268,24 +268,24 @@ open (bd Es) [] [] Es.
 % literal with the way from a top clause down to it, one level per clause:
 % its position, variables, domains, other elements, and the nested matrix
 % to go on with (ClaB).
-kind level type.
-kind next type.
-type lv pos -> list val -> list (pair ind pstr) -> list elem -> next -> level.
-type here next.                          % the literal is in this clause
-type inside pos -> level -> next.        % it is in this nested matrix
+data level.
+data next.
+symb lv : pos -> list val -> list (pair ind pstr) -> list elem -> next -> level.
+symb here : next.                          % the literal is in this clause
+symb inside : pos -> level -> next.        % it is in this nested matrix
 
 % gr: the clause of the literal has no variable (Grnd, l. 112).
-kind grnd type.
-type gr, ng grnd.
+data grnd.
+symb gr, ng : grnd.
 
-kind entry type.
-type entry form -> pstr -> pos -> level -> grnd -> entry.
+data entry.
+symb entry : form -> pstr -> pos -> level -> grnd -> entry.
 
 % An entry abstracted over the variables of the clauses on its way.
-kind abs type -> type.
-type ax (ind -> abs A) -> abs A.
-type av (pre -> abs A) -> abs A.
-type done A -> abs A.
+data abs A.
+symb ax : (ind -> abs A) -> abs A.
+symb av : (pre -> abs A) -> abs A.
+symb done : A -> abs A.
 
 % [fresh E E']: E' is E with fresh variables (a database copy).
 func fresh abs A -> A.
@@ -295,8 +295,8 @@ fresh (done E) E.
 
 % The clauses above a literal: position, variables, domains, other
 % elements, nested matrix entered.
-kind frame type.
-type frame pos -> list val -> list (pair ind pstr) -> list elem -> pos -> frame.
+data frame.
+symb frame : pos -> list val -> list (pair ind pstr) -> list elem -> pos -> frame.
 
 % [leaf C Fs Us P E]: E is the entry of a literal of polarity P in the
 % clause C, below the frames Fs; Us are the variables bound above (all
@@ -347,13 +347,13 @@ occurs-in Es (pv _ V) :- occurs V Es.
 % [with-index M G]: G with the facts [literal P K E] of the matrix M in
 % the context, in Otten's database order; K is the predicate symbol
 % (first-argument indexing, as Prolog's on lit/4).
-pred with-index mtx, prop.
+pred with-index mtx, (pred).
 with-index M G :-
   clauses M Cs, std.findall (leaf-of Cs _ _) Ls, with-literals {std.rev Ls} G.
 
 % [with-literals Ls G]: G with the literals Ls in the context; ==> puts a
 % clause before those given earlier, so the first of Ls comes last.
-pred with-literals list prop, prop.
+pred with-literals list (pred), (pred).
 with-literals [] G :- G.
 with-literals [leaf-of _ P E|Ls] G :-
   entry-key E K, (literal P K E ==> with-literals Ls G).
@@ -428,8 +428,8 @@ check p0 T S :- not (not (prefix-unify S _ T)).
 
 % A connection gives the equation S·W = T, S of polarity 1 (Otten's
 % Pre=PreN, W his fresh variable, l. 217-218).
-kind eqn type.
-type eqn pstr -> pre -> pstr -> eqn.
+data eqn.
+symb eqn : pstr -> pre -> pstr -> eqn.
 
 % [equation P Pre Pre' E]: the equation of the connection (Pre=PreN).
 func equation pol, pstr, pstr -> eqn.
@@ -460,14 +460,14 @@ unify-all [eqn S W T|Es] :- prefix-unify S W T, unify-all Es.
 
 % Path lengths left before the limit, as a unary number (no arithmetic in
 % the search loop).
-kind nat type.
-type z nat.
-type s nat -> nat.
+data nat.
+symb z : nat.
+symb s : nat -> nat.
 
 % Clause instances (Otten's K): eigenvariables; root is the parent of the
 % top clauses.
-kind copy type.
-type root copy.
+data copy.
+symb root : copy.
 
 % The search context, extended with ==> and so undone on backtracking.
 :index(1 1)
@@ -482,7 +482,7 @@ func hits -> safe.                         % the pathlim flag
 
 % The rest of a clause instance whose variables are already chosen (the
 % e-clause's J^K:[ClaB2], l. 87).
-type sub pos -> pos -> list val -> list (pair ind pstr) -> list elem -> elem.
+symb sub : pos -> pos -> list val -> list (pair ind pstr) -> list elem -> elem.
 
 % [regular Es]: no literal of Es is on the path (l. 63).
 func regular list elem.
@@ -546,12 +546,12 @@ first-start M C :- clauses M Cs, std.mem Cs C0, positive C0 C.
 % N, then the next one if the limit was hit (or the complete search from
 % comp(N)); comp: complete search if the limit was not hit (l. 43-47).
 % [bound N] in the context stops at N (tests).
-pred search list setting, int, prop.
+pred search list setting, int, (pred).
 search Set N G :-
-  new_safe S, nat N B,
-  ( with Set (hits S ==> path-limit B ==> G) ; next Set N S G ).
+  new_safe S,
+  ( with Set (hits S ==> path-limit {nat N} ==> G) ; next Set N S G ).
 
-pred next list setting, int, safe, prop.
+pred next list setting, int, safe, (pred).
 next Set N S G :- open_safe S [_|_], !, not (bound N),
   if (std.mem! Set (comp N)) (search [] 1 G) (N1 is N + 1, search Set N1 G).
 next Set _ _ G :- std.mem! Set (comp _), !, search [] 1 G.
@@ -566,6 +566,6 @@ nat 0 z :- !.
 nat N (s M) :- N1 is N - 1, nat N1 M.
 
 % [with Set G]: G with the settings Set in the context.
-pred with list setting, prop.
+pred with list setting, (pred).
 with [] G :- G.
 with [S|Set] G :- setting S ==> with Set G.

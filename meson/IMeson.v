@@ -16,12 +16,12 @@ Elpi Accumulate Db meson.db.
 Elpi Accumulate lp:{{
 
 % Formulas of the search: [flat false f] read back, atoms as their codes.
-kind fm type.
-type at int -> fm.
-type tt, ff fm.
-type and, or, imp fm -> fm -> fm.
+data fm.
+symb at : int -> fm.
+symb tt, ff : fm.
+symb and, or, imp : fm -> fm -> fm.
 
-pred read-fm i:term, o:fm.
+pred read-fm term -> fm.
 read-fm {{ FAtom lp:N }} (at K) :- int N K.
 read-fm {{ FTop }} tt.
 read-fm {{ FBot }} ff.
@@ -29,7 +29,7 @@ read-fm {{ FAnd lp:A lp:B }} (and FA FB) :- read-fm A FA, read-fm B FB.
 read-fm {{ FOr lp:A lp:B }} (or FA FB) :- read-fm A FA, read-fm B FB.
 read-fm {{ FImp lp:A lp:B }} (imp FA FB) :- read-fm A FA, read-fm B FB.
 
-pred fm->term i:fm, o:term.
+pred fm->term fm -> term.
 fm->term (at K) {{ FAtom lp:N }} :- nat K N.
 fm->term tt {{ FTop }}.
 fm->term ff {{ FBot }}.
@@ -39,14 +39,14 @@ fm->term (imp A B) {{ FImp lp:TA lp:TB }} :- fm->term A TA, fm->term B TB.
 
 % Sequent proofs of MesonLJ.v ([lj]); indices are positions in the
 % hypotheses and in the conclusions, new formulas go at the end.
-kind pf type.
-type ax int -> int -> pf.
-type botl, topr int -> pf.
-type andl, orr, impr int -> pf -> pf.
-type andr, orl, impl int -> pf -> pf -> pf.
-type cut fm -> pf -> pf -> pf.
+data pf.
+symb ax : int -> int -> pf.
+symb botl, topr : int -> pf.
+symb andl, orr, impr : int -> pf -> pf.
+symb andr, orl, impl : int -> pf -> pf -> pf.
+symb cut : fm -> pf -> pf -> pf.
 
-pred pf->term i:pf, o:term.
+pred pf->term pf -> term.
 pf->term (ax N M) {{ Ax lp:TN lp:TM }} :- nat N TN, nat M TM.
 pf->term (botl N) {{ BotL lp:TN }} :- nat N TN.
 pf->term (topr M) {{ TopR lp:TM }} :- nat M TM.
@@ -62,12 +62,12 @@ pf->term (cut A P Q) {{ Cut lp:TA lp:TP lp:TQ }} :- fm->term A TA, pf->term P TP
 % code index]), implications [p -> B] waiting for the atom p ([wait p B
 % index]), implications [(C -> D) -> B] ([ii C D B index]), and the
 % decidable atoms not split yet ([pr code index] of [p \/ ~ p]).
-kind waiting type.
-type wait int -> fm -> int -> waiting.
-kind iimp type.
-type ii fm -> fm -> fm -> int -> iimp.
-kind state type.
-type st list (pair int int) -> list waiting -> list iimp -> list (pair int int) -> state.
+data waiting.
+symb wait : int -> fm -> int -> waiting.
+data iimp.
+symb ii : fm -> fm -> fm -> int -> iimp.
+data state.
+symb st : list (pair int int) -> list waiting -> list iimp -> list (pair int int) -> state.
 
 % [prove Todo S N G GI M P]: P proves the sequent made of the hypotheses
 % Todo (to decompose, with their indices) and S, the goal G at index GI;
@@ -75,11 +75,11 @@ type st list (pair int int) -> list waiting -> list iimp -> list (pair int int) 
 % conclusions.  The invertible rules are applied first, without
 % backtracking (Dyckhoff 1992, section 3: every rule of G4ip but the
 % right rule of [\/] and the left rule of [(C -> D) -> B] is invertible).
-pred prove i:list (pair fm int), i:state, i:int, i:fm, i:int, i:int, o:pf.
+pred prove list (pair fm int), state, int, fm, int, int -> pf.
 prove [pr F I|Todo] S N G GI M P :- !, left F I Todo S N G GI M P.
 prove [] S N G GI M P :- right G GI S N M P.
 
-pred left i:fm, i:int, i:list (pair fm int), i:state, i:int, i:fm, i:int, i:int, o:pf.
+pred left fm, int, list (pair fm int), state, int, fm, int, int -> pf.
 left ff I _ _ _ _ _ _ (botl I) :- !.
 left tt _ Todo S N G GI M P :- !, prove Todo S N G GI M P.
 left (and A B) I Todo S N G GI M (andl I P) :- !,
@@ -113,12 +113,12 @@ left (imp (imp C D) B) I Todo (st As Ws Is Ds) N G GI M P :-
 % [fire Ws I M N Todo Todo1 N1 P1 P]: the atom at I meets the waiting
 % implications Ws: P applies them (left rule of [->], premise closed by
 % the atom) and continues with P1.
-pred fire i:list waiting, i:int, i:int, i:int, i:list (pair fm int), o:list (pair fm int), o:int, o:pf, o:pf.
+pred fire list waiting, int, int, int, list (pair fm int) -> list (pair fm int), int, pf, pf.
 fire [] _ _ N Todo Todo N P P.
 fire [wait _ B J|Ws] I M N Todo Todo1 N1 P1 (impl J (ax I M) P) :-
   N0 is N + 1, fire Ws I M N0 [pr B N|Todo] Todo1 N1 P1 P.
 
-pred right i:fm, i:int, i:state, i:int, i:int, o:pf.
+pred right fm, int, state, int, int -> pf.
 right tt GI _ _ _ (topr GI) :- !.
 right (at K) GI (st As _ _ _) _ _ (ax J GI) :- known K As J, !.
 right (and A B) GI S N M (andr GI P Q) :- !,
@@ -128,19 +128,19 @@ right (imp A B) GI S N _M (impr GI P) :- !,
 right G GI S N M P :- step, choose G GI S N M P.
 
 % [known K As J]: the atom K is the hypothesis J (As: pairs code, index).
-pred known i:int, i:list (pair int int), o:int.
+pred known int, list (pair int int) -> int.
 known K [pr K J|_] J :- !.
 known K [_|As] J :- known K As J.
 
 % [pick L X R]: X is an element of L, R the others (all choices).
-pred pick i:list A, o:A, o:list A.
+pred pick list A -> A, list A.
 pick [X|L] X L.
 pick [Y|L] X [Y|R] :- pick L X R.
 
 % The rules that are not invertible: right rule of [\/], left rule of
 % [(C -> D) -> B], and the split of a decidable atom ([p \/ ~ p], a left
 % rule of [\/] used only when needed).
-pred choose i:fm, i:int, i:state, i:int, i:int, o:pf.
+pred choose fm, int, state, int, int -> pf.
 choose (or A B) GI S N M (orr GI P) :-
   M1 is M + 1, M2 is M + 2, (prove [] S N A M M2 P ; prove [] S N B M1 M2 P).
 choose G GI (st As Ws Is Ds) N M
@@ -156,7 +156,7 @@ choose G GI (st As Ws Is Ds) N M (orl J P Q) :-
   prove [pr (imp (at K) ff) N] (st As Ws Is Ds1) N1 G GI M Q.
 
 % [dec-hyps Ks J Ds]: the decidable atoms Ks, their hypotheses from J on.
-pred dec-hyps i:list int, i:int, o:list (pair int int).
+pred dec-hyps list int, int -> list (pair int int).
 dec-hyps [] _ [].
 dec-hyps [K|Ks] J [pr K J|Ds] :- J1 is J + 1, dec-hyps Ks J1 Ds.
 
@@ -168,9 +168,9 @@ imeson-failed :- new_int N, budget-limit L, N > L, !,
   coq.ltac.fail _ "imeson: search budget exhausted, budget" B.
 imeson-failed :- coq.ltac.fail _ "imeson: no intuitionistic proof found".
 
-solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args [] (solve-goal Goal GL).
+solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args (solve-goal Goal GL) [].
 
-pred solve-goal i:goal, o:list sealed-goal.
+pred solve-goal goal -> list sealed-goal.
 solve-goal (goal Ctx _ G _ _ as Goal) GL :-
   reify-goal Ctx G F Env Benv Ps Bs Xs,
   dec-atoms 0 Ps PKs PWs,
@@ -180,8 +180,8 @@ solve-goal (goal Ctx _ G _ _ as Goal) GL :-
   coq.reduction.vm.norm {{ flat false lp:F }} _ FF, read-fm FF G0,
   dec-hyps Ks 0 Ds, std.length Ks N,
   budget-init L,
-  if (budget-limit L => prove [] (st [] [] [] Ds) N G0 0 1 Pf) true
-     (budget-limit L => imeson-failed),
+  if (budget-limit L ==> prove [] (st [] [] [] Ds) N G0 0 1 Pf) true
+     (budget-limit L ==> imeson-failed),
   pf->term Pf PfT,
   coq.mk-app {{ imeson_sound lp:Env lp:Benv lp:DsT lp:W lp:F lp:PfT _ }} Xs Proof,
   refine Proof Goal GL.

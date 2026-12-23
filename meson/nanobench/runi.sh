@@ -15,7 +15,7 @@
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 export TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work-nanoi} MEM=${MEM:-4000000} SEARCH
-eval "$(opam env --switch=native 2>/dev/null)"
+eval "$(opam env --root=$HOME/opam-rocq.9.1.0 --switch=${SWITCH:-rocq92-tofix} --set-switch 2>/dev/null)"
 
 # stage, share (%), complete (y/n), as in nanocopi.sh
 STAGES="1:15:y 2:10:n 3:5:n 4:5:n 5:10:n 6:10:n 7:10:n 8:10:n 9:10:n 10:5:n 11:5:n 12:99:y"

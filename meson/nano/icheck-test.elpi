@@ -8,6 +8,6 @@ pred rocq list string.
 rocq _ :-
   rocq-header, std.forall {std.findall (problem _ valid _)} example.
 
-pred example prop.
+pred example (pred).
 example (problem Name _ F) :- nanoi F C, !, rocq-example {calc ("ex_" ^ Name)} F C.
 example _.

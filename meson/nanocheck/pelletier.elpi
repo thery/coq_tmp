@@ -11,8 +11,8 @@ pred out string.
 out S :- output std_out S.
 
 % A symbol: its name, its number of arguments, predicate (tt) or function.
-kind psym type.
-type psym string -> int -> bool -> psym.
+data psym.
+symb psym : string -> int -> bool -> psym.
 
 pred short any -> string.
 short H S :- std.any->string H N, rex.replace "^.*[.]" "" N S.
@@ -91,7 +91,7 @@ rocq-goals Names :-
   std.forall {std.findall (problem _ valid _)} (goal Names),
   out "\nEnd Pelletier.\n".
 
-pred goal list string, prop.
+pred goal list string, (pred).
 goal Names (problem Name _ F) :- std.mem! Names {calc ("-" ^ Name)}, !,
   out "\n(* nano finds no proof of ", out Name, out " (in 120 s, nanocheck/test.sh).\n",
   statement Name F, out " *)\n".

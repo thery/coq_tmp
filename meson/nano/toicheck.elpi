@@ -22,22 +22,22 @@ accumulate nanoi.
 
 % Rocq's formulas (MesonCore.v), positions, ground prefixes, substitutions
 % and certificates (MesonIConn.v).
-kind rform type.
-type fatom int -> rform.
-type ftop, fbot rform.
-type fand, for, fimp rform -> rform -> rform.
+data rform.
+symb fatom : int -> rform.
+symb ftop, fbot : rform.
+symb fand, for, fimp : rform -> rform -> rform.
 
 typeabbrev rpos (list bool).               % pos
 typeabbrev gstr (list rpos).               % gstr
 typeabbrev subst (list (pair rpos gstr)).  % subst
 
-kind icert type.
-type itrue icert.                                         % ITrue
-type iconn gstr -> rpos -> subst -> list icert -> icert.  % IConn
-type iconnl gstr -> rpos -> subst -> list icert -> icert. % IConnL
-type ilem icert.                                          % ILem
-type ialpha bool -> icert -> icert.                       % IAlpha
-type ibeta gstr -> icert -> icert -> icert.               % IBeta
+data icert.
+symb itrue : icert.                                         % ITrue
+symb iconn : gstr -> rpos -> subst -> list icert -> icert.  % IConn
+symb iconnl : gstr -> rpos -> subst -> list icert -> icert. % IConnL
+symb ilem : icert.                                          % ILem
+symb ialpha : bool -> icert -> icert.                       % IAlpha
+symb ibeta : gstr -> icert -> icert -> icert.               % IBeta
 
 % [atoms F As0 As]: As is As0 followed by the new atoms of F.
 func atoms form, list form -> list form.
@@ -92,8 +92,8 @@ child P (fimp A _) ff Q A :- flip P Q.
 child P (fimp _ B) tt P B.
 
 % Node kinds (MesonNC's kind, without the children).
-kind nkind type.
-type k-lit, k-true, k-alpha, k-beta, k-none nkind.
+data nkind.
+symb k-lit, k-true, k-alpha, k-beta, k-none : nkind.
 
 % [kind-of P R K]: the node R^P has the kind K (MesonNC's kind_of).
 func kind-of pol, rform -> nkind.
@@ -186,21 +186,21 @@ seg _ _ _ _ [].
 % the prefixes are made ground once, by [ground], which never builds a
 % term holding a constant, and the rest of the translation reads only
 % the ground copy.
-kind gcert type.
-kind gclause type.
-kind geqn type.
-type gcc rpos -> subst -> list gcert -> gclause.
-type geq gstr -> gstr -> gstr -> geqn.       % S·W = T, ground
-type g-mat rpos -> gclause -> gcert.
-type g-lem rpos -> gstr -> gcert.
-type g-red rpos -> rpos -> geqn -> mode -> gcert.
-type g-ext rpos -> rpos -> gclause -> geqn -> subst -> mode -> gcert.
+data gcert.
+data gclause.
+data geqn.
+symb gcc : rpos -> subst -> list gcert -> gclause.
+symb geq : gstr -> gstr -> gstr -> geqn.       % S·W = T, ground
+symb g-mat : rpos -> gclause -> gcert.
+symb g-lem : rpos -> gstr -> gcert.
+symb g-red : rpos -> rpos -> geqn -> mode -> gcert.
+symb g-ext : rpos -> rpos -> gclause -> geqn -> subst -> mode -> gcert.
 
 % The mode of a literal closed by a reduction or an extension: a variable
 % (on the path, IConn), or [reused] (a lemma reuses it: off the path,
 % IConnL), set by [mark].
-kind mode type.
-type reused mode.
+data mode.
+symb reused : mode.
 
 % [gclause C G], [gcert C G]: the ground copy G of C.
 func gclause clause-cert -> gclause.
@@ -240,10 +240,10 @@ pred lemma-cert -> pol, rform, gstr, gcert.
 
 % [with-lemmas Cs G]: G with the literals closed by Cs as lemmas, the
 % first of Cs first (==> puts a clause before those given earlier).
-pred with-lemmas list gcert, prop.
+pred with-lemmas list gcert, (pred).
 with-lemmas Cs G :- lemma-scope {std.rev Cs} G.
 
-pred lemma-scope list gcert, prop.
+pred lemma-scope list gcert, (pred).
 lemma-scope [] G :- G.
 lemma-scope [C|Cs] G :-
   closed-by C P A Pre, !, (lemma-cert P A Pre C ==> lemma-scope Cs G).
@@ -279,8 +279,8 @@ mode-of (g-ext _ _ _ _ _ M) M.
 
 % A lemma fact: the atom has the value in the world of the ground prefix
 % (fact).
-kind fact type.
-type fct int -> gstr -> bool -> fact.
+data fact.
+symb fct : int -> gstr -> bool -> fact.
 
 % [closes Fs X S]: a fact of Fs closes the literal at X in the instance S
 % (closes): a forced atom stays forced in the worlds above.
@@ -309,8 +309,8 @@ ilems _ _ _ [].
 
 % A literal of the icheck path: position, substitution, ground nanoi
 % prefix (to find the literal a reduction connects to).
-kind step type.
-type step rpos -> subst -> gstr -> step.
+data step.
+symb step : rpos -> subst -> gstr -> step.
 
 % [icert F C T]: T is the icheck certificate of the nanoi certificate C
 % of F (icheck: the root, polarity 0, empty path and prefix).

@@ -18,36 +18,36 @@ accumulate nano.
 
 % ------------------------------------------------------------- Rocq syntax
 
-kind rterm type.
-type tvar int -> rterm.
-type tfun int -> list rterm -> rterm.
-type tsk list bool -> list rterm -> rterm.
+data rterm.
+symb tvar : int -> rterm.
+symb tfun : int -> list rterm -> rterm.
+symb tsk : list bool -> list rterm -> rterm.
 
-kind rform type.
-type qatom int -> list rterm -> rform.
-type qtop, qbot rform.
-type qand, qor, qimp rform -> rform -> rform.
-type qall, qex rform -> rform.
+data rform.
+symb qatom : int -> list rterm -> rform.
+symb qtop, qbot : rform.
+symb qand, qor, qimp : rform -> rform -> rform.
+symb qall, qex : rform -> rform.
 
 typeabbrev rpos (list bool).
 typeabbrev subst (list (pair rpos rterm)).
 
-kind fcert type.
-type ftrue fcert.
-type fconn rpos -> subst -> list fcert -> fcert.
-type falpha bool -> fcert -> fcert.
-type fbeta fcert -> fcert -> fcert.
-type fgamma rterm -> fcert -> fcert.
-type fdelta fcert -> fcert.
+data fcert.
+symb ftrue : fcert.
+symb fconn : rpos -> subst -> list fcert -> fcert.
+symb falpha : bool -> fcert -> fcert.
+symb fbeta : fcert -> fcert -> fcert.
+symb fgamma : rterm -> fcert -> fcert.
+symb fdelta : fcert -> fcert.
 
 % The value of a variable left free by the search.
-type fdefault ind.
+symb fdefault : ind.
 
 % Symbols given by number (the Rocq tactic nano, MesonNano.v): the
 % predicate K and the function K applied to their arguments, named "p:K"
 % and "f:K" in the tables.
-type pa int -> list ind -> form.
-type fa int -> list ind -> ind.
+symb pa : int -> list ind -> form.
+symb fa : int -> list ind -> ind.
 
 pred pname int -> string.
 pname K S :- S is "p:" ^ {std.any->string K}.
@@ -91,12 +91,12 @@ add-name N L L :- std.mem! L N, !.
 add-name N L R :- std.append L [N] R.
 
 % [symbols Fs Ps Hs]: the clauses fsym, psym and ndefault of the symbols.
-pred symbols list string, list string -> list prop.
+pred symbols list string, list string -> list (pred).
 symbols Fs Ps Hs :-
   number Fs 0 fsym NF H1, number Ps 0 psym _ H2,
   std.append H1 [ndefault NF | H2] Hs.
 
-pred number list string, int, (string -> int -> prop) -> int, list prop.
+pred number list string, int, (pred string, int) -> int, list (pred).
 number [] N _ N [].
 number [S|Ss] N P M [P S N|Hs] :- N1 is N + 1, number Ss N1 P M Hs.
 
@@ -175,8 +175,8 @@ child P (qimp _ B) tt P B.
 child P (qall A) ff P A.
 child P (qex A) ff P A.
 
-kind nk type.
-type k-lit, k-true, k-none, k-alpha, k-beta, k-gamma, k-delta nk.
+data nk.
+symb k-lit, k-true, k-none, k-alpha, k-beta, k-gamma, k-delta : nk.
 
 % fcheck's kind_of.
 pred kind-of bool, rform -> nk.
@@ -231,12 +231,12 @@ pred dpos -> int, rpos.           % δ index -> position (Skolem symbol)
 % dpos (in reverse order).
 % No occurs check: binds only fresh outputs, to data of the input.
 :nooc
-pred num rpos, bool, rform, int, list prop -> int, list prop.
+pred num rpos, bool, rform, int, list (pred) -> int, list (pred).
 num RX P (qimp A qbot) I Hs0 I1 Hs :- !, flipb P Q, num [ff|RX] Q A I Hs0 I1 Hs.
 num RX P R I Hs0 I1 Hs :- kind-of P R K, num-kind K RX P R I Hs0 I1 Hs.
 
 :nooc
-pred num-kind nk, rpos, bool, rform, int, list prop -> int, list prop.
+pred num-kind nk, rpos, bool, rform, int, list (pred) -> int, list (pred).
 num-kind k-gamma RX P R I Hs0 I1 Hs :- child P R ff Q S, num [ff|RX] Q S I Hs0 I1 Hs.
 num-kind k-delta RX P R I Hs0 I1 Hs :-
   std.rev RX X, child P R ff Q S, I2 is I + 1, num [ff|RX] Q S I2 [dpos I X|Hs0] I1 Hs.
@@ -295,9 +295,9 @@ lit-at X S P K Ts :- at X P (qatom K Us), genv S X E, std.map Us (tsubst E) Ts.
 % [estart X E C]: the clause node X lies in the matrix element that starts
 % at E (the root for a top-level clause), an element of the clause C
 % (none at the top level).
-kind optpos type.
-type none optpos.
-type some rpos -> optpos.
+data optpos.
+symb none : optpos.
+symb some : rpos -> optpos.
 
 pred estart rpos -> rpos, optpos.
 estart X E C :- tree T, es-m [] ff T X [] none E C.
@@ -342,8 +342,8 @@ elems-node X _ _ [X].
 % ------------------------------------------------------- the walk
 
 % A literal of the path: position, instance, polarity, ground atom.
-kind pentry type.
-type pe rpos -> subst -> bool -> int -> list rterm -> pentry.
+data pentry.
+symb pe : rpos -> subst -> bool -> int -> list rterm -> pentry.
 
 % The literals closed before in the clauses above: key and proof.
 pred lemma-cert -> bool, int, list rterm, cert.
@@ -355,7 +355,7 @@ cert-key (c-ext Q A _ _ _ _) P K Ts :- pol-bool Q QB, flipb QB P, gatom A K Ts.
 cert-key (c-lem Q A) P K Ts :- pol-bool Q P, gatom A K Ts.
 
 % [lemmas Cs Ls]: the literals closed by Cs, lemmas for what follows.
-pred lemmas list cert -> list prop.
+pred lemmas list cert -> list (pred).
 lemmas [] [].
 lemmas [C|Cs] [lemma-cert P K Ts C|Ls] :-
   (C = c-red _ _ ; C = c-ext _ _ _ _ _ _), !, cert-key C P K Ts, lemmas Cs Ls.

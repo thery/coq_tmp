@@ -13,7 +13,7 @@ Elpi Accumulate Db meson.nodes.
 Elpi Accumulate Db meson.cert.
 Elpi Accumulate lp:{{
 % [has-sound T] : meson_sound or meson_dec occurs in T.
-pred has-sound i:term.
+pred has-sound term.
 has-sound {{ meson_sound }} :- !.
 has-sound {{ meson_dec }} :- !.
 has-sound (app L) :- std.exists L has-sound, !.
@@ -26,7 +26,7 @@ has-sound (match _ _ Bs) :- std.exists Bs has-sound, !.
 % With universals in premises (MesonFO.v) the head is [@id F P]; with a
 % Skolem case split, the first leaf is counted. Through the
 % eliminations of existential hypotheses ([match], [branch]).
-pred insts i:term, o:int.
+pred insts term -> int.
 insts (app [P | Args]) I :- (P = fun _ _ _ ; P = let _ _ _ _), has-sound P, !,
   std.length Args I.
 insts (app [{{ @id }}, _, P | Args]) I :- has-sound P, !, std.length Args I.
@@ -38,12 +38,12 @@ insts (match _ _ Bs) I :- std.exists Bs (b\ branch b I), !.
 % [branch B I]: in a branch [fun x h => (fun x1 h1 => T) x h] of the
 % elimination of an existential hypothesis, the instances of T (the
 % application is the elimination, not instances).
-pred branch i:term, o:int.
+pred branch term -> int.
 branch (fun _ _ B) I :- !, pi x\ branch (B x) I.
 branch (app [(fun _ _ _ as P) | As]) I :- !, beta-args P As T, insts T I.
 branch T I :- insts T I.
 
-pred beta-args i:term, i:list term, o:term.
+pred beta-args term, list term -> term.
 beta-args (fun _ _ F) [A|As] R :- !, beta-args (F A) As R.
 beta-args T As R :- coq.mk-app T As R.
 

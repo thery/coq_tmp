@@ -66,9 +66,9 @@ Elpi Tactic nmeson.
 Elpi Accumulate Db meson.db.
 Elpi Accumulate lp:{{
 
-solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args [] (solve-goal Goal GL).
+solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args (solve-goal Goal GL) [].
 
-pred solve-goal i:goal, o:list sealed-goal.
+pred solve-goal goal -> list sealed-goal.
 solve-goal (goal Ctx _ G _ _ as Goal) GL :-
   reify-goal Ctx G F Env Benv Ps _ Xs,
   coq.reduction.vm.norm {{ nsearch (flat false lp:F) }} _ R,

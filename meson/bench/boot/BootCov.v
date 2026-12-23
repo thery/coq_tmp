@@ -37,28 +37,28 @@ From mathcomp Require Import all_boot.
 Elpi Command boot_cov.
 Elpi Accumulate lp:{{
 
-pred is-lemma i:gref.
+pred is-lemma gref.
 is-lemma (const C) :- coq.env.typeof (const C) T, coq.typecheck T {{ Prop }} ok.
 
 % A fact that may be cited: a lemma or a view (its statement ends, after
 % unfolding, with [reflect _ _]: [eqP], [andP], ...).
-pred is-fact i:gref.
+pred is-fact gref.
 is-fact G :- is-lemma G, !.
 is-fact (const C) :- coq.env.typeof (const C) T, view-type T.
 
-pred view-type i:term.
+pred view-type term.
 view-type T :- coq.reduction.lazy.whd T T1, view-whd T1.
-pred view-whd i:term.
+pred view-whd term.
 view-whd (prod N A B) :- !, @pi-decl N A x\ view-type (B x).
 view-whd (app [global (indt I) | _]) :- coq.locate "reflect" (indt I).
 
-pred path-string i:gref, o:string.
+pred path-string gref -> string.
 path-string GR S :- coq.gref->path GR P, coq.gref->id GR Id,
   std.string.concat "." {std.append P [Id]} S.
 
 % [recursor GR Rec] : GR is the recursor of an inductive type; Rec = 1
 % when the type is recursive.
-pred recursor i:gref, o:int.
+pred recursor gref -> int.
 recursor (const C) Rec :-
   coq.gref->id (const C) Id, rex.match "^.*_\\(ind\\|rect\\|rec\\|sind\\)$" Id,
   rex.replace "_\\(ind\\|rect\\|rec\\|sind\\)$" "" Id Pre,
@@ -66,30 +66,30 @@ recursor (const C) Rec :-
   coq.locate-all Full L, std.mem L (loc-gref (indt I)), !,
   (coq.env.recursive? I, !, Rec = 1 ; Rec = 0).
 
-pred plumbing i:gref.
+pred plumbing gref.
 plumbing GR :- path-string GR S,
   (rex.match "^Corelib[.]Init[.]" S ; rex.match "^Corelib[.]ssr[.]ssreflect[.]" S ;
    rex.match "^Corelib[.]ssr[.]ssrbool[.]\\(intro\\|elim\\)\\(T\\|F\\|N\\|Nf\\|TF\\|TFn\\|NTF\\|P\\)$" S ;
    rex.match "^Corelib[.]ssr[.]ssrbool[.]\\(equivPif\\|equivPifn\\|xorPif\\|xorPifn\\|iffP\\|appP\\)$" S), !.
 
-pred cited i:gref, i:gref.
+pred cited gref, gref.
 cited Self D :- not (D = Self), is-fact D, not (recursor D _), not (plumbing D).
 
 % [fe T] : T has an existential under a universal, Skolemization would
 % need choice (meson [..] refuses): T is a cited lemma with a variable or
 % premise and an existential, or a goal with such a premise.
-pred has-ex i:term.
+pred has-ex term.
 has-ex T :- coq.env.term-dependencies T S, coq.locate "ex" EX, coq.gref.set.mem EX S.
-pred fe-lemma i:gref.
+pred fe-lemma gref.
 fe-lemma (const C) :- coq.env.typeof (const C) T, T = prod _ _ _, has-ex T.
-pred fe-goal i:term.
+pred fe-goal term.
 fe-goal (prod _ A _) :- coq.typecheck A {{ Prop }} ok, A = prod _ _ _, has-ex A, !.
 fe-goal (prod N A B) :- @pi-decl N A x\ fe-goal (B x).
 
-pred ind-used i:list gref.
+pred ind-used list gref.
 ind-used L :- std.exists L (d\ recursor d 1).
 
-pred lemma-line i:string, i:int, i:int, i:gref.
+pred lemma-line string, int, int, gref.
 lemma-line M N K GR :-
   path-string GR P,
   coq.env.dependencies GR _ S, coq.gref.set.elements S Deps,
@@ -111,11 +111,11 @@ lemma-line M N K GR :-
   ; CsW = []),
   coq.say {calc (WTag ^ " " ^ Goal ^ " intros. Fail (first [timeout 5 (elpi meson_why \"" ^ P ^ "\"" ^ {std.string.concat "" CsW} ^ ") | idtac \"WHY " ^ P ^ " why-timeout\"]; fail). Abort.")}.
 
-pred attempt i:string, i:string, i:string, i:string, i:string.
+pred attempt string, string, string, string, string.
 attempt Tag Goal P Name Tac :-
   coq.say {calc (Tag ^ " " ^ Goal ^ " Fail (cut True; [intros _; once (time \"" ^ P ^ " " ^ Name ^ "\" (timeout 5 (solve [" ^ Tac ^ "]))) | ]; fail). Abort.")}.
 
-pred grefs i:module-item, o:list gref.
+pred grefs module-item -> list gref.
 grefs (gref G) [G] :- !.
 grefs (submodule _ Is) Rs :- !, std.flatten {std.map Is grefs} Rs.
 grefs _ [].

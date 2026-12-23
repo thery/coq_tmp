@@ -37,15 +37,15 @@ From Corelib Require Import ssreflect ssrbool.
 Elpi Command level2_inst.
 Elpi Accumulate lp:{{
 
-pred is-prop i:term.
+pred is-prop term.
 is-prop A :- coq.typecheck A {{ Prop }} ok.
 
 % [binders S I Vs Ps]: Vs the variables of the statement S with their
 % positions (the arguments of the lemma) [pr I x], Ps the positions of the
 % premises; K called under the binders with the variables and the
 % conclusion.
-pred binders i:term, i:int, i:list (pair int term), i:list int,
-  i:(list (pair int term) -> list int -> term -> prop).
+pred binders term, int, list (pair int term), list int,
+  (pred list (pair int term), list int, term).
 binders (prod N T F) I Vs Ps K :- is-prop T, !, I1 is I + 1,
   @pi-decl N T x\ binders (F x) I1 Vs [I|Ps] (vs\ ps\ c\ K vs ps (prod N T (_\ c))).
 binders (prod N T F) I Vs Ps K :- !, I1 is I + 1,
@@ -54,7 +54,7 @@ binders C _ Vs Ps K :- K Vs Ps C.
 
 % [heads T Vs H0 H]: H is H0 with the variables of Vs that are heads of
 % atoms of T.
-pred heads i:term, i:list (pair int term), i:list int, o:list int.
+pred heads term, list (pair int term), list int -> list int.
 heads {{ True }} _ H H :- !.
 heads {{ False }} _ H H :- !.
 heads {{ lp:A /\ lp:B }} Vs H0 H :- !, heads A Vs H0 H1, heads B Vs H1 H.
@@ -72,14 +72,14 @@ heads _ _ H H.
 
 % [unfolded A B]: B, the head normal form of the atom A, is a product or
 % a connective.
-pred unfolded i:term, i:term.
+pred unfolded term, term.
 unfolded _ (prod _ _ _) :- !.
 unfolded _ B :- std.mem! [{{ and }}, {{ or }}, {{ iff }}, {{ not }}, {{ ex }}] H,
   (B = app [H|_] ; B = H), !.
 
 % [atom-head A X]: X is the head of the atom A, under [is_true] and after
 % β-reduction of the head.
-pred atom-head i:term, o:term.
+pred atom-head term -> term.
 atom-head {{ is_true lp:B }} X :- !, atom-head B X.
 atom-head (app [fun _ _ F, A|As]) X :- !, coq.mk-app (F A) As B, atom-head B X.
 atom-head (app [X|_]) X.
@@ -89,11 +89,11 @@ atom-head (app [X|_]) X.
 % a variable of the goal (Gs, the leading [fun] of the proof), [bound]
 % when they mention another variable bound in the proof (Bs, the variables
 % bound in T at this point), [part] for a use with too few arguments.
-kind use type.
-type val list term -> use.
-type gvar, bound, part use.
+data use.
+symb val : list term -> use.
+symb gvar, bound, part : use.
 
-pred uses i:constant, i:list int, i:list term, i:list term, i:term, i:list use, o:list use.
+pred uses constant, list int, list term, list term, term, list use -> list use.
 uses C Ps Gs Bs (app [global (const C)|As]) R0 R :- !,
   if (std.map Ps (p\ v\ std.nth p As v) Vs)
      (if (std.exists Vs (v\ std.exists Bs (b\ occurs b v))) (add bound R0 R1)
@@ -112,15 +112,15 @@ uses C Ps Gs Bs (fix _ _ T F) R0 R :- !, uses C Ps Gs Bs T R0 R1, pi x\ uses C P
 uses _ _ _ _ _ R R.
 
 % [goal-uses C Ps Gs Bo R]: the uses in the proof Bo, Gs: its leading [fun].
-pred goal-uses i:constant, i:list int, i:list term, i:term, o:list use.
+pred goal-uses constant, list int, list term, term -> list use.
 goal-uses C Ps Gs (fun _ _ F) R :- !, pi x\ goal-uses C Ps [x|Gs] (F x) R.
 goal-uses C Ps Gs Bo R :- uses C Ps Gs [] Bo [] R0, std.rev R0 R.
 
-pred add i:use, i:list use, o:list use.
+pred add use, list use -> list use.
 add V R R :- std.exists R (w\ same-use V w), !.
 add V R [V|R].
 
-pred same-use i:use, i:use.
+pred same-use use, use.
 same-use (val Vs) (val Ws) :- std.forall2 Vs Ws (x\ y\ x == y).
 same-use gvar gvar.
 same-use bound bound.
@@ -133,12 +133,12 @@ same-use part part.
 % follows from the value of the head variable), else a variable xi
 % abstracted in front, [(fun x2 => @N _ _ x2 v)], so that no argument is
 % left to guess.
-pred inst-text i:string, i:list int, i:list int, i:list term, o:string.
+pred inst-text string, list int, list int, list term -> string.
 inst-text N Ps Ds Vs S :-
   max-list Ps M, M1 is M + 1, std.iota M1 Is,
   std.map Is (i\ a\ sigma J V T\
     if (nth-pos Ps i J)
-       (std.nth J Vs V, (@ppwidth! 100000 => coq.term->string V T), a is "(" ^ T ^ ")")
+       (std.nth J Vs V, (@ppwidth! 100000 ==> coq.term->string V T), a is "(" ^ T ^ ")")
        (if (std.mem! Ds i) (a = "_") (a is "meson_x" ^ {std.any->string i}))) As,
   std.filter Is (i\ not (std.mem! Ps i), not (std.mem! Ds i)) Fs,
   std.map Fs (i\ x\ x is "meson_x" ^ {std.any->string i}) Xs,
@@ -148,7 +148,7 @@ inst-text N Ps Ds Vs S :-
 
 % [deps Vs H D]: D, the positions of the variables Vs that occur in the
 % type of a variable of H or of D.
-pred deps i:list (pair int term), i:list int, o:list int.
+pred deps list (pair int term), list int -> list int.
 deps Vs H D :-
   std.filter Vs (v\ sigma I X J Y T\ v = pr I X, std.mem Vs (pr J Y), std.mem! H J,
                     decl Y _ T, occurs X T) D1,
@@ -156,18 +156,18 @@ deps Vs H D :-
   std.filter D2 (i\ not (std.mem! H i)) D3,
   if (D3 = []) (D = []) (std.append H D3 H1, deps Vs H1 D4, std.append D3 D4 D5, undup D5 D).
 
-pred undup i:list int, o:list int.
+pred undup list int -> list int.
 undup [] [].
 undup [X|L] R :- std.mem! L X, !, undup L R.
 undup [X|L] [X|R] :- undup L R.
 
-pred nth-pos i:list int, i:int, o:int.
+pred nth-pos list int, int -> int.
 nth-pos L X J :- nth-pos-aux L X 0 J.
-pred nth-pos-aux i:list int, i:int, i:int, o:int.
+pred nth-pos-aux list int, int, int -> int.
 nth-pos-aux [X|_] X J J :- !.
 nth-pos-aux [_|L] X J0 J :- J1 is J0 + 1, nth-pos-aux L X J1 J.
 
-pred max-list i:list int, o:int.
+pred max-list list int -> int.
 max-list [X] X :- !.
 max-list [X|L] M :- max-list L M1, M is max X M1.
 
@@ -175,14 +175,14 @@ main [str K, str G|Cs] :- coq.locate G (const GC), coq.env.const-body GC (some B
   std.forall Cs (c\ sigma N\ c = str N, cited-in K Bo N).
 main _.
 
-pred cited-in i:string, i:term, i:string.
+pred cited-in string, term, string.
 cited-in K Bo N :-
   coq.locate N (const C), coq.env.typeof (const C) S,
   binders S 0 [] [] (vs\ ps\ c\ sigma H\ heads c vs [] H, deps vs H D, out K N C ps H D Bo), !.
 cited-in _ _ _.
 
 % [why R W]: the reason W why no value is read from the uses R.
-pred why i:list use, o:string.
+pred why list use -> string.
 why [] "nouse" :- !.
 why R "goalvar" :- std.mem! R gvar, !.
 why R "bound" :- std.mem! R bound, !.
@@ -191,7 +191,7 @@ why _ "partial".
 % [out K N C Ps H D Bo]: prints the lines for the lemma N (constant C)
 % with head variables at the positions H, premises at Ps, D the variables
 % in the types of the head variables, used in Bo.
-pred out i:string, i:string, i:constant, i:list int, i:list int, i:list int, i:term.
+pred out string, string, constant, list int, list int, list int, term.
 out _ _ _ _ [] _ _ :- !.
 out K N C Ps H D Bo :-
   S0 is "HEADV " ^ K ^ " " ^ N, coq.say S0,

@@ -17,12 +17,12 @@ accumulate nano-core.
 % ------------------------------------------------------------ certificates
 
 % A derivation, with the clauses used and their variables (instantiated).
-kind cert type.
-type c-start int -> list ind -> list cert -> cert. % start clause I
-type c-dec int -> list ind -> list cert -> cert.   % clause I of a matrix
-type c-lem pol -> form -> cert.       % lemma
-type c-red pol -> form -> cert.       % reduction with this path literal
-type c-ext pol -> form -> int -> int -> list ind -> list cert -> cert.
+data cert.
+symb c-start : int -> list ind -> list cert -> cert. % start clause I
+symb c-dec : int -> list ind -> list cert -> cert.   % clause I of a matrix
+symb c-lem : pol -> form -> cert.       % lemma
+symb c-red : pol -> form -> cert.       % reduction with this path literal
+symb c-ext : pol -> form -> int -> int -> list ind -> list cert -> cert.
                                       % extension to this literal: the
                                       % extension clause I, its copy K and
                                       % variables, proofs of its elements
@@ -54,8 +54,8 @@ close D P A (c-ext Q A I K Vs Cs) :-              % extension, l. 67-71
 % [extended]: called at each extension (nanoCoP's extension step); nanorun
 % adds a clause in front that counts them.  Its type stat marks it, for
 % elpi-erase, as a hook that the search alone (nano-search.elpi) drops.
-typeabbrev stat prop.
-type extended stat.
+typeabbrev stat (pred).
+symb extended : stat.
 extended.
 
 % -------------------------------------------------------------- start rule

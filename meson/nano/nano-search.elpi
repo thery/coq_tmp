@@ -10,7 +10,7 @@
 % with the same settings (cut, scut, conj, reo(N), comp(N)).  Its Prolog
 % devices are replaced by λProlog ones: binders for the variables of a
 % clause (a copy is an application), pi-closed hypothetical clauses for
-% the literal index (asserted lit/4 facts), => for the path, the lemmata
+% the literal index (asserted lit/4 facts), ==> for the path, the lemmata
 % and the copies in use, a safe for the pathlim flag.
 %
 % This file: the rules, which build a certificate; the rest is in

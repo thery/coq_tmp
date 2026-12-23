@@ -27,7 +27,7 @@ consts (pc [left] []) (pc [right] []) (pc [left, left] []).
 pred main list string.
 main _ :- std.forall {std.findall (case _ _ _ _)} check-case.
 
-pred check-case prop.
+pred check-case (pred).
 check-case (case Name S T N) :-
   std.findall (tunify S [] T) L, std.length L M,
   if (M = N) (print Name "ok" M) (print Name "DIFFERENT" M "expected" N).

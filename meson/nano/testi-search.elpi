@@ -23,5 +23,5 @@ one [Name] :-
 pred problems list string.
 problems _ :- std.forall {std.findall (problem _ _ _)} print-name.
 
-pred print-name prop.
+pred print-name (pred).
 print-name (problem N _ _) :- print "name" N.

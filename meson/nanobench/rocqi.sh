@@ -12,7 +12,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 WORK=${WORK:-$HOME/claudeExp/tptp/work-nanoi}
 MESON=${MESON:-$here/..}
 MEM=${MEM:-4000000}
-eval "$(opam env --switch=native 2>/dev/null)"
+eval "$(opam env --root=$HOME/opam-rocq.9.1.0 --switch=${SWITCH:-rocq92-tofix} --set-switch 2>/dev/null)"
 root=$(cd "$1" && pwd)
 mkdir -p "$WORK/rocq"
 grep ' proved ' "$2" | while read -r p _ _ _ _ stage _; do

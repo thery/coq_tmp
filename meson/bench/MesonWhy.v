@@ -27,11 +27,11 @@ From mathcomp Require Import ssreflect ssrbool.
 Elpi Tactic meson_why.
 Elpi Accumulate lp:{{
 
-pred is-prop i:term.
+pred is-prop term.
 is-prop A :- coq.typecheck A {{ Prop }} ok.
 
 % The atoms of a proposition.
-pred atoms i:term, o:list term.
+pred atoms term -> list term.
 atoms {{ True }} [] :- !.
 atoms {{ False }} [] :- !.
 atoms {{ ~ lp:A }} L :- !, atoms A L.
@@ -49,49 +49,49 @@ atoms A [A].
 % unification variables may give back a unification variable applied to
 % a term (the type of [f 0] when the type of [f] is unknown), outside the
 % pattern fragment of Elpi, which then stops with an error.
-kind abs type.
-type abs-all (term -> abs) -> abs.
-type abs-body list term -> abs.
+data abs.
+symb abs-all : (term -> abs) -> abs.
+symb abs-body : list term -> abs.
 
-pred spine-atoms i:term, o:list term.
+pred spine-atoms term -> list term.
 spine-atoms S L :- spine-abs S A, open A L.
 
-pred spine-abs i:term, o:abs.
+pred spine-abs term -> abs.
 spine-abs {{ ex lp:F }} R :- F = fun N T B, !, under N T B spine-abs R.
 spine-abs (prod _ A (_\ B)) R :- is-prop A, !, spine-abs B RB, prepend {atoms A} RB R.
 spine-abs (prod N T B) R :- !, under N T B spine-abs R.
 spine-abs A (abs-body L) :- atoms A L.
 
-pred concl i:term, o:list term.
+pred concl term -> list term.
 concl S L :- concl-abs S A, open A L.
 
-pred concl-abs i:term, o:abs.
+pred concl-abs term -> abs.
 concl-abs {{ ex lp:F }} R :- F = fun N T B, !, under N T B concl-abs R.
 concl-abs (prod _ A (_\ B)) R :- is-prop A, !, concl-abs B R.
 concl-abs (prod N T B) R :- !, under N T B concl-abs R.
 concl-abs A (abs-body L) :- atoms A L.
 
-pred under i:name, i:term, i:(term -> term), i:(pred i:term, o:abs), o:abs.
+pred under name, term, (term -> term), (pred term -> abs) -> abs.
 under N T B P (abs-all R) :- @pi-decl N T x\ P (B x) (R x).
 
-pred prepend i:list term, i:abs, o:abs.
+pred prepend list term, abs -> abs.
 prepend L (abs-body L1) (abs-body L2) :- std.append L L1 L2.
 prepend L (abs-all R) (abs-all R1) :- pi x\ prepend L (R x) (R1 x).
 
-pred open i:abs, o:list term.
+pred open abs -> list term.
 open (abs-all R) L :- open (R _) L.
 open (abs-body L) L.
 
 % [partner Rel Pool I A]: the atom A, number I, is in relation Rel with
 % another atom of Pool (a list of numbered atoms); an atom whose head is
 % a variable of a lemma (a predicate variable) is a partner of any atom.
-pred partner i:(pred i:term, i:term), i:list (pair int term), i:pair int term.
+pred partner (pred term, term), list (pair int term), pair int term.
 partner Rel Pool (pr I A) :-
   std.exists Pool (p\ sigma J B\ p = pr J B, not (J = I), (var B ; not (not (Rel A B)))), !.
 
 % Syntactic unification, approximated: a unification variable matches any
 % term (Elpi's unification may stop on non-pattern unification problems).
-pred syn i:term, i:term.
+pred syn term, term.
 syn A _ :- var A, !.
 syn _ B :- var B, !.
 syn (app As) (app Bs) :- !, syns As Bs.
@@ -99,32 +99,32 @@ syn (fun _ T F) (fun _ U G) :- !, syn T U, pi x\ syn (F x) (G x).
 syn (prod _ T F) (prod _ U G) :- !, syn T U, pi x\ syn (F x) (G x).
 syn A B :- A == B.
 
-pred syns i:list term, i:list term.
+pred syns list term, list term.
 syns [] [].
 syns [A|As] [B|Bs] :- syn A B, syns As Bs.
 
-pred conv i:term, i:term.
+pred conv term, term.
 conv A B :- not (open-binder A), not (open-binder B), coq.unify-eq A B ok.
 
 % [open-binder A]: the type of a λ-binder of A is a unification variable;
 % Rocq's unification then stopped with an anomaly ("in retyping: Not a
 % sort", path.cycle_all2rel_in of the boot scan), as in MesonFO.v.
-pred open-binder i:term.
+pred open-binder term.
 open-binder (app L) :- !, std.exists L open-binder.
 open-binder (fun _ T F) :- !, (var T ; pi x\ open-binder (F x)).
 open-binder (prod _ T F) :- !, (open-binder T ; pi x\ open-binder (F x)).
 open-binder (let _ T V F) :- !, (open-binder V ; pi x\ open-binder (F x)).
 
 % [unfold A B]: B is the weak head normal form of A, under products.
-pred unfold i:term, o:term.
+pred unfold term -> term.
 unfold A B :- coq.reduction.lazy.whd A A1, (A1 = prod N T F, !, B = prod N T F1,
   @pi-decl N T x\ unfold (F x) (F1 x) ; B = A1).
 
 % [rigid-head A H]: the head of the atom A is H, not a unification variable.
-pred rigid-head i:term, o:term.
+pred rigid-head term -> term.
 rigid-head (app [H|_]) G :- not (var H), G = H.
 
-pred shape i:term, o:string.
+pred shape term -> string.
 shape (app [global R|_]) "view" :- coq.gref->id R "reflect", !.
 shape A "view" :- unfold A B, concl B [C], rigid-head C (global R), coq.gref->id R "reflect", !.
 shape A "hidden forall" :- unfold A (prod _ _ _), !.
@@ -138,7 +138,7 @@ shape {{ @eq _ _ _ }} "equation" :- !.
 shape (app [global G|_]) S :- !, coq.gref->id G Id, S is "other(" ^ Id ^ ")".
 shape _ "other".
 
-pred class i:list (pair int term), i:list (pair int term), o:string.
+pred class list (pair int term), list (pair int term) -> string.
 class Pool Need "connected" :- std.forall Need (partner syn Pool), !.
 class Pool Need "conversion" :- std.forall Need (partner conv Pool), !.
 class Pool Need S :-
@@ -147,18 +147,18 @@ class Pool Need S :-
   ((priority S, std.mem Ss S) ; std.mem Ss S), !.
 
 % The classes of the atoms with no partner, in this order.
-pred priority o:string.
+pred priority -> string.
 priority "view".
 priority "hidden forall".
 priority "bool".
 priority "equation".
 
-pred hyp-atoms i:list prop, o:list term.
+pred hyp-atoms list (pred) -> list term.
 hyp-atoms [] [].
 hyp-atoms [decl _ _ T|Ctx] L :- is-prop T, !, std.append {spine-atoms T} {hyp-atoms Ctx} L.
 hyp-atoms [_|Ctx] L :- hyp-atoms Ctx L.
 
-pred number i:int, i:list term, o:list (pair int term).
+pred number int, list term -> list (pair int term).
 number _ [] [].
 number I [A|As] [pr I A|Ns] :- J is I + 1, number J As Ns.
 

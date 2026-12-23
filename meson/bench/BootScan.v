@@ -21,54 +21,54 @@ From mathcomp Require Import all_boot.
 Elpi Command boot_scan.
 Elpi Accumulate lp:{{
 
-kind f type.
-type at int -> f.
-type top, bot f.
-type and, or, imp f -> f -> f.
+data f.
+symb at : int -> f.
+symb top, bot : f.
+symb and, or, imp : f -> f -> f.
 
-% [reify B T F A0 A] : as meson's reify; with B = top, the boolean
+% [reify B T A0 F A] : as meson's reify; with B = top, the boolean
 % connectives under is_true are read too (B = bot: not read).
-pred reify i:f, i:term, o:f, i:list term, o:list term.
-reify _ {{ True }} top A A :- !.
-reify _ {{ False }} bot A A :- !.
-reify B {{ lp:P /\ lp:Q }} (and FP FQ) A0 A :- !, reify B P FP A0 A1, reify B Q FQ A1 A.
-reify B {{ lp:P \/ lp:Q }} (or FP FQ) A0 A :- !, reify B P FP A0 A1, reify B Q FQ A1 A.
-reify B {{ ~ lp:P }} (imp FP bot) A0 A :- !, reify B P FP A0 A.
-reify B {{ lp:P <-> lp:Q }} (and (imp FP FQ) (imp FQ FP)) A0 A :- !,
-  reify B P FP A0 A1, reify B Q FQ A1 A.
-reify top {{ is_true true }} top A A :- !.
-reify top {{ is_true false }} bot A A :- !.
-reify top {{ is_true (lp:P && lp:Q) }} (and FP FQ) A0 A :- !,
-  reify top {{ is_true lp:P }} FP A0 A1, reify top {{ is_true lp:Q }} FQ A1 A.
-reify top {{ is_true (lp:P || lp:Q) }} (or FP FQ) A0 A :- !,
-  reify top {{ is_true lp:P }} FP A0 A1, reify top {{ is_true lp:Q }} FQ A1 A.
-reify top {{ is_true (lp:P ==> lp:Q) }} (imp FP FQ) A0 A :- !,
-  reify top {{ is_true lp:P }} FP A0 A1, reify top {{ is_true lp:Q }} FQ A1 A.
-reify top {{ is_true (~~ lp:P) }} (imp FP bot) A0 A :- !,
-  reify top {{ is_true lp:P }} FP A0 A.
-reify B (prod _ P (_\ Q)) (imp FP FQ) A0 A :-
-  coq.typecheck P {{ Prop }} ok, !, reify B P FP A0 A1, reify B Q FQ A1 A.
-reify _ P (at N) A0 A :- atom P A0 0 N A.
+pred reify f, term, list term -> f, list term.
+reify _ {{ True }} A top A :- !.
+reify _ {{ False }} A bot A :- !.
+reify B {{ lp:P /\ lp:Q }} A0 (and FP FQ) A :- !, reify B P A0 FP A1, reify B Q A1 FQ A.
+reify B {{ lp:P \/ lp:Q }} A0 (or FP FQ) A :- !, reify B P A0 FP A1, reify B Q A1 FQ A.
+reify B {{ ~ lp:P }} A0 (imp FP bot) A :- !, reify B P A0 FP A.
+reify B {{ lp:P <-> lp:Q }} A0 (and (imp FP FQ) (imp FQ FP)) A :- !,
+  reify B P A0 FP A1, reify B Q A1 FQ A.
+reify top {{ is_true true }} A top A :- !.
+reify top {{ is_true false }} A bot A :- !.
+reify top {{ is_true (lp:P && lp:Q) }} A0 (and FP FQ) A :- !,
+  reify top {{ is_true lp:P }} A0 FP A1, reify top {{ is_true lp:Q }} A1 FQ A.
+reify top {{ is_true (lp:P || lp:Q) }} A0 (or FP FQ) A :- !,
+  reify top {{ is_true lp:P }} A0 FP A1, reify top {{ is_true lp:Q }} A1 FQ A.
+reify top {{ is_true (lp:P ==> lp:Q) }} A0 (imp FP FQ) A :- !,
+  reify top {{ is_true lp:P }} A0 FP A1, reify top {{ is_true lp:Q }} A1 FQ A.
+reify top {{ is_true (~~ lp:P) }} A0 (imp FP bot) A :- !,
+  reify top {{ is_true lp:P }} A0 FP A.
+reify B (prod _ P (_\ Q)) A0 (imp FP FQ) A :-
+  coq.typecheck P {{ Prop }} ok, !, reify B P A0 FP A1, reify B Q A1 FQ A.
+reify _ P A0 (at N) A :- atom P A0 0 N A.
 
-pred atom i:term, i:list term, i:int, o:int, o:list term.
+pred atom term, list term, int -> int, list term.
 atom P [] N N [P].
 atom P [Q|A] N N [Q|A] :- P == Q, !.
 atom P [Q|A0] K N [Q|A] :- K1 is K + 1, atom P A0 K1 N A.
 
-pred connective i:f.
+pred connective f.
 connective F :- not (F = at _).
 
 % [taut F N] : F is true for all values of its N atoms.
-pred taut i:f, i:int.
+pred taut f, int.
 taut F N :- vals N Vs, std.forall Vs (v\ eval v F top).
 
-pred vals i:int, o:list (list f).
+pred vals int -> list (list f).
 vals 0 [[]] :- !.
 vals N Vs :- M is N - 1, vals M Ws,
   std.map Ws (w\ r\ r = [top|w]) V1, std.map Ws (w\ r\ r = [bot|w]) V2,
   std.append V1 V2 Vs.
 
-pred eval i:list f, i:f, o:f.
+pred eval list f, f -> f.
 eval V (at I) B :- std.nth I V B.
 eval _ top top.
 eval _ bot bot.
@@ -78,12 +78,12 @@ eval V (imp P Q) B :- eval V P BP, eval V Q BQ, (BP = top, BQ = bot, !, B = bot 
 
 % [kind-of B T K] : the statement T, after its parameters, is a
 % tautology with connectives when read with B (at most 16 atoms).
-pred kind-of i:f, i:term.
+pred kind-of f, term.
 kind-of B (prod N T F) :- not (coq.typecheck T {{ Prop }} ok), !,
   @pi-decl N T x\ kind-of B (F x).
-kind-of B P :- reify B P F [] A, connective F, std.length A N, N =< 16, taut F N.
+kind-of B P :- reify B P [] F A, connective F, std.length A N, N =< 16, taut F N.
 
-pred scan i:string, i:gref, o:int, o:int, o:int.
+pred scan string, gref -> int, int, int.
 scan M (const C) 1 1 0 :-
   coq.env.typeof (const C) T, coq.typecheck T {{ Prop }} ok, kind-of bot T, !,
   found "PROP" "boot_" M C T.
@@ -93,19 +93,19 @@ scan M (const C) 1 0 1 :-
 scan _ (const C) 1 0 0 :- coq.env.typeof (const C) T, coq.typecheck T {{ Prop }} ok, !.
 scan _ _ 0 0 0.
 
-pred found i:string, i:string, i:string, i:constant, i:term.
+pred found string, string, string, constant, term.
 found K Prefix M C T :-
   coq.gref->id (const C) Id, coq.say K M Id,
   coq.term->string T S0, rex.replace "[\n ]+" " " S0 S,
   coq.say {calc ("BOOTV (* " ^ M ^ "." ^ Id ^ " *) Definition " ^ Prefix ^ M ^ "_" ^ Id ^ " := " ^ S ^ ".")}.
 
 % The global references of a module, with those of its submodules.
-pred grefs i:module-item, o:list gref.
+pred grefs module-item -> list gref.
 grefs (gref G) [G] :- !.
 grefs (submodule _ Is) Rs :- !, std.flatten {std.map Is grefs} Rs.
 grefs _ [].
 
-pred scan-module i:string.
+pred scan-module string.
 scan-module Path :-
   coq.locate-module Path MP, rex.split "[.]" Path Parts, std.last Parts M,
   std.flatten {std.map {coq.env.module MP} grefs} Rs,

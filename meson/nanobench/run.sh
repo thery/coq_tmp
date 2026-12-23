@@ -21,7 +21,7 @@
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 export MEM=${MEM:-8000000} MODE=${MODE:-term} TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work} SET SEARCH
-eval "$(opam env --switch=native 2>/dev/null)"
+eval "$(opam env --root=$HOME/opam-rocq.9.1.0 --switch=${SWITCH:-rocq92-tofix} --set-switch 2>/dev/null)"
 
 # nanoCoP's strategy schedule (nanocop.sh): settings, complete (y/n), share
 # of the time limit in %.  An entry runs for share * TIMEOUT / 111 + 1 CPU

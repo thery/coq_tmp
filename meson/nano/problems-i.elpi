@@ -2,13 +2,13 @@
 % that are not intuitionistic (they must not be proved).
 
 % [problem Name E F]: F is a test, expected to be E.
-kind expect type.
-type valid, invalid expect.
+data expect.
+symb valid, invalid : expect.
 pred problem -> string, expect, form.
 
 % ------------------------------------------------------------ propositional
 
-type p, q, r form.
+symb p, q, r : form.
 
 problem "i01" valid (imp p p).
 problem "i02" valid (imp (and p q) (and q p)).
@@ -45,8 +45,8 @@ problem "x02" invalid (imp (or p q) (and p q)).
 
 % -------------------------------------------------------------- first order
 
-type f, g ind -> form.
-type s ind -> ind -> form.
+symb f, g : ind -> form.
+symb s : ind -> ind -> form.
 
 problem "f01" valid (imp (all x\ f x) (ex x\ f x)).
 problem "f02" valid (imp (ex x\ all y\ s x y) (all y\ ex x\ s x y)).

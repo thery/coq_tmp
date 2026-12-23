@@ -13,47 +13,47 @@ Elpi Accumulate Db meson.db.
 Elpi Accumulate lp:{{
 
 % A clause is known by its number K (a nat) in [cnf false false f].
-type clause term -> inst.
+symb clause : term -> inst.
 
 % The clauses are ground: comparing budgets is enough to cache solutions.
 cache-by-budget.
 
 % Clauses not used in the search (Harrison's simpcnf): tautologies, then
 % clauses subsumed by another one, and repeated clauses (the first is kept).
-pred tautology i:pair int (list lit).
+pred tautology pair int (list lit).
 tautology (pr _ C) :- std.mem C L, compl L M, std.mem! C M.
 
-pred useless i:list (pair int (list lit)), i:pair int (list lit).
+pred useless list (pair int (list lit)), pair int (list lit).
 useless Cs (pr K C) :- std.mem Cs (pr J D), not (J = K), subset D C,
   (J < K ; not (subset C D)).
 
 % [simp-rules Cls Rules]: the rules of the clauses Cls, numbered from 0,
 % that are kept.
-pred simp-rules i:list (list lit), o:list prop.
+pred simp-rules list (list lit) -> list (pred).
 simp-rules Cls Rules :-
   number 0 Cls Cs0, std.filter Cs0 (c\ not (tautology c)) Cs,
   std.filter Cs (c\ not (useless Cs c)) Kept,
   std.flatten {std.map Kept rules} Rules.
 
-pred subset i:list lit, i:list lit.
+pred subset list lit, list lit.
 subset D C :- std.forall D (std.mem! C).
 
-pred rules i:pair int (list lit), o:list prop.
+pred rules pair int (list lit) -> list (pred).
 rules (pr K C) Rs :- nat K KT, clause-rules (clause KT) C Rs.
 
 % The certificate of MesonCore.v for a tableau.
-pred cert i:tab, o:term.
+pred cert tab -> term.
 cert red {{ Red }}.
 cert (ext (clause K) Ts) {{ Ext lp:K lp:Cs }} :- certs Ts Cs.
 
-pred certs i:list tab, o:term.
+pred certs list tab -> term.
 certs [] {{ Done }}.
 certs [T|Ts] {{ Next lp:C lp:Cs }} :- cert T C, certs Ts Cs.
 
 % [sound-theorem Atoms Thm]: [meson_dec] with the witnesses (no axiom)
 % when every atom in Prop is decidable ([MesonDec] instances; booleans
 % always are), [meson_sound] otherwise, applied to the environments.
-pred sound-theorem i:pair (list term) (list term), o:term.
+pred sound-theorem pair (list term) (list term) -> term.
 sound-theorem (pr Ps Bs) Thm :-
   rocq-seq {{ bool }} Bs Benv, rocq-seq {{ Prop }} Ps Env,
   if (std.map Ps dec-witness Ws) (all-dec Ws W, Thm = {{ meson_dec lp:Env lp:Benv lp:W }})
@@ -61,9 +61,9 @@ sound-theorem (pr Ps Bs) Thm :-
 
 % The goal P, with the hypotheses in Prop as premises, is proved by the
 % soundness theorem applied to its formula F and the certificate.
-solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args [] (solve-goal Goal GL).
+solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args (solve-goal Goal GL) [].
 
-pred solve-goal i:goal, o:list sealed-goal.
+pred solve-goal goal -> list sealed-goal.
 solve-goal (goal Ctx _ G _ _ as Goal) GL :-
   prop-hyps {std.rev Ctx} Hs, std.unzip Hs Xs Ts,
   std.fold-right Ts G (t\ g\ p\ p = prod `_` t (_\ g)) P,

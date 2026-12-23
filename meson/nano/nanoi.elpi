@@ -20,18 +20,18 @@ accumulate nanoi-core.
 
 % Our addition: nanoCoP-i prints a readable proof, nanoi returns its
 % connections and the data of its final unification.
-kind cert type.
+data cert.
 % A clause: its position, variables, domains (term variables and their
 % prefixes, Otten's VarS), and the certificates of its elements, in order.
-kind clause-cert type.
-type cc pos -> list val -> list (pair ind pstr) -> list cert -> clause-cert.
+data clause-cert.
+symb cc : pos -> list val -> list (pair ind pstr) -> list cert -> clause-cert.
 
 % The certificates of the elements give their positions.
-type c-start clause-cert -> cert.          % the start clause
-type c-mat pos -> clause-cert -> cert.     % a clause of a nested matrix
-type c-lem pos -> pstr -> cert.            % a lemma, the literal's prefix
-type c-red pos -> pos -> eqn -> cert.      % reduction: the path literal
-type c-ext pos -> pos -> clause-cert -> eqn -> list val -> cert.
+symb c-start : clause-cert -> cert.          % the start clause
+symb c-mat : pos -> clause-cert -> cert.     % a clause of a nested matrix
+symb c-lem : pos -> pstr -> cert.            % a lemma, the literal's prefix
+symb c-red : pos -> pos -> eqn -> cert.      % reduction: the path literal
+symb c-ext : pos -> pos -> clause-cert -> eqn -> list val -> cert.
   % extension: the literal, the extension clause, the variables of all the
   % clauses on the way to the literal
 

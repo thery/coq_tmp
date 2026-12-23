@@ -5,7 +5,7 @@
 
 accumulate nanoi-search.
 
-type tptp-eq ind -> ind -> form.     % TPTP equality, a plain predicate
+symb tptp-eq : ind -> ind -> form.     % TPTP equality, a plain predicate
 
 pred bench-problem -> string, form.
 pred bench-noeq -> string, form.

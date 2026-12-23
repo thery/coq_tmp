@@ -38,7 +38,7 @@ Elpi Command boot_pass2.
 Elpi Accumulate lp:{{
 
 % [schematic T] : every atom of T is a variable (a [pi] constant).
-pred schematic i:term.
+pred schematic term.
 schematic {{ True }} :- !.
 schematic {{ False }} :- !.
 schematic {{ is_true true }} :- !.
@@ -56,33 +56,33 @@ schematic (prod _ A (_\ B)) :- coq.typecheck A {{ Prop }} ok, !, schematic A, sc
 schematic X :- name X.
 
 % [schema T] : after its universals, T is schematic and has an atom.
-pred schema i:term.
+pred schema term.
 schema (prod N A B) :- not (coq.typecheck A {{ Prop }} ok), !, @pi-decl N A x\ schema (B x).
 schema T :- schematic T.
 
-pred is-schema i:string.
+pred is-schema string.
 is-schema C :- coq.locate C GR, coq.env.typeof GR T, schema T.
 
 % [view-premise T] : T has a premise [reflect P b].
-pred view-premise i:term.
+pred view-premise term.
 view-premise (prod _ (app [global (indt I) | _]) _) :- coq.locate "reflect" (indt I), !.
 view-premise (prod N A B) :- @pi-decl N A x\ view-premise (B x).
 
 % [beq-arity T N] : T is [forall x1 .. xN, b1 = b2] with booleans b1, b2
 % (premises count as binders).
-pred beq-arity i:term, o:int.
+pred beq-arity term -> int.
 beq-arity (prod N A B) K :- !, @pi-decl N A x\ beq-arity (B x) K1, K is K1 + 1.
 beq-arity {{ @eq bool _ _ }} 0.
 
 % [iff-version C S] : S is the term of the lemma C read as an equivalence.
-pred iff-version i:string, o:string.
+pred iff-version string -> string.
 iff-version C S :- coq.locate C GR, coq.env.typeof GR T, beq-arity T N,
   std.iota N Is, std.map Is (i\ s\ s is "x" ^ {std.any->string i}) Xs,
   std.string.concat " " Xs XS,
   (N = 0, !, S is "(meson_beq_iff @" ^ C ^ ")" ;
    S is "(fun " ^ XS ^ " => meson_beq_iff (@" ^ C ^ " " ^ XS ^ "))").
 
-pred beq-goal i:term.
+pred beq-goal term.
 beq-goal (prod N A B) :- !, @pi-decl N A x\ beq-goal (B x).
 beq-goal {{ @eq bool _ _ }}.
 
@@ -104,7 +104,7 @@ main [str P | Cs0] :-
    (beq-goal T, !, Pre = "intros; apply/idP/idP; " ; Pre = ""),
    attempt Goal P "beqiff" {calc (Pre ^ LI)}).
 
-pred attempt i:string, i:string, i:string, i:string.
+pred attempt string, string, string, string.
 attempt Goal P Name Tac :-
   coq.say {calc ("P2 " ^ Goal ^ " Fail (cut True; [intros _; once (time \"" ^ P ^ " " ^ Name ^ "\" (timeout 5 (solve [" ^ Tac ^ "]))) | ]; fail). Abort.")}.
 }}.

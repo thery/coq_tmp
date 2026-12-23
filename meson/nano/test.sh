@@ -4,9 +4,9 @@
 # ./test.sh [NAME...]   all problems, or the ones named
 # ./test.sh show NAME   prints a certificate
 # SEARCH=1 ./test.sh ... runs nano-search.elpi (no certificate) instead
-# ELPI: the elpi binary (default: elpi of the switch native, 3.7.1)
+# ELPI: the elpi binary (default: elpi of the switch SWITCH, default rocq92-tofix, Elpi 4.1.1)
 cd "$(dirname "$0")" || exit 1
-eval "$(opam env --switch=native 2>/dev/null)"
+eval "$(opam env --root=$HOME/opam-rocq.9.1.0 --switch=${SWITCH:-rocq92-tofix} --set-switch 2>/dev/null)"
 ulimit -v 8000000
 drv=test.elpi; [ -z "$SEARCH" ] || drv=test-search.elpi
 elpi_run () {

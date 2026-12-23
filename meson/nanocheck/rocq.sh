@@ -15,7 +15,7 @@ MESON=$(cd "$here/.." && pwd)
 NANO=${NANO:-$here/../nano}
 WORK=${WORK:-$HOME/claudeExp/tptp/work-fcheck}
 MEM=${MEM:-4000000} CTIME=${CTIME:-60} RTIME=${RTIME:-300}
-eval "$(opam env --root=$HOME/opam-rocq.9.1.0 --switch=native --set-switch 2>/dev/null)"
+eval "$(opam env --root=$HOME/opam-rocq.9.1.0 --switch=${SWITCH:-rocq92-tofix} --set-switch 2>/dev/null)"
 root=$(cd "$1" && pwd)
 mkdir -p "$WORK/rocq" "$WORK/build"
 if [ ! -x "$WORK/tptp2elpi" ]; then

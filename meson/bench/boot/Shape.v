@@ -18,10 +18,10 @@ From mathcomp Require Import all_boot.
 Elpi Command boot_shape.
 Elpi Accumulate lp:{{
 
-pred is-lemma i:gref.
+pred is-lemma gref.
 is-lemma (const C) :- coq.env.typeof (const C) T, coq.typecheck T {{ Prop }} ok.
 
-pred shape i:term, i:int, o:string.
+pred shape term, int -> string.
 shape (prod N A B) D S :- !, @pi-decl N A x\ shape (B x) D S.
 shape {{ @eq bool _ _ }} D S :- !, (D = 0, !, S = "beq" ; S = "heq").
 shape {{ @eq _ _ _ }} D S :- !, (D = 0, !, S = "eq" ; S = "heq").
@@ -32,7 +32,7 @@ shape (app [global (const C) | Args]) 0 S :-
 shape (global (const C)) 0 S :- !, shape (app [global (const C)]) 0 S.
 shape _ _ "prop".
 
-pred grefs i:module-item, o:list gref.
+pred grefs module-item -> list gref.
 grefs (gref G) [G] :- !.
 grefs (submodule _ Is) Rs :- !, std.flatten {std.map Is grefs} Rs.
 grefs _ [].

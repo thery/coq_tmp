@@ -116,24 +116,24 @@ Elpi Accumulate lp:{{
 
 % A symbol: a Rocq term (a head with the arguments that are not in the
 % domain) and its number of arguments in the domain.
-kind sym type.
-type sym term -> int -> sym.
+data sym.
+symb sym : term -> int -> sym.
 
 % The symbol tables, by number: predicates, functions.
-kind syms type.
-type syms list sym -> list sym -> syms.
+data syms.
+symb syms : list sym -> list sym -> syms.
 
 % The domain (the type of the quantified variables).
-pred domain o:term.
+pred domain -> term.
 
 % [bnd X Y]: the Rocq variable X is the nano variable Y.
-pred bnd o:term, o:ind.
+pred bnd -> term, ind.
 
-pred is-prop i:term.
+pred is-prop term.
 is-prop A :- coq.typecheck A (sort prop) ok.
 
 % [find-domain A T]: T is the type of a quantified variable of A.
-pred find-domain i:term, o:term.
+pred find-domain term -> term.
 find-domain {{ ~ lp:A }} T :- !, find-domain A T.
 find-domain {{ lp:A /\ lp:B }} T :- !, (find-domain A T ; find-domain B T).
 find-domain {{ lp:A \/ lp:B }} T :- !, (find-domain A T ; find-domain B T).
@@ -143,94 +143,94 @@ find-domain (prod N A B) T :- is-prop A, !,
   (find-domain A T ; @pi-decl N A x\ find-domain (B x) T).
 find-domain (prod _ T _) T.
 
-% [rf A F S0 S]: F is the nano formula of the Rocq formula A, S0 and S
+% [rf A S0 F S]: F is the nano formula of the Rocq formula A, S0 and S
 % the symbol tables before and after.
-pred rf i:term, o:form, i:syms, o:syms.
-rf {{ True }} top S S :- !.
-rf {{ False }} bot S S :- !.
-rf {{ ~ lp:A }} (neg F) S0 S :- !, rf A F S0 S.
-rf {{ lp:A /\ lp:B }} (and FA FB) S0 S :- !, rf A FA S0 S1, rf B FB S1 S.
-rf {{ lp:A \/ lp:B }} (or FA FB) S0 S :- !, rf A FA S0 S1, rf B FB S1 S.
-rf {{ lp:A <-> lp:B }} (iff FA FB) S0 S :- !, rf A FA S0 S1, rf B FB S1 S.
-rf {{ @ex lp:T lp:P }} (ex F) S0 S :- !, in-domain T,
+pred rf term, syms -> form, syms.
+rf {{ True }} S top S :- !.
+rf {{ False }} S bot S :- !.
+rf {{ ~ lp:A }} S0 (neg F) S :- !, rf A S0 F S.
+rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, rf A S0 FA S1, rf B S1 FB S.
+rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, rf A S0 FA S1, rf B S1 FB S.
+rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rf A S0 FA S1, rf B S1 FB S.
+rf {{ @ex lp:T lp:P }} S0 (ex F) S :- !, in-domain T,
   (P = fun _ _ B, ! ; B = x\ app [P, x]),
-  @pi-decl `x` T x\ pi y\ bnd x y => rf (B x) (F y) S0 S.
-rf (prod N A (_\ B)) (imp FA FB) S0 S :- is-prop A, !, rf A FA S0 S1, rf B FB S1 S.
-rf (prod N T B) (all F) S0 S :- !, in-domain T,
-  @pi-decl N T x\ pi y\ bnd x y => rf (B x) (F y) S0 S.
-rf A (pa K Ts) (syms Ps0 Fs0) (syms Ps Fs) :-
+  @pi-decl `x` T x\ pi y\ bnd x y ==> rf (B x) S0 (F y) S.
+rf (prod N A (_\ B)) S0 (imp FA FB) S :- is-prop A, !, rf A S0 FA S1, rf B S1 FB S.
+rf (prod N T B) S0 (all F) S :- !, in-domain T,
+  @pi-decl N T x\ pi y\ bnd x y ==> rf (B x) S0 (F y) S.
+rf A (syms Ps0 Fs0) (pa K Ts) (syms Ps Fs) :-
   sym-of A Hd As, !, std.length As N, add-sym (sym Hd N) Ps0 K Ps,
-  rts As Ts Fs0 Fs.
+  rts As Fs0 Ts Fs.
 rf A _ _ _ :- coq.error "nano: not a first-order formula:" {coq.term->string A}.
 
-pred in-domain i:term.
+pred in-domain term.
 in-domain T :- domain D, coq.unify-eq T D ok, !.
 in-domain T :- coq.error "nano: a quantifier over" {coq.term->string T} "(one domain only)".
 
 % [sym-of A Hd As]: A is Hd applied to As: As the arguments of A in the
 % domain, Hd the function of them that gives A (the other arguments and
 % the head of A must not have bound variables).
-pred sym-of i:term, o:term, o:list term.
+pred sym-of term -> term, list term.
 sym-of (app [H|Args]) Hd As :- no-bound H, !, abstract H [] Args Hd As.
 sym-of A A [] :- no-bound A.
 
 % [abstract H Done Args Hd As]: Hd is the function of the arguments in the
 % domain of [H Done Args] (Done reversed).
-pred abstract i:term, i:list term, i:list term, o:term, o:list term.
+pred abstract term, list term, list term -> term, list term.
 abstract H Done [] Hd [] :- std.rev Done L, coq.mk-app H L Hd.
 abstract H Done [A|Args] (fun `x` D F) [A|As] :- domain D, coq.typecheck A D ok, !,
   @pi-decl `x` D x\ abstract H [x|Done] Args (F x) As.
 abstract H Done [A|Args] Hd As :- no-bound A, abstract H [A|Done] Args Hd As.
 
-pred no-bound i:term.
+pred no-bound term.
 no-bound A :- not (bnd X _, occurs X A).
 
 % [add-sym S L K L1]: S is the element K of L1, L extended if needed.
-pred add-sym i:sym, i:list sym, o:int, o:list sym.
+pred add-sym sym, list sym -> int, list sym.
 add-sym S L K L :- index-of L S 0 K, !.
 add-sym S L K L1 :- std.length L K, std.append L [S] L1.
 
-pred index-of i:list A, i:A, i:int, o:int.
+pred index-of list A, A, int -> int.
 index-of [X|_] X N N :- !.
 index-of [_|L] X N K :- N1 is N + 1, index-of L X N1 K.
 
-pred rts i:list term, o:list ind, i:list sym, o:list sym.
-rts [] [] F F.
-rts [A|As] [T|Ts] F0 F :- rt A T F0 F1, rts As Ts F1 F.
+pred rts list term, list sym -> list ind, list sym.
+rts [] F [] F.
+rts [A|As] F0 [T|Ts] F :- rt A F0 T F1, rts As F1 Ts F.
 
-% [rt A T Fs0 Fs]: T is the nano term of the Rocq term A.
-pred rt i:term, o:ind, i:list sym, o:list sym.
-rt X Y F F :- bnd X Y, !.
-rt A (fa K Ts) F0 F :- sym-of A Hd As, !, std.length As N,
-  add-sym (sym Hd N) F0 K F1, rts As Ts F1 F.
+% [rt A Fs0 T Fs]: T is the nano term of the Rocq term A.
+pred rt term, list sym -> ind, list sym.
+rt X F Y F :- bnd X Y, !.
+rt A F0 (fa K Ts) F :- sym-of A Hd As, !, std.length As N,
+  add-sym (sym Hd N) F0 K F1, rts As F1 Ts F.
 rt A _ _ _ :- coq.error "nano: not a first-order term:" {coq.term->string A}.
 
 % ------------------------------------------------------- Rocq terms
 
-pred nat i:int, o:term.
+pred nat int -> term.
 nat 0 {{ O }} :- !.
 nat N {{ S lp:M }} :- N1 is N - 1, nat N1 M.
 
-pred rbool i:bool, o:term.
+pred rbool bool -> term.
 rbool ff {{ false }}.
 rbool tt {{ true }}.
 
-pred rlist i:term, i:(pred i:A, o:term), i:list A, o:term.
+pred rlist term, (pred A -> term), list A -> term.
 rlist T _ [] {{ @nil lp:T }}.
 rlist T P [X|Xs] {{ @cons lp:T lp:Y lp:Ys }} :- P X Y, rlist T P Xs Ys.
 
-pred rpos i:list bool, o:term.
+pred rpos list bool -> term.
 rpos X T :- rlist {{ bool }} rbool X T.
 
-pred rrterm i:rterm, o:term.
+pred rrterm rterm -> term.
 rrterm (tvar I) {{ TVar lp:N }} :- nat I N.
 rrterm (tfun F Ts) {{ TFun lp:N lp:L }} :- nat F N, rlist {{ term }} rrterm Ts L.
 rrterm (tsk Q Ts) {{ TSk lp:P lp:L }} :- rpos Q P, rlist {{ term }} rrterm Ts L.
 
-pred rbinding i:pair (list bool) rterm, o:term.
+pred rbinding pair (list bool) rterm -> term.
 rbinding (pr Q T) {{ (lp:P, lp:U) }} :- rpos Q P, rrterm T U.
 
-pred rcert i:fcert, o:term.
+pred rcert fcert -> term.
 rcert ftrue {{ FTrue }}.
 rcert (fconn Y SY Ts) {{ FConn lp:P lp:S lp:L }} :-
   rpos Y P, rlist {{ (pos * term)%type }} rbinding SY S, rcerts Ts L.
@@ -239,14 +239,14 @@ rcert (fbeta T0 T1) {{ FBeta lp:C0 lp:C1 }} :- rcert T0 C0, rcert T1 C1.
 rcert (fgamma G T) {{ FGamma lp:U lp:C }} :- rrterm G U, rcert T C.
 rcert (fdelta T) {{ FDelta lp:C }} :- rcert T C.
 
-pred rcerts i:list fcert, o:term.
+pred rcerts list fcert -> term.
 rcerts [] {{ FDone }}.
 rcerts [T|Ts] {{ FNext lp:C lp:L }} :- rcert T C, rcerts Ts L.
 
 % [xr C F Ps Fs X]: X the xform of the nano formula F (C: the bound
 % variables, innermost first), symbols numbered by the tables Ps, Fs of
 % the translation.
-pred xr i:list ind, i:form, i:list string, i:list string, o:term.
+pred xr list ind, form, list string, list string -> term.
 xr _ top _ _ {{ XTop }}.
 xr _ bot _ _ {{ XBot }}.
 xr C (neg A) Ps Fs {{ XNot lp:X }} :- xr C A Ps Fs X.
@@ -259,7 +259,7 @@ xr C (ex B) Ps Fs {{ XEx lp:X }} :- pi x\ xr [x|C] (B x) Ps Fs X.
 xr C (pa K Ts) Ps Fs {{ XAtom lp:N lp:L }} :-
   index-of Ps {pname K} 0 I, nat I N, std.map Ts (xt C Fs) Us, rlist {{ term }} (x\y\ y = x) Us L.
 
-pred xt i:list ind, i:list string, i:ind, o:term.
+pred xt list ind, list string, ind -> term.
 xt C _ X {{ TVar lp:N }} :- name X, !, index-of C X 0 I, nat I N.
 xt C Fs (fa K Ts) {{ TFun lp:N lp:L }} :-
   index-of Fs {fname K} 0 I, nat I N, std.map Ts (xt C Fs) Us, rlist {{ term }} (x\y\ y = x) Us L.
@@ -271,39 +271,39 @@ xt C Fs (fa K Ts) {{ TFun lp:N lp:L }} :-
 % name Pre^K is the element K of Syms, applied to the elements of the
 % list; the other names (nano's true___, false___, the default term) give
 % Def.
-pred rtable i:term, i:term, i:term, i:term, i:list sym, i:string, i:list string, o:term.
+pred rtable term, term, term, term, list sym, string, list string -> term.
 rtable D D0 Ty Def Syms Pre Names {{ fun k : nat => nth lp:Def lp:L k }} :-
   std.map Names (rsym D D0 Def Syms Pre) Es, rlist {{ seq lp:D -> lp:Ty }} (x\y\ y = x) Es L.
 
-pred rsym i:term, i:term, i:term, i:list sym, i:string, i:string, o:term.
+pred rsym term, term, term, list sym, string, string -> term.
 rsym D D0 _ Syms Pre Name (fun `ds` {{ seq lp:D }} B) :-
   sym-named Syms Pre Name 0 (sym Hd N), !,
   pi ds\ sargs D0 ds N 0 (As ds), coq.mk-app Hd (As ds) (B ds).
 rsym _ _ Def _ _ _ Def.
 
-pred sym-named i:list sym, i:string, i:string, i:int, o:sym.
+pred sym-named list sym, string, string, int -> sym.
 sym-named [S|_] Pre Name K S :- Name is Pre ^ {std.any->string K}, !.
 sym-named [_|L] Pre Name K S :- K1 is K + 1, sym-named L Pre Name K1 S.
 
-pred sargs i:term, i:term, i:int, i:int, o:list term.
+pred sargs term, term, int, int -> list term.
 sargs _ _ N N [] :- !.
 sargs D0 Ds N I [{{ nth lp:D0 lp:Ds lp:J }}|As] :-
   nat I J, I1 is I + 1, sargs D0 Ds N I1 As.
 
-pred kindex i:list string, i:string, o:term.
+pred kindex list string, string -> term.
 kindex Ps S K :- index-of Ps S 0 I, !, nat I K.
 kindex _ _ {{ O }}.
 
 % [element Ctx D X]: X is a variable of type D of the context (or of the
 % section).
-pred element i:goal-ctx, i:term, o:term.
+pred element goal-ctx, term -> term.
 element _ {{ unit }} {{ tt }} :- !.
 element Ctx D X :- std.mem Ctx (decl X _ T), coq.unify-eq T D ok, !.
 element _ D (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
   coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
 element _ D _ :- coq.error "nano: no element of" {coq.term->string D} "in the context".
 
-pred premises i:list term, i:term, o:term.
+pred premises list term, term -> term.
 premises [] G G.
 premises [A|As] G (prod `_` A (_\ R)) :- premises As G R.
 
@@ -315,7 +315,7 @@ solve (goal Ctx _ Ty _ Args as G) GL :-
   premises As Ty Form,
   (find-domain Form D, ! ; D = {{ unit }}),
   element Ctx D D0,
-  (domain D => rf Form F (syms [] []) (syms PSyms FSyms)),
+  (domain D => rf Form (syms [] []) F (syms PSyms FSyms)),
   std.assert! (nano F C) "nano: no proof found",
   std.assert! (fcert-syms F C _ T Fs Ps) "nano: the certificate is not translated",
   std.assert! (xr [] F Ps Fs X, rcert T CT) "nano: internal error (xr, rcert)",

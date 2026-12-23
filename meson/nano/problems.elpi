@@ -2,13 +2,13 @@
 % theorem provers" (JAR 1986), and invalid formulas.
 
 % [problem Name E F]: F is a test, expected to be E.
-kind expect type.
-type valid, invalid expect.
+data expect.
+symb valid, invalid : expect.
 pred problem -> string, expect, form.
 
 % ------------------------------------------------------ propositional 1-17
 
-type p, q, r, s form.
+symb p, q, r, s : form.
 
 problem "p01" valid (iff (imp p q) (imp (neg q) (neg p))).
 problem "p02" valid (iff (neg (neg p)) p).
@@ -47,20 +47,20 @@ problem "x05" invalid (iff (iff p q) (iff q r)).
 % them.
 
 namespace p18 {
-type f ind -> form.
+symb f : ind -> form.
 }
 shorten p18.{ f }.
 problem "p18" valid (ex y\ all x\ imp (f y) (f x)).
 
 namespace p19 {
-type p, q ind -> form.
+symb p, q : ind -> form.
 }
 shorten p19.{ p, q }.
 problem "p19" valid
   (ex x\ all y\ all z\ imp (imp (p y) (q z)) (imp (p x) (q x))).
 
 namespace p20 {
-type p, q, r, s ind -> form.
+symb p, q, r, s : ind -> form.
 }
 shorten p20.{ p, q, r, s }.
 problem "p20" valid
@@ -69,8 +69,8 @@ problem "p20" valid
        (imp (ex x\ ex y\ and (p x) (q y)) (ex z\ r z))).
 
 namespace p21 {
-type p form.
-type f ind -> form.
+symb p : form.
+symb f : ind -> form.
 }
 shorten p21.{ p, f }.
 problem "p21" valid
@@ -78,21 +78,21 @@ problem "p21" valid
        (ex x\ iff p (f x))).
 
 namespace p22 {
-type p form.
-type f ind -> form.
+symb p : form.
+symb f : ind -> form.
 }
 shorten p22.{ p, f }.
 problem "p22" valid (imp (all x\ iff p (f x)) (iff p (all x\ f x))).
 
 namespace p23 {
-type p form.
-type f ind -> form.
+symb p : form.
+symb f : ind -> form.
 }
 shorten p23.{ p, f }.
 problem "p23" valid (iff (all x\ or p (f x)) (or p (all x\ f x))).
 
 namespace p24 {
-type p, q, r, s ind -> form.
+symb p, q, r, s : ind -> form.
 }
 shorten p24.{ p, q, r, s }.
 problem "p24" valid
@@ -103,7 +103,7 @@ problem "p24" valid
        (ex x\ and (p x) (r x))).
 
 namespace p25 {
-type p, q, r, f, g ind -> form.
+symb p, q, r, f, g : ind -> form.
 }
 shorten p25.{ p, q, r, f, g }.
 problem "p25" valid
@@ -114,7 +114,7 @@ problem "p25" valid
        (ex x\ and (q x) (p x))).
 
 namespace p26 {
-type p, q, r, s ind -> form.
+symb p, q, r, s : ind -> form.
 }
 shorten p26.{ p, q, r, s }.
 problem "p26" valid
@@ -123,7 +123,7 @@ problem "p26" valid
        (iff (all x\ imp (p x) (r x)) (all x\ imp (q x) (s x)))).
 
 namespace p27 {
-type f, g, h, i, j ind -> form.
+symb f, g, h, i, j : ind -> form.
 }
 shorten p27.{ f, g, h, i, j }.
 problem "p27" valid
@@ -135,7 +135,7 @@ problem "p27" valid
        (all x\ imp (j x) (neg (i x)))).
 
 namespace p28 {
-type p, q, r, s, f, g ind -> form.
+symb p, q, r, s, f, g : ind -> form.
 }
 shorten p28.{ p, q, r, s, f, g }.
 problem "p28" valid
@@ -145,7 +145,7 @@ problem "p28" valid
        (all x\ imp (and (p x) (f x)) (g x))).
 
 namespace p29 {
-type f, g, h, j ind -> form.
+symb f, g, h, j : ind -> form.
 }
 shorten p29.{ f, g, h, j }.
 problem "p29" valid
@@ -154,7 +154,7 @@ problem "p29" valid
             (all x\ all y\ imp (and (f x) (g y)) (and (h x) (j y))))).
 
 namespace p30 {
-type f, g, h, i ind -> form.
+symb f, g, h, i : ind -> form.
 }
 shorten p30.{ f, g, h, i }.
 problem "p30" valid
@@ -163,7 +163,7 @@ problem "p30" valid
        (all x\ i x)).
 
 namespace p31 {
-type f, g, h, i, j ind -> form.
+symb f, g, h, i, j : ind -> form.
 }
 shorten p31.{ f, g, h, i, j }.
 problem "p31" valid
@@ -173,7 +173,7 @@ problem "p31" valid
        (ex x\ and (i x) (j x))).
 
 namespace p32 {
-type f, g, h, i, j, k ind -> form.
+symb f, g, h, i, j, k : ind -> form.
 }
 shorten p32.{ f, g, h, i, j, k }.
 problem "p32" valid
@@ -183,8 +183,8 @@ problem "p32" valid
        (all x\ imp (and (f x) (k x)) (j x))).
 
 namespace p33 {
-type p ind -> form.
-type a, b, c ind.
+symb p : ind -> form.
+symb a, b, c : ind.
 }
 shorten p33.{ p, a, b, c }.
 problem "p33" valid
@@ -193,7 +193,7 @@ problem "p33" valid
                    (or (neg (p a)) (or (neg (p b)) (p c))))).
 
 namespace p34 {
-type p, q ind -> form.
+symb p, q : ind -> form.
 }
 shorten p34.{ p, q }.
 problem "p34" valid
@@ -203,13 +203,13 @@ problem "p34" valid
             (iff (ex x\ p x) (all y\ p y)))).
 
 namespace p35 {
-type p ind -> ind -> form.
+symb p : ind -> ind -> form.
 }
 shorten p35.{ p }.
 problem "p35" valid (ex x\ ex y\ imp (p x y) (all x\ all y\ p x y)).
 
 namespace p36 {
-type f, g, h ind -> ind -> form.
+symb f, g, h : ind -> ind -> form.
 }
 shorten p36.{ f, g, h }.
 problem "p36" valid
@@ -220,7 +220,7 @@ problem "p36" valid
        (all x\ ex y\ h x y)).
 
 namespace p37 {
-type p, q, r ind -> ind -> form.
+symb p, q, r : ind -> ind -> form.
 }
 shorten p37.{ p, q, r }.
 problem "p37" valid
@@ -233,9 +233,9 @@ problem "p37" valid
        (all x\ ex y\ r x y)).
 
 namespace p38 {
-type p ind -> form.
-type r ind -> ind -> form.
-type a ind.
+symb p : ind -> form.
+symb r : ind -> ind -> form.
+symb a : ind.
 }
 shorten p38.{ p, r, a }.
 problem "p38" valid
@@ -248,13 +248,13 @@ problem "p38" valid
               (ex z\ ex w\ and (p z) (and (r x w) (r w z))))))).
 
 namespace p39 {
-type f ind -> ind -> form.
+symb f : ind -> ind -> form.
 }
 shorten p39.{ f }.
 problem "p39" valid (neg (ex x\ all y\ iff (f y x) (neg (f y y)))).
 
 namespace p40 {
-type f ind -> ind -> form.
+symb f : ind -> ind -> form.
 }
 shorten p40.{ f }.
 problem "p40" valid
@@ -262,7 +262,7 @@ problem "p40" valid
        (neg (all x\ ex y\ all z\ iff (f z y) (neg (f z x))))).
 
 namespace p41 {
-type f ind -> ind -> form.
+symb f : ind -> ind -> form.
 }
 shorten p41.{ f }.
 problem "p41" valid
@@ -270,14 +270,14 @@ problem "p41" valid
        (neg (ex z\ all x\ f x z))).
 
 namespace p42 {
-type f ind -> ind -> form.
+symb f : ind -> ind -> form.
 }
 shorten p42.{ f }.
 problem "p42" valid
   (neg (ex y\ all x\ iff (f x y) (neg (ex z\ and (f x z) (f z x))))).
 
 namespace p43 {
-type q, f ind -> ind -> form.
+symb q, f : ind -> ind -> form.
 }
 shorten p43.{ q, f }.
 problem "p43" valid
@@ -285,8 +285,8 @@ problem "p43" valid
        (all x\ all y\ iff (q x y) (q y x))).
 
 namespace p44 {
-type f, g, j ind -> form.
-type h ind -> ind -> form.
+symb f, g, j : ind -> form.
+symb h : ind -> ind -> form.
 }
 shorten p44.{ f, g, j, h }.
 problem "p44" valid
@@ -296,8 +296,8 @@ problem "p44" valid
        (ex x\ and (j x) (neg (f x)))).
 
 namespace p45 {
-type f, g, k, l ind -> form.
-type h, j ind -> ind -> form.
+symb f, g, k, l : ind -> form.
+symb h, j : ind -> ind -> form.
 }
 shorten p45.{ f, g, k, l, h, j }.
 problem "p45" valid
@@ -311,8 +311,8 @@ problem "p45" valid
        (ex x\ and (f x) (neg (ex y\ and (g y) (h x y))))).
 
 namespace p46 {
-type f, g ind -> form.
-type h, j ind -> ind -> form.
+symb f, g : ind -> form.
+symb h, j : ind -> ind -> form.
 }
 shorten p46.{ f, g, h, j }.
 problem "p46" valid
@@ -328,50 +328,50 @@ problem "p46" valid
 % ------------------------------------------------------ invalid, first order
 
 namespace x06 {
-type r ind -> ind -> form.
+symb r : ind -> ind -> form.
 }
 shorten x06.{ r }.
 problem "x06" invalid (imp (all x\ ex y\ r x y) (ex y\ all x\ r x y)).
 
 namespace x07 {
-type p ind -> form.
+symb p : ind -> form.
 }
 shorten x07.{ p }.
 problem "x07" invalid (imp (ex x\ p x) (all x\ p x)).
 
 namespace x08 {
-type p, q ind -> form.
+symb p, q : ind -> form.
 }
 shorten x08.{ p, q }.
 problem "x08" invalid
   (imp (all x\ or (p x) (q x)) (or (all x\ p x) (all x\ q x))).
 
 namespace x09 {
-type p, q ind -> form.
+symb p, q : ind -> form.
 }
 shorten x09.{ p, q }.
 problem "x09" invalid
   (imp (and (ex x\ p x) (ex x\ q x)) (ex x\ and (p x) (q x))).
 
 namespace x10 {
-type p, q ind -> form.
-type a, b ind.
+symb p, q : ind -> form.
+symb a, b : ind.
 }
 shorten x10.{ p, q, a, b }.
 problem "x10" invalid
   (imp (all x\ or (p x) (q x)) (or (p a) (q b))).
 
 namespace x11 {
-type p ind -> form.
-type f ind -> ind.
-type a, b ind.
+symb p : ind -> form.
+symb f : ind -> ind.
+symb a, b : ind.
 }
 shorten x11.{ p, f, a, b }.
 problem "x11" invalid
   (imp (and (p a) (all x\ imp (p x) (p (f x)))) (p (f (f b)))).
 
 namespace x12 {
-type p, q ind -> form.
+symb p, q : ind -> form.
 }
 shorten x12.{ p, q }.
 problem "x12" invalid (ex x\ imp (p x) (all y\ q y)).
