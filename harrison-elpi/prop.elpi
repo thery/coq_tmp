@@ -210,24 +210,44 @@ distrib (P && (Q || R)) (A || B) :- !, distrib (P && Q) A, distrib (P && R) B.
 distrib ((P || Q) && R) (A || B) :- !, distrib (P && R) A, distrib (Q && R) B.
 distrib F F.
 
-% A disjunct of F in DNF, as a set of literals: one side of each disjunction.
-pred disjunct i:form, o:list form.
-disjunct (P && Q) D :- !, disjunct P D1, disjunct Q D2, union D1 D2 D.
-disjunct (P || Q) D :- !, (disjunct P D ; disjunct Q D).
-disjunct L [L].
+% The disjuncts of F in DNF, as sets of literals, added in front of Acc: the
+% unions of a disjunct of each side of a conjunction, the disjuncts of both
+% sides of a disjunction (functions, not relations with all their
+% solutions: findall costs 40 µs on a CNF of 12 clauses). Dually, the
+% clauses of F in CNF.
+% No occurs check: binds only its fresh output, to unions of the literals.
+:nooc
+func dnf-sets form, list (list form) -> list (list form).
+dnf-sets (P && Q) Acc R :- !, allpairs-union {dnf-sets P []} {dnf-sets Q []} Acc R.
+dnf-sets (P || Q) Acc R :- !, dnf-sets P {dnf-sets Q Acc} R.
+dnf-sets L Acc [[L]|Acc].
 
-% A clause of F in CNF: one side of each conjunction.
-pred clause i:form, o:list form.
-clause (P && Q) C :- !, (clause P C ; clause Q C).
-clause (P || Q) C :- !, clause P C1, clause Q C2, union C1 C2 C.
-clause L [L].
+% No occurs check: as dnf-sets.
+:nooc
+func cnf-sets form, list (list form) -> list (list form).
+cnf-sets (P || Q) Acc R :- !, allpairs-union {cnf-sets P []} {cnf-sets Q []} Acc R.
+cnf-sets (P && Q) Acc R :- !, cnf-sets P {cnf-sets Q Acc} R.
+cnf-sets L Acc [[L]|Acc].
+
+% The unions of a set of As and a set of Bs, in front of Acc.
+% No occurs check: binds only its fresh output, to unions of the inputs.
+:nooc
+func allpairs-union list (list A), list (list A), list (list A) -> list (list A).
+allpairs-union [] _ Acc Acc.
+allpairs-union [A|As] Bs Acc R :- union-each Bs A {allpairs-union As Bs Acc} R.
+
+% No occurs check: as allpairs-union.
+:nooc
+func union-each list (list A), list A, list (list A) -> list (list A).
+union-each [] _ Acc Acc.
+union-each [B|Bs] A Acc [C|R] :- union A B C, union-each Bs A Acc R.
 
 % DNF and CNF as sets of sets of literals.
 func purednf form -> list (list form).
-purednf F S :- setify {solutions (disjunct F)} S.
+purednf F S :- setify {dnf-sets F []} S.
 
 func purecnf form -> list (list form).
-purecnf F S :- setify {solutions (clause {nnf F})} S.
+purecnf F S :- setify {cnf-sets {nnf F} []} S.
 
 % A conjunction (or disjunction) containing a literal and its negation.
 func trivial list form.
@@ -237,17 +257,31 @@ trivial Lits :- std.mem Lits (neg A), mem A Lits, !.
 func non-trivial list form.
 non-trivial Lits :- not (trivial Lits).
 
-% Drop trivial sets and the sets with a proper subset in the set (all sorted).
+% Drop trivial sets and the sets with a proper subset in the set (all sorted
+% and ground). A subset of D starts with a literal of D: each set is a
+% hypothesis indexed on its first literal, so that only the sets starting
+% with a literal of D are tested (instead of all of them). The empty set is a
+% subset of all the others.
 func simplify-sets list (list form) -> list (list form).
-simplify-sets S1 S :- std.filter S1 non-trivial S2,
-  std.filter S2 (not-subsumed S2) S.
+simplify-sets S1 S :- filter S1 non-trivial S2,
+  if (std.mem! S2 []) (S = [[]]) (simplify-sets.nonempty S2 S).
 
-% D has no proper subset in Ds.
-func not-subsumed list (list form), list form.
-not-subsumed Ds D :- not (std.exists Ds (proper-superset D)).
+func simplify-sets.nonempty list (list form) -> list (list form).
+simplify-sets.nonempty Ds S :- std.map Ds starting-set Hs, Hs => filter Ds not-subsumed S.
 
-func proper-superset list form, list form.
-proper-superset D D1 :- proper-subset D1 D.
+% The set D starts with the literal L.
+:index (6) "DTree"
+pred starts-with o:form, o:list form.
+
+func starting-set list form -> prop.
+starting-set [L|Ls] (starts-with L [L|Ls]).
+
+% D has no proper subset among the sets in context.
+func not-subsumed list form.
+not-subsumed D :- not (has-proper-subset D).
+
+pred has-proper-subset i:list form.
+has-proper-subset D :- std.mem D L, starts-with L D1, ord-subset D1 D, not (D1 == D), !.
 
 % Proper inclusion of sorted sets.
 func proper-subset list form, list form.

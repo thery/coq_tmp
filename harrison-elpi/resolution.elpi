@@ -10,15 +10,6 @@
 % occurs check); the resolvent is made rigid (its unknowns bound to
 % constants) and closed only if it is kept.
 
-% The closure of a list of literals over its unknowns.
-pred close i:list form, o:inst (list form).
-close C R :- close.over {unknowns-of C} [] C R.
-
-% One binder per unknown, Sub mapping the unknowns to the bound variables.
-pred close.over i:list term, i:list (pair term term), i:list form, o:inst (list form).
-close.over [] Sub C (body D) :- std.map C (subst-literal Sub) D.
-close.over [V|Vs] Sub C (bind R) :- pi x\ close.over Vs [pr V x|Sub] C (R x).
-
 % A list with the literals that are identical (==) to a previous one removed.
 func nub list form -> list form.
 nub [] [].
@@ -170,7 +161,7 @@ pred resloop i:(pred i:inst (list form), i:inst (list form), o:list form),
 resloop Res Used (queue [R|F] B) Next :- !, slot R G, !, closure G Cl,
   solutions (resolvent-with Res Cl [Cl|Used]) News,
   if (std.mem! News []) true (gone G => resloop.add Res [Cl|Used] G {std.rev News} F B Next).
-resloop Res Used (queue [] B) Next :- std.rev B F, resloop Res Used (queue F []) Next.
+resloop Res Used (queue [] [B|Bs]) Next :- std.rev [B|Bs] F, resloop Res Used (queue F []) Next.
 
 % A resolvent of C with one of the clauses Ds (each passed, not bound: binding
 % walks the closure).
@@ -211,7 +202,7 @@ all-positive (body L) :- std.forall L positive.
 
 % The clauses of a formula, each closed over its own variables.
 pred clauses-of i:form, o:list (inst (list form)).
-clauses-of F Cls :- under {pnf F} simpcnf Cl, std.map {fresh-instance Cl} close Cls.
+clauses-of F Cls :- under {pnf F} simpcnf Cl, distribute Cl Cls.
 
 % Refute each disjunct of the Skolemised negation of F; resolution uses the
 % set of support of the clauses with no positive literal.

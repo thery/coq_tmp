@@ -90,21 +90,6 @@ unknowns-in-term T Vs R :- var T, !, if (mem T Vs) (R = Vs) (R = [T|Vs]).
 unknowns-in-term (fn _ As) Vs R :- !, std.fold As Vs unknowns-in-term R.
 unknowns-in-term _ Vs Vs.
 
-% A literal with its unknowns replaced by the terms Sub associates them with
-% (one pass, no hypothetical copy clauses).
-func subst-literal list (pair term term), form -> form.
-subst-literal Sub (neg A) (neg B) :- !, subst-literal Sub A B.
-subst-literal Sub (atom P As) (atom P Bs) :- std.map As (subst-unknowns Sub) Bs.
-
-func subst-unknowns list (pair term term), term -> term.
-subst-unknowns Sub T X :- var T, !, assoc-unknown Sub T X.
-subst-unknowns Sub (fn F As) (fn F Bs) :- !, std.map As (subst-unknowns Sub) Bs.
-subst-unknowns _ T T.
-
-func assoc-unknown list (pair term term), term -> term.
-assoc-unknown [pr V X|_] T R :- T == V, !, R = X.
-assoc-unknown [_|Sub] T R :- assoc-unknown Sub T R.
-
 % ---------------------------------------------------------------------------
 % Closures. A formula, a clause set or a DNF computed under the binders of a
 % universal prefix is a closure: bind (x\ ...) per binder, then body R. An
@@ -138,3 +123,21 @@ fresh-instance (body R) R.
 pred under-inst i:inst A, i:(pred i:A, o:B), o:inst B.
 under-inst (bind C) P (bind D) :- pi x\ under-inst (C x) P (D x).
 under-inst (body A) P (body B) :- P A B.
+
+% The closure of a list as the list of the closures of its elements, each
+% over the binders that its element uses (the pattern _\ I only matches a
+% closure that does not depend on its variable).
+func distribute inst (list A) -> list (inst A).
+distribute (body L) R :- std.map L body-of R.
+distribute (bind C) R :- (pi x\ distribute (C x) (D x)), push-bind D R.
+
+func body-of A -> inst A.
+body-of A (body A).
+
+func push-bind (term -> list (inst A)) -> list (inst A).
+push-bind (_\ []) [] :- !.
+push-bind (x\ [I x|Is x]) [J|Js] :- maybe-bind I J, push-bind Is Js.
+
+func maybe-bind (term -> inst A) -> inst A.
+maybe-bind (_\ I) I :- !.
+maybe-bind I (bind I).

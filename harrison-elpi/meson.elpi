@@ -6,13 +6,14 @@
 %
 % MESON is Prolog with ancestor resolution, so the clauses of the problem
 % become Elpi clauses: each contrapositive is a local program clause
-% `pi x1 ... xn\ contra Concl Asms`, whose variables Elpi renames at each use
-% (no renaming counter); the ancestors are local hypotheses `ancestor A`;
-% unification is Elpi's, with occurs check; the search is Elpi's, with
-% failure in place of the OCaml exceptions and continuations.
+% `pi x1 ... xn\ contra Concl Asms K` (K the length of Asms), whose
+% variables Elpi renames at each use (no renaming counter); the ancestors
+% are local hypotheses `ancestor A`; unification is Elpi's, with occurs
+% check; the search is Elpi's, with failure in place of the OCaml exceptions
+% and continuations.
 
-% Contrapositive: Concl follows from the assumptions Asms.
-pred contra o:form, o:list form.
+% Contrapositive: Concl follows from the K assumptions Asms.
+pred contra o:form, o:list form, o:int.
 pred ancestor o:form.
 
 % The contrapositives of a clause; an all-negative clause also gives one
@@ -35,7 +36,7 @@ inst-length (body L) N :- std.length L N.
 % The I-th contrapositive, closed over the variables of the closure.
 pred close-contra i:inst (list (pair form (list form))), i:int, o:prop.
 close-contra (bind C) I (pi x\ R x) :- pi x\ close-contra (C x) I (R x).
-close-contra (body L) I (contra C A) :- std.nth I L (pr C A).
+close-contra (body L) I (contra C A K) :- std.nth I L (pr C A), std.length A K.
 
 % Prove the goal G with at most N inferences, M of them left over; G may
 % close against an ancestor, or not repeat one and use a contra.
@@ -43,7 +44,7 @@ pred mexpand i:form, i:int, o:int.
 mexpand _ N _ :- N < 0, !, fail.
 mexpand G _ _ :- ancestor A, A == G, !, fail.
 mexpand G N N :- ancestor A, complementary G A.
-mexpand G N M :- contra G Asms, N1 is N - {std.length Asms}, ancestor G => mexpands Asms N1 M.
+mexpand G N M :- contra G Asms K, N1 is N - K, ancestor G => mexpands Asms N1 M.
 
 % Prove the goals Gs: by halves, each half first given half the budget,
 % the other one getting what is left; the pairs of budgets already explored
@@ -53,7 +54,7 @@ mexpands _ N _ :- N < 0, !, fail.
 mexpands [] N N :- !.
 mexpands [G] N M :- !, mexpand G N M.
 mexpands Gs N M :- N1 is N div 2, N2 is N - N1, std.length Gs L, H is L div 2,
-  std.split-at H Gs Gs1 Gs2,
+  split-at H Gs Gs1 Gs2,
   (expand2 Gs1 N1 Gs2 N2 {calc (0 - 1)} M ; expand2 Gs2 N1 Gs1 N2 N1 M).
 
 pred expand2 i:list form, i:int, i:list form, i:int, i:int, o:int.

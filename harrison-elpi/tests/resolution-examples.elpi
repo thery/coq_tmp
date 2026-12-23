@@ -23,3 +23,8 @@ example "resolution p36" (solves resolution "p36").
 example "resolution p46" (solves resolution "p46").
 example "presolution p20" (solves presolution "p20").
 example "presolution p34" (solves presolution "p34").
+
+% The occurs check makes P(x, f(x)) and ~P(y, y) not resolve: no clause is
+% left to give and the search fails (OCaml: "No proof found").
+example "resolution fails without occurs-check unifier"
+  (not (resolution {parse "(forall x. P(x, f(x))) ==> exists y. P(y, y)"})).
