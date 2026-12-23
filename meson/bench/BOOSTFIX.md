@@ -170,3 +170,18 @@ load of 10, `ulimit -v 4000000`; results `results/repair-*`):
   and nth_image gained.
 - solved sample: 164 of 164 (161 before the repair).
 - Axioms: none or `Classical_Prop.classic` only.
+- BENCH2 (392 problems, one run): 257 solved, against 246 before the
+  boot scan (7557c8e) and 252 before the repair; none lost; gained
+  eqtype.contra_eqF, invariant_inj, val_eqE, finset.bigcup_disjoint,
+  setXnS, fintype.disjoint0, subset_all, subset_trans, seq.allss,
+  perm_refl, size_eq0. On the 246 problems solved by both, 61.5 s in all
+  against 54.3 s before the boot scan (1.13 times; 2.17 times before the
+  repair); two problems more than twice slower and above 0.3 s:
+  finset.trivIsetS (0.41 s to 2.11 s: its first search itself, with the
+  atoms unfolded to connectives of fix 1) and ssrnat.subnSK (0.21 s to
+  0.46 s). Per-problem times: `results/base-bench2.txt`,
+  `results/repair-bench2.txt`.
+- BENCH (level 1, 82 problems, 3 runs): all solved; total of the
+  attempts 3.78 s against 3.84 s before the boot scan (Pelletier 1.00 s
+  against 0.73 s, mathcomp 0.50 against 0.32, Metis 1.37 against 1.51,
+  bool 0.74 against 1.21).
