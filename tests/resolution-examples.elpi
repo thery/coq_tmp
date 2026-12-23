@@ -1,13 +1,9 @@
 % resolution (set of support, subsumption) and positive resolution on the
 % problems that Harrison's OCaml code solves within 30 s.
-accumulate lib.
-accumulate formulas.
-accumulate prop.
-accumulate fol.
-accumulate skolem.
-accumulate resolution.
-accumulate problems.
+accumulate "../formulas".
+accumulate "../resolution".
 accumulate check.
+accumulate problems.
 
 % Print the problem Name and prove it with the prover P.
 pred solves (pred form), string.

@@ -1,23 +1,19 @@
 % Timing driver: elpi -exec bench tools/bench.elpi -- PROVER ARG R builds the
 % problem once (generation or parsing), then runs the procedure R times,
 % whether it succeeds or fails (tools/bench.sh; the tests check the results).
-accumulate lib.
-accumulate formulas.
-accumulate prop.
-accumulate propexamples.
-accumulate fol.
-accumulate skolem.
-accumulate defcnf.
-accumulate dp.
-accumulate herbrand.
-accumulate tableaux.
-accumulate resolution.
-accumulate meson.
-accumulate problems.
-accumulate meson-problems.
-accumulate rewrite.
-accumulate order.
-accumulate completion.
+accumulate "../lib".
+accumulate "../formulas".
+accumulate "../prop".
+accumulate "../propexamples".
+accumulate "../dp".
+accumulate "../herbrand".
+accumulate "../tableaux".
+accumulate "../resolution".
+accumulate "../meson".
+accumulate "../order".
+accumulate "../completion".
+accumulate "../tests/problems".
+accumulate "../tests/meson-problems".
 
 pred bench list string.
 bench [P, A, R] :- job P A G, bench.repeat {calc (string_to_int R)} G.

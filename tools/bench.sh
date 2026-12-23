@@ -46,8 +46,8 @@ echo "$examples" | grep -- "$pat" | while IFS='|' read p a re ro; do
   while [ $i -lt $reps ]; do
     fo0=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" 0 "$formula")
     foR=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" $ro "$formula")
-    fe0=$(cpu nice -n 19 elpi -I . -I tests -exec bench tools/bench.elpi -- $p "$a" 0)
-    feR=$(cpu nice -n 19 timeout 1800 elpi -I . -I tests -exec bench tools/bench.elpi -- $p "$a" $re)
+    fe0=$(cpu nice -n 19 elpi -exec bench tools/bench.elpi -- $p "$a" 0)
+    feR=$(cpu nice -n 19 timeout 1800 elpi -exec bench tools/bench.elpi -- $p "$a" $re)
     echo "$fo0 $foR $ro $fe0 $feR $re"
     i=$((i + 1))
   done | awk -v name="$p $a" '

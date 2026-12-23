@@ -8,6 +8,10 @@
 % quantifier clauses (grafted before their default clauses): no renaming is
 % ever needed, as quantifiers are moved by moving Elpi binders.
 
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+
 % A quantifier over a variable that does not occur is dropped: the pattern
 % all (x\ P), with P outside the scope of x, only matches such formulas.
 :before "psimplify1.default"

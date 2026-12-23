@@ -1,14 +1,8 @@
 % Examples of herbrand.ml; expected numbers of ground instances from Harrison's OCaml code.
-accumulate lib.
-accumulate formulas.
-accumulate prop.
-accumulate fol.
-accumulate skolem.
-accumulate defcnf.
-accumulate dp.
-accumulate herbrand.
-accumulate problems.
+accumulate "../formulas".
+accumulate "../herbrand".
 accumulate check.
+accumulate problems.
 
 % Print the problem Name, run the prover P (gilmore or davisputnam) on it and
 % print the number M of ground instances it tries; the book's OCaml code

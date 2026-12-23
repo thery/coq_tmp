@@ -8,6 +8,13 @@
 % universal prefix, giving a closure: a ground instance is the application of
 % the closure (fol.elpi) to a tuple of ground terms.
 
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate dp.
+
 % Ground terms with N function symbols, from the constants Cs and functions Fs.
 pred ground-term list term, list (pair string int), int -> term.
 ground-term Cs _ 0 C :- std.mem Cs C.
