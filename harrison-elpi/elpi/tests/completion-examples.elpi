@@ -1,11 +1,10 @@
 % The examples of order.ml and completion.ml, with the OCaml results.
-accumulate lib.
-accumulate formulas.
-accumulate prop.
-accumulate fol.
-accumulate rewrite.
-accumulate order.
-accumulate completion.
+accumulate "../lib".
+accumulate "../formulas".
+accumulate "../fol".
+accumulate "../rewrite".
+accumulate "../order".
+accumulate "../completion".
 accumulate check.
 
 pred eqs list string -> list form.

@@ -1,9 +1,8 @@
 % Examples of unif.ml; expected results from Harrison's OCaml code.
-accumulate lib.
-accumulate formulas.
-accumulate prop.
-accumulate fol.
-accumulate unif.
+accumulate "../lib".
+accumulate "../formulas".
+accumulate "../fol".
+accumulate "../unif".
 accumulate check.
 
 % Parse the pairs of a problem, sharing their variables: one term

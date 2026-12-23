@@ -9,6 +9,13 @@
 % The literals of a tableau branch are local hypotheses (pos-on-branch,
 % neg-on-branch).
 
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate herbrand.
+
 % ---------------------------------------------------------------------------
 % Prawitz: the DNF of N copies of the matrix is built under the binders of
 % all the copies (on fresh constants, so as sets), then instantiated by fresh

@@ -239,6 +239,11 @@ details.src pre.code { margin: 0; border-radius: 0; border: 0; border-top: 1px s
 /* the query is editable: a small pencil in the bar (the notice is in "About this page") */
 .runner .bar .pen { color: var(--muted); font-size: .9rem; margin-right: -4px; }
 .runner:focus-within .bar .pen { color: var(--accent); }
+/* the Monaco editor that replaces the text area (app.js): the same cues */
+.runner .editor { display: block; width: 100%; min-height: 42px; outline: 1px solid transparent; outline-offset: -1px; transition: outline-color .15s; }
+.runner .editor:hover { outline-color: color-mix(in srgb, var(--accent) 25%, transparent); }
+.runner .editor:focus-within { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: -2px; }
+.monaco-hover { font-size: .8rem; }
 .btn { border: 0; border-radius: 999px; padding: .45em 1.1em; font: 650 .82rem "Text"; cursor: pointer; display: inline-flex; align-items: center; gap: .45em; transition: transform .1s, filter .2s, opacity .2s; }
 .btn:active { transform: scale(.96); }
 .btn.run { background: var(--accent); color: var(--accent-ink); }
@@ -311,6 +316,9 @@ footer .card { background: var(--card); border-radius: var(--radius); box-shadow
   h2 { font-size: 1.6rem; }
   .chnum { width: 42px; height: 42px; font-size: 1rem; }
   figure.fig { padding: 12px 10px; margin-left: -6px; margin-right: -6px; }
+  /* the bar of a gallery box is too narrow for the file name and both buttons */
+  .examples .runner .bar .prog { display: none; }
+  .runner .bar { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 /* discreet links to Wikipedia, for further reading only */

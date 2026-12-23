@@ -1,6 +1,6 @@
 {
  "completion": {
-  "main": "completion-examples.elpi",
+  "main": "tests/completion-examples.elpi",
   "examples": [
    {
     "name": "lpo: not f(x,x,x) > g(x,y)",
@@ -41,7 +41,7 @@
   ]
  },
  "cong": {
-  "main": "cong-examples.elpi",
+  "main": "tests/cong-examples.elpi",
   "examples": [
    {
     "name": "ccvalid f5 f3",
@@ -62,7 +62,7 @@
   ]
  },
  "dp": {
-  "main": "dp-examples.elpi",
+  "main": "tests/dp-examples.elpi",
   "examples": [
    {
     "name": "defcnf: 10 clauses",
@@ -119,7 +119,7 @@
   ]
  },
  "herbrand": {
-  "main": "herbrand-examples.elpi",
+  "main": "tests/herbrand-examples.elpi",
   "examples": [
    {
     "name": "gilmore: ∃x. ∀y. P(x) ⇒ P(y)",
@@ -160,7 +160,7 @@
   ]
  },
  "meson": {
-  "main": "meson-examples.elpi",
+  "main": "tests/meson-examples.elpi",
   "examples": [
    {
     "name": "meson prop_1",
@@ -401,7 +401,7 @@
   ]
  },
  "prop": {
-  "main": "prop-examples.elpi",
+  "main": "tests/prop-examples.elpi",
   "examples": [
    {
     "name": "tautologies",
@@ -490,7 +490,7 @@
   ]
  },
  "propexamples": {
-  "main": "propexamples-examples.elpi",
+  "main": "tests/propexamples-examples.elpi",
   "examples": [
    {
     "name": "ramsey 3 3 4",
@@ -519,7 +519,7 @@
   ]
  },
  "resolution": {
-  "main": "resolution-examples.elpi",
+  "main": "tests/resolution-examples.elpi",
   "examples": [
    {
     "name": "resolution davis_putnam_example",
@@ -572,7 +572,7 @@
   ]
  },
  "rewrite": {
-  "main": "rewrite-examples.elpi",
+  "main": "tests/rewrite-examples.elpi",
   "examples": [
    {
     "name": "rewrite 3 * 2 + 4",
@@ -581,7 +581,7 @@
   ]
  },
  "skolem": {
-  "main": "skolem-examples.elpi",
+  "main": "tests/skolem-examples.elpi",
   "examples": [
    {
     "name": "simplify",
@@ -606,7 +606,7 @@
   ]
  },
  "tableaux": {
-  "main": "tableaux-examples.elpi",
+  "main": "tests/tableaux-examples.elpi",
   "examples": [
    {
     "name": "prawitz p20",
@@ -1111,7 +1111,7 @@
   ]
  },
  "unif": {
-  "main": "unif-examples.elpi",
+  "main": "tests/unif-examples.elpi",
   "examples": [
    {
     "name": "f(x,g(y)) = f(f(z),w)",

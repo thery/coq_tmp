@@ -1,8 +1,11 @@
 // app.js: the page. Elpi runs in a Web Worker (worker.js); a query that takes
 // longer than the time limit, or the Stop button, terminates the worker, and a
 // fresh one is started (it reloads the Elpi files, about a second).
+// The query boxes are Monaco editors (monaco/monaco.js, loaded after the page:
+// until then they are plain text areas), checked by Elpi's language server (lsp.js).
 import { highlight, withLines } from './hl.js';
 import { buildTrees, stepper } from './draw.js';
+import * as lsp from './lsp.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -17,6 +20,7 @@ else if (matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme 
 $('#theme').onclick = () => {
   root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
   localStorage.setItem('theme', root.dataset.theme);
+  monacoTheme();
 };
 
 // ----------------------------------------------------------------- worker
@@ -31,7 +35,7 @@ function startWorker() {
   setStatus('Starting Elpi (WebAssembly)…', 'busy');
   ready = new Promise((res, rej) => {
     worker.onmessage = ev => {
-      if (ev.data.ready) { setStatus(`Elpi ready in your browser (started in ${(ev.data.ms / 1000).toFixed(1)} s)`, 'ok'); res(); }
+      if (ev.data.ready) { setStatus(`Elpi ready in your browser (${ev.data.backend === 'wasm' ? 'WebAssembly' : 'JavaScript'}, started in ${(ev.data.ms / 1000).toFixed(1)} s)`, 'ok'); res(); }
       else { setStatus('Elpi failed to start: ' + ev.data.error, 'err'); rej(new Error(ev.data.error)); }
       worker.onmessage = onResult;
     };
@@ -103,18 +107,20 @@ function makeRunner(el) {
   const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 4 + 'px'; };
   const bar = document.createElement('div');
   bar.className = 'bar';
-  bar.innerHTML = `<span class="pen" title="editable: change the query, then Run (or Ctrl+Enter)" aria-hidden="true">✎</span><span class="title">${el.dataset.title || 'Try it'}</span><span class="prog">${main}</span><span class="sp"></span>` +
+  bar.innerHTML = `<span class="pen" title="editable: change the query, then Run (or Ctrl+Enter)" aria-hidden="true">✎</span><span class="title">${el.dataset.title || 'Try it'}</span><span class="prog">${main.replace(/^.*\//, "")}</span><span class="sp"></span>` +
     `<button class="btn stop" disabled><span class="sq"></span>Stop</button><button class="btn run"><span class="tri"></span>Run</button>`;
   el.prepend(bar);
   if (!ta.parentNode) el.append(ta);
   const box = document.createElement('div'); box.className = 'result'; el.append(box);
   const runB = $('.run', bar), stopB = $('.stop', bar);
-  let busy = false;
+  let busy = false, editor = null;
+  const value = () => editor ? editor.getValue() : ta.value;
   async function run() {
     if (busy) return null;
     busy = true; runB.disabled = true; stopB.disabled = false;
     box.innerHTML = `<div class="head"><span class="chip wait">waiting</span></div>`; box.classList.add('show');
-    const r = await query(main, unicode ? `pp-unicode => (${ta.value})` : ta.value, () => { box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; });
+    const goal = value().trim().replace(/\.$/, '');
+    const r = await query(main, unicode ? `pp-unicode => (${goal})` : goal, () => { box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; });
     showResult(box, r, check);
     busy = false; runB.disabled = false; stopB.disabled = true;
     return r;
@@ -124,8 +130,96 @@ function makeRunner(el) {
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } });
   ta.addEventListener('input', fit);
   requestAnimationFrame(fit);
-  return { run, set: g => { ta.value = g; fit(); }, ta };
+  // the language server's diagnostics become the editor's markers
+  const checker = lsp.box(main, unicode, ds => editor && M.editor.setModelMarkers(editor.getModel(), 'elpi', ds.map(d => ({
+    severity: d.severity === 1 ? M.MarkerSeverity.Error : d.severity === 2 ? M.MarkerSeverity.Warning : M.MarkerSeverity.Info,
+    message: d.message, startLineNumber: d.range.start.line + 1, startColumn: d.range.start.character + 1,
+    endLineNumber: d.range.end.line + 1, endColumn: d.range.end.character + 1 }))));
+  // the text area becomes a Monaco editor when Monaco is loaded
+  monacoReady.then(() => {
+    const host = document.createElement('div'); host.className = 'editor';
+    ta.replaceWith(host);
+    editor = M.editor.create(host, { ...EDITOR_OPTIONS, value: ta.value, ariaLabel: `${el.dataset.title || 'Try it'}: a query on ${main}` });
+    checkers.set(editor.getModel().uri.toString(), checker);
+    const height = () => { host.style.height = Math.max(editor.getContentHeight(), 42) + 'px'; };
+    editor.onDidContentSizeChange(height); height();
+    // an action, not addCommand: a command would run in the last editor created
+    editor.addAction({ id: 'elpi-run', label: 'Run the query', keybindings: [M.KeyMod.CtrlCmd | M.KeyCode.Enter], run });
+    // the language server starts at the first focus of a box
+    editor.onDidChangeModelContent(() => checker.update(editor.getValue()));
+    editor.onDidFocusEditorText(() => checker.update(editor.getValue()));
+  });
+  const set = g => { if (editor) editor.setValue(g); else { ta.value = g; fit(); } };
+  el._runner = { run, set, value };
+  return el._runner;
 }
+
+// ---------------------------------------------------------------- Monaco
+// Loaded after the page; the query boxes switch to it when it is there.
+let M = null;
+const checkers = new Map();    // model uri -> the box's checker (lsp.js)
+const EDITOR_OPTIONS = {
+  language: 'elpi', fontFamily: '"Mono", ui-monospace, monospace', fontSize: 13.5, lineHeight: 21,
+  minimap: { enabled: false }, lineNumbers: 'off', glyphMargin: false, folding: false, lineDecorationsWidth: 16,
+  scrollBeyondLastLine: false, wordWrap: 'on', wrappingIndent: 'indent', renderLineHighlight: 'none',
+  overviewRulerLanes: 0, hideCursorInOverviewRuler: true, overviewRulerBorder: false,
+  scrollbar: { vertical: 'hidden', horizontal: 'hidden', alwaysConsumeMouseWheel: false, handleMouseWheel: false },
+  padding: { top: 10, bottom: 10 }, fixedOverflowWidgets: true, automaticLayout: true, contextmenu: false,
+  occurrencesHighlight: 'off', selectionHighlight: false, matchBrackets: 'near', tabSize: 2,
+  unicodeHighlight: { ambiguousCharacters: false, invisibleCharacters: false, nonBasicASCII: false },
+  quickSuggestions: false, suggestOnTriggerCharacters: false, wordBasedSuggestions: 'off',
+};
+// the colours of hl.js (style.css, --hl-*)
+const COLOURS = {
+  light: { kw: 'a4317e', str: '2e7d32', com: '8a8f9c', var: '7a3fe0', num: 'c2560c', op: '3b4cca', attr: 'b26a00', ink: '26303f', bg: 'fbfaf7' },
+  dark:  { kw: 'f28fce', str: '9fdc8f', com: '6c7593', var: 'c3a6ff', num: 'ffb37a', op: '93a6ff', attr: 'f2c14e', ink: 'dfe3f0', bg: '12152a' },
+};
+function monacoTheme() { M?.editor.setTheme(root.dataset.theme === 'dark' ? 'elpi-dark' : 'elpi-light'); }
+const monacoReady = (async () => {
+  try {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'monaco/monaco.css';
+    document.head.append(css);
+    M = await import('./monaco/monaco.js');
+  } catch (e) { console.warn('Monaco not loaded: the query boxes stay plain text areas', e); return new Promise(() => {}); }
+  M.languages.register({ id: 'elpi' });
+  // the tokens of hl.js
+  M.languages.setMonarchTokensProvider('elpi', {
+    keywords: ['pred', 'func', 'data', 'symb', 'kind', 'type', 'typeabbrev', 'pi', 'sigma', 'accumulate', 'namespace',
+      'mode', 'macro', 'is', 'not', 'if', 'std.findall', 'std.map', 'std.forall', 'std.mem', 'std.fold', 'fail', 'true'],
+    tokenizer: { root: [
+      [/%.*$/, 'comment'],
+      [/"(?:[^"\\]|\\.)*"/, 'string'],
+      [/:[a-z][a-z-]*\b/, 'attribute'],
+      [/\b[A-Z_][A-Za-z0-9_']*/, 'variable'],
+      [/\b\d+(?:\.\d+)?\b/, 'number'],
+      [/:-|=!=>|==>|=>|\\|\|\||&&|-->|<-->|\{|\}|!/, 'operator'],
+      [/[a-z][A-Za-z0-9_.'-]*[A-Za-z0-9_']|[a-z]/, { cases: { '@keywords': 'keyword', '@default': 'identifier' } }],
+    ] },
+  });
+  M.languages.setLanguageConfiguration('elpi', { comments: { lineComment: '%' },
+    brackets: [['(', ')'], ['[', ']'], ['{', '}']],
+    autoClosingPairs: [{ open: '(', close: ')' }, { open: '[', close: ']' }, { open: '{', close: '}' }, { open: '"', close: '"' }] });
+  for (const [name, c] of Object.entries(COLOURS))
+    M.editor.defineTheme('elpi-' + name, { base: name === 'dark' ? 'vs-dark' : 'vs', inherit: true,
+      rules: [{ token: '', foreground: c.ink }, { token: 'keyword', foreground: c.kw, fontStyle: 'bold' },
+        { token: 'string', foreground: c.str }, { token: 'comment', foreground: c.com, fontStyle: 'italic' },
+        { token: 'variable', foreground: c.var }, { token: 'number', foreground: c.num },
+        { token: 'operator', foreground: c.op, fontStyle: 'bold' }, { token: 'attribute', foreground: c.attr, fontStyle: 'bold' }],
+      colors: { 'editor.background': '#' + c.bg, 'editor.foreground': '#' + c.ink, 'focusBorder': '#00000000' } });
+  monacoTheme();
+  // hover: the type of a name, from the language server
+  M.languages.registerHoverProvider('elpi', { async provideHover(model, pos) {
+    const checker = checkers.get(model.uri.toString());
+    if (!checker) return null;
+    try {
+      const h = await checker.hover(model.getValue(), pos.lineNumber - 1, pos.column - 1);
+      if (!h || !h.value) return null;
+      return { contents: [{ value: h.value }], range: h.range && new M.Range(h.range.start.line + 1, h.range.start.character + 1,
+        h.range.end.line + 1, h.range.end.character + 1) };
+    } catch { return null; }
+  } });
+  document.fonts?.ready.then(() => M.editor.remeasureFonts());
+})();
 
 // ------------------------------------------------------------- examples
 let EXAMPLES;

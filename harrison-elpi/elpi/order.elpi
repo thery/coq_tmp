@@ -9,6 +9,8 @@
 % and the precedence on function symbols is a set of bigger clauses added
 % with ==>.
 
+accumulate formulas.
+
 % X stands for a variable.
 pred var-c term.
 

@@ -1,13 +1,9 @@
 % meson on the problems of meson.ml; expected depths from Harrison's OCaml
 % code (gilmore_1, gilmore_2, gilmore_9 take over 20 s there and are left out).
-accumulate lib.
-accumulate formulas.
-accumulate prop.
-accumulate fol.
-accumulate skolem.
-accumulate meson.
-accumulate meson-problems.
+accumulate "../formulas".
+accumulate "../meson".
 accumulate check.
+accumulate meson-problems.
 
 % Print the problem Name and the depths that meson finds on it (one per part
 % of its negation), which are Ds up to order.
