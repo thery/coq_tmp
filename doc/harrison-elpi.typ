@@ -1452,7 +1452,7 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`prop.ml`], [152], [156 → 173 → 179 → 195 → 207], [19/19],
   [`propexamples.ml`], [73], [81 → 81], [6/6],
   [`defcnf.ml`], [46], [25 → 37 → 46 → 47], [defcnf part of `dp`],
-  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 137 → 138 → 159], [13/13],
+  [`dp.ml`], [103 (with `dpli`, `dplb`)], [49 → 92 → 137 → 138 → 157], [13/13],
   [`fol.ml`], [164 (with parser, printer, semantics)], [50 → 64 → 82 → 83], [—],
   [`skolem.ml`], [87], [54], [5/5],
   [`herbrand.ml`], [58], [50 → 54 → 49], [9/9],
