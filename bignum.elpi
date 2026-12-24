@@ -1,0 +1,235 @@
+% Integers of any size, for the numbers of chapter 5 that do not fit in
+% Elpi's integers (num.elpi uses them only then).
+%
+% A natural number is the list of its digits in a base B, least
+% significant first, without zero at the end (0 is []), as the natural
+% numbers of limitations.elpi (of-int, add, mul and to-string come from
+% there); an integer is a sign and a natural number (pos [] for 0, never
+% neg []). Only what rational arithmetic needs: sum, difference, product,
+% Euclidean division, gcd, order, decimal forms, and the conversions from
+% and to Elpi's integers.
+%
+% A digit times a digit plus a carry must fit in an Elpi integer, whose
+% width depends on the build of Elpi: 63 bits natively, 31 bits in
+% WebAssembly and 32 bits in JavaScript (wrapping around silently). The
+% base is 10^9 when integers have 63 bits, 10^4 otherwise (base): the
+% operations on natural numbers take it as an argument, found once by the
+% operations on integers.
+
+namespace big {
+
+typeabbrev nat (list int).
+
+data z.
+symb pos, neg : nat -> z.
+
+% The base and its number of decimal digits. 1073741823 * 4 (2^32 - 4) is
+% positive only with 63-bit integers.
+func base -> int, int.
+base B K :- X is 1073741823 * 4, X > 0, !, B = 1000000000, K = 9.
+base 10000 4.
+
+% --- Natural numbers in base B.
+
+% N >= 0.
+func nat-of-int int, int -> nat.
+nat-of-int _ 0 [] :- !.
+nat-of-int B N [D|Ds] :- D is N mod B, nat-of-int B {calc (N div B)} Ds.
+
+% Remove the zeros at the end (most significant digits).
+func norm nat -> nat.
+norm [] [].
+norm [D|Ds] R :- norm Ds R1, if (R1 = [], D = 0) (R = []) (R = [D|R1]).
+
+% Order: the longer list is the greater number, else the most significant
+% digit that differs decides.
+func ncmp nat, nat -> cmp.
+ncmp X Y C :- ncmp.acc X Y eq C.
+
+func ncmp.acc nat, nat, cmp -> cmp.
+ncmp.acc [] [] C C.
+ncmp.acc [] [_|_] _ lt.
+ncmp.acc [_|_] [] _ gt.
+ncmp.acc [X|Xs] [Y|Ys] C0 C :- cmp_term X Y C1, if (C1 = eq) (C2 = C0) (C2 = C1),
+  ncmp.acc Xs Ys C2 C.
+
+func nadd int, nat, nat -> nat.
+nadd B X Y Z :- nadd.carry B X Y 0 Z.
+
+func nadd.carry int, nat, nat, int -> nat.
+nadd.carry _ [] [] 0 [] :- !.
+nadd.carry _ [] [] C [C] :- !.
+nadd.carry B [] Ys C R :- !, nadd.carry B [0] Ys C R.
+nadd.carry B Xs [] C R :- !, nadd.carry B Xs [0] C R.
+nadd.carry B [X|Xs] [Y|Ys] C [D|R] :- S is X + Y + C, D is S mod B,
+  nadd.carry B Xs Ys {calc (S div B)} R.
+
+% X - Y, for X >= Y.
+func nsub int, nat, nat -> nat.
+nsub B X Y Z :- nsub.borrow B X Y 0 Z0, norm Z0 Z.
+
+func nsub.borrow int, nat, nat, int -> nat.
+nsub.borrow _ [] _ _ [] :- !.
+nsub.borrow B [X|Xs] [] W R :- !, nsub.borrow B [X|Xs] [0] W R.
+nsub.borrow B [X|Xs] [Y|Ys] W [D|R] :- S is X - Y - W,
+  if (S < 0) (D is S + B, W1 = 1) (D = S, W1 = 0), nsub.borrow B Xs Ys W1 R.
+
+% The product: X0 * Ys + B * (Xs * Ys), the sum and the product by the
+% digit X0 in one pass (a digit times a digit plus two digits fits).
+func nmul int, nat, nat -> nat.
+nmul _ [] _ [] :- !.
+nmul _ _ [] [] :- !.
+nmul B [X|Xs] Ys R :- nmul B Xs Ys R1, nmac B X Ys [0|R1] 0 R0, norm R0 R.
+
+% X * Ys + Zs + C.
+func nmac int, int, nat, nat, int -> nat.
+nmac _ _ [] [] 0 [] :- !.
+nmac B X [] Zs C R :- !, nadd.carry B [] Zs C R.
+nmac B X Ys [] C R :- !, nmac B X Ys [0] C R.
+nmac B X [Y|Ys] [Z|Zs] C [D|R] :- P is X * Y + Z + C, D is P mod B,
+  nmac B X Ys Zs {calc (P div B)} R.
+
+% X * Ys + C, for a digit X.
+func nmul.digit int, int, nat, int -> nat.
+nmul.digit _ _ [] 0 [] :- !.
+nmul.digit _ _ [] C [C] :- !.
+nmul.digit B X [Y|Ys] C [D|R] :- P is X * Y + C, D is P mod B,
+  nmul.digit B X Ys {calc (P div B)} R.
+
+% Euclidean division of X by Y (not 0): X = Q * Y + R, R < Y. Long
+% division from the most significant digit of X; each digit of Q is found
+% by bisection on [0, B - 1].
+func ndivmod int, nat, nat -> nat, nat.
+ndivmod B X Y Q R :- std.rev X Ds, ndivmod.digits B Ds Y [] [] Q0 R, norm Q0 Q.
+
+func ndivmod.digits int, list int, nat, nat, nat -> nat, nat.
+ndivmod.digits _ [] _ R Qs Qs R.
+ndivmod.digits B [D|Ds] Y R0 Qs Q R :- norm [D|R0] R1, ndivmod.digit B Y R1 0 {calc (B - 1)} QD,
+  nsub B R1 {norm {nmul.digit B QD Y 0}} R2, ndivmod.digits B Ds Y R2 [QD|Qs] Q R.
+
+% The greatest digit Q in [Lo, Hi] with Q * Y =< R (Lo * Y =< R).
+func ndivmod.digit int, nat, nat, int, int -> int.
+ndivmod.digit _ _ _ Lo Lo Lo :- !.
+ndivmod.digit B Y R Lo Hi Q :- M is (Lo + Hi + 1) div 2,
+  if (ncmp {norm {nmul.digit B M Y 0}} R gt) (ndivmod.digit B Y R Lo {calc (M - 1)} Q)
+     (ndivmod.digit B Y R M Hi Q).
+
+func ngcd int, nat, nat -> nat.
+ngcd _ X [] X :- !.
+ngcd _ _ [1] [1] :- !.
+ngcd B X Y G :- ndivmod B X Y _ R, ngcd B Y R G.
+
+% The decimal form (K decimal digits per digit), and the number of a
+% string of decimal digits.
+func nat-to-string int, nat -> string.
+nat-to-string _ [] "0" :- !.
+nat-to-string K Ds S :- std.rev Ds [D|Rs], std.fold Rs {calc (int_to_string D)} (nat-to-string.digit K) S.
+
+func nat-to-string.digit int, int, string -> string.
+nat-to-string.digit K D Acc S :- T is "00000000" ^ int_to_string D,
+  S is Acc ^ substring T {calc (size T - K)} K.
+
+func nat-of-string int, string -> nat.
+nat-of-string K S N :- nat-of-string.chunks K S {calc (size S)} N0, norm N0 N.
+
+% The digits of the first L characters of S, K at a time from the end.
+func nat-of-string.chunks int, string, int -> nat.
+nat-of-string.chunks _ _ L [] :- L =< 0, !.
+nat-of-string.chunks K S L [D|Ds] :- I is max 0 (L - K), D is string_to_int (substring S I (L - I)),
+  nat-of-string.chunks K S I Ds.
+
+% --- Integers.
+
+func of-int int -> z.
+of-int N Z :- base B _, of-int.in B N Z.
+
+func of-int.in int, int -> z.
+of-int.in B N (pos M) :- N >= 0, !, nat-of-int B N M.
+% (No 0 - N, which overflows for the least integer.)
+of-int.in B N (neg [D|Ds]) :- D is 0 - (N mod B), nat-of-int B {calc (0 - (N div B))} Ds.
+
+% The Elpi integer of Z, if it fits: computed from the most significant
+% digit, towards the sign of Z, with the checked operations of num.elpi.
+func to-int z -> int.
+to-int (pos N) I :- base B _, std.fold {std.rev N} 0 (to-int.digit B 1) I.
+to-int (neg N) I :- base B _, std.fold {std.rev N} 0 (to-int.digit B -1) I.
+
+func to-int.digit int, int, int, int -> int.
+to-int.digit B S D Acc I :- num.mul Acc B X, num.add X {calc (S * D)} I.
+
+func opp z -> z.
+opp (pos []) (pos []) :- !.
+opp (pos N) (neg N).
+opp (neg N) (pos N).
+
+func absval z -> nat.
+absval (pos N) N.
+absval (neg N) N.
+
+% The integer of sign S (pos or neg) and absolute value N.
+func signed (nat -> z), nat -> z.
+signed _ [] (pos []) :- !.
+signed S N Z :- Z = S N.
+
+func add z, z -> z.
+add X Y Z :- base B _, add.in B X Y Z.
+
+func add.in int, z, z -> z.
+add.in B (pos X) (pos Y) (pos Z) :- nadd B X Y Z.
+add.in B (neg X) (neg Y) (neg Z) :- nadd B X Y Z.
+add.in B (pos X) (neg Y) Z :- add.diff B X Y Z.
+add.in B (neg X) (pos Y) Z :- add.diff B Y X Z.
+
+% X - Y for natural numbers.
+func add.diff int, nat, nat -> z.
+add.diff B X Y Z :- if (ncmp X Y lt) (Z = neg {nsub B Y X}) (Z = pos {nsub B X Y}).
+
+func sub z, z -> z.
+sub X Y Z :- add X {opp Y} Z.
+
+func mul z, z -> z.
+mul X Y Z :- base B _, nmul B {absval X} {absval Y} N,
+  if (sign-differs X Y) (signed neg N Z) (Z = pos N).
+
+func sign-differs z, z.
+sign-differs (pos _) (neg _).
+sign-differs (neg _) (pos _).
+
+% X / Y when Y divides X (Y not 0).
+func div-exact z, z -> z.
+div-exact X (pos [1]) X :- !.
+div-exact X Y Z :- base B _, ndivmod B {absval X} {absval Y} Q _,
+  if (sign-differs X Y) (signed neg Q Z) (Z = pos Q).
+
+% Y is a multiple of X (X not 0).
+func divides z, z.
+divides X Y :- base B _, ndivmod B {absval Y} {absval X} _ [].
+
+% Greatest common divisor (natural number).
+func gcd z, z -> nat.
+gcd X Y G :- base B _, ngcd B {absval X} {absval Y} G.
+
+func cmp z, z -> cmp.
+cmp (pos X) (pos Y) C :- ncmp X Y C.
+cmp (neg X) (neg Y) C :- ncmp Y X C.
+cmp (pos _) (neg _) gt.
+cmp (neg _) (pos _) lt.
+
+% X < Y.
+func less z, z.
+less X Y :- cmp X Y lt.
+
+func to-string z -> string.
+to-string (pos N) S :- base _ K, nat-to-string K N S.
+to-string (neg N) S :- base _ K, S is "-" ^ {nat-to-string K N}.
+
+% The integer of a string of decimal digits, with or without a minus sign.
+func of-string string -> z.
+of-string S Z :- base _ K, of-string.in K S Z.
+
+func of-string.in int, string -> z.
+of-string.in K S Z :- "-" is substring S 0 1, !,
+  signed neg {nat-of-string K {calc (substring S 1 (size S - 1))}} Z.
+of-string.in K S (pos N) :- nat-of-string K S N.
+
+}
