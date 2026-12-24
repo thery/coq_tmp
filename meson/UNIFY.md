@@ -111,8 +111,8 @@ are byte-identical to the branch's.
 
 - nano/test.sh (Elpi only): 57 ok, p38 TIMEOUT (60 s): the 58 outcomes
   of the branch's README (run after the meson-sound merge below).
-- Not rerun: the nanobench runs (TPTP v6.4.0 FOF sample, TPTP v10.0.1
-  propositional): the unpacked TPTP problems were deleted (cleaning of
+- Not rerun: the nanobench runs (FOF sample and propositional problems,
+  both from TPTP v10.0.1): the unpacked TPTP problems were deleted (cleaning of
   2026-12-23); the branch's result files are kept as they are.
 
 ## 5. meson-sound (first-order checker fcheck, tactic nano, lemma rule in icheck)
@@ -147,7 +147,8 @@ Checks:
 - nanocheck/test.sh: 45 of 46 translated, Rocq: all accepted, p38
   timeout (FO-CHECK.md: the same).
 - Not rerun: the 140-problem TPTP sample of FO-CHECK.md (`rocq.sh`): the
-  TPTP v6.4.0 problems are no longer on disk.
+  unpacked TPTP v10.0.1 problems are no longer on disk (rerun later from
+  the archive, 140/140: PORT92-UNIFIED.md, section 4).
 
 `Print Assumptions` of the main theorems after this merge: `meson_dec`,
 `imeson_sound`, `nmeson_sound_dec`, `nmeson_dec`, `icheck_sound`,
