@@ -1,0 +1,59 @@
+% Lemmas in the translation to icheck (toicheck.elpi), on two small
+% formulas where icheck meets the lemma before the literal it reuses.
+% [counts]: for each problem, the steps of nanoi's certificate
+% (extensions, reductions, lemmas) and the steps of the icheck
+% certificate (IConn, IConnL, ILem); the two totals are equal when each
+% literal is proved once.  [rocq]: the Rocq file that checks both.
+accumulate toicheck.
+
+symb b, x, y : form.
+
+pred lemma-problem o:string, o:form.
+% The lemma is in the same clause as the literal it reuses: the proof
+% moves to the lemma (IConnL), the literal is then closed by its fact
+% (ILem).  Totals 4 and 4.
+lemma-problem "moved" (imp (and x b) (and (and (and b b) b) b)).
+% The lemma is inside the proof of an extension, the literal it reuses
+% comes after that extension in icheck's order: the fact of the lemma does
+% not reach it (icheck's facts go to the elements after a literal in its
+% clause, not out of a connection), so the literal is proved twice.
+% Totals 5 and 6.
+lemma-problem "twice" (imp (and (or x x) (or b y)) (and (or b (and x y)) x)).
+
+pred counts list string.
+counts _ :- std.forall {std.findall (lemma-problem _ _)} count.
+
+pred count (pred).
+count (lemma-problem Name F) :-
+  nanoi F C, !, C = c-start CC, gclause CC G, icert F C T, !,
+  gsteps [g-mat [] G] 0 NG, isteps [T] 0 NI,
+  print Name "nanoi steps" NG "icheck steps" NI.
+
+% [gsteps Cs N0 N]: N is N0 plus the extensions, reductions and lemmas of
+% the certificates Cs.
+func gsteps list gcert, int -> int.
+gsteps [] N N.
+gsteps [g-mat _ (gcc _ _ Ps)|Cs] N0 N :- gsteps Ps N0 N1, gsteps Cs N1 N.
+gsteps [g-ext _ _ (gcc _ _ Ps) _ _ _|Cs] N0 N :- N1 is N0 + 1,
+  gsteps Ps N1 N2, gsteps Cs N2 N.
+gsteps [g-red _ _ _ _|Cs] N0 N :- N1 is N0 + 1, gsteps Cs N1 N.
+gsteps [g-lem _ _|Cs] N0 N :- N1 is N0 + 1, gsteps Cs N1 N.
+
+% [isteps Ts N0 N]: N is N0 plus the IConn, IConnL and ILem of Ts.
+func isteps list icert, int -> int.
+isteps [] N N.
+isteps [iconn _ _ _ Us|Ts] N0 N :- N1 is N0 + 1, isteps Us N1 N2,
+  isteps Ts N2 N.
+isteps [iconnl _ _ _ Us|Ts] N0 N :- N1 is N0 + 1, isteps Us N1 N2,
+  isteps Ts N2 N.
+isteps [ilem|Ts] N0 N :- N1 is N0 + 1, isteps Ts N1 N.
+isteps [ialpha _ T|Ts] N0 N :- isteps [T|Ts] N0 N.
+isteps [ibeta _ T0 T1|Ts] N0 N :- isteps [T0, T1|Ts] N0 N.
+isteps [itrue|Ts] N0 N :- isteps Ts N0 N.
+
+pred rocq list string.
+rocq _ :- rocq-header, std.forall {std.findall (lemma-problem _ _)} example.
+
+pred example (pred).
+example (lemma-problem Name F) :-
+  nanoi F C, !, rocq-example {calc ("lemma_" ^ Name)} F C.
