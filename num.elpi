@@ -19,31 +19,27 @@ accumulate formulas.
 
 namespace num {
 
-% Checked addition, subtraction and product of integers (a product is
-% checked by dividing it back, except for small factors and for -1, whose
-% only overflow is the negation of the least integer).
+% Checked addition, subtraction and product of integers. A sum has
+% overflowed exactly when it does not move from A in the direction of the
+% sign of B (C >= A must hold if and only if B >= 0); a product is checked
+% by dividing it back, except for the factor -1, whose only overflow is the
+% negation of the least integer: there 0 - A is negative with A.
 func add int, int -> int.
-add A B C :- C is A + B,
-  if (A >= 0, B >= 0, C < 0 ; A < 0, B < 0, C >= 0) (overflow "+" A B) true.
+add A B C :- C is A + B, (B >= 0, C >= A ; B < 0, C < A), !.
+add A B _ :- overflow "+" A B.
 
 func sub int, int -> int.
 sub A B C :- add A {opp B} C.
 
 func opp int -> int.
-opp A B :- min-int M, if (A = M) (overflow "-" 0 A) true, B is 0 - A.
+opp A B :- B is 0 - A, (A >= 0 ; B > 0), !.
+opp A _ :- overflow "-" 0 A.
 
 func mul int, int -> int.
 mul A -1 C :- !, opp A C.
 mul -1 B C :- !, opp B C.
-mul A B C :- C is A * B,
-  if (small A, small B ; A = 0 ; B is C div A) true (overflow "*" A B).
-
-% |A| < 2^31: the product of two such numbers fits.
-func small int.
-small A :- A > -2147483648, A < 2147483648.
-
-func min-int -> int.
-min-int N :- N is 0 - 4611686018427387903 - 1.
+mul A B C :- C is A * B, (A = 0 ; B is C div A), !.
+mul A B _ :- overflow "*" A B.
 
 func overflow string, int, int.
 overflow Op A B :- halt "arithmetic overflow:" A Op B "does not fit in Elpi's 63-bit integers".
@@ -70,8 +66,8 @@ namespace q {
 
 % N / D in lowest terms (D not 0).
 func make int, int -> rat.
-make N D R :- if (D < 0) (make {num.opp N} {num.opp D} R)
-  (num.gcd N D G, N1 is N div G, D1 is D div G, R = q N1 D1).
+make N D R :- D < 0, !, make {num.opp N} {num.opp D} R.
+make N D (q N1 D1) :- num.gcd N D G, N1 is N div G, D1 is D div G.
 
 func of-int int -> rat.
 of-int N (q N 1).
@@ -89,9 +85,9 @@ sub X Y R :- add X {opp Y} R.
 
 func mul rat, rat -> rat.
 mul (q A 1) (q C 1) R :- !, R = q {num.mul A C} 1.
+% (The denominators B and D are positive, so G1 and G2 are not 0.)
 mul (q A B) (q C D) R :- num.gcd A D G1, num.gcd C B G2,
-  if (G1 = 0) (R = q 0 1) (if (G2 = 0) (R = q 0 1)
-    (make {num.mul {calc (A div G1)} {calc (C div G2)}} {num.mul {calc (B div G2)} {calc (D div G1)}} R)).
+  make {num.mul {calc (A div G1)} {calc (C div G2)}} {num.mul {calc (B div G2)} {calc (D div G1)}} R.
 
 % 1 / X (X not 0).
 func inv rat -> rat.
@@ -105,8 +101,10 @@ absval (q A B) (q C B) :- if (A < 0) (num.opp A C) (C = A).
 
 % Order: X < Y, X =< Y.
 func lt rat, rat.
+lt (q A 1) (q C 1) :- !, A < C.   % integers: no products
 lt (q A B) (q C D) :- {num.mul A D} < {num.mul C B}.
 func le rat, rat.
+le (q A 1) (q C 1) :- !, A =< C.
 le X Y :- not (lt Y X).
 
 func is-int rat.
@@ -122,22 +120,35 @@ to-string (q A B) S :- S is int_to_string A ^ "/" ^ int_to_string B.
 % one or two characters cannot hold a slash); stops with an error if the
 % number does not fit.
 func of-string string -> rat.
-of-string S R :- L is size S, L > 0, C is rhc (substring S 0 1), (C >= 48, C =< 57 ; C = 45), !,
-  if (L > 2, rex.match ".*/" S) (rex.split "/" S [A, B], make {q.digits A} {q.digits B} R) (R = q {q.digits S} 1).
+of-string S R :- numeral-start S, L is size S, of-string.sized S L R.
 
+func of-string.sized string, int -> rat.
+of-string.sized S L R :- L > 2, rex.match ".*/" S, !, rex.split "/" S [A, B],
+  make {q.digits A} {q.digits B} R.
+of-string.sized S L (q N 1) :- digits.sized S L N.
 
 % The integer of a numeral known to be an integer (Presburger arithmetic,
 % whose numerals are integers: no test for a slash).
 func int-of-string string -> int.
-int-of-string S N :- L is size S, L > 0, C is rhc (substring S 0 1), (C >= 48, C =< 57 ; C = 45), !,
-  q.digits S N.
+int-of-string S N :- numeral-start S, digits S N.
+
+% The first character of S is a digit or a minus sign, tested by comparing
+% strings ("0" =< S < ":" for a digit, "-" =< S < "." for a minus sign):
+% two builtin calls, where taking the character out costs five.
+func numeral-start string.
+numeral-start S :- S >= "0", S < ":", !.
+numeral-start S :- S >= "-", S < ".".
 
 % The integer of a string of digits, checked: at most 18 digits (and a
 % sign) always fit.
 func digits string -> int.
-digits S N :- L is size S, if (L < 19 ; L = 19, "-" is substring S 0 1) true (halt "arithmetic overflow: the number" S
-  "does not fit in Elpi's 63-bit integers"), N is string_to_int S.
+digits S N :- digits.sized S {calc (size S)} N.
 
+% The same for a string of L characters.
+func digits.sized string, int -> int.
+digits.sized S L N :- L < 19, !, N is string_to_int S.
+digits.sized S 19 N :- "-" is substring S 0 1, !, N is string_to_int S.
+digits.sized S _ _ :- halt "arithmetic overflow: the number" S "does not fit in Elpi's 63-bit integers".
 }
 
 % A numeral term and its value (Harrison's dest_numeral and mk_numeral).
@@ -148,4 +159,4 @@ func mk-numeral rat -> term.
 mk-numeral R (fn S []) :- q.to-string R S.
 
 func mk-int int -> term.
-mk-int N T :- mk-numeral (q N 1) T.
+mk-int N (fn S []) :- S is int_to_string N.
