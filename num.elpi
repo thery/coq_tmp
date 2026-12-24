@@ -20,47 +20,6 @@
 % there.
 
 accumulate formulas.
-
-namespace num {
-
-% Sum, difference, negation and product of Elpi integers; they fail when
-% the result does not fit. A sum has overflowed exactly when it does not
-% move from A in the direction of the sign of B (C >= A must hold if and
-% only if B >= 0); a product is checked by dividing it back, except for the
-% factor -1, whose only overflow is the negation of the least integer:
-% there 0 - A is negative with A.
-func add int, int -> int.
-add A B C :- C is A + B, (B >= 0, C >= A ; B < 0, C < A), !.
-
-func sub int, int -> int.
-sub A B C :- add A {opp B} C.
-
-func opp int -> int.
-opp A B :- B is 0 - A, (A >= 0 ; B > 0), !.
-
-func mul int, int -> int.
-mul A -1 C :- !, opp A C.
-mul -1 B C :- !, opp B C.
-mul A B C :- C is A * B, (A = 0 ; B is C div A), !.
-
-% Greatest common divisor (non negative; B not the least integer) and
-% least common multiple (fails if it does not fit).
-func gcd int, int -> int.
-gcd A 0 G :- !, G is abs A.
-gcd A B G :- R is A mod B, gcd B R G.
-
-func lcm int, int -> int.
-lcm 0 _ 0 :- !.
-lcm _ 0 0 :- !.
-lcm A B L :- gcd A B G, absval A A1, absval B B1, mul {calc (A1 div G)} B1 L.
-
-func absval int -> int.
-absval A B :- A < 0, !, opp A B.
-absval A A.
-
-}
-
-% Big integers (they use the checked operations above).
 accumulate bignum.
 
 % ---------------------------------------------------------------------------

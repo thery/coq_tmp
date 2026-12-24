@@ -1,5 +1,6 @@
-% Integers of any size, for the numbers of chapter 5 that do not fit in
-% Elpi's integers (num.elpi uses them only then).
+% Integers for the numbers of chapter 5 (num.elpi): the operations on
+% Elpi's integers checked against overflow (namespace num), and integers of
+% any size (namespace big) for the numbers that do not fit.
 %
 % A natural number is the list of its digits in a base B, least
 % significant first, without zero at the end (0 is []), as the natural
@@ -16,12 +17,55 @@
 % operations on natural numbers take it as an argument, found once by the
 % operations on integers.
 
+namespace num {
+
+% Sum, difference, negation and product of Elpi integers; they fail when
+% the result does not fit. A sum has overflowed exactly when it does not
+% move from A in the direction of the sign of B (C >= A must hold if and
+% only if B >= 0); a product is checked by dividing it back, except for the
+% factor -1, whose only overflow is the negation of the least integer:
+% there 0 - A is negative with A.
+func add int, int -> int.
+add A B C :- C is A + B, (B >= 0, C >= A ; B < 0, C < A), !.
+
+func sub int, int -> int.
+sub A B C :- add A {opp B} C.
+
+func opp int -> int.
+opp A B :- B is 0 - A, (A >= 0 ; B > 0), !.
+
+func mul int, int -> int.
+mul A -1 C :- !, opp A C.
+mul -1 B C :- !, opp B C.
+mul A B C :- C is A * B, (A = 0 ; B is C div A), !.
+
+% Greatest common divisor (non negative; B not the least integer) and
+% least common multiple (fails if it does not fit).
+func gcd int, int -> int.
+gcd A 0 G :- !, G is abs A.
+gcd A B G :- R is A mod B, gcd B R G.
+
+func lcm int, int -> int.
+lcm 0 _ 0 :- !.
+lcm _ 0 0 :- !.
+lcm A B L :- gcd A B G, absval A A1, absval B B1, mul {calc (A1 div G)} B1 L.
+
+func absval int -> int.
+absval A B :- A < 0, !, opp A B.
+absval A A.
+
+}
+
 namespace big {
 
 typeabbrev nat (list int).
 
 data z.
 symb pos, neg : nat -> z.
+
+% Clauses whose first arguments do not tell them apart end their tests by a
+% cut: Elpi keeps a choice point for the clauses left after the one that
+% succeeds, even in a function, and with it every binding made after it.
 
 % The base and its number of decimal digits. 1073741823 * 4 (2^32 - 4) is
 % positive only with 63-bit integers.
@@ -47,9 +91,9 @@ func ncmp nat, nat -> cmp.
 ncmp X Y C :- ncmp.acc X Y eq C.
 
 func ncmp.acc nat, nat, cmp -> cmp.
-ncmp.acc [] [] C C.
-ncmp.acc [] [_|_] _ lt.
-ncmp.acc [_|_] [] _ gt.
+ncmp.acc [] [] C C :- !.
+ncmp.acc [] [_|_] _ lt :- !.
+ncmp.acc [_|_] [] _ gt :- !.
 ncmp.acc [X|Xs] [Y|Ys] C0 C :- cmp_term X Y C1, if (C1 = eq) (C2 = C0) (C2 = C1),
   ncmp.acc Xs Ys C2 C.
 
@@ -84,7 +128,7 @@ nmul B [X|Xs] Ys R :- nmul B Xs Ys R1, nmac B X Ys [0|R1] 0 R0, norm R0 R.
 % X * Ys + Zs + C.
 func nmac int, int, nat, nat, int -> nat.
 nmac _ _ [] [] 0 [] :- !.
-nmac B X [] Zs C R :- !, nadd.carry B [] Zs C R.
+nmac B _ [] Zs C R :- !, nadd.carry B [] Zs C R.
 nmac B X Ys [] C R :- !, nmac B X Ys [0] C R.
 nmac B X [Y|Ys] [Z|Zs] C [D|R] :- P is X * Y + Z + C, D is P mod B,
   nmac B X Ys Zs {calc (P div B)} R.
@@ -103,7 +147,7 @@ func ndivmod int, nat, nat -> nat, nat.
 ndivmod B X Y Q R :- std.rev X Ds, ndivmod.digits B Ds Y [] [] Q0 R, norm Q0 Q.
 
 func ndivmod.digits int, list int, nat, nat, nat -> nat, nat.
-ndivmod.digits _ [] _ R Qs Qs R.
+ndivmod.digits _ [] _ R Qs Qs R :- !.
 ndivmod.digits B [D|Ds] Y R0 Qs Q R :- norm [D|R0] R1, ndivmod.digit B Y R1 0 {calc (B - 1)} QD,
   nsub B R1 {norm {nmul.digit B QD Y 0}} R2, ndivmod.digits B Ds Y R2 [QD|Qs] Q R.
 
@@ -149,7 +193,7 @@ of-int.in B N (pos M) :- N >= 0, !, nat-of-int B N M.
 of-int.in B N (neg [D|Ds]) :- D is 0 - (N mod B), nat-of-int B {calc (0 - (N div B))} Ds.
 
 % The Elpi integer of Z, if it fits: computed from the most significant
-% digit, towards the sign of Z, with the checked operations of num.elpi.
+% digit, towards the sign of Z, with the checked operations above.
 func to-int z -> int.
 to-int (pos N) I :- base B _, std.fold {std.rev N} 0 (to-int.digit B 1) I.
 to-int (neg N) I :- base B _, std.fold {std.rev N} 0 (to-int.digit B -1) I.
@@ -172,13 +216,13 @@ signed _ [] (pos []) :- !.
 signed S N Z :- Z = S N.
 
 func add z, z -> z.
-add X Y Z :- base B _, add.in B X Y Z.
+add X Y Z :- base B _, add.in X Y B Z.
 
-func add.in int, z, z -> z.
-add.in B (pos X) (pos Y) (pos Z) :- nadd B X Y Z.
-add.in B (neg X) (neg Y) (neg Z) :- nadd B X Y Z.
-add.in B (pos X) (neg Y) Z :- add.diff B X Y Z.
-add.in B (neg X) (pos Y) Z :- add.diff B Y X Z.
+func add.in z, z, int -> z.
+add.in (pos X) (pos Y) B (pos Z) :- !, nadd B X Y Z.
+add.in (neg X) (neg Y) B (neg Z) :- !, nadd B X Y Z.
+add.in (pos X) (neg Y) B Z :- !, add.diff B X Y Z.
+add.in (neg X) (pos Y) B Z :- add.diff B Y X Z.
 
 % X - Y for natural numbers.
 func add.diff int, nat, nat -> z.
@@ -210,9 +254,9 @@ func gcd z, z -> nat.
 gcd X Y G :- base B _, ngcd B {absval X} {absval Y} G.
 
 func cmp z, z -> cmp.
-cmp (pos X) (pos Y) C :- ncmp X Y C.
-cmp (neg X) (neg Y) C :- ncmp Y X C.
-cmp (pos _) (neg _) gt.
+cmp (pos X) (pos Y) C :- !, ncmp X Y C.
+cmp (neg X) (neg Y) C :- !, ncmp Y X C.
+cmp (pos _) (neg _) gt :- !.
 cmp (neg _) (pos _) lt.
 
 % X < Y.
