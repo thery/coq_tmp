@@ -285,11 +285,13 @@ lit-key S X P (ga K Gs) W :-
 % [gterm-of T G]: the ground term of nanoi's term T; a free variable is the
 % constant after the function symbols.  nanoi's values are DAGs (SYJ018+1:
 % x(k+1) = f(x_k, x_k), 2^16 nodes as a tree), so the walk keeps the
-% subterms already converted in a list, found again by a unification probe
-% (not (not (K = T))): Elpi's unification answers at once on the same
-% subterm in memory, so each shared subterm is converted once.  The probe
-% binds nothing; with free variables it could match a different subterm,
-% which would only give a certificate that Rocq rejects.
+% subterms already converted in a list, found again by matching [gsame K T]
+% (both arguments input): Elpi answers at once on the same subterm in
+% memory, so each shared subterm is converted once.  Matching binds no
+% variable of K or T, so a free variable never matches anything but
+% itself in memory (a unification probe not (not (K = T)) did: on
+% LCL414+1 it matched f(V, a) with an earlier f(b, a), and Rocq rejected
+% the certificate).
 pred gterm-of ind -> gterm.
 gterm-of T G :- gterm-m T [] G _.
 
@@ -309,7 +311,10 @@ gterm-ms [] M [] M.
 gterm-ms [T|Ts] M [G|Gs] M2 :- gterm-m T M G M1, gterm-ms Ts M1 Gs M2.
 
 pred gmemo-find list gmemo, any -> gterm.
-gmemo-find [gm K G0|M] T G :- if (not (not (K = T))) (G = G0) (gmemo-find M T G).
+gmemo-find [gm K G0|M] T G :- if (gsame K T) (G = G0) (gmemo-find M T G).
+
+pred gsame any, any.
+gsame X X.
 
 % [pv-world W V W1]: W1 is the ground prefix W followed by the value V of
 % a prefix variable: each constant keyed by the prefix before it.
