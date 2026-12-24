@@ -22,7 +22,7 @@ func zero -> term.
 zero (fn "0" []).
 
 % The integer of a numeral (all numerals of Presburger arithmetic are integers).
-func int-of term -> int.
+func int-of term -> rat.
 int-of (fn S []) N :- q.int-of-string S N.
 
 % X comes before Y in Vars (Harrison's earlier).
@@ -32,28 +32,28 @@ earlier [V|Vs] X Y :- not (V == Y), if (V == X) true (earlier Vs X Y).
 % ---------------------------------------------------------------------------
 % Linear terms.
 
-func linear-cmul int, term -> term.
-linear-cmul 0 _ T :- !, zero T.
+func linear-cmul rat, term -> term.
+linear-cmul (q 0 _) _ T :- !, zero T.
 linear-cmul N (fn "+" [fn "*" [C, X], R]) (fn "+" [fn "*" [C1, X], R1]) :- !,
-  mk-int {num.mul N {int-of C}} C1, linear-cmul N R R1.
-linear-cmul N K T :- mk-int {num.mul N {int-of K}} T.
+  mk-numeral {q.mul N {int-of C}} C1, linear-cmul N R R1.
+linear-cmul N K T :- mk-numeral {q.mul N {int-of K}} T.
 
 func linear-add list term, term, term -> term.
 linear-add Vars T1 T2 T :- T1 = fn "+" [fn "*" [C1, X1], R1], T2 = fn "+" [fn "*" [C2, X2], R2], !,
   if (X1 == X2)
-     (mk-int {num.add {int-of C1} {int-of C2}} C, linear-add Vars R1 R2 R,
+     (q.add {int-of C1} {int-of C2} N, mk-numeral N C, linear-add Vars R1 R2 R,
       if (C = fn "0" []) (T = R) (T = fn "+" [fn "*" [C, X1], R]))
      (if (earlier Vars X1 X2)
-        (T = fn "+" [fn "*" [C1, X1], {linear-add Vars R1 T2}])
-        (T = fn "+" [fn "*" [C2, X2], {linear-add Vars T1 R2}])).
+        (linear-add Vars R1 T2 R, T = fn "+" [fn "*" [C1, X1], R])
+        (linear-add Vars T1 R2 R, T = fn "+" [fn "*" [C2, X2], R])).
 linear-add Vars (fn "+" [fn "*" [C1, X1], R1]) K2 (fn "+" [fn "*" [C1, X1], R]) :- !,
   linear-add Vars R1 K2 R.
 linear-add Vars K1 (fn "+" [fn "*" [C2, X2], R2]) (fn "+" [fn "*" [C2, X2], R]) :- !,
   linear-add Vars K1 R2 R.
-linear-add _ K1 K2 T :- mk-int {num.add {int-of K1} {int-of K2}} T.
+linear-add _ K1 K2 T :- mk-numeral {q.add {int-of K1} {int-of K2}} T.
 
 func linear-neg term -> term.
-linear-neg T R :- linear-cmul -1 T R.
+linear-neg T R :- linear-cmul (q -1 1) T R.
 
 func linear-sub list term, term, term -> term.
 linear-sub Vars T1 T2 T :- linear-add Vars T1 {linear-neg T2} T.
@@ -64,7 +64,7 @@ linear-mul T1 T2 T :- is-numeral T2, !, linear-cmul {int-of T2} T1 T.
 linear-mul _ _ _ :- halt "linear_mul: nonlinearity".
 
 func int-numeral term -> rat.
-int-numeral T (q N 1) :- int-of T N.
+int-numeral T N :- int-of T N.
 
 func is-numeral term.
 is-numeral T :- int-of T _.
@@ -84,7 +84,7 @@ mkatom Vars P T (atom P [fn "0" [], {lint Vars T}]).
 
 func linform list term, form -> form.
 linform Vars (atom "divides" [C, T]) (atom "divides" [C1, {lint Vars T}]) :- !,
-  mk-int {calc (abs {int-of C})} C1.
+  mk-numeral {q.absval {int-of C}} C1.
 linform Vars (atom "=" [S, T]) F :- !, mkatom Vars "=" (fn "-" [T, S]) F.
 linform Vars (atom "<" [S, T]) F :- !, mkatom Vars "<" (fn "-" [T, S]) F.
 linform Vars (atom ">" [S, T]) F :- !, mkatom Vars "<" (fn "-" [S, T]) F.
@@ -102,19 +102,19 @@ posineq F F.
 
 % The literals and connectives that the following functions go through.
 % formlcm: the lcm of the coefficients of x.
-func formlcm term, form -> int.
-formlcm X (atom _ [_, fn "+" [fn "*" [C, Y], _]]) N :- Y == X, !, N is abs {int-of C}.
+func formlcm term, form -> rat.
+formlcm X (atom _ [_, fn "+" [fn "*" [C, Y], _]]) N :- Y == X, !, q.absval {int-of C} N.
 formlcm X (neg P) N :- !, formlcm X P N.
-formlcm X (P && Q) N :- !, num.lcm {formlcm X P} {formlcm X Q} N.
-formlcm X (P || Q) N :- !, num.lcm {formlcm X P} {formlcm X Q} N.
-formlcm _ _ 1.
+formlcm X (P && Q) N :- !, q.lcm {formlcm X P} {formlcm X Q} N.
+formlcm X (P || Q) N :- !, q.lcm {formlcm X P} {formlcm X Q} N.
+formlcm _ _ (q 1 1).
 
 % Multiply the atoms with x so that its coefficient is L (or 1 or -1 in
 % the inequalities, which only keep their sign).
-func adjustcoeff term, int, form -> form.
+func adjustcoeff term, rat, form -> form.
 adjustcoeff X L (atom P [D, fn "+" [fn "*" [C, Y], Z]]) (atom P [D1, fn "+" [fn "*" [C1, X], Z1]]) :-
-  Y == X, !, M is L div {int-of C}, if (P = "<") (N is abs M) (N = M),
-  mk-int {calc (M div N)} C1, linear-cmul {calc (abs M)} D D1, linear-cmul N Z Z1.
+  Y == X, !, q.over L {int-of C} M, if (P = "<") (q.absval M N) (N = M),
+  mk-numeral {q.over M N} C1, linear-cmul {q.absval M} D D1, linear-cmul N Z Z1.
 adjustcoeff X L (neg P) (neg P1) :- !, adjustcoeff X L P P1.
 adjustcoeff X L (P && Q) (P1 && Q1) :- !, adjustcoeff X L P P1, adjustcoeff X L Q Q1.
 adjustcoeff X L (P || Q) (P1 || Q1) :- !, adjustcoeff X L P P1, adjustcoeff X L Q Q1.
@@ -123,8 +123,8 @@ adjustcoeff _ _ F F.
 % The coefficient of x made 1 (x then stands for L x, a multiple of L).
 func unitycoeff term, form -> form.
 unitycoeff X F G :- formlcm X F L, adjustcoeff X L F F1,
-  if (L = 1) (G = F1)
-     (G = (atom "divides" [{mk-int L}, fn "+" [fn "*" [fn "1" [], X], fn "0" []]] && F1)).
+  if (L = q 1 1) (G = F1)
+     (G = (atom "divides" [{mk-numeral L}, fn "+" [fn "*" [fn "1" [], X], fn "0" []]] && F1)).
 
 % ---------------------------------------------------------------------------
 % Elimination.
@@ -140,12 +140,12 @@ minusinf X (P || Q) (P1 || Q1) :- !, minusinf X P P1, minusinf X Q Q1.
 minusinf _ F F.
 
 % The lcm of the divisors of the divisibility atoms with x.
-func divlcm term, form -> int.
+func divlcm term, form -> rat.
 divlcm X (atom "divides" [D, fn "+" [fn "*" [_, Y], _]]) N :- Y == X, !, int-of D N.
 divlcm X (neg P) N :- !, divlcm X P N.
-divlcm X (P && Q) N :- !, num.lcm {divlcm X P} {divlcm X Q} N.
-divlcm X (P || Q) N :- !, num.lcm {divlcm X P} {divlcm X Q} N.
-divlcm _ _ 1.
+divlcm X (P && Q) N :- !, q.lcm {divlcm X P} {divlcm X Q} N.
+divlcm X (P || Q) N :- !, q.lcm {divlcm X P} {divlcm X Q} N.
+divlcm _ _ (q 1 1).
 
 % The B-set: the points just below the boundaries of x.
 func bset term, form -> list term.
@@ -171,7 +171,7 @@ linrep _ _ _ F F.
 % every bound and of P at each point b + j of the B-set.
 func cooper list term, term, form -> form.
 cooper Vars X P0 R :- unitycoeff X P0 P, psimplify {minusinf X P} Pinf, bset X P Bs,
-  divlcm X P D, std.map {std.iota D} (cooper.stage Vars X P Pinf Bs) Ss, list-disj Ss R.
+  divlcm X P D, std.map {std.iota {q.to-int D}} (cooper.stage Vars X P Pinf Bs) Ss, list-disj Ss R.
 
 func cooper.stage list term, term, form, form, list term, int -> form.
 cooper.stage Vars X P Pinf Bs I F :- J is I + 1,
@@ -190,9 +190,13 @@ func evalc (func term -> rat), form -> form.
 evalc Num F G :- onatoms (evalc.atom Num) F G.
 
 func evalc.atom (func term -> rat), form -> form.
-evalc.atom Num (atom P [fn S [], fn T []]) F :- Num (fn S []) A, Num (fn T []) B,
-  std.mem! ["=", "<", ">", "<=", ">=", "divides"] P, !, if (evalc.op P A B) (F = top) (F = bot).
+evalc.atom Num (atom P [fn S [], fn T []]) F :- evalc.rel P, Num (fn S []) A, Num (fn T []) B, !,
+  if (evalc.op P A B) (F = top) (F = bot).
 evalc.atom _ F F.
+
+% The relations that evalc evaluates.
+func evalc.rel string.
+evalc.rel "=". evalc.rel "<". evalc.rel ">". evalc.rel "<=". evalc.rel ">=". evalc.rel "divides".
 
 % The relation P holds between the numbers A and B.
 func evalc.op string, rat, rat.
@@ -201,7 +205,7 @@ evalc.op "<" A B :- q.lt A B.
 evalc.op ">" A B :- q.lt B A.
 evalc.op "<=" A B :- q.le A B.
 evalc.op ">=" A B :- q.le B A.
-evalc.op "divides" (q X 1) (q Y 1) :- 0 is Y mod X.
+evalc.op "divides" A B :- q.divides A B.
 
 % ---------------------------------------------------------------------------
 % Overall procedures.

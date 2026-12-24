@@ -26,8 +26,8 @@ top, `tests/`, `tools/`). See `ELPI4.md`, section 4.
 - `*.elpi`: one file per OCaml file of the book (`intro` (chapter 1: the toy expression simplifier, parser and printer), `formulas`, `prop`, `propexamples`, `defcnf`, `dp`, `stal`, `bdd`, `fol`, `skolem`, `herbrand`, `unif`, `tableaux`, `resolution`, `prolog`, `meson`, `skolems`, `equal`, `cong`, `rewrite`, `order`, `completion`, `eqelim`, `paramodulation`, `decidable`, `qelim`, `num`, `cooper`, `complex`, `real`, `grobner`, `geom`, `interpolation`, `combining`, `lcf`, `lcfprop`, `folderived`, `lcffol`, `tactics`, `limitations`), `lib.elpi` for finite sets.
   Chapter 5 (decidable problems): `decidable.elpi` (AE fragment, miniscoping,
   syllogisms, finite models, monadic formulas), `qelim.elpi` (quantifier
-  elimination, dense linear orders), `num.elpi` (integers and rationals on
-  63-bit integers, checked for overflow), `cooper.elpi` (Presburger
+  elimination, dense linear orders), `num.elpi` (exact integers and rationals:
+  Elpi integers while they fit, big integers of `bignum.elpi` beyond), `cooper.elpi` (Presburger
   arithmetic), `complex.elpi` (complex quantifier elimination), `real.elpi`
   (real quantifier elimination, Cohen–Hörmander), `grobner.elpi` (Gröbner
   bases), `geom.elpi` (geometry theorem proving, Wu's method),

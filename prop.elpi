@@ -114,6 +114,8 @@ dual (P && Q) (P1 || Q1) :- dual P P1, dual Q Q1.
 dual (P || Q) (P1 && Q1) :- dual P P1, dual Q Q1.
 
 % One step of simplification at the root.
+% No occurs check: binds only its fresh output, to a part of its input.
+:nooc
 func psimplify1 form -> form.
 psimplify1 (neg bot) top :- !.
 psimplify1 (neg top) bot :- !.
@@ -138,6 +140,8 @@ psimplify1 (bot <--> P) (neg P) :- !.
 psimplify1 F F.
 
 % Bottom-up simplification with psimplify1.
+% No occurs check: as psimplify1.
+:nooc
 func psimplify form -> form.
 psimplify (neg P) G :- !, psimplify1 (neg {psimplify P}) G.
 psimplify (P && Q) G :- !, psimplify1 ({psimplify P} && {psimplify Q}) G.

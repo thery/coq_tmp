@@ -87,6 +87,7 @@ compare.any X Y eq :- X == Y, !.   % equal terms: a quick test first
 compare.any [X|Xs] [Y|Ys] C :- !, compare.any X Y C1, compare.next C1 Xs Ys C.
 compare.any [] [] eq :- !.
 compare.any [] _ lt :- !.
+:name "compare.any.cdata"
 compare.any X Y C :- is_cdata X _, is_cdata Y _, !, cmp_term X Y C.
 compare.any X Y C :- constant X H AX, constant Y H AY, !, compare.args H AX AY C.
 compare.any _ [] gt :- !.

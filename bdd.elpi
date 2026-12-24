@@ -26,7 +26,7 @@ symb node : int -> int -> int -> node.
 % -> node), the next number, and the computed table of conjunctions (code
 % of a pair -> number).
 data bdd.
-symb bdd : std.int.map int -> std.int.map node -> int -> std.int.map int -> bdd.
+symb bdd : std.string.map int -> std.int.map node -> int -> std.string.map int -> bdd.
 
 % The number of an atom (its place among the atoms in order); the
 % terminals 1 and -1 have the variable of number `last`, after all others.
@@ -36,18 +36,16 @@ func var-number form -> int.
 func last -> int.
 last 1048575.
 
-% The codes of nodes and pairs of nodes: at most 2^20 nodes and variables.
-func base -> int.
-base 1048576.
+% The codes of nodes and pairs of nodes: their numbers written in decimal,
+% separated by spaces.
+func node-code int, int, int -> string.
+node-code V L R K :- K is int_to_string V ^ " " ^ int_to_string L ^ " " ^ int_to_string R.
 
-func node-code int, int, int -> int.
-node-code V L R K :- base B, K is (V * B + L) * 2 * B + R + B.
-
-func pair-code int, int -> int.
-pair-code M1 M2 K :- base B, K is (M1 + B) * (2 * B + 1) + M2 + B.
+func pair-code int, int -> string.
+pair-code M1 M2 K :- K is int_to_string M1 ^ " " ^ int_to_string M2.
 
 func new-bdd -> bdd.
-new-bdd (bdd U E 2 C) :- std.int.map.empty U, std.int.map.empty E, std.int.map.empty C.
+new-bdd (bdd U E 2 C) :- std.string.map.empty U, std.int.map.empty E, std.string.map.empty C.
 
 % The node of a number (the terminals: variable `last`, children 1).
 func expand-node bdd, int -> node.
@@ -62,8 +60,8 @@ expand-node.find _ _ (node V 1 1) :- last V.
 % The number of the node (V, L, R), made if it is not in the unique table.
 func lookup-unique bdd, int, int, int -> bdd, int.
 lookup-unique (bdd U E N C) V L R B M :- node-code V L R K,
-  if (std.int.map.find K U M0) (B = bdd U E N C, M = M0)
-     (std.int.map.add K N U U1, std.int.map.add N (node V L R) E E1, N1 is N + 1,
+  if (std.string.map.find K U M0) (B = bdd U E N C, M = M0)
+     (std.string.map.add K N U U1, std.int.map.add N (node V L R) E E1, N1 is N + 1,
       B = bdd U1 E1 N1 C, M = N).
 
 % A node, old or new; a node with equal children is its child, the left
@@ -78,12 +76,12 @@ func bdd-and bdd, int, int -> bdd, int.
 bdd-and B M1 M2 B -1 :- (M1 = -1 ; M2 = -1), !.
 bdd-and B 1 M2 B M2 :- !.
 bdd-and B M1 1 B M1 :- !.
-bdd-and (bdd U E N C) M1 M2 (bdd U E N C) M :- pair-code M1 M2 K, std.int.map.find K C M, !.
-bdd-and (bdd U E N C) M1 M2 (bdd U E N C) M :- pair-code M2 M1 K, std.int.map.find K C M, !.
+bdd-and (bdd U E N C) M1 M2 (bdd U E N C) M :- pair-code M1 M2 K, std.string.map.find K C M, !.
+bdd-and (bdd U E N C) M1 M2 (bdd U E N C) M :- pair-code M2 M1 K, std.string.map.find K C M, !.
 bdd-and B M1 M2 B4 M :- expand-node B M1 (node V1 L1 R1), expand-node B M2 (node V2 L2 R2),
   split-and V1 L1 R1 M1 V2 L2 R2 M2 V LP1 LP2 RP1 RP2,
   bdd-and B LP1 LP2 B1 L, bdd-and B1 RP1 RP2 B2 R, mk-node B2 V L R B3 M,
-  B3 = bdd U E N C, std.int.map.add {pair-code M1 M2} M C C1, B4 = bdd U E N C1.
+  B3 = bdd U E N C, std.string.map.add {pair-code M1 M2} M C C1, B4 = bdd U E N C1.
 
 % The variable to split on, the first in the order, and the pairs of
 % children to combine.
