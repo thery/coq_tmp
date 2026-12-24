@@ -204,12 +204,17 @@ the database copy from the top clause down:
 
 Not modelled: in that last case nanoCoP-i also writes the term `_:_` in
 `MI` in place of the clause of $J$; a later extension into that clause of
-the same copy, within the extension clause's proof, would read it as a
-clause whose number and variables are unbound. Two `_:_` terms unify, as
-two `jk` do, but their parts may then be bound, which `jk` has no room
-for. The first did not happen on the 20 problems of the pilot set below
-(a copy of nanoCoP-i that reports it found no extension reading such an
-entry, at any stage run); the second was not measured.
+the same copy reads it as a clause whose number, copy and variables are
+unbound (they then get bound), and two `_:_` terms in prefixes may
+unify and bind their parts, which `jk` has no room for. Measured, not
+proved, to change nothing: on 8 random propositional problems
+(`nanobench/trace-tests`, from `genp.pl`), 7 settings each (stages 1, 2,
+3, 5, 6, 7 and `[conj]`, budgets $max(1000, "share" dot 13513 / 111)$),
+nanoCoP-i reads such an entry in 27 of the 56 runs (2,063 reads; 0 in the
+runs of stages 1-3), and the traces of nanoi and nanoCoP-i are identical
+in 55 runs; in the last (JNKS1751+1, stage 3, no read) neither reaches
+its budget within 120 s and nanoi's trace is a prefix of nanoCoP-i's
+(`nanobench/tracei-tests.sh`).
 
 == Prefix unification
 
@@ -387,6 +392,18 @@ stopped by its budget, up to the budget): the three now give 1367 (stage
 verdicts and the 28 proved ones the same certificates, and the 21 sample
 proofs below the same `steps` counts and the same Rocq files.
 
+The random problems of `nanobench/trace-tests` (above, The extension
+clause) found a third difference: nanoCoP-i marks a literal's database
+entry as ground only if its clause, as a Prolog term, is ground
+(`ground(C)`, l. 123), and a clause holding a nested matrix never is (the
+copy number $K$ of $J^K$ is unbound in the database); at the path limit
+such a literal is refused. nanoi looked only for variables (the same
+slip was fixed in nano earlier). On JNKS1487+1 nanoi took 1,211 steps
+where nanoCoP-i took 1,217 (stages 2, 5, 6, 7) and 1,823 against 1,826
+(stage 1). With the fix the 38 pilot stages, the 46 tests, their 28
+certificates and the 21 sample proofs (steps and Rocq files) are
+unchanged.
+
 *The 40-problem sample* (`~/claudeExp/nanocop-run/iltp-prop-sample40.list`,
 ILTP v1.1.2 propositional theorems), Otten's 12-stage schedule, $T = 10$ s
 (stage limits as `nanocopi.sh`, CPU), 1 job, `nice -n 19`, 4 GB, on a
@@ -473,10 +490,11 @@ literals.
 
 - Speed (about 6 times slower than nanoCoP-i for the same steps).
 - The entry `_:_` that nanoCoP-i writes in `MI` when it takes a matrix for
-  the way is not modelled (see The extension clause); not met on the 20
-  pilot problems.
-- nanoCoP 2.0 (classical) has the same `prove_ec`; whether `nano.elpi`
-  takes a matrix for the way as nanoCoP does was not checked.
+  the way is not modelled (see The extension clause): no difference in
+  steps measured where it is read (27 runs), not proved.
+- nanoCoP 2.0 (classical) has the same `prove_ec`; nano and nanoCoP
+  have identical traces on 164 stages of 19 of the 20 FOF pilot problems
+  (branch nano-faithful); nano does not load the 20th in 4 GB.
 - First-order certificates have no checker (`icheck` is propositional);
   design in `FO-CHECK.md` (branch meson-sound), not implemented.
 - A lemma that no fact closes (its reused literal comes after it in

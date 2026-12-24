@@ -17,7 +17,8 @@ libraries are not in the repository.
 | [benchi.elpi](benchi.elpi), [benchi-search.elpi](benchi-search.elpi) | 58, 37 | drivers of nanoi and nanoi-search: a stage of the schedule, `steps` fingerprint, `rocq` certificate |
 | [runi.sh](runi.sh) | 65 | runs nanoi on a list with nanoCoP-i's 12-stage schedule (same columns as run.sh, last: the stage) |
 | [rocqi.sh](rocqi.sh) | 28 | checks with Rocq (icheck) the certificates of the propositional problems proved in a runi.sh result file |
-| [tracei.sh](tracei.sh), [tracei.elpi](tracei.elpi) | 46, 27 | compares nanoi and nanoCoP-i line by line on one stage of a problem (traced nanoCoP-i: [results/nanocopi-trace.diff](results/nanocopi-trace.diff), on the step-limited copy) |
+| [tracei.sh](tracei.sh), [tracei.elpi](tracei.elpi) | 51, 27 | compares nanoi and nanoCoP-i line by line on one stage of a problem (traced nanoCoP-i: [results/nanocopi-trace.diff](results/nanocopi-trace.diff), on the step-limited copy) |
+| [tracei-tests.sh](tracei-tests.sh), [trace-tests/](trace-tests) | 19 | tracei.sh on 8 random propositional problems where nanoCoP-i reads its `_:_` MI entry (generator trace-tests/genp.pl, reporting copy: [results/nanocopi-junk.diff](results/nanocopi-junk.diff)) |
 | [with-tptp.sh](with-tptp.sh) | 41 | runs a command on problems extracted from a TPTP/ILTP archive (make tptp-check, tptp-nanoi) |
 | [results/](results) | | raw results (`path status result prover-s wall-s [entry steps]`; steps-*, speed-*: comparison with nanoCoP) |
 

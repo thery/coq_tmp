@@ -107,7 +107,8 @@ code characters (comments and blank lines excluded, after the cleaning
 of 23 December): nanoCoP-i 2.0 180 / 7,609; nanoi 404 / 12,427;
 nanoi-search 380 / 11,591. The extension-clause fixes of 24 December
 (doc/nanoi.typ, "The extension clause") add 17 code lines to nanoi and 16
-to nanoi-search (counted the same way). nanoi-search.elpi is hand-made: elpi-erase
+to nanoi-search (counted the same way), the groundness fix (a clause
+holding a matrix is not ground) 3 more to each. nanoi-search.elpi is hand-made: elpi-erase
 refuses nanoi.elpi, whose `solve` reads the prefix equations back from
 the certificate (see [CLEAN.md](CLEAN.md)). Same outcomes on `testi.sh`
 (46) and, with the 12-stage schedule at 10 s, on the 40-problem ILTP

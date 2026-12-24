@@ -342,11 +342,16 @@ func wrap list frame, level -> level.
 wrap [] L L.
 wrap [frame I Vs Ds Others J|Fs] L L' :- wrap Fs (lv I Vs Ds Others (inside J L)) L'.
 
-% [ground-flag Us Es G]: G is gr if no variable of Us occurs in Es
-% (ground(C), l. 112).
+% [ground-flag Us Es G]: G is gr if no variable of Us occurs in Es and Es
+% holds no matrix (ground(C), l. 123: the copy number K of a matrix J^K
+% is unbound in the database).
 func ground-flag list val, list elem -> grnd.
+ground-flag _ Es ng :- std.exists Es is-mat, !.
 ground-flag Us Es ng :- std.exists Us (occurs-in Es), !.
 ground-flag _ _ gr.
+
+pred is-mat elem.
+is-mat (mat _ _).
 
 % [occurs-in Es U]: the variable U occurs in the elements Es.
 pred occurs-in list elem, val.
