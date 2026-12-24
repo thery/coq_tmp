@@ -1590,6 +1590,40 @@ with a cut after each test.
 theorems identical to OCaml's (the 17 propositional problems of
 `lcffol.ml` are run with `lcffol.elpi`). Times: 0.2 s at most in Elpi.
 
+= First-order derived rules
+
+*What it computes* (`folderived.ml`). Equality (`eq_sym`, `eq_trans`,
+`icongruence`), quantifier rules (`gen_right`, `genimp`, `exists_left`),
+and the substitution rules that Tarski's trick replaces: `subspec`,
+`subalpha`, `isubst` ($s = t ==> p[s] ==> p[t]$), `alpha` (renaming a bound
+variable), `ispec` ($(forall x. p[x]) ==> p[t]$) and `spec`.
+
+*OCaml and Elpi.* The rules that take a variable name take it as in OCaml:
+the free variable `fvar X` of a theorem, bound by `gen`; the bodies given to
+the kernel's quantifier axioms are made by abstracting it
+(`abstract X F B :- (pi x\ bind-fvar X x F (B x)), !`). The rules that go
+under a quantifier of a formula (`isubst`, `alpha`, `ispec`) open its binder
+with a new free variable, a `variant` of `x` free nowhere. Harrison renames
+a bound variable only when it clashes (the second branch of the `Forall`
+case of `isubst`, the `alpha` step of `ispec`, the source of the bug his
+comment says is fixed); a binder never clashes, so these become the plain
+case:
+```
+isubst S T (all P) (all Q) Th :- !, fresh-var [all P, all Q] [S, T] X,
+  P1 = P (fvar X), Q1 = Q (fvar X),
+  imp-trans {gen-right X {isubst S T P1 Q1}} {axiom-allimp P Q} Th.
+ispec T (all P) Th :- fresh-var [all P] [T] X,
+  subspec {isubst (fvar X) T (P (fvar X)) (P T)} Th.
+```
+The theorems are the same up to the names of bound variables, which the
+kernel identifies. (Where Harrison's first branch needs its bound variable
+not free in $s$ or $t$ and fails otherwise, this version succeeds.)
+
+*Tests* (`tests/folderived-examples.elpi`): the 16 examples of
+`folderived.ml` (one more line of the file, `isubst` with three arguments,
+is a partial application that only prints a function); theorems identical
+to OCaml's up to bound variable names. Times: 0.03 s at most in Elpi.
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,
@@ -2262,4 +2296,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`combining.ml`], [119], [148], [25/25],
   [`lcf.ml`], [79], [70], [25 kernel tests],
   [`lcfprop.ml`], [169], [166], [3/3],
+  [`folderived.ml`], [93], [83], [16/16],
 )

@@ -1,0 +1,142 @@
+% First-order derived rules on the LCF kernel (Harrison's folderived.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% The rules that take a variable name (gen_right, genimp, exists_left) take
+% it as in OCaml: the free variable fvar X of the theorem. The rules that
+% go under a quantifier of a formula (isubst, alpha, ispec) open its binder
+% with a new free variable (variant of "x" not free anywhere): Harrison
+% renames a bound variable only when it clashes; a binder never clashes, so
+% his renaming branches become the plain case, and the theorems are the same
+% up to the names of bound variables (which the kernel identifies).
+
+accumulate lib.
+accumulate formulas.
+accumulate fol.
+accumulate lcf.
+accumulate lcfprop.
+
+% |- s = t ==> t = s
+func eq-sym term, term -> thm.
+eq-sym S T Th :- axiom-eqrefl S Rth,
+  funpow 2 (eq-sym.step Rth) {axiom-predcong "=" [S, S] [T, S]} Th.
+
+func eq-sym.step thm, thm -> thm.
+eq-sym.step Rth Th R :- modusponens {imp-swap Th} Rth R.
+
+% |- s = t ==> t = u ==> s = u
+func eq-trans term, term, term -> thm.
+eq-trans S T U Th :- axiom-predcong "=" [T, U] [S, U] Th1,
+  modusponens {imp-swap Th1} {axiom-eqrefl U} Th2, imp-trans {eq-sym S T} Th2 Th.
+
+% |- s = t ==> tm[s] = tm[t]
+func icongruence term, term, term, term -> thm.
+icongruence S T Stm Ttm Th :- Stm == Ttm, !, add-assum (atom "=" [S, T]) {axiom-eqrefl Stm} Th.
+icongruence S T Stm Ttm Th :- Stm == S, Ttm == T, !, imp-refl (atom "=" [S, T]) Th.
+icongruence S T (fn F Sa) (fn F Ta) Th :- std.length Sa N, std.length Ta N,
+  std.map2 Sa Ta (icongruence S T) Ths, std.map Ths consequent-of Ts,
+  std.map Ts eq-lhs Ls, std.map Ts eq-rhs Rs,
+  imp-trans-chain Ths {axiom-funcong F Ls Rs} Th.
+
+func consequent-of thm -> form.
+consequent-of Th Q :- concl Th (_ --> Q).
+
+func eq-lhs form -> term.
+eq-lhs (atom "=" [L, _]) L.
+
+func eq-rhs form -> term.
+eq-rhs (atom "=" [_, R]) R.
+
+% The formula F with the free variable X bound: the body of forall x. F.
+func abstract string, form -> (term -> form).
+abstract X F B :- (pi x\ bind-fvar X x F (B x)), !.
+
+% |- (forall x. p ==> q(x)) ==> p ==> (forall x. q(x))
+func gen-right-th string, form, form -> thm.
+gen-right-th X P Q Th :-
+  imp-swap {imp-trans {axiom-impall P} {imp-swap {axiom-allimp {abstract X P} {abstract X Q}}}} Th.
+
+% |- p ==> q  gives  |- (forall x. p) ==> (forall x. q)
+func genimp string, thm -> thm.
+genimp X Th R :- dest-imp Th P Q,
+  modusponens {axiom-allimp {abstract X P} {abstract X Q}} {gen X Th} R.
+
+% |- p ==> q[x]  gives  |- p ==> forall x. q[x]
+func gen-right string, thm -> thm.
+gen-right X Th R :- dest-imp Th P Q, modusponens {gen-right-th X P Q} {gen X Th} R.
+
+% |- (forall x. p(x) ==> q) ==> (exists x. p(x)) ==> q
+func exists-left-th string, form, form -> thm.
+exists-left-th X P Q Th :- P' = (P --> bot), Q' = (Q --> bot),
+  genimp X {imp-swap {imp-trans-th P Q bot}} Th1,
+  imp-trans Th1 {gen-right-th X Q' P'} Th2,
+  imp-swap {imp-trans-th Q' (all {abstract X P'}) bot} Th3,
+  imp-trans2 {imp-trans Th2 Th3} {axiom-doubleneg Q} Th4,
+  imp-add-concl bot {genimp X {iff-imp2 {axiom-not P}}} Th5,
+  imp-trans {iff-imp1 {axiom-not (all {abstract X (neg P)})}} Th5 Th6,
+  imp-trans {iff-imp1 {axiom-exists {abstract X P}}} Th6 Th7,
+  imp-swap {imp-trans Th7 {imp-swap Th4}} Th.
+
+% |- p(x) ==> q  gives  |- (exists x. p(x)) ==> q
+func exists-left string, thm -> thm.
+exists-left X Th R :- dest-imp Th P Q, modusponens {exists-left-th X P Q} {gen X Th} R.
+
+% |- x = t ==> p ==> q  [x not in t and not free in q]  gives
+% |- (forall x. p) ==> q
+func subspec thm -> thm.
+subspec Th R :- concl Th (E --> (_ --> Q)), E = atom "=" [fvar X, T],
+  imp-trans {genimp X {imp-swap Th}} {exists-left-th X E Q} Th1,
+  modusponens {imp-swap Th1} {axiom-existseq T} R.
+
+% |- x = y ==> p[x] ==> q[y]  gives  |- (forall x. p) ==> (forall y. q)
+func subalpha thm -> thm.
+subalpha Th R :- concl Th (atom "=" [fvar X, fvar Y] --> (_ --> _)),
+  if (X = Y) (genimp X {modusponens Th {axiom-eqrefl (fvar X)}} R)
+             (gen-right Y {subspec Th} R).
+
+% A variable name not in Vs: x, x', x'', ... (Harrison's variant).
+func variant string, list string -> string.
+variant X Vs Y :- mem X Vs, !, variant {calc (X ^ "'")} Vs Y.
+variant X _ X.
+
+% The free variables of terms and formulas.
+func fvt term -> list string.
+fvt T Vs :- setify {solutions (fvar-in T)} Vs.
+
+% A free variable not free in the formulas Fs nor in the terms Ts.
+func fresh-var list form, list term -> string.
+fresh-var Fs Ts X :- std.map Fs fvars Vs1, std.map Ts fvt Vs2,
+  variant "x" {unions {append Vs1 Vs2}} X.
+
+% |- s = t ==> p[s] ==> p[t]
+func isubst term, term, form, form -> thm.
+isubst S T Sfm Tfm Th :- Sfm == Tfm, !, add-assum (atom "=" [S, T]) {imp-refl Tfm} Th.
+isubst S T (atom P Sa) (atom P Ta) Th :- std.length Sa N, std.length Ta N, !,
+  std.map2 Sa Ta (icongruence S T) Ths, std.map Ths consequent-of Ts,
+  std.map Ts eq-lhs Ls, std.map Ts eq-rhs Rs,
+  imp-trans-chain Ths {axiom-predcong P Ls Rs} Th.
+isubst S T (Sp --> Sq) (Tp --> Tq) Th :- !,
+  imp-trans {eq-sym S T} {isubst T S Tp Sp} Th1, isubst S T Sq Tq Th2,
+  imp-trans-chain [Th1, Th2] {imp-mono-th Sp Tp Sq Tq} Th.
+isubst S T (all P) (all Q) Th :- !, fresh-var [all P, all Q] [S, T] X,
+  P1 = P (fvar X), Q1 = Q (fvar X),
+  imp-trans {gen-right X {isubst S T P1 Q1}} {axiom-allimp P Q} Th.
+isubst S T Sfm Tfm Th :- iff-imp1 {expand-connective Sfm} Sth, iff-imp2 {expand-connective Tfm} Tth,
+  isubst S T {consequent {concl Sth}} {antecedent {concl Tth}} Th1,
+  imp-swap {imp-trans Sth {imp-swap {imp-trans2 Th1 Tth}}} Th.
+
+% |- (forall x. p[x]) ==> (forall z. p'[z])  [z not free in p]
+func alpha string, form -> thm.
+alpha Z (all P) Th :- fresh-var [all P] [fvar Z] X,
+  subalpha {isubst (fvar X) (fvar Z) (P (fvar X)) (P (fvar Z))} Th.
+
+% |- (forall x. p[x]) ==> p'[t]
+func ispec term, form -> thm.
+ispec T (all P) Th :- fresh-var [all P] [T] X,
+  subspec {isubst (fvar X) T (P (fvar X)) (P T)} Th.
+
+% Specialisation: |- forall x. p[x]  gives  |- p[t]
+func spec term, thm -> thm.
+spec T Th R :- modusponens {ispec T {concl Th}} Th R.
