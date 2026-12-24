@@ -62,12 +62,17 @@ complex_qelim|quadratic|2|20
 polytest|lagrange8|5|200
 real_qelim|real-quadratic|1|10
 grobner_decide|resultant|5|500
-wu|simson|2|50'
+wu|simson|2|50
+lcftaut|p12|5|50
+lcffol|p38|1|3
+lcffol|p55|1|1
+lcffol|gilmore_9|1|1'
 cpu() { /usr/bin/time -f '%U %S' "$@" 2>&1 >/dev/null | tail -1 | awk '{print $1 + $2}'; }
 echo "$examples" | grep -- "$pat" | while IFS='|' read p a re ro; do
   case $p in
     meson) key=meson-problem; driver=tools/bench.elpi;;
     aedecide|*_qelim|polytest|grobner_decide|wu) key=qe-problem; driver=tools/bench-ch5.elpi;;
+    lcffol|lcftaut) key=problem; driver=tools/bench-ch6.elpi;;
     *) key=problem; driver=tools/bench.elpi;;
   esac
   formula=$(grep -h "^$key \"$a\" " tests/problems.elpi tests/meson-problems.elpi tests/qe-problems.elpi tools/bench-problems.elpi | sed 's/^[a-z-]*problem "[^"]*" "//; s/"\.$//; s/\\\\/\\/g')

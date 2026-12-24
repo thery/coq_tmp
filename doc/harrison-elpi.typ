@@ -1688,6 +1688,11 @@ davis_putnam_example (15 s; 2.2 s), gilmore_4 (13 s; 1.5 s) and p38 (7.6 s;
 1.2 s). Most of the time of a found proof goes into its replay: on p38,
 0.5 s of search and 6 s of kernel inferences (784 proof steps).
 
+Pinned timings (`tools/bench.sh 3 lcf`, one E-core, medians of 3, time of
+one run of the procedure): `lcftaut` p12 0.26 s against 0.016 s (16
+times); `lcffol` p38 8.9 s against 1.25 s (7 times), p55 69 s against 4.3 s
+(16 times), gilmore_9 28 s against 4.0 s (7 times).
+
 = Goals, tactics and Mizar-style proofs
 
 *What it computes* (`tactics.ml`). A goal state holds goals (labelled

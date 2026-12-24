@@ -1,0 +1,17 @@
+% Timing driver for chapter 6: elpi -exec bench tools/bench-ch6.elpi --
+% PROCEDURE NAME R parses the problem NAME of tests/problems.elpi once,
+% then runs the procedure R times inside lcf (tools/bench.sh; the tests
+% check the results).
+accumulate "../tactics".
+accumulate "../tests/problems".
+
+pred bench list string.
+bench [P, A, R] :- problem A S, parse S F, lcf (bench.repeat {calc (string_to_int R)} (job P F)).
+
+pred job string, form.
+job "lcffol" F :- lcffol F _.
+job "lcftaut" F :- lcftaut F _.
+
+pred bench.repeat int, (pred).
+bench.repeat 0 _ :- !.
+bench.repeat N G :- (not (not G) ; true), !, bench.repeat {calc (N - 1)} G.

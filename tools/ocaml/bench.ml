@@ -52,5 +52,7 @@ let () =
     | "wu" -> let f = fo () in fun () -> ignore (wu f
         ["g_y"; "g_x"; "f_y"; "f_x"; "e_y"; "e_x"; "d_y"; "d_x"; "c_y"; "c_x"; "b_y"; "b_x"; "o_x"]
         ["a_x"; "a_y"; "o_y"])
+    | "lcffol" -> let f = fo () in fun () -> ignore (lcffol f)
+    | "lcftaut" -> let f = fo () in fun () -> ignore (lcftaut f)
     | _ -> failwith "unknown prover" in
   for _ = 1 to r do job () done;;
