@@ -1,0 +1,248 @@
+% Complex quantifier elimination (Harrison's complex.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Polynomials are Harrison's canonical terms c + x * p (c and p polynomials
+% in the later variables of the list of variables in scope, numerals at the
+% leaves, rationals checked against overflow by num.elpi). The known signs
+% of polynomials (Harrison's sgns, a list threaded through continuations)
+% are local hypotheses `sign-of P S`: asserting a sign is adding one for the
+% rest of the case, the continuations are goals run under them, and a
+% newer hypothesis hides an older one (a nonzero polynomial made positive).
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate qelim.
+accumulate num.
+accumulate cooper.
+
+% ---------------------------------------------------------------------------
+% Arithmetic on canonical polynomials.
+
+% A polynomial with a variable at its head: c + x * p.
+func poly-var-head term -> term, term, term.
+poly-var-head (fn "+" [C, fn "*" [X, P]]) C X P.
+
+func poly-add list term, term, term -> term.
+poly-add Vars P1 P2 R :- poly-var-head P1 C X P, poly-var-head P2 D Y Q, !,
+  if (earlier Vars X Y) (poly-ladd Vars P2 P1 R)
+  (if (earlier Vars Y X) (poly-ladd Vars P1 P2 R)
+   (poly-add Vars C D E, poly-add Vars P Q S,
+    if (S = fn "0" []) (R = E) (R = fn "+" [E, fn "*" [X, S]]))).
+poly-add Vars P1 (fn "+" As) R :- !, poly-ladd Vars P1 (fn "+" As) R.
+poly-add Vars (fn "+" As) P2 R :- !, poly-ladd Vars P2 (fn "+" As) R.
+poly-add _ P1 P2 R :- mk-numeral {q.add {numeral P1} {numeral P2}} R.
+
+% P1 added to the constant coefficient of P2, whose variable comes first.
+func poly-ladd list term, term, term -> term.
+poly-ladd Vars P1 (fn "+" [D, fn "*" [Y, Q]]) (fn "+" [{poly-add Vars P1 D}, fn "*" [Y, Q]]).
+
+func poly-neg term -> term.
+poly-neg (fn "+" [C, fn "*" [X, P]]) (fn "+" [{poly-neg C}, fn "*" [X, {poly-neg P}]]) :- !.
+poly-neg N R :- mk-numeral {q.opp {numeral N}} R.
+
+func poly-sub list term, term, term -> term.
+poly-sub Vars P Q R :- poly-add Vars P {poly-neg Q} R.
+
+func poly-mul list term, term, term -> term.
+poly-mul Vars P1 P2 R :- poly-var-head P1 _ X _, poly-var-head P2 _ Y _, !,
+  if (earlier Vars X Y) (poly-lmul Vars P2 P1 R) (poly-lmul Vars P1 P2 R).
+poly-mul _ (fn "0" []) _ (fn "0" []) :- !.
+poly-mul _ _ (fn "0" []) (fn "0" []) :- !.
+poly-mul Vars P1 (fn "+" As) R :- !, poly-lmul Vars P1 (fn "+" As) R.
+poly-mul Vars (fn "+" As) P2 R :- !, poly-lmul Vars P2 (fn "+" As) R.
+poly-mul _ P1 P2 R :- mk-numeral {q.mul {numeral P1} {numeral P2}} R.
+
+% P1 times c + y * q, y coming first.
+func poly-lmul list term, term, term -> term.
+poly-lmul Vars P1 (fn "+" [D, fn "*" [Y, Q]]) R :-
+  poly-add Vars {poly-mul Vars P1 D} (fn "+" [fn "0" [], fn "*" [Y, {poly-mul Vars P1 Q}]]) R.
+
+func poly-pow list term, term, int -> term.
+poly-pow _ _ 0 (fn "1" []) :- !.
+poly-pow Vars P N R :- N1 is N - 1, poly-mul Vars P {poly-pow Vars P N1} R.
+
+func poly-div list term, term, term -> term.
+poly-div Vars P Q R :- poly-mul Vars P {mk-numeral {q.inv {numeral Q}}} R.
+
+func poly-var term -> term.
+poly-var X (fn "+" [fn "0" [], fn "*" [X, fn "1" []]]).
+
+% The canonical polynomial of a term.
+func polynate list term, term -> term.
+polynate Vars (fn "-" [T]) R :- !, poly-neg {polynate Vars T} R.
+polynate Vars (fn "+" [S, T]) R :- !, poly-add Vars {polynate Vars S} {polynate Vars T} R.
+polynate Vars (fn "-" [S, T]) R :- !, poly-sub Vars {polynate Vars S} {polynate Vars T} R.
+polynate Vars (fn "*" [S, T]) R :- !, poly-mul Vars {polynate Vars S} {polynate Vars T} R.
+polynate Vars (fn "/" [S, T]) R :- !, poly-div Vars {polynate Vars S} {polynate Vars T} R.
+polynate Vars (fn "^" [P, fn N []]) R :- !, poly-pow Vars {polynate Vars P} {calc (string_to_int N)} R.
+polynate _ (fn N As) T :- !, if (numeral (fn N As) _) (T = fn N As) (halt "lint: unknown term").
+polynate _ X R :- poly-var X R.
+
+% The atom s R t as p R 0.
+func polyatom list term, form -> form.
+polyatom Vars (atom A [S, T]) (atom A [{polynate Vars (fn "-" [S, T])}, fn "0" []]) :- !.
+polyatom _ _ _ :- halt "polyatom: not an atom".
+
+% ---------------------------------------------------------------------------
+% Polynomials in the first variable of Vars.
+
+% The coefficients, constant first.
+func coefficients list term, term -> list term.
+coefficients [V|_] (fn "+" [C, fn "*" [X, Q]]) [C|Cs] :- X == V, !, coefficients [V] Q Cs.
+coefficients _ P [P].
+
+func degree list term, term -> int.
+degree Vars P N :- std.length {coefficients Vars P} L, N is L - 1.
+
+func is-constant list term, term.
+is-constant Vars P :- degree Vars P 0.
+
+func head list term, term -> term.
+head Vars P H :- std.last {coefficients Vars P} H.
+
+% P without its head term.
+func behead list term, term -> term.
+behead [V|_] (fn "+" [C, fn "*" [X, P]]) R :- X == V, !, behead [V] P P1,
+  if (P1 = fn "0" []) (R = C) (R = fn "+" [C, fn "*" [X, P1]]).
+behead _ _ (fn "0" []).
+
+func poly-cmul rat, term -> term.
+poly-cmul K (fn "+" [C, fn "*" [X, Q]]) (fn "+" [{poly-cmul K C}, fn "*" [X, {poly-cmul K Q}]]) :- !.
+poly-cmul K N R :- mk-numeral {q.mul K {numeral N}} R.
+
+% The coefficient of the largest monomial.
+func headconst term -> rat.
+headconst (fn "+" [_, fn "*" [_, Q]]) K :- !, headconst Q K.
+headconst N K :- numeral N K.
+
+% P divided by its head constant, and whether that constant is negative.
+func monic term -> term, bool.
+monic P P1 Neg :- headconst P H,
+  if (H = q 0 _) (P1 = P, Neg = ff)
+     (poly-cmul {q.inv H} P P1, if (q.lt H (q 0 1)) (Neg = tt) (Neg = ff)).
+
+% Pseudo-division of S by P: a^K S = P Q + R with deg R < deg P (a the head
+% of P); only the case of equal head coefficients is optimised.
+func pdivide list term, term, term -> int, term.
+pdivide Vars S P K R :- pdivide.aux Vars {head Vars P} {degree Vars P} P 0 S K R.
+
+func pdivide.aux list term, term, int, term, int, term -> int, term.
+pdivide.aux _ _ _ _ K (fn "0" []) K (fn "0" []) :- !.
+pdivide.aux Vars A N P K S K1 R :- head Vars S B, degree Vars S M,
+  if (M < N) (K1 = K, R = S)
+  (Vars = [X|_], funpow {calc (M - N)} (shift1 X) P P',
+   if (A = B) (pdivide.aux Vars A N P K {poly-sub Vars S P'} K1 R)
+     (K2 is K + 1, pdivide.aux Vars A N P K2
+        {poly-sub Vars {poly-mul Vars A S} {poly-mul Vars B P'}} K1 R)).
+
+% 0 + x * P.
+func shift1 term, term -> term.
+shift1 X P (fn "+" [fn "0" [], fn "*" [X, P]]).
+
+% ---------------------------------------------------------------------------
+% Signs, known as local hypotheses.
+
+data sign.
+symb sign.zero, sign.nonzero, sign.pos, sign.neg : sign.
+
+% The polynomial P (monic) has the sign S.
+pred sign-of -> term, sign.
+
+func swap bool, sign -> sign.
+swap tt sign.pos sign.neg :- !.
+swap tt sign.neg sign.pos :- !.
+swap _ S S.
+
+% The known sign of P (fails if unknown).
+func findsign term -> sign.
+findsign P S :- monic P P1 Swf, sign-of P1 S0, !, swap Swf S0 S.
+
+% K run with the sign S of P assumed; fails if it contradicts what is known.
+func assertsign term, sign, (func -> form) -> form.
+assertsign (fn "0" []) S K F :- !, S = sign.zero, K F.
+assertsign P S K F :- monic P P1 Swf, swap Swf S S1,
+  if (sign-of P1 S0) true (S0 = S1), !,
+  (S1 = S0 ; S0 = sign.nonzero, (S1 = sign.pos ; S1 = sign.neg)), !,
+  sign-of P1 S1 =!=> K F.
+
+% Case split on whether P is zero, unless its sign is known: Kz and Kn are
+% the continuations for zero and nonzero.
+func split-zero term, (func -> form), (func -> form) -> form.
+split-zero P Kz Kn F :- findsign P S, !, if (S = sign.zero) (Kz F) (Kn F).
+split-zero P Kz Kn ((Eq && Fz) || (neg Eq && Fnz)) :- Eq = atom "=" [P, fn "0" []],
+  assertsign P sign.zero Kz Fz, assertsign P sign.nonzero Kn Fnz.
+
+% P is not zero: true if a coefficient is known nonzero, otherwise some
+% coefficient of unknown sign is nonzero.
+func poly-nonzero list term, term -> form.
+poly-nonzero Vars P F :- std.partition {coefficients Vars P} has-sign Dcs Ucs,
+  if (std.exists Dcs known-nonzero) (F = top)
+  (if (Ucs = []) (F = bot) (std.map Ucs nonzero-atom Fs, list-disj Fs F)).
+
+func has-sign term.
+has-sign P :- findsign P _.
+func known-nonzero term.
+known-nonzero P :- findsign P S, not (S = sign.zero).
+func nonzero-atom term -> form.
+nonzero-atom P (neg (atom "=" [P, fn "0" []])).
+
+% P does not divide S.
+func poly-nondiv list term, term, term -> form.
+poly-nondiv Vars P S F :- pdivide Vars S P _ R, poly-nonzero Vars R F.
+
+% ---------------------------------------------------------------------------
+% Elimination.
+
+% exists x. (all Eqs = 0) /\ (all Neqs =/= 0), in the context of the signs.
+func cqelim list term, list term, list term -> form.
+cqelim Vars Eqs Neqs F :- std.mem Eqs C, is-constant Vars C, !,
+  std.filter Eqs (not-same C) Eqs1,
+  if (assertsign C sign.zero (cqelim Vars Eqs1 Neqs) F1)
+     (F = (atom "=" [C, fn "0" []] && F1)) (F = bot).
+cqelim Vars [] Neqs F :- !, std.map Neqs (poly-nonzero Vars) Fs, list-conj Fs F.
+cqelim Vars Eqs Neqs F :- std.map Eqs (degree Vars) Ds, Ds = [D|Ds1], std.fold Ds1 D smaller N,
+  std.mem Eqs P, degree Vars P N, !, std.filter Eqs (not-same P) Oeqs,
+  split-zero {head Vars P} (cqelim Vars [{behead Vars P}|Oeqs] Neqs)
+    (cqelim.nonzero Vars P Oeqs Neqs) F.
+
+% The head of P is not zero: reduce the other equations by P, or check that
+% P does not divide a power of the product of the inequations.
+func cqelim.nonzero list term, term, list term, list term -> form.
+cqelim.nonzero Vars P [O|Os] Neqs F :- !,
+  std.map [O|Os] (remainder Vars P) Rs, cqelim Vars [P|Rs] Neqs F.
+cqelim.nonzero _ _ [] [] top :- !.
+cqelim.nonzero Vars P [] [N|Ns] F :- std.fold Ns N (poly-mul Vars) Q,
+  poly-nondiv Vars P {poly-pow Vars Q {degree Vars P}} F.
+
+func remainder list term, term, term -> term.
+remainder Vars P S R :- pdivide Vars S P _ R.
+
+func smaller int, int -> int.
+smaller A B C :- C is min A B.
+
+% The basic step: the equations and inequations of the conjunction P.
+func basic-complex-qelim list term, term, form -> form.
+basic-complex-qelim Vars X P F :- std.partition {conjuncts P} positive Eqs Neqs,
+  std.map Eqs lhs Ls, std.map Neqs negated-lhs Ms,
+  [sign-of (fn "1" []) sign.pos, sign-of (fn "0" []) sign.zero] ==> cqelim [X|Vars] Ls Ms F.
+
+func lhs form -> term.
+lhs (atom _ [S, _]) S.
+func negated-lhs form -> term.
+negated-lhs (neg (atom _ [S, _])) S.
+
+func complex-nfn form -> form.
+complex-nfn F G :- dnf {cnnf id-form {evalc numeral F}} G.
+
+func id-form form -> form.
+id-form F F.
+
+func complex-qelim form -> form.
+complex-qelim F G :- lift-qelim polyatom complex-nfn basic-complex-qelim F G1,
+  psimplify {evalc numeral G1} G.

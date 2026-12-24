@@ -1,0 +1,33 @@
+% Skolemizing a set of formulas (Harrison's skolems.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% The formulas are Skolemized one after the other with one supply of fresh
+% Skolem functions, so that no two existentials share a function. Harrison
+% renames the function symbols of the formulas (f becomes old_f) so that
+% the Skolem functions, named after the variables, cannot clash with them;
+% here the Skolem functions are fresh Elpi constants (skolem.elpi), which
+% cannot clash with any name, so no renaming is needed.
+
+accumulate formulas.
+accumulate fol.
+accumulate skolem.
+
+% The formulas Fs (universally closed) Skolemized with distinct Skolem
+% functions, given to K (the functions only exist inside K).
+pred skolemizes list form, (pred list form).
+skolemizes Fs K :- std.map Fs generalize Gs, std.fold Gs 0 add-count-ex N,
+  fresh-names N (skolemizes.run Gs K).
+
+func add-count-ex form, int -> int.
+add-count-ex F N M :- M is N + {count-ex F}.
+
+pred skolemizes.run list form, (pred list form), list string.
+skolemizes.run Gs K Names :- skolem-all Gs Names Rs, K Rs.
+
+% Skolemize each formula, taking the functions from the supply in turn.
+func skolem-all list form, list string -> list form.
+skolem-all [] _ [].
+skolem-all [G|Gs] Fs [R|Rs] :- skolem G [] Fs Fs1 R, skolem-all Gs Fs1 Rs.

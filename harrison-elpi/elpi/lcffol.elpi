@@ -1,0 +1,327 @@
+% A first-order tableau prover producing LCF proofs (Harrison's lcffol.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Harrison's lcftab searches in continuation-passing style: the
+% continuation holds the other branches and builds the proof, a function of
+% the final instantiation, and tryfind with exceptions backtracks over the
+% literals that close a branch. Here:
+% - the search is direct and Elpi backtracks (closing with a literal, in
+%   order, then extending the branch: Harrison's tryfind ... with Failure);
+% - the formulas hold the variables X_k as free variables, as in OCaml, so
+%   the syntactic tests (p = q, the Skolem function of a formula) are
+%   Harrison's; his env is one Elpi unknown per X_k: unifying complementary
+%   literals is Elpi's unification of their instances (occurs check
+%   included), undone by backtracking;
+% - the continuation is a proof term (data lproof): once the search
+%   succeeds, it is replayed into kernel inferences (replay) through
+%   Harrison's ifn (the instantiation) and vfn (the Skolem terms replaced by
+%   variables Y_i), with his final formula s.
+
+accumulate lib.
+accumulate formulas.
+accumulate fol.
+accumulate lcf.
+accumulate lcfprop.
+accumulate folderived.
+
+% ---------------------------------------------------------------------------
+% |- (q ==> f) ==> ... ==> (q ==> p) ==> r  gives
+% |- (p ==> f) ==> ... ==> (q ==> p) ==> r  (use_laterimp (q ==> p))
+
+func use-laterimp form, form -> thm.
+use-laterimp I ((_ --> S) --> (I' --> R)) Th :- I' == I, I = (Q --> P), !,
+  axiom-distribimp I ((Q --> S) --> R) ((P --> S) --> R) Th1,
+  imp-swap {imp-trans-th Q P S} Th2,
+  imp-swap {imp-trans-th (P --> S) (Q --> S) R} Th3,
+  imp-swap2 {modusponens Th1 {imp-trans Th2 Th3}} Th.
+use-laterimp I (QS --> (A --> B)) Th :- imp-swap2 {imp-add-assum A {use-laterimp I (QS --> B)}} Th.
+
+% ---------------------------------------------------------------------------
+% Proof terms: one constructor per closure rule of Harrison (add_assum',
+% imp_false_rule', ...), the subproofs as arguments.
+
+data lproof.
+symb exfalso : list form -> lproof.                       % ex_falso'
+symb addassum : form -> lproof -> lproof.                 % add_assum'
+symb impfalse : lproof -> lproof.                         % imp_false_rule'
+symb imptrue : lproof -> lproof -> lproof.                % imp_true_rule'
+symb complits : list form -> list form -> int -> lproof.  % complits'
+symb front : int -> lproof -> lproof.                     % imp_front'
+symb specp : term -> form -> int -> lproof -> lproof.     % spec'
+symb deskol : form -> lproof -> lproof.                   % deskol'
+symb elimc : form -> lproof -> lproof.                    % eliminate_connective'
+
+% The substitution of the replay: the X_k with their values, then the
+% Skolem terms with their variables Y_i (Harrison's vfn ** ifn).
+data subst.
+symb sub : list (pair string term) -> list (pair term term) -> subst.
+
+% The theorem of a proof term, for the substitution and the final formula S.
+func replay lproof, subst, form -> thm.
+replay (exfalso Fms) E S Th :- std.map Fms (on-e E) Fs, ex-falso {std.fold-right Fs S mk-imp} Th.
+replay (addassum F P) E S Th :- add-assum {on-e E F} {replay P E S} Th.
+replay (impfalse P) E S Th :- imp-false-rule {replay P E S} Th.
+replay (imptrue P1 P2) E S Th :- imp-true-rule {replay P1 E S} {replay P2 E S} Th.
+replay (complits [P|Fl] Lits I) E S Th :- std.split-at I Lits L1 [_|L2],
+  std.map L2 (on-e E) L2e, std.map {append Fl L1} (on-e E) Ins,
+  std.fold-right Ins {imp-contr {on-e E P} {std.fold-right L2e S mk-imp}} imp-insert Th.
+replay (front N P) E S Th :- imp-front N {replay P E S} Th.
+replay (specp Y F N P) E S Th :- imp-swap {imp-front N {replay P E S}} Th1,
+  imp-unduplicate {imp-trans {ispec {on-e-term E Y} {on-e E F}} Th1} Th.
+replay (deskol Skh P) E S Th :- replay P E S Th1,
+  modusponens {use-laterimp {on-e E Skh} {concl Th1}} Th1 Th.
+replay (elimc F P) E S Th :- imp-trans {eliminate-connective {on-e E F}} {replay P E S} Th.
+
+% Harrison's onformula e (copy with local rules for the replacements; a
+% replaced term is not entered, as in replacet).
+func on-e subst, form -> form.
+on-e (sub Xs Ts) F G :- inst Xs F F1, std.map Ts replace-rule Rs, (Rs ==> copyf F1 G), !.
+
+func on-e-term subst, term -> term.
+on-e-term (sub Xs Ts) T U :- std.map Xs inst-rule Is, (Is ==> copy T T1), !,
+  std.map Ts replace-rule Rs, (Rs ==> copy T1 U), !.
+
+func replace-rule pair term term -> (pred).
+replace-rule (pr T V) (copy T V :- !).
+
+% The instance of a formula: each X_k replaced by its unknown.
+func inst list (pair string term), form -> form.
+inst Xs F G :- std.map Xs inst-rule Rs, (Rs ==> copyf F G), !.
+
+func inst-rule pair string term -> (pred).
+inst-rule (pr X U) (copy (fvar X) U :- !).
+
+% ---------------------------------------------------------------------------
+% The search. The state: the next k, the Skolem hypotheses (forall y. p, fx)
+% (last first) and the variables X_k with their unknowns.
+
+data state.
+symb st : int -> list (pair form term) -> list (pair string term) -> state.
+
+% lcftab Skolems Fms Lits N St0 Proof St: the formulas Fms and literals
+% Lits are refuted with at most N instantiations on each branch.
+pred lcftab list (pair form term), list form, list form, int, state -> lproof, state.
+lcftab _ _ _ N _ _ _ :- N < 0, !, fail.
+lcftab _ [bot|Fl] Lits _ St (exfalso Fs) St :- !, append Fl Lits Fs.
+lcftab Sl [(P --> Q)|Fl] Lits N St (addassum (P --> Q) Pr) St1 :- P == Q, !,
+  lcftab Sl Fl Lits N St Pr St1.
+lcftab Sl [((P --> Q) --> bot)|Fl] Lits N St (impfalse Pr) St1 :- !,
+  lcftab Sl [P, (Q --> bot)|Fl] Lits N St Pr St1.
+lcftab Sl [(P --> Q)|Fl] Lits N St (imptrue Pr1 Pr2) St2 :- not (Q == bot), !,
+  lcftab Sl [(P --> bot)|Fl] Lits N St Pr1 St1, lcftab Sl [Q|Fl] Lits N St1 Pr2 St2.
+lcftab Sl [P|Fl] Lits N St Pr St1 :- literal P, !, value P A,
+  ( nth-mem Lits 0 P' I, value P' B, unify-complementsf A B,
+    Pr = complits [P|Fl] Lits I, St1 = St
+  ; lcftab Sl Fl [P|Lits] N St Pr0 St1, Pr = front {std.length Fl} Pr0 ).
+lcftab Sl [all P|Fl] Lits N (st K Sks Xs) (specp Y (all P) M Pr) St1 :- !,
+  std.length [all P|Fl] M, N1 is N - 1, K1 is K + 1,
+  X is "X_" ^ {std.any->string K}, Y = fvar X,   % U_: a new unknown (_ would be discarded)
+  xval X U_ ==> lcftab Sl [P Y|{append Fl [all P]}] Lits N1 (st K1 Sks [pr X U_|Xs]) Pr St1.
+lcftab Sl [(all P --> bot)|Fl] Lits N (st K Sks Xs) (deskol (P Fx --> all P) Pr) St1 :- !,
+  find-skolem Sl (all P) Fx,
+  lcftab Sl [(P Fx --> bot)|Fl] Lits N (st K [pr (all P) Fx|Sks] Xs) Pr St1.
+lcftab Sl [F|Fl] Lits N St (elimc F Pr) St1 :- eliminated F F',
+  lcftab Sl [F'|Fl] Lits N St Pr St1.
+
+% The consequent of the theorem eliminate-connective F, read from the
+% definitions (lcfprop.elpi) instead of proved during the search, where
+% Harrison proves it (the replay proves it): the same formula, and a
+% search 2.5 times faster on p38.
+func eliminated form -> form.
+eliminated (G --> bot) (G' --> bot) :- !, expansion G G'.
+eliminated G G' :- expansion G G'.
+
+func expansion form -> form.
+expansion top (bot --> bot).
+expansion (neg P) (P --> bot).
+expansion (P && Q) ((P --> (Q --> bot)) --> bot).
+expansion (P || Q) (neg (neg P && neg Q)).
+expansion (P <--> Q) ((P --> Q) && (Q --> P)).
+expansion (ex P) (neg (all x\ neg (P x))).
+
+% An atom or a negated atom.
+func literal form.
+literal (atom _ _).
+literal ((atom _ _) --> bot).
+
+% The value of X_k during the search: a local rule added when X_k is made,
+% in scope for the rest of the branch (Elpi indexes it on the name).
+pred xval string -> term.
+
+% The instance of a literal: each X_k replaced by its unknown (the only
+% free variables of the tableau's formulas are the X_k).
+func value form -> form.
+value (atom R As) (atom R Bs) :- std.map As value-term Bs.
+value (atom R As --> bot) (atom R Bs --> bot) :- std.map As value-term Bs.
+
+func value-term term -> term.
+value-term (fvar X) U :- xval X U, !.
+value-term (fn F As) (fn F Bs) :- std.map As value-term Bs.
+
+% Complementary literals, unified (Harrison's unify_complementsf).
+pred unify-complementsf form, form.
+unify-complementsf (atom R A) ((atom R B) --> bot) :- A = B.
+unify-complementsf ((atom R A) --> bot) (atom R B) :- A = B.
+
+% An element of a list with its position (from I), in order.
+pred nth-mem list A, int -> A, int.
+nth-mem [X|_] I X I.
+nth-mem [_|Xs] I X J :- I1 is I + 1, nth-mem Xs I1 X J.
+
+% ---------------------------------------------------------------------------
+% Skolem functions: one for each quantified subformula that the tableau may
+% have to deskolemise (existential with the parity, as forall x. ~p), with
+% the free variables of the subformula as arguments.
+
+% The quantified subformulas of F of parity E (tt: existential).
+% A binder is opened with a free variable named after its depth, so that a
+% subformula has the variables of its context free.
+func quantforms bool, int, form -> list form.
+quantforms E D (neg P) R :- !, quantforms {negb E} D P R.
+quantforms E D (P && Q) R :- !, union {quantforms E D P} {quantforms E D Q} R.
+quantforms E D (P || Q) R :- !, union {quantforms E D P} {quantforms E D Q} R.
+quantforms E D (P --> Q) R :- !, quantforms E D (neg P || Q) R.
+quantforms E D (P <--> Q) R :- !, quantforms E D ((P && Q) || (neg P && neg Q)) R.
+quantforms tt D (ex P) [ex P|R] :- !, quantforms.under tt D P R.
+quantforms ff D (ex P) R :- !, quantforms.under ff D P R.
+quantforms tt D (all P) R :- !, quantforms.under tt D P R.
+quantforms ff D (all P) [all P|R] :- !, quantforms.under ff D P R.
+quantforms _ _ _ [].
+
+func quantforms.under bool, int, (term -> form) -> list form.
+quantforms.under E D P R :- D1 is D + 1, X is "x_" ^ {std.any->string D1},
+  quantforms E D1 (P (fvar X)) R.
+
+func negb bool -> bool.
+negb tt ff.
+negb ff tt.
+
+% The Skolem table: (forall y. p, f_i(vars)) with vars the free variables.
+func skolemfuns form -> list (pair form term).
+skolemfuns F Sl :- std.map {functions F} fst Fns, quantforms tt 0 F Qs, std.map Qs as-forall Skts,
+  std.length Skts L, std.map2 {std.iota L} Skts (skofun Fns) Sl.
+
+func as-forall form -> form.
+as-forall (ex P) (all x\ neg (P x)) :- !.
+as-forall P P.
+
+func skofun list string, int, form -> pair form term.
+skofun Fns I Ap (pr Ap (fn F Vars)) :- variant {calc ("f_" ^ {std.any->string {calc (I + 1)}})} Fns F,
+  std.map {fvars Ap} mk-fvar Vars.
+
+func mk-fvar string -> term.
+mk-fvar X (fvar X).
+
+% The Skolem term for the formula Yp: the first entry of the table whose
+% formula matches it, its variables instantiated by the match.
+pred find-skolem list (pair form term), form -> term.
+find-skolem Sl Yp T :- std.mem Sl (pr F T0), form-match F Yp [] Env, !,
+  std.map Env match-rule Rs, Rs ==> copy T0 T.
+
+func match-rule pair string term -> (pred).
+match-rule (pr X T) (copy (fvar X) T :- !).
+
+% Harrison's form_match and term_match: the free variables of the pattern
+% match terms; the rest must be the same (an unknown only matches itself).
+func form-match form, form, list (pair string term) -> list (pair string term).
+form-match bot bot Env Env :- !.
+form-match top top Env Env :- !.
+form-match (atom P Pa) (atom P Qa) Env Env1 :- !, terms-match Pa Qa Env Env1.
+form-match (neg P) (neg Q) Env Env1 :- !, form-match P Q Env Env1.
+form-match (all P) (all Q) Env Env1 :- !, pi x\ form-match (P x) (Q x) Env Env1.
+form-match (ex P) (ex Q) Env Env1 :- !, pi x\ form-match (P x) (Q x) Env Env1.
+form-match (P1 && Q1) (P2 && Q2) Env Env2 :- !, form-match2 P1 Q1 P2 Q2 Env Env2.
+form-match (P1 || Q1) (P2 || Q2) Env Env2 :- !, form-match2 P1 Q1 P2 Q2 Env Env2.
+form-match (P1 --> Q1) (P2 --> Q2) Env Env2 :- !, form-match2 P1 Q1 P2 Q2 Env Env2.
+form-match (P1 <--> Q1) (P2 <--> Q2) Env Env2 :- form-match2 P1 Q1 P2 Q2 Env Env2.
+
+func form-match2 form, form, form, form, list (pair string term) -> list (pair string term).
+form-match2 P1 Q1 P2 Q2 Env Env2 :- form-match Q1 Q2 Env Env1, form-match P1 P2 Env1 Env2.
+
+func terms-match list term, list term, list (pair string term) -> list (pair string term).
+terms-match [] [] Env Env.
+terms-match [S|Ss] [T|Ts] Env Env2 :- term-match S T Env Env1, terms-match Ss Ts Env1 Env2.
+
+func term-match term, term, list (pair string term) -> list (pair string term).
+term-match (fvar X) T Env Env1 :- !,
+  if (std.lookup Env X T0) (T0 == T, Env1 = Env) (Env1 = [pr X T|Env]).
+term-match (fn F Sa) (fn F Ta) Env Env1 :- !, terms-match Sa Ta Env Env1.
+term-match S T Env Env :- S == T.
+
+% ---------------------------------------------------------------------------
+% The prover.
+
+% Harrison's mk_skol: (p[fx] ==> forall y. p) ==> q.
+func mk-skol pair form term, form -> form.
+mk-skol (pr (all P) Fx) Q ((P Fx --> all P) --> Q).
+
+% After a successful search: the unknowns left are named X_k (Harrison's
+% solve leaves them as variables), the Skolem terms (largest first)
+% replaced by variables Y_1, Y_2, ..., the proof replayed, and the Skolem
+% hypotheses eliminated (Harrison's deskolcont).
+func deskolcont lproof, state -> thm.
+deskolcont Pr (st _ Sks Xs) Th :- std.forall Xs name-unknown,
+  std.map Sks (inst-skolem Xs) Sks1, setify Sks1 Isk, hsort decreasing-skolem Isk Ssk,
+  std.length Ssk L, std.map2 Ssk {std.iota L} skolem-var Vs, E = sub Xs Vs,
+  on-e (sub [] Vs) {std.fold-right Ssk bot mk-skol} S,
+  replay Pr E S Th0, repeat-elim Th0 Th.
+
+func inst-skolem list (pair string term), pair form term -> pair form term.
+inst-skolem Xs (pr P T) (pr P1 T1) :- inst Xs P P1, on-e-term (sub Xs []) T T1.
+
+func name-unknown pair string term.
+name-unknown (pr K X) :- var X, !, X = fvar K.
+name-unknown _.
+
+func decreasing-skolem pair form term, pair form term.
+decreasing-skolem (pr _ S) (pr _ T) :- termsize S M, termsize T N, M > N.
+
+func termsize term -> int.
+termsize (fn _ As) N :- !, std.fold As 1 add-termsize N.
+termsize _ 1.
+
+func add-termsize term, int -> int.
+add-termsize T M N :- N is M + {termsize T}.
+
+func skolem-var pair form term, int -> pair term term.
+skolem-var (pr _ T) I (pr T (fvar V)) :- V is "Y_" ^ {std.any->string {calc (I + 1)}}.
+
+% Harrison's repeat (elim_skolemvar ** imp_swap).
+func repeat-elim thm -> thm.
+repeat-elim Th R :- elim-skolemvar {imp-swap Th} Th1, !, repeat-elim Th1 R.
+repeat-elim Th Th.
+
+% |- (p(v) ==> forall x. p(x)) ==> q  gives  |- q
+func elim-skolemvar thm -> thm.
+elim-skolemvar Th R :- concl Th ((Pv --> all Px) --> Q),
+  imp-false-conseqs Pv (all Px) [C1, C2],
+  imp-trans {imp-add-concl bot Th} C1 Th1, imp-trans {imp-add-concl bot Th} C2 Th2,
+  subtract {fvars Pv} {fvars (all Px)} Vs,
+  if (Vs = [V|_]) true (fresh-var [Pv, all Px, Q] [] V),
+  gen-right V Th1 Th3, imp-trans Th3 {alpha V {consequent {concl Th3}}} Th4,
+  modusponens {axiom-doubleneg Q} {right-mp Th2 Th4} R.
+
+% Refutation of F with at most N instantiations per branch.
+pred lcfrefute form, int -> thm.
+lcfrefute F N Th :- skolemfuns F Sl, lcftab Sl [F] [] N (st 0 [] []) Pr St, deskolcont Pr St Th.
+
+% The first-order prover: |- F, from the refutation of ~(forall fvs. F).
+pred lcffol form -> thm.
+lcffol F Th :- lcffol-depth F _ Th.
+
+% With the depth N at which the refutation is found (Harrison's deepen
+% prints it).
+pred lcffol-depth form -> int, thm.
+lcffol-depth F N Th :- fvars F Fvs, std.fold-right Fvs F quantify G, F' = (G --> bot),
+  lcffol.deepen 0 F' N Th1, modusponens {axiom-doubleneg G} Th1 Th2,
+  std.fold Fvs Th2 spec-var Th.
+
+pred lcffol.deepen int, form -> int, thm.
+lcffol.deepen N F N Th :- lcfrefute F N Th, !.
+lcffol.deepen N F M Th :- N1 is N + 1, lcffol.deepen N1 F M Th.
+
+func spec-var string, thm -> thm.
+spec-var V Th R :- spec (fvar V) Th R.

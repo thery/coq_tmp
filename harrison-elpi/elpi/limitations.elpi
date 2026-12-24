@@ -1,0 +1,649 @@
+% Goedel's theorem and relatives (Harrison's limitations.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Goedel numbers are big (34 digits for ~(x = 0)): they are natural numbers
+% of the small module nat below (lists of base 10000 digits, least
+% significant first), as OCaml's Num. The values of the arithmetic
+% evaluators (dholds, veref) are Elpi integers, with the checked operations
+% of num.elpi (an error instead of a wrong result past 2^62). Bound
+% variables are Elpi binders: the evaluators open a binder with an
+% eigenvariable and bind it in the valuation, where Harrison binds the name.
+% Theorems cannot leave lcf (lcf.elpi): Harrison's top-level theorems
+% (the Robinson axioms suc_inj ..., the consequences suc_0_l ...) are local
+% rules rob Name Th, set up once by with-robinson-axioms and with-robinson
+% inside lcf.
+
+accumulate lib.
+accumulate formulas.
+accumulate fol.
+accumulate num.
+accumulate lcf.
+accumulate lcfprop.
+accumulate folderived.
+accumulate lcffol.
+accumulate tactics.
+accumulate meson.
+
+% ---------------------------------------------------------------------------
+% Natural numbers of any size (only what Goedel numbering needs).
+
+namespace nat {
+typeabbrev nat (list int).
+
+func of-int int -> nat.
+of-int 0 [] :- !.
+of-int N [D|Ds] :- D is N mod 10000, of-int {calc (N div 10000)} Ds.
+
+func add nat, nat -> nat.
+add A B C :- add.carry A B 0 C.
+
+func add.carry nat, nat, int -> nat.
+add.carry [] [] 0 [] :- !.
+add.carry [] [] C [C] :- !.
+add.carry [] B C R :- !, add.carry [0] B C R.
+add.carry A [] C R :- !, add.carry A [0] C R.
+add.carry [X|Xs] [Y|Ys] C [D|R] :- S is X + Y + C, D is S mod 10000,
+  add.carry Xs Ys {calc (S div 10000)} R.
+
+func mul nat, nat -> nat.
+mul [] _ [] :- !.
+mul [X|Xs] B R :- mul.digit X B 0 R1, mul Xs B R2, add R1 {shift R2} R.
+
+func shift nat -> nat.
+shift [] [] :- !.
+shift N [0|N].
+
+func mul.digit int, nat, int -> nat.
+mul.digit _ [] 0 [] :- !.
+mul.digit _ [] C [C] :- !.
+mul.digit X [Y|Ys] C [D|R] :- P is X * Y + C, D is P mod 10000,
+  mul.digit X Ys {calc (P div 10000)} R.
+
+% N - 1, for N > 0.
+func decr nat -> nat.
+decr [0|Ns] [9999|Ms] :- !, decr Ns Ms.
+decr [1] [] :- !.
+decr [D|Ns] [E|Ns] :- E is D - 1.
+
+func to-string nat -> string.
+to-string [] "0" :- !.
+to-string Ds S :- std.rev Ds [D|Rs], std.fold Rs {std.any->string D} to-string.digit S.
+
+func to-string.digit int, string -> string.
+to-string.digit D Acc S :- T is "000" ^ {std.any->string D},
+  S is Acc ^ {calc (substring T {calc (size T - 4)} 4)}.
+}
+
+% ---------------------------------------------------------------------------
+% Numerals and Goedel numbering.
+
+% Numeral in zero-successor form.
+func numeral int -> term.
+numeral 0 (fn "0" []) :- !.
+numeral N (fn "S" [T]) :- numeral {calc (N - 1)} T.
+
+func nat-numeral nat.nat -> term.
+nat-numeral [] (fn "0" []) :- !.
+nat-numeral N (fn "S" [T]) :- nat-numeral {nat.decr N} T.
+
+% Strings to numbers, bijectively: the characters are base-256 digits,
+% from 1 + their code.
+func number string -> nat.nat.
+number S N :- std.iota {calc (size S)} Is, std.fold-right Is [] (number.digit S) N.
+
+func number.digit string, int, nat.nat -> nat.nat.
+number.digit S I G N :- C is rhc (substring S I 1) + 1,
+  nat.add {nat.of-int C} {nat.mul {nat.of-int 256} G} N.
+
+% Injective pairing, always nonzero.
+func pair nat.nat, nat.nat -> nat.nat.
+pair X Y P :- nat.add X Y S, nat.mul S S S2, nat.add S2 X P1, nat.add P1 [1] P.
+
+func gterm term -> nat.nat.
+gterm (fvar X) N :- !, pair [] {number X} N.
+gterm (fn "0" []) N :- !, pair [1] [] N.
+gterm (fn "S" [T]) N :- !, pair [2] {gterm T} N.
+gterm (fn "+" [S, T]) N :- !, pair [3] {pair {gterm S} {gterm T}} N.
+gterm (fn "*" [S, T]) N :- pair [4] {pair {gterm S} {gterm T}} N.
+
+% A binder is opened with the variable x1, x2, ... after its depth (the
+% printer's names): HOAS keeps no names, so a quantified formula gets the
+% number of the formula with these names, the same for alpha-equivalent
+% formulas (Harrison's depends on the names written).
+func gform form -> nat.nat.
+gform F N :- gform.at 0 F N.
+
+func gform.at int, form -> nat.nat.
+gform.at _ bot N :- !, pair [] [] N.
+gform.at _ top N :- !, pair [] [1] N.
+gform.at _ (atom "=" [S, T]) N :- !, pair [1] {pair {gterm S} {gterm T}} N.
+gform.at _ (atom "<" [S, T]) N :- !, pair [2] {pair {gterm S} {gterm T}} N.
+gform.at _ (atom "<=" [S, T]) N :- !, pair [3] {pair {gterm S} {gterm T}} N.
+gform.at D (neg P) N :- !, pair [4] {gform.at D P} N.
+gform.at D (P && Q) N :- !, pair [5] {pair {gform.at D P} {gform.at D Q}} N.
+gform.at D (P || Q) N :- !, pair [6] {pair {gform.at D P} {gform.at D Q}} N.
+gform.at D (P --> Q) N :- !, pair [7] {pair {gform.at D P} {gform.at D Q}} N.
+gform.at D (P <--> Q) N :- !, pair [8] {pair {gform.at D P} {gform.at D Q}} N.
+gform.at D (all P) N :- !, gform.binder 9 D P N.
+gform.at D (ex P) N :- gform.binder 10 D P N.
+
+func gform.binder int, int, (term -> form) -> nat.nat.
+gform.binder K D P N :- D1 is D + 1, X is "x" ^ {std.any->string D1},
+  pair {nat.of-int K} {pair {number X} {gform.at D1 (P (fvar X))}} N.
+
+func gnumeral nat.nat -> nat.nat.
+gnumeral N G :- gterm {nat-numeral N} G.
+
+% Intuition for the self-referential sentence: diag on strings.
+func diag-string string -> string.
+diag-string S R :- std.iota {calc (size S)} Is, std.map Is (char-of S) Cs, replacex S 0 Cs R.
+
+func char-of string, int -> string.
+char-of S I C :- C is substring S I 1.
+
+func replacex string, int, list string -> string.
+replacex _ 0 [] "" :- !.
+replacex S 0 ["x"|T] R :- !, R is "`" ^ S ^ "'" ^ {replacex S 0 T}.
+replacex S N ["`"|T] R :- !, R is "`" ^ {replacex S {calc (N + 1)} T}.
+replacex S N ["'"|T] R :- !, R is "'" ^ {replacex S {calc (N - 1)} T}.
+replacex S N [H|T] R :- R is H ^ {replacex S N T}.
+
+func qdiag-string string -> string.
+qdiag-string S R :- R is "let `x' be `" ^ S ^ "' in " ^ S.
+
+% P with the free variable X replaced by T.
+func subst-var string, term, form -> form.
+subst-var X T P Q :- bind-fvar X T P Q, !.
+
+% Diagonalisation and quasi-diagonalisation of formulas.
+func diag string, form -> form.
+diag X P Q :- subst-var X {nat-numeral {gform P}} P Q.
+
+func qdiag string, form -> form.
+qdiag X P (ex B) :- abstract X (atom "=" [fvar X, {nat-numeral {gform P}}] && P) B.
+
+% ---------------------------------------------------------------------------
+% Decider for delta-sentences. A valuation maps variables (free variables
+% or eigenvariables) to integers.
+
+typeabbrev valuation (list (pair term int)).
+
+func dtermval valuation, term -> int.
+dtermval _ (fn "0" []) 0 :- !.
+dtermval V (fn "S" [T]) N :- !, dtermval V T M, N is M + 1.
+dtermval V (fn "+" [S, T]) N :- !, num.add {dtermval V S} {dtermval V T} N.
+dtermval V (fn "*" [S, T]) N :- !, num.mul {dtermval V S} {dtermval V T} N.
+dtermval V X N :- std.lookup V X N, !.
+
+func dholds valuation, form -> bool.
+dholds _ bot B :- !, B = ff.
+dholds _ top B :- !, B = tt.
+dholds V (atom "=" [S, T]) B :- !, bool-of ({dtermval V S} = {dtermval V T}) B.
+dholds V (atom "<" [S, T]) B :- !, bool-of ({dtermval V S} < {dtermval V T}) B.
+dholds V (atom "<=" [S, T]) B :- !, bool-of ({dtermval V S} =< {dtermval V T}) B.
+dholds V (neg P) B :- !, negb {dholds V P} B.
+dholds V (P && Q) B :- !, and-b {dholds V P} {dholds V Q} B.
+dholds V (P || Q) B :- !, or-b {dholds V P} {dholds V Q} B.
+dholds V (P --> Q) B :- !, or-b {negb {dholds V P}} {dholds V Q} B.
+dholds V (P <--> Q) B :- !, bool-of ({dholds V P} = {dholds V Q}) B.
+dholds V (all x\ atom A [x, T] --> P x) B :- !, dhquant forall-range V A T P B.
+dholds V (ex x\ atom A [x, T] && P x) B :- !, dhquant exists-range V A T P B.
+dholds _ F _ :- halt "dholds: not an arithmetical delta-formula" F.
+
+% The bound T does not contain the variable: the patterns above only match
+% then (Elpi's pattern unification), Harrison's x <> y check.
+func dhquant (func int, (func int -> bool) -> bool), valuation, string, term, (term -> form) -> bool.
+dhquant Q V A T P B :- dtermval V T M0, if (A = "<") (M is M0 - 1) (M = M0),
+  Q M (dhquant.at V P) B.
+
+func dhquant.at valuation, (term -> form), int -> bool.
+dhquant.at V P N B :- pi x\ dholds [pr x N|V] (P x) B.
+
+% forall / exists over 0 .. M.
+% (Outputs are never constants in clause heads here: a call with its output
+% given would skip such a clause and go on to the next one.)
+func forall-range int, (func int -> bool) -> bool.
+forall-range M F B :- forall-range.from 0 M F B.
+
+func forall-range.from int, int, (func int -> bool) -> bool.
+forall-range.from I M _ B :- I > M, !, B = tt.
+forall-range.from I M F B :- F I B1, if (B1 = ff) (B = ff) (forall-range.from {calc (I + 1)} M F B).
+
+func exists-range int, (func int -> bool) -> bool.
+exists-range M F B :- exists-range.from 0 M F B.
+
+func exists-range.from int, int, (func int -> bool) -> bool.
+exists-range.from I M _ B :- I > M, !, B = ff.
+exists-range.from I M F B :- F I B1, if (B1 = tt) (B = tt) (exists-range.from {calc (I + 1)} M F B).
+
+func bool-of (pred) -> bool.
+bool-of G B :- if G (B = tt) (B = ff).
+
+func and-b bool, bool -> bool.
+and-b X Y B :- if (X = tt, Y = tt) (B = tt) (B = ff).
+
+func or-b bool, bool -> bool.
+or-b X Y B :- if (X = ff, Y = ff) (B = ff) (B = tt).
+
+% ---------------------------------------------------------------------------
+% Sigma/pi status (the language of arithmetic is not checked).
+
+data formulaclass.
+symb class-sigma : formulaclass.
+symb class-pi : formulaclass.
+symb class-delta : formulaclass.
+
+func opp formulaclass -> formulaclass.
+opp class-sigma class-pi.
+opp class-pi class-sigma.
+opp class-delta class-delta.
+
+func classify formulaclass, int, form.
+classify _ _ bot :- !.
+classify _ _ top :- !.
+classify _ _ (atom _ _) :- !.
+classify C N (neg P) :- !, classify {opp C} N P.
+classify C N (P && Q) :- !, classify C N P, classify C N Q.
+classify C N (P || Q) :- !, classify C N P, classify C N Q.
+classify C N (P --> Q) :- !, classify {opp C} N P, classify C N Q.
+classify _ N (P <--> Q) :- !, classify class-delta N P, classify class-delta N Q.
+classify class-sigma N (ex P) :- N > 0, !, pi x\ classify class-sigma N (P x).
+classify class-pi N (all P) :- N > 0, !, pi x\ classify class-pi N (P x).
+classify C N (ex x\ atom A [x, _T] && P x) :- bounded-rel A, !, pi x\ classify C N (P x).
+classify C N (all x\ atom A [x, _T] --> P x) :- bounded-rel A, !, pi x\ classify C N (P x).
+classify C N F :- N > 0, classify {opp C} {calc (N - 1)} F.
+
+func bounded-rel string.
+bounded-rel "<".
+bounded-rel "<=".
+
+% ---------------------------------------------------------------------------
+% Verification of true Sigma_1 formulas, refutation of false Pi_1 formulas.
+% Harrison's sign, the identity or negation (composed as not ** sign), is a
+% flag: tt for the identity.
+
+func sign bool, bool -> bool.
+sign tt B B.
+sign ff B C :- negb B C.
+
+func veref bool, int, valuation, form -> bool.
+veref S _ _ bot B :- !, sign S ff B.
+veref S _ _ top B :- !, sign S tt B.
+veref S _ V (atom "=" [L, R]) B :- !, sign S {bool-of ({dtermval V L} = {dtermval V R})} B.
+veref S _ V (atom "<" [L, R]) B :- !, sign S {bool-of ({dtermval V L} < {dtermval V R})} B.
+veref S _ V (atom "<=" [L, R]) B :- !, sign S {bool-of ({dtermval V L} =< {dtermval V R})} B.
+veref S M V (neg P) B :- !, veref {negb S} M V P B.
+veref S M V (P && Q) B :- !,
+  sign S {and-b {sign S {veref S M V P}} {sign S {veref S M V Q}}} B.
+veref S M V (P || Q) B :- !,
+  sign S {or-b {sign S {veref S M V P}} {sign S {veref S M V Q}}} B.
+veref S M V (P --> Q) B :- !, veref S M V (neg P || Q) B.
+veref S M V (P <--> Q) B :- !, veref S M V ((P --> Q) && (Q --> P)) B.
+veref tt M V (ex P) B :- !, exists-range M (veref.at tt M V P) B.
+veref ff M V (all P) B :- !, exists-range M (veref.at ff M V P) B.
+veref tt M V (all x\ atom A [x, T] --> P x) B :- !, verefboundquant M V A T tt P B.
+veref ff M V (ex x\ atom A [x, T] && P x) B :- verefboundquant M V A T ff P B.
+
+func veref.at bool, int, valuation, (term -> form), int -> bool.
+veref.at S M V P N B :- pi x\ veref S M [pr x N|V] (P x) B.
+
+% As in OCaml, the bound of the quantifier becomes the m of its body.
+func verefboundquant int, valuation, string, term, bool, (term -> form) -> bool.
+verefboundquant _ V A T S P B :- dtermval V T M0, if (A = "<") (M is M0 - 1) (M = M0),
+  forall-range M (veref.at S M V P) B.
+
+func sholds int, valuation, form -> bool.
+sholds M V F B :- veref tt M V F B.
+
+% The least bound for the existentials that makes the sentence true.
+func sigma-bound form -> int.
+sigma-bound F N :- sigma-bound.from 0 F N.
+
+func sigma-bound.from int, form -> int.
+sigma-bound.from N F M :- sholds N [] F B, B = tt, !, M = N.
+sigma-bound.from N F M :- sigma-bound.from {calc (N + 1)} F M.
+
+% ---------------------------------------------------------------------------
+% Turing machines. A tape is the position and a finite map from positions
+% to symbols, a list of bindings, the newest first (Harrison's (r |-> s) f).
+
+data symbol.
+symb blank, one : symbol.
+
+data direction.
+symb left, right, stay : direction.
+
+data tape.
+symb tape : int -> list (pair int symbol) -> tape.
+
+func look tape -> symbol.
+look (tape R F) S :- std.lookup F R S, !.
+look _ blank.
+
+func write symbol, tape -> tape.
+write S (tape R F) (tape R [pr R S|F]).
+
+func move direction, tape -> tape.
+move left (tape R F) (tape R1 F) :- R1 is R - 1.
+move right (tape R F) (tape R1 F) :- R1 is R + 1.
+move stay T T.
+
+% A program maps (state, symbol) to (symbol, direction, state).
+data action.
+symb action : symbol -> direction -> int -> action.
+
+data config.
+symb config : int -> tape -> config.
+
+typeabbrev program (list (pair (pair int symbol) action)).
+
+% Run till an undefined state.
+func run program, config -> config.
+run Prog (config State Tape) C :- std.lookup Prog (pr State {look Tape}) (action Char Dir State'), !,
+  run Prog (config State' {move Dir {write Char Tape}}) C.
+run _ C C.
+
+% The tape of the arguments.
+func input-tape list int -> tape.
+input-tape Args T :- std.fold-right Args (tape 0 []) writen T.
+
+func writen int, tape -> tape.
+writen N T R :- funpow N write-one-left {move left {write blank T}} R.
+
+func write-one-left tape -> tape.
+write-one-left T R :- move left {write one T} R.
+
+func output-tape tape -> int.
+output-tape T N :- move right T T', look T' S, if (S = blank) (N = 0) (output-tape T' M, N is M + 1).
+
+func exec program, list int -> int.
+exec Prog Args N :- run Prog (config 1 {input-tape Args}) (config _ T), output-tape T N.
+
+% ---------------------------------------------------------------------------
+% Robinson arithmetic.
+
+func robinson -> form.
+robinson F :- parse "(forall m n. S(m) = S(n) ==> m = n) /\\ (forall n. ~(n = 0) <=> exists m. n = S(m)) /\\ (forall n. 0 + n = n) /\\ (forall m n. S(m) + n = S(m + n)) /\\ (forall n. 0 * n = 0) /\\ (forall m n. S(m) * n = n + m * n) /\\ (forall m n. m <= n <=> exists d. m + d = n) /\\ (forall m n. m < n <=> S(m) <= n)" F.
+
+% Harrison's top-level theorems, by name: the axioms (suc_inj ... lt_def)
+% and the consequences of robinson_thm (suc_0_l ... lt_0).
+pred rob string -> thm.
+
+func zero -> term.
+zero (fn "0" []).
+
+% "Right handed" inference rules (right_mp is lcfprop's).
+func right-spec term, thm -> thm.
+right-spec T Th R :- imp-trans Th {ispec T {consequent {concl Th}}} R.
+
+func right-imp-trans thm, thm -> thm.
+right-imp-trans Th1 Th2 R :- imp-unduplicate {imp-front 2 {imp-trans2 Th1 {imp-swap Th2}}} R.
+
+func dest-eq form -> term, term.
+dest-eq (atom "=" [S, T]) S T.
+
+func rhs-of thm -> term.
+rhs-of Th T :- dest-eq {consequent {concl Th}} _ T.
+
+func right-sym thm -> thm.
+right-sym Th R :- dest-eq {consequent {concl Th}} S T, imp-trans Th {eq-sym S T} R.
+
+func right-trans thm, thm -> thm.
+right-trans Th1 Th2 R :- dest-eq {consequent {concl Th1}} S T,
+  dest-eq {consequent {concl Th2}} _ U, imp-trans-chain [Th1, Th2] {eq-trans S T U} R.
+
+func right-specs list term, thm -> thm.
+right-specs Ts Th R :- std.fold-right Ts Th right-spec R.
+
+func rob-thm string -> thm.
+rob-thm S Th :- rob S Th, !.
+
+% Evaluate constant expressions (non-constant right operand allowed in
+% the last clause).
+func robop term -> thm.
+robop (fn "*" [fn "0" [], T]) Th :- !, right-spec T {rob-thm "mul_0"} Th.
+robop (fn _ [fn "0" [], T]) Th :- !, right-trans {right-spec T {rob-thm "add_0"}} {robeval T} Th.
+robop (fn Op [fn "S" [U], T]) Th :-
+  if (Op = "+") (rob-thm "add_suc" Th1) (rob-thm "mul_suc" Th1),
+  right-specs [T, U] Th1 Th2, right-trans Th2 {robeval {rhs-of Th2}} Th.
+
+func robeval term -> thm.
+robeval (fn "S" [T]) Th :- !, robeval T Th1, imp-trans Th1 {axiom-funcong "S" [T] [{rhs-of Th1}]} Th.
+robeval (fn Op [S, T]) Th :- !, robeval S Th1, rhs-of Th1 S',
+  robop (fn Op [S', T]) Th2, axiom-funcong Op [S, T] [S', T] Th3,
+  modusponens {imp-swap Th3} {axiom-eqrefl T} Th4,
+  right-trans {imp-trans Th1 Th4} Th2 Th.
+robeval T Th :- add-assum {robinson} {axiom-eqrefl T} Th.
+
+func robinson-consequences -> form.
+robinson-consequences F :- parse "(forall n. S(n) = 0 ==> false) /\\ (forall n. 0 = S(n) ==> false) /\\ (forall m n. (m = n ==> false) ==> (S(m) = S(n) ==> false)) /\\ (forall m n. (exists d. m + d = n) ==> m <= n) /\\ (forall m n. S(m) <= n ==> m < n) /\\ (forall m n. (forall d. d <= n ==> d = m ==> false) ==> m <= n ==> false) /\\ (forall m n. (forall d. d < n ==> d = m ==> false) ==> m < n ==> false) /\\ (forall n. n <= 0 \\/ exists m. S(m) = n) /\\ (forall n. n <= 0 ==> n = 0) /\\ (forall m n. S(m) <= S(n) ==> m <= n) /\\ (forall m n. m < S(n) ==> m <= n) /\\ (forall n. n < 0 ==> false)" F.
+
+func fm string -> form.
+fm S F :- parse S F.
+
+func tm string -> term.
+tm S T :- parset S T.
+
+pred robinson-thm -> thm.
+robinson-thm Th :- robinson R, robinson-consequences C, prove (R --> C) [
+   note (pr "eq_refl" {fm "forall x. x = x"}) using [{axiom-eqrefl (fvar "x")}],
+   note (pr "eq_trans" {fm "forall x y z. x = y ==> y = z ==> x = z"})
+      using [{eq-trans (fvar "x") (fvar "y") (fvar "z")}],
+   note (pr "eq_sym" {fm "forall x y. x = y ==> y = x"})
+      using [{eq-sym (fvar "x") (fvar "y")}],
+   note (pr "suc_cong" {fm "forall a b. a = b ==> S(a) = S(b)"})
+      using [{axiom-funcong "S" [fvar "a"] [fvar "b"]}],
+   note (pr "add_cong" {fm "forall a b c d. a = b /\\ c = d ==> a + c = b + d"})
+      using [{axiom-funcong "+" [fvar "a", fvar "c"] [fvar "b", fvar "d"]}],
+   note (pr "le_cong" {fm "forall a b c d. a = b /\\ c = d ==> a <= c ==> b <= d"})
+      using [{axiom-predcong "<=" [fvar "a", fvar "c"] [fvar "b", fvar "d"]}],
+   note (pr "lt_cong" {fm "forall a b c d. a = b /\\ c = d ==> a < c ==> b < d"})
+      using [{axiom-predcong "<" [fvar "a", fvar "c"] [fvar "b", fvar "d"]}],
+
+   assume [pr "suc_inj" {fm "forall m n. S(m) = S(n) ==> m = n"},
+           pr "num_nz" {fm "forall n. ~(n = 0) <=> exists m. n = S(m)"},
+           pr "add_0" {fm "forall n. 0 + n = n"},
+           pr "add_suc" {fm "forall m n. S(m) + n = S(m + n)"},
+           pr "mul_0" {fm "forall n. 0 * n = 0"},
+           pr "mul_suc" {fm "forall m n. S(m) * n = n + m * n"},
+           pr "le_def" {fm "forall m n. m <= n <=> exists d. m + d = n"},
+           pr "lt_def" {fm "forall m n. m < n <=> S(m) <= n"}],
+   note (pr "not_suc_0" {fm "forall n. ~(S(n) = 0)"}) by ["num_nz", "eq_refl"],
+   so conclude {fm "forall n. S(n) = 0 ==> false"} at once,
+   so conclude {fm "forall n. 0 = S(n) ==> false"} by ["eq_sym"],
+   note (pr "num_cases" {fm "forall n. (n = 0) \\/ exists m. n = S(m)"})
+         by ["num_nz"],
+   note (pr "suc_inj_eq" {fm "forall m n. S(m) = S(n) <=> m = n"})
+     by ["suc_inj", "suc_cong"],
+   so conclude
+     {fm "forall m n. (m = n ==> false) ==> (S(m) = S(n) ==> false)"}
+     at once,
+   conclude {fm "forall m n. (exists d. m + d = n) ==> m <= n"}
+     by ["le_def"],
+   conclude {fm "forall m n. S(m) <= n ==> m < n"} by ["lt_def"],
+   conclude {fm "forall m n. (forall d. d <= n ==> d = m ==> false) ==> m <= n ==> false"}
+     by ["eq_refl", "le_cong"],
+   conclude {fm "forall m n. (forall d. d < n ==> d = m ==> false) ==> m < n ==> false"}
+     by ["eq_refl", "lt_cong"],
+   have {fm "0 <= 0"} by ["le_def", "add_0"],
+   so have {fm "forall x. x = 0 ==> x <= 0"}
+     by ["le_cong", "eq_refl", "eq_sym"],
+   so conclude {fm "forall n. n <= 0 \\/ (exists m. S(m) = n)"}
+     by ["num_nz", "eq_sym"],
+   note (pr "add_eq_0" {fm "forall m n. m + n = 0 ==> m = 0 /\\ n = 0"}) proof
+    [fix "m", fix "n",
+     assume [pr "A" {fm "m + n = 0"}],
+     cases {fm "m = 0 \\/ exists p. m = S(p)"} by ["num_cases"],
+       so conclude {fm "m = 0"} at once,
+       so have {fm "m + n = 0 + n"} by ["add_cong", "eq_refl"],
+       so our thesis by ["A", "add_0", "eq_sym", "eq_trans"],
+     qed,
+       so consider (pr "p" {fm "m = S(p)"}) at once,
+       so have {fm "m + n = S(p) + n"} by ["add_cong", "eq_refl"],
+       so have {fm "m + n = S(p + n)"} by ["eq_trans", "add_suc"],
+       so have {fm "S(p + n) = 0"} by ["A", "eq_sym", "eq_trans"],
+       so our thesis by ["not_suc_0"],
+     qed],
+   so conclude {fm "forall n. n <= 0 ==> n = 0"} by ["le_def"],
+   have {fm "forall m n. S(m) <= S(n) ==> m <= n"} proof
+    [fix "m", fix "n",
+     assume [pr "lesuc" {fm "S(m) <= S(n)"}],
+     so consider (pr "d" {fm "S(m) + d = S(n)"}) by ["le_def"],
+     so have {fm "S(m + d) = S(n)"} by ["add_suc", "eq_sym", "eq_trans"],
+     so have {fm "m + d = n"} by ["suc_inj"],
+     so conclude {fm "m <= n"} by ["le_def"],
+     qed],
+   so conclude {fm "forall m n. S(m) <= S(n) ==> m <= n"} at once,
+   so conclude {fm "forall m n. m < S(n) ==> m <= n"} by ["lt_def"],
+   fix "n",
+   assume [pr "hyp" {fm "n < 0"}],
+   so have {fm "S(n) <= 0"} by ["lt_def"],
+   so consider (pr "d" {fm "S(n) + d = 0"}) by ["le_def"],
+   so have {fm "S(n + d) = 0"} by ["add_suc", "eq_trans", "eq_sym"],
+   so our thesis by ["not_suc_0"],
+   qed] Th.
+
+% with-robinson-axioms G: G runs (inside lcf) with the theorems rob Name
+% of the axioms (suc_inj ... lt_def); with-robinson G adds robinson_thm and
+% its consequences (suc_0_l ... lt_0), proved once here.
+pred with-robinson-axioms (pred).
+with-robinson-axioms G :- robinson R, conjths R Axs,
+  std.map2 ["suc_inj", "num_cases", "add_0", "add_suc", "mul_0", "mul_suc", "le_def", "lt_def"] Axs rob-rule Rs,
+  Rs ==> G.
+
+pred with-robinson (pred).
+with-robinson G :- with-robinson-axioms (with-robinson.consequences G).
+
+pred with-robinson.consequences (pred).
+with-robinson.consequences G :- robinson-thm Th, robinson-consequences C, conjths C Cs,
+  std.map Cs (imp-trans Th) Ths,
+  std.map2 ["suc_0_l", "suc_0_r", "suc_inj_false", "expand_le", "expand_lt", "expand_nle", "expand_nlt",
+            "num_lecases", "le_0", "le_suc", "lt_suc", "lt_0"] Ths rob-rule Rs,
+  rob "robinson_thm" Th ==> (Rs ==> G).
+
+func rob-rule string, thm -> prop.
+rob-rule S Th (rob S Th).
+
+% Prove or disprove equations between ground terms.
+func rob-eq term, term -> thm.
+rob-eq S T Th :- right-trans {robeval S} {right-sym {robeval T}} Th.
+
+func rob-nen term, term -> thm.
+rob-nen (fn "S" [S']) (fn "0" []) Th :- !, right-spec S' {rob-thm "suc_0_l"} Th.
+rob-nen (fn "0" []) (fn "S" [T']) Th :- !, right-spec T' {rob-thm "suc_0_r"} Th.
+rob-nen (fn "S" [U]) (fn "S" [V]) Th :- right-mp {right-specs [V, U] {rob-thm "suc_inj_false"}} {rob-nen U V} Th.
+
+func rob-ne term, term -> thm.
+rob-ne S T Th :- robeval S Sth, robeval T Tth, rhs-of Sth S', rhs-of Tth T',
+  rob-nen S' T' Th1, axiom-predcong "=" [S, T] [S', T'] Xth,
+  right-imp-trans {right-mp {imp-trans Sth Xth} Tth} Th1 Th.
+
+% ---------------------------------------------------------------------------
+% The sigma-prover.
+
+% Dual of eliminate_connective, for the unnegated case.
+func introduce-connective form -> thm.
+introduce-connective F Th :- not (negativef F), !, iff-imp2 {expand-connective F} Th.
+introduce-connective F Th :- imp-add-concl bot {iff-imp1 {expand-connective {negatef F}}} Th.
+
+% |- (forall x. p(x) ==> q(x) ==> false) ==> (exists x. p(x) /\ q(x)) ==> false
+func elim-bex form -> thm.
+elim-bex ((ex B) --> bot) Th :- fresh-var [ex B] [] X, B (fvar X) = (P && Q),
+  PQ = (P && Q), PQF = (P --> (Q --> bot)),
+  imp-swap {imp-refl (PQF --> bot)} Th1,
+  imp-trans Th1 {introduce-connective (PQ --> bot)} Th2,
+  imp-trans {genimp X Th2} {exists-left-th X PQ bot} Th.
+
+% Some concepts in terms of others.
+func sigma-elim form -> thm.
+sigma-elim (atom "<=" [S, T]) Th :- !, right-specs [T, S] {rob-thm "expand_le"} Th.
+sigma-elim (atom "<" [S, T]) Th :- !, right-specs [T, S] {rob-thm "expand_lt"} Th.
+sigma-elim (atom "<=" [S, T] --> bot) Th :- !, right-specs [T, S] {rob-thm "expand_nle"} Th.
+sigma-elim (atom "<" [S, T] --> bot) Th :- !, right-specs [T, S] {rob-thm "expand_nlt"} Th.
+sigma-elim (ex B --> bot) Th :- (pi x\ conj-form (B x)), !, add-assum {robinson} {elim-bex (ex B --> bot)} Th.
+sigma-elim F Th :- add-assum {robinson} {introduce-connective F} Th.
+
+func conj-form form.
+conj-form (_ && _).
+
+% |- R ==> forall x. x <= 0 ==> P(x)   |- R ==> forall x. x <= n ==> P(S(x))
+% -------------------------------------------------------------------------
+%                |- R ==> forall x. x <= S(n) ==> P(x)
+func boundquant-step thm, thm -> thm.
+boundquant-step Th0 Th1 Th :-
+  concl Th0 (_ --> all P0), concl Th1 (_ --> all (x\ atom "<=" [x, T] --> _)),
+  fresh-var [{concl Th0}, {concl Th1}] [] X, P0 (fvar X) = (_ --> P),
+  right-specs [T, fvar X] {rob-thm "le_suc"} Th2,
+  right-imp-trans Th2 {right-spec (fvar X) Th1} Th3,
+  variant "y" [X|{fvars {concl Th1}}] Y,
+  Q = (atom "<=" [fvar X, fn "S" [T]] --> P),
+  consequent {concl Th3} Qx, subst-var X (fvar Y) Q Qy,
+  imp-swap {isubst (fn "S" [fvar X]) (fvar Y) Qx Qy} Th4,
+  exists-left X {imp-swap {imp-trans Th3 Th4}} Th5,
+  spec (fvar X) {gen Y Th5} Th6,
+  imp-insert {antecedent Q} {right-spec (fvar X) Th0} Th7,
+  ante-disj {imp-front 2 Th7} Th6 Th8, !,
+  right-spec (fvar X) {rob-thm "num_lecases"} Th9,
+  consequent {concl Th9} A1, antecedent {concl Th8} A2,
+  modusponens {isubst {zero} {zero} A1 A2} {axiom-eqrefl {zero}} Tha,
+  gen-right X {imp-unduplicate {imp-trans {imp-trans Th9 Tha} Th8}} Th.
+
+% Harrison's x' = x and x not in t: the pattern only matches a bound T free
+% of the variable.
+func sigma-prove form -> thm.
+sigma-prove (atom "=" [S, T]) Th :- !, rob-eq S T Th.
+sigma-prove (atom "=" [S, T] --> bot) Th :- !, rob-ne S T Th.
+sigma-prove (P --> Q) Th :- P == Q, !, add-assum {robinson} {imp-refl P} Th.
+sigma-prove ((P --> Q) --> bot) Th :- !, sigma-prove P Pth, sigma-prove (Q --> bot) Qth,
+  right-mp {imp-trans Qth {imp-truefalse P Q}} Pth Th.
+sigma-prove (P --> Q) Th :- not (Q = bot), !, sigma-bound (P --> Q) M,
+  if (sholds M [] Q B, B = tt) (imp-insert P {sigma-prove Q} Th)
+     (imp-trans2 {sigma-prove (P --> bot)} {ex-falso Q} Th).
+sigma-prove ((all P) --> bot) Th :- !, sigma-bound (ex x\ neg (P x)) M,
+  first-n 0 (sigma-prove.refutes M P) N, numeral N Num,
+  ispec Num (all P) Ith, sigma-prove ({consequent {concl Ith}} --> bot) Th1,
+  imp-swap {imp-trans Ith {imp-swap Th1}} Th.
+sigma-prove (all x\ atom A [x, T] --> Q x) Th :- bounded-rel A, !, bounded-prove A T Q Th.
+sigma-prove bot _ :- !, fail.
+sigma-prove F Th :- sigma-elim F Th1, sigma-prove {antecedent {consequent {concl Th1}}} Th2,
+  right-mp Th1 Th2 Th.
+
+func sigma-prove.refutes int, (term -> form), int.
+sigma-prove.refutes M P N :- sholds M [] (neg (P {numeral N})) B, B = tt.
+
+% The least N from K with G N.
+func first-n int, (func int) -> int.
+first-n K G K :- G K, !.
+first-n K G N :- first-n {calc (K + 1)} G N.
+
+% Evaluate the bound of a bounded quantifier.
+func bounded-prove string, term, (term -> form) -> thm.
+bounded-prove A T Q Th :- fresh-var [all Q] [T] X, robeval T Tth, rhs-of Tth U,
+  boundednum-prove A X U (Q (fvar X)) Th1,
+  axiom-predcong A [fvar X, T] [fvar X, U] Th2,
+  imp-trans Tth {modusponens Th2 {axiom-eqrefl (fvar X)}} Th3,
+  consequent {concl Th3} (Ca --> Cb),
+  imp-swap {imp-trans-th Ca Cb (Q (fvar X))} Th4,
+  gen-right X {right-mp {imp-trans Th3 Th4} {right-spec (fvar X) Th1}} Th.
+
+% The expansion of a bounded quantifier: Q has the variable X free.
+func boundednum-prove string, string, term, form -> thm.
+boundednum-prove "<" X (fn "0" []) Q Th :- !,
+  gen-right X {imp-trans2 {right-spec (fvar X) {rob-thm "lt_0"}} {ex-falso Q}} Th.
+boundednum-prove "<" X (fn "S" [U]) Q Th :- !,
+  right-specs [U, fvar X] {rob-thm "lt_suc"} Th1,
+  boundednum-prove "<=" X U Q Th2,
+  imp-trans2 Th1 {imp-swap {right-spec (fvar X) Th2}} Th3,
+  gen-right X {imp-unduplicate {imp-front 2 Th3}} Th.
+boundednum-prove "<=" X (fn "0" []) Q Th :- !, subst-var X {zero} Q Q',
+  imp-trans {eq-sym (fvar X) {zero}} {isubst {zero} (fvar X) Q' Q} Th1,
+  imp-trans2 {right-spec (fvar X) {rob-thm "le_0"}} Th1 Th2,
+  imp-swap {imp-front 2 Th2} Th3,
+  gen-right X {right-mp Th3 {sigma-prove Q'}} Th.
+boundednum-prove "<=" X (fn "S" [U]) Q Th :-
+  abstract X (atom "<=" [fvar X, {zero}] --> Q) B1,
+  subst-var X (fn "S" [fvar X]) Q QS, abstract X (atom "<=" [fvar X, U] --> QS) B2,
+  boundquant-step {sigma-prove (all B1)} {sigma-prove (all B2)} Th.

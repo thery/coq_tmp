@@ -1,0 +1,46 @@
+% Test helpers for chapter 5 (quantifier elimination): results compared
+% with Harrison's, identical or the same up to the order of conjuncts and
+% disjuncts (which is all that the order of the sets changes when bound
+% variables, ordered by name in OCaml, are Elpi binders here).
+accumulate "../formulas".
+accumulate "../fol".
+accumulate check.
+
+% Run the goal G (deterministic) in a search of its own: the harness keeps a
+% choice point around each example (to report a failure), and while one
+% exists Elpi keeps every binding on its trail, so a long run would hold
+% all its intermediate results in memory. std.findall starts a new search.
+pred alone (pred).
+alone G :- std.findall (G, !) [S], S = (G, !).
+
+% Proc maps the formula In to Out (Harrison's result): prints the input, the
+% result and the time of Proc alone (reading a long expected result takes
+% longer), and says whether it is identical or the same up to order.
+pred qe string, (func form -> form), string, string.
+qe Label Proc In Out :- F = {parse In}, show-formula "Input" F, std.time (alone (Proc F R)) T,
+  if (T > 0.01) (print "  time of" Label T) true,
+  show-formula Label R, negative-numerals {parse Out} E,
+  if (R == E) true
+    (if (ac-same R E) (print "  (as Harrison's result up to the order of conjuncts and disjuncts:" Out ")")
+        (print "  expected:" Out, fail)).
+
+% Harrison's printer writes the numeral "-1" as -1, which the parser reads
+% as the negation of 1: in an expected result, such a negation is the numeral.
+pred negative-numerals form -> form.
+negative-numerals F G :- (pi N M\ copy (fn "-" [fn N []]) (fn M []) :- rex.match "^[0-9]" N, !, M is "-" ^ N)
+  ==> copyf F G.
+
+% The same formula up to the order (and repetitions) of conjuncts and disjuncts.
+func ac-same form, form.
+ac-same A B :- ac-normal A N, ac-normal B N.
+
+func ac-normal form -> form.
+ac-normal (P && Q) (and-set S) :- !, std.map {conjuncts (P && Q)} ac-normal L, setify L S.
+ac-normal (P || Q) (or-set S) :- !, std.map {disjuncts (P || Q)} ac-normal L, setify L S.
+ac-normal (neg P) (neg Q) :- !, ac-normal P Q.
+ac-normal F F.
+
+% Conjunctions and disjunctions as sets (only inside ac-normal).
+symb and-set, or-set : list form -> form.
+compare.rank and-set 10.
+compare.rank or-set 11.

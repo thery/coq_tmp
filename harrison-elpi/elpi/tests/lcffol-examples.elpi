@@ -1,0 +1,94 @@
+% Examples of lcffol.ml (all of them, in order; p34, p43 and p45 are
+% commented out there). Each theorem must have the input as conclusion;
+% the depth found is Harrison's (tools/ocaml/lcffol.ml).
+accumulate "../lcffol".
+accumulate lcf-check.
+
+% proved-at Label S D: lcffol proves S, found at depth D.
+pred proved-at string, string, int.
+proved-at Label S D :- parse S F, alone (lcf (proved-at.run F D N G)), !,
+  if (G == F, N = D) (print Label ": proved at depth" N)
+     (print "FAILED:" Label "depth" N "expected" D, fail).
+
+pred proved-at.run form, int -> int, form.
+proved-at.run F _ N G :- lcffol-depth F N Th, concl Th G.
+
+pred taut string, string.
+taut Label S :- thm-of Label (lcftaut {parse S}) S.
+
+example "lcffol p58" (proved-at "p58" "forall x. exists v. exists w. forall y. forall z. ((P(x) /\ Q(y)) ==> ((P(v) \/ R(w)) /\ (R(z) ==> Q(v))))" 4).
+example "lcffol ewd1062_1" (proved-at "ewd1062_1" "(forall x. x <= x) /\ (forall x y z. x <= y /\ y <= z ==> x <= z) /\ (forall x y. f(x) <= y <=> x <= g(y)) ==> (forall x y. x <= y ==> f(x) <= f(y))" 6).
+example "lcftaut p1" (taut "p1" "p ==> q <=> ~q ==> ~p").
+example "lcftaut p2" (taut "p2" "~ ~p <=> p").
+example "lcftaut p3" (taut "p3" "~(p ==> q) ==> q ==> p").
+example "lcftaut p4" (taut "p4" "~p ==> q <=> ~q ==> p").
+example "lcftaut p5" (taut "p5" "(p \/ q ==> p \/ r) ==> p \/ (q ==> r)").
+example "lcftaut p6" (taut "p6" "p \/ ~p").
+example "lcftaut p7" (taut "p7" "p \/ ~ ~ ~p").
+example "lcftaut p8" (taut "p8" "((p ==> q) ==> p) ==> p").
+example "lcftaut p9" (taut "p9" "(p \/ q) /\ (~p \/ q) /\ (p \/ ~q) ==> ~(~q \/ ~q)").
+example "lcftaut p10" (taut "p10" "(q ==> r) /\ (r ==> p /\ q) /\ (p ==> q /\ r) ==> (p <=> q)").
+example "lcftaut p11" (taut "p11" "p <=> p").
+example "lcftaut p12" (taut "p12" "((p <=> q) <=> r) <=> (p <=> (q <=> r))").
+example "lcftaut p13" (taut "p13" "p \/ q /\ r <=> (p \/ q) /\ (p \/ r)").
+example "lcftaut p14" (taut "p14" "(p <=> q) <=> (q \/ ~p) /\ (~q \/ p)").
+example "lcftaut p15" (taut "p15" "p ==> q <=> ~p \/ q").
+example "lcftaut p16" (taut "p16" "(p ==> q) \/ (q ==> p)").
+example "lcftaut p17" (taut "p17" "p /\ (q ==> r) ==> s <=> (~p \/ q \/ s) /\ (~p \/ ~r \/ s)").
+example "lcffol p1" (proved-at "p1" "p ==> q <=> ~q ==> ~p" 0).
+example "lcffol p2" (proved-at "p2" "~ ~p <=> p" 0).
+example "lcffol p3" (proved-at "p3" "~(p ==> q) ==> q ==> p" 0).
+example "lcffol p4" (proved-at "p4" "~p ==> q <=> ~q ==> p" 0).
+example "lcffol p5" (proved-at "p5" "(p \/ q ==> p \/ r) ==> p \/ (q ==> r)" 0).
+example "lcffol p6" (proved-at "p6" "p \/ ~p" 0).
+example "lcffol p7" (proved-at "p7" "p \/ ~ ~ ~p" 0).
+example "lcffol p8" (proved-at "p8" "((p ==> q) ==> p) ==> p" 0).
+example "lcffol p9" (proved-at "p9" "(p \/ q) /\ (~p \/ q) /\ (p \/ ~q) ==> ~(~q \/ ~q)" 0).
+example "lcffol p10" (proved-at "p10" "(q ==> r) /\ (r ==> p /\ q) /\ (p ==> q /\ r) ==> (p <=> q)" 0).
+example "lcffol p11" (proved-at "p11" "p <=> p" 0).
+example "lcffol p12" (proved-at "p12" "((p <=> q) <=> r) <=> (p <=> (q <=> r))" 0).
+example "lcffol p13" (proved-at "p13" "p \/ q /\ r <=> (p \/ q) /\ (p \/ r)" 0).
+example "lcffol p14" (proved-at "p14" "(p <=> q) <=> (q \/ ~p) /\ (~q \/ p)" 0).
+example "lcffol p15" (proved-at "p15" "p ==> q <=> ~p \/ q" 0).
+example "lcffol p16" (proved-at "p16" "(p ==> q) \/ (q ==> p)" 0).
+example "lcffol p17" (proved-at "p17" "p /\ (q ==> r) ==> s <=> (~p \/ q \/ s) /\ (~p \/ ~r \/ s)" 0).
+example "lcffol p18" (proved-at "p18" "exists y. forall x. P(y) ==> P(x)" 2).
+example "lcffol p19" (proved-at "p19" "exists x. forall y z. (P(y) ==> Q(z)) ==> P(x) ==> Q(x)" 2).
+example "lcffol p20" (proved-at "p20" "(forall x y. exists z. forall w. P(x) /\ Q(y) ==> R(z) /\ U(w)) ==> (exists x y. P(x) /\ Q(y)) ==> (exists z. R(z))" 4).
+example "lcffol p21" (proved-at "p21" "(exists x. P ==> Q(x)) /\ (exists x. Q(x) ==> P) ==> (exists x. P <=> Q(x))" 2).
+example "lcffol p22" (proved-at "p22" "(forall x. P <=> Q(x)) ==> (P <=> (forall x. Q(x)))" 2).
+example "lcffol p23" (proved-at "p23" "(forall x. P \/ Q(x)) <=> P \/ (forall x. Q(x))" 1).
+example "lcffol p24" (proved-at "p24" "~(exists x. U(x) /\ Q(x)) /\ (forall x. P(x) ==> Q(x) \/ R(x)) /\ ~(exists x. P(x) ==> (exists x. Q(x))) /\ (forall x. Q(x) /\ R(x) ==> U(x)) ==> (exists x. P(x) /\ R(x))" 6).
+example "lcffol p25" (proved-at "p25" "(exists x. P(x)) /\ (forall x. U(x) ==> ~G(x) /\ R(x)) /\ (forall x. P(x) ==> G(x) /\ U(x)) /\ ((forall x. P(x) ==> Q(x)) \/ (exists x. Q(x) /\ P(x))) ==> (exists x. Q(x) /\ P(x))" 2).
+example "lcffol p26" (proved-at "p26" "((exists x. P(x)) <=> (exists x. Q(x))) /\ (forall x y. P(x) /\ Q(y) ==> (R(x) <=> U(y))) ==> ((forall x. P(x) ==> R(x)) <=> (forall x. Q(x) ==> U(x)))" 5).
+example "lcffol p27" (proved-at "p27" "(exists x. P(x) /\ ~Q(x)) /\ (forall x. P(x) ==> R(x)) /\ (forall x. U(x) /\ V(x) ==> P(x)) /\ (exists x. R(x) /\ ~Q(x)) ==> (forall x. U(x) ==> ~R(x)) ==> (forall x. U(x) ==> ~V(x))" 3).
+example "lcffol p28" (proved-at "p28" "(forall x. P(x) ==> (forall x. Q(x))) /\ ((forall x. Q(x) \/ R(x)) ==> (exists x. Q(x) /\ R(x))) /\ ((exists x. R(x)) ==> (forall x. L(x) ==> M(x))) ==> (forall x. P(x) /\ L(x) ==> M(x))" 3).
+example "lcffol p29" (proved-at "p29" "(exists x. P(x)) /\ (exists x. G(x)) ==> ((forall x. P(x) ==> H(x)) /\ (forall x. G(x) ==> J(x)) <=> (forall x y. P(x) /\ G(y) ==> H(x) /\ J(y)))" 4).
+example "lcffol p30" (proved-at "p30" "(forall x. P(x) \/ G(x) ==> ~H(x)) /\ (forall x. (G(x) ==> ~U(x)) ==> P(x) /\ H(x)) ==> (forall x. U(x))" 2).
+example "lcffol p31" (proved-at "p31" "~(exists x. P(x) /\ (G(x) \/ H(x))) /\ (exists x. Q(x) /\ P(x)) /\ (forall x. ~H(x) ==> J(x)) ==> (exists x. Q(x) /\ J(x))" 3).
+example "lcffol p32" (proved-at "p32" "(forall x. P(x) /\ (G(x) \/ H(x)) ==> Q(x)) /\ (forall x. Q(x) /\ H(x) ==> J(x)) /\ (forall x. R(x) ==> H(x)) ==> (forall x. P(x) /\ R(x) ==> J(x))" 3).
+example "lcffol p33" (proved-at "p33" "(forall x. P(a) /\ (P(x) ==> P(b)) ==> P(c)) <=> (forall x. P(a) ==> P(x) \/ P(c)) /\ (P(a) ==> P(b) ==> P(c))" 1).
+example "lcffol p35" (proved-at "p35" "exists x y. P(x,y) ==> (forall x y. P(x,y))" 2).
+example "lcffol p36" (proved-at "p36" "(forall x. exists y. P(x,y)) /\ (forall x. exists y. G(x,y)) /\ (forall x y. P(x,y) \/ G(x,y) ==> (forall z. P(y,z) \/ G(y,z) ==> H(x,z))) ==> (forall x. exists y. H(x,y))" 6).
+example "lcffol p37" (proved-at "p37" "(forall z. exists w. forall x. exists y. (P(x,z) ==> P(y,w)) /\ P(y,z) /\ (P(y,w) ==> (exists u. Q(u,w)))) /\ (forall x z. ~P(x,z) ==> (exists y. Q(y,z))) /\ ((exists x y. Q(x,y)) ==> (forall x. R(x,x))) ==> (forall x. exists y. R(x,y))" 6).
+example "lcffol p38" (proved-at "p38" "(forall x. P(a) /\ (P(x) ==> (exists y. P(y) /\ R(x,y))) ==> (exists z w. P(z) /\ R(x,w) /\ R(w,z))) <=> (forall x. (~P(a) \/ P(x) \/ (exists z w. P(z) /\ R(x,w) /\ R(w,z))) /\ (~P(a) \/ ~(exists y. P(y) /\ R(x,y)) \/ (exists z w. P(z) /\ R(x,w) /\ R(w,z))))" 4).
+example "lcffol p39" (proved-at "p39" "~(exists x. forall y. P(y,x) <=> ~P(y,y))" 1).
+example "lcffol p40" (proved-at "p40" "(exists y. forall x. P(x,y) <=> P(x,x)) ==> ~(forall x. exists y. forall z. P(z,y) <=> ~P(z,x))" 3).
+example "lcffol p41" (proved-at "p41" "(forall z. exists y. forall x. P(x,y) <=> P(x,z) /\ ~P(x,x)) ==> ~(exists z. forall x. P(x,z))" 3).
+example "lcffol p42" (proved-at "p42" "~(exists y. forall x. P(x,y) <=> ~(exists z. P(x,z) /\ P(z,x)))" 4).
+example "lcffol p44" (proved-at "p44" "(forall x. P(x) ==> (exists y. G(y) /\ H(x,y)) /\ (exists y. G(y) /\ ~H(x,y))) /\ (exists x. J(x) /\ (forall y. G(y) ==> H(x,y))) ==> (exists x. J(x) /\ ~P(x))" 3).
+example "lcffol p55" (proved-at "p55" "lives(agatha) /\ lives(butler) /\ lives(charles) /\ (killed(agatha,agatha) \/ killed(butler,agatha) \/ killed(charles,agatha)) /\ (forall x y. killed(x,y) ==> hates(x,y) /\ ~richer(x,y)) /\ (forall x. hates(agatha,x) ==> ~hates(charles,x)) /\ (hates(agatha,agatha) /\ hates(agatha,charles)) /\ (forall x. lives(x) /\ ~richer(x,agatha) ==> hates(butler,x)) /\ (forall x. hates(agatha,x) ==> hates(butler,x)) /\ (forall x. ~hates(x,agatha) \/ ~hates(x,butler) \/ ~hates(x,charles)) ==> killed(agatha,agatha) /\ ~killed(butler,agatha) /\ ~killed(charles,agatha)" 8).
+example "lcffol p57" (proved-at "p57" "P(f(a,b),f(b,c)) /\ P(f(b,c),f(a,c)) /\ (forall x y z. P(x,y) /\ P(y,z) ==> P(x,z)) ==> P(f(a,b),f(a,c))" 3).
+example "lcffol p58" (proved-at "p58" "forall P Q R. forall x. exists v. exists w. forall y. forall z. ((P(x) /\ Q(y)) ==> ((P(v) \/ R(w)) /\ (R(z) ==> Q(v))))" 4).
+example "lcffol p59" (proved-at "p59" "(forall x. P(x) <=> ~P(f(x))) ==> (exists x. P(x) /\ ~P(f(x)))" 3).
+example "lcffol p60" (proved-at "p60" "forall x. P(x,f(x)) <=> exists y. (forall z. P(z,y) ==> P(z,f(x))) /\ P(x,y)" 1).
+example "lcffol gilmore_3" (proved-at "gilmore_3" "exists x. forall y z. ((F(y,z) ==> (G(y) ==> H(x))) ==> F(x,x)) /\ ((F(z,x) ==> G(x)) ==> H(z)) /\ F(x,y) ==> F(z,z)" 3).
+example "lcffol gilmore_4" (proved-at "gilmore_4" "exists x y. forall z. (F(x,y) ==> F(y,z) /\ F(z,z)) /\ (F(x,y) /\ G(x,y) ==> G(x,z) /\ G(z,z))" 7).
+example "lcffol gilmore_5" (proved-at "gilmore_5" "(forall x. exists y. F(x,y) \/ F(y,x)) /\ (forall x y. F(y,x) ==> F(y,y)) ==> exists z. F(z,z)" 4).
+example "lcffol gilmore_6" (proved-at "gilmore_6" "forall x. exists y. (exists u. forall v. F(u,x) ==> G(v,u) /\ G(u,x)) ==> (exists u. forall v. F(u,y) ==> G(v,u) /\ G(u,y)) \/ (forall u v. exists w. G(v,u) \/ H(w,y,u) ==> G(u,w))" 3).
+example "lcffol gilmore_7" (proved-at "gilmore_7" "(forall x. K(x) ==> exists y. L(y) /\ (F(x,y) ==> G(x,y))) /\ (exists z. K(z) /\ forall u. L(u) ==> F(z,u)) ==> exists v w. K(v) /\ L(w) /\ G(v,w)" 4).
+example "lcffol gilmore_8" (proved-at "gilmore_8" "exists x. forall y z. ((F(y,z) ==> (G(y) ==> (forall u. exists v. H(u,v,x)))) ==> F(x,x)) /\ ((F(z,x) ==> G(x)) ==> (forall u. exists v. H(u,v,z))) /\ F(x,y) ==> F(z,z)" 7).
+example "lcffol gilmore_9" (proved-at "gilmore_9" "forall x. exists y. forall z. ((forall u. exists v. F(y,u,v) /\ G(y,u) /\ ~H(y,x)) ==> (forall u. exists v. F(x,u,v) /\ G(z,u) /\ ~H(x,z)) ==> (forall u. exists v. F(x,u,v) /\ G(y,u) /\ ~H(x,y))) /\ ((forall u. exists v. F(x,u,v) /\ G(y,u) /\ ~H(x,y)) ==> ~(forall u. exists v. F(x,u,v) /\ G(z,u) /\ ~H(x,z)) ==> (forall u. exists v. F(y,u,v) /\ G(y,u) /\ ~H(y,x)) /\ (forall u. exists v. F(z,u,v) /\ G(y,u) /\ ~H(z,y)))" 6).
+example "lcffol davis_putnam_example" (proved-at "davis_putnam_example" "exists x. exists y. forall z. (F(x,y) ==> (F(y,z) /\ F(z,z))) /\ ((F(x,y) /\ G(x,y)) ==> (G(x,z) /\ G(z,z)))" 7).
+example "lcffol ewd1062_1" (proved-at "ewd1062_1" "(forall x. x <= x) /\ (forall x y z. x <= y /\ y <= z ==> x <= z) /\ (forall x y. f(x) <= y <=> x <= g(y)) ==> (forall x y. x <= y ==> f(x) <= f(y))" 6).
+example "lcffol ewd1062_2" (proved-at "ewd1062_2" "(forall x. x <= x) /\ (forall x y z. x <= y /\ y <= z ==> x <= z) /\ (forall x y. f(x) <= y <=> x <= g(y)) ==> (forall x y. x <= y ==> g(x) <= g(y))" 6).

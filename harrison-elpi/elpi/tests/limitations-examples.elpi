@@ -1,0 +1,100 @@
+% Examples of limitations.ml (all of them, in order); expected results from
+% Harrison's OCaml code (tools/ocaml/limitations.ml, run by tools/ocaml-lim.sh).
+accumulate "../limitations".
+accumulate lcf-check.
+
+pred gives string, A, A.
+gives Label Got Exp :- if (Got = Exp) (print Label ":" Got)
+  (print "FAILED:" Label "gives" Got "expected" Exp, fail).
+
+pred gform-of string, string.
+gform-of S Exp :- parse S F, gform F N, gives {calc ("gform " ^ S)} {nat.to-string N} Exp.
+
+example "gform 1" (gform-of "~(x = 0)" "2116574771128325487937994357299494").
+example "gform 2" (gform-of "x = x" "735421674029290002").
+example "gform 3" (gform-of "0 < 0" "1767").
+example "diag 1" (gives "diag p(x)" {diag-string "p(x)"} "p(`p(x)')").
+example "diag 2" (gives "diag This string" {diag-string "This string is diag(x)"}
+  "This string is diag(`This string is diag(x)')").
+example "phi diag" (gives "phi diag" {diag-string "P(diag(x))"} "P(diag(`P(diag(x))'))").
+example "phi qdiag" (gives "phi qdiag" {qdiag-string "P(qdiag(x))"} "let `x' be `P(qdiag(x))' in P(qdiag(x))").
+example "diag 3" (gives "diag natural language"
+  {diag-string "The result of substituting the quotation of x for `x' in x has property P"}
+  "The result of substituting the quotation of `The result of substituting the quotation of x for `x' in x has property P' for `x' in `The result of substituting the quotation of x for `x' in x has property P' has property P").
+
+func prime-form int -> form.
+prime-form P F :- parse "S(S(0)) <= p /\\ forall n. n < p ==> (exists x. x <= p /\\ p = n * x) ==> n = S(0)" F0,
+  subst-var "p" {numeral P} F0 F.
+
+example "dholds 100" (gives "dholds prime_form 100" {dholds [] {prime-form 100}} ff).
+example "dholds 101" (gives "dholds prime_form 101" {dholds [] {prime-form 101}} tt).
+example "classify" (gives "classify" {bool-of (classify class-sigma 1 {parse "forall x. x < 2 ==> exists y z. forall w. w < x + 2 ==> w + x + y + z = 42"})} tt).
+example "sigma_bound" (gives "sigma_bound" {sigma-bound {parse "exists p x. p < x /\\ (S(S(0)) <= p /\\ forall n. n < p ==> (exists x. x <= p /\\ p = n * x) ==> n = S(0)) /\\ ~(x = 0) /\\ forall z. z <= x ==> (exists w. w <= x /\\ x = z * w) ==> z = S(0) \\/ exists x. x <= z /\\ z = p * x"}} 4).
+
+func prog-suc -> program.
+prog-suc [pr (pr 1 blank) (action blank right 2), pr (pr 2 one) (action one right 2),
+          pr (pr 2 blank) (action one right 3), pr (pr 3 blank) (action blank left 4),
+          pr (pr 3 one) (action blank left 4), pr (pr 4 one) (action one left 4),
+          pr (pr 4 blank) (action blank stay 0)].
+
+example "exec 0" (gives "exec prog_suc [0]" {exec {prog-suc} [0]} 1).
+example "exec 1" (gives "exec prog_suc [1]" {exec {prog-suc} [1]} 2).
+example "exec 19" (gives "exec prog_suc [19]" {exec {prog-suc} [19]} 20).
+
+func rob-s -> string.
+rob-s "(forall m n. S(m) = S(n) ==> m = n) /\\ (forall n. ~n = 0 <=> (exists m. n = S(m))) /\\ (forall n. 0 + n = n) /\\ (forall m n. S(m) + n = S(m + n)) /\\ (forall n. 0 * n = 0) /\\ (forall m n. S(m) * n = n + m * n) /\\ (forall m n. m <= n <=> (exists d. m + d = n)) /\\ (forall m n. m < n <=> S(m) <= n)".
+
+example "robeval" (thm-of "robeval" robeval-example
+  {calc ({rob-s} ^ " ==> S(0) + S(S(0)) * (S(0) + S(S(0)) + S(0)) = S(S(S(S(S(S(S(S(S(0)))))))))")}).
+
+pred robeval-example -> thm.
+robeval-example Th :- with-robinson-axioms (robeval {parset "S(0) + (S(S(0)) * ((S(0) + S(S(0)) + S(0))))"} Th).
+
+% robinson_thm, then (with its consequences, proved once) the three
+% rob_ne and the sigma_prove example.
+example "robinson" (alone (lcf (with-robinson robinson-checks))).
+pred robinson-checks.
+robinson-checks :-
+  check-thm "robinson_thm" {rob-thm "robinson_thm"} {calc ({rob-s} ^ " ==> (forall n. S(n) = 0 ==> false) /\\ (forall n. 0 = S(n) ==> false) /\\ (forall m n. (m = n ==> false) ==> S(m) = S(n) ==> false) /\\ (forall m n. (exists d. m + d = n) ==> m <= n) /\\ (forall m n. S(m) <= n ==> m < n) /\\ (forall m n. (forall d. d <= n ==> d = m ==> false) ==> m <= n ==> false) /\\ (forall m n. (forall d. d < n ==> d = m ==> false) ==> m < n ==> false) /\\ (forall n. n <= 0 \\/ (exists m. S(m) = n)) /\\ (forall n. n <= 0 ==> n = 0) /\\ (forall m n. S(m) <= S(n) ==> m <= n) /\\ (forall m n. m < S(n) ==> m <= n) /\\ (forall n. n < 0 ==> false)")},
+  check-thm "rob_ne 1" {rob-ne {parset "S(0) + S(0) + S(0)"} {parset "S(S(0)) * S(S(0))"}}
+    {calc ({rob-s} ^ " ==> S(0) + S(0) + S(0) = S(S(0)) * S(S(0)) ==> false")},
+  check-thm "rob_ne 2" {rob-ne {parset "0 + 0 * S(0)"} {parset "S(S(0)) + 0"}}
+    {calc ({rob-s} ^ " ==> 0 + 0 * S(0) = S(S(0)) + 0 ==> false")},
+  check-thm "rob_ne 3" {rob-ne {parset "S(S(0)) + 0"} {parset "0 + 0 + 0 * 0"}}
+    {calc ({rob-s} ^ " ==> S(S(0)) + 0 = 0 + 0 + 0 * 0 ==> false")},
+  std.time (sigma-prove {parse "exists p. S(S(0)) <= p /\\ forall n. n < p ==> (exists x. x <= p /\\ p = n * x) ==> n = S(0)"} Th) T,
+  print "  time of sigma_prove" T,
+  check-thm "sigma_prove" Th {calc ({rob-s} ^ " ==> (exists p. S(S(0)) <= p /\\ (forall n. n < p ==> (exists x. x <= p /\\ p = n * x) ==> n = S(0)))")}.
+
+pred check-thm string, thm, string.
+check-thm Label Th S :- parse S Exp, concl Th G,
+  if (G == Exp) (print Label ":" {pp-thm Th}) (print "FAILED:" Label {pp-thm Th}, fail).
+
+example "godel_1" (gives "meson godel_1" {meson {parse "(True(G) <=> ~(|--(G))) /\\ Pi(G) /\\ (forall p. Sigma(p) ==> (|--(p) <=> True(p))) /\\ (forall p. True(Not(p)) <=> ~True(p)) /\\ (forall p. Pi(p) ==> Sigma(Not(p))) ==> (|--(Not(G)) <=> |--(G))"}} [5, 5]).
+
+func godel-2 -> string.
+godel-2 "(forall p. |--(p) ==> |--(Pr(p))) /\\ (forall p q. |--(imp(Pr(imp(p,q)),imp(Pr(p),Pr(q))))) /\\ (forall p. |--(imp(Pr(p),Pr(Pr(p))))) ==> (forall p q. |--(imp(p,q)) /\\ |--(p) ==> |--(q)) /\\ (forall p q. |--(imp(q,imp(p,q)))) /\\ (forall p q r. |--(imp(imp(p,imp(q,r)),imp(imp(p,q),imp(p,r))))) ==> |--(imp(G,imp(Pr(G),F))) /\\ |--(imp(imp(Pr(G),F),G)) ==> |--(imp(Pr(F),F)) ==> |--(F)".
+
+example "godel_2" (thm-of "godel_2" (proved.run S script-godel-2) S) :- godel-2 S.
+
+pred proved.run string, (pred form -> list tactic) -> thm.
+proved.run S Script Th :- parse S P, Script P Prf, prove P Prf Th.
+
+pred script-godel-2 form -> list tactic.
+script-godel-2 _ [
+  assume [pr "lob1" {fm "forall p. |--(p) ==> |--(Pr(p))"},
+          pr "lob2" {fm "forall p q. |--(imp(Pr(imp(p,q)),imp(Pr(p),Pr(q))))"},
+          pr "lob3" {fm "forall p. |--(imp(Pr(p),Pr(Pr(p))))"}],
+  assume [pr "logic" {fm "(forall p q. |--(imp(p,q)) /\\ |--(p) ==> |--(q)) /\\ (forall p q. |--(imp(q,imp(p,q)))) /\\ (forall p q r. |--(imp(imp(p,imp(q,r)), imp(imp(p,q),imp(p,r)))))"}],
+  assume [pr "fix1" {fm "|--(imp(G,imp(Pr(G),F)))"},
+          pr "fix2" {fm "|--(imp(imp(Pr(G),F),G))"}],
+  assume [pr "consistency" {fm "|--(imp(Pr(F),F))"}],
+  have {fm "|--(Pr(imp(G,imp(Pr(G),F))))"} by ["lob1", "fix1"],
+  so have {fm "|--(imp(Pr(G),Pr(imp(Pr(G),F))))"} by ["lob2", "logic"],
+  so have {fm "|--(imp(Pr(G),imp(Pr(Pr(G)),Pr(F))))"} by ["lob2", "logic"],
+  so have {fm "|--(imp(Pr(G),Pr(F)))"} by ["lob3", "logic"],
+  so note (pr "L" {fm "|--(imp(Pr(G),F))"}) by ["consistency", "logic"],
+  so have {fm "|--(G)"} by ["fix2", "logic"],
+  so have {fm "|--(Pr(G))"} by ["lob1", "logic"],
+  so conclude {fm "|--(F)"} by ["L", "logic"],
+  qed].

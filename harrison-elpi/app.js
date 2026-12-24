@@ -10,6 +10,8 @@ import * as lsp from './lsp.js';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const LIMIT = 30000;                         // ms per query
+const LONG_LIMIT = 600000;                   // ms for an example run anyway (see SLOW)
+const SLOW = 5;                              // s: gallery examples slower than this natively are not run by default
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 // ------------------------------------------------------------------ theme
@@ -52,7 +54,8 @@ function pump() {
   if (current || !queue.length) return;
   current = queue.shift();
   current.onstart?.();
-  current.timer = setTimeout(() => restart(`stopped after the time limit of ${LIMIT / 1000} s`), LIMIT);
+  const limit = current.limit || LIMIT;
+  current.timer = setTimeout(() => restart(`stopped after the time limit of ${limit / 1000} s`), limit);
   ready.then(() => worker.postMessage({ id: current.id, main: current.main, goal: current.goal }));
 }
 function restart(reason) {
@@ -63,8 +66,8 @@ function restart(reason) {
   for (const j of jobs) j.resolve({ stopped: true, msg: reason });
   startWorker();
 }
-function query(main, goal, onstart) {
-  return new Promise(resolve => { queue.push({ id: nextId++, main, goal, resolve, onstart }); pump(); });
+function query(main, goal, onstart, limit) {
+  return new Promise(resolve => { queue.push({ id: nextId++, main, goal, resolve, onstart, limit }); pump(); });
 }
 startWorker();
 
@@ -115,12 +118,13 @@ function makeRunner(el) {
   const runB = $('.run', bar), stopB = $('.stop', bar);
   let busy = false, editor = null;
   const value = () => editor ? editor.getValue() : ta.value;
-  async function run() {
+  async function run(limit) {
     if (busy) return null;
+    if (typeof limit !== "number") limit = undefined;
     busy = true; runB.disabled = true; stopB.disabled = false;
     box.innerHTML = `<div class="head"><span class="chip wait">waiting</span></div>`; box.classList.add('show');
     const goal = value().trim().replace(/\.$/, '');
-    const r = await query(main, unicode ? `pp-unicode => (${goal})` : goal, () => { box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; });
+    const r = await query(main, unicode ? `pp-unicode => (${goal})` : goal, () => { box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; }, limit);
     showResult(box, r, check);
     busy = false; runB.disabled = false; stopB.disabled = true;
     return r;
@@ -156,7 +160,7 @@ function makeRunner(el) {
     editor.onDidFocusEditorText(() => checker.update(editor.getValue()));
   });
   const set = g => { if (editor) editor.setValue(g); else { ta.value = g; fit(); } };
-  el._runner = { run, set, value };
+  el._runner = { run, set, value, box };
   return el._runner;
 }
 
@@ -290,41 +294,70 @@ const monacoReady = (async () => {
 
 // ------------------------------------------------------------- examples
 let EXAMPLES;
+const secs = t => t < 10 ? t.toFixed(1) + " s" : t < 120 ? Math.round(t) + " s" : (t / 60).toFixed(1) + " min";
+// The gallery of the test examples of a file. An example that takes more than SLOW
+// seconds natively (Elpi compiled, data/examples.json from the logs of the tests) is
+// shown in red with that time, and Run all leaves it out: in the browser it is
+// several times slower. A click loads it into the box with a warning and a
+// "Run anyway" button (time limit LONG_LIMIT).
 async function examples(el) {
-  EXAMPLES ??= await fetch('data/examples.json').then(r => r.json());
+  EXAMPLES ??= await fetch("data/examples.json").then(r => r.json());
   const { main, examples: list } = EXAMPLES[el.dataset.file];
+  const slow = list.filter(e => e.native > SLOW).length;
   el.innerHTML = `<div class="eh"><h4>All ${list.length} test examples</h4><span class="score"></span><span class="sp"></span>` +
     `<button class="iconbtn runall">Run all</button></div>` +
-    `<p class="explain">${el.dataset.intro} Click an example to load it into the box below and run it. A mark under its output says whether the result is the expected one. The expected result is written in the query: it is the result of Harrison\'s programs, and where ours differs, the output says so.</p>` +
-    `<div class="chips ${list.length <= 30 ? 'all' : ''}"></div>` +
+    `<p class="explain">${el.dataset.intro} Click an example to load it into the box below and run it. A mark under its output says whether the result is the expected one. The expected result is written in the query: it is the result of Harrison\x27s programs, and where ours differs, the output says so.` +
+    (slow ? ` <span class="slowrule">${slow === 1 ? "One example, in red, takes" : `${slow} examples, in red, take`} more than ${SLOW} s natively (compiled Elpi; the time is on the button). In the browser they would take several times longer, so <b>Run all</b> leaves them out; click one to load it, then run it anyway if you wish.</span>` : "") +
+    `</p><div class="chips ${list.length <= 30 ? "all" : ""}"></div>` +
     `<div class="runner" data-main="${main}" data-title="Example"><textarea></textarea></div>`;
-  const chips = $('.chips', el), r = makeRunner($('.runner', el)), score = $('.score', el);
+  const chips = $(".chips", el), r = makeRunner($(".runner", el)), score = $(".score", el);
   r.set(list[0].goal);
+  const isSlow = e => e.native > SLOW;
+  function warn(e) {
+    r.box.innerHTML = `<div class="note slownote">This example takes ${secs(e.native)} natively (compiled Elpi). In the browser it is several times slower: it may take minutes, and the page waits for it (up to ${LONG_LIMIT / 60000} minutes; Stop ends it). <button class="iconbtn anyway">Run anyway</button></div>`;
+    r.box.dataset.status = "slow"; r.box.classList.add("show");
+    return $(".anyway", r.box);
+  }
   const bs = list.map((e, i) => {
-    const b = document.createElement('button');
-    b.className = 'ex'; b.textContent = e.name; b.title = e.goal;
-    b.onclick = async () => { bs.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); r.set(e.goal); mark(b, await r.run()); };
+    const b = document.createElement("button");
+    b.className = "ex" + (isSlow(e) ? " slow" : ""); b.textContent = e.name; b.title = e.goal;
+    if (isSlow(e)) { const t = document.createElement("span"); t.className = "nt"; t.textContent = secs(e.native); b.append(t); b.title = `over ${SLOW} s natively: not run by Run all\n` + e.goal; }
+    b.onclick = async () => {
+      bs.forEach(x => x.classList.remove("sel")); b.classList.add("sel"); r.set(e.goal);
+      if (isSlow(e)) warn(e).onclick = async () => mark(b, await r.run(LONG_LIMIT));
+      else mark(b, await r.run());
+    };
     chips.append(b);
     return b;
   });
-  const mark = (b, res) => { if (!res) return; b.classList.remove('pass', 'fail'); b.classList.add(res.ok ? 'pass' : 'fail'); };
+  const mark = (b, res) => { if (!res) return; b.classList.remove("pass", "fail"); b.classList.add(res.ok ? "pass" : "fail"); };
   let stopAll = false;
-  const runAll = $('.runall', el);
+  const runAll = $(".runall", el);
   runAll.onclick = async () => {
-    if (runAll.dataset.on) { stopAll = true; restart('stopped'); return; }
-    runAll.dataset.on = 1; runAll.textContent = 'Stop'; stopAll = false;
+    if (runAll.dataset.on) { stopAll = true; restart("stopped"); return; }
+    runAll.dataset.on = 1; runAll.textContent = "Stop"; stopAll = false;
     let pass = 0, done = 0;
     for (const [i, e] of list.entries()) {
       if (stopAll) break;
-      bs[i].classList.add('running');
+      if (isSlow(e)) continue;
+      bs[i].classList.add("running");
       const res = await query(main, e.goal);
-      bs[i].classList.remove('running');
+      bs[i].classList.remove("running");
       if (res.stopped && stopAll) break;
       mark(bs[i], res); done++; if (res.ok) pass++;
-      score.textContent = `${pass}/${done} passed`;
+      score.textContent = `${pass}/${done} passed` + (slow ? `, ${slow} not run` : "");
     }
-    delete runAll.dataset.on; runAll.textContent = 'Run all';
+    delete runAll.dataset.on; runAll.textContent = "Run all";
   };
+}
+
+// A chapter whose examples cannot run in the browser (<div class="nobrowser"
+// data-file="NAME" data-why="...">): a note with the number of its test examples.
+async function nobrowser(el) {
+  EXAMPLES ??= await fetch("data/examples.json").then(r => r.json());
+  const n = el.dataset.file && EXAMPLES[el.dataset.file] ? EXAMPLES[el.dataset.file].examples.length : 0;
+  el.innerHTML = `<div class="eh"><h4>${n ? `${n} test examples, not run here` : "Not run here"}</h4></div>` +
+    `<p class="explain">${el.dataset.why} ${n ? `The ${n} test examples of this chapter run with Elpi compiled for a computer (the command line), where they all give the results of Harrison\x27s programs; they are left out of this page, and so is the box to try queries.` : ""}</p>`;
 }
 
 // --------------------------------------------------------------- sources
@@ -602,6 +635,7 @@ const hero = $('.hero-art');
 if (hero) stepper(hero, { auto: true, loop: true, delay: 2200, capEl: $('.cap', hero), dim: true });
 $$('.runner').forEach(makeRunner);
 $$('.examples').forEach(examples);
+$$('.nobrowser').forEach(nobrowser);
 $$('details.src').forEach(source);
 toc();
 namesInText();

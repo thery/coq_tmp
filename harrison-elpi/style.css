@@ -359,3 +359,13 @@ code.named { cursor: help; text-decoration: underline dotted color-mix(in srgb, 
 .name-tip p { margin: .4em 0 0; }
 .name-tip .where { font-style: italic; color: var(--muted); }
 .name-tip a { color: var(--accent); }
+/* gallery examples over 5 s natively (app.js SLOW): red, with their native time; not run by Run all */
+.ex.slow { border-color: var(--bad); color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, var(--bg)); }
+.ex.slow .nt { font-weight: 700; margin-left: .45em; font-size: .72rem; }
+.ex.slow:hover { border-color: var(--bad); color: var(--bad); }
+.slowrule { color: var(--bad); }
+.slownote { border-color: var(--bad); }
+.slownote .anyway { margin-left: .5em; color: var(--bad); border-color: var(--bad); }
+.nobrowser { margin: 1.6rem 0 0; }
+.nobrowser .eh h4 { margin: 0 0 .6rem; }
+.nobrowser .explain { background: var(--bg); border: 1px dashed var(--rule); border-radius: 10px; padding: .7rem 1rem; }

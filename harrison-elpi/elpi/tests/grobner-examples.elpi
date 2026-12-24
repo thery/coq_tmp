@@ -1,0 +1,33 @@
+% Examples of grobner.ml; expected results from Harrison's OCaml code
+% (tools/ocaml/grobner.ml): all the examples outside comments. The
+% traces of Buchberger's algorithm ("N basis elements and M pairs")
+% printed in tests/logs/grobner-examples.log are those of OCaml.
+accumulate "../grobner".
+accumulate qe-check.
+
+% grobner-decide holds on In if and only if Expected is true.
+pred gdecide string, string.
+gdecide In Expected :- F = {parse In}, show-formula "Input" F,
+  std.time (if (alone (grobner-decide F)) (R = "true") (R = "false")) T, print "  time of grobner_decide" T,
+  print "grobner_decide:" R, R = Expected.
+
+example "grobner_decide 1" (gdecide "a^2 = 2 ∧ x^2 + a*x + 1 = 0 ⇒ x^4 + 1 = 0" "true").
+example "grobner_decide 2" (gdecide "a^2 = 2 ∧ x^2 + a*x + 1 = 0 ⇒ x^4 + 2 = 0" "false").
+example "grobner_decide 3" (gdecide "(a * x^2 + b * x + c = 0) ∧ (a * y^2 + b * y + c = 0) ∧ ¬(x = y) ⇒ (a * x * y = c) ∧ (a * (x + y) + b = 0)" "true").
+example "grobner_decide 4" (gdecide "a^2 = 2 ∧ x^2 + a*x + 1 = 0 ⇒ x^4 + 1 = 0" "true").
+example "grobner_decide 5" (gdecide "a^2 = 2 ∧ x^2 + a*x + 1 = 0 ⇒ x^4 + 2 = 0" "false").
+example "grobner_decide 6" (gdecide "(a * x^2 + b * x + c = 0) ∧ (a * y^2 + b * y + c = 0) ∧ ¬(x = y) ⇒ (a * x * y = c) ∧ (a * (x + y) + b = 0)" "true").
+example "grobner_decide 7" (gdecide "(y_1 = 2 * y_3) ∧ (y_2 = 2 * y_4) ∧ (y_1 * y_3 = y_2 * y_4) ⇒ (y_1^2 = y_2^2)" "true").
+example "grobner_decide 8" (gdecide "(x1 = u3) ∧ (x1 * (u2 - u1) = x2 * u3) ∧ (x4 * (x2 - u1) = x1 * (x3 - u1)) ∧ (x3 * u3 = x4 * u2) ∧ ¬(u1 = 0) ∧ ¬(u3 = 0) ⇒ (x3^2 + x4^2 = (u2 - x3)^2 + (u3 - x4)^2)" "true").
+example "grobner_decide 9" (gdecide "(u1 * x1 - u1 * u3 = 0) ∧ (u3 * x2 - (u2 - u1) * x1 = 0) ∧ (x1 * x4 - (x2 - u1) * x3 - u1 * x1 = 0) ∧ (u3 * x4 - u2 * x3 = 0) ∧ ¬(u1 = 0) ∧ ¬(u3 = 0) ⇒ (2 * u2 * x4 + 2 * u3 * x3 - u3^2 - u2^2 = 0)" "true").
+example "grobner_decide 10" (gdecide "a * x^2 + b * x + c = 0 ∧ 2 * a * x + b = 0 ⇒ 4*a^2*c-b^2*a = 0" "true").
+example "grobner_decide 11" (gdecide "a * x^2 + b * x + c = 0 ∧ d * x + e = 0 ⇒ d^2*c-e*d*b+a*e^2 = 0" "true").
+example "grobner_decide 12" (gdecide "a * x^2 + b * x + c = 0 ∧ d * x^2 + e * x + f = 0 ⇒ d^2*c^2-2*d*c*a*f+a^2*f^2-e*d*b*c-e*b*a*f+a*e^2*c+f*d*b^2 = 0" "true").
+example "grobner_decide 13" (gdecide "y * (c * x + d) = a * x + b ⇒ x * (c * y - a) = b - d * y" "true").
+example "grobner_decide 14" (gdecide "a = c^2 ∧ b = a + d^2 ∧ (b^3 - a^3) * e^2 + 1 = 0 ⇒ (a * d * e)^2 + (c^2 * d * e)^2 + (c * d^2 * e)^2 + (b * d * e)^2 + 1 = 0" "true").
+example "grobner_decide 15" (gdecide "b = 1 + d^2 ∧ (b^3 - 1) * e^2 + 1 = 0 ⇒ 2 * (d * e)^2 + (d^2 * e)^2 + (b * d * e)^2 + 1 = 0" "true").
+example "grobner_decide 16" (gdecide "a = c^2 ∧ b^3 = a^3 + d^2 ∧ (b - a) * e^2 + 1 = 0 ⇒ c^2 * b + a^2 + b^2 + (e * d)^2 = 0" "true").
+example "grobner_decide 17" (gdecide "a = c^2 ∧ b^3 = a^3 + d^2 ∧ (b - a) * e^2 + 1 = 0 ⇒ c^2 * b = -(a^2 + b^2 + (e * d)^2)" "true").
+example "grobner_decide 18" (gdecide "a = c^2 ∧ b^3 = a^3 + d^2 ∧ (b - a) * e^2 + 1 = 0 ⇒ c^6 * b^3 = -(a^2 + b^2 + (e * d)^2)^3" "true").
+example "grobner_decide 19" (gdecide "a = c^2 ∧ b^3 = a^3 + d^2 ∧ (b - a) * e^2 + 1 = 0 ⇒ c^6 * (c^6 + d^2) + (a^2 + b^2 + (e * d)^2)^3 = 0" "true").
+example "grobner_decide 20" (gdecide "(y - x) * s^2 = 1 ∧ (x - y) * t^2 = 1 ⇒ s^2 + t^2 = 0" "true").

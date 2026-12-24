@@ -1,0 +1,23 @@
+% Test helpers for chapter 6 (LCF): a rule is run inside the kernel (lcf),
+% in a search of its own (qe-check.elpi), and the conclusion of its theorem
+% is printed and compared with Harrison's (parsed, so up to the names of
+% bound variables).
+accumulate "../lcf".
+accumulate qe-check.
+
+% The rule R (a theorem with its output missing) proves Exp.
+pred thm-of string, (func -> thm), string.
+thm-of Label R Exp :- std.time (alone (lcf (thm-of.run Label R Exp))) T,
+  if (T > 0.01) (print "  time of" Label T) true.
+
+pred thm-of.run string, (func -> thm), string.
+thm-of.run Label R Exp :- R Th, concl Th F, print {calc (Label ^ ": ⊢ " ^ {short {pp F}})},
+  if (F == {parse Exp}) true (print "  expected:" Exp, fail).
+
+% The rule R fails (Harrison's raises an exception).
+pred thm-fails string, (func -> thm).
+thm-fails Label R :- if (lcf (thm-fails.run R)) (print {calc (Label ^ ": no theorem (as expected)")})
+  (print {calc (Label ^ ": a theorem, where none was expected")}, fail).
+
+pred thm-fails.run (func -> thm).
+thm-fails.run R :- not (R _).

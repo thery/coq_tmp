@@ -1,0 +1,274 @@
+% Propositional derived rules on the LCF kernel, and a tableau prover
+% producing proofs (Harrison's lcfprop.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Every rule is a function from theorems to a theorem that calls only the
+% kernel (lcf.elpi) and the rules before it, as in OCaml; the destructors
+% (dest_imp, antecedent, consequent, ...) are patterns in the heads.
+% These rules run inside `lcf G`.
+
+accumulate lib.
+accumulate formulas.
+accumulate fol.
+accumulate lcf.
+
+% Conclusions of the form p ==> q.
+func dest-imp thm -> form, form.
+dest-imp Th P Q :- concl Th (P --> Q).
+
+func antecedent form -> form.
+antecedent (P --> _) P.
+
+func consequent form -> form.
+consequent (_ --> Q) Q.
+
+% |- p ==> p
+func imp-refl form -> thm.
+imp-refl P Th :-
+  modusponens {modusponens {axiom-distribimp P (P --> P) P} {axiom-addimp P (P --> P)}}
+    {axiom-addimp P P} Th.
+
+% |- p ==> p ==> q  gives  |- p ==> q
+func imp-unduplicate thm -> thm.
+imp-unduplicate Th R :- dest-imp Th P (P --> Q),
+  modusponens {modusponens {axiom-distribimp P P Q} Th} {imp-refl P} R.
+
+% ~p as p ==> false (Harrison's negatef, negativef).
+func negatef form -> form.
+negatef (P --> bot) P :- !.
+negatef P (P --> bot).
+
+func negativef form.
+negativef (_ --> bot).
+
+% |- q  gives  |- p ==> q
+func add-assum form, thm -> thm.
+add-assum P Th R :- modusponens {axiom-addimp {concl Th} P} Th R.
+
+% |- q ==> r  gives  |- (p ==> q) ==> (p ==> r)
+func imp-add-assum form, thm -> thm.
+imp-add-assum P Th R :- dest-imp Th Q S,
+  modusponens {axiom-distribimp P Q S} {add-assum P Th} R.
+
+% |- p ==> q and |- q ==> r give |- p ==> r
+func imp-trans thm, thm -> thm.
+imp-trans Th1 Th2 R :- dest-imp Th1 P _, modusponens {imp-add-assum P Th2} Th1 R.
+
+% |- p ==> r  gives  |- p ==> q ==> r
+func imp-insert form, thm -> thm.
+imp-insert Q Th R :- dest-imp Th _ S, imp-trans Th {axiom-addimp S Q} R.
+
+% |- p ==> q ==> r  gives  |- q ==> p ==> r
+func imp-swap thm -> thm.
+imp-swap Th R :- dest-imp Th P (Q --> S),
+  imp-trans {axiom-addimp Q P} {modusponens {axiom-distribimp P Q S} Th} R.
+
+% |- (q ==> r) ==> (p ==> q) ==> (p ==> r)
+func imp-trans-th form, form, form -> thm.
+imp-trans-th P Q R Th :- imp-trans {axiom-addimp (Q --> R) P} {axiom-distribimp P Q R} Th.
+
+% |- p ==> q  gives  |- (q ==> r) ==> (p ==> r)
+func imp-add-concl form, thm -> thm.
+imp-add-concl R Th Th1 :- dest-imp Th P Q, modusponens {imp-swap {imp-trans-th P Q R}} Th Th1.
+
+% |- (p ==> q ==> r) ==> (q ==> p ==> r)
+func imp-swap-th form, form, form -> thm.
+imp-swap-th P Q R Th :-
+  imp-trans {axiom-distribimp P Q R} {imp-add-concl (P --> R) {axiom-addimp Q P}} Th.
+
+% |- (p ==> q ==> r) ==> (s ==> t ==> u)  gives
+% |- (q ==> p ==> r) ==> (t ==> s ==> u)
+func imp-swap2 thm -> thm.
+imp-swap2 Th R :- concl Th ((P --> (Q --> S)) --> (T --> (U --> V))),
+  imp-trans {imp-swap-th Q P S} {imp-trans Th {imp-swap-th T U V}} R.
+
+% |- p ==> q ==> r and |- p ==> q give |- p ==> r
+func right-mp thm, thm -> thm.
+right-mp Ith Th R :- imp-unduplicate {imp-trans Th {imp-swap Ith}} R.
+
+% |- p <=> q  gives  |- p ==> q, or |- q ==> p
+func iff-imp1 thm -> thm.
+iff-imp1 Th R :- concl Th (P <--> Q), modusponens {axiom-iffimp1 P Q} Th R.
+
+func iff-imp2 thm -> thm.
+iff-imp2 Th R :- concl Th (P <--> Q), modusponens {axiom-iffimp2 P Q} Th R.
+
+% |- p ==> q and |- q ==> p give |- p <=> q
+func imp-antisym thm, thm -> thm.
+imp-antisym Th1 Th2 R :- dest-imp Th1 P Q,
+  modusponens {modusponens {axiom-impiff P Q} Th1} Th2 R.
+
+% |- p ==> (q ==> false) ==> false  gives  |- p ==> q
+func right-doubleneg thm -> thm.
+right-doubleneg Th R :- concl Th (_ --> ((P --> bot) --> bot)), imp-trans Th {axiom-doubleneg P} R.
+
+% |- false ==> p
+func ex-falso form -> thm.
+ex-falso P Th :- right-doubleneg {axiom-addimp bot (P --> bot)} Th.
+
+% |- p ==> q ==> r and |- r ==> s give |- p ==> q ==> s
+func imp-trans2 thm, thm -> thm.
+imp-trans2 Th1 Th2 R :- concl Th1 (P --> (Q --> S)), concl Th2 (S --> T),
+  modusponens {imp-add-assum P {modusponens {imp-trans-th Q S T} Th2}} Th1 R.
+
+% |- p ==> q1 ... |- p ==> qn and |- q1 ==> ... ==> qn ==> r give |- p ==> r
+func imp-trans-chain list thm, thm -> thm.
+imp-trans-chain [Th1|Ths] Th R :-
+  std.fold-right {std.rev Ths} {imp-trans Th1 Th} imp-trans-chain.step R.
+
+func imp-trans-chain.step thm, thm -> thm.
+imp-trans-chain.step A B R :- imp-unduplicate {imp-trans A {imp-swap B}} R.
+
+% |- (q ==> false) ==> p ==> (p ==> q) ==> false
+func imp-truefalse form, form -> thm.
+imp-truefalse P Q Th :- imp-trans {imp-trans-th P Q bot} {imp-swap-th (P --> Q) P bot} Th.
+
+% |- (p' ==> p) ==> (q ==> q') ==> (p ==> q) ==> (p' ==> q')
+func imp-mono-th form, form, form, form -> thm.
+imp-mono-th P P' Q Q' Th :-
+  imp-trans-th (P --> Q) (P' --> Q) (P' --> Q') Th1, imp-trans-th P' Q Q' Th2,
+  imp-swap {imp-trans-th P' P Q} Th3,
+  imp-trans Th3 {imp-swap {imp-trans Th2 Th1}} Th.
+
+% |- true
+func truth -> thm.
+truth Th :- modusponens {iff-imp2 {axiom-true}} {imp-refl bot} Th.
+
+% |- p ==> q  gives  |- ~q ==> ~p
+func contrapos thm -> thm.
+contrapos Th R :- dest-imp Th P Q,
+  imp-trans {imp-trans {iff-imp1 {axiom-not Q}} {imp-add-concl bot Th}} {iff-imp2 {axiom-not P}} R.
+
+% |- p /\ q ==> p, and |- p /\ q ==> q
+func and-left form, form -> thm.
+and-left P Q Th :- imp-add-assum P {axiom-addimp bot Q} Th1,
+  right-doubleneg {imp-add-concl bot Th1} Th2, imp-trans {iff-imp1 {axiom-and P Q}} Th2 Th.
+
+func and-right form, form -> thm.
+and-right P Q Th :- axiom-addimp (Q --> bot) P Th1,
+  right-doubleneg {imp-add-concl bot Th1} Th2, imp-trans {iff-imp1 {axiom-and P Q}} Th2 Th.
+
+% |- p1 /\ ... /\ pn ==> pi for each i
+func conjths form -> list thm.
+conjths (P && Q) [Th|Ths] :- !, and-left P Q Th, and-right P Q R,
+  std.map {conjths Q} (imp-trans R) Ths.
+conjths F [Th] :- imp-refl F Th.
+
+% |- p ==> q ==> p /\ q
+func and-pair form, form -> thm.
+and-pair P Q Th :- iff-imp2 {axiom-and P Q} Th1,
+  imp-swap-th (P --> (Q --> bot)) Q bot Th2,
+  imp-add-assum P {imp-trans2 Th2 Th1} Th3,
+  modusponens Th3 {imp-swap {imp-refl (P --> (Q --> bot))}} Th.
+
+% |- p /\ q ==> r  gives  |- p ==> q ==> r
+func shunt thm -> thm.
+shunt Th R :- dest-imp Th (P && Q) _,
+  modusponens {imp-add-assum P {imp-add-assum Q Th}} {and-pair P Q} R.
+
+% |- p ==> q ==> r  gives  |- p /\ q ==> r
+func unshunt thm -> thm.
+unshunt Th R :- dest-imp Th P (Q --> _),
+  imp-trans-chain [{and-left P Q}, {and-right P Q}] Th R.
+
+% |- (p <=> q) <=> (p ==> q) /\ (q ==> p)  (Harrison's second definition)
+func iff-def form, form -> thm.
+iff-def P Q Th :- and-pair (P --> Q) (Q --> P) Th1,
+  imp-antisym {imp-trans-chain [{axiom-iffimp1 P Q}, {axiom-iffimp2 P Q}] Th1}
+    {unshunt {axiom-impiff P Q}} Th.
+
+% The expansion of a defined connective.
+func expand-connective form -> thm.
+expand-connective top Th :- !, axiom-true Th.
+expand-connective (neg P) Th :- !, axiom-not P Th.
+expand-connective (P && Q) Th :- !, axiom-and P Q Th.
+expand-connective (P || Q) Th :- !, axiom-or P Q Th.
+expand-connective (P <--> Q) Th :- !, iff-def P Q Th.
+expand-connective (ex P) Th :- axiom-exists P Th.
+
+func eliminate-connective form -> thm.
+eliminate-connective F Th :- not (negativef F), !, iff-imp1 {expand-connective F} Th.
+eliminate-connective F Th :- imp-add-concl bot {iff-imp2 {expand-connective {negatef F}}} Th.
+
+% [|- ((p ==> q) ==> false) ==> (q ==> false); |- ((p ==> q) ==> false) ==> p]
+func imp-false-conseqs form, form -> list thm.
+imp-false-conseqs P Q [Th1, Th2] :-
+  right-doubleneg {imp-add-concl bot {imp-add-assum P {ex-falso Q}}} Th1,
+  imp-add-concl bot {imp-insert P {imp-refl Q}} Th2.
+
+% |- p ==> (q ==> false) ==> r  gives  |- ((p ==> q) ==> false) ==> r
+func imp-false-rule thm -> thm.
+imp-false-rule Th R :- dest-imp Th P S, funpow 2 antecedent S Q,
+  imp-trans-chain {imp-false-conseqs P Q} Th R.
+
+% |- (p ==> false) ==> r and |- q ==> r give |- (p ==> q) ==> r
+func imp-true-rule thm, thm -> thm.
+imp-true-rule Th1 Th2 R :- funpow 2 antecedent {concl Th1} P, antecedent {concl Th2} Q,
+  right-doubleneg {imp-add-concl bot Th1} Th3, imp-add-concl bot Th2 Th4,
+  imp-swap {imp-truefalse P Q} Th5,
+  imp-add-concl bot {imp-trans-chain [Th3, Th4] Th5} Th6,
+  imp-swap {imp-refl ((P --> Q) --> bot)} Th7,
+  right-doubleneg {imp-trans Th7 Th6} R.
+
+% |- p ==> -p ==> q
+func imp-contr form, form -> thm.
+imp-contr P Q Th :- negativef P, !, imp-add-assum {negatef P} {ex-falso Q} Th.
+imp-contr P Q Th :- imp-swap {imp-add-assum P {ex-falso Q}} Th.
+
+% |- (p0 ==> p1 ==> ... ==> pn ==> q) ==> pn ==> p0 ==> p1 ==> .. p(n-1) ==> q
+func imp-front-th int, form -> thm.
+imp-front-th 0 F Th :- !, imp-refl F Th.
+imp-front-th N (P --> QR) Th :- N1 is N - 1,
+  imp-add-assum P {imp-front-th N1 QR} Th1,
+  funpow 2 consequent {concl Th1} (Q' --> R'),
+  imp-trans Th1 {imp-swap-th P Q' R'} Th.
+
+% |- p0 ==> ... ==> pn ==> q  gives  |- pn ==> p0 ==> ... p(n-1) ==> q
+func imp-front int, thm -> thm.
+imp-front N Th R :- modusponens {imp-front-th N {concl Th}} Th R.
+
+% ---------------------------------------------------------------------------
+% Propositional tableaux: lcfptab Fms Lits gives
+% |- fm1 ==> ... ==> fmn ==> lit1 ==> ... ==> false.
+
+func lcfptab list form, list form -> thm.
+lcfptab [bot|Fl] Lits Th :- !, ex-falso {std.fold-right {append Fl Lits} bot mk-imp} Th.
+lcfptab [(P --> Q)|Fl] Lits Th :- P == Q, !, add-assum (P --> Q) {lcfptab Fl Lits} Th.
+lcfptab [((P --> Q) --> bot)|Fl] Lits Th :- !,
+  imp-false-rule {lcfptab [P, (Q --> bot)|Fl] Lits} Th.
+lcfptab [(P --> Q)|Fl] Lits Th :- not (Q = bot), !,
+  imp-true-rule {lcfptab [(P --> bot)|Fl] Lits} {lcfptab [Q|Fl] Lits} Th.
+lcfptab [P|Fl] Lits Th :- literal-or-forall P, !,
+  if (std.mem! Lits {negatef P})
+     (lcfptab.close P Fl Lits Th)
+     (imp-front {std.length Fl} {lcfptab Fl [P|Lits]} Th).
+lcfptab [F|Fl] Lits Th :- eliminate-connective F Th1,
+  imp-trans Th1 {lcfptab [{consequent {concl Th1}}|Fl] Lits} Th.
+
+% An atom, a universal formula, or the negation of one.
+func literal-or-forall form.
+literal-or-forall (atom _ _).
+literal-or-forall (all _).
+literal-or-forall ((atom _ _) --> bot).
+literal-or-forall ((all _) --> bot).
+
+% p meets its negation among the literals: l1 @ [~p] @ l2.
+func lcfptab.close form, list form, list form -> thm.
+lcfptab.close P Fl Lits Th :- index-of {negatef P} Lits 0 I, std.split-at I Lits L1 [_|L2],
+  imp-contr P {std.fold-right L2 bot mk-imp} Th0,
+  std.fold-right {append Fl L1} Th0 imp-insert Th.
+
+func mk-imp form, form -> form.
+mk-imp P Q (P --> Q).
+
+% The position of X in a list (Harrison's index).
+func index-of A, list A, int -> int.
+index-of X [Y|_] I I :- X == Y, !.
+index-of X [_|Ys] I J :- I1 is I + 1, index-of X Ys I1 J.
+
+% Tautologies proved by the tableau.
+func lcftaut form -> thm.
+lcftaut P Th :- modusponens {axiom-doubleneg P} {lcfptab [{negatef P}] []} Th.

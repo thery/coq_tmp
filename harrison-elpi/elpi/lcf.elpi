@@ -1,0 +1,132 @@
+% LCF-style kernel for a Tarski-style Hilbert system of first-order logic
+% (Harrison's lcf.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% What "LCF-style" means here. In OCaml, thm is an abstract type: only the
+% functions of the module Proven can make one, so every theorem has been
+% made by the rules below. Elpi has no abstract types; this kernel uses
+% Elpi's own means instead:
+%
+% 1. The constructor of theorems is not a declared constant but a fresh
+%    one, made by `pi mk\` when `lcf G` starts: the rules of the kernel are
+%    local rules added (with ==>) in its scope, and no source text can name
+%    it. A theorem only exists inside `lcf G`: a variable created outside
+%    cannot be bound to a term containing mk (Elpi's scoping check), so
+%    theorems cannot leave G; their conclusions (formulas) can.
+% 2. The theorem arguments of the rules are inputs (signatures with ->):
+%    Elpi matches them, it never instantiates the caller's terms, so a
+%    variable passed for a theorem fails, it does not become one.
+% 3. The formula and term arguments must be ground (unknowns would let a
+%    theorem change after it is made).
+%
+% What is not guaranteed: Elpi's reflective builtins can take any term
+% apart, constructor included (`name T Mk [_]` gives mk), and build a false
+% "theorem" with it, as Obj.magic would in OCaml. Code that does not use
+% them on theorems only makes theorems by the rules.
+%
+% Binders. Formulas use Elpi binders (HOAS, formulas.elpi), so the kernel
+% works up to alpha-conversion (modus ponens compares with ==, which
+% identifies alpha-equivalent formulas) and the axioms with a quantifier take
+% the body as a function: (forall x. p ==> q) ==> ... is built from
+% x\ p and x\ q. The side conditions of Harrison's axioms on variable names
+% then hold by construction: in p ==> forall x. p the binder of x does not
+% occur in p, in exists x. x = t it does not occur in t. Only gen takes a
+% variable name: it binds the free variable fvar X of a theorem.
+
+accumulate lib.
+accumulate formulas.
+accumulate fol.
+
+data thm.
+
+% The rules of the system: a theorem from theorems, formulas and terms.
+func modusponens thm, thm -> thm.
+func gen string, thm -> thm.
+func axiom-addimp form, form -> thm.
+func axiom-distribimp form, form, form -> thm.
+func axiom-doubleneg form -> thm.
+func axiom-allimp (term -> form), (term -> form) -> thm.
+func axiom-impall form -> thm.
+func axiom-existseq term -> thm.
+func axiom-eqrefl term -> thm.
+func axiom-funcong string, list term, list term -> thm.
+func axiom-predcong string, list term, list term -> thm.
+func axiom-iffimp1 form, form -> thm.
+func axiom-iffimp2 form, form -> thm.
+func axiom-impiff form, form -> thm.
+func axiom-true -> thm.
+func axiom-not form -> thm.
+func axiom-and form, form -> thm.
+func axiom-or form, form -> thm.
+func axiom-exists (term -> form) -> thm.
+func concl thm -> form.
+
+% Run G with the kernel: its rules, for a new theorem constructor mk.
+% (Each rule ends with a cut: Elpi requires it of the local rules of a
+% function.)
+pred lcf (pred).
+lcf G :- pi mk\ [
+  (pi P Q P1\ modusponens (mk (P --> Q)) (mk P1) (mk Q) :- P1 == P, !),
+  (pi X P G\ gen X (mk P) (mk G) :- quantify X P G, !),
+  (pi P Q\ axiom-addimp P Q (mk (P --> (Q --> P))) :- ground [P, Q], !),
+  (pi P Q R\ axiom-distribimp P Q R (mk ((P --> (Q --> R)) --> ((P --> Q) --> (P --> R)))) :-
+     ground [P, Q, R], !),
+  (pi P\ axiom-doubleneg P (mk (((P --> bot) --> bot) --> P)) :- ground [P], !),
+  (pi P Q\ axiom-allimp P Q (mk (all (x\ P x --> Q x) --> (all P --> all Q))) :-
+     ground [all P, all Q], !),
+  (pi P\ axiom-impall P (mk (P --> all (_\ P))) :- ground [P], !),
+  (pi T\ axiom-existseq T (mk (ex x\ atom "=" [x, T])) :- ground-term T, !),
+  (pi T\ axiom-eqrefl T (mk (atom "=" [T, T])) :- ground-term T, !),
+  (pi F Ls Rs C\ axiom-funcong F Ls Rs (mk C) :- ground-terms Ls, ground-terms Rs,
+     eq-imps Ls Rs (atom "=" [fn F Ls, fn F Rs]) C, !),
+  (pi P Ls Rs C\ axiom-predcong P Ls Rs (mk C) :- ground-terms Ls, ground-terms Rs,
+     eq-imps Ls Rs (atom P Ls --> atom P Rs) C, !),
+  (pi P Q\ axiom-iffimp1 P Q (mk ((P <--> Q) --> (P --> Q))) :- ground [P, Q], !),
+  (pi P Q\ axiom-iffimp2 P Q (mk ((P <--> Q) --> (Q --> P))) :- ground [P, Q], !),
+  (pi P Q\ axiom-impiff P Q (mk ((P --> Q) --> ((Q --> P) --> (P <--> Q)))) :- ground [P, Q], !),
+  (axiom-true (mk (top <--> (bot --> bot))) :- !),
+  (pi P\ axiom-not P (mk (neg P <--> (P --> bot))) :- ground [P], !),
+  (pi P Q\ axiom-and P Q (mk ((P && Q) <--> ((P --> (Q --> bot)) --> bot))) :- ground [P, Q], !),
+  (pi P Q\ axiom-or P Q (mk ((P || Q) <--> neg (neg P && neg Q))) :- ground [P, Q], !),
+  (pi P\ axiom-exists P (mk (ex P <--> neg (all x\ neg (P x)))) :- ground [ex P], !),
+  (pi P\ concl (mk P) P :- !)
+] ==> G.
+
+% s1 = t1 ==> ... ==> sn = tn ==> F (Harrison's itlist2 of the congruence
+% axioms).
+func eq-imps list term, list term, form -> form.
+eq-imps [] [] F F.
+eq-imps [S|Ss] [T|Ts] F (atom "=" [S, T] --> G) :- eq-imps Ss Ts F G.
+
+% The formulas and terms have no unknowns.
+func ground list form.
+ground Fs :- ground_term Fs.
+
+func ground-term term.
+ground-term T :- ground_term T.
+
+func ground-terms list term.
+ground-terms Ts :- ground_term Ts.
+
+% ---------------------------------------------------------------------------
+% Harrison's auxiliary functions (used by the derived rules).
+
+% The term S occurs in T.
+func occurs-in term, term.
+occurs-in S T :- S == T, !.
+occurs-in S (fn _ As) :- std.exists! As (occurs-in S).
+
+% The term T occurs free in F (bound variables are binders: they never
+% capture the variables of T).
+func free-in term, form.
+free-in T (atom _ As) :- !, std.exists! As (occurs-in T).
+free-in T (all P) :- !, pi x\ free-in T (P x).
+free-in T (ex P) :- !, pi x\ free-in T (P x).
+free-in T F :- sub F G, free-in T G, !.
+
+% Printed theorem: |- p.
+func pp-thm thm -> string.
+pp-thm Th S :- concl Th F, S is "|- " ^ {pp F}.

@@ -19,7 +19,7 @@
     <div>
       <div class="kicker">Automated reasoning · <span class="nocase">λProlog</span> · in your browser</div>
       <h1>Harrison's <em>Handbook of Practical Logic</em>, in Elpi</h1>
-      <p class="lead">How does a computer prove a theorem of logic? This page builds the classic answers one by one: truth tables, DPLL, Skolem functions, unification, tableaux, resolution, MESON, rewriting and completion. Each procedure is explained with pictures, and each one runs here, in a logic programming language, on examples you can edit.</p>
+      <p class="lead">How does a computer prove a theorem of logic? This page builds the classic answers one by one, following the book: truth tables, DPLL, Stålmarck's method and BDDs; Skolem functions, unification, tableaux, resolution, Prolog and MESON; equality, rewriting and completion; decision procedures for logic, arithmetic and geometry; a small proof kernel in the style of LCF, with tactics; and Gödel's theorems. Each procedure is explained with pictures, and each one runs here, in a logic programming language, on examples you can edit.</p>
       <div class="cta"><a class="primary" href="#elpi">Start with Elpi in 5 minutes</a><a class="ghost" href="#formulas">Jump to the logic</a></div>
       <div class="status-line elpi-status"><span class="dot busy"></span>Starting Elpi…</div>
     </div>
@@ -56,19 +56,45 @@
     <li><a href="#propexamples"><span class="n">3</span>Puzzles as formulas</a></li>
     <li><a href="#defcnf"><span class="n">4</span>Definitional CNF</a></li>
     <li><a href="#dp"><span class="n">5</span>Davis–Putnam and DPLL</a></li>
+    <li><a href="#stal"><span class="n">6</span>Stålmarck's method</a></li>
+    <li><a href="#bdd"><span class="n">7</span>BDDs</a></li>
     <li class="part">First-order logic</li>
-    <li><a href="#fol"><span class="n">6</span>Terms and variables</a></li>
-    <li><a href="#skolem"><span class="n">7</span>Prenex form, Skolem</a></li>
-    <li><a href="#herbrand"><span class="n">8</span>Herbrand's method</a></li>
-    <li><a href="#unif"><span class="n">9</span>Unification</a></li>
-    <li><a href="#tableaux"><span class="n">10</span>Tableaux</a></li>
-    <li><a href="#resolution"><span class="n">11</span>Resolution</a></li>
-    <li><a href="#meson"><span class="n">12</span>MESON</a></li>
+    <li><a href="#fol"><span class="n">8</span>Terms and variables</a></li>
+    <li><a href="#skolem"><span class="n">9</span>Prenex form, Skolem</a></li>
+    <li><a href="#herbrand"><span class="n">10</span>Herbrand's method</a></li>
+    <li><a href="#unif"><span class="n">11</span>Unification</a></li>
+    <li><a href="#tableaux"><span class="n">12</span>Tableaux</a></li>
+    <li><a href="#resolution"><span class="n">13</span>Resolution</a></li>
+    <li><a href="#prolog"><span class="n">14</span>Horn clauses, Prolog</a></li>
+    <li><a href="#meson"><span class="n">15</span>MESON</a></li>
+    <li><a href="#skolems"><span class="n">16</span>Skolemising a set</a></li>
     <li class="part">Equality</li>
-    <li><a href="#cong"><span class="n">13</span>Congruence closure</a></li>
-    <li><a href="#rewrite"><span class="n">14</span>Rewriting</a></li>
-    <li><a href="#order"><span class="n">15</span>Term orderings</a></li>
-    <li><a href="#completion"><span class="n">16</span>Knuth–Bendix</a></li>
+    <li><a href="#equal"><span class="n">17</span>Equality axioms</a></li>
+    <li><a href="#cong"><span class="n">18</span>Congruence closure</a></li>
+    <li><a href="#rewrite"><span class="n">19</span>Rewriting</a></li>
+    <li><a href="#order"><span class="n">20</span>Term orderings</a></li>
+    <li><a href="#completion"><span class="n">21</span>Knuth–Bendix</a></li>
+    <li><a href="#eqelim"><span class="n">22</span>Equality elimination</a></li>
+    <li><a href="#paramodulation"><span class="n">23</span>Paramodulation</a></li>
+    <li class="part">Decidable problems</li>
+    <li><a href="#decidable"><span class="n">24</span>Decidable fragments</a></li>
+    <li><a href="#qelim"><span class="n">25</span>Quantifier elimination</a></li>
+    <li><a href="#num"><span class="n">26</span>Numbers</a></li>
+    <li><a href="#cooper"><span class="n">27</span>Presburger arithmetic</a></li>
+    <li><a href="#complex"><span class="n">28</span>Complex numbers</a></li>
+    <li><a href="#real"><span class="n">29</span>Real numbers</a></li>
+    <li><a href="#grobner"><span class="n">30</span>Gröbner bases</a></li>
+    <li><a href="#geom"><span class="n">31</span>Geometry</a></li>
+    <li><a href="#interpolation"><span class="n">32</span>Craig interpolation</a></li>
+    <li><a href="#combining"><span class="n">33</span>Nelson–Oppen</a></li>
+    <li class="part">Interactive proof</li>
+    <li><a href="#lcf"><span class="n">34</span>An LCF kernel</a></li>
+    <li><a href="#lcfprop"><span class="n">35</span>Propositional rules</a></li>
+    <li><a href="#folderived"><span class="n">36</span>First-order rules</a></li>
+    <li><a href="#lcffol"><span class="n">37</span>A prover with proofs</a></li>
+    <li><a href="#tactics"><span class="n">38</span>Tactics, Mizar proofs</a></li>
+    <li class="part">Limitations</li>
+    <li><a href="#limitations"><span class="n">39</span>Gödel's theorems</a></li>
     <li class="part">End</li>
     <li><a href="#credits"><span class="n">©</span>Credits</a></li>
   </ol>
@@ -84,7 +110,7 @@
   <p>This page gives a new version of those procedures, written in <strong>Elpi</strong>. Elpi is a version of the logic programming language <strong>λProlog</strong> <a class="wp" href="https://en.wikipedia.org/wiki/Lambda_Prolog" target="_blank" rel="noopener">(Wikipedia)</a>. On the book's examples, the Elpi programs compute the same results as Harrison's programs. They are written in Elpi's own way. Three jobs that a program usually does by hand are done by Elpi itself: renaming variables, solving equations between terms, and searching with the undoing of choices that fail.</p>
   <p>Everything runs in your browser. Elpi has been compiled to WebAssembly, a format that browsers run (or to JavaScript, for browsers that cannot run this WebAssembly), and the Elpi files are loaded into it. Nothing is sent anywhere.</p>
   <div class="how">
-    <div><span class="ic">✎</span><p><b>Every query box can be edited.</b> Each box (marked ✎) holds an Elpi <em>query</em>: a question asked to the program. Change it as you like (a formula, a number, or a whole new query), then press <b>Run</b> or Ctrl+Enter. While you type, Elpi's language server checks the query: an unknown name or a type error is underlined in red (point at it to read the message), the types of the variables and of the predicates appear in grey after them, and pointing at a name shows its type, what it does and where it is defined. The result shows first the lines that the query printed, then the values found for its variables (the words that start with a capital letter). A mark says <span class="c-good">success</span>, or <span class="c-bad">no solution</span> when Elpi finds no way to make the query true. The test examples at the end of each chapter load into a box of the same kind; there the mark says whether the result is the expected one. A query stops after 30 seconds, or when you press <b>Stop</b>.</p></div>
+    <div><span class="ic">✎</span><p><b>Every query box can be edited.</b> Each box (marked ✎) holds an Elpi <em>query</em>: a question asked to the program. Change it as you like (a formula, a number, or a whole new query), then press <b>Run</b> or Ctrl+Enter. While you type, Elpi's language server checks the query: an unknown name or a type error is underlined in red (point at it to read the message), the types of the variables and of the predicates appear in grey after them, and pointing at a name shows its type, what it does and where it is defined. The result shows first the lines that the query printed, then the values found for its variables (the words that start with a capital letter). A mark says <span class="c-good">success</span>, or <span class="c-bad">no solution</span> when Elpi finds no way to make the query true. The test examples at the end of each chapter load into a box of the same kind; there the mark says whether the result is the expected one. A query stops after 30 seconds, or when you press <b>Stop</b>. A test example that takes more than 5 seconds with Elpi compiled for a computer is shown in red, with that time: <b>Run all</b> leaves it out, as the browser is several times slower, but you can still run it on its own. Nine chapters (BDDs, chapter 7, and those with arithmetic, chapters 26 to 31, 33 and 39) need integers larger than the browser's Elpi has: their code is shown, but their examples run only outside the browser.</p></div>
     <div><span class="ic">›</span><p><b>Step-by-step drawings.</b> Most pictures have a <b>Next step</b> button. Each press shows one step of the procedure. The text under the picture says what changed and why, and boxes under the drawing write out the current state (for example the current substitution, or the current clauses).</p></div>
     <div><span class="ic">\\</span><p><b>Writing formulas.</b> In queries, a formula is text inside an Elpi string, for example <code>"p ∧ q ⇒ p"</code>. The symbols are <code>¬</code> not, <code>∧</code> and, <code>∨</code> or, <code>⇒</code> implies, <code>⇔</code> if and only if, <code>∀x.</code> for all x, <code>∃x.</code> there exists x, <code>⊤</code> true and <code>⊥</code> false. Harrison's code writes them in plain ASCII: <code>~ /\ \/ ==&gt; &lt;=&gt; forall exists true false</code>. The parser reads both forms. In an Elpi string each backslash must be doubled (<code>"p /\\ q"</code>), so the symbols are easier to type here.<sup class="fn"><a href="#note-notation" id="ref-notation">1</a></sup></p></div>
   </div>
@@ -188,7 +214,7 @@
 
   <h3>Hypothetical reasoning: <code>==&gt;</code></h3>
   <p><code>H ==&gt; G</code> adds the clause H to the program, then proves G. A list <code>[H1, H2] ==&gt; G</code> adds several clauses at once. The addition is <em>local</em>: H is removed as soon as G is proved, and also when Elpi backtracks out of G. The provers use it to keep a set of facts that grows and shrinks with the search: the literals of a branch, the clauses of a problem, the rules of a rewriting system. They need no list or table for these facts.</p>
-  <p><code>H =!=&gt; G</code> is the same, with a cut <code>!</code> put at the end of H: once the added rule has been used, Elpi does not try the other rules of the same relation. Chapter 6 uses it to change, for one goal, what a relation does on one value. (Older λProlog code writes <code>=&gt;</code> for <code>==&gt;</code>.)</p>
+  <p><code>H =!=&gt; G</code> is the same, with a cut <code>!</code> put at the end of H: once the added rule has been used, Elpi does not try the other rules of the same relation. Chapter 8 uses it to change, for one goal, what a relation does on one value. (Older λProlog code writes <code>=&gt;</code> for <code>==&gt;</code>.)</p>
   <figure class="fig stepper">
     <svg viewBox="0 0 560 180" style="max-width:560px;margin:0 auto">
       <text x="20" y="22" class="t-sans t-small">program</text>
@@ -229,7 +255,7 @@
   <p class="explain">F is the formula ∀x. P(x). <code>F = all G</code> gives G, the body of the quantifier: a function. H is <code>G (fn "a" [])</code>, the body with the constant a in place of x, that is P(a). In answers, new constants and bound variables are printed <code>c0</code>, <code>c1</code>…</p>
 
   <h3>Two attributes you will meet</h3>
-  <p><code>:index (…)</code>, written before a <code>pred</code>, tells Elpi which arguments to look at to find quickly the clauses that match a call, and how deep to look into them. <code>:nooc</code> turns off the occurs check (see chapter 9) when the outputs of a relation are bound. The page uses it only where those outputs are new variables that receive pieces of the inputs: there the check can never fail, and skipping it saves time on large terms.</p>
+  <p><code>:index (…)</code>, written before a <code>pred</code>, tells Elpi which arguments to look at to find quickly the clauses that match a call, and how deep to look into them. <code>:nooc</code> turns off the occurs check (see chapter 11) when the outputs of a relation are bound. The page uses it only where those outputs are new variables that receive pieces of the inputs: there the check can never fail, and skipping it saves time on large terms.</p>
   <details class="src" data-file="intro.elpi"></details>
 </section>
 
@@ -242,7 +268,7 @@
     <div class="def"><b>All solutions</b><code>solutions P L</code> puts in the list L every X for which <code>P X</code> holds, in the order in which the search finds them. For example, with P "is a child of ada", L is <code>["bea"]</code>.</div>
     <div class="def"><b>Iterative deepening</b>Run a search with the bound 0, then 1, then 2, and so on, until it succeeds. The bound limits the size of a proof. So the smallest proof is found first, and the search never runs for ever down one endless branch. <a class="wp" href="https://en.wikipedia.org/wiki/Iterative_deepening_depth-first_search" target="_blank" rel="noopener">(Wikipedia)</a></div>
   </div>
-<pre class="elpi" data-src="lib.elpi:221-224"></pre>
+<pre class="elpi" data-src="lib.elpi:229-232"></pre>
   <p><code>deepen M Next G N</code> has four arguments: M is the first bound, Next is a function that gives the next bound, G is the search (a relation that takes a bound), and N is the result, the first bound for which G succeeds. Clause 1: if G succeeds with M, the answer is M, and the cut <code>!</code> stops there. Clause 2: otherwise, try again from the next bound, <code>{Next M}</code>.</p>
   <p>Bounds are often written as unary numbers: <code>z</code> is 0, <code>s z</code> is 1, <code>s (s z)</code> is 2. A clause uses one unit of the bound by matching <code>s N</code> in its head, with no arithmetic: N is what is left.</p>
   <div class="runner" data-main="intro.elpi"><textarea>setify [3, 1, 2, 1] S, union [1, 3] [2, 4] U</textarea></div>
@@ -337,7 +363,7 @@
   <div class="runner" data-main="prop-examples.elpi"><textarea>valuation-goal-of "p ∧ ¬q"</textarea></div>
   <p class="explain"><code>valuation-goal-of</code> reads the formula, runs <code>valuation-goal</code> on it and prints what it gets. The value of p is an Elpi variable, printed X0, and the value of q is another one, X1; both still have no value. The goal is written with them: X0 = tt , not (X1 = tt).</p>
   <p>To decide a tautology, search for a valuation that makes the formula false. <code>falsifiable G Vs</code> takes the goal G and the list Vs of its Elpi variables. Its clauses: when every variable has a value, check that G fails; otherwise give the first variable the value tt and go on, and if that fails, give it ff. Backtracking goes through the valuations one by one and stops at the first that makes the formula false. <code>tautology F</code> builds the goal and succeeds when no such valuation exists.</p>
-<pre class="elpi" data-src="prop.elpi:81-88"></pre>
+<pre class="elpi" data-src="prop.elpi:84-91"></pre>
   <figure class="fig stepper">
     <script type="application/json" class="tree">{"gx": 26, "tree":
       {"t": "p ∨ q ⇒ p", "k": "plain", "c": [
@@ -398,7 +424,7 @@
     <figcaption><b>From a formula to clauses.</b> Each tree is the formula at one stage; the boxes on the right are the clauses.</figcaption>
   </figure>
   <p>In Elpi each transformation is a function with one clause for each shape of formula. Here are four clauses of NNF. <code>nnf.raw F G</code> takes the formula F and gives its NNF G. The second clause reads: the NNF of ¬(P ∧ Q) is P1 ∨ Q1, where P1 is the NNF of ¬P and Q1 the NNF of ¬Q. The cut <code>!</code> stops Elpi from trying the later clauses.</p>
-<pre class="elpi" data-src="prop.elpi:169,175-177"></pre>
+<pre class="elpi" data-src="prop.elpi:172,178-180"></pre>
   <p>Clauses are kept as sets, and the CNF is simplified in two ways. A clause that contains both p and ¬p, such as {p, ¬p, q}, is always true: it is dropped. A clause that contains another clause of the set, such as {p, q} when {p} is there, says less than it: it is dropped too.</p>
   <div class="runner" data-main="prop-examples.elpi"><textarea>equivalent-forms [nnf, cnf, dnf] "¬(p ∧ (q ⇒ r))"</textarea></div>
   <div class="examples" data-file="prop" data-intro="Truth tables decide whether small formulas are tautologies. The other examples print a formula, then its simplified form, its negation normal form, its disjunctive normal form or its conjunctive normal form."></div>
@@ -553,9 +579,55 @@
   <details class="src" data-file="dp.elpi"></details>
 </section>
 
+<!-- ================================================================ STAL -->
+<section class="chapter" id="stal">
+  <header><div class="chnum">6</div><div><h2>Stålmarck's method <span class="file-tag">stal.elpi</span></h2><div class="sub">Tautologies by simple rules and case splits</div></div></header>
+  <div class="idea">
+    <p>The question, as in chapter 5: is a propositional formula a tautology? Stålmarck's method <a class="wp" href="https://en.wikipedia.org/wiki/St%C3%A5lmarck%27s_method" target="_blank" rel="noopener">(Wikipedia)</a> assumes that the formula is false and looks for a contradiction. It does not try all the valuations. It keeps a list of literals known to be equal (or opposite), and adds more with simple rules:</p>
+    <ol>
+      <li>Give each compound part of the formula a new name, as in definitional CNF (chapter 4). The formula becomes a list of <dfn>triplets</dfn> v ⇔ a op b, with one connective each, for example p ⇔ q ∧ r.</li>
+      <li>Each kind of triplet has <dfn>triggers</dfn>: if two of its literals are known to be equal, others must be too. For p ⇔ q ∧ r: if p is ⊤, then q and r are ⊤; if q is ⊥, then p is ⊥; if q equals r, then p equals q.</li>
+      <li>Set the name of the whole formula to ⊥ and apply the triggers until nothing changes (<dfn>0-saturation</dfn>). If some literal becomes equal to its own negation, the formula is a tautology.</li>
+      <li>Otherwise use the <dfn>dilemma rule</dfn>: for a variable x, try x = ⊤ and x = ⊥ in turn, each saturated. If one case gives a contradiction, keep the other. If both survive, keep only the equalities found in both cases. Doing this for every variable is <dfn>1-saturation</dfn>; with a dilemma inside each case it is 2-saturation, and so on.</li>
+    </ol>
+    <p>Most formulas met in practice are proved at level 0, 1 or 2. Example: (p ⇒ q ∧ r) ⇔ (p ⇒ q) ∧ (p ⇒ r) needs one dilemma, on p.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>The literals known to be equal form classes, kept in Elpi unification variables, as in congruence closure (chapter 18). Each atom has a <dfn>cell</dfn>, a variable given by a local fact <code>cell A C</code>. While C is unbound, A stands for its class. Merging two classes binds one cell to <code>link S B</code>: the atom now has the value of B (S = <code>tt</code>) or of ¬B (S = <code>ff</code>). <code>canon</code> follows the links to the atom that stands for the class. <code>equate</code> merges the classes of two literals. When a literal would be merged with its own negation, <code>equate</code> fails: a contradiction is simply a failing goal. <code>link-roots</code> links the class of lower rank to the other one, so that the chains of links stay short.</p>
+<pre class="elpi" data-src="stal.elpi:65-66,84,87-89,95-97"></pre>
+  <p>The triggers are Elpi's <em>delayed goals</em>. <code>watch T</code> looks at the two literals of a trigger. If they are already equal, it equates the literals of its conclusion. If not, <code>declare_constraint</code> puts it to sleep on the two cells: when one of them is bound by a merge, Elpi wakes the trigger and runs it again. So the triggers fire on their own, with no list of work to do.</p>
+<pre class="elpi" data-src="stal.elpi:239,242-244,271-274"></pre>
+  <p>A case of the dilemma is a goal that is run, then forgotten. <code>branch</code> equates P with ⊥ (<code>neg top</code>) or ⊤, saturates, and writes down the classes it found as a list of numbers E; then the bindings are undone by backtracking, and the next case starts from the same state. If a case fails, it was contradictory, and the other case is kept (<code>replay</code>, or <code>equate P top</code>). If both succeed, <code>intersect</code> keeps the equalities found in both.</p>
+  <div class="runner" data-main="stal-examples.elpi"><textarea>stal-on "(p ⇒ q ∧ r) ⇔ (p ⇒ q) ∧ (p ⇒ r)" N</textarea></div>
+  <p class="explain"><code>stal-on</code> reads the formula and runs <code>stalmarck.level</code>, which tries 0-saturation, then 1-saturation, then 2-saturation. It prints each level it starts, and N is the level that found the contradiction: here 1, one dilemma. Try <code>stal-on "((p ⇒ q) ⇒ p) ⇒ p" N</code> (Peirce's law): level 0 is enough.</p>
+  <div class="examples" data-file="stal" data-intro="First the triggers of the four kinds of triplets, printed as Harrison prints them: (q,¬p) -> (p,¬⊤)(r,p) means that when q equals ¬p, then p is false and r equals p. Then formulas proved by Stålmarck's method, with the level of saturation needed (3 means: not proved by 2-saturation), among them the prime, adder and Ramsey formulas of chapter 3."></div>
+  <details class="src" data-file="stal.elpi"></details>
+</section>
+
+<!-- ================================================================= BDD -->
+<section class="chapter" id="bdd">
+  <header><div class="chnum">7</div><div><h2>Binary decision diagrams <span class="file-tag">bdd.elpi</span></h2><div class="sub">A truth table folded into a shared graph</div></div></header>
+  <div class="idea">
+    <p>The question, once more: is a propositional formula a tautology? A <dfn>binary decision diagram</dfn> (BDD) <a class="wp" href="https://en.wikipedia.org/wiki/Binary_decision_diagram" target="_blank" rel="noopener">(Wikipedia)</a> is a truth table written as a graph. Each <dfn>node</dfn> asks the value of one variable, and has two children: what the formula is when the variable is true, and when it is false. The leaves are ⊤ and ⊥. Two rules keep the graph small:</p>
+    <ol>
+      <li>The variables are always asked in the same order (here, the alphabetical order of their names).</li>
+      <li>A node is never built twice: before making a node (x, l, r), look it up in a table of the nodes already made, the <dfn>unique table</dfn>. And a node whose two children are equal is just that child.</li>
+    </ol>
+    <p>Then each formula has exactly one diagram, and a tautology is the formula whose diagram is the leaf ⊤. Example: p ∧ q ⇔ ((p ⇔ q) ⇔ p ∨ q) is a tautology, and its diagram, built piece by piece, ends as ⊤. The diagram of a conjunction is built from the diagrams of its two sides, splitting on the first variable of either; a second table, the <dfn>computed table</dfn>, remembers the conjunctions already done. Negation costs nothing: a node and its negation are the same node, reached by a positive or a negative number (<dfn>complement edges</dfn>).</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>A node is a number, its negation the opposite number; 1 is ⊤ and −1 is ⊥, as in Harrison's code. Elpi has no tables that can be changed in place, so the tables are values passed from call to call: the state <code>bdd U E N C</code> holds the unique table U, the table E from numbers to nodes, the next number N and the computed table C. The tables are Elpi's built-in maps on integers (<code>std.int.map</code>). Their keys are integers: <code>node-code</code> packs a node (variable, left child, right child) into one integer, with room for 2<sup>20</sup> nodes in each place.</p>
+<pre class="elpi" data-src="bdd.elpi:41,44,64-67"></pre>
+  <p><code>mk-node</code> makes a node with the two rules above: equal children give the child itself (clause 1), and a node whose left child is negative is stored negated, so that a node and its negation share one entry (clause 3). <code>bdd-and</code> conjoins two nodes: the leaves first, then the computed table, either way round, then a split on the first variable (<code>split-and</code>), and the result is written into the computed table.</p>
+<pre class="elpi" data-src="bdd.elpi:72-74,78-86"></pre>
+  <p>The variables get their numbers as local facts <code>var-number A I</code> (added with <code>==&gt;</code>), in the order of their names. <code>ebddtaut</code> is a variant for formulas made by definitional CNF: the definitions x ⇔ e of the left side are not expanded, x is given the diagram of e. On all the book's examples, the answers and the number of nodes made are those of Harrison's program (4 873 nodes for the adder of chapter 3, <code>mk_adder_test 4 2</code>).</p>
+  <div class="nobrowser" data-file="bdd" data-why="The keys of the tables, such as (V·2²⁰ + L)·2²¹ + R + 2²⁰, need more than 40 bits, and the Elpi of this page has 31-bit integers: the keys wrap around, different nodes get the same key, and the answers are wrong (p ∨ q ⇒ p comes out as a tautology)."></div>
+  <details class="src" data-file="bdd.elpi"></details>
+</section>
+
 <!-- ================================================================= FOL -->
 <section class="chapter" id="fol">
-  <header><div class="chnum">6</div><div><h2>Terms and variables <span class="file-tag">fol.elpi</span></h2><div class="sub">First-order logic: quantifiers over objects</div></div></header>
+  <header><div class="chnum">8</div><div><h2>Terms and variables <span class="file-tag">fol.elpi</span></h2><div class="sub">First-order logic: quantifiers over objects</div></div></header>
   <p class="idea">First-order formulas speak about objects, with variables, functions and quantifiers. Provers often <dfn>substitute</dfn> a term for a variable <a class="wp" href="https://en.wikipedia.org/wiki/Substitution_(logic)" target="_blank" rel="noopener">(Wikipedia)</a>: from ∀x. P(x) they conclude P(t) for any term t, for example P(f(a)). Substitution must take care of one trap. If t contains a variable y, and y is put under a quantifier ∀y, then the y of t is <em>captured</em>: it now means the quantified y, and the formula says something else.</p>
   <figure class="fig">
     <svg viewBox="0 0 560 150" style="max-width:560px;margin:0 auto">
@@ -587,7 +659,7 @@
 
 <!-- ============================================================== SKOLEM -->
 <section class="chapter" id="skolem">
-  <header><div class="chnum">7</div><div><h2>Prenex form and Skolem functions <span class="file-tag">skolem.elpi</span></h2><div class="sub">Getting rid of "there exists"</div></div></header>
+  <header><div class="chnum">9</div><div><h2>Prenex form and Skolem functions <span class="file-tag">skolem.elpi</span></h2><div class="sub">Getting rid of "there exists"</div></div></header>
   <div class="idea">
     <p>The question: how to remove "there exists" from a formula, so that provers only have to deal with ∀? Example: ∀x. P(x) ⇒ ∃y. Q(x, y). The steps:</p>
     <ol>
@@ -627,9 +699,9 @@
 
 <!-- ============================================================ HERBRAND -->
 <section class="chapter" id="herbrand">
-  <header><div class="chnum">8</div><div><h2>Herbrand's method <span class="file-tag">herbrand.elpi</span></h2><div class="sub">First-order proofs from propositional ones</div></div></header>
+  <header><div class="chnum">10</div><div><h2>Herbrand's method <span class="file-tag">herbrand.elpi</span></h2><div class="sub">First-order proofs from propositional ones</div></div></header>
   <div class="idea">
-    <p>The question: is a first-order formula F valid (true in every interpretation)? Example: ∃x. ∀y. P(x) ⇒ P(y). F is valid exactly when ¬F is unsatisfiable. After Skolemisation (chapter 7), ¬F has the shape ∀x. M(x), with no quantifier in M. Herbrand's theorem <a class="wp" href="https://en.wikipedia.org/wiki/Herbrand%27s_theorem" target="_blank" rel="noopener">(Wikipedia)</a> says: ∀x. M(x) is unsatisfiable exactly when some finite list of <dfn>ground instances</dfn> M(t<sub>1</sub>), …, M(t<sub>k</sub>), with terms t<sub>i</sub> without variables, is unsatisfiable as a propositional formula. The method:</p>
+    <p>The question: is a first-order formula F valid (true in every interpretation)? Example: ∃x. ∀y. P(x) ⇒ P(y). F is valid exactly when ¬F is unsatisfiable. After Skolemisation (chapter 9), ¬F has the shape ∀x. M(x), with no quantifier in M. Herbrand's theorem <a class="wp" href="https://en.wikipedia.org/wiki/Herbrand%27s_theorem" target="_blank" rel="noopener">(Wikipedia)</a> says: ∀x. M(x) is unsatisfiable exactly when some finite list of <dfn>ground instances</dfn> M(t<sub>1</sub>), …, M(t<sub>k</sub>), with terms t<sub>i</sub> without variables, is unsatisfiable as a propositional formula. The method:</p>
     <ol>
       <li>Negate F and Skolemise: ∀x. M(x).</li>
       <li>Enumerate the ground terms t<sub>1</sub>, t<sub>2</sub>, … in order of size.</li>
@@ -699,7 +771,7 @@
 
 <!-- ================================================================ UNIF -->
 <section class="chapter" id="unif">
-  <header><div class="chnum">9</div><div><h2>Unification <span class="file-tag">unif.elpi</span></h2><div class="sub">Choosing instances by solving equations</div></div></header>
+  <header><div class="chnum">11</div><div><h2>Unification <span class="file-tag">unif.elpi</span></h2><div class="sub">Choosing instances by solving equations</div></div></header>
   <div class="idea">
     <p>Herbrand's method tries ground instances one after the other, without looking at the formula. A better way: keep the variables as unknowns, and choose their values only when they are needed, for example to make P(x, g(y)) the exact opposite of ¬P(f(z), w). This means solving equations between terms, such as f(x, g(y)) = f(f(z), w). This is <dfn>unification</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Unification_(computer_science)" target="_blank" rel="noopener">(Wikipedia)</a>. The method takes the equations one at a time:</p>
     <ol>
@@ -757,7 +829,7 @@
 
 <!-- ============================================================ TABLEAUX -->
 <section class="chapter" id="tableaux">
-  <header><div class="chnum">10</div><div><h2>Tableaux <span class="file-tag">tableaux.elpi</span></h2><div class="sub">Refutation by building a tree of cases</div></div></header>
+  <header><div class="chnum">12</div><div><h2>Tableaux <span class="file-tag">tableaux.elpi</span></h2><div class="sub">Refutation by building a tree of cases</div></div></header>
   <div class="idea">
     <p>The question: is a first-order formula F valid? A tableau <a class="wp" href="https://en.wikipedia.org/wiki/Method_of_analytic_tableaux" target="_blank" rel="noopener">(Wikipedia)</a> tries to build a situation where ¬F is true, and shows that every attempt contradicts itself. Example: (∀x. P(x) ∨ Q(x)) ⇒ ∃x. P(x) ∨ Q(x). The tableau is a tree of formulas; a path from the root down is a <dfn>branch</dfn>, the list of formulas assumed true together. The method:</p>
     <ol>
@@ -817,11 +889,11 @@
 
 <!-- ========================================================== RESOLUTION -->
 <section class="chapter" id="resolution">
-  <header><div class="chnum">11</div><div><h2>Resolution <span class="file-tag">resolution.elpi</span></h2><div class="sub">One rule, until the empty clause</div></div></header>
+  <header><div class="chnum">13</div><div><h2>Resolution <span class="file-tag">resolution.elpi</span></h2><div class="sub">One rule, until the empty clause</div></div></header>
   <div class="idea">
     <p>The question: is a first-order formula F valid? Example: from P(a) and ∀x. P(x) ⇒ P(f(x)), does P(f(f(a))) follow? Resolution <a class="wp" href="https://en.wikipedia.org/wiki/Resolution_(logic)" target="_blank" rel="noopener">(Wikipedia)</a> uses one rule. Two clauses {L} ∪ A and {¬L′} ∪ B, where the literals L and L′ unify with the unifier σ, give the new clause (A ∪ B)σ, their <dfn>resolvent</dfn>. Example: {P(a)} and {¬P(x), P(f(x))} give {P(f(a))}, with σ = x := a. The method:</p>
     <ol>
-      <li>Negate F, Skolemise it (chapter 7) and turn it into clauses (chapter 2). The variables of a clause mean "for all".</li>
+      <li>Negate F, Skolemise it (chapter 9) and turn it into clauses (chapter 2). The variables of a clause mean "for all".</li>
       <li>Choose two clauses with opposite literals that unify, and add their resolvent.</li>
       <li>Stop when the empty clause □ appears: the clauses contradict each other, so F is proved.</li>
     </ol>
@@ -866,9 +938,35 @@
   <details class="src" data-file="resolution.elpi"></details>
 </section>
 
+<!-- ============================================================== PROLOG -->
+<section class="chapter" id="prolog">
+  <header><div class="chnum">14</div><div><h2>Horn clauses and Prolog <span class="file-tag">prolog.elpi</span></h2><div class="sub">A Prolog interpreter, written in a Prolog</div></div></header>
+  <div class="idea">
+    <p>A <dfn>Horn clause</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Horn_clause" target="_blank" rel="noopener">(Wikipedia)</a> is a clause with at most one positive literal, such as {¬A<sub>1</sub>, …, ¬A<sub>k</sub>, C}. It reads as a rule: "C if A<sub>1</sub> and … and A<sub>k</sub>". For such clauses, resolution (chapter 13) needs only one simple strategy, <dfn>backward chaining</dfn>: to prove a goal, pick a rule whose conclusion unifies with it, and prove the assumptions of the rule instead, one after the other, depth first. This is how Prolog <a class="wp" href="https://en.wikipedia.org/wiki/Prolog" target="_blank" rel="noopener">(Wikipedia)</a> runs.</p>
+    <p>Harrison writes a small Prolog interpreter in OCaml. The rules are written as in Prolog, for example the two rules of list concatenation:</p>
+    <div class="defs">
+      <div class="def"><b>append(nil, L, L)</b>the empty list followed by L is L.</div>
+      <div class="def"><b>append(H::T, L, H::A) :- append(T, L, A)</b>H::T followed by L is H::A when T followed by L is A.</div>
+    </div>
+    <p>The goal append(X, 3::4::nil, 1::2::3::4::nil) asks for the X that, followed by 3::4::nil, gives 1::2::3::4::nil. The interpreter answers X = 1::2::nil. <code>hornprove</code> uses the same backward chaining to prove first-order formulas whose clauses are all Horn clauses, with iterative deepening (chapter 0) on the depth.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>Elpi is itself a Prolog, so this file does the work twice. First Harrison's interpreter, where the rules are data. A rule is a closure over its variables (chapter 8): taking a fresh instance of it (<code>fresh-instance</code>) gives it new Elpi unknowns, which is the renaming that the OCaml code does with a counter. Its conclusion C is unified with the goal G by Elpi's own unification (<code>C = G</code>), and trying the next rule is Elpi's backtracking into <code>std.mem</code>. N bounds the depth (−1: no bound).</p>
+<pre class="elpi" data-src="prolog.elpi:34-37"></pre>
+  <p>Second, the same rules run by Elpi directly. Each rule becomes an Elpi program clause <code>pi x\ holds C :- std.forall As holds</code> ("C holds if every assumption holds"), the rules are added to the program with <code>==&gt;</code>, and the goal is just an Elpi query <code>holds G</code>. The interpreter above is what Elpi does by itself: on the sort example of the book, the interpreter takes about three times as long as Elpi run directly, which is close to the speed of Harrison's interpreter compiled from OCaml.</p>
+<pre class="elpi" data-src="prolog.elpi:132-133,138-140"></pre>
+  <div class="runner" data-main="prolog-examples.elpi"><textarea>Rs = ["append(nil,L,L)", "append(H::T,L,H::A) :- append(T,L,A)"],
+G = "append(X,3::4::nil,1::2::3::4::nil)",
+prolog Rs G E1, show-equations "Harrison's interpreter" E1,
+elpi-prolog Rs G E2, show-equations "Elpi itself" E2</textarea></div>
+  <p class="explain">The query runs the goal G with the two rules of <code>append</code>, once with the interpreter (<code>prolog</code>) and once as Elpi clauses (<code>elpi-prolog</code>), and prints the values found for the variables of the goal: X = 1::2::nil both times. Try the goal <code>"append(1::2::nil,Y,1::2::3::4::nil)"</code>, which asks for the end Y of the list.</p>
+  <div class="examples" data-file="prolog" data-intro="hornprove on a problem of Pelletier's list (p32, proved at depth 8) and on clauses that are not Horn clauses, where it fails, as Harrison's does; then Prolog programs: the order ≤ on numbers written S(S(0)), concatenation of lists, and Harrison's sort by permutations, each run by the interpreter and by Elpi itself. Where a variable stays unknown, Harrison's code writes _3 and Elpi an unknown."></div>
+  <details class="src" data-file="prolog.elpi"></details>
+</section>
+
 <!-- =============================================================== MESON -->
 <section class="chapter" id="meson">
-  <header><div class="chnum">12</div><div><h2>MESON <span class="file-tag">meson.elpi</span></h2><div class="sub">Model elimination: Prolog, plus one rule</div></div></header>
+  <header><div class="chnum">15</div><div><h2>MESON <span class="file-tag">meson.elpi</span></h2><div class="sub">Model elimination: Prolog, plus one rule</div></div></header>
   <div class="idea">
     <p>The question: is a first-order formula F valid? Example: from ∀x. P(x) ⇒ Q(x) and P(a), does Q(a) follow? MESON (model elimination <a class="wp" href="https://en.wikipedia.org/wiki/Model_elimination" target="_blank" rel="noopener">(Wikipedia)</a>) turns the clauses of ¬F into Prolog rules and runs a Prolog search for a contradiction, with one extra rule. The method:</p>
     <ol>
@@ -920,9 +1018,47 @@
   <details class="src" data-file="meson.elpi"></details>
 </section>
 
+<!-- ============================================================= SKOLEMS -->
+<section class="chapter" id="skolems">
+  <header><div class="chnum">16</div><div><h2>Skolemising a set of formulas <span class="file-tag">skolems.elpi</span></h2><div class="sub">One supply of new functions for several formulas</div></div></header>
+  <p class="idea">Skolemisation (chapter 9) replaces each "there exists" by a new function. When several formulas are Skolemised together, for example the axioms of a theory, the new functions must all be different: one for each ∃ of each formula, and none equal to a function already used. Example: ∃x y. x + y = 2 and ∀x. ∃y. x + 1 = y become c<sub>x</sub> + c<sub>y</sub> = 2 and ∀x. x + 1 = f<sub>y</sub>(x), with three new symbols c<sub>x</sub>, c<sub>y</sub> and f<sub>y</sub>. Harrison names each new function after its variable, and renames every function f already there to old_f, so that the new names cannot clash with the old ones.</p>
+  <h3>How it is written in Elpi</h3>
+  <p>Here a Skolem function is not a name but a fresh constant made by <code>pi</code> (as in chapter 9), and a fresh constant is different from every other symbol. So the renaming to old_f has nothing to do, and is left out. <code>skolemizes</code> closes each formula (<code>generalize</code>), counts the ∃ of all of them (<code>count-ex</code>), and makes that many fresh constants at once with <code>fresh-names</code> of skolem.elpi. <code>skolem-all</code> then Skolemises the formulas one after the other, each one taking its functions from the front of the supply and leaving the rest to the next one.</p>
+<pre class="elpi" data-src="skolems.elpi:21-22,28,32-33"></pre>
+  <p>The constants made by <code>pi</code> only exist inside the goal that follows it. So the result is not returned: it is given to a <em>continuation</em> K, a goal that is run with the Skolemised formulas, inside the scope of the new constants.</p>
+  <div class="runner" data-main="skolems-examples.elpi"><textarea>skolemizes {std.map ["∃x y. x + y = 2", "∀x. ∃y. x + 1 = y"] parse}
+  (Rs\ std.forall Rs (show-formula "Skolemised"))</textarea></div>
+  <p class="explain">The continuation prints the two Skolemised formulas. The printer names the fresh constants c0, c1 and c2: two constants for x and y of the first formula, and a function c2 of x for the y of the second. Try adding a third formula, such as <code>"∃z. z = 0"</code>: it gets c3.</p>
+  <div class="examples" data-file="skolems" data-intro="Harrison's two examples: two formulas Skolemised together, with distinct new functions. The expected results are Harrison's, read with his names of the new functions (c_x, f_y…) standing for any fresh constants, and without his old_ prefixes."></div>
+  <details class="src" data-file="skolems.elpi"></details>
+</section>
+
+<!-- =============================================================== EQUAL -->
+<section class="chapter" id="equal">
+  <header><div class="chnum">17</div><div><h2>Equality axioms <span class="file-tag">equal.elpi</span></h2><div class="sub">Teaching equality to a prover that does not know it</div></div></header>
+  <div class="idea">
+    <p>The provers of the previous chapters treat = as just another predicate: they do not know that a = b and f(a) means the same as f(b). The simplest fix is to add the laws of equality to the formula as hypotheses, as axioms <a class="wp" href="https://en.wikipedia.org/wiki/First-order_logic#Equality_and_its_axioms" target="_blank" rel="noopener">(Wikipedia)</a>. For a formula F, <code>equalitize</code> builds the formula "axioms ⇒ F", with:</p>
+    <ol>
+      <li>reflexivity, ∀x. x = x, and a form of transitivity, ∀x y z. x = y ∧ x = z ⇒ y = z (with reflexivity, it also gives symmetry);</li>
+      <li>one <dfn>congruence axiom</dfn> for each function symbol of F with arguments: equal arguments give equal results, for example ∀x<sub>1</sub> x<sub>2</sub> y<sub>1</sub> y<sub>2</sub>. x<sub>1</sub> = y<sub>1</sub> ∧ x<sub>2</sub> = y<sub>2</sub> ⇒ f(x<sub>1</sub>, x<sub>2</sub>) = f(y<sub>1</sub>, y<sub>2</sub>);</li>
+      <li>one congruence axiom for each predicate symbol other than =: ∀x<sub>1</sub> y<sub>1</sub>. x<sub>1</sub> = y<sub>1</sub> ⇒ P(x<sub>1</sub>) ⇒ P(y<sub>1</sub>).</li>
+    </ol>
+    <p>Then MESON (chapter 15) can prove formulas with equality, such as a = b ⇒ f(a) = f(b). It works, but slowly: the axioms let the prover rewrite anything anywhere. The next chapters give better methods.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>Harrison's code makes the names x1, …, xn and y1, …, yn for the variables of a congruence axiom. Here they are Elpi binders. <code>forall-n N K</code> opens N binders <code>all x\</code>, one inside the other, and gives the list of their variables to K, which builds the body. <code>congruence N C</code> uses it twice, for the xs and for the ys, and makes x<sub>1</sub> = y<sub>1</sub> ∧ … ⇒ the conclusion that C builds. For a function symbol F, the conclusion is <code>fn F Xs = fn F Ys</code> (<code>fn-eq</code>).</p>
+<pre class="elpi" data-src="equal.elpi:36-37,40,45,48,51,56,59"></pre>
+  <p>Harrison's code gathers the axioms in a set, so their order is the order of his sets. To give the same formula, <code>equalitize</code> sorts the symbols by the same key: decreasing arity, functions before predicates, then by name.</p>
+  <div class="runner" data-main="equal-examples.elpi"><textarea>F = {parse "a = b ⇒ f(a) = f(b)"}, G = {equalitize F},
+show-formula "equalitize" G, meson G Ds</textarea></div>
+  <p class="explain">The query prints the formula with its equality axioms in front: reflexivity, transitivity and the congruence of f. Then MESON proves it, with a proof of size Ds = [2]. Try <code>function-congruence (pr "g" 3) As</code>: the congruence axiom of a function g with three arguments.</p>
+  <div class="examples" data-file="equal" data-intro="The congruence axioms of a few symbols, then equalitize on three problems with equality (one from Dijkstra's notes, ewd; Wishnu's problem; and a congruence-closure problem), each proved by MESON with the proof sizes of Harrison's program, and a formula without equality, which is left as it is."></div>
+  <details class="src" data-file="equal.elpi"></details>
+</section>
+
 <!-- ================================================================ CONG -->
 <section class="chapter" id="cong">
-  <header><div class="chnum">13</div><div><h2>Congruence closure <span class="file-tag">cong.elpi</span></h2><div class="sub">Reasoning with equations between ground terms</div></div></header>
+  <header><div class="chnum">18</div><div><h2>Congruence closure <span class="file-tag">cong.elpi</span></h2><div class="sub">Reasoning with equations between ground terms</div></div></header>
   <div class="idea">
     <p>The question: from some equations between terms without variables (<dfn>ground terms</dfn>), does another equation follow? Example: from f³(c) = c and f⁵(c) = c, does f(c) = c follow? (f³(c) is f(f(f(c))).) Two kinds of laws of equality are used. It is an equivalence: s = s; if s = t then t = s; if s = t and t = u then s = u. And it is a <dfn>congruence</dfn>: equal arguments give equal results, if s = t then f(s) = f(t).</p>
     <p>The method of congruence closure <a class="wp" href="https://en.wikipedia.org/wiki/Congruence_closure" target="_blank" rel="noopener">(Wikipedia)</a> keeps <dfn>classes</dfn>, groups of terms already known to be equal:</p>
@@ -998,7 +1134,7 @@
 
 <!-- ============================================================= REWRITE -->
 <section class="chapter" id="rewrite">
-  <header><div class="chnum">14</div><div><h2>Rewriting <span class="file-tag">rewrite.elpi</span></h2><div class="sub">Equations used in one direction</div></div></header>
+  <header><div class="chnum">19</div><div><h2>Rewriting <span class="file-tag">rewrite.elpi</span></h2><div class="sub">Equations used in one direction</div></div></header>
   <div class="idea">
     <p>The question: how to compute with equations? Example: with the equations of + and × on numbers written in successor notation (0, S(0) = 1, S(S(0)) = 2, …), what is S(0) × S(S(0))? An equation l = r can be used as a <dfn>rewrite rule</dfn> l → r <a class="wp" href="https://en.wikipedia.org/wiki/Rewriting" target="_blank" rel="noopener">(Wikipedia)</a>, in one direction only. The method:</p>
     <ol>
@@ -1047,7 +1183,7 @@
 
 <!-- =============================================================== ORDER -->
 <section class="chapter" id="order">
-  <header><div class="chnum">15</div><div><h2>Term orderings <span class="file-tag">order.elpi</span></h2><div class="sub">Which way should an equation be used?</div></div></header>
+  <header><div class="chnum">20</div><div><h2>Term orderings <span class="file-tag">order.elpi</span></h2><div class="sub">Which way should an equation be used?</div></div></header>
   <p class="idea">The question: in which direction should an equation be used as a rule, so that rewriting always stops? The rule x * 1 → x makes terms smaller and is safe; the rule x → x * 1 could be used for ever. Rewriting stops if every rule l → r has l bigger than r for an order on terms with no infinite descending chain. The <dfn>lexicographic path order</dfn> (LPO) <a class="wp" href="https://en.wikipedia.org/wiki/Path_ordering_(term_rewriting)" target="_blank" rel="noopener">(Wikipedia)</a> is such an order. It uses a <dfn>precedence</dfn>, an order between the function symbols that the user chooses, for example i &gt; * &gt; 1. It compares two terms first by their head symbols, then by their arguments from left to right.</p>
   <div class="defs">
     <div class="def"><b>s &gt; t in the LPO</b>holds in three cases. (1) Some argument of s is equal to t or bigger than t. (2) The head of s comes before the head of t in the precedence, and s &gt; every argument of t. (3) The heads are equal, s &gt; every argument of t, and the arguments of s beat those of t: at the first place where they differ, the argument of s is bigger.</div>
@@ -1064,11 +1200,11 @@
 
 <!-- ========================================================== COMPLETION -->
 <section class="chapter" id="completion">
-  <header><div class="chnum">16</div><div><h2>Knuth–Bendix completion <span class="file-tag">completion.elpi</span></h2><div class="sub">Turning equations into a perfect rewriting system</div></div></header>
+  <header><div class="chnum">21</div><div><h2>Knuth–Bendix completion <span class="file-tag">completion.elpi</span></h2><div class="sub">Turning equations into a perfect rewriting system</div></div></header>
   <div class="idea">
     <p>The question: given some equations, can we decide whether two terms are equal by rewriting both to normal form and comparing? This works when the rules are <dfn>confluent</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Confluence_(abstract_rewriting)" target="_blank" rel="noopener">(Wikipedia)</a>: whatever rule is applied first, every term ends in the same normal form. Example: with the one rule f(f(y)) → g(y), the term f(f(f(x))) rewrites to g(f(x)) or to f(g(x)), two different normal forms, although both are equal to it. Knuth–Bendix completion <a class="wp" href="https://en.wikipedia.org/wiki/Knuth%E2%80%93Bendix_completion_algorithm" target="_blank" rel="noopener">(Wikipedia)</a> adds rules until the system is confluent:</p>
     <ol>
-      <li>Orient each equation into a rule l → r with l bigger than r in the LPO (chapter 15).</li>
+      <li>Orient each equation into a rule l → r with l bigger than r in the LPO (chapter 20).</li>
       <li>Find every <dfn>overlap</dfn>: a term where two rules (or one rule twice) can both rewrite, at places that share symbols.</li>
       <li>Rewrite the overlap both ways. The two results form a <dfn>critical pair</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Critical_pair_(term_rewriting)" target="_blank" rel="noopener">(Wikipedia)</a>. Rewrite both to normal form.</li>
       <li>If the normal forms differ, they are equal but the rules cannot show it: orient them into a new rule, add it, and go back to step 2.</li>
@@ -1125,6 +1261,357 @@
   <div class="runner" data-main="completion-examples.elpi"><textarea>completion-of ["1", "*", "i"] ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"]</textarea></div>
   <div class="examples" data-file="completion" data-intro="The path order on terms, critical pairs, and Knuth–Bendix completion. Each completion example prints the input equations, the order of the symbols, and the rules obtained."></div>
   <details class="src" data-file="completion.elpi"></details>
+</section>
+
+<!-- ============================================================== EQELIM -->
+<section class="chapter" id="eqelim">
+  <header><div class="chnum">22</div><div><h2>Equality elimination <span class="file-tag">eqelim.elpi</span></h2><div class="sub">Brand's transformation: equality without the congruence axioms</div></div></header>
+  <div class="idea">
+    <p>The question: MESON (chapter 15) knows nothing about equality. Chapter 17 adds the equality axioms, but the congruence axioms (if x = y then f(x) = f(y), and so on for every symbol) give MESON a huge number of useless choices. <dfn>Brand's transformation</dfn> instead changes the clauses so that only reflexivity, x = x, is needed. It has three steps:</p>
+    <ol>
+      <li><dfn>E-modification</dfn>: every term nested inside an atom becomes a new variable w, with the hypothesis that the term equals w. The clause P(f(a), x) becomes ¬(f(a) = w) ∨ P(w, x): "if f(a) = w then P(w, x)".</li>
+      <li><dfn>S-modification</dfn>: each equation s = t is also written t = s, in every combination, so that symmetry is never needed.</li>
+      <li><dfn>T-modification</dfn>: each equation s = t becomes s = w with the hypothesis t = w, so that transitivity is never needed.</li>
+    </ol>
+    <p>The new clauses, with x = x, are satisfiable exactly when the old ones are with the laws of equality. MESON then runs on them as on any clauses.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>A clause is a <em>closure</em> over its variables, as in chapter 8: a term <code>bind (x\ …)</code> around the list of its literals. A new variable w is simply one more binder: <code>pi w\</code> makes a fresh name, the rest of the clause is modified under it, and the result <code>R w</code> becomes <code>bind R</code>. Harrison must invent a name not already used (<code>variant "w"</code>); here there is none to invent. Clause 1 of <code>modify-e</code> finds a nested term T, replaces it by w and adds ¬(T = w); clause 2 applies when none is left.</p>
+<pre class="elpi" data-src="eqelim.elpi:52-55"></pre>
+  <p>The E- and T-modifications give a closure of closures (the old variables outside, the new ones inside). <code>join-inst</code> flattens it into one closure, binder by binder. <code>brand</code> puts the three steps together and adds reflexivity; <code>bmeson</code> runs MESON on the result.</p>
+<pre class="elpi" data-src="eqelim.elpi:80-82,97-100"></pre>
+  <div class="runner" data-main="eqelim-examples.elpi"><textarea>proves "bmeson" bmeson "(∀x. f(x) ⇒ g(x)) ∧ (∃x. f(x)) ∧ (∀x y. g(x) ∧ g(y) ⇒ x = y) ⇒ ∀y. g(y) ⇒ f(y)" Ns</textarea></div>
+  <p class="explain">Dijkstra's small problem ewd: if every f is a g, some f exists, and there is at most one g, then every g is an f. <code>proves</code> prints the formula, and Ns is the list of the MESON depths, one per part of the negation: here [9], as with Harrison's code. Replace <code>bmeson</code> by <code>emeson</code> (MESON with the equality axioms of chapter 17): it needs depth 6.</p>
+  <div class="examples" data-file="eqelim" data-intro="The E-, S- and T-modifications and Brand's transformation of one clause, then MESON on Brand's clauses (bmeson) and on the equality axioms (emeson); each example prints the depths found."></div>
+  <details class="src" data-file="eqelim.elpi"></details>
+</section>
+
+<!-- ====================================================== PARAMODULATION -->
+<section class="chapter" id="paramodulation">
+  <header><div class="chnum">23</div><div><h2>Paramodulation <span class="file-tag">paramodulation.elpi</span></h2><div class="sub">Resolution with a rule for equations</div></div></header>
+  <div class="idea">
+    <p>The question: prove formulas with equality by resolution (chapter 13), without the equality axioms. <dfn>Paramodulation</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Paramodulation" target="_blank" rel="noopener">(Wikipedia)</a> is a second rule, next to resolution. From a clause with an equation l = r, and a clause with a literal that contains a term s, where s and l unify, it makes a new clause: the literal with r in place of s, plus the other literals of both clauses.</p>
+    <p>For example, from a = b and P(a), it gives P(b). From a = b, b = c and the negated goal ¬(f(a) = f(c)), paramodulation with a = b gives ¬(f(b) = f(c)), then with b = c gives ¬(f(c) = f(c)), and resolution with the reflexivity axiom x = x gives the empty clause.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>A paramodulant is found by search, as a resolvent is. <code>para-into</code> picks an equation of one clause, either way round (<code>pick-eq</code>), a literal of the other clause, and a part S of it that is not a variable, with its context C (a function <code>x\ …</code> with a hole, found by <code>overlap</code>, as in completion, chapter 21). <code>L = S</code> unifies the side of the equation with that part; then <code>C Rt</code> puts the other side in the hole. Each choice is a point of backtracking, so <code>solutions</code> lists all the paramodulants.</p>
+<pre class="elpi" data-src="paramodulation.elpi:46-49"></pre>
+  <p>The given-clause loop is the one of <code>resolution.elpi</code>: it takes the rule as an argument, here <code>para-news</code>, which gives first all the resolvents, then all the paramodulants, in Harrison's order.</p>
+<pre class="elpi" data-src="paramodulation.elpi:53-55"></pre>
+  <div class="runner" data-main="paramodulation-examples.elpi"><textarea>proves "a = b ∧ b = c ⇒ f(a) = f(c)"</textarea></div>
+  <p class="explain">The example above. <code>proves</code> prints the formula, and says that it is valid when the loop derives the empty clause from its negation. Try <code>proves "(∀x. f(f(x)) = f(x)) ∧ (∀x. ∃y. f(y) = x) ⇒ ∀x. f(x) = x"</code>: if f is idempotent and onto, it is the identity.</p>
+  <div class="examples" data-file="paramodulation" data-intro="Problems with equality proved by resolution and paramodulation: an idempotent function that is onto, Dijkstra's ewd, a congruence closure problem and transitivity. Each one prints the formula and says that it is valid."></div>
+  <details class="src" data-file="paramodulation.elpi"></details>
+</section>
+
+<!-- =========================================================== DECIDABLE -->
+<section class="chapter" id="decidable">
+  <header><div class="chnum">24</div><div><h2>Decidable problems <span class="file-tag">decidable.elpi</span></h2><div class="sub">Fragments of first-order logic where a program always answers</div></div></header>
+  <div class="idea">
+    <p>The question: first-order validity is undecidable in general (no program answers yes or no on every formula), but some families of formulas have a procedure that always stops. This file gives four of them.</p>
+    <ol>
+      <li><b>The AE fragment</b>: formulas whose Skolemised negation has constants but no other function symbols, for example ∀x. ∃y. … is out, ∃x. ∀y. … is in. Then there are finitely many ground instances, and DPLL (chapter 5) decides them (<code>aedecide</code>).</li>
+      <li><b>Miniscoping</b>: push each quantifier as far inwards as it goes, so that more formulas fall into the AE fragment (<code>miniscope</code>, then <code>wang</code>). For example ∃y. ∀x. P(y) ⇒ P(x) becomes (∃y. ¬P(y)) ∨ (∀x. P(x)).</li>
+      <li><b>Syllogisms</b> <a class="wp" href="https://en.wikipedia.org/wiki/Syllogism" target="_blank" rel="noopener">(Wikipedia)</a>: "all M are P, all S are M, so all S are P". All 256 forms are in the AE fragment; 15 are valid, 24 if no term is empty.</li>
+      <li><b>Finite models</b>: a formula is valid in all models of size n if no interpretation on {1, …, n} makes it false (<code>decide-finite</code>). <code>decide-fmp</code> tries MESON with depth n and a countermodel of size n, for n = 1, 2, …: it stops for formulas with the <dfn>finite model property</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Finite_model_property" target="_blank" rel="noopener">(Wikipedia)</a>. <dfn>Monadic</dfn> formulas, with predicates of one argument only, need models of size 2<sup>k</sup> at most, k the number of predicates.</li>
+    </ol>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p><b>Miniscoping moves the binder.</b> The body of ∃x is put in disjunctive normal form under <code>pi x</code>. A literal that does not use x matches the pattern <code>(x\ L0)</code>, where L0 cannot mention x: the split between the literals that use x and the others is two clause heads, not a free-variable test.</p>
+<pre class="elpi" data-src="decidable.elpi:63-66"></pre>
+  <p><b>Countermodels are searched lazily.</b> An interpretation is a set of local hypotheses, one per symbol and tuple of the domain: <code>pred-value P Vs B</code>, where the truth value B is an unknown. <code>pred-of</code> chooses B (false, then true) only the first time the evaluation needs it, and backtracking tries the other value. A bound variable gets its value as a hypothesis <code>value x V</code> under <code>pi x</code>. <code>decide-finite N F</code> is then: no choice of the values makes F false. Harrison's program builds every interpretation and evaluates the formula in each.</p>
+<pre class="elpi" data-src="decidable.elpi:184-185,189-192,199-203"></pre>
+  <div class="runner" data-main="decidable-examples.elpi"><textarea>decides decide-fmp "(∀x y z. R(x,y) ∧ R(y,z) ⇒ R(x,z)) ⇒ ∀x. R(x,x)" ff</textarea></div>
+  <p class="explain">A transitive relation need not be reflexive. MESON finds no proof at depth 1, and the search finds a countermodel with one element, where R is false: the query prints that the formula is not valid. Change <code>ff</code> to <code>tt</code> and the formula to <code>"(∀x y. R(x,y) ∨ R(y,x)) ⇒ ∀x. R(x,x)"</code>: MESON proves it.</p>
+  <div class="examples" data-file="decidable" data-intro="The Skolemised negation of Łoś's example, the AE fragment (one formula not valid), miniscoping and Wang's procedure, the valid syllogisms printed in English, decide_fmp and decide_monadic, and MESON on three equivalences of the book."></div>
+  <details class="src" data-file="decidable.elpi"></details>
+</section>
+
+<!-- =============================================================== QELIM -->
+<section class="chapter" id="qelim">
+  <header><div class="chnum">25</div><div><h2>Quantifier elimination <span class="file-tag">qelim.elpi</span></h2><div class="sub">Dense linear orders: removing ∃ one variable at a time</div></div></header>
+  <div class="idea">
+    <p>The question: some theories allow <dfn>quantifier elimination</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Quantifier_elimination" target="_blank" rel="noopener">(Wikipedia)</a>: every formula is equivalent to one without quantifiers, which is easy to decide. For example, over the rational numbers, ∃z. x &lt; z ∧ z &lt; y is equivalent to x &lt; y: there is a number between x and y exactly when x is below y.</p>
+    <p>Harrison's generic method needs only one step from the theory: eliminate one ∃ in front of a conjunction of literals. Everything else is the same for every theory:</p>
+    <ol>
+      <li>Work from the innermost quantifier outwards; ∀x. P is ¬∃x. ¬P.</li>
+      <li>For ∃x. P, put P in disjunctive normal form, and move ∃x into each disjunct.</li>
+      <li>In each disjunct, keep out the literals that do not use x, and give the others to the theory's step.</li>
+    </ol>
+    <p>For <dfn>dense linear orders</dfn> without end points <a class="wp" href="https://en.wikipedia.org/wiki/Dense_order" target="_blank" rel="noopener">(Wikipedia)</a> (such as the rationals with &lt;), the step is: with an equation x = t, replace x by t; otherwise ∃x holds when every lower bound of x is below every upper bound.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p><b>The eliminated variable is an eigenvariable.</b> At ∃x. P, the body P is processed under <code>pi x</code>, and the result R is a variable created outside, before x. Elpi refuses to bind R to a term that still contains x: if a procedure forgot an occurrence of x, the program would stop with an error instead of giving a wrong formula. Harrison's code works on a named variable and must trust that it is gone.</p>
+<pre class="elpi" data-src="qelim.elpi:50,55-56"></pre>
+  <p>The step for dense orders: with an equation, x is replaced by its other side (<code>subst-var</code>, a local rule <code>copy X Y</code>); with x &lt; x, false; otherwise each lower bound L (a literal L &lt; x) is put below each upper bound R (x &lt; R).</p>
+<pre class="elpi" data-src="qelim.elpi:97-105"></pre>
+  <div class="runner" data-main="qelim-examples.elpi"><textarea>print {pp {quelim-dlo {parse "∃z. x < z ∧ z < y"}}}</textarea></div>
+  <p class="explain">The query prints x &lt; y: z has the lower bound x and the upper bound y. Try <code>"∀x. ∃y. x &lt; y"</code> (⊤, true: there is no greatest element) or <code>"∃x y. x &lt; y ∧ y &lt; x"</code> (⊥, false).</p>
+  <div class="examples" data-file="qelim" data-intro="The 31 examples of qelim.ml: each formula over a dense linear order, and the formula without quantifiers that it is equivalent to."></div>
+  <details class="src" data-file="qelim.elpi"></details>
+</section>
+
+<!-- ================================================================= NUM -->
+<section class="chapter" id="num">
+  <header><div class="chnum">26</div><div><h2>Numbers for chapter 5 <span class="file-tag">num.elpi</span></h2><div class="sub">Integers and fractions on machine integers, checked</div></div></header>
+  <div class="idea">
+    <p>The question: the next procedures compute with numbers, for example 3 * x + 5 * y = d, or polynomials with fractions as coefficients. Harrison's OCaml uses numbers of any size. Elpi has only integers of fixed width: 63 bits in the Elpi program run on a computer, so up to about 4.6 × 10<sup>18</sup>. Past that, an operation does not stop: it gives a wrong number without warning (it <dfn>wraps around</dfn>: the largest integer plus one gives the smallest negative one).</p>
+    <p>Before writing the Elpi version, the sizes of the numbers were measured on Harrison's own code, on all the examples of each file: the largest number in Presburger arithmetic (chapter 27) has 12 bits, in real quantifier elimination (chapter 29) 28 bits, in geometry (chapter 31) 29 bits. In complex quantifier elimination (chapter 28) all examples stay under 23 bits except three extra examples of Harrison, which need 67, 72 and 635 bits.</p>
+    <p>So the choice: machine integers, with a check on every operation that can go wrong (sum, difference, product, negation, reading a number). An overflow stops the program with the message "arithmetic overflow", never a wrong result. The three big examples stop that way. A <dfn>rational number</dfn> is a pair numerator / positive denominator without common factor <a class="wp" href="https://en.wikipedia.org/wiki/Rational_number" target="_blank" rel="noopener">(Wikipedia)</a>. In formulas, a number stays a constant whose name is its decimal form ("3", "-1/2"), as in Harrison's code.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>A sum overflows exactly when two numbers of the same sign give a result of the other sign. A product is checked by dividing it back, unless both factors are small (below 2<sup>31</sup> in absolute value, so their product fits). <code>overflow</code> stops the program with <code>halt</code>.</p>
+<pre class="elpi" data-src="num.elpi:25-27,35-39,48-49"></pre>
+  <div class="nobrowser" data-why="The Elpi of this page has smaller integers (31 bits in WebAssembly, 32 bits in its JavaScript version): num.elpi, written for 63 bits, cannot be loaded here, and its checks would be wrong for that width."></div>
+  <p class="note">So chapters 26 to 31 and 33, which use these numbers, run only in the Elpi program on a computer for now: their test examples are not run on this page. The code and the full source can be read as for the other chapters.</p>
+  <details class="src" data-file="num.elpi"></details>
+</section>
+
+<!-- ============================================================== COOPER -->
+<section class="chapter" id="cooper">
+  <header><div class="chnum">27</div><div><h2>Presburger arithmetic <span class="file-tag">cooper.elpi</span></h2><div class="sub">Cooper's algorithm: quantifier elimination over the integers</div></div></header>
+  <div class="idea">
+    <p>The question: decide formulas about integers built with +, −, multiplication by constants, =, &lt; and "c divides t" (<dfn>Presburger arithmetic</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Presburger_arithmetic" target="_blank" rel="noopener">(Wikipedia)</a>). Example: every integer d is 3x + 5y for some integers x and y (true, since 3 * 2 − 5 = 1), but not for natural numbers (1 is not), and every d ≥ 8 is (true).</p>
+    <p>Cooper's algorithm <a class="wp" href="https://en.wikipedia.org/wiki/Cooper%27s_algorithm" target="_blank" rel="noopener">(Wikipedia)</a> is the one step of quantifier elimination (chapter 25) for this theory:</p>
+    <ol>
+      <li>Write every atom as 0 &lt; t, 0 = t or c divides t, with t a sum c<sub>1</sub>·x<sub>1</sub> + … + k.</li>
+      <li>Multiply so that x has the coefficient 1 everywhere (x then stands for a multiple of the lcm of the coefficients).</li>
+      <li>∃x. P(x) is then a finite disjunction: P "for x very small" (the <dfn>minus infinity</dfn> form, where each inequality on x has a fixed truth value), or P at the points b + j, for b in a finite set of bounds of x (the B-set) and j = 1 … d, d the lcm of the divisors.</li>
+    </ol>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>The linear terms are Harrison's, made of numerals and variables, with the variable being eliminated (an eigenvariable, see chapter 25) first. The clauses that look for x match the canonical form in their head and compare its variable with x by <code>==</code>. The minus infinity form, for example: an equation with x is false there, and 0 &lt; x + a is false, 0 &lt; −x + a true.</p>
+<pre class="elpi" data-src="cooper.elpi:133-140"></pre>
+  <p>The step itself: one disjunct per j from 1 to d, each made of the minus infinity form and of P at each point b + j.</p>
+<pre class="elpi" data-src="cooper.elpi:172-174"></pre>
+  <div class="nobrowser" data-file="cooper" data-why="It computes with the numbers of num.elpi (chapter 26), which need the 63-bit integers of Elpi on a computer."></div>
+  <details class="src" data-file="cooper.elpi"></details>
+</section>
+
+<!-- ============================================================= COMPLEX -->
+<section class="chapter" id="complex">
+  <header><div class="chnum">28</div><div><h2>Complex numbers <span class="file-tag">complex.elpi</span></h2><div class="sub">Quantifier elimination for polynomial equations</div></div></header>
+  <div class="idea">
+    <p>The question: decide formulas about complex numbers built from polynomial equations, such as: if a² = 2 and x² + a·x + 1 = 0, then x⁴ + 1 = 0 (true). The complex numbers are <dfn>algebraically closed</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Algebraically_closed_field" target="_blank" rel="noopener">(Wikipedia)</a>: every polynomial that is not a constant has a root. So ∃x. p(x) = 0 holds exactly when p is the zero polynomial or has a non-zero coefficient other than its constant term.</p>
+    <p>The step of quantifier elimination for ∃x over equations p<sub>i</sub> = 0 and inequations q<sub>j</sub> ≠ 0:</p>
+    <ol>
+      <li>Take the equation of least degree in x. Split on whether its head coefficient is zero: if it is, remove that term and go on; if not, divide the other equations by it (pseudo-division) to lower their degree.</li>
+      <li>With one equation p = 0 left: the answer is that p does not divide a power of the product of the q<sub>j</sub>.</li>
+    </ol>
+    <p>The known signs of polynomials (zero, not zero) are kept along each case.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p><b>A known sign is a local hypothesis</b> <code>sign-of P S</code>. Assuming a sign runs the rest of the case, a goal K, with one more hypothesis (<code>=!=&gt;</code>). It first checks the sign against what is known: a contradiction makes <code>assertsign</code> fail. Harrison's code passes a list of signs to every function and raises an exception on a contradiction.</p>
+<pre class="elpi" data-src="complex.elpi:167-172"></pre>
+  <p>A case split runs the two goals Kz and Kn, each under its own assumption, and joins the two results.</p>
+<pre class="elpi" data-src="complex.elpi:176-179"></pre>
+  <div class="nobrowser" data-file="complex" data-why="It computes with the numbers of num.elpi (chapter 26), which need the 63-bit integers of Elpi on a computer."></div>
+  <details class="src" data-file="complex.elpi"></details>
+</section>
+
+<!-- ================================================================ REAL -->
+<section class="chapter" id="real">
+  <header><div class="chnum">29</div><div><h2>Real numbers <span class="file-tag">real.elpi</span></h2><div class="sub">The Cohen–Hörmander algorithm: tables of signs</div></div></header>
+  <div class="idea">
+    <p>The question: decide formulas about real numbers built from polynomials with =, &lt; and ≤ (the theory of <dfn>real closed fields</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Real_closed_field" target="_blank" rel="noopener">(Wikipedia)</a>). Example: x⁴ + x² + 1 = 0 has no real solution, x³ − x² + x − 1 = 0 has one (x = 1).</p>
+    <p>For ∃x. P, the algorithm builds the <dfn>sign matrix</dfn> of the polynomials of P: the real line is cut at their roots, and the matrix gives the sign (−, 0, +) of each polynomial at each root and on each interval between. P holds for some x when it holds on some row. The matrix is built recursively: the polynomial p of highest degree is replaced by its derivative p′ and by the remainders of p divided by p′ and by the others; their matrix is computed first, and the signs of p are deduced from it (between two roots of p′, p is monotone).</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>The signs are local hypotheses, as in chapter 28. Harrison writes the algorithm with continuations: each step takes the function that receives the finished matrix. Here a continuation is a partial application of a named predicate, for example <code>dedmatrix (matrix.cont I Cont)</code>. An impossible matrix is a failure, and <code>matrix</code> with no polynomial left turns it into false, as Harrison's <code>try … with Failure</code> does.</p>
+<pre class="elpi" data-src="real.elpi:169-175"></pre>
+  <p>One cost of Elpi met here: while a choice point is left, Elpi keeps every binding on its trail, so all intermediate results stay in memory. The case split is indexed so that no clause is left to try: the largest example then takes 63 MB instead of more than 4 GB.</p>
+  <div class="nobrowser" data-file="real" data-why="It computes with the numbers of num.elpi (chapter 26), which need the 63-bit integers of Elpi on a computer."></div>
+  <details class="src" data-file="real.elpi"></details>
+</section>
+
+<!-- ============================================================= GROBNER -->
+<section class="chapter" id="grobner">
+  <header><div class="chnum">30</div><div><h2>Gröbner bases <span class="file-tag">grobner.elpi</span></h2><div class="sub">Polynomial equations decided by Buchberger's algorithm</div></div></header>
+  <div class="idea">
+    <p>The question: decide universal formulas about the complex numbers, such as: if a² = 2 and x² + a·x + 1 = 0 then x⁴ + 1 = 0. Negate the formula and put it in disjunctive normal form: each disjunct is a set of equations and inequations that must have no common solution.</p>
+    <ol>
+      <li>An inequation p ≠ 0 becomes an equation 1 − v·p = 0, with a new variable v (Rabinowitsch's trick: v is the inverse of p).</li>
+      <li>Equations p<sub>1</sub> = 0, …, p<sub>n</sub> = 0 have no common solution exactly when 1 is a combination of the p<sub>i</sub> (Hilbert's Nullstellensatz <a class="wp" href="https://en.wikipedia.org/wiki/Hilbert%27s_Nullstellensatz" target="_blank" rel="noopener">(Wikipedia)</a>).</li>
+      <li>This is decided by a <dfn>Gröbner basis</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Gr%C3%B6bner_basis" target="_blank" rel="noopener">(Wikipedia)</a>, a set of polynomials where reduction (division by the polynomials, largest monomial first) gives 0 for every combination. Buchberger's algorithm adds the reduced <dfn>S-polynomials</dfn> of pairs until none is new, much as completion adds critical pairs (chapter 21).</li>
+    </ol>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>Plain data, as in Harrison's code: a polynomial is a list of monomials, largest first; a monomial is a coefficient (a rational of chapter 26) and the list of the exponents of the variables. Where OCaml raises an exception (a monomial that does not divide another), the Elpi function fails. The search for the first polynomial that reduces a monomial is <code>std.mem</code> with a cut, Harrison's <code>tryfind</code>.</p>
+<pre class="elpi" data-src="grobner.elpi:123-124,127-128"></pre>
+  <div class="nobrowser" data-file="grobner" data-why="It computes with the numbers of num.elpi (chapter 26), which need the 63-bit integers of Elpi on a computer."></div>
+  <details class="src" data-file="grobner.elpi"></details>
+</section>
+
+<!-- ================================================================ GEOM -->
+<section class="chapter" id="geom">
+  <header><div class="chnum">31</div><div><h2>Geometry theorem proving <span class="file-tag">geom.elpi</span></h2><div class="sub">Points as coordinates, theorems as polynomial equations</div></div></header>
+  <div class="idea">
+    <p>The question: prove theorems of plane geometry by algebra. Each point a has coordinates a_x and a_y, and each geometric statement becomes an equation. For example "a, b, c are collinear" is (a_x − b_x)(b_y − c_y) = (a_y − b_y)(b_x − c_x). A theorem then becomes a formula about polynomials, decided by Gröbner bases (chapter 30) or by real quantifier elimination (chapter 29).</p>
+    <p>Most theorems hold only when the figure is not degenerate (two points not equal, a triangle not flat). <dfn>Wu's method</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Wu%27s_method_of_characteristic_set" target="_blank" rel="noopener">(Wikipedia)</a> puts the hypotheses in triangular form (each new equation brings one new variable), reduces the conclusion by them, and gives the conditions under which the theorem holds, for Simson's line or Pappus' theorem <a class="wp" href="https://en.wikipedia.org/wiki/Pappus%27s_hexagon_theorem" target="_blank" rel="noopener">(Wikipedia)</a>.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>Each geometric predicate is a formula on the points 1, 2, 3, … . To translate an atom, its points are put in place of 1, 2, 3 by local rules for <code>copy</code> (one per coordinate), added only for one copy of the formula with <code>=!=&gt;</code>: the substitution of chapter 8, with no substitution data structure.</p>
+<pre class="elpi" data-src="geom.elpi:29-35,46-50"></pre>
+  <div class="nobrowser" data-file="geom" data-why="It computes with the numbers of num.elpi (chapter 26), which need the 63-bit integers of Elpi on a computer."></div>
+  <details class="src" data-file="geom.elpi"></details>
+</section>
+
+<!-- ======================================================= INTERPOLATION -->
+<section class="chapter" id="interpolation">
+  <header><div class="chnum">32</div><div><h2>Craig interpolation <span class="file-tag">interpolation.elpi</span></h2><div class="sub">What two contradictory formulas have in common</div></div></header>
+  <div class="idea">
+    <p>The question: p and q cannot both be true. Is there a formula c that sits between them, using only the symbols that p and q share, with p ⇒ c and q ⇒ ¬c? Craig's theorem <a class="wp" href="https://en.wikipedia.org/wiki/Craig_interpolation" target="_blank" rel="noopener">(Wikipedia)</a> says yes, and c is called an <dfn>interpolant</dfn>. For example p ∧ q ∧ (p ⇒ r) and (¬r ∨ s) ⇒ ¬(q ∧ t) ∧ (q ⇒ ¬r) share q and r; the interpolant is q ∧ r.</p>
+    <p>The procedure, after the proof of Kreisel and Krivine, goes in stages:</p>
+    <ol>
+      <li><b>Propositional</b>: each atom of p that is not in q is removed by replacing it with ⊥ and with ⊤, and taking the disjunction of the two.</li>
+      <li><b>Universal formulas without functions of one side only</b>: Davis–Putnam (chapter 10) finds ground instances of p ∧ q that are contradictory; the instances of p and those of q are interpolated as in stage 1.</li>
+      <li><b>Universal formulas</b>: in that interpolant, the terms whose function symbol belongs to one side only become variables, ∃ for those of p, ∀ for those of q.</li>
+      <li><b>Any formulas</b>: Skolemise p ∧ q first; the free variables that both share become new constants, put back at the end.</li>
+    </ol>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p><b>The Skolem functions are fresh constants (<code>pi</code>)</b>, alive only inside the goal that receives the Skolem form. The interpolant is returned from inside that goal, into a variable created outside. So Elpi itself checks that the interpolant mentions none of them: a term containing one cannot be bound to that variable.</p>
+  <p><b>New variables are binders.</b> In stage 3 a term t is replaced by a bound variable x with a local rule <code>copy t x</code>, for one copy of the formula (the substitution of chapter 8). The quantifier is ∃ or ∀ according to the side that owns the function symbol.</p>
+<pre class="elpi" data-src="interpolation.elpi:121-124"></pre>
+  <p>Stage 1 is a fold over the atoms of p only (<code>subtract</code> of the atom sets), each removed by <code>orify</code>:</p>
+<pre class="elpi" data-src="interpolation.elpi:31-33,36-37"></pre>
+  <div class="runner" data-main="interpolation-examples.elpi"><textarea>print {pp {pinterpolate {parse "p ∧ q ∧ (p ⇒ r)"} {parse "(¬r ∨ s) ⇒ ¬(q ∧ t) ∧ (q ⇒ ¬r)"}}}</textarea></div>
+  <p class="explain">The query prints q ∧ r: the atom p, which only the first formula uses, has been removed. Try <code>interpolate</code> instead of <code>pinterpolate</code> on first-order formulas, for example <code>"∀x. R(x, f(x))"</code> and <code>"∀x. ¬R(a, x)"</code>: it prints ∀x1. ∃x2. R(x1,x2). The term f(…), whose symbol only p uses, became an ∃ variable; the constant a, only in q, became a ∀ variable.</p>
+  <div class="examples" data-file="interpolation" data-intro="The examples of interpolation.ml. Each one prints p, q and their interpolant c, then checks it as the book does: MESON proves p ⇒ c and q ⇒ ¬c, with the depths that Harrison's MESON finds."></div>
+  <details class="src" data-file="interpolation.elpi"></details>
+</section>
+
+<!-- =========================================================== COMBINING -->
+<section class="chapter" id="combining">
+  <header><div class="chnum">33</div><div><h2>Combining decision procedures <span class="file-tag">combining.elpi</span></h2><div class="sub">Nelson–Oppen: arithmetic and uninterpreted functions together</div></div></header>
+  <div class="idea">
+    <p>The question: decide formulas that mix theories, for example arithmetic and function symbols about which nothing is known: from u + 1 = v, f(u) + 1 = u − 1 and f(v − 1) − 1 = f(f(u)), is there a contradiction? Each theory has its own procedure, linear arithmetic (chapter 27 or 29) and congruence closure (chapter 18), but neither reads the other's symbols.</p>
+    <p>The method of Nelson and Oppen <a class="wp" href="https://en.wikipedia.org/wiki/Satisfiability_modulo_theories" target="_blank" rel="noopener">(Wikipedia)</a>:</p>
+    <ol>
+      <li><b>Homogenise</b>: a subterm of the other language becomes a new variable v<sub>n</sub> with its definition v<sub>n</sub> = t, so that each literal belongs to one language.</li>
+      <li><b>Split</b> the literals by language. The two parts share only variables.</li>
+      <li><b>Exchange equalities</b> between the shared variables: find a smallest set of equations whose disjunction one procedure proves, then refute each case with that equation added on both sides.</li>
+    </ol>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>A language is a constant (<code>int-lang</code>, <code>real-lang</code>, <code>uninterpreted Ls</code>) with rules saying its function symbols, its predicates and its procedure. Harrison makes it a triple of functions.</p>
+<pre class="elpi" data-src="combining.elpi:31-34,48-51"></pre>
+  <p>Harrison's searches with exceptions are backtracking, cut at the first answer. A smallest subset: try each size M from 0, each subset of size M in Harrison's order, until P holds.</p>
+<pre class="elpi" data-src="combining.elpi:258-264"></pre>
+  <div class="nobrowser" data-file="combining" data-why="Its arithmetic procedures (chapters 27 and 29) compute with the numbers of num.elpi (chapter 26), which need the 63-bit integers of Elpi on a computer."></div>
+  <details class="src" data-file="combining.elpi"></details>
+</section>
+
+<!-- ================================================================= LCF -->
+<section class="chapter" id="lcf">
+  <header><div class="chnum">34</div><div><h2>An LCF kernel <span class="file-tag">lcf.elpi</span></h2><div class="sub">Theorems that only the rules of logic can make</div></div></header>
+  <div class="idea">
+    <p>The question: how can we trust a theorem made by a large program? The answer of the <dfn>LCF approach</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Logic_for_Computable_Functions" target="_blank" rel="noopener">(Wikipedia)</a>: theorems have a type of their own, and only a small <dfn>kernel</dfn> can make values of that type. The kernel has one function per rule of logic, and nothing else. A prover built on top may be as large and clever as we like; every theorem it returns has still been made by the rules.</p>
+    <p>Harrison's kernel is a <dfn>Hilbert system</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Hilbert_system" target="_blank" rel="noopener">(Wikipedia)</a> for first-order logic with equality: two rules and 19 axiom schemas. The rules: <dfn>modus ponens</dfn> (from ⊢ p ⇒ q and ⊢ p, get ⊢ q) and <dfn>generalisation</dfn> (from ⊢ p, get ⊢ ∀x. p). An axiom schema gives a theorem for any formulas, for example ⊢ p ⇒ (q ⇒ p). The other connectives are defined by axioms too: ⊤ is ⊥ ⇒ ⊥, ¬p is p ⇒ ⊥, and so on.</p>
+    <p>Example: the axiom (⊤ ⇔ (⊥ ⇒ ⊥)) ⇒ (⊤ ⇒ (⊥ ⇒ ⊥)) and the axiom ⊤ ⇔ (⊥ ⇒ ⊥) give, by modus ponens, ⊢ ⊤ ⇒ (⊥ ⇒ ⊥).</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>In OCaml, the type of theorems is <em>abstract</em>: only the functions of one module can build a theorem. Elpi has no abstract types. The kernel uses three of Elpi's own means instead.</p>
+  <ol>
+    <li>The constructor of theorems is a fresh constant <code>mk</code>, made by <code>pi mk\</code> when <code>lcf G</code> starts. The rules are added as local rules (<code>==&gt;</code>) that mention it, then G runs. No text of a program can name <code>mk</code>, and outside <code>lcf</code> the rules do not exist. A theorem cannot leave G either: Elpi refuses to bind a variable made outside <code>lcf</code> to a term that contains <code>mk</code>. Only conclusions (formulas) come out.</li>
+    <li>The theorems given to a rule are inputs: Elpi matches them and never fills in an unknown. A variable passed for a theorem makes the rule fail; it does not become a theorem.</li>
+    <li>The formulas and terms given to the axioms must have no unknowns (<code>ground</code>), so a theorem cannot change after it is made.</li>
+  </ol>
+<pre class="elpi" data-src="lcf.elpi:70-96"></pre>
+  <p>What is <em>not</em> guaranteed: Elpi's builtin <code>name</code> takes any term apart. <code>name Th Mk [_]</code> gives the constructor of a theorem, and with it one can build a "theorem" of ⊥. One test of the gallery shows it. This is the same hole as <code>Obj.magic</code> in OCaml. Code that does not use <code>name</code> on theorems makes theorems only by the rules; nothing checks that a file does not.</p>
+  <p>Formulas use Elpi binders, so the kernel works up to the names of bound variables: modus ponens compares formulas with <code>==</code>, which does not look at those names. The axioms with a quantifier take the body as a function, so Harrison's side conditions on names (x does not occur in p, in p ⇒ ∀x. p) hold by construction.</p>
+  <div class="runner" data-main="lcf-examples.elpi"><textarea>lcf (sigma Th\ modusponens {axiom-iffimp1 top (bot --> bot)} {axiom-true} Th, print {pp-thm Th})</textarea></div>
+  <p class="explain">The query runs inside <code>lcf</code>, and the theorem Th is a variable made there (<code>sigma Th\</code>): a variable of the query itself, made outside, could not hold it. It prints <code>|- ⊤ ⇒ ⊥ ⇒ ⊥</code>, the example above. Try <code>lcf (sigma Th\ modusponens {axiom-addimp top bot} {axiom-eqrefl (fvar "x")} Th)</code>: the second theorem, x = x, is not the antecedent ⊤ of the first, so the rule fails and there is no solution. And <code>lcf (sigma T Mk Th\ axiom-eqrefl (fvar "x") T, name T Mk [_], name Th Mk [bot], print {pp-thm Th})</code> prints <code>|- ⊥</code>: the loophole.</p>
+  <div class="examples" data-file="lcf" data-intro="lcf.ml has no examples: these are each rule of the kernel on an instance, checked against the conclusion written in Harrison's comment, then what the kernel refuses (a theorem that does not match, a variable for a theorem, an unknown in an axiom, a rule used outside lcf, a theorem bound outside lcf), and last a test that the loophole of name is there."></div>
+  <details class="src" data-file="lcf.elpi"></details>
+</section>
+
+<!-- ============================================================= LCFPROP -->
+<section class="chapter" id="lcfprop">
+  <header><div class="chnum">35</div><div><h2>Propositional derived rules <span class="file-tag">lcfprop.elpi</span></h2><div class="sub">New rules built from the kernel's, and a tautology prover that gives proofs</div></div></header>
+  <div class="idea">
+    <p>The kernel of chapter 34 has only two rules, so even ⊢ p ⇒ p takes several steps. A <dfn>derived rule</dfn> is a function that makes a theorem by calling the kernel's rules (or earlier derived rules), and nothing else. Once written, it can be used as if it were a rule, and its theorems are still made by the kernel. Harrison writes about 40 of them. For example ⊢ p ⇒ p comes from three axioms and two uses of modus ponens; <code>imp-swap</code> turns ⊢ p ⇒ q ⇒ r into ⊢ q ⇒ p ⇒ r.</p>
+    <p>On top of them, <code>lcftaut</code> proves tautologies with a tableau (chapter 12): it refutes ¬p by splitting into cases, and each step of the tableau is a derived rule. So the result is a theorem of the kernel, not just the answer "valid".</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>The rules are Elpi functions (<code>func</code>). Harrison's destructors (the antecedent of an implication, for example) are patterns: <code>dest-imp Th P (Q --&gt; S)</code> matches the conclusion of Th, and a theorem of the wrong shape makes the rule fail, where OCaml raises an exception. Nested calls are written with braces <code>{…}</code>: Elpi runs the inner call first and puts its result in its place.</p>
+<pre class="elpi" data-src="lcfprop.elpi:28-32,64-67"></pre>
+  <p>The tableau <code>lcfptab</code> keeps Harrison's order of cases, with a cut after each test, and <code>lcftaut</code> finishes with the double negation axiom: from ⊢ ¬p ⇒ ⊥ it gets ⊢ p.</p>
+<pre class="elpi" data-src="lcfprop.elpi:272-274"></pre>
+  <div class="runner" data-main="lcfprop-examples.elpi"><textarea>lcf (sigma Th\ lcftaut {parse "(p ⇒ q) ∨ (q ⇒ p)"} Th, print {pp-thm Th})</textarea></div>
+  <p class="explain">The query prints the theorem <code>|- (p ⇒ q) ∨ (q ⇒ p)</code>, made by the kernel inside <code>lcf</code>. Try <code>lcf (sigma Th\ imp-refl {parse "p ∧ q"} Th, print {pp-thm Th})</code> for one derived rule on its own; with a formula that is not a tautology, <code>lcftaut</code> fails.</p>
+  <div class="examples" data-file="lcfprop" data-intro="The three lcftaut examples of lcfprop.ml: each gives a theorem whose conclusion is the formula. The 17 propositional problems of lcffol.ml are in the gallery of chapter 37."></div>
+  <details class="src" data-file="lcfprop.elpi"></details>
+</section>
+
+<!-- ========================================================== FOLDERIVED -->
+<section class="chapter" id="folderived">
+  <header><div class="chnum">36</div><div><h2>First-order derived rules <span class="file-tag">folderived.elpi</span></h2><div class="sub">Equality, quantifiers and substitution, from the axioms</div></div></header>
+  <div class="idea">
+    <p>The kernel of chapter 34 has no rule of substitution: it uses an idea of Tarski, where the axioms about equality and about ∃ do that job. This file builds the usual first-order rules from them. Equality: ⊢ s = t ⇒ t = s, transitivity, and congruence (⊢ s = t ⇒ f(…s…) = f(…t…)). Quantifiers: from ⊢ p ⇒ q get ⊢ (∀x. p) ⇒ (∀x. q), and rules for ∃. Substitution: <code>isubst</code> gives ⊢ s = t ⇒ p[s] ⇒ p[t], and <code>ispec</code> gives ⊢ (∀x. p[x]) ⇒ p[t]. For example, <code>ispec</code> with t = f(a) on ∀x. P(x) ⇒ Q(x, y) gives ⊢ (∀x. P(x) ⇒ Q(x, y)) ⇒ P(f(a)) ⇒ Q(f(a), y).</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>The rules that take a variable name take it as in OCaml: the free variable <code>fvar X</code> of a theorem. The bodies given to the kernel's quantifier axioms are made by abstracting that variable: <code>abstract X F B</code> gives the function B with F = B (fvar X).</p>
+  <p>The rules that go under a quantifier open its binder with a new free variable, a name not used anywhere (<code>fresh-var</code>, Harrison's <code>variant</code>). Harrison renames a bound variable when it clashes with the variables of s or t; that renaming is the delicate case of his code. An Elpi binder never clashes, so the renaming case is not needed: the clause for ∀ below is the plain case. The theorems are the same as Harrison's up to the names of bound variables, which the kernel does not look at.</p>
+<pre class="elpi" data-src="folderived.elpi:123-125,135-138"></pre>
+  <div class="runner" data-main="folderived-examples.elpi"><textarea>lcf (sigma Th\ ispec {parset "f(a)"} {parse "∀x. P(x) ⇒ Q(x, y)"} Th, print {pp-thm Th})</textarea></div>
+  <p class="explain">The query prints <code>|- (∀x1. P(x1) ⇒ Q(x1,y)) ⇒ P(f(a)) ⇒ Q(f(a),y)</code>, the example above (the printer names the bound variable x1). Try <code>lcf (sigma Th\ eq-sym {parset "s"} {parset "t"} Th, print {pp-thm Th})</code>, the symmetry of equality.</p>
+  <div class="examples" data-file="folderived" data-intro="The examples of folderived.ml: congruence, isubst and ispec, some where a bound variable must be renamed. Each gives a theorem whose conclusion is Harrison's, up to the names of bound variables."></div>
+  <details class="src" data-file="folderived.elpi"></details>
+</section>
+
+<!-- ============================================================== LCFFOL -->
+<section class="chapter" id="lcffol">
+  <header><div class="chnum">37</div><div><h2>A first-order prover producing proofs <span class="file-tag">lcffol.elpi</span></h2><div class="sub">Tableaux whose refutation becomes a theorem of the kernel</div></div></header>
+  <div class="idea">
+    <p>The prover <code>lcffol</code> proves a first-order formula p with a tableau, as in chapter 12, and then turns the closed tableau into a theorem ⊢ p of the kernel (chapter 34). It refutes ¬p. Where the tableau of chapter 12 Skolemises first, this one meets ¬∀y. q on a branch and puts in a <dfn>Skolem term</dfn> f(…) for y, recording the hypothesis q[f(…)] ⇒ ∀y. q. At the end the Skolem terms are replaced by variables and these hypotheses are removed again. As in chapter 12, the search raises a bound on the number of ∀ instances on each branch: the <dfn>depth</dfn>.</p>
+    <p>Example: ∃y. ∀x. P(y) ⇒ P(x) is proved at depth 2, and the result is the theorem ⊢ ∃y. ∀x. P(y) ⇒ P(x), made by the rules of the kernel.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>Harrison's search is written with continuations: the continuation runs the other branches and builds the proof. Here the search is direct and Elpi backtracks. A literal closes the branch if it is complementary to an earlier literal, tried in order; otherwise it is added to the branch. That choice is a disjunction <code>( … ; … )</code>, as in the clause below. The variables of the ∀ instances are Elpi unknowns, so making two literals complementary is Elpi's unification, with the occurs check, undone by backtracking.</p>
+  <p>The proof is not built during the search. Each step leaves a constructor of a <dfn>proof term</dfn> (<code>complits</code>, <code>front</code>, …), one per closing rule of Harrison. When the search succeeds, <code>replay</code> turns the term into inferences of the kernel. Most of the time goes there: on Pelletier's p38, 0.5 s of search and 6 s of kernel inferences natively.</p>
+<pre class="elpi" data-src="lcffol.elpi:115-118,307-309"></pre>
+  <div class="runner" data-main="lcffol-examples.elpi"><textarea>lcf (sigma Th\ lcffol-depth {parse "∃y. ∀x. P(y) ⇒ P(x)"} N Th, print "depth" N ":" {pp-thm Th})</textarea></div>
+  <p class="explain">The query prints the depth, 2, and the theorem. The depth N is a number, so it can leave <code>lcf</code>; the theorem cannot. Try <code>(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)</code> in its place.</p>
+  <div class="examples" data-file="lcffol" data-intro="All the examples of lcffol.ml: the 17 propositional problems of Pelletier's list by lcftaut (chapter 35), then the first-order ones by lcffol, from p18 to p60, Gilmore's examples and others. Each gives a theorem with the input as conclusion, found at Harrison's depth."></div>
+  <details class="src" data-file="lcffol.elpi"></details>
+</section>
+
+<!-- ============================================================= TACTICS -->
+<section class="chapter" id="tactics">
+  <header><div class="chnum">38</div><div><h2>Goals, tactics and Mizar-style proofs <span class="file-tag">tactics.elpi</span></h2><div class="sub">Proofs written by a person, checked by the kernel</div></div></header>
+  <div class="idea">
+    <p>In an interactive prover, one works backwards from the <dfn>goal</dfn>. A <dfn>tactic</dfn> replaces the goal by simpler goals, and keeps a <dfn>justification</dfn>: a function that, given theorems for the new goals, makes the theorem of the old one. For p ∧ q ⇒ q ∧ p: assume p ∧ q (call it "a"); split the conclusion into the goals q and p; each follows from "a". When no goal is left, the justifications are run, and they call the kernel (chapter 34).</p>
+    <p>On top of the tactics, Harrison writes a small <dfn>declarative</dfn> proof language in the style of Mizar <a class="wp" href="https://en.wikipedia.org/wiki/Mizar_system" target="_blank" rel="noopener">(Wikipedia)</a>: <code>assume</code>, <code>fix</code>, <code>note</code>, <code>have</code>, <code>so</code>, <code>consider</code>, <code>take</code>, <code>cases</code>, <code>conclude</code>, <code>qed</code>, with reasons <code>by</code>, <code>using</code>, <code>at once</code>. A step whose reason is not a rule is proved by <code>lcffol</code> (chapter 37) from the facts given.</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>A goal state is <code>goals Gs J</code>: the list of goals and the justification J. J is a predicate value, built by partial application, as Harrison's closures are. In the clause of <code>conj-intro-tac</code> below, <code>conj-intro-tac.j Jfn P Q</code> is the new justification: it still waits for the list of theorems of the goals and for its result.</p>
+<pre class="elpi" data-src="tactics.elpi:67-72"></pre>
+  <p>A tactic is a predicate from a goal state to a goal state, and a proof is a list of tactics, so a proof reads as in the book: <code>prove P [assume …, fix "x", so have … by ["le"], …, qed]</code>. Harrison's <code>so</code> adds the previous step to the reasons of the next one:</p>
+<pre class="elpi" data-src="tactics.elpi:237-239"></pre>
+  <p>The tactics are <code>pred</code>, not <code>func</code>: Elpi's determinacy checker does not follow functions stored in data. Harrison's interactive commands (set a goal, apply a tactic, go back) keep the current goal in a global variable; Elpi has none, and they are not ported.</p>
+  <div class="runner" data-main="tactics-examples.elpi"><textarea>lcf (sigma Th\ prove {parse "p ∧ q ⇒ q ∧ p"} [imp-intro-tac "a", conj-intro-tac, auto-tac by ["a"], auto-tac by ["a"]] Th, print {pp-thm Th})</textarea></div>
+  <p class="explain">The example above, with four tactics. The query prints the theorem <code>|- p ∧ q ⇒ q ∧ p</code>. A declarative proof of the same kind: <code>lcf (sigma Th\ prove {parse "(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)"} [assume [pr "h" {parse "∀x. P(x) ⇒ Q(x)"}, pr "pa" {parse "P(a)"}], conclude {parse "Q(a)"} by ["h", "pa"], qed] Th, print {pp-thm Th})</code>.</p>
+  <div class="examples" data-file="tactics" data-intro="The proofs of tactics.ml: the goal-by-goal example, the same as a packaged proof, Dijkstra's ewd954 as a declarative proof, then further examples (nested proofs, lemma, cases, consider). Each gives a theorem whose conclusion is the goal."></div>
+  <details class="src" data-file="tactics.elpi"></details>
+</section>
+
+<!-- ========================================================= LIMITATIONS -->
+<section class="chapter" id="limitations">
+  <header><div class="chnum">39</div><div><h2>Limitations: Gödel's theorems <span class="file-tag">limitations.elpi</span></h2><div class="sub">What no prover can do</div></div></header>
+  <div class="idea">
+    <p>Chapter 7 of the book shows the limits of proving, with programs. Gödel's first incompleteness theorem <a class="wp" href="https://en.wikipedia.org/wiki/G%C3%B6del%27s_incompleteness_theorems" target="_blank" rel="noopener">(Wikipedia)</a> says that a consistent system that can do some arithmetic leaves some true sentences of arithmetic unproved. The proof gives each formula a number, its <dfn>Gödel number</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/G%C3%B6del_numbering" target="_blank" rel="noopener">(Wikipedia)</a>, so that formulas can speak about formulas, and builds by <dfn>diagonalisation</dfn> a sentence that says "I am not provable".</p>
+    <p>The file has the pieces: Gödel numbering of terms and formulas (¬(x = 0) has the number 2116574771128325487937994357299494); diagonalisation, on strings and on formulas; a decision procedure for sentences whose quantifiers are all bounded (∀x. x &lt; t ⇒ …), for example "101 is prime"; the classes Σ<sub>1</sub> and Π<sub>1</sub>; Turing machines; Robinson arithmetic with proofs in the kernel of chapter 34, and a prover for true Σ<sub>1</sub> sentences; last, the core of Gödel's two theorems, proved by MESON (chapter 15) and by a declarative proof (chapter 38).</p>
+  </div>
+  <h3>How it is written in Elpi</h3>
+  <p>Gödel numbers are big, far past Elpi's integers, so they are lists of base 10 000 digits, with a small module <code>nat</code> for the sums and products that numbering needs. A term is numbered by pairing a code for its head with the numbers of its arguments:</p>
+<pre class="elpi" data-src="limitations.elpi:105-110"></pre>
+  <p>Formulas use Elpi binders, which keep no names. So a quantified formula is numbered with its binders named x1, x2, … after their depth: formulas that differ only in the names of bound variables get the same number, where Harrison's numbers depend on the names written. The book's examples have no quantifier.</p>
+  <p>The evaluator <code>dholds</code> opens a binder with an eigenvariable and adds its value to the valuation. Harrison's side condition of a bounded quantifier, that the bound t does not contain the variable x, is the pattern of the clause itself: <code>x\ atom A [x, T]</code> only matches a T where x does not occur.</p>
+<pre class="elpi" data-src="limitations.elpi:181,192-193"></pre>
+  <p>Theorems cannot leave <code>lcf</code>, so Harrison's named theorems (the axioms of Robinson arithmetic and their consequences) are local rules <code>rob Name Th</code>, set up once inside <code>lcf</code>: a small theory of named lemmas that the procedures look up.</p>
+  <div class="nobrowser" data-file="limitations" data-why="The evaluators use the integers of num.elpi (chapter 26), whose overflow check is written for 63-bit integers, and the Elpi of this page has 31-bit integers (32-bit in its JavaScript version): num.elpi cannot even be loaded here."></div>
+  <details class="src" data-file="limitations.elpi"></details>
 </section>
 
 </main>

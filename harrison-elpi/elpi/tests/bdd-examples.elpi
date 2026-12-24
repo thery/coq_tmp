@@ -1,0 +1,32 @@
+% Examples of bdd.ml; expected results from Harrison's OCaml code
+% (tools/ocaml/bdd.ml): the answer and the number of nodes made (Harrison's
+% node counter, which starts at 2), the same since the nodes are made in
+% the same order.
+accumulate "../formulas".
+accumulate "../prop".
+accumulate "../propexamples".
+accumulate "../bdd".
+accumulate check.
+
+% The procedure P (bddtaut.nodes or ebddtaut.nodes) answers B on the
+% problem F named Name, with the node counter at N.
+pred bdd-on string, (pred form -> bool, int), string, form, bool, int.
+bdd-on Label P Name F B N :- print {calc ("Problem " ^ Name ^ ": " ^ {short {pp F}})},
+  P F B1 N1, if (B1 = tt) (A = "tautology") (A = "not a tautology"),
+  print {calc (Label ^ ": " ^ A ^ ", " ^ {std.any->string N1} ^ " for the node counter")},
+  (pr B1 N1 = pr B N ; print "  expected:" B N, fail).
+
+example "bddtaut adder 4 2" (bdd-on "bddtaut" bddtaut.nodes "mk_adder_test 4 2" {mk_adder_test 4 2} tt 4873).
+example "ebddtaut prime 101" (bdd-on "ebddtaut" ebddtaut.nodes "prime 101" {prime 101} tt 9979).
+example "ebddtaut adder 9 5" (bdd-on "ebddtaut" ebddtaut.nodes "mk_adder_test 9 5" {mk_adder_test 9 5} tt 19845).
+example "bddtaut prime 7" (bdd-on "bddtaut" bddtaut.nodes "prime 7" {prime 7} tt 136).
+example "bddtaut prime 9" (bdd-on "bddtaut" bddtaut.nodes "prime 9" {prime 9} ff 964).
+example "bddtaut ramsey 3 3 5" (bdd-on "bddtaut" bddtaut.nodes "ramsey 3 3 5" {ramsey 3 3 5} ff 247).
+example "bddtaut ramsey 3 3 6" (bdd-on "bddtaut" bddtaut.nodes "ramsey 3 3 6" {ramsey 3 3 6} tt 1071).
+example "ebddtaut prime 11" (bdd-on "ebddtaut" ebddtaut.nodes "prime 11" {prime 11} tt 198).
+example "ebddtaut prime 9" (bdd-on "ebddtaut" ebddtaut.nodes "prime 9" {prime 9} ff 199).
+example "ebddtaut adder 4 2" (bdd-on "ebddtaut" ebddtaut.nodes "mk_adder_test 4 2" {mk_adder_test 4 2} tt 437).
+example "bddtaut small" (bdd-on "bddtaut" bddtaut.nodes "and" {parse "p ∧ q ⇔ ((p ⇔ q) ⇔ p ∨ q)"} tt 7).
+example "bddtaut not valid" (bdd-on "bddtaut" bddtaut.nodes "or" {parse "p ∨ q ⇒ p"} ff 6).
+example "ebddtaut definitions" (bdd-on "ebddtaut" ebddtaut.nodes "definitions"
+  {parse "(p ⇔ q ∧ r) ∧ (q ⇔ s) ⇒ (p ⇒ s)"} tt 5).
