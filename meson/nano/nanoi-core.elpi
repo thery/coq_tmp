@@ -524,10 +524,13 @@ func latest copy, pos -> copy, list val.
 latest P I K V :- instance P I K V, !.
 
 % [new-allowed P I Vs]: a new instance is allowed unless the latest one is
-% on the path and the clause has no variable (l. 94).
+% on the path and has the same variables Vs, identical (l. 94:
+% \+member(I^K1,PI);V\==V1).  The copy Vs is fresh, but the unification
+% of the connected literals may already have bound it to the variables of
+% that instance (a Skolem term holds the prefix variables in scope); a
+% clause without variables (Vs = []) is the propositional case.
 func new-allowed copy, pos, list val.
-new-allowed _ _ [_|_] :- !.
-new-allowed P I [] :- not (latest P I K _, on-clause I K).
+new-allowed P I Vs :- not (latest P I K V, on-clause I K, V == Vs).
 
 % [rest-of N Others Es]: the elements of the e-clause (ClaB1, l. 95).
 func rest-of next, list elem -> list elem.
