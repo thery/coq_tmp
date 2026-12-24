@@ -266,7 +266,8 @@ analogy, not measurements.
 - What the kernel checks, at `Qed`: the goal is convertible to
   `A1 -> .. -> An -> G` = `xholds d0 F P [::] g` (unfolding `xholds`,
   `teval` and the tables), `fcheck` (by `vm_compute`), the proofs of
-  `nanof_sound`, `nanof_holds`, `fcheck_sound`.  `Print Assumptions`
+  `nanof_sound`, `nanof_holds`, `fcheck_sound` (several types:
+  `sholds`, `nanos_sound`, `relf_holds`).  `Print Assumptions`
   (drinker, Pelletier 48): `Classical_Prop.classic` only.  Not trusted:
   the reification, nano's search, the translation.  Trusted: the
   kernel, its virtual machine (`vm_compute`) and the axiom `classic`.
@@ -290,6 +291,26 @@ analogy, not measurements.
   proof; tried up to 300 s and 120 s, not a test).  Times (rocq compile
   -time, load about 9): `nano` 8.6 s (p48; 0.46 s with the two facts
   `eq_sym`, `eq_trans` alone), 0.16-0.95 s for the others.
+- Several types (MesonNano.v, `relf`, `sholds`, `nanos_sound`): the
+  sorts are the types of the quantifiers and of the equalities; the
+  domain is `{i & S i}` (`S` the table of the sorts), a quantifier over
+  `S i` is guarded by the predicate `base + i` ("of sort i", `guardP`),
+  the symbols read their arguments in their sorts (`sbind`, which
+  computes on numerals), and each function symbol has its typing axiom
+  `forall x1 .. xn, of sort o (f x1 .. xn)`, a premise proved by
+  `erefl`.  `relf_holds`: the many-sorted meaning `sholds` of a formula
+  is the one-sorted meaning of its relativisation when `base + i` is "of
+  sort i"; no well-sortedness check is needed (a quantified variable is
+  an element of its sort by the guard).  Empty sorts are allowed: when
+  no element is known, the sort `unit` is added for `d0`.  Tests
+  (tests/Nano.v): 6 goals over 2-3 types (A and B, nat and bool, lists
+  and their elements, equality on nat and bool, a left inverse with no
+  element known).
+- The element `d0` (one type): a variable of the context or of the
+  section, a constant of the goal, a constructor without argument;
+  variables over a sort at the head of the goal (`forall P Q : Prop`)
+  are introduced first (mathcomp's `contra_not`, which failed with "no
+  element of Prop in the context": Prop was taken as the domain).
 - nanoCoP's step into a one-clause matrix (nano's second `ext` clause):
   still no final certificate found that uses it.  Searched by comparing
   nano's certificate with that of a copy of nano without that clause, on

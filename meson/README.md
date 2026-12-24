@@ -397,9 +397,10 @@ Lemma p48 (T : Type) (a b c d : T) :
 Proof. nano. Qed.
 ```
 
-- Goals: `forall`/`exists` over one type `D`, `/\`, `\/`, `->`, `~`,
-  `<->`, `True`, `False`; an atom (a term of type `D`) is a head applied
-  to arguments: those of type `D` are terms, at any position (a bound
+- Goals: `forall`/`exists` over one or several types (the sorts),
+  `/\`, `\/`, `->`, `~`,
+  `<->`, `True`, `False`; an atom (a term of a sort) is a head applied
+  to arguments: those of a sort are terms, at any position (a bound
   variable, or a term of the same form), the head and the others must not
   contain bound variables (`R x 3` is the predicate `fun y => R y 3`
   applied to `x`).  The
@@ -407,20 +408,29 @@ Proof. nano. Qed.
   written in parentheses).
 - Variables over a sort (`forall P Q : Prop`, `forall T : Type`) at the
   head of the goal are introduced first (mathcomp's `contra_not`).
-- `D` needs an element (first-order logic assumes a non-empty domain): a
-  variable of type `D` of the context or of the section, a constant of
-  the goal, or else the first variable of the goal (`forall x : D, ..`),
-  introduced.
-- Equality: when the goal or the facts have `x = y` on `D`, the tactic
+- Several types: the goal is read over the sum `{i & S i}` of its types
+  `S i` (those of its quantifiers and equalities), each quantifier over
+  `S i` guarded by a predicate "of sort i"; the function symbols come
+  with their typing axioms (`f x` of the sort of its value), premises
+  proved by `erefl`; `nanos_sound` gives the goal from a certificate of
+  this relativised formula (tests: nat and bool, lists and their
+  elements, equality on two types).
+- The element `d0`: a variable of the context or of the section, a
+  constant of the goal, or a constructor without argument (`O`, `true`,
+  `nil`).  When none is known, the many-sorted reading is used, where a
+  sort may be empty (the sort `unit` gives `d0`).
+- Equality: when the goal or the facts have `x = y` on a sort, the tactic
   adds the equality axioms, as `meson` does (HOL Light's
   `create_equality_axioms`): reflexivity, `x = y -> x = z -> y = z` and
   the congruence of every function and predicate symbol in each
   argument, Rocq lemmas with their proofs (Pelletier 48, 51, 52, 54, 56,
-  58, 61 with no fact given; 49 and 53: nano finds no proof).  When the
-  goal has no quantifier, `D` is the type of an equality.
-- What Rocq checks: the goal is converted to `xholds d0 F P [::] g` (`g`
+  58, 61 with no fact given; 49 and 53: nano finds no proof).  The
+  types of the equalities are sorts.
+- What Rocq checks: the goal is converted to `xholds d0 F P [::] g`
+  (several types: `sholds`) (`g`
   the reified formula, `F`, `P` the tables of the symbols), `fcheck` of
-  nano's certificate by `vm_compute`, and the proofs of `nanof_sound` and
+  nano's certificate by `vm_compute`, and the proofs of `nanof_sound`
+  (`nanos_sound`, `relf_holds`) and
   `fcheck_sound`.  Axiom: `Classical_Prop.classic`.  The reification,
   nano's search and the translation of its certificate
   (`nanocheck/tofcheck.elpi`) are not trusted.  Every step of nano's
