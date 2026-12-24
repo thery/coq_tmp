@@ -26,46 +26,61 @@ accumulate nanoi-core.
 
 % ------------------------------------------------------------------- rules
 
-% [prove B K Es Qs Xs]: Cs proves the elements Es of the instance K,
-% with B path extensions left; Qs, Xs: their prefix equations and the
-% domains of their term variables (Otten's PreS and VarS, in his order).
-pred prove nat, copy, list elem -> list eqn, list (pair ind pstr).
-prove _ _ [] [] [].                                       % axiom, l. 50
-prove B K [mat J Cs|Es] Qs Xs :- !,                       % decomposition, l. 53-58
+% The prefix equations and the domains of the term variables (Otten's PreS
+% and VarS, in his order) are put in front of accumulators passed as
+% arguments (QA, XA: those that come after), not appended: appending in
+% the search would walk the lists again at each step, failed branches
+% included.  The equations of a literal come before those of the rest of
+% its clause, which is proved after it: its accumulator is then the
+% variable that the rest binds.
+
+% [prove B K Es QA XA Qs Xs]: Cs proves the elements Es of the instance
+% K, with B path extensions left; Qs, Xs: their prefix equations then QA,
+% the domains of their term variables then XA.
+pred prove nat, copy, list elem, list eqn,
+  list (pair ind pstr) -> list eqn, list (pair ind pstr).
+prove _ _ [] QA XA QA XA.                                 % axiom, l. 50
+prove B K [mat J Cs|Es] QA XA Qs Xs :- !,                 % decomposition, l. 53-58
   std.mem Cs (cla I Bd), open Bd Vs Ds Body,
-  prove B K [sub J I Vs Ds Body|Es] Qs Xs.
-prove B K [sub J I Vs Ds Body|Es] Qs Xs :- !,
-  enter B K J I Vs Body Q1 X1, prove B K Es Q2 X2,        % l. 53-58, a copy
-  std.append Q2 Q1 Qs, std.append X2 {std.append {std.rev Ds} X1} Xs.
-prove B K [lit P A Pre Q|Es] Qs Xs :- setting cut, !, % l. 61-82, cut l. 80
-  regular [lit P A Pre Q|Es], close B P A Pre Q Q1 X1, !,
-  (lemma P A Pre ==> prove B K Es Q2 X2),
-  std.append Q1 Q2 Qs, std.append X2 X1 Xs.
-prove B K [lit P A Pre Q|Es] Qs Xs :-                     % l. 61-82
-  regular [lit P A Pre Q|Es], close B P A Pre Q Q1 X1,
-  (lemma P A Pre ==> prove B K Es Q2 X2),
-  std.append Q1 Q2 Qs, std.append X2 X1 Xs.
+  prove B K [sub J I Vs Ds Body|Es] QA XA Qs Xs.
+prove B K [sub J I Vs Ds Body|Es] QA XA Qs Xs :- !,
+  enter B K J I Vs Body QA XA Q1 X1,                      % l. 53-58, a copy
+  prove B K Es Q1 {rev-onto Ds X1} Qs Xs.
+prove B K [lit P A Pre Q|Es] QA XA Qs Xs :- setting cut, !, % l. 61-82, cut l. 80
+  regular [lit P A Pre Q|Es], close B P A Pre Q Q2 XA Qs X1, !,
+  lemma P A Pre ==> prove B K Es QA X1 Q2 Xs.
+prove B K [lit P A Pre Q|Es] QA XA Qs Xs :-               % l. 61-82
+  regular [lit P A Pre Q|Es], close B P A Pre Q Q2 XA Qs X1,
+  lemma P A Pre ==> prove B K Es QA X1 Q2 Xs.
 
-% [enter B K J I Vs Es Qs Xs]: the clause I (variables Vs) of the matrix
-% J of the instance K (PI gets I and J^K, l. 55).
-pred enter nat, copy, pos, pos, list val, list elem -> list eqn,
-  list (pair ind pstr).
-enter B K J I Vs Es Qs Xs :-
-  entered J K ==> on-clause I K ==> instance K I K Vs ==> prove B K Es Qs Xs.
+% [enter B K J I Vs Es QA XA Qs Xs]: the clause I (variables Vs) of the
+% matrix J of the instance K (PI gets I and J^K, l. 55).
+pred enter nat, copy, pos, pos, list val, list elem, list eqn,
+  list (pair ind pstr) -> list eqn, list (pair ind pstr).
+enter B K J I Vs Es QA XA Qs Xs :-
+  entered J K ==> on-clause I K ==> instance K I K Vs ==>
+  prove B K Es QA XA Qs Xs.
 
-% [close B P A Pre Q Qs Xs]: the literal A^P (prefix Pre, position Q) is
-% closed by a lemma, a reduction or an extension.
-pred close nat, pol, form, pstr, pos -> list eqn, list (pair ind pstr).
-close _ P A Pre _ [] [] :-                                % lemma, l. 65-66
+% [close B P A Pre Q QA XA Qs Xs]: the literal A^P (prefix Pre, position
+% Q) is closed by a lemma, a reduction or an extension.
+pred close nat, pol, form, pstr, pos, list eqn,
+  list (pair ind pstr) -> list eqn, list (pair ind pstr).
+close _ P A Pre _ QA XA QA XA :-                          % lemma, l. 65-66
   lemma P A' Pre', A' == A, Pre' == Pre.
-close _ P A Pre _ [E] [] :-                               % reduction, l. 68-70
+close _ P A Pre _ QA XA [E|QA] XA :-                      % reduction, l. 68-70
   on-path {flip P} A Pre' _, check P Pre Pre', equation P Pre Pre' E.
-close B P A Pre Q [E|Qs] Xs :- % ext., l. 72-78
+close B P A Pre Q QA XA [E|Qs] Xs :- % ext., l. 72-78
   literal {flip P} {key A} X, fresh X (entry A Pre' _ L G), within B G B',
   check P Pre Pre', e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
-  (pi k\ on-path P A Pre Q ==> on-clause I k ==> instance Parent I k Vs ==>
-         prove B' k Es Qs X1),
-  std.append X1 {std.rev Ds} Xs.
+  pi k\ on-path P A Pre Q ==> on-clause I k ==> instance Parent I k Vs ==>
+        prove B' k Es QA {rev-onto Ds XA} Qs Xs.
+
+% [rev-onto Ds A L]: L is Ds reversed, then A.
+% No occurs check: binds only its fresh output, to the input elements.
+:nooc
+func rev-onto list X, list X -> list X.
+rev-onto [] A A.
+rev-onto [D|Ds] A L :- rev-onto Ds [D|A] L.
 
 % ---------------------------------------------------------------- start rule
 
@@ -75,8 +90,9 @@ close B P A Pre Q [E|Qs] Xs :- % ext., l. 72-78
 pred start mtx.
 start M :-
   path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
-  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Qs Xs),
-  domain-all {std.append Xs {std.rev Ds}}, unify-all Qs.
+  (pi k\ on-clause I k ==> instance root I k Vs ==>
+         prove B k Es [] {rev-onto Ds []} Qs Xs),
+  domain-all Xs, unify-all Qs.
 
 % [nanoi-with Set F]: C proves F with the settings Set (prove2, l. 30-32).
 pred nanoi-with list setting, form.
