@@ -13,6 +13,7 @@ MesonIConn.v
 IPCFmp.v
 MesonFTerm.v
 MesonFCheck.v
+MesonFICheck.v
 MesonNano.v
 MesonNanoI.v
 IMeson.v

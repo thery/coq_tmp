@@ -53,6 +53,11 @@ directory under `meson/_tptp/`):
   lists/iltp-fo-sample.list), archive `ILTP_FO_TGZ` (default
   `~/claudeExp/tptp/iltp-fo/ILTP-v1.1.2-firstorder.tar.gz`); results in
   `NANOI_OUT` (default results/nanoi-fo-sample.txt).
+- `make tptp-ficheck`: Rocq (ficheck, ../MesonFICheck.v) checks the
+  first-order certificates of the problems nanoi proves in `NANOI_OUT`,
+  with rocqfi.sh (driver benchfi.elpi, translation
+  ../nano/toficheck.elpi); one line per problem in `FICHECK_OUT`
+  (default results/nanoi-fo-ficheck.txt).
 
 ## From TPTP to nano
 

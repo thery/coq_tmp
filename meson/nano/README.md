@@ -98,7 +98,11 @@ tactic `nanoi` (`../MesonNanoI.v`) uses `icheck_sound` (the formula is
 forced in every finite Kripke model) and `fmp_complete` (`../IPCFmp.v`:
 then it is true in Prop). First-order certificates are turned into Rocq
 proof terms of the goal by `../nanocheck/nanoi-rebuild.elpi` (no axiom
-either; the kernel checks the term).
+either; the kernel checks the term); they are also translated into
+certificates of `ficheck` (`../MesonFICheck.v`, [toficheck.elpi](toficheck.elpi)),
+which proves the formula forced in every Kripke model with cumulative
+domains (`ficheck_sound`) and true in Prop (`ficheck_holds`), with the
+axiom `classic`.
 Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 
 | file | content |
@@ -109,6 +113,8 @@ Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 | [toicheck.elpi](toicheck.elpi) | certificates → `icheck` certificates, printed as Rocq |
 | [problems-i.elpi](problems-i.elpi), [testi.elpi](testi.elpi), [testi.sh](testi.sh) | 46 problems and their driver (`./testi.sh`: all ok) |
 | [icheck-test.elpi](icheck-test.elpi) | Rocq file proving the 18 valid propositional problems from their certificates (`elpi -exec rocq icheck-test.elpi`) |
+| [toficheck.elpi](toficheck.elpi) | first-order certificates → `ficheck` certificates (objects table), printed as Rocq |
+| [ficheck-test.elpi](ficheck-test.elpi) | Rocq file checking the first-order problems f01-f10 (`elpi -I . -exec rocq ficheck-test.elpi -- x`) |
 | [tunify-test.elpi](tunify-test.elpi) | T-string unification against Otten's `tunify` (solution counts) |
 | [index-test.elpi](index-test.elpi) | literal database on a large matrix (1374 literals): built and proved within 2 s (`elpi -exec main index-test.elpi`) |
 | [../nanobench](../nanobench) | ILTP runs with Otten's 12-stage schedule (`runi.sh`), Rocq checks (`rocqi.sh`), search fingerprint (`benchi.elpi`, `steps`) |
