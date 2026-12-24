@@ -45,9 +45,7 @@ typeabbrev rpos (list bool).               % pos
 
 data gterm.                                % gterm
 symb gdef : gterm.
-symb gfun : int -> list gterm -> gterm.
-symb gobj : int -> gterm.
-symb gref : int -> gterm.                  % the entry of the term table
+symb gobj : int -> gterm.                  % an entry of the table
 
 data wref.                                 % option nat: a ground prefix
 symb wroot : wref.                         % None, the empty prefix
@@ -57,8 +55,9 @@ data binding.                              % an entry of an isubst
 symb bnd : rpos -> gterm -> wref -> binding.
 typeabbrev isubst (list binding).
 
-data okey.                                 % okey
-symb obj : rpos -> list gterm -> wref -> okey.
+data okey.                                 % oent
+symb obj : rpos -> list gterm -> wref -> okey.  % OSk
+symb app : int -> list gterm -> okey.            % OApp
 
 data fstate.                               % a state that exists
 symb st : list gterm -> wref -> fstate.
@@ -218,27 +217,17 @@ obj-index [] _ _ -1.
 obj-index [K|_] K N N :- !.
 obj-index [_|L] K N J :- N1 is N + 1, obj-index L K N1 J.
 
-% Ground terms are hash-consed: a function application is [gref K], the
-% entry K of a table of [gfun F Gs] whose arguments are themselves
-% [gdef], [gobj J] or [gref K'] with K' < K.  Equal terms are so equal
-% references, compared in constant time (nanoi's terms are DAGs whose trees
-% can be exponential: SYJ018+1 has values of 2^16 nodes); the Rocq file
-% shares them through definitions.
-pred termtab -> safe.
-
-% [mk-fun F Gs G]: G is the reference of [gfun F Gs].
+% Ground terms are hash-consed in the same table: an application is the
+% entry [app F Gs] (OApp), its arguments earlier entries, so a ground term
+% is [gdef] or [gobj J] and equal terms are equal indices (nanoi's terms
+% are DAGs whose trees can be exponential: SYJ018+1 has values of 2^16
+% nodes; ficheck never walks them as trees either).
 pred mk-fun int, list gterm -> gterm.
-mk-fun F Gs (gref K) :- termtab T, open_safe T L, term-index L (gfun F Gs) 0 K0, !,
-  if (K0 >= 0) (K = K0) (stash_in_safe T (gfun F Gs), std.length L K).
-
-pred term-index list gterm, gterm, int -> int.
-term-index [] _ _ -1.
-term-index [G|_] G N N :- !.
-term-index [_|L] G N K :- N1 is N + 1, term-index L G N1 K.
+mk-fun F Gs (gobj J) :- obj-get (app F Gs) J.
 
 % [oprev J W]: the ground prefix before the object J (oprev).
 pred oprev int -> wref.
-oprev J W :- objtab T, open_safe T L, std.nth J L (obj _ _ W).
+oprev J W :- objtab T, open_safe T L, std.nth J L K, (K = obj _ _ W, ! ; W = wroot).
 
 % [anc A B]: the ground prefix A is an initial part of B (anc).
 pred anc wref, wref.
@@ -473,7 +462,8 @@ cert X S Path (xred _ Y) (fconn Z SZ Ts) :-
   Path1 = [pstep X S|Path], nodes {isibs Path1 SZ Z} SZ [] Path1 Ts.
 % an extension: FIConn to the instance of the way
 cert X S Path (xext _ Y Cs Way) (fconn Y SY Ts) :-
-  way-subst Y Way SY, Path1 = [pstep X S|Path],
+  way-subst Y Way SY, lit-key S X _ _ _, lit-key SY Y _ _ _, % atoms in the table
+  Path1 = [pstep X S|Path],
   nodes {isibs Path1 SY Y} SY {groups Y Cs} Path1 Ts.
 
 % [nodes Xs S Gs Path Ts]: Ts prove the nodes Xs in the instance S
@@ -504,15 +494,15 @@ covered Path SY X :-
   std.mem Path (pstep E SE), prefix-of X E, state SE X St, state SY X St1,
   St1 = St, !.
 
-% [fi-cert F C R Terms Objs T]: R is F for Rocq, (Objs, T) the ficheck
-% certificate of nanoi's certificate C of F, Terms its table of terms.
-pred fi-cert form, cert -> rform, list gterm, list okey, ficert.
-fi-cert F (c-start (cc I Vs _ Cs)) R Terms Objs T :-
+% [fi-cert F C R Objs T]: R is F for Rocq, (Objs, T) the ficheck
+% certificate of nanoi's certificate C of F.
+pred fi-cert form, cert -> rform, list okey, ficert.
+fi-cert F (c-start (cc I Vs _ Cs)) R Objs T :-
   collect F [] [] Fs Ps,
-  fsyms Fs ==> psyms Ps ==> (reify [] F R, new_safe Tab, new_safe TTab,
-    tree R ==> objtab Tab ==> termtab TTab ==>
+  fsyms Fs ==> psyms Ps ==> (reify [] F R, new_safe Tab,
+    tree R ==> objtab Tab ==>
       (rpos I XI, std.map Cs xcert-of Xs, down [] XI [] Vs [Xs] [] T),
-    !, open_safe Tab Objs, open_safe TTab Terms).
+    !, open_safe Tab Objs).
 
 % ------------------------------------------------------------- Rocq syntax
 
@@ -554,13 +544,7 @@ rocq-bin C A B S :- S is "(" ^ C ^ " " ^ {rocq-form A} ^ " " ^ {rocq-form B} ^ "
 
 pred rocq-gterm gterm -> string.
 rocq-gterm gdef "GDef".
-rocq-gterm (gfun F Ts) S :-
-  S is "(GFun " ^ {rocq-int F} ^ " " ^ {rocq-list {std.map Ts rocq-gterm}} ^ ")".
 rocq-gterm (gobj J) S :- S is "(GObj " ^ {rocq-int J} ^ ")".
-rocq-gterm (gref K) S :- S is {tname} ^ {rocq-int K}.
-
-% The prefix of the names of the shared terms of the example printed.
-pred tname -> string.
 
 pred rocq-wref wref -> string.
 rocq-wref wroot "None".
@@ -568,8 +552,10 @@ rocq-wref (wobj J) S :- S is "(Some " ^ {rocq-int J} ^ ")".
 
 pred rocq-okey okey -> string.
 rocq-okey (obj X E W) S :-
-  S is "(" ^ {rocq-pos X} ^ ", " ^ {rocq-list {std.map E rocq-gterm}} ^ ", "
+  S is "(OSk " ^ {rocq-pos X} ^ " " ^ {rocq-list {std.map E rocq-gterm}} ^ " "
        ^ {rocq-wref W} ^ ")".
+rocq-okey (app F Gs) S :-
+  S is "(OApp " ^ {rocq-int F} ^ " " ^ {rocq-list {std.map Gs rocq-gterm}} ^ ")".
 
 pred rocq-binding binding -> string.
 rocq-binding (bnd X U W) S :-
@@ -602,16 +588,9 @@ rocq-header :-
 % certificate C of F.
 pred rocq-example string, form, cert.
 rocq-example Name F C :-
-  fi-cert F C R Terms Objs T, TN is "t_" ^ Name ^ "_",
-  tname TN ==> (std.fold Terms 0 print-term _,
+  fi-cert F C R Objs T,
   print "Definition" {calc ("f_" ^ Name)} ":=" {rocq-form R} ".",
-  print "Definition" {calc ("c_" ^ Name)} ": seq okey * ficert := (" {rocq-list {std.map Objs rocq-okey}} ","
+  print "Definition" {calc ("c_" ^ Name)} ": seq oent * ficert := (" {rocq-list {std.map Objs rocq-okey}} ","
     {rocq-cert T} ").",
   print "Example" Name ": ficheck" {calc ("f_" ^ Name)} {calc ("c_" ^ Name)} ".",
-  print "Proof. by vm_compute. Qed.").
-
-% [print-term G K K1]: prints the definition of the shared term K.
-pred print-term gterm, int -> int.
-print-term G K K1 :-
-  print "Definition" {calc ({tname} ^ {rocq-int K})} ": gterm :=" {rocq-gterm G} ".",
-  K1 is K + 1.
+  print "Proof. by vm_compute. Qed.".
