@@ -26,23 +26,39 @@ typeabbrev mpoly (list monomial).
 % Monomials.
 
 func mmul monomial, monomial -> monomial.
-mmul (mono C1 M1) (mono C2 M2) (mono C M) :- q.mul C1 C2 C, std.map2 M1 M2 plus M.
+mmul (mono C1 M1) (mono C2 M2) (mono C M) :- q.mul C1 C2 C, exps-add M1 M2 M.
 
 % M1 / M2 (fails if M2 does not divide M1).
 func mdiv monomial, monomial -> monomial.
-mdiv (mono C1 M1) (mono C2 M2) (mono C M) :- std.map2 M1 M2 index-sub M, q.over C1 C2 C.
+mdiv (mono C1 M1) (mono C2 M2) (mono C M) :- exps-sub M1 M2 M, q.over C1 C2 C.
 
 func mlcm monomial, monomial -> monomial.
-mlcm (mono _ M1) (mono _ M2) (mono (q 1 1) M) :- std.map2 M1 M2 maximum M.
+mlcm (mono _ M1) (mono _ M2) (mono (q 1 1) M) :- exps-max M1 M2 M.
 
-func index-sub int, int -> int.
-index-sub A B C :- A >= B, C is A - B.
-func maximum int, int -> int.
-maximum A B C :- C is max A B.
+% Exponent lists added, subtracted (fails if a difference is negative),
+% their maximum, and the total degree: direct recursions, as cheap as
+% possible, since monomial arithmetic is most of the work.
+func exps-add list int, list int -> list int.
+exps-add [] [] [].
+exps-add [A|As] [B|Bs] [C|Cs] :- C is A + B, exps-add As Bs Cs.
+
+func exps-sub list int, list int -> list int.
+exps-sub [] [] [].
+exps-sub [A|As] [B|Bs] [C|Cs] :- A >= B, C is A - B, exps-sub As Bs Cs.
+
+func exps-max list int, list int -> list int.
+exps-max [] [] [].
+exps-max [A|As] [B|Bs] [C|Cs] :- C is max A B, exps-max As Bs Cs.
+
+func mdegree list int -> int.
+mdegree M N :- mdegree.acc M 0 N.
+func mdegree.acc list int, int -> int.
+mdegree.acc [] N N.
+mdegree.acc [A|As] N0 N :- N1 is N0 + A, mdegree.acc As N1 N.
 
 % The order of monomials: total degree, then reverse lexicographic.
 func morder-lt list int, list int.
-morder-lt M1 M2 :- std.fold M1 0 plus N1, std.fold M2 0 plus N2,
+morder-lt M1 M2 :- mdegree M1 N1, mdegree M2 N2,
   (N1 < N2 ; N1 = N2, lexord-gt M1 M2), !.
 
 % Harrison's lexord (>) (order.ml).
