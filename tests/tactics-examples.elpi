@@ -1,0 +1,195 @@
+% Examples of tactics.ml (all of them, in order). Each proof must give a
+% theorem whose conclusion is the goal, as in OCaml.
+accumulate "../tactics".
+accumulate lcf-check.
+
+pred proved string, string, (pred form -> list tactic).
+proved Label S Script :- thm-of Label (proved.run S Script) S.
+
+pred proved.run string, (pred form -> list tactic) -> thm.
+proved.run S Script Th :- parse S P, Script P Prf, prove P Prf Th.
+
+func f string -> form.
+f S P :- parse S P.
+
+func t string -> term.
+t S T :- parset S T.
+
+% g0 ... g3, extract_thm g3 (the goal state step by step).
+example "goal steps" (thm-of "extract_thm g3" goal-steps S) :- ewd S.
+pred goal-steps -> thm.
+goal-steps Th :- ewd S, parse S P, set-goal P G0, imp-intro-tac "ant" G0 G1,
+  conj-intro-tac G1 G2, funpow 2 (auto-tac by ["ant"]) G2 G3, extract-thm G3 Th.
+
+func ewd -> string.
+ewd "(forall x. x <= x) /\\ (forall x y z. x <= y /\\ y <= z ==> x <= z) /\\ (forall x y. f(x) <= y <=> x <= g(y)) ==> (forall x y. x <= y ==> f(x) <= f(y)) /\\ (forall x y. x <= y ==> g(x) <= g(y))".
+
+example "packaged" (proved "packaged" S script-packaged) :- ewd S.
+pred script-packaged form -> list tactic.
+script-packaged _ [imp-intro-tac "ant", conj-intro-tac, auto-tac by ["ant"], auto-tac by ["ant"]].
+
+example "ewd954" (proved "ewd954" "(forall x y. x <= y <=> x * y = x) /\\ (forall x y. f(x * y) = f(x) * f(y)) ==> forall x y. x <= y ==> f(x) <= f(y)" script-ewd954).
+pred script-ewd954 form -> list tactic.
+script-ewd954 _ [
+  note (pr "eq_sym" {f "forall x y. x = y ==> y = x"}) using [{eq-sym {t "x"} {t "y"}}],
+  note (pr "eq_trans" {f "forall x y z. x = y /\\ y = z ==> x = z"}) using [{eq-trans {t "x"} {t "y"} {t "z"}}],
+  note (pr "eq_cong" {f "forall x y. x = y ==> f(x) = f(y)"}) using [{axiom-funcong "f" [{t "x"}] [{t "y"}]}],
+  assume [pr "le" {f "forall x y. x <= y <=> x * y = x"}, pr "hom" {f "forall x y. f(x * y) = f(x) * f(y)"}],
+  fix "x", fix "y",
+  assume [pr "xy" {f "x <= y"}],
+  so have {f "x * y = x"} by ["le"],
+  so have {f "f(x * y) = f(x)"} by ["eq_cong"],
+  so have {f "f(x) = f(x * y)"} by ["eq_sym"],
+  so have {f "f(x) = f(x) * f(y)"} by ["eq_trans", "hom"],
+  so have {f "f(x) * f(y) = f(x)"} by ["eq_sym"],
+  so conclude {f "f(x) <= f(y)"} by ["le"],
+  qed].
+
+% More examples not in the main text.
+func p4 -> string.
+p4 "(exists x. p(x)) ==> (forall x. p(x) ==> p(f(x))) ==> exists y. p(f(f(f(f(y)))))".
+
+example "nested proof" (proved "nested proof" S script-nested) :- p4 S.
+pred script-nested form -> list tactic.
+script-nested _ [
+  assume [pr "A" {f "exists x. p(x)"}],
+  assume [pr "B" {f "forall x. p(x) ==> p(f(x))"}],
+  note (pr "C" {f "forall x. p(x) ==> p(f(f(f(f(x)))))"}) proof
+    [have {f "forall x. p(x) ==> p(f(f(x)))"} by ["B"],
+     so conclude {f "forall x. p(x) ==> p(f(f(f(f(x)))))"} at once,
+     qed],
+  consider (pr "a" {f "p(a)"}) by ["A"],
+  take {t "a"},
+  so conclude {f "p(f(f(f(f(a)))))"} by ["C"],
+  qed].
+
+example "lemma construct" (proved "lemma construct" S script-lemma) :- p4 S.
+pred script-lemma form -> list tactic.
+script-lemma _ [
+  assume [pr "A" {f "exists x. p(x)"}],
+  assume [pr "B" {f "forall x. p(x) ==> p(f(x))"}],
+  lemma (pr "C" {f "forall x. p(x) ==> p(f(f(f(f(x)))))"}),
+    have {f "forall x. p(x) ==> p(f(f(x)))"} by ["B"],
+    so conclude {f "forall x. p(x) ==> p(f(f(f(f(x)))))"} at once,
+    qed,
+  consider (pr "a" {f "p(a)"}) by ["A"],
+  take {t "a"},
+  so conclude {f "p(f(f(f(f(a)))))"} by ["C"],
+  qed].
+
+example "our thesis at once" (proved "our thesis at once" "p(a) ==> (forall x. p(x) ==> p(f(x))) ==> exists y. p(y) /\\ p(f(y))" script-once).
+pred script-once form -> list tactic.
+script-once _ [our thesis at once, qed].
+
+example "our thesis" (proved "our thesis" S script-our) :- p4 S.
+pred script-our form -> list tactic.
+script-our _ [
+  assume [pr "A" {f "exists x. p(x)"}],
+  assume [pr "B" {f "forall x. p(x) ==> p(f(x))"}],
+  note (pr "C" {f "forall x. p(x) ==> p(f(f(f(f(x)))))"}) proof
+    [have {f "forall x. p(x) ==> p(f(f(x)))"} by ["B"],
+     so our thesis at once,
+     qed],
+  consider (pr "a" {f "p(a)"}) by ["A"],
+  take {t "a"},
+  so our thesis by ["C"],
+  qed].
+
+func pfa -> string.
+pfa "forall a. p(a) ==> (forall x. p(x) ==> p(f(x))) ==> exists y. p(y) /\\ p(f(y))".
+
+example "fix c 1" (proved "fix c 1" S script-fix1) :- pfa S.
+pred script-fix1 form -> list tactic.
+script-fix1 _ [
+  fix "c",
+  assume [pr "A" {f "p(c)"}],
+  assume [pr "B" {f "forall x. p(x) ==> p(f(x))"}],
+  take {t "c"},
+  conclude {f "p(c)"} by ["A"],
+  note (pr "C" {f "p(c) ==> p(f(c))"}) by ["B"],
+  so our thesis by ["C", "A"],
+  qed].
+
+example "p(c)" (proved "p(c)" "p(c) ==> (forall x. p(x) ==> p(f(x))) ==> exists y. p(y) /\\ p(f(y))" script-pc).
+pred script-pc form -> list tactic.
+script-pc _ [
+  assume [pr "A" {f "p(c)"}],
+  assume [pr "B" {f "forall x. p(x) ==> p(f(x))"}],
+  take {t "c"},
+  conclude {f "p(c)"} by ["A"],
+  our thesis by ["A", "B"],
+  qed].
+
+example "fix c 2" (proved "fix c 2" S script-fix2) :- pfa S.
+pred script-fix2 form -> list tactic.
+script-fix2 _ [
+  fix "c",
+  assume [pr "A" {f "p(c)"}],
+  assume [pr "B" {f "forall x. p(x) ==> p(f(x))"}],
+  take {t "c"},
+  conclude {f "p(c)"} by ["A"],
+  note (pr "C" {f "p(c) ==> p(f(c))"}) by ["B"],
+  our thesis by ["C", "A"],
+  qed].
+
+example "fix c 3" (proved "fix c 3" S script-fix3) :- pfa S.
+pred script-fix3 form -> list tactic.
+script-fix3 _ [
+  fix "c",
+  assume [pr "A" {f "p(c)"}],
+  assume [pr "B" {f "forall x. p(x) ==> p(f(x))"}],
+  take {t "c"},
+  note (pr "D" {f "p(c)"}) by ["A"],
+  note (pr "C" {f "p(c) ==> p(f(c))"}) by ["B"],
+  our thesis by ["C", "A", "D"],
+  qed].
+
+example "cases" (proved "cases" "(p(a) \\/ p(b)) ==> q ==> exists y. p(y)" script-cases).
+pred script-cases form -> list tactic.
+script-cases _ [
+  assume [pr "A" {f "p(a) \\/ p(b)"}],
+  assume [pr "" {f "q"}],
+  cases {f "p(a) \\/ p(b)"} by ["A"],
+    take {t "a"},
+    so our thesis at once,
+    qed,
+
+    take {t "b"},
+    so our thesis at once,
+    qed].
+
+example "cases 2" (proved "cases 2" "(p(a) \\/ p(b)) /\\ (forall x. p(x) ==> p(f(x))) ==> exists y. p(f(y))" script-cases2).
+pred script-cases2 form -> list tactic.
+script-cases2 _ [
+  assume [pr "base" {f "p(a) \\/ p(b)"}, pr "Step" {f "forall x. p(x) ==> p(f(x))"}],
+  cases {f "p(a) \\/ p(b)"} by ["base"],
+    so note (pr "A" {f "p(a)"}) at once,
+    note (pr "X" {f "p(a) ==> p(f(a))"}) by ["Step"],
+    take {t "a"},
+    our thesis by ["A", "X"],
+    qed,
+
+    take {t "b"},
+    so our thesis by ["Step"],
+    qed].
+
+example "consider" (proved "consider" "(exists x. p(x)) ==> (forall x. p(x) ==> p(f(x))) ==> exists y. p(f(y))" script-consider).
+pred script-consider form -> list tactic.
+script-consider _ [
+  assume [pr "A" {f "exists x. p(x)"}],
+  assume [pr "B" {f "forall x. p(x) ==> p(f(x))"}],
+  consider (pr "a" {f "p(a)"}) by ["A"],
+  so note (pr "concl" {f "p(f(a))"}) by ["B"],
+  take {t "a"},
+  our thesis by ["concl"],
+  qed].
+
+example "von bis" (proved "von bis" "(forall x. p(x) ==> q(x)) ==> (forall x. q(x) ==> p(x)) ==> (p(a) <=> q(a))" script-vonbis).
+pred script-vonbis form -> list tactic.
+script-vonbis _ [
+  assume [pr "A" {f "forall x. p(x) ==> q(x)"}],
+  assume [pr "B" {f "forall x. q(x) ==> p(x)"}],
+  note (pr "von" {f "p(a) ==> q(a)"}) by ["A"],
+  note (pr "bis" {f "q(a) ==> p(a)"}) by ["B"],
+  our thesis by ["von", "bis"],
+  qed].

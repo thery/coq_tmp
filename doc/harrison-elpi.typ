@@ -1688,6 +1688,48 @@ davis_putnam_example (15 s; 2.2 s), gilmore_4 (13 s; 1.5 s) and p38 (7.6 s;
 1.2 s). Most of the time of a found proof goes into its replay: on p38,
 0.5 s of search and 6 s of kernel inferences (784 proof steps).
 
+= Goals, tactics and Mizar-style proofs
+
+*What it computes* (`tactics.ml`). A goal state holds goals (labelled
+hypotheses and a conclusion) and a justification, the function from the
+theorems of the goals to the theorem of the whole. Tactics (`conj_intro_tac`,
+`imp_intro_tac`, `auto_tac`, ...) and, on top of them, a declarative proof
+language in the style of Mizar: `assume`, `fix`, `note`, `have`, `so`,
+`consider`, `take`, `cases`, `conclude`, `our thesis`, `qed`, with
+justifications `by`, `using`, `at once` and nested `proof`s; the steps not
+justified by the theorems given are proved by `lcffol`.
+
+*OCaml and Elpi.* The justification is a predicate value built by partial
+application, as Harrison's closures are; tactics are predicates
+`goals -> goals` and a proof is a list of them, so the proofs read as in the
+book:
+```
+prove {f "(forall x y. x <= y <=> x * y = x) /\ ... ==> ..."} [
+  ...
+  fix "x", fix "y",
+  assume [pr "xy" {f "x <= y"}],
+  so have {f "x * y = x"} by ["le"],
+  ...
+  so conclude {f "f(x) <= f(y)"} by ["le"],
+  qed]
+```
+(`f` parses a formula, `t` a term; Harrison's `at once` is the predicate
+`at` with the constant `once`, his `our thesis` the predicate `our` with
+the constant `thesis`.) The tactics are `pred`, not `func`: Elpi's
+determinacy checker does not follow functions stored in data. The tactics
+that introduce a variable (`fix`, `consider`) take its name; the change of
+bound variable in `gen_right_alpha` is the identity up to alpha. The
+interactive commands `g`, `e`, `es`, `b` keep the current goal in a global
+reference; Elpi has no global mutable state, and they are not ported.
+
+*Tests* (`tests/tactics-examples.elpi`): the 15 proofs of `tactics.ml` (the
+goal-by-goal example `g0`...`g3`, the packaged proof, ewd954, the 12 further
+examples, including Harrison's alternative `lemma` construct); each gives a
+theorem whose conclusion is the goal, as in OCaml
+(`tools/ocaml/tactics.ml`). 5.0 s in Elpi, against 0.6 s in OCaml; the
+three proofs with the axioms of ewd1062 take 1.3 s each (OCaml 0.15 to
+0.19 s), the others at most 0.2 s (OCaml 0.015 s).
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,
@@ -2362,4 +2404,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`lcfprop.ml`], [169], [166], [3/3],
   [`folderived.ml`], [93], [87], [16/16],
   [`lcffol.ml`], [137], [200], [76/76],
+  [`tactics.ml`], [140], [167], [15/15],
 )
