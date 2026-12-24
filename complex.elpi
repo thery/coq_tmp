@@ -24,12 +24,8 @@ accumulate cooper.
 % ---------------------------------------------------------------------------
 % Arithmetic on canonical polynomials.
 
-% A polynomial with a variable at its head: c + x * p.
-func poly-var-head term -> term, term, term.
-poly-var-head (fn "+" [C, fn "*" [X, P]]) C X P.
-
 func poly-add list term, term, term -> term.
-poly-add Vars P1 P2 R :- poly-var-head P1 C X P, poly-var-head P2 D Y Q, !,
+poly-add Vars (fn "+" [C, fn "*" [X, P]] as P1) (fn "+" [D, fn "*" [Y, Q]] as P2) R :- !,
   if (earlier Vars X Y) (poly-ladd Vars P2 P1 R)
   (if (earlier Vars Y X) (poly-ladd Vars P1 P2 R)
    (poly-add Vars C D E, poly-add Vars P Q S,
@@ -50,7 +46,7 @@ func poly-sub list term, term, term -> term.
 poly-sub Vars P Q R :- poly-add Vars P {poly-neg Q} R.
 
 func poly-mul list term, term, term -> term.
-poly-mul Vars P1 P2 R :- poly-var-head P1 _ X _, poly-var-head P2 _ Y _, !,
+poly-mul Vars (fn "+" [_, fn "*" [X, _]] as P1) (fn "+" [_, fn "*" [Y, _]] as P2) R :- !,
   if (earlier Vars X Y) (poly-lmul Vars P2 P1 R) (poly-lmul Vars P1 P2 R).
 poly-mul _ (fn "0" []) _ (fn "0" []) :- !.
 poly-mul _ _ (fn "0" []) (fn "0" []) :- !.
