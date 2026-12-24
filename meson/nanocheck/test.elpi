@@ -14,12 +14,12 @@ rocq Names :-
 
 pred example list string, (pred).
 example Names (problem Name _ F) :- (Names = [] ; std.mem! Names Name), !,
-  if (translate F R O T) (rocq-example Name R O T)
+  if (translate F R O Objs T) (rocq-example Name R O Objs T)
      (out "\n(* ", out Name, out ": no certificate *)\n").
 example _ _.
 
-pred translate form -> rform, list rpos, fcert.
-translate F R O T :- nano F C, !, fcert F C R O T.
+pred translate form -> rform, list rpos, list oent, fcert.
+translate F R O Objs T :- nano F C, !, fcert F C R O Objs T.
 
 % [show Name]: nano's certificate and the reified formula of a problem.
 pred show list string.

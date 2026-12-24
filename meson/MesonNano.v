@@ -322,22 +322,29 @@ rlist T P [X|Xs] {{ @cons lp:T lp:Y lp:Ys }} :- P X Y, rlist T P Xs Ys.
 pred rpos list bool -> term.
 rpos X T :- rlist {{ bool }} rbool X T.
 
-pred rrterm rterm -> term.
-rrterm (tvar I) {{ TVar lp:N }} :- nat I N.
-rrterm (tfun F Ts) {{ TFun lp:N lp:L }} :- nat F N, rlist {{ term }} rrterm Ts L.
-rrterm (tsk Q Ts) {{ TSk lp:P lp:L }} :- rpos Q P, rlist {{ term }} rrterm Ts L.
+pred rgt gt -> term.
+rgt gdef {{ GDef }}.
+rgt (gobj J) {{ GObj lp:N }} :- nat J N.
 
-pred rbinding pair (list bool) rterm -> term.
-rbinding (pr Q T) {{ (lp:P, lp:U) }} :- rpos Q P, rrterm T U.
+pred roent oent -> term.
+roent (osk Q E) {{ OSk lp:P lp:L }} :- rpos Q P, rlist {{ gterm }} rgt E L.
+roent (oapp F Gs) {{ OApp lp:N lp:L }} :- nat F N, rlist {{ gterm }} rgt Gs L.
+
+% [rfc Objs T C]: C, the certificate (table Objs, walk T) for fcheck.
+pred rfc list oent, fcert -> term.
+rfc Objs T {{ (lp:L, lp:C) }} :- rlist {{ oent }} roent Objs L, rcert T C.
+
+pred rbinding pair (list bool) gt -> term.
+rbinding (pr Q T) {{ (lp:P, lp:U) }} :- rpos Q P, rgt T U.
 
 pred rcert fcert -> term.
 rcert ftrue {{ FTrue }}.
 rcert (fconn Y SY Ts) {{ FConn lp:P lp:S lp:L }} :-
-  rpos Y P, rlist {{ (pos * term)%type }} rbinding SY S, rcerts Ts L.
+  rpos Y P, rlist {{ (pos * gterm)%type }} rbinding SY S, rcerts Ts L.
 rcert (falpha D T) {{ FAlpha lp:B lp:C }} :- rbool D B, rcert T C.
 rcert (fbeta T0 T1) {{ FBeta lp:C0 lp:C1 }} :- rcert T0 C0, rcert T1 C1.
 rcert (fbetaone D T) {{ FBetaOne lp:B lp:C }} :- rbool D B, rcert T C.
-rcert (fgamma G T) {{ FGamma lp:U lp:C }} :- rrterm G U, rcert T C.
+rcert (fgamma G T) {{ FGamma lp:U lp:C }} :- rgt G U, rcert T C.
 rcert (fdelta T) {{ FDelta lp:C }} :- rcert T C.
 rcert (flem I J Z) {{ FLem lp:NI lp:NJ lp:P }} :- nat I NI, nat J NJ, rpos Z P.
 
@@ -669,8 +676,8 @@ nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
   premises As Ty Form,
   (domain D => rf Form (syms [] []) F (syms PSyms FSyms)),
   std.assert! (nano F C) "nano: no proof found",
-  std.assert! (fcert-syms F C _ O T Fs Ps) "nano: the certificate is not translated",
-  std.assert! (xr [] F Ps Fs X, rlist {{ pos }} rpos O OT, rcert T CT) "nano: internal error (xr, rcert)",
+  std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
+  std.assert! (xr [] F Ps Fs X, rlist {{ pos }} rpos O OT, rfc Objs T CT) "nano: internal error (xr, rcert)",
   kindex Ps "true___" KT, kindex Ps "false___" KF,
   std.assert! (rtable D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
     rtable D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT) "nano: internal error (rtable)",
@@ -696,9 +703,9 @@ nano-prove-sorted (goal _ _ Ty _ _ as G) Ds I X0 Hs As GL :-
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs,
   imps TAFs F0 F,
   std.assert! (nano F C) "nano: no proof found",
-  std.assert! (fcert-syms F C _ O T Fs Ps) "nano: the certificate is not translated",
+  std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
   std.length Ps B, nat B NB,
-  std.assert! (xrs M B [] F Ps Fs X, rlist {{ pos }} rpos O OT, rcert T CT) "nano: internal error (xrs, rcert)",
+  std.assert! (xrs M B [] F Ps Fs X, rlist {{ pos }} rpos O OT, rfc Objs T CT) "nano: internal error (xrs, rcert)",
   kindex Ps "true___" KT, kindex Ps "false___" KF,
   std.assert! (rtable-s Sm Ds D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms M "p:" Ps PT,
     rtable-s Sm Ds D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms 0 "f:" Fs FT) "nano: internal error (rtable-s)",
