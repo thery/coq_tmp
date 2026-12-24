@@ -376,11 +376,18 @@ Harrison's finite partial functions.
 
 *Elpi.*
 
-- *Hash-consing in an integer map.* The state `bdd U E N C` holds the
-  unique table `U` as a `std.int.map` keyed by one integer
-  (`(V·B + L)·2B + R + B`, `B = 2^20`, nodes signed for negation), the
-  expansion table `E` (node → triple), the next node `N` and the computed
-  table `C` (a pair of nodes as one key). Elpi has no mutable hash table;
+- *Hash-consing in a map.* The state `bdd U E N C` holds the unique
+  table `U` as a `std.string.map` keyed by the decimal forms of the
+  variable and the two children (nodes signed for negation), the expansion
+  table `E` (a `std.int.map`, node → triple), the next node `N` and the
+  computed table `C` (keyed by the two nodes in the same way). The keys
+  were first one integer, `(V·B + L)·2B + R + B` with `B = 2^20`: it wraps
+  around with the 31- and 32-bit integers of Elpi in the browser, where all
+  13 examples gave wrong answers; the strings are right for any width
+  at a cost natively: median of 5 runs on one core, `bddtaut (mk_adder_test
+  4 2)` 4.22 s with integer keys, 5.31 s with strings; `ebddtaut (prime
+  101)` 1.67 s and 2.00 s; `ebddtaut (mk_adder_test 9 5)` 3.32 s and
+  4.38 s (OCaml: 0.43 s, 0.14 s, 0.44 s). Elpi has no mutable hash table;
   the builtin map (an OCaml `Map` inside Elpi, closed values only) is the
   nearest.
 - *Cost of the tables.* On `mk_adder_test 4 2` the computed table gets
@@ -1196,14 +1203,51 @@ bits) and the two examples inspired by Cardano's formula (`forall m n x u t
 cu ct. ...`, 635 bits; `forall m n x u t. ...`, 67 bits). All the others
 stay under 23 bits.
 
-*Decision: machine integers with an overflow check* (`num.elpi`). Every
-operation that can overflow (sum, difference, product, negation, reading a
-numeral) is checked, and an overflow stops the program with the error
-`arithmetic overflow: A * B does not fit in Elpi's 63-bit integers`: never a
-wrong result. Rationals are pairs numerator / positive denominator without
-common factor, reduced by gcd before multiplying. The three examples above
-stop with that error; a library of big numbers in Elpi (lists of digits)
-would make all the others slower for them. In terms, a number stays a
+*Decision: exact arithmetic, as Harrison* (`num.elpi`, `bignum.elpi`).
+A number is an Elpi integer while it fits, and a big integer when it does
+not: every operation that can overflow (sum, difference, product,
+negation, reading a numeral) is checked, and when the check fails the
+operation is done again on big integers. Rationals are pairs numerator /
+positive denominator without common factor, reduced by gcd before
+multiplying: `q N D` when both are Elpi integers, `qb N D` (big integers)
+otherwise, so that each number has one form. Big integers are a sign and
+the list of the digits of a natural number in a base, least significant
+first (after the natural numbers of `limitations.elpi`: conversions, sum,
+product, decimal form), with difference, Euclidean division (a digit of
+the quotient found by bisection), gcd and order added. Elpi's integers
+have 63 bits natively, 31 bits in WebAssembly and 32 bits in JavaScript,
+and wrap around silently in all three: the overflow checks are tests that
+hold for any width (a sum has overflowed exactly when it does not move in
+the direction of the sign of the addend; a product is checked by dividing
+it back), the base is $10^9$ with 63 bits and $10^4$ otherwise (a digit
+times a digit plus a carry must fit; the width is found by a test), and no
+integer literal reaches $2^30$ (the browser's parser rejects them). The
+clauses of the operations on natural numbers end their tests by a cut:
+without it Elpi keeps a choice point after each, and with it every
+intermediate number (the circumcentre example took 456 MB before the cuts,
+86 MB after; the first Cardano example 7.2 GB before, 6.1 GB after: most
+of its memory is kept elsewhere, cause not found).
+
+The three examples past 62 bits now give OCaml's results
+(`tools/ocaml/complexbig.ml`): the circumcentre (true) in 25 s natively
+(OCaml 1.2 s), the second Cardano example (true) in 0.2 s (OCaml
+0.01 s), both in `tests/complex-examples.elpi`; the first Cardano example
+(false, 635 bits) in 13 minutes and 6.1 GB (OCaml 0.8 s and 9 MB), in
+`tests/complex-slow.elpi`, which `test.sh` does not run: in a profile of
+its first 40 s, 10 321 products of numbers of up to 22 digits in base
+$10^9$ took 21 s, about 2 ms each. In the browser (base $10^4$, Node
+with the page's runner) the circumcentre takes 148 s in WebAssembly and
+381 s in JavaScript, the second Cardano example 1.3 s and 4.0 s; the
+results are the same.
+On the other examples the numbers stay small: the checks were already
+there, and the cost of the exact arithmetic is the form `q N 1` of
+integers in Presburger arithmetic (as `Num` in `cooper.ml`). Median of 5
+runs on one core, before and after: the stamp problem of `cooper.ml`
+13.55 s and 14.87 s (10 % slower; OCaml 1.14 s); the other benchmarks of
+chapter 5 within the spread (complex quadratic 1.85 and 1.80 s, polytest
+0.288 and 0.284 s, real quadratic 5.10 and 5.13 s, grobner 0.270 and
+0.258 s, wu 0.575 and 0.595 s).
+In terms, a number stays a
 constant whose name is its decimal form (`fn "-1/2" []`), as in Harrison's
 code, so that terms are ordered (in sets) and printed as there. Reading a
 numeral tests its first character before anything else; a regular
@@ -1336,7 +1380,7 @@ polynomial left, which returns false for that case.
   opens the binders and names the variables in order of first occurrence,
   as Harrison's names are, then `generalize` and `relativize`. With
   another order of the quantifiers, one conjunct needs numbers past 63 bits
-  (it stops with "arithmetic overflow").
+  (big integers of `bignum.elpi`).
 
 *Tests* (`tests/real-examples.elpi`): the 10 examples of `real.ml` and the
 group example; all results identical to OCaml's. Elpi is 20 to 45 times
@@ -1699,7 +1743,9 @@ highest, in parentheses):
 The chapter 5 rounds ran on core 9 at load 2.6, the others at load 1.6 to
 2.7. Paramodulation and BDD did not change beyond the spread (their code
 was not changed; paramodulation's OCaml times are at the 1 ms resolution
-of the timer).
+of the timer). After this pass, the keys of the BDD tables became strings, for the
+browser (see BDDs): 19 to 32 % slower natively; and chapter 5 became exact
+(see Numbers in chapter 5): the stamp problem 10 % slower.
 
 *What keeps them above 2 times.* No single operation dominates any more;
 the remaining cost is the number of Elpi goals per OCaml step, each goal

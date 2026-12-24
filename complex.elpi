@@ -6,7 +6,7 @@
 %
 % Polynomials are Harrison's canonical terms c + x * p (c and p polynomials
 % in the later variables of the list of variables in scope, numerals at the
-% leaves, rationals checked against overflow by num.elpi). The known signs
+% leaves, exact rationals of num.elpi). The known signs
 % of polynomials (Harrison's sgns, a list threaded through continuations)
 % are local hypotheses `sign-of P S`: asserting a sign is adding one for the
 % rest of the case, the continuations are goals run under them, and a
