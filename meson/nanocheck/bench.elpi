@@ -1,5 +1,5 @@
-% Driver for the TPTP problems translated by tptp2elpi (branch
-% meson-nanofaith, nanobench/tptp2elpi.ml): each problem file starts with
+% Driver for the TPTP problems translated by tptp2elpi
+% (nanobench/tptp2elpi.ml): each problem file starts with
 % "accumulate bench." and gives [bench-problem Name F].  [rocq Entry]
 % prints a Rocq file checking with fcheck the certificate that nano finds
 % with the settings of the entry Entry (1-20) of nanoCoP's strategy

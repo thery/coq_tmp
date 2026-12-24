@@ -1,5 +1,5 @@
-% First-order certificates of nano (Otten's nanoCoP 2.0 in λProlog, branch
-% meson-nanofaith, nano/nano.elpi) as certificates of the Rocq checker
+% First-order certificates of nano (Otten's nanoCoP 2.0 in λProlog,
+% nano/nano.elpi) as certificates of the Rocq checker
 % fcheck (MesonFCheck.v), printed as Rocq terms.
 %
 % fcheck walks the formula tree: a node is named by its position (a list
