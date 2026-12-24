@@ -394,7 +394,7 @@ Proof. nano. Qed.
 
 Lemma p48 (T : Type) (a b c d : T) :
   (a = b \/ c = d) /\ (a = c \/ b = d) -> a = d \/ b = c.
-Proof. nano [(@eq_sym T); (@eq_trans T)]. Qed.
+Proof. nano. Qed.
 ```
 
 - Goals: `forall`/`exists` over one type `D`, `/\`, `\/`, `->`, `~`,
@@ -405,10 +405,19 @@ Proof. nano [(@eq_sym T); (@eq_trans T)]. Qed.
   applied to `x`).  The
   facts `nano [h1; ..; hn]` are added as premises (an application is
   written in parentheses).
-- `D` needs an element: a variable of type `D` of the context or of the
-  section (first-order logic assumes a non-empty domain).
-- No equality reasoning: `x = y` is an atom like the others; the axioms
-  needed are given as facts (`eq_sym`, `eq_trans`, `f_equal`, ...).
+- Variables over a sort (`forall P Q : Prop`, `forall T : Type`) at the
+  head of the goal are introduced first (mathcomp's `contra_not`).
+- `D` needs an element (first-order logic assumes a non-empty domain): a
+  variable of type `D` of the context or of the section, a constant of
+  the goal, or else the first variable of the goal (`forall x : D, ..`),
+  introduced.
+- Equality: when the goal or the facts have `x = y` on `D`, the tactic
+  adds the equality axioms, as `meson` does (HOL Light's
+  `create_equality_axioms`): reflexivity, `x = y -> x = z -> y = z` and
+  the congruence of every function and predicate symbol in each
+  argument, Rocq lemmas with their proofs (Pelletier 48, 51, 52, 54, 56,
+  58, 61 with no fact given; 49 and 53: nano finds no proof).  When the
+  goal has no quantifier, `D` is the type of an equality.
 - What Rocq checks: the goal is converted to `xholds d0 F P [::] g` (`g`
   the reified formula, `F`, `P` the tables of the symbols), `fcheck` of
   nano's certificate by `vm_compute`, and the proofs of `nanof_sound` and

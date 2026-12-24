@@ -280,11 +280,16 @@ analogy, not measurements.
   450 MB.  Others: the drinker, facts given as hypotheses, an atom with
   an argument outside the domain (`R x 3`).
 - Equality: the checker has none; `x = y` is an atom (the predicate
-  `@eq T`) and the axioms are given as facts, Rocq lemmas: Pelletier 48
-  (`eq_sym`, `eq_trans`), 51 (`eq_refl`, `eq_sym`, `eq_trans`) and a
-  congruence (`eq_trans`, `f_equal`) are proved; Pelletier 49 (`eq_sym`,
-  `eq_trans`, a congruence of P) is not: nano finds no proof in 900 s.
-  Times: `nano` 0.46 s (p48), 0.18 s (p51), `Qed` at most 0.07 s.
+  `@eq T`).  The tactic adds the equality axioms when the goal or the
+  facts have `@eq T` on the domain, as `meson` does (MesonFO.v,
+  `eq-axioms`): reflexivity, `x = y -> x = z -> y = z`, the congruence
+  of each function and predicate symbol in each argument, Rocq lemmas
+  with their proofs given as premises (so nothing new is trusted).
+  Pelletier's problems with equality, tests/Nano.v, no fact given: 48,
+  51, 52, 54, 56, 58, 61 proved (7 of 9); 49 and 53 not (nano finds no
+  proof; tried up to 300 s and 120 s, not a test).  Times (rocq compile
+  -time, load about 9): `nano` 8.6 s (p48; 0.46 s with the two facts
+  `eq_sym`, `eq_trans` alone), 0.16-0.95 s for the others.
 - nanoCoP's step into a one-clause matrix (nano's second `ext` clause):
   still no final certificate found that uses it.  Searched by comparing
   nano's certificate with that of a copy of nano without that clause, on
