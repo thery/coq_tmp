@@ -41,11 +41,11 @@ linear-cmul N K T :- mk-int {num.mul N {int-of K}} T.
 func linear-add list term, term, term -> term.
 linear-add Vars T1 T2 T :- T1 = fn "+" [fn "*" [C1, X1], R1], T2 = fn "+" [fn "*" [C2, X2], R2], !,
   if (X1 == X2)
-     (mk-int {num.add {int-of C1} {int-of C2}} C, linear-add Vars R1 R2 R,
+     (int-of C1 N1, int-of C2 N2, num.add N1 N2 N, mk-int N C, linear-add Vars R1 R2 R,
       if (C = fn "0" []) (T = R) (T = fn "+" [fn "*" [C, X1], R]))
      (if (earlier Vars X1 X2)
-        (T = fn "+" [fn "*" [C1, X1], {linear-add Vars R1 T2}])
-        (T = fn "+" [fn "*" [C2, X2], {linear-add Vars T1 R2}])).
+        (linear-add Vars R1 T2 R, T = fn "+" [fn "*" [C1, X1], R])
+        (linear-add Vars T1 R2 R, T = fn "+" [fn "*" [C2, X2], R])).
 linear-add Vars (fn "+" [fn "*" [C1, X1], R1]) K2 (fn "+" [fn "*" [C1, X1], R]) :- !,
   linear-add Vars R1 K2 R.
 linear-add Vars K1 (fn "+" [fn "*" [C2, X2], R2]) (fn "+" [fn "*" [C2, X2], R]) :- !,
@@ -190,9 +190,13 @@ func evalc (func term -> rat), form -> form.
 evalc Num F G :- onatoms (evalc.atom Num) F G.
 
 func evalc.atom (func term -> rat), form -> form.
-evalc.atom Num (atom P [fn S [], fn T []]) F :- Num (fn S []) A, Num (fn T []) B,
-  std.mem! ["=", "<", ">", "<=", ">=", "divides"] P, !, if (evalc.op P A B) (F = top) (F = bot).
+evalc.atom Num (atom P [fn S [], fn T []]) F :- evalc.rel P, Num (fn S []) A, Num (fn T []) B, !,
+  if (evalc.op P A B) (F = top) (F = bot).
 evalc.atom _ F F.
+
+% The relations that evalc evaluates.
+func evalc.rel string.
+evalc.rel "=". evalc.rel "<". evalc.rel ">". evalc.rel "<=". evalc.rel ">=". evalc.rel "divides".
 
 % The relation P holds between the numbers A and B.
 func evalc.op string, rat, rat.
