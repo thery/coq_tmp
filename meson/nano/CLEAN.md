@@ -77,11 +77,33 @@ files of meson are not touched. `kind`/`type` kept (Elpi 3.7.1 rejects
   of the hand-made nano-search.elpi up to layout and comments.
   nano-search.elpi is now generated (`make search`, `ELPI_ERASE=...`)
   and committed (running nano-search does not need elpi-erase).
-- nanoi: refused, as before the cleaning: `solve` reads the prefix
-  equations back from the certificate. nanoi-search.elpi stays hand-made;
-  generating it needs nanoi.elpi restructured as in
-  elpi-tools/erase/examples/split/nanoi.elpi (equations and domains as
-  outputs of `prove`, `close`, `enter`): not done here.
+- nanoi (branch nano-erase): the cleaned nanoi.elpi was refused, `solve`
+  reading the prefix equations back from the certificate. nanoi.elpi is
+  now restructured as elpi-tools/erase/examples/split/nanoi.elpi: `prove`,
+  `enter`, `close` return the equations and domains (Otten's PreS, VarS,
+  same order) next to the certificate, the final unification uses these
+  lists, `solve`, `vars`, `equations` are gone (nanoi.elpi 68 → 56 code
+  lines); the way variables of `c-ext` have the type `way-vars`. `make
+  search` now also generates nanoi-search.elpi with `-erase
+  cert,clause-cert,way-vars` (42 code lines, the hand-made one had 44).
+  The certificate is the last output of `prove`, `enter`, `close`:
+  elpi-erase (4bdde794) cuts the `->` of a `pred` signature when it erases
+  the first of several outputs (`pred p A -> cert, B` becomes `pred p A,
+  B`: B turns into an input and the generated search proves nothing; it
+  does not happen when the erased output is the last). Checks, before
+  (nanoi-regress 25997015) and after, Elpi 4.1.1: the 46 problems
+  (bound 12) same verdicts, closes, candidates and certificates;
+  testi.sh and SEARCH=1 testi.sh 46 ok; the 21 propositional ILTP
+  problems of nanobench/results/nanoi-rocq-sample21.txt (stage 1,
+  SYJ204+1.012 stage 12): same `steps` (closes, candidates), the same
+  Rocq file from `rocq` (icheck certificate, byte for byte), and the
+  generated search proves all 21 as before; icheck-test.elpi output
+  identical. Speed (taskset, 3 runs each, `run` stage 1): nanoi-search
+  unchanged (SYJ202+1.005 0.50-0.54 s both, SYJ204+1.011 0.89-1.05 s
+  both); nanoi slower, as the lists are now appended during the search
+  (on failed branches too) instead of once at the end: SYJ202+1.005
+  0.47-0.59 s → 0.53-0.67 s, SYJ204+1.011 0.75-0.78 s → 0.82-0.98 s
+  (about +10 %, 3 runs only, load about 5).
 - The drivers (`test-search`, `testi-search`, `bench-search`,
   `benchi-search`) cannot be generated: elpi-erase reads one level of
   `accumulate`; they stay hand-made.

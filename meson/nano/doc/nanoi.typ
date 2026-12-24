@@ -173,22 +173,31 @@ A ground clause is not limited; otherwise, at zero, the flag is set in a
 
 `tunify` is Otten's `tunify`, rule for rule; `prefix-unify S W T` flattens
 the bound variables and solves $S W = T$. `check` is his
-`\+ \+ prefix_unify`. The equations and the domains are not threaded
-through the search: the certificate holds them (`c-red`, `c-ext` carry the
-equation, each clause certificate its domains), and `solve` collects them
-in Otten's `PreS` and `VarS` order once the proof is found:
+`\+ \+ prefix_unify`. As in nanoCoP-i, `prove`, `enter` and `close`
+return the equations and the domains in two lists, in Otten's `PreS` and
+`VarS` order, next to the certificate (which also holds them: `c-red`,
+`c-ext` carry the equation, each clause certificate its domains); they
+are solved once the proof is found:
 
 ```
 start M C :-
   path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
   C = c-start (cc I Vs Ds Cs),
-  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Cs), solve C.
+  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Qs Xs Cs),
+  domain-all {std.append Xs {std.rev Ds}}, unify-all Qs.
 ```
+
+The search never reads the certificate, so the search alone
+(`nanoi-search.elpi`) is generated from `nanoi.elpi` by elpi-erase
+(`-erase cert,clause-cert,way-vars`). An earlier version collected the
+equations and domains from the certificate after the proof (`solve`);
+elpi-erase refused it, since the final unification then read the
+certificate.
 
 The first version of nanoi solved prefix equations eagerly, with a
 complete string solver, because R1-R10 fail on $[a, V, b] = [W, b]$
 (which has the solution $W = a V$). The faithful port does not need it:
-the prefix variables stay unbound until `solve`, as in nanoCoP-i, and such
+the prefix variables stay unbound until the final unification, as in nanoCoP-i, and such
 equations do not arise; this is checked on the problems below, which give
 the same steps and the same result as nanoCoP-i. `tunify-test.elpi`
 compares the number of solutions of `tunify` on ten equations with the
@@ -207,7 +216,7 @@ solutions).
   [`Path`, `Lem` arguments], [facts `on-path`, `lemma` given with `==>`],
   [`assert(pathlim)`, `retract`], [a safe opened per path limit],
   [`length(Path,N), N < PathLim`], [a unary counter of extensions left],
-  [`PreS`, `VarS` returned by every call], [held by the certificate, collected by `solve`],
+  [`PreS`, `VarS` returned by every call], [the same (outputs of `prove`, `enter`, `close`)],
   [`member(cut,Set) -> !`], [a clause with `setting cut, !` and a second clause without],
   [`Set` argument], [facts `setting S` given with `==>`],
   [`findall` of the matrix clauses], [`std.findall` once, to build the database],
@@ -219,10 +228,10 @@ Prolog devices kept: cuts (restricted backtracking, committed choices),
 
 == Deviations, each with its reason
 
-- *Equations in the certificate, not a constraint store.* An earlier
+- *Equations in lists, not a constraint store.* An earlier
   version kept them in Elpi's CHR store; on SYJ204+1.007 the search took
-  0.33 s with the store, 0.056 s without. The certificate keeps them in
-  the same order as `PreS`/`VarS`.
+  0.33 s with the store, 0.056 s without. `prove` returns them in
+  the same order as nanoCoP-i's `PreS`/`VarS`.
 - *Path counts are floats.* `bmatrix` orders children by their number of
   paths, unbounded integers in Prolog; Elpi's integers have 63 bits and
   overflowed on SYJ202+1.005, which changed the order: 25226 extensions
@@ -264,7 +273,7 @@ Kripke models) walks the formula tree: one child at an α node, both at a
 of booleans, root first; a prefix constant is the position of its node; an
 instance gives ground values to the prefix variables in a substitution
 keyed by positions. `toicheck.elpi` makes this walk from a nanoi
-certificate, after `solve` has bound the prefix variables:
+certificate, after the final unification has bound the prefix variables:
 
 - from a matrix to the clause taken: `IAlpha` at α nodes, and
   `IBeta v T ITrue` at a ¬ of polarity 1 (`icheck`'s ¬ is $A -> bot$);
@@ -346,7 +355,8 @@ nanoi, 9 are now proved. The two differences are speed, not search:
 - SYJ203+1.003: the same steps, but nanoi is slower. Setting 1 alone:
   nanoCoP-i takes 9.8 s CPU, 6.1 s of it in the 23920 final unifications;
   nanoi reaches the same 23920 final unifications in about 60 s, 37 s of
-  it in `solve`: about 6 times slower in both parts.
+  it in the final unification (then `solve`): about 6 times slower in
+  both parts.
 - SYJ205+1.020: nanoCoP-i finds the proof with the same 1165 extensions
   but spends 15 s CPU; most of it is printing the proof (more than 64 MB
   of output with the leanTPTP proof format of the run script).

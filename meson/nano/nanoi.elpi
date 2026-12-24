@@ -8,11 +8,15 @@
 % T-string unification of the prefixes once the proof is found.  Its
 % Prolog devices are replaced by λProlog ones: binders for the variables of
 % a clause (a copy is an application), ==> for the literal database, the
-% path, the lemmas and the copies in use, the certificate for the prefix
-% equations, a safe for the pathlim flag (doc/nanoi.typ).
+% path, the lemmas and the copies in use, outputs of prove for the prefix
+% equations and the domains (Otten's PreS and VarS), a safe for the
+% pathlim flag (doc/nanoi.typ).
 %
 % This file: the certificates and the rules that build them; the rest is
-% in nanoi-core.elpi, shared with nanoi-search.elpi (the search alone).
+% in nanoi-core.elpi.  The certificate is built next to the search and
+% never read by it, so nanoi-search.elpi (the search alone) is generated
+% from this file by "elpi-erase -erase cert,clause-cert,way-vars" (`make
+% search` in ..).
 
 accumulate nanoi-core.
 
@@ -25,98 +29,80 @@ data cert.
 % prefixes, Otten's VarS), and the certificates of its elements, in order.
 data clause-cert.
 symb cc : pos -> list val -> list (pair ind pstr) -> list cert -> clause-cert.
+% The variables of all the clauses on the way to a literal.
+typeabbrev way-vars (list val).
 
 % The certificates of the elements give their positions.
 symb c-start : clause-cert -> cert.          % the start clause
 symb c-mat : pos -> clause-cert -> cert.     % a clause of a nested matrix
 symb c-lem : pos -> pstr -> cert.            % a lemma, the literal's prefix
 symb c-red : pos -> pos -> eqn -> cert.      % reduction: the path literal
-symb c-ext : pos -> pos -> clause-cert -> eqn -> list val -> cert.
+symb c-ext : pos -> pos -> clause-cert -> eqn -> way-vars -> cert.
   % extension: the literal, the extension clause, the variables of all the
   % clauses on the way to the literal
 
-% ------------------------------------------------------------ certificate data
-
-% [solve C]: the domain conditions, then the equations of the proof C
-% (l. 41); C holds them, in the order of Otten's VarS and PreS.
-pred solve cert.
-solve (c-start (cc _ _ Ds Cs)) :-
-  std.append {vars Cs} {std.rev Ds} Vs, domain-all Vs, unify-all {equations Cs}.
-
-% [vars Cs Ds]: the domains of the certificates Cs of a clause (VarS,
-% l. 57-58, 78, 82).
-func vars list cert -> list (pair ind pstr).
-vars [] [].
-vars [c-mat _ (cc _ _ Ds Cs)|Rest] Vs :-
-  std.append {vars Rest} {std.append {std.rev Ds} {vars Cs}} Vs.
-vars [c-lem _ _|Rest] Vs :- vars Rest Vs.
-vars [c-red _ _ _|Rest] Vs :- vars Rest Vs.
-vars [c-ext _ _ (cc _ _ Ds Cs) _ _|Rest] Vs :-
-  std.append {vars Rest} {std.append {vars Cs} {std.rev Ds}} Vs.
-
-% [equations Cs Es]: the equations of the certificates Cs of a clause
-% (PreS, l. 57, 78, 82).
-func equations list cert -> list eqn.
-equations [] [].
-equations [c-mat _ (cc _ _ _ Cs)|Rest] Es :-
-  std.append {equations Rest} {equations Cs} Es.
-equations [c-lem _ _|Rest] Es :- equations Rest Es.
-equations [c-red _ _ E|Rest] [E|Es] :- equations Rest Es.
-equations [c-ext _ _ (cc _ _ _ Cs) E _|Rest] [E|Es] :-
-  std.append {equations Cs} {equations Rest} Es.
-
 % ------------------------------------------------------------------- rules
 
-% [prove B K Es Cs]: Cs proves the elements Es of the instance K, with B
-% path extensions left.
-pred prove nat, copy, list elem -> list cert.
-prove _ _ [] [].                                          % axiom, l. 50
-prove B K [mat J Cs|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % decomposition, l. 53-58
+% [prove B K Es Qs Xs Cs]: the elements Es of the instance K, with B path
+% extensions left, have the prefix equations Qs and the domains of term
+% variables Xs (Otten's PreS and VarS, in his order) and the certificates
+% Cs.  (The certificate comes last: elpi-erase cuts the arrow of a pred
+% signature when it erases the first of several outputs.)
+pred prove nat, copy, list elem -> list eqn, list (pair ind pstr), list cert.
+prove _ _ [] [] [] [].                                    % axiom, l. 50
+prove B K [mat J Cs|Es] Qs Xs Rs :- !,                    % decomposition, l. 53-58
   std.mem Cs (cla I Bd), open Bd Vs Ds Body,
-  enter B K J I Vs Body Ps, prove B K Es Qs.
-prove B K [sub J I Vs Ds Body|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % l. 53-58, a copy
-  enter B K J I Vs Body Ps, prove B K Es Qs.
-prove B K [lit P A Pre Q|Es] [C|Cs] :- setting cut, !,    % l. 61-82, with cut (l. 80)
-  regular [lit P A Pre Q|Es], close B P A Pre Q C, !,
-  lemma P A Pre ==> prove B K Es Cs.
-prove B K [lit P A Pre Q|Es] [C|Cs] :-                    % l. 61-82
-  regular [lit P A Pre Q|Es], close B P A Pre Q C,
-  lemma P A Pre ==> prove B K Es Cs.
+  prove B K [sub J I Vs Ds Body|Es] Qs Xs Rs.
+prove B K [sub J I Vs Ds Body|Es] Qs Xs [c-mat J (cc I Vs Ds Ps)|Rs] :- !,
+  enter B K J I Vs Body Q1 X1 Ps, prove B K Es Q2 X2 Rs,  % l. 53-58, a copy
+  std.append Q2 Q1 Qs, std.append X2 {std.append {std.rev Ds} X1} Xs.
+prove B K [lit P A Pre Q|Es] Qs Xs [C|Cs] :- setting cut, !, % l. 61-82, cut l. 80
+  regular [lit P A Pre Q|Es], close B P A Pre Q Q1 X1 C, !,
+  (lemma P A Pre ==> prove B K Es Q2 X2 Cs),
+  std.append Q1 Q2 Qs, std.append X2 X1 Xs.
+prove B K [lit P A Pre Q|Es] Qs Xs [C|Cs] :-              % l. 61-82
+  regular [lit P A Pre Q|Es], close B P A Pre Q Q1 X1 C,
+  (lemma P A Pre ==> prove B K Es Q2 X2 Cs),
+  std.append Q1 Q2 Qs, std.append X2 X1 Xs.
 
-% [enter B K J I Vs Es Ps]: the clause I (variables Vs) of the matrix J of
-% the instance K (PI gets I and J^K, l. 55).
-pred enter nat, copy, pos, pos, list val, list elem -> list cert.
-enter B K J I Vs Es Ps :-
-  entered J K ==> on-clause I K ==> instance K I K Vs ==> prove B K Es Ps.
+% [enter B K J I Vs Es Qs Xs Ps]: the clause I (variables Vs) of the matrix
+% J of the instance K (PI gets I and J^K, l. 55).
+pred enter nat, copy, pos, pos, list val, list elem -> list eqn,
+  list (pair ind pstr), list cert.
+enter B K J I Vs Es Qs Xs Ps :-
+  entered J K ==> on-clause I K ==> instance K I K Vs ==> prove B K Es Qs Xs Ps.
 
-% [close B P A Pre Q C]: the literal A^P (prefix Pre, position Q) is
+% [close B P A Pre Q Qs Xs C]: the literal A^P (prefix Pre, position Q) is
 % closed by a lemma, a reduction or an extension.
-pred close nat, pol, form, pstr, pos -> cert.
-close _ P A Pre Q (c-lem Q Pre) :-                        % lemma, l. 65-66
+pred close nat, pol, form, pstr, pos -> list eqn, list (pair ind pstr), cert.
+close _ P A Pre Q [] [] (c-lem Q Pre) :-                  % lemma, l. 65-66
   lemma P A' Pre', A' == A, Pre' == Pre.
-close _ P A Pre Q (c-red Q Q' E) :-                       % reduction, l. 68-70
+close _ P A Pre Q [E] [] (c-red Q Q' E) :-                % reduction, l. 68-70
   on-path {flip P} A Pre' Q', check P Pre Pre', equation P Pre Pre' E.
-close B P A Pre Q (c-ext Q Q' (cc I Vs Ds Cs) E Way) :-   % extension, l. 72-78
+close B P A Pre Q [E|Qs] Xs (c-ext Q Q' (cc I Vs Ds Cs) E Way) :- % ext., l. 72-78
   literal {flip P} {key A} X, fresh X (entry A Pre' Q' L G), within B G B',
   check P Pre Pre', e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
   way L Way,
-  pi k\ on-path P A Pre Q ==> on-clause I k ==> instance Parent I k Vs ==>
-        prove B' k Es Cs.
+  (pi k\ on-path P A Pre Q ==> on-clause I k ==> instance Parent I k Vs ==>
+         prove B' k Es Qs X1 Cs),
+  std.append X1 {std.rev Ds} Xs.
 
 % [way L Vs]: the variables of all the clauses of the way L.
-func way level -> list val.
+func way level -> way-vars.
 way (lv _ Vs _ _ here) Vs.
 way (lv _ Vs _ _ (inside _ L)) Ws :- std.append Vs {way L} Ws.
 
 % ---------------------------------------------------------------- start rule
 
 % [start M C]: the start clause proved with the B extensions of
-% [path-limit B], then the prefix equations solved (start rule, l. 35-41).
+% [path-limit B], then the domain conditions and the prefix equations
+% (start rule, l. 35-41).
 pred start mtx -> cert.
 start M C :-
   path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
   C = c-start (cc I Vs Ds Cs),
-  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Cs), solve C.
+  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Qs Xs Cs),
+  domain-all {std.append Xs {std.rev Ds}}, unify-all Qs.
 
 % [nanoi-with Set F C]: C proves F with the settings Set (prove2, l. 30-32).
 pred nanoi-with list setting, form -> cert.
