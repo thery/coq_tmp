@@ -306,9 +306,13 @@ the values $e$ of the quantifiers above it (innermost first) and the
 ground prefix $w$ before it; a ground prefix is the object of its last
 constant (`None`: empty). The object of a ⇒$""^0$ node is a prefix
 constant, that of a ∀$""^0$ node is both a prefix constant and a Skolem
-term, that of a ∃$""^1$ node a Skolem term. Keys refer only to earlier
-objects, so terms stay small (nanoi's terms are DAGs whose trees can grow
-exponentially). An instance gives each γ node a ground term and each
+term, that of a ∃$""^1$ node a Skolem term. The same table holds the
+applications `OApp g us` of a function symbol to ground terms, and a
+ground term is an entry index (`GObj j`; `GDef` for a missing value).
+Entries refer only to earlier ones, so a ground term is a node of a DAG
+of constant size: terms are compared by index, the domain condition is
+computed once per entry, and nothing walks a term as a tree (nanoi's
+terms are DAGs whose trees can grow exponentially). An instance gives each γ node a ground term and each
 prefix variable (∀$""^1$, ⇒$""^1$) a ground prefix, by position.
 
 The walk computes the state (values of the quantifiers, ground prefix)
@@ -350,11 +354,17 @@ has bound the variables, as `toicheck.elpi` does:
   in an expanded lemma, to any path literal with the complementary ground
   atom and a compatible prefix (the reused literal was on the path during
   its own proof; at the new place the literal that reuses it is);
-- ground terms are hash-consed: an application is an entry of a term
-  table whose arguments are earlier entries, so equal terms are compared
-  in constant time, and the Rocq file shares them through definitions
-  (on SYJ018+1 the values are (k+1) = f(x_k, x_k) trees of up to
-  ^16);
+- ground terms are hash-consed into the object table (`OApp`
+  entries), so the printed certificate has one entry per distinct
+  subterm; nanoi's values are converted once per shared subterm (a memo
+  of the subterms already converted, found again by a unification
+  probe, which Elpi answers at once on the same subterm in memory; the
+  variables nanoi leaves free are bound first (a term variable to one
+  constant, a prefix variable to the empty string), so the probe binds
+  nothing (on LCL414+1 a probe with a free variable matched another
+  subterm, and Rocq rejected the certificate); on SYJ018+1
+  the values are $x_(k+1) = f(x_k, x_k)$: 17 distinct subterms, but
+  $2^16$ nodes as trees);
 - a lemma is expanded: the certificate of the literal it reuses (same
   polarity, ground atom and ground prefix) is translated again at the
   new place.
@@ -490,25 +500,40 @@ literals.
 first-order problems that nanoi proves in its 200-problem ILTP v1.1.2
 sample (`nanobench/results/nanoi-fo-sample.txt`, list
 `nanobench/lists/iltp-fo-sample.list`). `nanobench/rocqfi.sh` (24
-December; nanoi rerun with the stage that proved each problem, then
-`toficheck`, then `rocq compile`; 4 GB per run, `nice -n 19`, one job,
-load 8 to 10): *153 accepted, 0 rejected, 0 without certificate*
+December, shared terms; nanoi rerun with the stage that proved each
+problem, then `toficheck`, then `rocq compile`; 4 GB per run, `nice -n
+19`, one job pinned to one E-core (CPU 8), load 7 to 10): *153 accepted,
+0 rejected, 0 without certificate*
 (`nanobench/results/nanoi-fo-ficheck.txt`). Conversion (search,
-translation, printing): 127 s in all, at most 24.6 s and 2.3 GB
-(SYJ018+1). Rocq: 734 s in all, median 0.94 s; SYJ018+1 476 s (terms of
-^16 compared as trees), then SYJ002+1.019 26 s, SYJ002+1.017
-16 s, SYJ204+1.010 15 s; at most 672 MB. A first run, before the two
-fixes of the translation, accepted 151: SYJ107+1.003 had no certificate
-(the expanded lemma reduces to the reused literal, not on the path at
-the new place) and SYJ018+1 did not convert in 300 s (terms compared
-as trees in the translation).
+translation, printing): 122 s in all, at most 14.3 s and 546 MB
+(AGT002+2). Rocq: 292 s in all, median 1.09 s; at most 29.2 s
+(SYJ002+1.019), then SYJ002+1.017 17.5 s, SYJ204+1.010 15.6 s; at most
+591 MB.
+
+SYJ018+1 before and after the shared terms (same E-core, one run each):
+conversion 30.0 s and 2333 MB → 2.7 s and 118 MB; Rocq 489.8 s → 1.3 s.
+Its values are $x_(k+1) = f(x_k, x_k)$: 17 distinct subterms, $2^16$ nodes
+as trees. Before, `ficheck` compared and walked them as trees and the
+translator converted them as trees; now a ground term is an entry of the
+object table (compared by index) and the translator converts each shared
+subterm once. The first unpinned run of the old version (load 8 to 10)
+gave 127 s of conversion and 734 s of Rocq in all, of which SYJ018+1
+24.6 s and 476 s; the totals of the two runs are not comparable (core
+not pinned before).
+
+Earlier runs: before two fixes of the translation, 151 accepted
+(SYJ107+1.003 had no certificate: the expanded lemma reduces to the
+reused literal, not on the path at the new place; SYJ018+1 did not
+convert in 300 s). During the shared-term change, one run rejected
+LCL414+1: the memo of the translation was probed by unification with
+nanoi's free variables still unbound, matched a different subterm, and
+Rocq rejected the certificate; free variables are now bound first.
 
 = What is left
 
 - Speed (about 6 times slower than nanoCoP-i for the same steps).
-- First-order: `ficheck` checks all 153 sample proofs (@results),
-  but SYJ018+1 takes 476 s in Rocq: `ficheck` compares its terms of
-  ^16 as trees (sharing them in the checker is not done).
+- First-order: `ficheck` checks all 153 sample proofs (@results); the
+  slowest are now SYJ002+1.019 (29 s in Rocq) and SYJ002+1.017 (17 s).
 - A lemma that no fact closes (its reused literal comes after it in
   `icheck`'s order) is still expanded: once on the 18 tests and the 21
   sample proofs (SYJ107+1.003).

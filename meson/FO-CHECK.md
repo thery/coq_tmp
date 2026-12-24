@@ -307,14 +307,21 @@ analogy, not measurements.
 - Translation: nano/toficheck.elpi (nanoi's certificate → `ficheck`
   certificate). A prefix variable's value is read as a string (each
   constant keyed by the prefix before it); ground terms are hash-consed
-  and shared through Rocq definitions. Tests: f01-f10 of
+  into the object table (entries `OApp g us` beside the Skolem entries
+  `OSk`; a ground term is an entry index, so `ficheck` compares terms by
+  index and computes the domain condition once per entry), and nanoi's
+  values are converted once per shared subterm (memo probed by
+  unification, after binding the variables nanoi leaves free). Tests: f01-f10 of
   nano/problems-i.elpi all accepted (d01-d07: nanoi finds no proof);
   the 153 first-order problems nanoi proves in its 200-problem ILTP
   sample (nanobench/results/nanoi-fo-sample.txt): **153 accepted, 0
   rejected, 0 without certificate** (nanobench/rocqfi.sh, `make
-  tptp-ficheck`, results nanobench/results/nanoi-fo-ficheck.txt). Rocq:
-  734 s in all, median 0.94 s, of which SYJ018+1 476 s (terms of 2^16
-  nodes, compared as trees by the checker). Details: nano/doc/nanoi.typ.
+  tptp-ficheck`, results nanobench/results/nanoi-fo-ficheck.txt; one job
+  pinned to an E-core): conversion 122 s in all, Rocq 292 s in all,
+  median 1.09 s, at most 29.2 s (SYJ002+1.019). SYJ018+1 (values
+  x(k+1) = f(x_k, x_k), 17 distinct subterms, 2^16 nodes as trees), same
+  core, before and after the shared terms: conversion 30.0 s / 2333 MB →
+  2.7 s / 118 MB, Rocq 489.8 s → 1.3 s. Details: nano/doc/nanoi.typ.
 - What Rocq checks: the printed certificate against the printed formula
   `f` (`vm_compute` of `ficheck`), hence `f` forced in every Kripke model
   with cumulative domains and true in Prop. Not checked (untrusted):
