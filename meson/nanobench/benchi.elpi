@@ -49,7 +49,7 @@ run [Stage] :-
 pred steps list string.
 steps [Stage] :-
   schedule Stage Set, problem-for Set Name F, new_safe Cl, new_safe Ca,
-  ((pi B P A Pre Q C\ close B P A Pre Q C :- stash_in_safe Cl 1, fail) ==>
+  ((pi B K P A Pre Q C\ close B K P A Pre Q C :- stash_in_safe Cl 1, fail) ==>
    (pi B G B'\ within B G B' :- stash_in_safe Ca 1, fail) ==> nanoi-with Set F _), !,
   print "STEPS" Name {std.length {open_safe Cl}} {std.length {open_safe Ca}}.
 

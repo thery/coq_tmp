@@ -145,7 +145,16 @@ beta Vs Q PA A PB B Pre N Es :-
 % No occurs check: binds only its fresh output, to the input lists.
 :nooc
 func fewer-first float, list A, float, list A -> list A.
-fewer-first NA A NB B L :- if (NA > NB) (std.append B A L) (std.append A B L).
+fewer-first NA A NB B L :- if (NA > NB) (app B A L) (app A B L).
+
+% [app A B L]: L is A then B.  std.append keeps the occurs check, and its
+% clause append [] L L walks B: in a loop, appending each part to the rest
+% walks the rest at each step.
+% No occurs check: binds only its fresh output, to the input elements.
+:nooc
+func app list X, list X -> list X.
+app [] L L.
+app [X|A] B [X|L] :- app A B L.
 
 % [elements Q M Es]: the matrix M of the child Q as elements of a clause:
 % one clause without variables is spliced in, any other matrix nested
@@ -183,7 +192,7 @@ matrix-of F (plain M) :- matrix [] [] p0 F [] _ M0, reorder M0 M.
 % [clauses M Cs]: the clauses of M, conclusion first (l. 124).
 func clauses mtx -> list clause.
 clauses (plain M) M.
-clauses (split MC MA) M :- std.append MC MA M.
+clauses (split MC MA) M :- app MC MA M.
 
 % --------------------------------------------------------------- reordering
 
@@ -220,7 +229,7 @@ reorder-elem _ E E.
 func shuffle int, list A -> list A.
 shuffle 0 L L :- !.
 shuffle I L L' :-
-  split-by I L X Y, std.append Y X L1, I1 is I - 1, shuffle I1 L1 L'.
+  split-by I L X Y, app Y X L1, I1 is I - 1, shuffle I1 L1 L'.
 
 % [split-by A L X Y]: the elements of L at odd and even steps of the
 % sequence A, 67·A mod 101, ... (mreord1, l. 208-211).
@@ -383,15 +392,20 @@ key A K :- constant A K _.
 % [prefix-unify S W T]: S·W = T, S the prefix of the literal of polarity 1,
 % W a new variable; all solutions on backtracking (prefix_unify, l. 216-219).
 pred prefix-unify pstr, pre, pstr.
-prefix-unify S W T :- flat S S1, std.append S1 [W] S2, flat T T1, tunify S2 [] T1.
+prefix-unify S W T :- flat S [W] S1, flat T [] T1, tunify S1 [] T1.
 
-% [flat S S']: the characters of S, values of bound variables spliced in
-% (flatten, l. 218).
-func flat pstr -> pstr.
-flat [] [].
-flat [X|S] [X|L] :- var X, !, flat S L.
-flat [ps P|S] L :- !, flat P L1, flat S L2, std.append L1 L2 L.
-flat [C|S] [C|L] :- flat S L.
+% [flat S A S']: S' is the characters of S, values of bound variables
+% spliced in (flatten, l. 218), then A.  Built in one pass with an
+% accumulator (std.append would walk what is built).
+% No occurs check: binds only its fresh output, to the input characters
+% (with the check, each binding walks the prefix constants, which carry
+% the values of the variables in scope).
+:nooc
+func flat pstr, pstr -> pstr.
+flat [] A A.
+flat [X|S] A [X|L] :- var X, !, flat S A L.
+flat [ps P|S] A L :- !, flat P {flat S A} L.
+flat [C|S] A [C|L] :- flat S A L.
 
 % [tunify S Z T]: Otten and Kreitz's T-string unification, rule for rule
 % as Otten's tunify (ARQNL 2016, Fig. 4); Z is the part of T already
@@ -471,10 +485,21 @@ data nat.
 symb z : nat.
 symb s : nat -> nat.
 
-% Clause instances (Otten's K): eigenvariables; root is the parent of the
-% top clauses.
+% Clause instances (Otten's K): root is the parent of the top clauses; an
+% instance made inside the instance [cp N] is [cp N+1] (its nesting, as
+% Otten's K = length(PI)).  The instances in the context are those on the
+% current branch, so their numbers differ.  Not eigenvariables (pi): a
+% unification variable made under D binders costs O(D) at each var or
+% same_var (Elpi 4.1.1), and the prefix unification tests its variables
+% with them.
 data copy.
 symb root : copy.
+symb cp : int -> copy.
+
+% [next-copy K K']: K' is the instance made inside K.
+func next-copy copy -> copy.
+next-copy root (cp 1).
+next-copy (cp N) (cp M) :- M is N + 1.
 
 % The search context, extended with ==> and so undone on backtracking.
 :index(1 1)

@@ -41,29 +41,40 @@ symb c-ext : pos -> pos -> clause-cert -> eqn -> list val -> cert.
 % (l. 41); C holds them, in the order of Otten's VarS and PreS.
 pred solve cert.
 solve (c-start (cc _ _ Ds Cs)) :-
-  std.append {vars Cs} {std.rev Ds} Vs, domain-all Vs, unify-all {equations Cs}.
+  vars Cs {rev-onto Ds []} Vs, domain-all Vs, unify-all {equations Cs []}.
 
-% [vars Cs Ds]: the domains of the certificates Cs of a clause (VarS,
-% l. 57-58, 78, 82).
-func vars list cert -> list (pair ind pstr).
-vars [] [].
-vars [c-mat _ (cc _ _ Ds Cs)|Rest] Vs :-
-  std.append {vars Rest} {std.append {std.rev Ds} {vars Cs}} Vs.
-vars [c-lem _ _|Rest] Vs :- vars Rest Vs.
-vars [c-red _ _ _|Rest] Vs :- vars Rest Vs.
-vars [c-ext _ _ (cc _ _ Ds Cs) _ _|Rest] Vs :-
-  std.append {vars Rest} {std.append {vars Cs} {std.rev Ds}} Vs.
+% The lists are built in one pass, with accumulators (std.append in a
+% loop walks the part already built at each step; with the occurs check,
+% each binding walks the equations, whose prefixes hold the values of the
+% prefix variables).
+% No occurs check in the three: each binds only its fresh output, to the
+% input elements.
 
-% [equations Cs Es]: the equations of the certificates Cs of a clause
-% (PreS, l. 57, 78, 82).
-func equations list cert -> list eqn.
-equations [] [].
-equations [c-mat _ (cc _ _ _ Cs)|Rest] Es :-
-  std.append {equations Rest} {equations Cs} Es.
-equations [c-lem _ _|Rest] Es :- equations Rest Es.
-equations [c-red _ _ E|Rest] [E|Es] :- equations Rest Es.
-equations [c-ext _ _ (cc _ _ _ Cs) E _|Rest] [E|Es] :-
-  std.append {equations Cs} {equations Rest} Es.
+% [vars Cs A Vs]: Vs is the domains of the certificates Cs of a clause
+% (VarS, l. 57-58, 78, 82), then A.
+:nooc
+func vars list cert, list (pair ind pstr) -> list (pair ind pstr).
+vars [] A A.
+vars [c-mat _ (cc _ _ Ds Cs)|Rest] A Vs :- vars Rest {rev-onto Ds {vars Cs A}} Vs.
+vars [c-lem _ _|Rest] A Vs :- vars Rest A Vs.
+vars [c-red _ _ _|Rest] A Vs :- vars Rest A Vs.
+vars [c-ext _ _ (cc _ _ Ds Cs) _ _|Rest] A Vs :- vars Rest {vars Cs {rev-onto Ds A}} Vs.
+
+% [rev-onto L A R]: R is L reversed, then A.
+:nooc
+func rev-onto list X, list X -> list X.
+rev-onto [] A A.
+rev-onto [X|L] A R :- rev-onto L [X|A] R.
+
+% [equations Cs A Es]: Es is the equations of the certificates Cs of a
+% clause (PreS, l. 57, 78, 82), then A.
+:nooc
+func equations list cert, list eqn -> list eqn.
+equations [] A A.
+equations [c-mat _ (cc _ _ _ Cs)|Rest] A Es :- equations Rest {equations Cs A} Es.
+equations [c-lem _ _|Rest] A Es :- equations Rest A Es.
+equations [c-red _ _ E|Rest] A [E|Es] :- equations Rest A Es.
+equations [c-ext _ _ (cc _ _ _ Cs) E _|Rest] A [E|Es] :- equations Cs {equations Rest A} Es.
 
 % ------------------------------------------------------------------- rules
 
@@ -77,10 +88,10 @@ prove B K [mat J Cs|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % decomposition, l. 5
 prove B K [sub J I Vs Ds Body|Es] [c-mat J (cc I Vs Ds Ps)|Qs] :- !, % l. 53-58, a copy
   enter B K J I Vs Body Ps, prove B K Es Qs.
 prove B K [lit P A Pre Q|Es] [C|Cs] :- setting cut, !,    % l. 61-82, with cut (l. 80)
-  regular [lit P A Pre Q|Es], close B P A Pre Q C, !,
+  regular [lit P A Pre Q|Es], close B K P A Pre Q C, !,
   lemma P A Pre ==> prove B K Es Cs.
 prove B K [lit P A Pre Q|Es] [C|Cs] :-                    % l. 61-82
-  regular [lit P A Pre Q|Es], close B P A Pre Q C,
+  regular [lit P A Pre Q|Es], close B K P A Pre Q C,
   lemma P A Pre ==> prove B K Es Cs.
 
 % [enter B K J I Vs Es Ps]: the clause I (variables Vs) of the matrix J of
@@ -89,19 +100,20 @@ pred enter nat, copy, pos, pos, list val, list elem -> list cert.
 enter B K J I Vs Es Ps :-
   entered J K ==> on-clause I K ==> instance K I K Vs ==> prove B K Es Ps.
 
-% [close B P A Pre Q C]: the literal A^P (prefix Pre, position Q) is
-% closed by a lemma, a reduction or an extension.
-pred close nat, pol, form, pstr, pos -> cert.
-close _ P A Pre Q (c-lem Q Pre) :-                        % lemma, l. 65-66
+% [close B K P A Pre Q C]: the literal A^P (prefix Pre, position Q) of the
+% instance K is closed by a lemma, a reduction or an extension.
+pred close nat, copy, pol, form, pstr, pos -> cert.
+close _ _ P A Pre Q (c-lem Q Pre) :-                      % lemma, l. 65-66
   lemma P A' Pre', A' == A, Pre' == Pre.
-close _ P A Pre Q (c-red Q Q' E) :-                       % reduction, l. 68-70
+close _ _ P A Pre Q (c-red Q Q' E) :-                     % reduction, l. 68-70
   on-path {flip P} A Pre' Q', check P Pre Pre', equation P Pre Pre' E.
-close B P A Pre Q (c-ext Q Q' (cc I Vs Ds Cs) E Way) :-   % extension, l. 72-78
+close B K P A Pre Q (c-ext Q Q' (cc I Vs Ds Cs) E Way) :- % extension, l. 72-78
   literal {flip P} {key A} X, fresh X (entry A Pre' Q' L G), within B G B',
   check P Pre Pre', e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
   way L Way,
-  pi k\ on-path P A Pre Q ==> on-clause I k ==> instance Parent I k Vs ==>
-        prove B' k Es Cs.
+  next-copy K K1,
+  on-path P A Pre Q ==> on-clause I K1 ==> instance Parent I K1 Vs ==>
+  prove B' K1 Es Cs.
 
 % [way L Vs]: the variables of all the clauses of the way L.
 func way level -> list val.
@@ -116,7 +128,8 @@ pred start mtx -> cert.
 start M C :-
   path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
   C = c-start (cc I Vs Ds Cs),
-  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Cs), solve C.
+  next-copy root K, (on-clause I K ==> instance root I K Vs ==> prove B K Es Cs),
+  solve C.
 
 % [nanoi-with Set F C]: C proves F with the settings Set (prove2, l. 30-32).
 pred nanoi-with list setting, form -> cert.
