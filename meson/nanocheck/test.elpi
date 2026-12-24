@@ -5,6 +5,7 @@
 
 accumulate tofcheck.
 accumulate "../nano/problems".
+accumulate gaps.
 
 pred rocq list string.
 rocq Names :-
@@ -13,12 +14,12 @@ rocq Names :-
 
 pred example list string, (pred).
 example Names (problem Name _ F) :- (Names = [] ; std.mem! Names Name), !,
-  if (translate F R T) (rocq-example Name R T)
+  if (translate F R O T) (rocq-example Name R O T)
      (out "\n(* ", out Name, out ": no certificate *)\n").
 example _ _.
 
-pred translate form -> rform, fcert.
-translate F R T :- nano F C, !, fcert F C R T.
+pred translate form -> rform, list rpos, fcert.
+translate F R O T :- nano F C, !, fcert F C R O T.
 
 % [show Name]: nano's certificate and the reified formula of a problem.
 pred show list string.
