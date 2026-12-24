@@ -16,7 +16,7 @@ libraries are not in the repository.
 | [summary.sh](summary.sh) | 17 | results table of a run |
 | [benchi.elpi](benchi.elpi), [benchi-search.elpi](benchi-search.elpi) | 58, 37 | drivers of nanoi and nanoi-search: a stage of the schedule, `steps` fingerprint, `rocq` certificate |
 | [runi.sh](runi.sh) | 65 | runs nanoi on a list with nanoCoP-i's 12-stage schedule (same columns as run.sh, last: the stage) |
-| [rocqi.sh](rocqi.sh) | 31 | proves with Rocq (icheck + fmp_complete, no axiom) the propositional problems proved in a runi.sh result file, from their certificates |
+| [rocqi.sh](rocqi.sh) | 30 | proves with Rocq (icheck + fmp_complete, no axiom) the propositional problems proved in a runi.sh result file, from their certificates |
 | [with-tptp.sh](with-tptp.sh) | 41 | runs a command on problems extracted from a TPTP/ILTP archive (make tptp-check, tptp-nanoi) |
 | [results/](results) | | raw results (`path status result prover-s wall-s [entry steps]`; steps-*, speed-*: comparison with nanoCoP) |
 
