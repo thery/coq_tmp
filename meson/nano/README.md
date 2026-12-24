@@ -88,7 +88,9 @@ translated into certificates of the Rocq checker `icheck`
 (`../MesonIConn.v`) and give Rocq proofs of Prop goals with no axiom: the
 tactic `nanoi` (`../MesonNanoI.v`) uses `icheck_sound` (the formula is
 forced in every finite Kripke model) and `fmp_complete` (`../IPCFmp.v`:
-then it is true in Prop). First-order certificates are not checked yet.
+then it is true in Prop). First-order certificates are turned into Rocq
+proof terms of the goal by `../nanocheck/nanoi-rebuild.elpi` (no axiom
+either; the kernel checks the term).
 Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 
 | file | content |

@@ -13,10 +13,15 @@
 % proof is then rebuilt by a search in an intuitionistic sequent calculus
 % (G3 for the invertible rules, Dyckhoff's contraction-free rules for the
 % implications on the left, LJ's rule with contraction for (∀x.A) → B)
-% where a γ node is instantiated only with its candidates, and a δ node
-% gets a fresh Rocq variable, recorded under its key (q, vs).  The search
-% builds the Rocq proof term as it goes (iterative deepening on the
-% non-invertible steps).
+% where a γ node is instantiated only with its candidates (those of the
+% clause copies whose γ values above it are the current ones, else all),
+% and a δ node gets a fresh Rocq variable, recorded under its key (q, vs);
+% a Skolem term whose δ node is not open on the branch is replaced by the
+% element d0 (any term is a correct instance).  Subformulas none of whose
+% literals the certificate uses are dropped.  The search builds the Rocq
+% proof term as it goes (iterative deepening on the left implication
+% steps; the right rules for ∨ and ∃ make the goal smaller and spend no
+% depth).
 %
 % Sections: formulas with positions (sf); terms (gt); candidates from the
 % certificate; Rocq terms; the search.
@@ -474,12 +479,13 @@ ready Ats [hyp H (simp (sat A) B)|Is] Is1 N0 N :-
   ready Ats Is Is1 [hyp (app [H, Ha]) B|N0] N.
 ready Ats [I|Is] [I|Is1] N0 N :- ready Ats Is Is1 N0 N.
 
-% [search N S G P]: the goal G proved by an atom, or by a non-invertible
-% rule (N > 0).
+% [search N S G P]: the goal G proved by an atom, by a right rule (∨ or ∃:
+% the goal gets smaller, so no depth is spent), or by a left implication
+% (N > 0).
 pred search int, state, sf -> term.
 search _ (st _ Ats _ _) (sat A) H :- std.mem Ats (hyp H (sat A1)), A1 == A, !.
-search N _ _ _ :- N =< 0, !, fail.
-search N S G P :- N1 is N - 1, choice N1 S G P.
+search N S G P :- choice N S G P.
+search N S G P :- N > 0, N1 is N - 1, pick-hyp-step N1 S G P.
 
 pred choice int, state, sf -> term.
 choice N S (sor A B) {{ @or_introl lp:X lp:Y lp:P1 }} :-
@@ -489,7 +495,9 @@ choice N S (sor A B) {{ @or_intror lp:X lp:Y lp:P1 }} :-
 choice N (st Es Ats Imps Alls) (sexg Q Sc B) {{ @ex_intro lp:D lp:Pr lp:X lp:P1 }} :-
   rb-domain D, cand-for Q Sc T, rterm Es T X,
   rt-fun (x\ B T x) Pr, prove N (st Es Ats Imps Alls) [] (B T X) P1.
-choice N (st Es Ats Imps Alls) G P :-
+
+pred pick-hyp-step int, state, sf -> term.
+pick-hyp-step N (st Es Ats Imps Alls) G P :-
   pick-hyp Imps (hyp H (simp A B)) Imps1,
   imp-step N (st Es Ats Imps1 Alls) H A B G P.
 
