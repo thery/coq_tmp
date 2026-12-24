@@ -1624,6 +1624,70 @@ not free in $s$ or $t$ and fails otherwise, this version succeeds.)
 is a partial application that only prints a function); theorems identical
 to OCaml's up to bound variable names. Times: 0.03 s at most in Elpi.
 
+= A first-order prover producing proofs
+
+*What it computes* (`lcffol.ml`). A tableau prover, as in `tableaux.ml`,
+whose refutation is turned into a theorem of the kernel: `lcffol` proves
+$p$ from a refutation of $not forall dots. p$. Instead of Skolemising
+first, the tableau introduces a Skolem term $f(dots)$ when it meets
+$not forall y. p$ and records the hypothesis
+$p[f(dots)] ==> forall y. p$; at the end the Skolem terms are replaced by
+variables and the hypotheses eliminated (`elim_skolemvar`, the
+deskolemisation of section 6.7).
+
+*OCaml and Elpi.* Harrison's `lcftab` is written in continuation-passing
+style: the continuation runs the other branches, and builds the proof, a
+function of the final instantiation; `tryfind` and exceptions backtrack over
+the literals that close a branch. In Elpi:
+- the search is direct and Elpi backtracks: closing with a literal of the
+  branch (in order) or, failing that, extending the branch, is a
+  disjunction;
+- the formulas hold the variables $X_k$ of the instances as free
+  variables, as in OCaml, so the syntactic tests (`p = q`, matching a
+  formula against the table of Skolem functions) are Harrison's; his
+  environment `env` is one Elpi unknown per $X_k$ (the state keeps the
+  pairs), and unifying two complementary literals is Elpi's unification of
+  their instances, with the occurs check, undone by backtracking;
+- the continuation becomes a proof term, one constructor per closure rule
+  of Harrison (`add_assum'`, `imp_false_rule'`, ...): once the search
+  succeeds the term is replayed into kernel inferences (`replay`), through
+  the instantiation and the map from Skolem terms to variables $Y_i$.
+```
+lcftab Sl [P|Fl] Lits N St Pr St1 :- literal P, !, St = st _ _ Xs,
+  ( nth-mem Lits 0 P' I, inst Xs P A, inst Xs P' B, complementary A B,
+    Pr = complits [P|Fl] Lits I, St1 = St
+  ; lcftab Sl Fl [P|Lits] N St Pr0 St1, Pr = front {std.length Fl} Pr0 ).
+```
+The search is in the same order as Harrison's, and the search depths found
+are his on all the examples. The table of Skolem functions opens each
+binder with a free variable named after its depth, where Harrison keeps the
+user's names: two subformulas equal up to the names of their variables give
+one Skolem function where OCaml gives two, which match the same formulas
+(only the names $f_i$ differ).
+
+One step is computed differently: where Harrison proves
+`eliminate_connective fm` during the search only to read the consequent of
+the theorem, the search reads it from the definitions (`eliminated`); the
+replay proves it. Same formula; the search is 2.5 times faster on p38.
+
+Two Elpi traps met here: in a clause body, `_` inside a term is a discarded
+variable, not a new unknown shared with the term's later uses (the state
+holds `U_`, a named fresh variable); and the pattern `(T as X)` is not
+OCaml's alias in a clause head.
+
+*Tests* (`tests/lcffol-examples.elpi`): all the examples of `lcffol.ml` (p58
+and ewd1062_1 in the text; p1-p17 by `lcftaut`; p1-p60 by `lcffol`, without
+p34, p43 and p45, commented out there; gilmore_3-9, davis_putnam_example,
+ewd1062_1-2): each theorem has the input as conclusion, and the depth found
+is Harrison's (`tools/ocaml/lcffol.ml`), 76/76. On p55 the number of
+calls of `lcftab` is OCaml's at each depth (counted at depths 5 to 7), so the
+search is the same; each call costs about 20 times OCaml's. The 76 examples
+take 154 s in Elpi, against 25 s for the OCaml driver; the longest are p55
+(53 s; OCaml 3.1 s), gilmore_9 (27 s; 3.1 s), gilmore_8 (20 s; 2.6 s),
+davis_putnam_example (15 s; 2.2 s), gilmore_4 (13 s; 1.5 s) and p38 (7.6 s;
+1.2 s). Most of the time of a found proof goes into its replay: on p38,
+0.5 s of search and 6 s of kernel inferences (784 proof steps).
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,
@@ -2296,5 +2360,6 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`combining.ml`], [119], [148], [25/25],
   [`lcf.ml`], [79], [70], [25 kernel tests],
   [`lcfprop.ml`], [169], [166], [3/3],
-  [`folderived.ml`], [93], [83], [16/16],
+  [`folderived.ml`], [93], [87], [16/16],
+  [`lcffol.ml`], [137], [200], [76/76],
 )
