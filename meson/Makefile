@@ -1,7 +1,7 @@
 # NANO: nano's sources (nano-core.elpi, nano.elpi), from meson-nanofaith.
 NANO ?= nano
 
-all: Makefile.rocq nanocheck/nano-rocq.elpi
+all: Makefile.rocq nanocheck/nano-rocq.elpi nanocheck/nanoi-rocq.elpi
 	$(MAKE) -f Makefile.rocq
 
 Makefile.rocq: _RocqProject
@@ -10,6 +10,10 @@ Makefile.rocq: _RocqProject
 # One Elpi file for the tactic nano (MesonNano.v): Rocq-Elpi does not
 # resolve nano's accumulate directives, the files are put together.
 nanocheck/nano-rocq.elpi: $(NANO)/nano-core.elpi $(NANO)/nano.elpi nanocheck/tofcheck.elpi
+	cat $^ | grep -v '^accumulate ' > $@
+
+# The same for the tactic nanoi (MesonNanoI.v): nanoi and its translations.
+nanocheck/nanoi-rocq.elpi: $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi $(NANO)/toicheck.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # nano-search.elpi, the search alone, is generated from nano.elpi by

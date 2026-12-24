@@ -175,20 +175,20 @@ A ground clause is not limited; otherwise, at zero, the flag is set in a
 the bound variables and solves $S W = T$. `check` is his
 `\+ \+ prefix_unify`. The equations and the domains are not threaded
 through the search: the certificate holds them (`c-red`, `c-ext` carry the
-equation, each clause certificate its domains), and `solve` collects them
+equation, each clause certificate its domains), and `solve-cert` collects them
 in Otten's `PreS` and `VarS` order once the proof is found:
 
 ```
 start M C :-
   path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
   C = c-start (cc I Vs Ds Cs),
-  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Cs), solve C.
+  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Cs), solve-cert C.
 ```
 
 The first version of nanoi solved prefix equations eagerly, with a
 complete string solver, because R1-R10 fail on $[a, V, b] = [W, b]$
 (which has the solution $W = a V$). The faithful port does not need it:
-the prefix variables stay unbound until `solve`, as in nanoCoP-i, and such
+the prefix variables stay unbound until `solve-cert`, as in nanoCoP-i, and such
 equations do not arise; this is checked on the problems below, which give
 the same steps and the same result as nanoCoP-i. `tunify-test.elpi`
 compares the number of solutions of `tunify` on ten equations with the
@@ -207,7 +207,7 @@ solutions).
   [`Path`, `Lem` arguments], [facts `on-path`, `lemma` given with `==>`],
   [`assert(pathlim)`, `retract`], [a safe opened per path limit],
   [`length(Path,N), N < PathLim`], [a unary counter of extensions left],
-  [`PreS`, `VarS` returned by every call], [held by the certificate, collected by `solve`],
+  [`PreS`, `VarS` returned by every call], [held by the certificate, collected by `solve-cert`],
   [`member(cut,Set) -> !`], [a clause with `setting cut, !` and a second clause without],
   [`Set` argument], [facts `setting S` given with `==>`],
   [`findall` of the matrix clauses], [`std.findall` once, to build the database],
@@ -264,7 +264,7 @@ Kripke models) walks the formula tree: one child at an α node, both at a
 of booleans, root first; a prefix constant is the position of its node; an
 instance gives ground values to the prefix variables in a substitution
 keyed by positions. `toicheck.elpi` makes this walk from a nanoi
-certificate, after `solve` has bound the prefix variables:
+certificate, after `solve-cert` has bound the prefix variables:
 
 - from a matrix to the clause taken: `IAlpha` at α nodes, and
   `IBeta v T ITrue` at a ¬ of polarity 1 (`icheck`'s ¬ is $A -> bot$);
@@ -346,7 +346,7 @@ nanoi, 9 are now proved. The two differences are speed, not search:
 - SYJ203+1.003: the same steps, but nanoi is slower. Setting 1 alone:
   nanoCoP-i takes 9.8 s CPU, 6.1 s of it in the 23920 final unifications;
   nanoi reaches the same 23920 final unifications in about 60 s, 37 s of
-  it in `solve`: about 6 times slower in both parts.
+  it in `solve-cert`: about 6 times slower in both parts.
 - SYJ205+1.020: nanoCoP-i finds the proof with the same 1165 extensions
   but spends 15 s CPU; most of it is printing the proof (more than 64 MB
   of output with the leanTPTP proof format of the run script).
@@ -366,9 +366,16 @@ the three largest: SYJ204+1.011 conversion 7.4 s / 412 MB, Rocq 38 s /
 connections, 120 `ILem`); SYJ204+1.012 15 s / 923 MB, Rocq 87 s / 2.2 GB.
 Before, 19 were accepted and 2 not produced: SYJ202+1.005 (120 lemma
 uses, expanded since `icheck` had no lemma rule: out of 8 GB in 6
-minutes) and SYJ205+1.020. What `icheck` proves: the formula is forced
-in every finite Kripke model (`icheck_sound`), not yet a Rocq proof of
-the Prop goal (that needs phase B2 of SOUNDNESS-PLAN.md). The conversion
+minutes) and SYJ205+1.020. What Rocq proves: since 24 December each
+problem is a Rocq lemma, the formula as a proposition over `Prop`
+variables, proved by `nanoi_prop_sound` (MesonNanoI.v) from the
+certificate: `icheck_sound` (the formula is forced in every finite Kripke
+model) and `fmp_complete` (IPCFmp.v, constructive: then it holds in
+`Prop`); no axiom. Rerun that way on these 21 proofs (24 December, load
+about 5, 4 GB per run; 9 problem files from the first-order ILTP archive,
+12 from the propositional one): 21/21 accepted, Rocq at most 78 s and
+2.3 GB (SYJ204+1.012), 17 of the 21 under 5 s. The tactic `nanoi` does
+the same on Rocq goals. The conversion
 is not linear: on SYJ205+1.012 to .020 the time grows about as the
 square of the certificate (`gpre` walks from the root at each use).
 
@@ -408,8 +415,9 @@ literals.
 = What is left
 
 - Speed (about 6 times slower than nanoCoP-i for the same steps).
-- First-order certificates have no checker (`icheck` is propositional);
-  design in `FO-CHECK.md` (branch meson-sound), not implemented.
+- First-order certificates are not checked by Rocq yet (`icheck` is
+  propositional); design in `FO-CHECK.md`. Propositional ones give Rocq
+  proofs of the goal, no axiom (tactic `nanoi`, MesonNanoI.v).
 - A lemma that no fact closes (its reused literal comes after it in
   `icheck`'s order) is still expanded: once on the 18 tests and the 21
   sample proofs (SYJ107+1.003).

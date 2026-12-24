@@ -37,10 +37,10 @@ symb c-ext : pos -> pos -> clause-cert -> eqn -> list val -> cert.
 
 % ------------------------------------------------------------ certificate data
 
-% [solve C]: the domain conditions, then the equations of the proof C
+% [solve-cert C]: the domain conditions, then the equations of the proof C
 % (l. 41); C holds them, in the order of Otten's VarS and PreS.
-pred solve cert.
-solve (c-start (cc _ _ Ds Cs)) :-
+pred solve-cert cert.
+solve-cert (c-start (cc _ _ Ds Cs)) :-
   std.append {vars Cs} {std.rev Ds} Vs, domain-all Vs, unify-all {equations Cs}.
 
 % [vars Cs Ds]: the domains of the certificates Cs of a clause (VarS,
@@ -116,7 +116,7 @@ pred start mtx -> cert.
 start M C :-
   path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
   C = c-start (cc I Vs Ds Cs),
-  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Cs), solve C.
+  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Cs), solve-cert C.
 
 % [nanoi-with Set F C]: C proves F with the settings Set (prove2, l. 30-32).
 pred nanoi-with list setting, form -> cert.

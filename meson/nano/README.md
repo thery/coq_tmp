@@ -9,7 +9,10 @@ and, in [../nanobench](../nanobench), the strategy schedule of
 4.1.1, switch rocq92-tofix; Elpi 4 syntax, `data`/`symb`, which Elpi 3.7.1
 does not read). It returns a certificate (the derivation, the
 clauses used and their variables), our addition for a later checker:
-nanoCoP itself only prints a proof. Nothing checks it yet.
+nanoCoP itself only prints a proof. Rocq checks it: the certificate is
+translated (`../nanocheck/tofcheck.elpi`) for the first-order checker
+`fcheck` (`../MesonFCheck.v`), and the tactic `nano` (`../MesonNano.v`)
+proves first-order Rocq goals with it (axiom `classic`).
 
 The design, the Prolog device → λProlog feature table, how the port was
 checked against nanoCoP (identical extension traces), the certificate
@@ -82,9 +85,10 @@ nanoCoP-i 2.0 (same matrix, same steps in the same order, same settings
 and strategy schedule, same prefix unification; each rule cites the line
 of `nanocopi20_swi.pl` it follows). Propositional certificates are
 translated into certificates of the Rocq checker `icheck`
-(`MesonIConn.v`, branch meson-sound) and checked by Rocq: that proves the
-formula forced in every finite Kripke model (`icheck_sound`), not yet a
-Rocq proof of the Prop goal. First-order certificates are not checked.
+(`../MesonIConn.v`) and give Rocq proofs of Prop goals with no axiom: the
+tactic `nanoi` (`../MesonNanoI.v`) uses `icheck_sound` (the formula is
+forced in every finite Kripke model) and `fmp_complete` (`../IPCFmp.v`:
+then it is true in Prop). First-order certificates are not checked yet.
 Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 
 | file | content |
@@ -94,7 +98,7 @@ Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 | [nanoi-search.elpi](nanoi-search.elpi), [testi-search.elpi](testi-search.elpi) | the search alone (proved or not), its test driver (`SEARCH=1 ./testi.sh`) |
 | [toicheck.elpi](toicheck.elpi) | certificates → `icheck` certificates, printed as Rocq |
 | [problems-i.elpi](problems-i.elpi), [testi.elpi](testi.elpi), [testi.sh](testi.sh) | 46 problems and their driver (`./testi.sh`: all ok) |
-| [icheck-test.elpi](icheck-test.elpi) | Rocq file checking the 18 valid propositional problems |
+| [icheck-test.elpi](icheck-test.elpi) | Rocq file proving the 18 valid propositional problems from their certificates (`elpi -exec rocq icheck-test.elpi`) |
 | [tunify-test.elpi](tunify-test.elpi) | T-string unification against Otten's `tunify` (solution counts) |
 | [index-test.elpi](index-test.elpi) | literal database on a large matrix (1374 literals): built and proved within 2 s (`elpi -exec main index-test.elpi`) |
 | [../nanobench](../nanobench) | ILTP runs with Otten's 12-stage schedule (`runi.sh`), Rocq checks (`rocqi.sh`), search fingerprint (`benchi.elpi`, `steps`) |
@@ -106,7 +110,7 @@ accumulate [nanoi-core.elpi](nanoi-core.elpi). Code lines and non-blank
 code characters (comments and blank lines excluded, after the cleaning
 of 23 December): nanoCoP-i 2.0 180 / 7,609; nanoi 404 / 12,427;
 nanoi-search 380 / 11,591. nanoi-search.elpi is hand-made: elpi-erase
-refuses nanoi.elpi, whose `solve` reads the prefix equations back from
+refuses nanoi.elpi, whose `solve-cert` reads the prefix equations back from
 the certificate (see [CLEAN.md](CLEAN.md)). Same outcomes on `testi.sh`
 (46) and, with the 12-stage schedule at 10 s, on the 40-problem ILTP
 sample (21 proved, same stage, except SYJ204+1.012: stage 1 for
