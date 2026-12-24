@@ -397,24 +397,44 @@ Proof. nano. Qed.
 
 Lemma p48 (T : Type) (a b c d : T) :
   (a = b \/ c = d) /\ (a = c \/ b = d) -> a = d \/ b = c.
-Proof. nano [(@eq_sym T); (@eq_trans T)]. Qed.
+Proof. nano. Qed.
 ```
 
-- Goals: `forall`/`exists` over one type `D`, `/\`, `\/`, `->`, `~`,
-  `<->`, `True`, `False`; an atom (a term of type `D`) is a head applied
-  to arguments: those of type `D` are terms, at any position (a bound
+- Goals: `forall`/`exists` over one or several types (the sorts),
+  `/\`, `\/`, `->`, `~`,
+  `<->`, `True`, `False`; an atom (a term of a sort) is a head applied
+  to arguments: those of a sort are terms, at any position (a bound
   variable, or a term of the same form), the head and the others must not
   contain bound variables (`R x 3` is the predicate `fun y => R y 3`
   applied to `x`).  The
   facts `nano [h1; ..; hn]` are added as premises (an application is
   written in parentheses).
-- `D` needs an element: a variable of type `D` of the context or of the
-  section (first-order logic assumes a non-empty domain).
-- No equality reasoning: `x = y` is an atom like the others; the axioms
-  needed are given as facts (`eq_sym`, `eq_trans`, `f_equal`, ...).
-- What Rocq checks: the goal is converted to `xholds d0 F P [::] g` (`g`
+- Variables over a sort (`forall P Q : Prop`, `forall T : Type`) at the
+  head of the goal are introduced first (mathcomp's `contra_not`).
+- Several types: the goal is read over the sum `{i & S i}` of its types
+  `S i` (those of its quantifiers and equalities), each quantifier over
+  `S i` guarded by a predicate "of sort i"; the function symbols come
+  with their typing axioms (`f x` of the sort of its value), premises
+  proved by `erefl`; `nanos_sound` gives the goal from a certificate of
+  this relativised formula (tests: nat and bool, lists and their
+  elements, equality on two types).
+- The element `d0`: a variable of the context or of the section, a
+  constant of the goal, or a constructor without argument (`O`, `true`,
+  `nil`).  When none is known, the many-sorted reading is used, where a
+  sort may be empty (the sort `unit` gives `d0`).
+- Equality: when the goal or the facts have `x = y` on a sort, the tactic
+  adds the equality axioms, as `meson` does (HOL Light's
+  `create_equality_axioms`): reflexivity, `x = y -> x = z -> y = z` and
+  the congruence of every function and predicate symbol in each
+  argument, Rocq lemmas with their proofs (Pelletier 48, 51, 52, 54, 56,
+  58, 61 with no fact given; 49 and 53: no proof within 10^7 extension
+  steps, p48 needs 105,908).  The
+  types of the equalities are sorts.
+- What Rocq checks: the goal is converted to `xholds d0 F P [::] g`
+  (several types: `sholds`) (`g`
   the reified formula, `F`, `P` the tables of the symbols), `fcheck` of
-  nano's certificate by `vm_compute`, and the proofs of `nanof_sound` and
+  nano's certificate by `vm_compute`, and the proofs of `nanof_sound`
+  (`nanos_sound`, `relf_holds`) and
   `fcheck_sound`.  Axiom: `Classical_Prop.classic`.  The reification,
   nano's search and the translation of its certificate
   (`nanocheck/tofcheck.elpi`) are not trusted.  Every step of nano's
@@ -422,6 +442,11 @@ Proof. nano [(@eq_sym T); (@eq_trans T)]. Qed.
   (`FLem`, a reference to the literal closed before, not a copy of its
   proof) and nanoCoP's step into a one-clause matrix (covered by `isibs`,
   and by `FBetaOne` when the matrix is not a whole child of a beta node).
+- Ground terms are shared: a certificate comes with a table whose entries
+  are Skolem terms and applications of a function symbol to earlier
+  entries, and the checker compares terms by their index in the table.
+  A term built as `x(k+1) = f(x_k, x_k)` has 2^k nodes as a tree but k
+  entries, so neither the translation nor the check walks the tree.
 - `make` puts nano's files and the translation in one Elpi file
   (`nanocheck/nano-rocq.elpi`, NANO: the directory of nano, default
   [nano/](nano/) of this tree).

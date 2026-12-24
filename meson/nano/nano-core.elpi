@@ -128,16 +128,16 @@ bind (x\ [cl I (B x) | Cs x]) [cl I (ab B) | Bs] :- bind Cs Bs.
 % No occurs check: binds only its fresh output, to the input elements.
 :nooc
 func fewer-first float, list X, float, list X -> list X.
-fewer-first NA A NB B L :- if (NA > NB) (app B A L) (app A B L).
+fewer-first NA A NB B L :- if (NA > NB) (app-list B A L) (app-list A B L).
 
-% [app A B L]: L is A then B.  std.append keeps the occurs check, and its
+% [app-list A B L]: L is A then B.  std.append keeps the occurs check, and its
 % clause append [] L L walks B: in a loop, appending each part to the rest
 % walks the rest at each step.
 % No occurs check: binds only its fresh output, to the input elements.
 :nooc
-func app list X, list X -> list X.
-app [] L L.
-app [X|A] B [X|L] :- app A B L.
+func app-list list X, list X -> list X.
+app-list [] L L.
+app-list [X|A] B [X|L] :- app-list A B L.
 
 % [elems J Cs Es]: the matrix J as elements of a clause (l. 145).
 % No occurs check: binds only its fresh output, to the input clauses.
@@ -193,7 +193,7 @@ reorder-elem _ E E.                                             % l. 182
 func mreord int, list A -> list A.
 mreord 0 L L :- !.
 mreord K L R :-
-  mreord1 L K Odd Even, app Even Odd L', K1 is K - 1, mreord K1 L' R.
+  mreord1 L K Odd Even, app-list Even Odd L', K1 is K - 1, mreord K1 L' R.
 
 % [mreord1 L A Odd Even]: L split by the parity of the seed, which goes
 % from A to 67 A mod 101 at each element (mreord1, l. 191-194).

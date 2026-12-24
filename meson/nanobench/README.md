@@ -94,6 +94,9 @@ query is `tptp-problem Name F, run-problem Name [SETTINGS] F`. The builtin build
 (`RawQuery.global_name_to_constant`), `all`/`ex` are applied to `mkLam`,
 and a bound variable is `mkBound d`, d its de Bruijn *level* (the number
 of binders above it). The term is not type checked.
+`-max-steps N` bounds the search in extension steps: at step N + 1 it
+stops and prints `BUDGET N` (a bound that does not depend on the machine,
+unlike a time limit).
 
 **As a file** (the first version): `tptp2elpi [-root DIR] [-noeq] FILE.p >
 FILE.elpi`, then `elpi -I . -exec run FILE.elpi` (settings

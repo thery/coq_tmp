@@ -759,7 +759,7 @@ groups Y Cs [Os|Gs] :- split-way Y Cs Os Gs.
 func split-way rpos, list gcert -> list gcert, list (list gcert).
 split-way _ [] [] [].
 split-way Y [g-mat J (gcc _ _ Ps)|Cs] Os Gs :- prefix-of J Y, !,
-  split-way Y Cs Os Gs1, app {groups Y Ps} Gs1 Gs.
+  split-way Y Cs Os Gs1, app-list {groups Y Ps} Gs1 Gs.
 split-way Y [C|Cs] [C|Os] Gs :- split-way Y Cs Os Gs.
 
 % [prefix-of X E]: the position X is above E (pref).

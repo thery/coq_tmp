@@ -3,7 +3,7 @@
    parser of tptp.ml and handed to Elpi as a term, so Elpi parses,
    compiles and type checks only nano.elpi and bench.elpi.
 
-   Usage: nanorun [-root DIR] [-noeq] [-set SETTINGS] [-search] [-I DIR]... FILE.p
+   Usage: nanorun [-root DIR] [-noeq] [-set SETTINGS] [-search] [-max-steps N] [-I DIR]... FILE.p
    (-search: runs nano-search.elpi, the search alone, with bench-search.elpi;
    no step count)
 
@@ -15,7 +15,9 @@
    Quantifiers become λ-terms: bound variables are de Bruijn levels, x\ at
    depth d binds level d.  The loading times go to stderr; on success it
    prints the number of extension steps (STEPS) and the CPU time from the
-   problem handed to the prover to the end (CPU, seconds). *)
+   problem handed to the prover to the end (CPU, seconds).  -max-steps N:
+   the search stops at the extension step N + 1 and prints "BUDGET N" (a
+   bound in steps, the same on every machine). *)
 
 open Elpi.API
 open Tptp
@@ -28,14 +30,15 @@ let cpu0 = ref 0.
 let () =
   let t0 = time () in
   let root = ref None and noeq = ref false and set = ref "cut, comp 7"
-  and file = ref None and dirs = ref [] and search = ref false in
+  and file = ref None and dirs = ref [] and search = ref false and max_steps = ref 0 in
   Arg.parse
     [ "-root", Arg.String (fun d -> root := Some d), "DIR  TPTP root for includes";
       "-noeq", Arg.Set noeq, " no equality axioms";
       "-set", Arg.Set_string set, "SETTINGS  nanoCoP settings, e.g. \"reo 22, conj, cut\"";
       "-search", Arg.Set search, " nano-search (no certificate, no step count)";
+      "-max-steps", Arg.Set_int max_steps, "N  stop after N extension steps (BUDGET N)";
       "-I", Arg.String (fun d -> dirs := d :: !dirs), "DIR  where the .elpi files are" ]
-    (fun f -> file := Some f) "nanorun [-root DIR] [-noeq] [-set SETTINGS] [-search] [-I DIR]... FILE.p";
+    (fun f -> file := Some f) "nanorun [-root DIR] [-noeq] [-set SETTINGS] [-search] [-max-steps N] [-I DIR]... FILE.p";
   let file = match !file with Some f -> f | None -> prerr_endline "no file"; exit 2 in
   let root = Option.value !root ~default:(default_root file) in
   let pname = Filename.remove_extension (Filename.basename file) in
@@ -87,7 +90,8 @@ let () =
                     fun _ _ ~depth:_ -> BuiltInPredicate.Notation.(!: pname +! pb.goal)),
               DocAbove);
       MLCode (Pred ("bench-step", Easy "counts an extension step",
-                    fun ~depth:_ -> incr steps), DocAbove) ] in
+                    fun ~depth:_ -> incr steps;
+                      if !max_steps > 0 && !steps > !max_steps then raise Exit), DocAbove) ] in
   let elpi = Setup.init ~builtins:[ Elpi.Builtin.std_builtins; builtin ]
       ~file_resolver:(Parse.std_resolver ~paths:(List.rev !dirs) ()) () in
   (* Elpi 4.1.1: the parser and the compiler return their errors. *)
@@ -101,7 +105,8 @@ let () =
                 (if !search then "tptp-problem Name F, run-problem Name [%s] F."
                  else "tptp-problem Name F, (extended :- bench-step, !) ==> run-problem Name [%s] F.")
                 !set)) in
-  match Execute.once (Compile.optimize (ok1 (Compile.query prog goal))) with
+  match (try Execute.once (Compile.optimize (ok1 (Compile.query prog goal)))
+         with Exit -> Printf.printf "BUDGET %d\n" !max_steps; exit 1) with
   | Success _ ->
     if not !search then Printf.printf "STEPS %d\n" !steps;
     Printf.printf "CPU %.3f\n" (Sys.time () -. !cpu0)

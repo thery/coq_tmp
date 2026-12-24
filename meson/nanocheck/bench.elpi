@@ -37,11 +37,11 @@ schedule "20" [].
 
 pred rocq list string.
 rocq [Entry] :- schedule Entry Set, bench-problem _ F, rocq-header,
-  if (translate Set F C R O T) (rocq-example "p" R O T, lemma-stats C T)
+  if (translate Set F C R O Objs T) (rocq-example "p" R O Objs T, lemma-stats C T)
      (out "(* no certificate *)\n").
 
-pred translate list opt, form -> cert, rform, list rpos, fcert.
-translate Set F C R O T :- nano-set Set F C, !, fcert F C R O T.
+pred translate list opt, form -> cert, rform, list rpos, list oent, fcert.
+translate Set F C R O Objs T :- nano-set Set F C, !, fcert F C R O Objs T.
 
 % [lemma-stats C T]: a comment with the number of lemma steps of nano's
 % certificate C and of FLem steps of T.

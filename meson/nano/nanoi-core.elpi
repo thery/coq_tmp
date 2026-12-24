@@ -146,16 +146,16 @@ beta Vs Q PA A PB B Pre N Es :-
 % No occurs check: binds only its fresh output, to the input lists.
 :nooc
 func fewer-first float, list A, float, list A -> list A.
-fewer-first NA A NB B L :- if (NA > NB) (app B A L) (app A B L).
+fewer-first NA A NB B L :- if (NA > NB) (app-list B A L) (app-list A B L).
 
-% [app A B L]: L is A then B.  std.append keeps the occurs check, and its
+% [app-list A B L]: L is A then B.  std.append keeps the occurs check, and its
 % clause append [] L L walks B: in a loop, appending each part to the rest
 % walks the rest at each step.
 % No occurs check: binds only its fresh output, to the input elements.
 :nooc
-func app list X, list X -> list X.
-app [] L L.
-app [X|A] B [X|L] :- app A B L.
+func app-list list X, list X -> list X.
+app-list [] L L.
+app-list [X|A] B [X|L] :- app-list A B L.
 
 % [elements Q M Es]: the matrix M of the child Q as elements of a clause:
 % one clause without variables is spliced in, any other matrix nested
@@ -193,7 +193,7 @@ matrix-of F (plain M) :- matrix [] [] p0 F [] _ M0, reorder M0 M.
 % [clauses M Cs]: the clauses of M, conclusion first (l. 124).
 func clauses mtx -> list clause.
 clauses (plain M) M.
-clauses (split MC MA) M :- app MC MA M.
+clauses (split MC MA) M :- app-list MC MA M.
 
 % --------------------------------------------------------------- reordering
 
@@ -230,7 +230,7 @@ reorder-elem _ E E.
 func shuffle int, list A -> list A.
 shuffle 0 L L :- !.
 shuffle I L L' :-
-  split-by I L X Y, app Y X L1, I1 is I - 1, shuffle I1 L1 L'.
+  split-by I L X Y, app-list Y X L1, I1 is I - 1, shuffle I1 L1 L'.
 
 % [split-by A L X Y]: the elements of L at odd and even steps of the
 % sequence A, 67·A mod 101, ... (mreord1, l. 208-211).
