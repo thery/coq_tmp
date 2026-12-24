@@ -37,6 +37,11 @@ symb fz : ind.
 symb fsuc, fn : ind -> ind.
 symb fapp : ind -> ind -> ind.
 
+% nanoi indexes its database by the predicate of a literal (key): here the
+% number K of [pa K Ts], not the head [pa] shared by all atoms.
+:before "key-symbol"
+key (pa K _) K :- !.
+
 % [fa K Ts T]: T is the term of the symbol K applied to Ts.
 pred fa int, list ind -> ind.
 fa K Ts T :- unary K N, fapps (fn N) Ts T.

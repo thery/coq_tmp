@@ -62,6 +62,10 @@ Elpi Accumulate lp:{{
 % A propositional atom: [patom K] stands for the element K of the table.
 symb patom : int -> form.
 
+% nanoi indexes its database by the predicate of a literal: K, not [patom].
+:before "key-symbol"
+key (patom K) K :- !.
+
 pred ni-is-prop term.
 ni-is-prop A :- coq.typecheck A (sort prop) ok.
 
