@@ -41,6 +41,16 @@ compare.rank ex 9.
 compare.binder all.
 compare.binder ex.
 
+% The same order on literals and terms, by direct clauses (the general
+% clauses of compare.any take the terms apart with builtins: about twice
+% as slow on two literals that differ at their last argument).
+:before "compare.any.cdata"
+compare.any (atom P As) (atom Q Bs) C :- !, cmp_term P Q C1, compare.next C1 As Bs C.
+:before "compare.any.cdata"
+compare.any (neg P) (neg Q) C :- !, compare.any P Q C.
+:before "compare.any.cdata"
+compare.any (fn F As) (fn G Bs) C :- !, cmp_term F G C1, compare.next C1 As Bs C.
+
 % ---------------------------------------------------------------------------
 % Lexer: maximal runs of alphanumeric or of symbolic characters, single
 % punctuation characters, spaces dropped.
