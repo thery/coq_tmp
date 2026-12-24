@@ -3,9 +3,9 @@
 // fresh one is started (it reloads the Elpi files, about a second).
 // The query boxes are Monaco editors (monaco/monaco.js, loaded after the page:
 // until then they are plain text areas), checked by Elpi's language server (lsp.js).
-import { highlight, withLines } from './hl.js';
-import { buildTrees, stepper } from './draw.js';
-import * as lsp from './lsp.js';
+import { highlight, withLines } from './hl.js?v=3287d803fc';
+import { buildTrees, stepper } from './draw.js?v=3287d803fc';
+import * as lsp from './lsp.js?v=3287d803fc';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -33,11 +33,11 @@ function setStatus(text, cls) {
 let worker, ready, nextId = 1, current = null;
 const queue = [];
 function startWorker() {
-  worker = new Worker('worker.js');
+  worker = new Worker('worker.js?v=3287d803fc');
   setStatus('Starting Elpi (WebAssembly)…', 'busy');
   ready = new Promise((res, rej) => {
     worker.onmessage = ev => {
-      if (ev.data.ready) { setStatus(`Elpi ready in your browser (${ev.data.backend === 'wasm' ? 'WebAssembly' : 'JavaScript'}, started in ${(ev.data.ms / 1000).toFixed(1)} s)`, 'ok'); res(); }
+      if (ev.data.ready) { setStatus(`Elpi ready in your browser (${ev.data.backend === 'wasm' ? 'WebAssembly' : 'JavaScript'}, started in ${(ev.data.ms / 1000).toFixed(1)} s)`, 'ok'); res(ev.data.backend); }
       else { setStatus('Elpi failed to start: ' + ev.data.error, 'err'); rej(new Error(ev.data.error)); }
       worker.onmessage = onResult;
     };
@@ -104,7 +104,7 @@ function makeRunner(el) {
   const check = el.dataset.title === "Example";
   // the page's own queries print formulas with symbols (pp-unicode, see formulas.elpi); the test
   // examples keep Harrison's ASCII, since their expected results are those of his OCaml code
-  const unicode = main !== "intro.elpi" && !check;
+  const unicode = main !== "tour.elpi" && !check;
   ta.spellcheck = false;
   ta.value = ta.value.trim();
   const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 4 + 'px'; };
@@ -299,32 +299,43 @@ const secs = t => t < 10 ? t.toFixed(1) + " s" : t < 120 ? Math.round(t) + " s" 
 // seconds natively (Elpi compiled, data/examples.json from the logs of the tests) is
 // shown in red with that time, and Run all leaves it out: in the browser it is
 // several times slower. A click loads it into the box with a warning and a
-// "Run anyway" button (time limit LONG_LIMIT).
+// "Run anyway" button (time limit LONG_LIMIT). The examples named in the attribute
+// data-nobrowser="NAME|NAME" of the gallery give a wrong result or an error in the
+// browser only (data-why says why), and those of data-nojs (data-why-js) in the
+// JavaScript build of Elpi only: they are shown the same way, with that reason.
 async function examples(el) {
   EXAMPLES ??= await fetch("data/examples.json").then(r => r.json());
+  const js = await ready.then(b => b === "js", () => false);
+  const names = a => (a || "").split("|").filter(Boolean);
   const { main, examples: list } = EXAMPLES[el.dataset.file];
-  const slow = list.filter(e => e.native > SLOW).length;
+  const nojs = new Set(js ? names(el.dataset.nojs) : []), nob = new Set([...names(el.dataset.nobrowser), ...nojs]);
+  const why = e => nojs.has(e.name) ? el.dataset.whyJs : el.dataset.why;
+  const isNob = e => nob.has(e.name), isSlow = e => e.native > SLOW && !isNob(e), left = e => isSlow(e) || isNob(e);
+  const slow = list.filter(isSlow).length, notRun = slow + nob.size;
   el.innerHTML = `<div class="eh"><h4>All ${list.length} test examples</h4><span class="score"></span><span class="sp"></span>` +
     `<button class="iconbtn runall">Run all</button></div>` +
     `<p class="explain">${el.dataset.intro} Click an example to load it into the box below and run it. A mark under its output says whether the result is the expected one. The expected result is written in the query: it is the result of Harrison\x27s programs, and where ours differs, the output says so.` +
     (slow ? ` <span class="slowrule">${slow === 1 ? "One example, in red, takes" : `${slow} examples, in red, take`} more than ${SLOW} s natively (compiled Elpi; the time is on the button). In the browser they would take several times longer, so <b>Run all</b> leaves them out; click one to load it, then run it anyway if you wish.</span>` : "") +
+    [...new Set(list.filter(isNob).map(why))].map(w => { const k = list.filter(e => isNob(e) && why(e) === w).length;
+      return ` <span class="slowrule">${k === 1 ? "One example, in red, does" : `${k} examples, in red, do`} not run here: ${w} <b>Run all</b> leaves ${k === 1 ? "it" : "them"} out.</span>`; }).join("") +
     `</p><div class="chips ${list.length <= 30 ? "all" : ""}"></div>` +
     `<div class="runner" data-main="${main}" data-title="Example"><textarea></textarea></div>`;
   const chips = $(".chips", el), r = makeRunner($(".runner", el)), score = $(".score", el);
   r.set(list[0].goal);
-  const isSlow = e => e.native > SLOW;
   function warn(e) {
-    r.box.innerHTML = `<div class="note slownote">This example takes ${secs(e.native)} natively (compiled Elpi). In the browser it is several times slower: it may take minutes, and the page waits for it (up to ${LONG_LIMIT / 60000} minutes; Stop ends it). <button class="iconbtn anyway">Run anyway</button></div>`;
+    r.box.innerHTML = isNob(e) ? `<div class="note slownote">This example does not run here: ${why(e)} <button class="iconbtn anyway">Run anyway</button></div>` :
+      `<div class="note slownote">This example takes ${secs(e.native)} natively (compiled Elpi). In the browser it is several times slower: it may take minutes, and the page waits for it (up to ${LONG_LIMIT / 60000} minutes; Stop ends it). <button class="iconbtn anyway">Run anyway</button></div>`;
     r.box.dataset.status = "slow"; r.box.classList.add("show");
     return $(".anyway", r.box);
   }
   const bs = list.map((e, i) => {
     const b = document.createElement("button");
-    b.className = "ex" + (isSlow(e) ? " slow" : ""); b.textContent = e.name; b.title = e.goal;
+    b.className = "ex" + (left(e) ? " slow" : ""); b.textContent = e.name; b.title = e.goal;
+    if (isNob(e)) b.title = "does not run here: not run by Run all\n" + e.goal;
     if (isSlow(e)) { const t = document.createElement("span"); t.className = "nt"; t.textContent = secs(e.native); b.append(t); b.title = `over ${SLOW} s natively: not run by Run all\n` + e.goal; }
     b.onclick = async () => {
       bs.forEach(x => x.classList.remove("sel")); b.classList.add("sel"); r.set(e.goal);
-      if (isSlow(e)) warn(e).onclick = async () => mark(b, await r.run(LONG_LIMIT));
+      if (left(e)) warn(e).onclick = async () => mark(b, await r.run(isSlow(e) ? LONG_LIMIT : undefined));
       else mark(b, await r.run());
     };
     chips.append(b);
@@ -339,25 +350,16 @@ async function examples(el) {
     let pass = 0, done = 0;
     for (const [i, e] of list.entries()) {
       if (stopAll) break;
-      if (isSlow(e)) continue;
+      if (left(e)) continue;
       bs[i].classList.add("running");
       const res = await query(main, e.goal);
       bs[i].classList.remove("running");
       if (res.stopped && stopAll) break;
       mark(bs[i], res); done++; if (res.ok) pass++;
-      score.textContent = `${pass}/${done} passed` + (slow ? `, ${slow} not run` : "");
+      score.textContent = `${pass}/${done} passed` + (notRun ? `, ${notRun} not run` : "");
     }
     delete runAll.dataset.on; runAll.textContent = "Run all";
   };
-}
-
-// A chapter whose examples cannot run in the browser (<div class="nobrowser"
-// data-file="NAME" data-why="...">): a note with the number of its test examples.
-async function nobrowser(el) {
-  EXAMPLES ??= await fetch("data/examples.json").then(r => r.json());
-  const n = el.dataset.file && EXAMPLES[el.dataset.file] ? EXAMPLES[el.dataset.file].examples.length : 0;
-  el.innerHTML = `<div class="eh"><h4>${n ? `${n} test examples, not run here` : "Not run here"}</h4></div>` +
-    `<p class="explain">${el.dataset.why} ${n ? `The ${n} test examples of this chapter run with Elpi compiled for a computer (the command line), where they all give the results of Harrison\x27s programs; they are left out of this page, and so is the box to try queries.` : ""}</p>`;
 }
 
 // --------------------------------------------------------------- sources
@@ -635,7 +637,6 @@ const hero = $('.hero-art');
 if (hero) stepper(hero, { auto: true, loop: true, delay: 2200, capEl: $('.cap', hero), dim: true });
 $$('.runner').forEach(makeRunner);
 $$('.examples').forEach(examples);
-$$('.nobrowser').forEach(nobrowser);
 $$('details.src').forEach(source);
 toc();
 namesInText();

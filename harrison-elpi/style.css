@@ -366,6 +366,3 @@ code.named { cursor: help; text-decoration: underline dotted color-mix(in srgb, 
 .slowrule { color: var(--bad); }
 .slownote { border-color: var(--bad); }
 .slownote .anyway { margin-left: .5em; color: var(--bad); border-color: var(--bad); }
-.nobrowser { margin: 1.6rem 0 0; }
-.nobrowser .eh h4 { margin: 0 0 .6rem; }
-.nobrowser .explain { background: var(--bg); border: 1px dashed var(--rule); border-radius: 10px; padding: .7rem 1rem; }

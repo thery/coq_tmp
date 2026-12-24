@@ -1,0 +1,80 @@
+% Examples of intro.ml (the book's, in order, then one per simplification
+% rule); expected results from Harrison's OCaml code (tools/ocaml-intro.sh).
+% Expressions are shown as the OCaml toplevel prints them.
+accumulate "../intro".
+accumulate check.
+
+% An expression as the OCaml toplevel prints it.
+func show-exp expression -> string.
+show-exp (evar S) T :- T is "Var \"" ^ S ^ "\"".
+show-exp (const N) T :- T is "Const " ^ int_to_string N.
+show-exp (add A B) T :- T is "Add (" ^ {show-exp A} ^ ", " ^ {show-exp B} ^ ")".
+show-exp (mul A B) T :- T is "Mul (" ^ {show-exp A} ^ ", " ^ {show-exp B} ^ ")".
+
+% A list of strings as the OCaml toplevel prints it.
+func show-strings list string -> string.
+show-strings L T :- std.map L quote Q, T is "[" ^ {std.string.concat "; " Q} ^ "]".
+
+func quote string -> string.
+quote S T :- T is "\"" ^ S ^ "\"".
+
+% Print "Label: R" and check R against the OCaml output Out.
+func result string, string, string.
+result Label R Out :- print {calc (Label ^ ": " ^ R)},
+  if (R = Out) true (print "  expected:" Out, fail).
+
+% The expression E is shown as Out.
+func gives-exp string, expression, string.
+gives-exp Label E Out :- result Label {show-exp E} Out.
+
+example "value" (gives-exp "Add(Mul(Const 2,Var \"x\"),Var \"y\")"
+  (add (mul (const 2) (evar "x")) (evar "y")) "Add (Mul (Const 2, Var \"x\"), Var \"y\")").
+
+example "simplify e" (
+  E = add (mul (add (mul (const 0) (evar "x")) (const 1)) (const 3)) (const 12),
+  print {calc ("Input: " ^ {show-exp E})},
+  gives-exp "simplify" {simplify E} "Const 15").
+
+example "lex 1" (result "lex \"2*((var_1 + x') + 11)\"" {show-strings {lex {explode "2*((var_1 + x') + 11)"}}}
+  "[\"2\"; \"*\"; \"(\"; \"(\"; \"var_1\"; \"+\"; \"x'\"; \")\"; \"+\"; \"11\"; \")\"]").
+
+example "lex 2" (result "lex \"if (*p1-- == *p2++) then f() else g()\""
+  {show-strings {lex {explode "if (*p1-- == *p2++) then f() else g()"}}}
+  "[\"if\"; \"(\"; \"*\"; \"p1\"; \"--\"; \"==\"; \"*\"; \"p2\"; \"++\"; \")\"; \"then\"; \"f\"; \"(\"; \")\"; \"else\"; \"g\"; \"(\"; \")\"]").
+
+example "parse x + 1" (gives-exp "default_parser \"x + 1\"" {default-parser "x + 1"}
+  "Add (Var \"x\", Const 1)").
+
+example "parse big" (gives-exp "<<(x1 + x2 + x3) * (1 + 2 + 3 * x + y)>>"
+  {default-parser "(x1 + x2 + x3) * (1 + 2 + 3 * x + y)"}
+  "Mul (Add (Var \"x1\", Add (Var \"x2\", Var \"x3\")), Add (Const 1, Add (Const 2, Add (Mul (Const 3, Var \"x\"), Var \"y\"))))").
+
+example "first printer" (result "string_of_exp (first attempt) <<x + 3 * y>>"
+  {string-of-exp1 {default-parser "x + 3 * y"}} "(x + (3 * y))").
+
+% The printer installed in the toplevel shows S as Out.
+func prints string, string.
+prints S Out :- result {calc ("print <<" ^ S ^ ">>")} {calc ("<<" ^ {string-of-exp 0 {default-parser S}} ^ ">>")} Out.
+
+example "print 1" (prints "x + 3 * y" "<<x + 3 * y>>").
+example "print 2" (prints "(x + 3) * y" "<<(x + 3) * y>>").
+example "print 3" (prints "1 + 2 + 3" "<<1 + 2 + 3>>").
+example "print 4" (prints "((1 + 2) + 3) + 4" "<<((1 + 2) + 3) + 4>>").
+example "print 5" (prints "(x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9 + x10) *\n  (y1 + y2 + y3 + y4 + y5 + y6 + y7 + y8 + y9 + y10)"
+  "<<(x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9 + x10) * (y1 + y2 + y3 + y4 + y5 + y6 + y7 + y8 + y9 + y10)>>").
+example "print-exp" (print-exp {default-parser "(x + 3) * y"}).
+
+% simplify of the parsed S is shown as Out.
+func simplifies string, string.
+simplifies S Out :- gives-exp {calc ("simplify <<" ^ S ^ ">>")} {simplify {default-parser S}} Out.
+
+example "simplify 1" (simplifies "(0 * x + 1) * 3 + 12" "Const 15").
+example "simplify 2" (simplifies "x + 0" "Var \"x\"").
+example "simplify 3" (simplifies "0 + x" "Var \"x\"").
+example "simplify 4" (simplifies "x * 0" "Const 0").
+example "simplify 5" (simplifies "0 * x" "Const 0").
+example "simplify 6" (simplifies "1 * x" "Var \"x\"").
+example "simplify 7" (simplifies "x * 1" "Var \"x\"").
+example "simplify 8" (simplifies "2 * 3 + 4" "Const 10").
+example "simplify 9" (simplifies "(x + 0) * (1 * y) + z * (2 + 3 * 0)"
+  "Add (Mul (Var \"x\", Var \"y\"), Mul (Var \"z\", Const 2))").

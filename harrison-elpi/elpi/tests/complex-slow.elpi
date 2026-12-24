@@ -1,0 +1,8 @@
+% The example of complex.ml whose numbers reach 635 bits (the first one
+% inspired by Cardano's formula); expected result from Harrison's OCaml
+% code (tools/ocaml/complexbig.ml, 0.8 s). It takes about 12 minutes and 7
+% GB natively, so test.sh does not run it: elpi -test tests/complex-slow.elpi
+accumulate "../complex".
+accumulate qe-check.
+
+example "complex_qelim big 2" (qe "complex_qelim" complex-qelim "∀m n x u t cu ct. t - u = n ∧ 27 * t * u = m^3 ∧ ct^3 = t ∧ cu^3 = u ∧ x = ct - cu ⇒ x^3 + m * x = n" "false").

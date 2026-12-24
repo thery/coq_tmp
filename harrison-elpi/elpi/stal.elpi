@@ -52,8 +52,8 @@ data cell.
 symb link : bool -> form -> cell.
 
 % The cell of an atom (or of true).
-:index (3) "DTree"
 func cell form -> cell.
+cell A C :- atom-info A C _ _.
 
 % The literal L has the value of the atom R standing for its class
 % (S = tt) or of its negation (S = ff).
@@ -85,7 +85,7 @@ equate L1 L2 :- canon L1 S1 R1, canon L2 S2 R2, equate.roots R1 S1 R2 S2.
 
 func equate.roots form, bool, form, bool.
 equate.roots R1 S1 R2 S2 :- R1 == R2, !, S1 = S2.
-equate.roots R1 S1 R2 S2 :- eqb S1 S2 S, rank R1 K1, rank R2 K2,
+equate.roots R1 S1 R2 S2 :- eqb S1 S2 S, rank-of R1 K1, rank-of R2 K2,
   height K1 H1, height K2 H2, link-roots H1 R1 K1 H2 R2 K2 S.
 
 % Union by rank (Harrison's equate, by size): the root of lower rank is
@@ -101,8 +101,14 @@ link-roots _ R1 _ _ R2 K2 S :- cell R1 C, C = link S R2, rank-up K2.
 data rank.
 symb up : rank -> rank.
 
+% The cell, rank and number of an atom: one hypothesis per atom (a
+% suspended goal keeps a copy of the list of hypotheses, so their number
+% matters).
 :index (3) "DTree"
-func rank form -> rank.
+func atom-info form -> cell, rank, int.
+
+func rank-of form -> rank.
+rank-of A K :- atom-info A _ K _.
 
 func height rank -> int.
 height K 0 :- var K, !.
@@ -119,25 +125,22 @@ equate-pair (pr P Q) :- equate P Q.
 func equivalent form, form.
 equivalent P Q :- canon P S R, canon Q S R1, R == R1.
 
-% G with a fresh cell for each atom of As, and its number (its place in As).
+% G with a fresh cell and rank for each atom of As, and its number (its
+% place in As).
 pred with-cells list form, (pred).
-with-cells As G :- std.map As new-unknown Cs, std.map2 As Cs cell-rule Hs0,
-  std.map As new-unknown Ks, std.map2 As Ks rank-rule Hs1, append Hs0 Hs1 Hs,
-  std.map2 As {std.iota {std.length As}} numbered-rule Ns, flatten [Hs|Ns] Rs, Rs ==> G.
+with-cells As G :- with-cells.rules As 0 Rs, Rs ==> G.
 
-func cell-rule form, cell -> (pred).
-cell-rule A C (cell A C).
-
-func rank-rule form, rank -> (pred).
-rank-rule A K (rank A K).
+func with-cells.rules list form, int -> list (pred).
+with-cells.rules [] _ [].
+with-cells.rules [A|As] I [atom-info A _ _ I, atom-numbered I A|Rs] :-
+  with-cells.rules As {calc (I + 1)} Rs.
 
 % The number of an atom, and the atom of a number.
-:index (3) "DTree"
 func number-of form -> int.
-func atom-numbered int -> form.
+number-of A I :- atom-info A _ _ I.
 
-func numbered-rule form, int -> list (pred).
-numbered-rule A I [number-of A I, atom-numbered I A].
+:index (3) "DTree"
+func atom-numbered int -> form.
 
 % The value X of the first solution of G X, with the bindings made by G
 % undone ([] if G fails). Backtracking undoes them; the value crosses it

@@ -1,0 +1,28 @@
+% tour.elpi: the small programs of "Elpi in 5 minutes" on the demo page.
+accumulate lib.
+accumulate formulas.
+
+% Facts and rules.
+pred parent -> string, string.
+parent "ada" "bea".
+parent "bea" "cid".
+parent "cid" "dan".
+
+pred ancestor -> string, string.
+ancestor X Y :- parent X Y.
+ancestor X Z :- parent X Y, ancestor Y Z.
+
+% A small term language for unification.
+data t.
+symb a, b : t.
+symb f : t -> t.
+symb g : t -> t -> t.
+
+% A function: one output for each input, checked by Elpi.
+func double int -> int.
+double N M :- M is 2 * N.
+
+% A hypothetical fact: friends only inside the scope of ==>.
+pred friend -> string.
+pred welcome string.
+welcome X :- friend X.
