@@ -18,7 +18,7 @@ same strategy schedule, the same pruning and the same prefix unification.
 It is not a transliteration: the Prolog devices are replaced by λProlog
 and Elpi ones (binders, `==>`, clause indexing, safes). Faithfulness is
 measured, not claimed: on the problems below the extension and reduction
-steps of both provers are counted, and on two problems the full
+steps of both provers are counted, and on 22 problems the full
 sequences of steps are compared (@results).
 
 The propositional certificates are translated into certificates of the
@@ -168,6 +168,48 @@ close B P A Pre Q (c-ext Q Q' (cc I Vs Ds Cs) E Way) :-
 unary number (`z`, `s`), so that no arithmetic runs in the search loop.
 A ground clause is not limited; otherwise, at zero, the flag is set in a
 *safe* (Elpi's store that survives backtracking) and the extension fails.
+
+== The extension clause
+
+`e-clause` follows `prove_ec` (l. 85-98) case by case, walking the way of
+the database copy from the top clause down:
+
+- *Go down* (l. 87-92). The way enters a nested matrix $J$ of the clause,
+  and $J$ was entered in the latest copy of the clause on the path
+  (`member(J^K1,PI)`): that copy is reused (`V=V1`) and the walk goes on
+  in $J$.
+- *New copy* (l. 94-95), unless the latest copy is on the path and has
+  the same variables (`\+member(I^K1,PI) ; V\==V1`). The variables of the
+  database copy are fresh, but the unification of the two connected
+  literals may already have bound them to those of the latest copy: a
+  Skolem term holds the variables in scope. Until 24 December nanoi
+  tested only whether the clause had variables, and so made, on
+  first-order problems, copies that nanoCoP-i refuses (NLP079+1 and
+  SET148+4 below).
+- *A matrix taken for the way.* Otten's test of the first case,
+  `ClaB=[J^K:[ClaB2]|_]`, also holds where the way ends, when the first of
+  the other elements of the literal's clause is a nested matrix $J$ with
+  one clause. If $J$ was entered in the latest copy, nanoCoP-i reuses the
+  copy and goes on with the clause of $J$ taken whole: the extension
+  clause is a new copy of that clause in the reused copy (or, by the same
+  test, a clause further down). nanoi does the same (`e-clause-all`).
+  `Cla=[_:[Cla2|_]|_]` then reads the first element of the literal's
+  clause, and the head of `prove_ec`, `IV:Cla`, must match `Cla2`. When
+  that element is the connected literal itself, `Cla2` is the first
+  character of its prefix: a prefix constant does not match (the case
+  fails), a prefix variable, unbound during the search, is bound to a term
+  `_:_`, which then acts as a constant in the prefixes of that copy until
+  backtracking undoes it. nanoi binds it to the constant `jk`. Measured:
+  GEJ010+1, stage 5 (`reo(20), conj, cut`), 4 times.
+
+Not modelled: in that last case nanoCoP-i also writes the term `_:_` in
+`MI` in place of the clause of $J$; a later extension into that clause of
+the same copy, within the extension clause's proof, would read it as a
+clause whose number and variables are unbound. Two `_:_` terms unify, as
+two `jk` do, but their parts may then be bound, which `jk` has no room
+for. The first did not happen on the 20 problems of the pilot set below
+(a copy of nanoCoP-i that reports it found no extension reading such an
+entry, at any stage run); the second was not measured.
 
 == Prefix unification
 
@@ -323,6 +365,28 @@ SYJ205+1.020 with the same 1165 extensions. The sequence of steps (literal and p
 extension, each reduction) is identical on SYJ202+1.005 (7407 steps) and
 on the first 111205 steps of SYJ203+1.003.
 
+*Same steps as nanoCoP-i, first order* (24 December). The step-budget
+pilot of branch nano-bench-protocol (20 ILTP first-order problems, the
+12 stages with budgets of $max(1000, "share" dot 150000 / 111)$ extension
+candidates) found three problems where nanoi and nanoCoP-i took
+different steps: SET148+4 (stage 4: 1443 against 1367), GEJ010+1 (stage
+5: 9758 against 9782) and NLP079+1 (nanoCoP-i proves it at stage 1 with
+751, nanoi at stage 12). Both provers were traced (`nanobench/tracei.sh`,
+with `tracei.elpi` and `results/nanocopi-trace.diff`: each literal tried
+with its polarity, predicate and remaining path length, each extension
+candidate with the remaining path length, each start) and the traces
+compared line by line. Causes, both in the extension clause (above):
+NLP079+1 and SET148+4, a new copy that nanoCoP-i refuses because the
+connection had bound the copy to the latest one (`V\==V1`); GEJ010+1, the
+matrix taken for the way (4 times at stage 5). Neither is in the
+instrumented copy of nanoCoP-i (its diff adds only the counter and the
+budget) nor in the translation. After the two fixes the traces are
+identical at every stage run on the 20 problems (38 stages; on a stage
+stopped by its budget, up to the budget): the three now give 1367 (stage
+4), 9782 (stage 5) and 751 (stage 1). The 46 tests give the same
+verdicts and the 28 proved ones the same certificates, and the 21 sample
+proofs below the same `steps` counts and the same Rocq files.
+
 *The 40-problem sample* (`~/claudeExp/nanocop-run/iltp-prop-sample40.list`,
 ILTP v1.1.2 propositional theorems), Otten's 12-stage schedule, $T = 10$ s
 (stage limits as `nanocopi.sh`, CPU), 1 job, `nice -n 19`, 4 GB, on a
@@ -408,6 +472,11 @@ literals.
 = What is left
 
 - Speed (about 6 times slower than nanoCoP-i for the same steps).
+- The entry `_:_` that nanoCoP-i writes in `MI` when it takes a matrix for
+  the way is not modelled (see The extension clause); not met on the 20
+  pilot problems.
+- nanoCoP 2.0 (classical) has the same `prove_ec`; whether `nano.elpi`
+  takes a matrix for the way as nanoCoP does was not checked.
 - First-order certificates have no checker (`icheck` is propositional);
   design in `FO-CHECK.md` (branch meson-sound), not implemented.
 - A lemma that no fact closes (its reused literal comes after it in
