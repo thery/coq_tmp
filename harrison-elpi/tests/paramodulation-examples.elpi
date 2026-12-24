@@ -1,0 +1,18 @@
+% paramodulation.ml: the book's example and three more; Harrison's OCaml
+% code (tools/ocaml/paramodulation.ml) proves all four, with 12, 16, 15 and
+% 16 given clauses, the Elpi version with 13, 17, 15 and 16 (it takes the
+% input clauses in another order, see resolution.elpi). Neither proves
+% wishnu within minutes.
+accumulate "../formulas".
+accumulate "../paramodulation".
+accumulate check.
+
+% Print the formula S and prove it by paramodulation.
+pred proves string.
+proves S :- show-formula "Formula" {parse S}, paramodulation {parse S},
+  print "paramodulation: valid, its negation is refuted (the empty clause is derived)".
+
+example "idempotent" (proves "(∀x. f(f(x)) = f(x)) ∧ (∀x. ∃y. f(y) = x) ⇒ ∀x. f(x) = x").
+example "ewd" (proves "(∀x. f(x) ⇒ g(x)) ∧ (∃x. f(x)) ∧ (∀x y. g(x) ∧ g(y) ⇒ x = y) ⇒ ∀y. g(y) ⇒ f(y)").
+example "congruence closure" (proves "f(f(f(f(f(c))))) = c ∧ f(f(f(c))) = c ⇒ f(c) = c").
+example "transitivity" (proves "a = b ∧ b = c ⇒ f(a) = f(c)").

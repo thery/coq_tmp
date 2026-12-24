@@ -1,0 +1,351 @@
+% Stålmarck's method (Harrison's stal.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% The equivalence classes of literals are a union-find made of unification
+% variables, as in cong.elpi: each atom (and true) has a cell, unbound while
+% the atom stands for its class, bound to `link S B` when it was merged with
+% the atom B (S = tt: same value, ff: opposite value). Merging binds one
+% cell, and backtracking undoes it: a branch of the dilemma rule is run and
+% then forgotten, with no copy of the state. A contradiction (a literal
+% equated with its negation) is a failure, so a contradictory branch simply
+% fails. The triggers wait on the cells of their two literals with
+% declare_constraint, Elpi's delayed goals, in place of Harrison's
+% relevance map: binding a cell wakes the triggers waiting on it, which fire
+% if their two literals are now equivalent.
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate defcnf.
+
+% ---------------------------------------------------------------------------
+% Triplets: the definitions of definitional CNF (defcnf.elpi), whose atoms
+% are fresh constants.
+
+% K gets the literal standing for F (in NENF) and the list of triplets
+% v <=> l1 op l2.
+pred triplicate form, (pred form, list form).
+triplicate F K :- maincnf {nenf F} (triplicate.k K).
+
+pred triplicate.k (pred form, list form), form.
+triplicate.k K P :- solutions triplet Ts, K P Ts.
+
+pred triplet -> form.
+triplet (V <--> F) :- defined F V.
+
+% The atom of a literal (Harrison's atom).
+func lit-atom form -> form.
+lit-atom (neg A) A :- !.
+lit-atom A A.
+
+% The atoms of a triplet.
+pred triplet-atom form -> form.
+triplet-atom (V <--> F) A :- (A = V ; sub F L, lit-atom L A).
+
+% ---------------------------------------------------------------------------
+% Equivalence classes of literals.
+
+data cell.
+symb link : bool -> form -> cell.
+
+% The cell of an atom (or of true).
+:index (3) "DTree"
+func cell form -> cell.
+
+% The literal L has the value of the atom R standing for its class
+% (S = tt) or of its negation (S = ff).
+func canon form -> bool, form.
+canon (neg A) S R :- !, canon A S1 R, negb S1 S.
+canon A S R :- cell A C, canon.cell C A S R.
+
+func canon.cell cell, form -> bool, form.
+canon.cell C A tt A :- var C, !.
+canon.cell (link S1 B) _ S R :- canon B S2 R, eqb S1 S2 S.
+
+% The order of sets (lib.elpi) on booleans, as OCaml's: false first.
+compare.rank ff 0.
+compare.rank tt 1.
+
+func negb bool -> bool.
+negb tt ff.
+negb ff tt.
+
+% S is tt when the two booleans are equal.
+func eqb bool, bool -> bool.
+eqb X X tt :- !.
+eqb _ _ ff.
+
+% Equate two literals (and so their negations: Harrison's equate2); fails
+% if they are already opposite.
+func equate form, form.
+equate L1 L2 :- canon L1 S1 R1, canon L2 S2 R2, equate.roots R1 S1 R2 S2.
+
+func equate.roots form, bool, form, bool.
+equate.roots R1 S1 R2 S2 :- R1 == R2, !, S1 = S2.
+equate.roots R1 S1 R2 S2 :- eqb S1 S2 S, rank R1 K1, rank R2 K2,
+  height K1 H1, height K2 H2, link-roots H1 R1 K1 H2 R2 K2 S.
+
+% Union by rank (Harrison's equate, by size): the root of lower rank is
+% linked to the other one, so that chains stay short (no path compression:
+% a cell is bound once).
+func link-roots int, form, rank, int, form, rank, bool.
+link-roots H1 R1 _ H2 R2 _ S :- H1 < H2, !, cell R1 C, C = link S R2.
+link-roots H1 R1 _ H2 R2 _ S :- H1 > H2, !, cell R2 C, C = link S R1.
+link-roots _ R1 _ _ R2 K2 S :- cell R1 C, C = link S R2, rank-up K2.
+
+% The rank of a root is the number of `up` before the unbound end of its
+% rank chain; raising it binds that end (undone by backtracking too).
+data rank.
+symb up : rank -> rank.
+
+:index (3) "DTree"
+func rank form -> rank.
+
+func height rank -> int.
+height K 0 :- var K, !.
+height (up K) H :- height K H1, H is H1 + 1.
+
+func rank-up rank.
+rank-up K :- var K, !, K = up _.
+rank-up (up K) :- rank-up K.
+
+func equate-pair pair form form.
+equate-pair (pr P Q) :- equate P Q.
+
+% The two literals are in the same class (Harrison's canonize p = canonize q).
+func equivalent form, form.
+equivalent P Q :- canon P S R, canon Q S R1, R == R1.
+
+% G with a fresh cell for each atom of As, and its number (its place in As).
+pred with-cells list form, (pred).
+with-cells As G :- std.map As new-unknown Cs, std.map2 As Cs cell-rule Hs0,
+  std.map As new-unknown Ks, std.map2 As Ks rank-rule Hs1, append Hs0 Hs1 Hs,
+  std.map2 As {std.iota {std.length As}} numbered-rule Ns, flatten [Hs|Ns] Rs, Rs ==> G.
+
+func cell-rule form, cell -> (pred).
+cell-rule A C (cell A C).
+
+func rank-rule form, rank -> (pred).
+rank-rule A K (rank A K).
+
+% The number of an atom, and the atom of a number.
+:index (3) "DTree"
+func number-of form -> int.
+func atom-numbered int -> form.
+
+func numbered-rule form, int -> list (pred).
+numbered-rule A I [number-of A I, atom-numbered I A].
+
+% The value X of the first solution of G X, with the bindings made by G
+% undone ([] if G fails). Backtracking undoes them; the value crosses it
+% in a safe, Elpi's store that persists across backtracking. (std.findall
+% copies its goal but not the cells of the hypotheses, whose bindings it
+% keeps.)
+pred undone (pred -> A) -> list A.
+undone G L :- new_safe S, (stash-first G S, fail ; true), open_safe S L.
+
+% (A cut in the disjunction above would cut the disjunction too.)
+pred stash-first (pred -> A), safe.
+stash-first G S :- G X, !, stash_in_safe S X.
+
+% ---------------------------------------------------------------------------
+% Triggers: when the two literals of the condition are equivalent, the
+% pairs of literals of the consequences are equivalent too.
+
+typeabbrev trigger (pair (pair form form) (list (pair form form))).
+
+% The pair of literals with the greater atom first, and positive.
+func align pair form form -> pair form form.
+align (pr P Q) R :- compare {lit-atom P} {lit-atom Q} lt, !, align (pr Q P) R.
+align (pr (neg P) Q) (pr P {negate Q}) :- !.
+align E E.
+
+% The triggers of the formula F (Harrison's triggers): for each pair of
+% literals (of different atoms, aligned), the pairs that follow from it and
+% F, without those that follow from the others.
+pred triggers form -> list trigger.
+triggers F Ts :- union [top] {atoms F} Pos, union Pos {setify {std.map Pos negate}} Lits,
+  setify {solutions (aligned-pair Lits)} Eqs,
+  with-cells [top|{atoms F}] (std.map Eqs (trigger-of F Eqs) Raw),
+  filter Raw has-consequences Ts.
+
+% An aligned pair of literals of Lits of different atoms.
+pred aligned-pair list form -> pair form form.
+aligned-pair Lits E :- std.mem Lits P, std.mem Lits Q,
+  not (lit-atom P A, lit-atom Q A), align (pr P Q) E.
+
+func has-consequences trigger.
+has-consequences (pr _ [_|_]).
+
+pred trigger-of form, list (pair form form), pair form form -> trigger.
+trigger-of F Eqs E (pr E Cs) :- consequences E F Eqs Cs.
+
+% The pairs of Eqs that follow from E and F, without the redundant ones.
+pred consequences pair form form, form, list (pair form form) -> list (pair form form).
+consequences (pr P Q) F Eqs Cs :- filter Eqs (follows (pr P Q) F) Fs,
+  undone (irredundant-from P Q Fs) [Cs].
+
+pred irredundant-from form, form, list (pair form form) -> list (pair form form).
+irredundant-from P Q Fs Cs :- equate P Q, irredundant Fs Cs, !.
+
+func follows pair form form, form, pair form form.
+follows (pr P Q) F (pr R S) :- tautology (((P <--> Q) && F) --> (R <--> S)).
+
+% Keep the pairs not already equivalent, equating them on the way.
+pred irredundant list (pair form form) -> list (pair form form).
+irredundant [] [].
+irredundant [pr P Q|Eqs] R :- equivalent P Q, !, irredundant Eqs R.
+irredundant [pr P Q|Eqs] R :- equate P Q, irredundant Eqs R1, union [pr P Q] R1 R.
+
+% The triggers of the four kinds of triplet, on the atoms p, q, r.
+pred standard-triggers -> list (pair (form -> form -> form) (list trigger)).
+standard-triggers [pr (&&) A, pr (||) O, pr (-->) I, pr (<-->) E] :-
+  triggers {parse "p <=> q /\\ r"} A, triggers {parse "p <=> q \\/ r"} O,
+  triggers {parse "p <=> (q ==> r)"} I, triggers {parse "p <=> (q <=> r)"} E.
+
+% The triggers of a triplet X <=> Y op Z: those of its kind with p, q, r
+% replaced by X, Y, Z (a double negation is removed by negate).
+pred triplet-triggers list (pair (form -> form -> form) (list trigger)), form -> list trigger.
+triplet-triggers Std (X <--> F) Ts :- triplet-op F Op Y Z, std.lookup Std Op Gs,
+  std.map Gs (inst-trigger X Y Z) Ts.
+
+func inst-trigger form, form, form, trigger -> trigger.
+inst-trigger X Y Z (pr E Cs) (pr E1 Cs1) :- inst-pair X Y Z E E1, std.map Cs (inst-pair X Y Z) Cs1.
+
+func inst-pair form, form, form, pair form form -> pair form form.
+inst-pair X Y Z (pr P Q) (pr P1 Q1) :- inst-lit X Y Z P P1, inst-lit X Y Z Q Q1.
+
+func inst-lit form, form, form, form -> form.
+inst-lit X _ _ (atom "p" []) X.
+inst-lit _ Y _ (atom "q" []) Y.
+inst-lit _ _ Z (atom "r" []) Z.
+inst-lit _ _ _ top top.
+inst-lit X Y Z (neg L) M :- inst-lit X Y Z L L1, negate L1 M.
+
+% The connective and the literals of the right-hand side of a triplet.
+pred triplet-op form -> (form -> form -> form), form, form.
+triplet-op (A && B) (&&) A B.
+triplet-op (A || B) (||) A B.
+triplet-op (A --> B) (-->) A B.
+triplet-op (A <--> B) (<-->) A B.
+
+% Wait for the condition of the trigger: fire it when its literals are
+% equivalent, drop it when they are opposite, else suspend it on the cells
+% of their two classes.
+func watch trigger.
+watch (pr (pr P Q) Cs) :- canon P S1 R1, canon Q S2 R2, watch.roots R1 S1 R2 S2 (pr (pr P Q) Cs).
+
+func watch.roots form, bool, form, bool, trigger.
+watch.roots R S R1 S (pr _ Cs) :- R == R1, !, std.forall Cs equate-pair.
+watch.roots R _ R1 _ _ :- R == R1, !.
+watch.roots R1 _ R2 _ T :- cell R1 C1, cell R2 C2, declare_constraint (watch T) [C1, C2].
+
+% ---------------------------------------------------------------------------
+% Saturation. The state is the binding of the cells; a contradiction fails.
+
+% N-saturation from the current state, splitting on the variables Vs.
+pred saturate int, list form.
+saturate 0 _ :- !.
+saturate N Vs :- bound-count Vs K, splits N Vs Vs, bound-count Vs K1,
+  if (K1 = K) true (saturate N Vs).
+
+% The number of atoms of Vs that no longer stand for their class.
+func bound-count list form -> int.
+bound-count Vs K :- std.fold Vs 0 count-bound K.
+
+func count-bound form, int -> int.
+count-bound A K K1 :- cell A C, if (var C) (K1 = K) (K1 is K + 1).
+
+% The dilemma rule on each variable standing for its class.
+pred splits int, list form, list form.
+splits _ _ [].
+splits N Vs [P|Ps] :- not (canon P tt P), !, splits N Vs Ps.
+splits N Vs [P|Ps] :- dilemma N Vs P, splits N Vs Ps.
+
+% P false and P true, each saturated at level N - 1: keep what holds in
+% both; when one branch is contradictory, the other one.
+pred dilemma int, list form, form.
+dilemma N Vs P :- M is N - 1,
+  if (branch M Vs P (neg top) E0)
+     (if (branch M Vs P top E1) (intersect Vs E0 E1) (replay Vs E0))
+     (equate P top, saturate M Vs).
+
+% The classes E after equating P with L and saturating at level M: for top
+% and each variable, its canonical literal, as a sign and the number of the
+% atom (a safe only keeps closed terms, and the atoms of the triplets are
+% Elpi constants made by pi). The bindings are undone.
+pred branch int, list form, form, form -> list (pair bool int).
+branch M Vs P L E :- undone (branch.run M Vs P L) [E].
+
+pred branch.run int, list form, form, form -> list (pair bool int).
+branch.run M Vs P L E :- equate P L, saturate M Vs, !, std.map [top|Vs] canon-pair E.
+
+func canon-pair form -> pair bool int.
+canon-pair A (pr S I) :- canon A S R, number-of R I.
+
+% Equate each atom with its canonical literal in the classes E.
+pred replay list form, list (pair bool int).
+replay Vs E :- std.forall2 [top|Vs] E replay.one.
+
+pred replay.one form, pair bool int.
+replay.one A (pr S I) :- atom-numbered I R, if (S = tt) (equate A R) (equate A (neg R)).
+
+% The pairs equivalent in both classes E0 and E1: two atoms are when they
+% have the same canonical atoms (numbers I0, I1) and the same relative sign
+% (X); the first atom met with such a key stands for the others: an int map
+% from the keys to its number and sign.
+pred intersect list form, list (pair bool int), list (pair bool int).
+intersect Vs E0 E1 :- std.length E0 N, intersect.walk [top|Vs] E0 E1 N {std.int.map.empty}.
+
+pred intersect.walk list form, list (pair bool int), list (pair bool int), int,
+  std.int.map (pair int bool).
+intersect.walk [] _ _ _ _.
+intersect.walk [A|As] [pr S0 I0|E0] [pr S1 I1|E1] N M :-
+  eqb S0 S1 X, if (X = tt) (B = 1) (B = 0), K is (I0 * N + I1) * 2 + B,
+  if (std.int.map.find K M (pr J S)) (equate-signed A S0 J S, M1 = M)
+     (number-of A I, std.int.map.add K (pr I S0) M M1),
+  intersect.walk As E0 E1 N M1.
+
+% A, of sign S0 in its class, is equivalent to the atom numbered J, of sign S.
+pred equate-signed form, bool, int, bool.
+equate-signed A S0 J S :- atom-numbered J B, if (S0 = S) (equate A B) (equate A (neg B)).
+
+% ---------------------------------------------------------------------------
+% The method.
+
+% N-saturation for N = 0, 1, 2 from P = true, each from fresh classes,
+% until one is contradictory (fails if none is: "Not 2-easy").
+pred saturate-upto int, form, list form -> int.
+saturate-upto N _ _ _ :- N > 2, !, fail.
+saturate-upto N P Vs L :- print "*** Starting" {calc (int_to_string N ^ "-saturation")},
+  if (not (equate P top, saturate N Vs)) (L = N) (saturate-upto {calc (N + 1)} P Vs L).
+
+% F is a tautology, proved by Stålmarck's method within 2-saturation.
+pred stalmarck form.
+stalmarck F :- stalmarck.level F _.
+
+% The level N of the saturation that proves F (-1 when simplification
+% alone does).
+pred stalmarck.level form -> int.
+stalmarck.level F N :- psimplify (neg F) G, stalmarck.simp G N.
+
+pred stalmarck.simp form -> int.
+stalmarck.simp bot -1 :- !.
+stalmarck.simp top _ :- !, fail.
+stalmarck.simp G N :- standard-triggers Std, undone (stalmarck.proof Std G) [N].
+
+% Through undone: the delayed triggers left by the proof are dropped with
+% its bindings.
+pred stalmarck.proof list (pair (form -> form -> form) (list trigger)), form -> int.
+stalmarck.proof Std G N :- triplicate G (stalmarck.run Std N).
+
+pred stalmarck.run list (pair (form -> form -> form) (list trigger)), int, form, list form.
+stalmarck.run Std N P Ts :- setify {solutions (triplet-atom-in Ts)} Vs,
+  std.flatten {std.map Ts (triplet-triggers Std)} Trigs,
+  with-cells [top|Vs] (std.forall Trigs watch, saturate-upto 0 P Vs N).
+
+pred triplet-atom-in list form -> form.
+triplet-atom-in Ts A :- std.mem Ts T, triplet-atom T A.

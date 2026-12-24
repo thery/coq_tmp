@@ -186,12 +186,13 @@ least [P] P :- !.
 least [pr R M|Ps] P :- least Ps (pr R1 M1), if (R < R1) (P = pr R M) (P = pr R1 M1).
 
 % Given-clause loop: resolve the unused clause of least rank with the used
-% ones (itself included) using the resolution rule Res, until the empty
+% ones (itself included), Res giving the new clauses of a clause and a list
+% of clauses (resolvent-with for resolution), until the empty
 % clause; the clauses are passed by their numbers, Next is the number of the
 % next new clause.
-pred resloop (pred int, int -> list form), list int, queue, int.
+pred resloop (pred int, list int -> list form), list int, queue, int.
 resloop Res Used (queue [R|F] B) Next :- !, slot R G, !,
-  solutions (resolvent-with Res G [G|Used]) News,
+  solutions (Res G [G|Used]) News,
   if (std.mem! News []) true (std.rev News Rev, gone G ==> resloop.add Res [G|Used] G Rev F B Next).
 resloop Res Used (queue [] [B|Bs]) Next :- std.rev [B|Bs] F, resloop Res Used (queue F []) Next.
 
@@ -202,20 +203,20 @@ resolvent-with Res C [_|Ds] R :- resolvent-with Res C Ds R.
 
 % Incorporate the new clauses (last first, as Harrison's itlist), then go on
 % without the given clause G; F and B are the queue.
-pred resloop.add (pred int, int -> list form),
+pred resloop.add (pred int, list int -> list form),
   list int, int, list (list form), list int, list int, int.
 resloop.add Res Used G [] F B Next :- dead G ==> resloop Res Used (queue F B) Next.
 resloop.add Res Used G [C|Cs] F B Next :- incorporate C Next Hs Push,
   Next1 is Next + 1, Hs ==> resloop.push Push Res Used G Cs F B Next1.
 
-pred resloop.push list int, (pred int, int -> list form),
+pred resloop.push list int, (pred int, list int -> list form),
   list int, int, list (list form), list int, list int, int.
 resloop.push [] Res Used G Cs F B Next :- resloop.add Res Used G Cs F B Next.
 resloop.push [N] Res Used G Cs F B Next :- resloop.add Res Used G Cs F [N|B] Next.
 
 % The given-clause loop from the used clauses Us and the unused ones Cls,
 % numbered from 0, the unused ones first.
-pred resloop.start (pred int, int -> list form),
+pred resloop.start (pred int, list int -> list form),
   list (inst (list form)), list (inst (list form)).
 resloop.start Res Us Cls :- std.length Cls K, std.iota K Ns,
   std.length Us KU, std.map {std.iota KU} (plus K) NUs,
@@ -244,7 +245,7 @@ resolution F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} resol
 % Resolution refutes the conjunction of the literals D.
 pred resolution.refutes list form.
 resolution.refutes D :- clauses-of {list-conj D} Cls, std.partition Cls not-all-negative Pos Neg,
-  resloop.start resolvent Pos Neg, !.
+  resloop.start (resolvent-with resolvent) Pos Neg, !.
 
 pred not-all-negative inst (list form).
 not-all-negative C :- not (all-negative C).
@@ -258,4 +259,4 @@ presolution F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} pres
 
 % Positive resolution refutes the conjunction of the literals D.
 pred presolution.refutes list form.
-presolution.refutes D :- clauses-of {list-conj D} Cls, resloop.start presolvent [] Cls, !.
+presolution.refutes D :- clauses-of {list-conj D} Cls, resloop.start (resolvent-with presolvent) [] Cls, !.

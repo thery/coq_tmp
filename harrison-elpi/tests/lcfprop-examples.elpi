@@ -1,0 +1,8 @@
+% Examples of lcfprop.ml (all of them, in order); expected results from
+% Harrison's OCaml code (tools/ocaml/lcf.ml).
+accumulate "../lcfprop".
+accumulate lcf-check.
+
+example "lcftaut 1" (thm-of "lcftaut" (lcftaut F) "(p ⇒ q) ∨ (q ⇒ p)") :- parse "(p ⇒ q) ∨ (q ⇒ p)" F.
+example "lcftaut 2" (thm-of "lcftaut" (lcftaut F) "p ∧ q ⇔ ((p ⇔ q) ⇔ p ∨ q)") :- parse "p ∧ q ⇔ ((p ⇔ q) ⇔ p ∨ q)" F.
+example "lcftaut 3" (thm-of "lcftaut" (lcftaut F) "((p ⇔ q) ⇔ r) ⇔ (p ⇔ (q ⇔ r))") :- parse "((p ⇔ q) ⇔ r) ⇔ (p ⇔ (q ⇔ r))" F.

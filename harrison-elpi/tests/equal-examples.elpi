@@ -1,0 +1,39 @@
+% Examples of equal.ml; expected results from Harrison's OCaml code
+% (tools/ocaml/equal.ml). Formulas are compared up to the names of their
+% bound variables (Elpi binders).
+accumulate "../formulas".
+accumulate "../fol".
+accumulate "../prop".
+accumulate "../skolem".
+accumulate "../meson".
+accumulate "../equal".
+accumulate check.
+
+% The axioms that P makes for the symbol S of arity N are the formulas Es.
+pred axioms-are string, (func pair string int -> list form), string, int, list string.
+axioms-are Label P S N Es :- print {calc ("Symbol " ^ S ^ " of arity " ^ {std.any->string N})},
+  P (pr S N) As, std.forall As (show-formula Label),
+  (As == {std.map Es parse} ; print "  expected:" Es, fail).
+
+% equalitize S is E, and MESON proves it with the depths Ns.
+pred equalitized string, string, list int.
+equalitized S E Ns :- gives "equalitize" equalitize S E,
+  if (Ns = []) true (meson {equalitize {parse S}} Ms,
+    print {calc ("meson: proved, depths " ^ {pp-ints Ms})}, (Ms = Ns ; print "  expected:" Ns, fail)).
+
+example "function_congruence f 3" (axioms-are "function_congruence" function-congruence "f" 3
+  ["∀x1 x2 x3 y1 y2 y3. x1 = y1 ∧ x2 = y2 ∧ x3 = y3 ⇒ f(x1,x2,x3) = f(y1,y2,y3)"]).
+example "function_congruence + 2" (axioms-are "function_congruence" function-congruence "+" 2
+  ["∀x1 x2 y1 y2. x1 = y1 ∧ x2 = y2 ⇒ x1 + x2 = y1 + y2"]).
+example "predicate_congruence P 2" (axioms-are "predicate_congruence" predicate-congruence "P" 2
+  ["∀x1 x2 y1 y2. x1 = y1 ∧ x2 = y2 ⇒ P(x1,x2) ⇒ P(y1,y2)"]).
+example "ewd" (equalitized "(∀x. f(x) ⇒ g(x)) ∧ (∃x. f(x)) ∧ (∀x y. g(x) ∧ g(y) ⇒ x = y) ⇒ ∀y. g(y) ⇒ f(y)"
+  "(∀x. x = x) ∧ (∀x y z. x = y ∧ x = z ⇒ y = z) ∧ (∀x1 y1. x1 = y1 ⇒ f(x1) ⇒ f(y1)) ∧ (∀x1 y1. x1 = y1 ⇒ g(x1) ⇒ g(y1)) ⇒ (∀x. f(x) ⇒ g(x)) ∧ (∃x. f(x)) ∧ (∀x y. g(x) ∧ g(y) ⇒ x = y) ⇒ (∀y. g(y) ⇒ f(y))"
+  [6]).
+example "wishnu" (equalitized "(∃x. x = f(g(x)) ∧ ∀x'. x' = f(g(x')) ⇒ x = x') ⇔ (∃y. y = g(f(y)) ∧ ∀y'. y' = g(f(y')) ⇒ y = y')"
+  "(∀x. x = x) ∧ (∀x y z. x = y ∧ x = z ⇒ y = z) ∧ (∀x1 y1. x1 = y1 ⇒ f(x1) = f(y1)) ∧ (∀x1 y1. x1 = y1 ⇒ g(x1) = g(y1)) ⇒ ((∃x. x = f(g(x)) ∧ (∀x'. x' = f(g(x')) ⇒ x = x')) ⇔ (∃y. y = g(f(y)) ∧ (∀y'. y' = g(f(y')) ⇒ y = y')))"
+  [16, 16]).
+example "congruence closure" (equalitized "∀c. f(f(f(f(f(c))))) = c ∧ f(f(f(c))) = c ⇒ f(c) = c"
+  "(∀x. x = x) ∧ (∀x y z. x = y ∧ x = z ⇒ y = z) ∧ (∀x1 y1. x1 = y1 ⇒ f(x1) = f(y1)) ⇒ (∀c. f(f(f(f(f(c))))) = c ∧ f(f(f(c))) = c ⇒ f(c) = c)"
+  [8]).
+example "no equality" (equalitized "∀x. P(x) ⇒ P(f(x))" "∀x. P(x) ⇒ P(f(x))" []).

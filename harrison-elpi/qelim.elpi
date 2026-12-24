@@ -1,0 +1,137 @@
+% Quantifier elimination: the generic lifting and dense linear orders
+% (Harrison's qelim.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A quantifier is eliminated under `pi x`: the body is processed with x an
+% eigenvariable, and the result, bound to a variable outside the scope of x,
+% cannot mention x (Elpi checks it at the binding: no free-variable test is
+% needed to know that x is gone). The variables in scope (Harrison's
+% vars) are a list of terms, the eigenvariables of the enclosing
+% quantifiers, innermost first, then the free variables fvar N.
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate decidable.
+
+% The basic procedure Qfn gets the variables Vars in scope, the
+% eigenvariable X and the conjunction P of the literals that use it
+% (Harrison's Exists(x,p)), and gives a formula without X.
+typeabbrev qfn (func list term, term, form -> form).
+
+% exists X. P for a conjunction P: only the conjuncts that use X go to Qfn.
+func qelim qfn, list term, term, form -> form.
+qelim Qfn Vars X P R :- std.partition {conjuncts P} (occurs X) Yes No,
+  if (Yes = []) (R = P) (Qfn Vars X {list-conj Yes} Q, std.fold-right No Q mk-and R).
+
+func mk-and form, form -> form.
+mk-and P Q (P && Q).
+
+% Quantifier elimination from the literal modifier Afn, the normaliser Nfn
+% and the basic procedure Qfn, after miniscoping.
+func lift-qelim (func list term, form -> form), (func form -> form), qfn, form -> form.
+lift-qelim Afn Nfn Qfn F R :- std.map {fvars F} mk-fvar Vars,
+  qelift Afn Nfn Qfn Vars {miniscope F} R1, psimplify R1 R.
+
+func mk-fvar string -> term.
+mk-fvar N (fvar N).
+
+func qelift (func list term, form -> form), (func form -> form), qfn, list term, form -> form.
+qelift Afn _ _ Vars (atom R As) F :- !, Afn Vars (atom R As) F.
+qelift Afn Nfn Qfn Vars (neg P) (neg P1) :- !, qelift Afn Nfn Qfn Vars P P1.
+qelift Afn Nfn Qfn Vars F (C P1 Q1) :- conn F C P Q, !,
+  qelift Afn Nfn Qfn Vars P P1, qelift Afn Nfn Qfn Vars Q Q1.
+qelift Afn Nfn Qfn Vars (all P) (neg R) :- !, qelift Afn Nfn Qfn Vars (ex x\ neg (P x)) R.
+qelift Afn Nfn Qfn Vars (ex P) R :- !, pi x\ qelift.ex Afn Nfn Qfn Vars x (P x) R.
+qelift _ _ _ _ F F.
+
+% exists x. P, x an eigenvariable: the result R does not contain x.
+func qelift.ex (func list term, form -> form), (func form -> form), qfn, list term, term, form -> form.
+qelift.ex Afn Nfn Qfn Vars X P R :- qelift Afn Nfn Qfn [X|Vars] P Q, Nfn Q Q1,
+  std.map {disjuncts Q1} (qelim Qfn Vars X) Rs, list-disj Rs R.
+
+% ---------------------------------------------------------------------------
+% NNF with a literal modifier Lfn, splitting the negation of a case split.
+
+func cnnf (func form -> form), form -> form.
+cnnf Lfn F G :- psimplify F F1, cnnf.raw Lfn F1 F2, psimplify F2 G.
+
+func cnnf.raw (func form -> form), form -> form.
+cnnf.raw L (P && Q) (P1 && Q1) :- !, cnnf.raw L P P1, cnnf.raw L Q Q1.
+cnnf.raw L (P || Q) (P1 || Q1) :- !, cnnf.raw L P P1, cnnf.raw L Q Q1.
+cnnf.raw L (P --> Q) (P1 || Q1) :- !, cnnf.raw L (neg P) P1, cnnf.raw L Q Q1.
+cnnf.raw L (P <--> Q) ((P1 && Q1) || (P2 && Q2)) :- !,
+  cnnf.raw L P P1, cnnf.raw L Q Q1, cnnf.raw L (neg P) P2, cnnf.raw L (neg Q) Q2.
+cnnf.raw L (neg (neg P)) P1 :- !, cnnf.raw L P P1.
+cnnf.raw L (neg (P && Q)) (P1 || Q1) :- !, cnnf.raw L (neg P) P1, cnnf.raw L (neg Q) Q1.
+cnnf.raw L (neg ((P && Q) || (P' && R))) (A || B) :- negate P P', !,
+  cnnf.raw L (P && neg Q) A, cnnf.raw L (P' && neg R) B.
+cnnf.raw L (neg (P || Q)) (P1 && Q1) :- !, cnnf.raw L (neg P) P1, cnnf.raw L (neg Q) Q1.
+cnnf.raw L (neg (P --> Q)) (P1 && Q1) :- !, cnnf.raw L P P1, cnnf.raw L (neg Q) Q1.
+cnnf.raw L (neg (P <--> Q)) ((P1 && Q2) || (P2 && Q1)) :- !,
+  cnnf.raw L P P1, cnnf.raw L Q Q1, cnnf.raw L (neg P) P2, cnnf.raw L (neg Q) Q2.
+cnnf.raw L F G :- L F G.
+
+% ---------------------------------------------------------------------------
+% Dense linear orders without end points.
+
+% Negated < and = become disjunctions of < and =.
+func lfn-dlo form -> form.
+lfn-dlo (neg (atom "<" [S, T])) (atom "=" [S, T] || atom "<" [T, S]) :- !.
+lfn-dlo (neg (atom "=" [S, T])) (atom "<" [S, T] || atom "<" [T, S]) :- !.
+lfn-dlo F F.
+
+% exists x. P for a conjunction P of literals x = t, s < x, x < t: with an
+% equation, x is replaced by its other side (by application of the body,
+% abstracted over x by copy); otherwise each lower bound is below each upper
+% bound, false if x < x.
+func dlobasic list term, term, form -> form.
+dlobasic _ X P R :- std.filter {conjuncts P} (not-same (atom "=" [X, X])) Cjs,
+  dlobasic.cjs X Cjs R.
+
+func dlobasic.cjs term, list form -> form.
+dlobasic.cjs X Cjs R :- std.mem Cjs (atom "=" [S, T]), !,
+  if (S == X) (Y = T) (Y = S),
+  std.filter Cjs (not-same (atom "=" [S, T])) Others,
+  std.map Others (subst-var X Y) Others1, list-conj Others1 R.
+dlobasic.cjs X Cjs bot :- mem (atom "<" [X, X]) Cjs, !.
+dlobasic.cjs X Cjs R :- std.partition Cjs (upper-bound-of X) Lefts Rights,
+  std.map Lefts left-side Ls, std.map Rights right-side Rs,
+  std.map Ls (below-all Rs) Ats, list-conj {std.flatten Ats} R.
+
+% L < X: the literal is a lower bound of X.
+func upper-bound-of term, form.
+upper-bound-of X (atom "<" [_, T]) :- T == X.
+
+func left-side form -> term.
+left-side (atom "<" [L, _]) L.
+func right-side form -> term.
+right-side (atom "<" [_, R]) R.
+
+% L < R for each R of Rs.
+func below-all list term, term -> list form.
+below-all Rs L Ats :- std.map Rs (less L) Ats.
+func less term, term -> form.
+less L R (atom "<" [L, R]).
+
+% Replace the eigenvariable X by Y in F.
+func subst-var term, term, form -> form.
+subst-var X Y F G :- (copy X Y =!=> copyf F G), !.
+
+% <=, >= and > in terms of <.
+func afn-dlo list term, form -> form.
+afn-dlo _ (atom "<=" [S, T]) (neg (atom "<" [T, S])) :- !.
+afn-dlo _ (atom ">=" [S, T]) (neg (atom "<" [S, T])) :- !.
+afn-dlo _ (atom ">" [S, T]) (atom "<" [T, S]) :- !.
+afn-dlo _ F F.
+
+func dnf-cnnf-dlo form -> form.
+dnf-cnnf-dlo F G :- dnf {cnnf lfn-dlo F} G.
+
+func quelim-dlo form -> form.
+quelim-dlo F G :- lift-qelim afn-dlo dnf-cnnf-dlo dlobasic F G.

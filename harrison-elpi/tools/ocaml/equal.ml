@@ -1,0 +1,24 @@
+(* Reference results of the equal.ml examples. *)
+open Atp;;
+Format.set_margin 100000;;
+let show name fm = print_string (name ^ " | "); print_fol_formula fm; print_newline ();;
+let showl name l = print_string (name ^ " | "); print_string (String.concat "," (List.map string_of_int l)); print_newline ();;
+List.iter (show "function_congruence f 3") (function_congruence ("f",3));;
+List.iter (show "function_congruence + 2") (function_congruence ("+",2));;
+List.iter (show "predicate_congruence P 2") (predicate_congruence ("P",2));;
+let ewd = equalitize (parse "(forall x. f(x) ==> g(x)) /\\ (exists x. f(x)) /\\ (forall x y. g(x) /\\ g(y) ==> x = y) ==> forall y. g(y) ==> f(y)");;
+show "ewd" ewd;;
+let t = Unix.gettimeofday ();;
+showl "meson ewd" (meson ewd);;
+Printf.printf "%.3f s\n" (Unix.gettimeofday () -. t);;
+let wishnu = equalitize (parse "(exists x. x = f(g(x)) /\\ forall x'. x' = f(g(x')) ==> x = x') <=> (exists y. y = g(f(y)) /\\ forall y'. y' = g(f(y')) ==> y = y')");;
+show "wishnu" wishnu;;
+let t = Unix.gettimeofday ();;
+showl "meson wishnu" (meson wishnu);;
+Printf.printf "%.3f s\n" (Unix.gettimeofday () -. t);;
+let cc = equalitize (parse "forall c. f(f(f(f(f(c))))) = c /\\ f(f(f(c))) = c ==> f(c) = c");;
+show "cc" cc;;
+let t = Unix.gettimeofday ();;
+showl "meson cc" (meson cc);;
+Printf.printf "%.3f s\n" (Unix.gettimeofday () -. t);;
+show "no equality" (equalitize (parse "forall x. P(x) ==> P(f(x))"));;

@@ -1,0 +1,99 @@
+% Examples of stal.ml; expected results from Harrison's OCaml code
+% (tools/ocaml/stal.ml).
+accumulate "../formulas".
+accumulate "../prop".
+accumulate "../propexamples".
+accumulate "../stal".
+accumulate check.
+
+% A trigger as Harrison's printer shows it: (p,q) -> (r,s)(t,u).
+func pp-trigger trigger -> string.
+pp-trigger (pr E Cs) S :- std.map Cs pp-pair Ss, S is {pp-pair E} ^ " -> " ^ {std.string.concat "" Ss}.
+
+func pp-pair pair form form -> string.
+pp-pair (pr P Q) S :- S is "(" ^ {pp P} ^ "," ^ {pp Q} ^ ")".
+
+% Harrison's ASCII line, in the symbols the printer uses here.
+func symbols string -> string.
+symbols S T :- rex.replace "~" "¬" S S1, rex.replace "true" "⊤" S1 T.
+
+% The triggers of the formula S, printed one per line, are the lines Es.
+pred triggers-are string, list string.
+triggers-are S Es :- show-formula "Input" {parse S}, triggers {parse S} Ts,
+  std.map Ts pp-trigger Ls, std.forall Ls show-trigger,
+  std.map Es symbols Es1, (Ls = Es1 ; print "  expected:" Es1, fail).
+
+pred show-trigger string.
+show-trigger L :- print {calc ("   " ^ L)}.
+
+% Stålmarck's method proves F at saturation level N (OCaml prints N + 1
+% lines "*** Starting"), or fails to within 2-saturation (N = 3: OCaml's
+% "Not 2-easy").
+pred stal-level string, form, int.
+stal-level Name F N :- print {calc ("Problem " ^ Name ^ ": " ^ {short {pp F}})},
+  (stalmarck.level F L, !, print {calc ("stalmarck: tautology, proved by " ^ {std.any->string L} ^ "-saturation")}
+   ; L = 3, print "stalmarck: Not 2-easy"),
+  (L = N ; print "  expected level" N, fail).
+
+pred stal-on string, int.
+stal-on S N :- stal-level S {parse S} N.
+
+example "triggers and" (triggers-are "p ⇔ q ∧ r" [
+  "(p,true) -> (q,true)(r,true)",
+  "(q,true) -> (r,p)",
+  "(q,~true) -> (p,~true)",
+  "(q,~p) -> (p,~true)(r,p)",
+  "(r,true) -> (q,p)",
+  "(r,q) -> (q,p)",
+  "(r,~true) -> (p,~true)",
+  "(r,~p) -> (p,~true)(q,p)",
+  "(r,~q) -> (p,~true)"]).
+example "triggers or" (triggers-are "p ⇔ q ∨ r" [
+  "(p,~true) -> (q,p)(r,p)",
+  "(q,true) -> (p,true)",
+  "(q,~true) -> (r,p)",
+  "(q,~p) -> (p,true)(r,true)",
+  "(r,true) -> (p,true)",
+  "(r,q) -> (q,p)",
+  "(r,~true) -> (q,p)",
+  "(r,~p) -> (p,true)(q,true)",
+  "(r,~q) -> (p,true)"]).
+example "triggers imp" (triggers-are "p ⇔ (q ⇒ r)" [
+  "(p,~true) -> (q,true)(r,p)",
+  "(q,true) -> (r,p)",
+  "(q,p) -> (p,true)(r,true)",
+  "(q,~true) -> (p,true)",
+  "(r,true) -> (p,true)",
+  "(r,q) -> (p,true)",
+  "(r,~true) -> (q,~p)",
+  "(r,~p) -> (p,true)(q,~true)",
+  "(r,~q) -> (q,~p)"]).
+example "triggers iff" (triggers-are "p ⇔ (q ⇔ r)" [
+  "(p,true) -> (r,q)",
+  "(p,~true) -> (r,~q)",
+  "(q,true) -> (r,p)",
+  "(q,p) -> (r,true)",
+  "(q,~true) -> (r,~p)",
+  "(q,~p) -> (r,~true)",
+  "(r,true) -> (q,p)",
+  "(r,p) -> (q,true)",
+  "(r,q) -> (p,true)",
+  "(r,~true) -> (q,~p)",
+  "(r,~p) -> (q,~true)",
+  "(r,~q) -> (p,~true)"]).
+
+example "stalmarck p or not p" (stal-on "p ∨ ¬p" 0).
+example "stalmarck not easy" (stal-on "p ∨ q ⇒ p" 3).
+example "stalmarck Peirce" (stal-on "((p ⇒ q) ⇒ p) ⇒ p" 0).
+example "stalmarck and" (stal-on "p ∧ q ⇔ ((p ⇔ q) ⇔ p ∨ q)" 1).
+example "stalmarck iff" (stal-on "(p ⇔ q) ⇔ ((p ⇒ q) ⇒ (q ⇒ p) ⇒ ⊥) ⇒ ⊥" 1).
+example "stalmarck prime 7" (stal-level "prime 7" {prime 7} 0).
+example "stalmarck prime 11" (stal-level "prime 11" {prime 11} 0).
+example "stalmarck prime 9" (stal-level "prime 9" {prime 9} 3).
+example "stalmarck adder 2 1" (stal-level "mk_adder_test 2 1" {mk_adder_test 2 1} 1).
+example "stalmarck adder 3 1" (stal-level "mk_adder_test 3 1" {mk_adder_test 3 1} 1).
+example "stalmarck adder 3 2" (stal-level "mk_adder_test 3 2" {mk_adder_test 3 2} 1).
+example "stalmarck adder 4 2" (stal-level "mk_adder_test 4 2" {mk_adder_test 4 2} 2).
+example "stalmarck ramsey 3 3 4" (stal-level "ramsey 3 3 4" {ramsey 3 3 4} 3).
+example "stalmarck ramsey 3 3 6" (stal-level "ramsey 3 3 6" {ramsey 3 3 6} 2).
+example "stalmarck adder 6 3" (stal-level "mk_adder_test 6 3" {mk_adder_test 6 3} 2).

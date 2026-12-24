@@ -1,0 +1,64 @@
+% Paramodulation (Harrison's paramodulation.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Paramodulation is a second inference rule for the given-clause loop of
+% resolution.elpi, which takes the rule as an argument: the new clauses of a
+% given clause and a used one are their resolvents and their
+% paramodulants. A paramodulant is found by search, as the resolvents are:
+% an equation of one clause, either way round, a literal of the other, a
+% non-variable subterm of it (overlap, completion.elpi) unified with a side
+% of the equation by Elpi's unification (with occurs check); the
+% alternatives are the backtracking of `solutions`.
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate resolution.
+accumulate completion.
+
+% The literal is C[S] for a non-variable subterm S of an argument.
+pred overlap-lit form -> term, (term -> form).
+overlap-lit (neg P) S (x\ neg (C x)) :- overlap-lit P S C.
+overlap-lit (atom P As) S (x\ atom P (C x)) :- overlap-args As S C.
+
+% An equation of the list, either way round, and the other literals.
+pred pick-eq list form -> term, term, list form.
+pick-eq Ls L R Rest :- select-lit Ls (atom "=" [S, T]) Rest, (L = S, R = T ; L = T, R = S).
+
+% A literal of the list and the others (all of them, in order).
+pred select-lit list form -> form, list form.
+select-lit [X|Xs] X Xs.
+select-lit [X|Xs] Y [X|Ys] :- select-lit Xs Y Ys.
+
+% A paramodulant of the clauses N1 and N2 (numbers, see resolution.elpi):
+% an equation l = r of one rewrites, at a subterm unified with l, a
+% literal of the other one, all its other literals kept. Returned rigid,
+% as resolvents are.
+pred paramodulant int, int -> list form.
+paramodulant N1 N2 R :- para-into N1 N2 R.
+paramodulant N1 N2 R :- para-into N2 N1 R.
+
+pred para-into int, int -> list form.
+para-into N1 N2 R :- lits N1 L1, lits N2 L2, pick-eq L1 L Rt Rest1,
+  select-lit L2 Lit Others, overlap-lit Lit S C, L = S,
+  nub {std.append Rest1 [C Rt | Others]} R, rigidify-literals R 0.
+
+% The new clauses of the given clause G and the used ones Ds: all the
+% resolvents, then all the paramodulants (Harrison's order).
+pred para-news int, list int -> list form.
+para-news G Ds R :- resolvent-with resolvent G Ds R.
+para-news G Ds R :- resolvent-with paramodulant G Ds R.
+
+% Refute each disjunct of the Skolemised negation of F with resolution and
+% paramodulation, adding the reflexivity axiom x = x.
+pred paramodulation form.
+paramodulation F :- askolemize (neg {generalize F}) (g\ std.forall {simpdnf g} paramodulation.refutes).
+
+pred paramodulation.refutes list form.
+paramodulation.refutes D :- clauses-of {list-conj D} Cls,
+  resloop.start para-news [] [bind (x\ body [atom "=" [x, x]]) | Cls], !.

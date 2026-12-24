@@ -1,0 +1,36 @@
+% Examples of qelim.ml (all of them, in order); expected results from Harrison's
+% OCaml code (tools/ocaml/qelim.ml).
+accumulate "../qelim".
+accumulate qe-check.
+
+example "quelim_dlo 1" (qe "quelim_dlo" quelim-dlo "∀x y. ∃z. z < x ∧ z < y" "true").
+example "quelim_dlo 2" (qe "quelim_dlo" quelim-dlo "∃z. z < x ∧ z < y" "true").
+example "quelim_dlo 3" (qe "quelim_dlo" quelim-dlo "∃z. x < z ∧ z < y" "x < y").
+example "quelim_dlo 4" (qe "quelim_dlo" quelim-dlo "(∀x. x < a ⇒ x < b)" "¬(b < a ∨ b < a)").
+example "quelim_dlo 5" (qe "quelim_dlo" quelim-dlo "∀a b. (∀x. x < a ⇒ x < b) ⇔ a <= b" "true").
+example "quelim_dlo 6" (qe "quelim_dlo" quelim-dlo "∀a b. (∀x. x < a ⇔ x < b) ⇔ a = b" "true").
+example "quelim_dlo 7" (qe "quelim_dlo" quelim-dlo "∃x y z. ∀u. x < x ∨ ¬x < u ∨ (x < y ∧ y < z ∧ ¬x < z)" "false").
+example "quelim_dlo 8" (qe "quelim_dlo" quelim-dlo "∀x. ∃y. x < y" "true").
+example "quelim_dlo 9" (qe "quelim_dlo" quelim-dlo "∀x y z. x < y ∧ y < z ⇒ x < z" "true").
+example "quelim_dlo 10" (qe "quelim_dlo" quelim-dlo "∀x y. x < y ∨ (x = y) ∨ y < x" "true").
+example "quelim_dlo 11" (qe "quelim_dlo" quelim-dlo "∃x y. x < y ∧ y < x" "false").
+example "quelim_dlo 12" (qe "quelim_dlo" quelim-dlo "∀x y. ∃z. z < x ∧ x < y" "false").
+example "quelim_dlo 13" (qe "quelim_dlo" quelim-dlo "∃z. z < x ∧ x < y" "x < y").
+example "quelim_dlo 14" (qe "quelim_dlo" quelim-dlo "∀x y. ∃z. z < x ∧ z < y" "true").
+example "quelim_dlo 15" (qe "quelim_dlo" quelim-dlo "∀x y. x < y ⇒ ∃z. x < z ∧ z < y" "true").
+example "quelim_dlo 16" (qe "quelim_dlo" quelim-dlo "∀x y. ¬(x = y) ⇒ ∃u. u < x ∧ (y < u ∨ x < y)" "true").
+example "quelim_dlo 17" (qe "quelim_dlo" quelim-dlo "∃x. x = x" "true").
+example "quelim_dlo 18" (qe "quelim_dlo" quelim-dlo "∃x. x = x ∧ x = y" "true").
+example "quelim_dlo 19" (qe "quelim_dlo" quelim-dlo "∃z. x < z ∧ z < y" "x < y").
+example "quelim_dlo 20" (qe "quelim_dlo" quelim-dlo "∃z. x <= z ∧ z <= y" "x < y ∨ x < y ∨ x < y ∨ y = x").
+example "quelim_dlo 21" (qe "quelim_dlo" quelim-dlo "∃z. x < z ∧ z <= y" "x < y ∨ x < y").
+example "quelim_dlo 22" (qe "quelim_dlo" quelim-dlo "∀x y z. ∃u. u < x ∧ u < y ∧ u < z" "true").
+example "quelim_dlo 23" (qe "quelim_dlo" quelim-dlo "∀y. x < y ∧ y < z ⇒ w < z" "¬(x < z ∧ ¬w < z)").
+example "quelim_dlo 24" (qe "quelim_dlo" quelim-dlo "∀x y. x < y" "false").
+example "quelim_dlo 25" (qe "quelim_dlo" quelim-dlo "∃z. z < x ∧ x < y" "x < y").
+example "quelim_dlo 26" (qe "quelim_dlo" quelim-dlo "∀a b. (∀x. x < a ⇒ x < b) ⇔ a <= b" "true").
+example "quelim_dlo 27" (qe "quelim_dlo" quelim-dlo "∀x. x < a ⇒ x < b" "¬(b < a ∨ b < a)").
+example "quelim_dlo 28" (qe "quelim_dlo" quelim-dlo "∀x. x < a ⇒ x <= b" "¬b < a").
+example "quelim_dlo 29" (qe "quelim_dlo" quelim-dlo "∀a b. ∃x. ¬(x = a) ∨ ¬(x = b) ∨ (a = b)" "true").
+example "quelim_dlo 30" (qe "quelim_dlo" quelim-dlo "∀x y. x <= y ∨ x > y" "true").
+example "quelim_dlo 31" (qe "quelim_dlo" quelim-dlo "∀x y. x <= y ∨ x < y" "false").

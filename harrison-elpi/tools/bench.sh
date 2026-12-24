@@ -23,6 +23,24 @@ dplltaut|prime 13|10|50
 dplltaut|prime 17|8|8
 dptaut|ramsey 3 3 6|2|3
 dplltaut|ramsey 3 3 6|10|50
+stalmarck|prime 11|10|50
+stalmarck|mk_adder_test 4 2|1|3
+stalmarck|ramsey 3 3 6|1|3
+stalmarck|mk_adder_test 6 3|1|1
+bddtaut|mk_adder_test 4 2|3|20
+ebddtaut|prime 101|5|50
+ebddtaut|mk_adder_test 9 5|3|20
+hornprove|p32|20|200
+prolog|sort|20|200
+elpi-prolog|sort|20|200
+emeson|wishnu|3|3
+bmeson|ewd|20|200
+bmeson|wishnu|2|1
+bmeson|group1|1|1
+bmeson|group2|1|1
+paramodulation|idempotent|5|20
+paramodulation|ewd|5|20
+paramodulation|cc|5|20
 gilmore|p45|3|3
 davisputnam|p29|1|1
 davisputnam|p36|5|10
@@ -37,17 +55,33 @@ meson|p43|10|10
 meson|p45|10|10
 meson|p46|10|10
 complete|group|2|5
-complete_and_simplify|group|2|5'
+complete_and_simplify|group|2|5
+aedecide|group|1|1
+integer_qelim|stamp|1|3
+complex_qelim|quadratic|2|20
+polytest|lagrange8|5|200
+real_qelim|real-quadratic|1|10
+grobner_decide|resultant|5|500
+wu|simson|2|50
+lcftaut|p12|5|50
+lcffol|p38|1|3
+lcffol|p55|1|1
+lcffol|gilmore_9|1|1'
 cpu() { /usr/bin/time -f '%U %S' "$@" 2>&1 >/dev/null | tail -1 | awk '{print $1 + $2}'; }
 echo "$examples" | grep -- "$pat" | while IFS='|' read p a re ro; do
-  if [ $p = meson ]; then key=meson-problem; else key=problem; fi
-  formula=$(grep -h "^$key \"$a\" " tests/problems.elpi tests/meson-problems.elpi | sed 's/^[a-z-]*problem "[^"]*" "//; s/"\.$//; s/\\\\/\\/g')
+  case $p in
+    meson) key=meson-problem; driver=tools/bench.elpi;;
+    aedecide|*_qelim|polytest|grobner_decide|wu) key=qe-problem; driver=tools/bench-ch5.elpi;;
+    lcffol|lcftaut) key=problem; driver=tools/bench-ch6.elpi;;
+    *) key=problem; driver=tools/bench.elpi;;
+  esac
+  formula=$(grep -h "^$key \"$a\" " tests/problems.elpi tests/meson-problems.elpi tests/qe-problems.elpi tools/bench-problems.elpi | sed 's/^[a-z-]*problem "[^"]*" "//; s/"\.$//; s/\\\\/\\/g')
   i=0
   while [ $i -lt $reps ]; do
     fo0=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" 0 "$formula")
     foR=$(cpu nice -n 19 ocaml-build/drv_bench $p "$a" $ro "$formula")
-    fe0=$(cpu nice -n 19 elpi -exec bench tools/bench.elpi -- $p "$a" 0)
-    feR=$(cpu nice -n 19 timeout 1800 elpi -exec bench tools/bench.elpi -- $p "$a" $re)
+    fe0=$(cpu nice -n 19 elpi -exec bench $driver -- $p "$a" 0)
+    feR=$(cpu nice -n 19 timeout 1800 elpi -exec bench $driver -- $p "$a" $re)
     echo "$fo0 $foR $ro $fe0 $feR $re"
     i=$((i + 1))
   done | awk -v name="$p $a" '

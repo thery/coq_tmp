@@ -1,0 +1,29 @@
+% Timing driver for chapter 5: elpi -exec bench tools/bench-ch5.elpi --
+% PROCEDURE NAME R parses the problem NAME of tests/qe-problems.elpi once,
+% then runs the procedure R times (tools/bench.sh; the tests check the
+% results).
+accumulate "../decidable".
+accumulate "../cooper".
+accumulate "../complex".
+accumulate "../real".
+accumulate "../grobner".
+accumulate "../geom".
+accumulate "../tests/qe-problems".
+
+pred bench list string.
+bench [P, A, R] :- job P A G, bench.repeat {calc (string_to_int R)} G.
+
+pred job string, string -> (pred).
+job "aedecide" A (aedecide F) :- qe-problem A S, parse S F.
+job "integer_qelim" A (integer-qelim F _) :- qe-problem A S, parse S F.
+job "complex_qelim" A (complex-qelim F _) :- qe-problem A S, parse S F.
+job "polytest" A (polynate Vs T _) :- qe-problem A S, parse S F, F = atom "=" [T, _],
+  std.map {fvars F} mk-fvar Vs.
+job "real_qelim" A (real-qelim F _) :- qe-problem A S, parse S F.
+job "grobner_decide" A (grobner-decide F) :- qe-problem A S, parse S F.
+job "wu" "simson" (wu F ["g_y", "g_x", "f_y", "f_x", "e_y", "e_x", "d_y", "d_x", "c_y", "c_x", "b_y", "b_x", "o_x"]
+  ["a_x", "a_y", "o_y"] _) :- qe-problem "simson" S, parse S F.
+
+pred bench.repeat int, (pred).
+bench.repeat 0 _ :- !.
+bench.repeat N G :- (not (not G) ; true), !, bench.repeat {calc (N - 1)} G.

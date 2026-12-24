@@ -1,0 +1,53 @@
+% Examples of folderived.ml (all of them, in order); expected results from
+% Harrison's OCaml code (tools/ocaml/lcf.ml).
+accumulate "../folderived".
+accumulate lcf-check.
+
+example "icongruence" (thm-of "icongruence" (icongruence S T Sf Tf)
+  "s = t ⇒ f(s,g(s,t,s),u,h(h(s))) = f(s,g(t,t,s),u,h(h(t)))") :-
+  parset "s" S, parset "t" T, parset "f(s,g(s,t,s),u,h(h(s)))" Sf, parset "f(s,g(t,t,s),u,h(h(t)))" Tf.
+example "ispec 1" (thm-of "ispec" (ispec T F)
+  "(∀x y z. x + y + z = z + y + x) ⇒ (∀y' z. y + y' + z = z + y' + y)") :-
+  parset "y" T, parse "∀x y z. x + y + z = z + y + x" F.
+% Additional tests not in the main text.
+example "isubst 1" (thm-of "isubst" (isubst S T F G)
+  "x + x = 2 * x ⇒ (x + x = x ⇒ x = 0) ⇒ 2 * x = x ⇒ x = 0") :-
+  parset "x + x" S, parset "2 * x" T, parse "x + x = x ⇒ x = 0" F, parse "2 * x = x ⇒ x = 0" G.
+example "isubst 2" (thm-of "isubst" (isubst S T F G)
+  "x + x = 2 * x ⇒ (x + x = y + y ⇒ y + y + y = x + x + x) ⇒ 2 * x = y + y ⇒ y + y + y = x + 2 * x") :-
+  parset "x + x" S, parset "2 * x" T, parse "(x + x = y + y) ⇒ (y + y + y = x + x + x)" F,
+  parse "2 * x = y + y ⇒ y + y + y = x + 2 * x" G.
+example "ispec 2" (thm-of "ispec" (ispec T F) "(∀x y z. x + y + z = y + z + z) ⇒ (∀y z. x + y + z = y + z + z)") :-
+  parset "x" T, parse "∀x y z. x + y + z = y + z + z" F.
+example "ispec 3" (thm-of "ispec" (ispec T F) "(∀x. x = x) ⇒ x = x") :- parset "x" T, parse "∀x. x = x" F.
+example "ispec 4" (thm-of "ispec" (ispec T F)
+  "(∀x y z. x + y + z = y + z + z) ⇒ (∀y' z'. (w + y + z) + y' + z' = y' + z' + z')") :-
+  parset "w + y + z" T, parse "∀x y z. x + y + z = y + z + z" F.
+example "ispec 5" (thm-of "ispec" (ispec T F)
+  "(∀x y z. x + y + z = y + z + z) ⇒ (∀y' z'. (x + y + z) + y' + z' = y' + z' + z')") :-
+  parset "x + y + z" T, parse "∀x y z. x + y + z = y + z + z" F.
+example "ispec 6" (thm-of "ispec" (ispec T F) "(∀x y z. nothing_much) ⇒ (∀y z. nothing_much)") :-
+  parset "x + y + z" T, parse "∀x y z. nothing_much" F.
+% (Harrison's next example, isubst with three arguments, is a partial
+% application: it only prints a function.)
+example "isubst 4" (thm-of "isubst" (isubst S T F G)
+  "x + x = 2 * x ⇒ ((∃x. x = 2) ⇔ (∃y. y + x + x = y + y + y)) ⇒ ((∃x. x = 2) ⇔ (∃y. y + 2 * x = y + y + y))") :-
+  parset "x + x" S, parset "2 * x" T, parse "(∃x. x = 2) ⇔ ∃y. y + x + x = y + y + y" F,
+  parse "(∃x. x = 2) ⇔ (∃y. y + 2 * x = y + y + y)" G.
+example "isubst 5" (thm-of "isubst" (isubst S T F G)
+  "x = y ⇒ ((∀z. x = z) ⇔ (∃x. y < z) ∧ (∀y. y < x)) ⇒ ((∀z. y = z) ⇔ (∃x. y < z) ∧ (∀y'. y' < y))") :-
+  parset "x" S, parset "y" T, parse "(∀z. x = z) ⇔ (∃x. y < z) ∧ (∀y. y < x)" F,
+  parse "(∀z. y = z) ⇔ (∃x. y < z) ∧ (∀y'. y' < y)" G.
+% The bug is now fixed.
+example "ispec 7" (thm-of "ispec" (ispec T F) "(∀x x' x''. x + x' + x'' = 0) ⇒ (∀x'' x'''. x' + x'' + x''' = 0)") :-
+  parset "x'" T, parse "∀x x' x''. x + x' + x'' = 0" F.
+example "ispec 8" (thm-of "ispec" (ispec T F) "(∀x x' x''. x + x' + x'' = 0) ⇒ (∀x' x'''. x'' + x' + x''' = 0)") :-
+  parset "x''" T, parse "∀x x' x''. x + x' + x'' = 0" F.
+example "ispec 9" (thm-of "ispec" (ispec T F)
+  "(∀x x' x''. x + x' + x'' = 0) ⇒ (∀x''' x''''. (x' + x'') + x''' + x'''' = 0)") :-
+  parset "x' + x''" T, parse "∀x x' x''. x + x' + x'' = 0" F.
+example "ispec 10" (thm-of "ispec" (ispec T F)
+  "(∀x x' x''. x + x' + x'' = 0) ⇒ (∀x''' x''''. (x + x' + x'') + x''' + x'''' = 0)") :-
+  parset "x + x' + x''" T, parse "∀x x' x''. x + x' + x'' = 0" F.
+example "ispec 11" (thm-of "ispec" (ispec T F) "(∀x x'. x + x' = x' + x) ⇒ (∀x'. 2 * x + x' = x' + 2 * x)") :-
+  parset "2 * x" T, parse "∀x x'. x + x' = x' + x" F.

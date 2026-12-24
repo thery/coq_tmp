@@ -1,0 +1,9 @@
+% More named problems for the timings (tools/bench.sh), in the syntax of
+% tests/problems.elpi.
+accumulate "../tests/problems".
+problem "ewd" "(forall x. f(x) ==> g(x)) /\\ (exists x. f(x)) /\\ (forall x y. g(x) /\\ g(y) ==> x = y) ==> forall y. g(y) ==> f(y)".
+problem "wishnu" "(exists x. x = f(g(x)) /\\ forall x'. x' = f(g(x')) ==> x = x') <=> (exists y. y = g(f(y)) /\\ forall y'. y' = g(f(y')) ==> y = y')".
+problem "group1" "(forall x y z. x * (y * z) = (x * y) * z) /\\ (forall x. e * x = x) /\\ (forall x. i(x) * x = e) ==> forall x. x * e = x".
+problem "group2" "(forall x y z. x * (y * z) = (x * y) * z) /\\ (forall x. e * x = x) /\\ (forall x. i(x) * x = e) ==> forall x. x * i(x) = e".
+problem "idempotent" "(forall x. f(f(x)) = f(x)) /\\ (forall x. exists y. f(y) = x) ==> forall x. f(x) = x".
+problem "cc" "f(f(f(f(f(c))))) = c /\\ f(f(f(c))) = c ==> f(c) = c".

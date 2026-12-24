@@ -1,0 +1,140 @@
+% Horn clauses and Prolog (Harrison's prolog.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Elpi is itself a Prolog, so this file does the work twice. First,
+% Harrison's interpreter: rules are data (closures over their variables,
+% see fol.elpi), backchain takes the goals one by one and tries the rules
+% in order with a depth bound; what the OCaml code writes by hand comes from
+% Elpi: renaming a rule is instantiating its closure with fresh unknowns,
+% unification is Elpi's (with occurs check), and trying the next rule is
+% backtracking (Harrison's tryfind and exceptions). Second, the same rules
+% run by Elpi directly: each rule becomes a program clause
+% `pi x1 ... xn\ holds C :- holds A1, ..., holds Ak`, and a goal is a query
+% `holds G`; Elpi's own depth-first search is Harrison's simpleprolog.
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+
+% A rule: its assumptions and its conclusion, closed over its variables.
+typeabbrev horn-rule (inst (pair (list form) form)).
+
+% ---------------------------------------------------------------------------
+% Harrison's interpreter.
+
+% Prove the goals with the rules, at most N steps deep along each branch
+% (N < 0: no bound). The bindings of the unknowns of the goals are the
+% answer (Harrison's environment).
+pred backchain list horn-rule, int, list form.
+backchain _ _ [].
+backchain Rules N [G|Gs] :- not (N = 0), N1 is N - 1,
+  std.mem Rules R, fresh-instance R (pr As C), C = G,
+  append As Gs Gs1, backchain Rules N1 Gs1.
+
+% A Horn clause as a rule: the negative literals give the assumptions, the
+% positive one (or false) the conclusion; fails on a non-Horn clause.
+func hornify list form -> pair (list form) form.
+hornify Cl (pr As C) :- std.partition Cl positive Pos Neg,
+  hornify.concl Pos C, std.map Neg negate As.
+
+func hornify.concl list form -> form.
+hornify.concl [] bot.
+hornify.concl [C] C.
+
+% The least depth at which backchaining proves false from the clauses of
+% the Skolemised negation of F (they must be Horn clauses).
+pred hornprove form -> int.
+hornprove F N :- skolemize (neg {generalize F}) (hornprove.rules N).
+
+pred hornprove.rules int, form.
+hornprove.rules N G :- under G simpcnf.nnf Cl, distribute Cl Cls,
+  std.map Cls hornify-closure Rules, deepen 0 next-int (proves-false Rules) N.
+
+pred hornify-closure inst (list form) -> horn-rule.
+hornify-closure C R :- under-inst C hornify R.
+
+pred proves-false list horn-rule, int.
+proves-false Rules N :- backchain Rules N [bot], !.
+
+% ---------------------------------------------------------------------------
+% Rules in Prolog syntax: "C" or "C :- A1, ..., Ak".
+
+pred parserule string -> horn-rule.
+parserule S R :- lex {explode S} Ts, form 0 [] Ts Rest C, !,
+  parserule.body Rest As, rule-closure (pr As C) R.
+parserule S _ :- halt "parserule:" S.
+
+pred parserule.body list string -> list form.
+parserule.body [] [] :- !.
+parserule.body [":-"|Ts] As :- body-forms Ts As, !.
+parserule.body _ _ :- halt "Extra material after rule".
+
+% Formulas separated by commas, up to the end.
+pred body-forms list string -> list form.
+body-forms Ts [A|As] :- form 0 [] Ts Rest A,
+  if (Rest = [","|Ts1]) (body-forms Ts1 As) (Rest = [], As = []).
+
+% The rule closed over its free variables.
+pred rule-closure pair (list form) form -> horn-rule.
+rule-closure (pr As C) R :- fvars {list-conj [C|As]} Ns, close-rule Ns [] (pr As C) R.
+
+pred close-rule list string, list (pair string term), pair (list form) form -> horn-rule.
+close-rule [] Sub (pr As C) (body (pr As1 C1)) :- std.map As (rename-fvars Sub) As1, rename-fvars Sub C C1.
+close-rule [N|Ns] Sub P (bind R) :- pi x\ close-rule Ns [pr N x|Sub] P (R x).
+
+% The free variables of F replaced by the terms Sub gives them.
+pred rename-fvars list (pair string term), form -> form.
+rename-fvars Sub F G :- std.map Sub fvar-rule Rs, Rs ==> copyf F G.
+
+func fvar-rule pair string term -> (pred).
+fvar-rule (pr N X) (copy (fvar N) X :- !).
+
+% The goal S with its free variables replaced by unknowns, and the
+% equations "x = unknown" for them.
+pred parse-goal string -> form, list form.
+parse-goal S G Eqs :- parse S F, fvars F Ns, std.map Ns unknown-equation Eqs0,
+  std.map Eqs0 equation-rule Rs, Rs ==> copyf F G, Eqs = Eqs0.
+
+func unknown-equation string -> form.
+unknown-equation N (atom "=" [fvar N, X_]).
+
+func equation-rule form -> (pred).
+equation-rule (atom "=" [fvar N, X]) (copy (fvar N) X :- !).
+
+% Depth-first search without bound: Harrison's simpleprolog.
+pred simpleprolog list string, string.
+simpleprolog Rules S :- simpleprolog.eqs Rules S _.
+
+pred simpleprolog.eqs list string, string -> list form.
+simpleprolog.eqs Rules S Eqs :- parse-goal S G Eqs, backchain {std.map Rules parserule} -1 [G], !.
+
+% The instantiations of the variables of the goal (those that are bound).
+pred prolog list string, string -> list form.
+prolog Rules S Eqs :- simpleprolog.eqs Rules S Eqs0, filter Eqs0 bound-equation Eqs.
+
+func bound-equation form.
+bound-equation (atom "=" [_, X]) :- not (var X).
+
+% ---------------------------------------------------------------------------
+% The same rules run by Elpi itself.
+
+% The goal holds by the rules in the program (output mode: the goal is
+% unified with the heads, not matched).
+pred holds -> form.
+
+% The program clause of a rule: its unknowns are renamed by Elpi at each use.
+func program-clause horn-rule -> (pred).
+program-clause (bind R) (pi x\ C x) :- pi x\ program-clause (R x) (C x).
+program-clause (body (pr As C)) (holds C :- std.forall As holds).
+
+% Harrison's prolog, run by Elpi: the rules are added to the program, and
+% the goal is a query.
+pred elpi-prolog list string, string -> list form.
+elpi-prolog Rules S Eqs :- parse-goal S G Eqs0,
+  std.map {std.map Rules parserule} program-clause Cs, (Cs ==> holds G), !,
+  filter Eqs0 bound-equation Eqs.

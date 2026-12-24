@@ -121,6 +121,14 @@ compare.flip gt lt.
 func compare.rank any -> int.
 pred compare.binder any.
 
+% The elements of the set of L1 that are not in L2 (Harrison's subtract,
+% which makes sets of its arguments).
+func subtract list A, list A -> list A.
+subtract L1 L2 R :- setify L2 S2, filter {setify L1} (not-in S2) R.
+
+func not-in list A, A.
+not-in L X :- not (mem X L).
+
 % Union of a list of sets.
 func unions list (list A) -> list A.
 unions LS S :- setify {flatten LS} S.
@@ -228,3 +236,31 @@ next-int N M :- M is N + 1.
 
 func next-nat nat -> nat.
 next-nat N (s N).
+
+% F applied N times (Harrison's funpow).
+func funpow int, (func A -> A), A -> A.
+funpow 0 _ X X :- !.
+funpow N F X Y :- N1 is N - 1, funpow N1 F {F X} Y.
+
+% Harrison's bottom-up merge sort (lib.ml's sort): Ord is a strict order;
+% the order it gives to equal elements decides, for instance, which
+% polynomial of highest degree real.elpi takes, or the order of the
+% quantifiers of an interpolant (interpolation.elpi).
+func hsort (func A, A), list A -> list A.
+hsort _ [] [] :- !.
+hsort Ord L S :- std.map L hsort.one Ls, hsort.pairs Ord [] Ls S.
+
+func hsort.one A -> list A.
+hsort.one X [X].
+
+func hsort.pairs (func A, A), list (list A), list (list A) -> list A.
+hsort.pairs _ [S] [] S :- !.
+hsort.pairs Ord L [] S :- !, hsort.pairs Ord [] L S.
+hsort.pairs Ord L [S1] S :- !, hsort.pairs Ord [S1|L] [] S.
+hsort.pairs Ord L [S1, S2|Ss] S :- hmerge Ord S1 S2 M, hsort.pairs Ord [M|L] Ss S.
+
+func hmerge (func A, A), list A, list A -> list A.
+hmerge _ [] L L :- !.
+hmerge _ L [] L :- !.
+hmerge Ord [H1|T1] [H2|T2] [H|R] :- if (Ord H1 H2) (H = H1, hmerge Ord T1 [H2|T2] R)
+  (H = H2, hmerge Ord [H1|T1] T2 R).

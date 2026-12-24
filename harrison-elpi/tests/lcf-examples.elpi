@@ -1,0 +1,60 @@
+% The kernel (lcf.ml has no examples): each rule on an instance, as written
+% in the comment at the top of lcf.ml, and what the kernel refuses.
+accumulate "../lcf".
+accumulate lcf-check.
+
+example "axiom_addimp" (thm-of "axiom_addimp" (axiom-addimp P Q) "p ⇒ (q ⇒ p)") :- parse "p" P, parse "q" Q.
+example "axiom_distribimp" (thm-of "axiom_distribimp" (axiom-distribimp P Q R) "(p ⇒ q ⇒ r) ⇒ (p ⇒ q) ⇒ (p ⇒ r)") :-
+  parse "p" P, parse "q" Q, parse "r" R.
+example "axiom_doubleneg" (thm-of "axiom_doubleneg" (axiom-doubleneg P) "((p ⇒ ⊥) ⇒ ⊥) ⇒ p") :- parse "p" P.
+example "axiom_allimp" (thm-of "axiom_allimp" (axiom-allimp (x\ atom "P" [x]) (x\ atom "Q" [x, fvar "y"]))
+  "(∀x. P(x) ⇒ Q(x,y)) ⇒ (∀x. P(x)) ⇒ (∀x. Q(x,y))").
+example "axiom_impall" (thm-of "axiom_impall" (axiom-impall P) "P(x) ⇒ ∀y. P(x)") :- parse "P(x)" P.
+example "axiom_existseq" (thm-of "axiom_existseq" (axiom-existseq T) "∃y. y = f(x)") :- parset "f(x)" T.
+example "axiom_eqrefl" (thm-of "axiom_eqrefl" (axiom-eqrefl T) "f(x) = f(x)") :- parset "f(x)" T.
+example "axiom_funcong" (thm-of "axiom_funcong" (axiom-funcong "f" [fvar "s1", fvar "s2"] [fvar "t1", fvar "t2"])
+  "s1 = t1 ⇒ s2 = t2 ⇒ f(s1,s2) = f(t1,t2)").
+example "axiom_predcong" (thm-of "axiom_predcong" (axiom-predcong "P" [fvar "s1", fvar "s2"] [fvar "t1", fvar "t2"])
+  "s1 = t1 ⇒ s2 = t2 ⇒ P(s1,s2) ⇒ P(t1,t2)").
+example "axiom_iffimp1" (thm-of "axiom_iffimp1" (axiom-iffimp1 P Q) "(p ⇔ q) ⇒ p ⇒ q") :- parse "p" P, parse "q" Q.
+example "axiom_iffimp2" (thm-of "axiom_iffimp2" (axiom-iffimp2 P Q) "(p ⇔ q) ⇒ q ⇒ p") :- parse "p" P, parse "q" Q.
+example "axiom_impiff" (thm-of "axiom_impiff" (axiom-impiff P Q) "(p ⇒ q) ⇒ (q ⇒ p) ⇒ (p ⇔ q)") :- parse "p" P, parse "q" Q.
+example "axiom_true" (thm-of "axiom_true" axiom-true "⊤ ⇔ (⊥ ⇒ ⊥)").
+example "axiom_not" (thm-of "axiom_not" (axiom-not P) "¬p ⇔ (p ⇒ ⊥)") :- parse "p" P.
+example "axiom_and" (thm-of "axiom_and" (axiom-and P Q) "p ∧ q ⇔ (p ⇒ q ⇒ ⊥) ⇒ ⊥") :- parse "p" P, parse "q" Q.
+example "axiom_or" (thm-of "axiom_or" (axiom-or P Q) "p ∨ q ⇔ ¬(¬p ∧ ¬q)") :- parse "p" P, parse "q" Q.
+example "axiom_exists" (thm-of "axiom_exists" (axiom-exists (x\ atom "P" [x, fvar "y"])) "(∃x. P(x,y)) ⇔ ¬(∀x. ¬P(x,y))").
+
+% Modus ponens and generalisation.
+example "modusponens" (thm-of "modusponens" mp-example "⊤ ⇒ (⊥ ⇒ ⊥)").
+func mp-example -> thm.
+mp-example Th :- modusponens {axiom-iffimp1 top (bot --> bot)} {axiom-true} Th.
+example "gen" (thm-of "gen" (gen-example) "∀x. x = x").
+func gen-example -> thm.
+gen-example Th :- gen "x" {axiom-eqrefl (fvar "x")} Th.
+
+% What the kernel refuses.
+example "modusponens, antecedent not matching" (thm-fails "modusponens p ⇒ q, ⊢ q" mp-mismatch).
+func mp-mismatch -> thm.
+mp-mismatch Th :- parse "p" P, parse "q" Q, modusponens {axiom-addimp P Q} {axiom-eqrefl (fvar "x")} Th.
+example "a variable for a theorem" (thm-fails "modusponens of a variable" mp-variable).
+func mp-variable -> thm.
+mp-variable Th :- modusponens X_ {axiom-eqrefl (fvar "x")} Th.
+example "an unknown in an axiom" (thm-fails "axiom_addimp of an unknown formula" addimp-unknown).
+func addimp-unknown -> thm.
+addimp-unknown Th :- parse "q" Q, axiom-addimp X_ Q Th.
+example "outside lcf" (outside-fails).
+pred outside-fails.
+outside-fails :- if (axiom-eqrefl (fvar "x") Th) (print "a theorem outside lcf:" Th, fail)
+  (print "axiom_eqrefl outside lcf: no theorem (as expected: the kernel's rules only exist inside lcf)").
+example "a theorem cannot leave lcf" (escape-fails).
+pred escape-fails.
+escape-fails :- if (lcf (axiom-eqrefl (fvar "x") Th)) (print "lcf: the theorem was bound outside:" Th, fail)
+  (print "a theorem cannot be bound to a variable made outside lcf (as expected)").
+
+% What is not guaranteed: Elpi's reflective builtin name takes a theorem
+% apart, constructor included, and that constructor builds a "theorem" of
+% false. This example checks that the loophole is there (see lcf.elpi).
+example "the loophole: name" (thm-of "forged with name" forged "⊥").
+pred forged -> thm.
+forged Th :- axiom-eqrefl (fvar "x") T, name T Mk [_], name Th Mk [bot].

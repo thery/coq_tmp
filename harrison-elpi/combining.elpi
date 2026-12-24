@@ -1,0 +1,264 @@
+% Nelson–Oppen combined decision procedure (Harrison's combining.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A language is a constant (Harrison: a triple of functions) whose function
+% symbols, predicates and decision procedure are given by rules of lang-fn,
+% lang-pr and lang-dp. Harrison's continuation-passing homogenisation (with
+% listify) is plain relational code threading the counter and the
+% definitions; his searches with exceptions (find, findasubset, tryfind)
+% are Elpi backtracking, cut once a solution is found.
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate cong.
+accumulate cooper.
+accumulate real.
+
+% ---------------------------------------------------------------------------
+% Languages.
+
+data lang.
+symb real-lang, int-lang : lang.
+symb uninterpreted : list lang -> lang.   % everything the given languages leave
+
+% Function symbols (with arity) of a language.
+pred lang-fn lang, pair string int.
+lang-fn real-lang S :- arith-fn S ; S = pr "^" 2.
+lang-fn int-lang S :- arith-fn S.
+lang-fn (uninterpreted Ls) S :- not (std.mem Ls L, lang-fn L S).
+
+% Numerals and the arithmetic operations of both languages.
+pred arith-fn pair string int.
+arith-fn (pr S 0) :- q.of-string S _.
+arith-fn S :- std.mem! [pr "-" 1, pr "+" 2, pr "-" 2, pr "*" 2] S.
+
+% Predicates of a language (equality aside).
+pred lang-pr lang, pair string int.
+lang-pr real-lang S :- std.mem! [pr "<=" 2, pr "<" 2, pr ">=" 2, pr ">" 2] S.
+lang-pr int-lang S :- std.mem! [pr "<=" 2, pr "<" 2, pr ">=" 2, pr ">" 2] S.
+lang-pr (uninterpreted _) (pr "=" 2).
+
+% The decision procedure of a language: F is valid.
+pred lang-dp lang, form.
+lang-dp real-lang F :- generalize F G, real-qelim G top.
+lang-dp int-lang F :- generalize F G, integer-qelim G top.
+lang-dp (uninterpreted _) F :- ccvalid F.
+
+% The languages Ls and the uninterpreted functions (Harrison's add_default).
+func add-default list lang -> list lang.
+add-default Ls R :- append Ls [uninterpreted Ls] R.
+
+% The language of an atom: by its function symbol for an equation with a
+% non-variable side (left first), else by its predicate.
+pred chooselang list lang, form -> lang.
+chooselang Ls (atom "=" [fn F As, _]) L :- !, std.length As N, std.mem Ls L, lang-fn L (pr F N), !.
+chooselang Ls (atom "=" [_, fn F As]) L :- !, std.length As N, std.mem Ls L, lang-fn L (pr F N), !.
+chooselang Ls (atom P As) L :- std.length As N, std.mem Ls L, lang-pr L (pr P N), !.
+
+% ---------------------------------------------------------------------------
+% Homogenisation: each subterm outside the language of its context becomes
+% a new variable v_n, with the definition v_n = t to homogenise in turn.
+
+% homot L T N Ds T1 N1 Ds1: T homogenised in L; N is the next variable
+% number, Ds the definitions so far (last first).
+pred homot lang, term, int, list form -> term, int, list form.
+homot L (fn F As) N Ds (fn F Bs) N1 Ds1 :- std.length As K, lang-fn L (pr F K), !,
+  homots L As N Ds Bs N1 Ds1.
+homot _ (fn F As) N Ds (fvar V) N1 [atom "=" [fvar V, fn F As] | Ds] :- !,
+  V is "v_" ^ {std.any->string N}, N1 is N + 1.
+homot _ T N Ds T N Ds.
+
+pred homots lang, list term, int, list form -> list term, int, list form.
+homots _ [] N Ds [] N Ds.
+homots L [A|As] N Ds [B|Bs] N2 Ds2 :- homot L A N Ds B N1 Ds1, homots L As N1 Ds1 Bs N2 Ds2.
+
+% A literal.
+pred homol list lang, form, int, list form -> form, int, list form.
+homol Ls (neg F) N Ds (neg G) N1 Ds1 :- !, homol Ls F N Ds G N1 Ds1.
+homol Ls (atom P As) N Ds (atom P Bs) N1 Ds1 :- chooselang Ls (atom P As) L,
+  homots L As N Ds Bs N1 Ds1.
+
+pred homols list lang, list form, int, list form -> list form, int, list form.
+homols _ [] N Ds [] N Ds.
+homols Ls [F|Fs] N Ds [G|Gs] N2 Ds2 :- homol Ls F N Ds G N1 Ds1, homols Ls Fs N1 Ds1 Gs N2 Ds2.
+
+% The literals Fs, then the definitions they made, and so on.
+pred homo list lang, list form, int -> list form.
+homo Ls Fs N R :- homols Ls Fs N [] Gs N1 Ds,
+  if (Ds = []) (R = Gs) (homo Ls Ds N1 R1, append Gs R1 R).
+
+% The new variables are numbered after the v_n free in the literals.
+pred homogenize list lang, list form -> list form.
+homogenize Ls Fs R :- std.map Fs fvars Vss, std.fold {unions Vss} 0 max-v-index M,
+  N is M + 1, homo Ls Fs N R, !.
+
+func max-v-index string, int -> int.
+max-v-index S M R :- size S > 2, "v_" is substring S 0 2, Rest is substring S 2 (size S - 2),
+  rex.match "^[0-9]+$" Rest, !, N is string_to_int Rest, R is max M N.
+max-v-index _ M M.
+
+% ---------------------------------------------------------------------------
+% Partition of the literals among the languages.
+
+% F belongs to L: its function symbols and predicates (equality aside) do.
+pred belongs lang, form.
+belongs L F :- std.forall {functions F} (lang-fn L),
+  std.forall {filter {predicates F} not-equality} (lang-pr L).
+
+% (predicates is in decidable.elpi, through cooper.elpi; equal.elpi, which
+% has it too, is not accumulated.)
+func not-equality pair string int.
+not-equality P :- not (P = pr "=" 2).
+
+% The literals of each language, in order; all must have one.
+pred langpartition list lang, list form -> list (list form).
+langpartition [] [] [].
+langpartition [L|Ls] Fs [Fs1|R] :- std.partition Fs (belongs L) Fs1 Fs2, langpartition Ls Fs2 R.
+
+% ---------------------------------------------------------------------------
+% Trying the decision procedures.
+
+% Some language refutes its literals Fs0 with Fs, after the trivial
+% equations x = t are substituted.
+pred trydps list (pair lang (list form)), list form.
+trydps LdSeps Fs :- std.mem LdSeps (pr L Fs0), append Fs0 Fs Es,
+  lang-dp L (neg {list-conj {redeqs Es}}), !.
+
+% Substitute the first definition x = t (or t = x, x not in t), repeatedly.
+pred redeqs list form -> list form.
+redeqs Es R :- std.mem Es E, dest-def E X T, !,
+  subtract Es [E] Es1, std.map Es1 (bind-fvar X T) Es2, redeqs Es2 R.
+redeqs Es Es.
+
+pred dest-def form -> string, term.
+dest-def (atom "=" [fvar X, T]) X T :- not (fvar-in T X), !.
+dest-def (atom "=" [T, fvar X]) X T :- not (fvar-in T X).
+
+% The variables free in at least two parts.
+func shared-vars list (list form) -> list string.
+shared-vars Seps Vs :- std.map Seps fvars-of-list Fvl, filter {unions Fvl} (in-two Fvl) Vs.
+
+func fvars-of-list list form -> list string.
+fvars-of-list Fs Vs :- std.map Fs fvars Vss, unions Vss Vs.
+
+func in-two list (list string), string.
+in-two Fvl X :- filter Fvl (mem X) L, std.length L N, N >= 2.
+
+% Harrison's distinctpairs: the pairs (x, y), x before y in the list.
+func distinctpairs list A -> list (pair A A).
+distinctpairs [] [].
+distinctpairs [X|T] R :- std.map T (pair-with X) P, append P {distinctpairs T} R.
+
+func pair-with A, A -> pair A A.
+pair-with X Y (pr X Y).
+
+func eq-of-pair pair string string -> form.
+eq-of-pair (pr X Y) (atom "=" [fvar X, fvar Y]).
+
+% ---------------------------------------------------------------------------
+% The naive version: every arrangement of the shared variables (a partition
+% into classes, the variables of a class equal, of different classes not)
+% is refuted.
+
+pred nelop-naive list lang, form.
+nelop-naive Ls F :- std.forall {simpdnf {psimplify (neg F)}} (nelop1-naive Ls).
+
+pred nelop1-naive list lang, list form.
+nelop1-naive Ls Fs0 :- homogenize Ls Fs0 Fs, langpartition Ls Fs Seps,
+  std.map2 Ls Seps pair-of LdSeps,
+  std.forall {allpartitions {shared-vars Seps}} (refutes-arrangement LdSeps).
+
+func pair-of A, B -> pair A B.
+pair-of A B (pr A B).
+
+pred refutes-arrangement list (pair lang (list form)), list (list string).
+refutes-arrangement LdSeps Part :- trydps LdSeps {arrangement Part}.
+
+% The equations of each class (x1 = x2, x2 = x3, ...) and the negated
+% equations between the first elements of different classes.
+func arrangement list (list string) -> list form.
+arrangement Part R :- std.map Part first Hs, std.map {distinctpairs Hs} neq-of-pair Ns,
+  std.fold-right Part Ns union-arreq R.
+
+func first list A -> A.
+first [X|_] X.
+
+func union-arreq list string, list form -> list form.
+union-arreq Vs A R :- union {setify {arreq Vs}} {setify A} R.
+
+func arreq list string -> list form.
+arreq [V1, V2|Vs] [atom "=" [fvar V1, fvar V2] | R] :- !, arreq [V2|Vs] R.
+arreq _ [].
+
+func neq-of-pair pair string string -> form.
+neq-of-pair P (neg E) :- eq-of-pair P E.
+
+% All partitions of a list, in Harrison's order: his itlist f l acc
+% (f x1 (f x2 ... acc)) is a loop over the reversed list with the
+% accumulator as an input. Not std.fold-right: its last step binds the
+% output to the accumulator, and the occurs check of that binding walks the
+% whole accumulator at each call (quadratic: 20 s for the 21 147 partitions
+% of 9 elements, 0.35 s here); the builders are :nooc (lib.elpi).
+:nooc
+func allpartitions list A -> list (list (list A)).
+allpartitions L R :- allpartitions.loop {std.rev L} [[]] R.
+
+:nooc
+func allpartitions.loop list A, list (list (list A)) -> list (list (list A)).
+allpartitions.loop [] A A.
+allpartitions.loop [H|T] A R :- allinsertions H {std.rev A} [] A1, allpartitions.loop T A1 R.
+
+% The partitions of x::l for each partition l of Ps: x alone, or added to
+% a class (the other classes as a set: Harrison's subtract makes one).
+:nooc
+func allinsertions A, list (list (list A)), list (list (list A)) -> list (list (list A)).
+allinsertions _ [] A A.
+allinsertions X [L|Ls] A R :- insert-in-classes X L {std.rev L} [[[X]|L]|A] A1, allinsertions X Ls A1 R.
+
+:nooc
+func insert-in-classes A, list (list A), list (list A), list (list (list A)) -> list (list (list A)).
+insert-in-classes _ _ [] A A.
+insert-in-classes X L [P|Ps] A R :- insert-in-classes X L Ps [[[X|P]|{subtract L [P]}]|A] R.
+
+% ---------------------------------------------------------------------------
+% The Nelson–Oppen method: find a smallest disjunction of equations between
+% shared variables that some procedure proves, then refute each case with
+% the equation added to every language.
+
+pred nelop list lang, form.
+nelop Ls F :- std.forall {simpdnf {psimplify (neg F)}} (nelop1 Ls).
+
+pred nelop1 list lang, list form.
+nelop1 Ls Fs0 :- homogenize Ls Fs0 Fs, langpartition Ls Fs Seps,
+  std.map {distinctpairs {shared-vars Seps}} eq-of-pair Eqs,
+  nelop-refute Eqs {std.map2 Ls Seps pair-of}.
+
+pred nelop-refute list form, list (pair lang (list form)).
+nelop-refute Eqs LdSeps :- findsubset Eqs (refutes-negations LdSeps) Dj,
+  std.forall Dj (nelop-case Eqs LdSeps).
+
+pred refutes-negations list (pair lang (list form)), list form.
+refutes-negations LdSeps Es :- std.map Es negate Ns, trydps LdSeps Ns.
+
+pred nelop-case list form, list (pair lang (list form)), form.
+nelop-case Eqs LdSeps E :- subtract Eqs [E] Eqs1, std.map LdSeps (add-eq E) LdSeps1,
+  nelop-refute Eqs1 LdSeps1.
+
+func add-eq form, pair lang (list form) -> pair lang (list form).
+add-eq E (pr L Es) (pr L [E|Es]).
+
+% A smallest subset S of L (the first of its size, in Harrison's order)
+% satisfying P.
+pred findsubset list A, (pred list A) -> list A.
+findsubset L P S :- std.length L N, between 0 N M, subset-of-size M L S, P S, !.
+
+pred subset-of-size int, list A -> list A.
+subset-of-size 0 _ [] :- !.
+subset-of-size M [H|T] [H|S] :- M1 is M - 1, subset-of-size M1 T S.
+subset-of-size M [_|T] S :- subset-of-size M T S.

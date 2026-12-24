@@ -1,0 +1,287 @@
+% Goals, LCF-style tactics and Mizar-style proofs (Harrison's tactics.ml).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% A goal state holds the goals (hypotheses with labels, conclusion) and the
+% justification: a function from the theorems of the goals to the theorem of
+% the whole. In Elpi the justification is a predicate value, built by
+% partial application (jmodify Jfn (gen-right Y)); tactics are functions
+% goals -> goals, and a proof is a list of them, as in OCaml:
+%   prove P [imp-intro-tac "ant", conj-intro-tac, auto-tac by ["ant"], ...]
+% The tactics are predicates (pred), not functions (func): Elpi's
+% determinacy checker does not follow functions stored in data.
+% Elpi has no global mutable state: the interactive commands g, e, es, b
+% (a reference to the current goal) are not ported. Bound variables are
+% Elpi binders: the tactics that introduce a variable (fix, consider) take
+% its name, and Harrison's renaming of a bound variable (gen_right_alpha)
+% is the identity up to alpha.
+
+accumulate lib.
+accumulate formulas.
+accumulate fol.
+accumulate lcf.
+accumulate lcfprop.
+accumulate folderived.
+accumulate lcffol.
+
+data goal.
+symb goal : list (pair string form) -> form -> goal.
+
+data goals.
+symb goals : list goal -> (pred list thm -> thm) -> goals.
+
+typeabbrev tactic (pred goals -> goals).
+% A justification step: by, using, at, proof; H is the type of its hints.
+typeabbrev (byfn H) (pred H, form, goals -> list thm).
+
+% ---------------------------------------------------------------------------
+% Setting up goals and terminating them in a theorem.
+
+pred set-goal form -> goals.
+set-goal P (goals [goal [] P] (set-goal.chk P)).
+
+pred set-goal.chk form, list thm -> thm.
+set-goal.chk P [Th] R :- modusponens Th {truth} R, concl R P', P' == P.
+
+pred extract-thm goals -> thm.
+extract-thm (goals [] Jfn) Th :- Jfn [] Th.
+
+pred tac-proof goals, list tactic -> thm.
+tac-proof G Prf Th :- std.fold Prf G apply-tac G1, extract-thm G1 Th.
+
+pred apply-tac tactic, goals -> goals.
+apply-tac Tac G G1 :- Tac G G1.
+
+pred prove form, list tactic -> thm.
+prove P Prf Th :- tac-proof {set-goal P} Prf Th.
+
+% jmodify: change the theorem of the first goal with Tfn.
+pred jmodify (pred list thm -> thm), (pred thm -> thm), list thm -> thm.
+jmodify Jfn Tfn [Th|Oths] R :- Jfn [{Tfn Th}|Oths] R.
+
+% ---------------------------------------------------------------------------
+% Conjunction, universal, existential and implication introduction.
+
+pred conj-intro-tac goals -> goals.
+conj-intro-tac (goals [goal Asl (P && Q)|Gls] Jfn)
+               (goals [goal Asl P, goal Asl Q|Gls] (conj-intro-tac.j Jfn P Q)).
+
+pred conj-intro-tac.j (pred list thm -> thm), form, form, list thm -> thm.
+conj-intro-tac.j Jfn P Q [Thp, Thq|Ths] Th :- Jfn [{imp-trans-chain [Thp, Thq] {and-pair P Q}}|Ths] Th.
+
+% fix "y": the variable must not be free in the goal.
+pred forall-intro-tac string, goals -> goals.
+forall-intro-tac Y (goals [goal Asl (all P)|Gls] Jfn)
+                   (goals [goal Asl (P (fvar Y))|Gls] (jmodify Jfn (gen-right Y))) :-
+  not (mem Y {fvars (all P)}), not (std.exists Asl (free-in-hyp Y)).
+
+pred free-in-hyp string, pair string form.
+free-in-hyp Y (pr _ P) :- mem Y {fvars P}.
+
+% |- p[t] ==> exists x. p[x]
+pred right-exists (term -> form), term -> thm.
+right-exists P T Th :- contrapos {ispec T (all x\ neg (P x))} Th0,
+  concl Th0 (neg (neg P') --> _),
+  imp-trans {iff-imp2 {axiom-not (neg P')}} {imp-trans Th0 {iff-imp2 {axiom-exists P}}} Th1,
+  imp-trans {imp-add-concl bot {iff-imp1 {axiom-not P'}}} Th1 Th2,
+  imp-trans {imp-contr P' bot} Th2 Th.
+
+pred exists-intro-tac term, goals -> goals.
+exists-intro-tac T (goals [goal Asl (ex P)|Gls] Jfn)
+                   (goals [goal Asl (P T)|Gls] (jmodify Jfn (exists-intro-tac.j P T))).
+
+pred exists-intro-tac.j (term -> form), term, thm -> thm.
+exists-intro-tac.j P T Th R :- imp-trans Th {right-exists P T} R.
+
+pred imp-intro-tac string, goals -> goals.
+imp-intro-tac S (goals [goal Asl (P --> Q)|Gls] Jfn) (goals [goal [pr S P|Asl] Q|Gls] (jmodify Jfn Jmod)) :-
+  if (Asl = []) (Jmod = add-assum top) (Jmod = swap-shunt).
+
+pred swap-shunt thm -> thm.
+swap-shunt Th R :- imp-swap {shunt Th} R.
+
+% ---------------------------------------------------------------------------
+% Hypotheses.
+
+% Append the contextual hypothesis to an unconditional theorem.
+pred assumptate goals, thm -> thm.
+assumptate (goals [goal Asl _|_] _) Th R :- std.map Asl snd Ps, add-assum {list-conj Ps} Th R.
+
+% The first assumption.
+pred firstassum list (pair string form) -> thm.
+firstassum [pr _ P] Th :- !, imp-refl P Th.
+firstassum [pr _ P|Asl] Th :- std.map Asl snd Qs, and-left P {list-conj Qs} Th.
+
+% Import "external" theorems (generalised over their free variables).
+pred using list thm, form, goals -> list thm.
+using Ths _ G Ths' :- std.map Ths (using.one G) Ths'.
+
+pred using.one goals, thm -> thm.
+using.one G Th R :- std.fold-right {fvars {concl Th}} Th gen Th1, assumptate G Th1 R.
+
+% |- p1 /\ ... /\ pn ==> pi for each assumption.
+pred assumps list (pair string form) -> list (pair string thm).
+assumps [] [].
+assumps [pr L P] [pr L Th] :- !, imp-refl P Th.
+assumps [pr L P|Lps] [pr L Th0|Ths1] :- assumps Lps Ths,
+  Ths = [pr _ Th|_], antecedent {concl Th} Q, and-left P Q Th0, and-right P Q Rth,
+  std.map Ths (assumps.trans Rth) Ths1.
+
+pred assumps.trans thm, pair string thm -> pair string thm.
+assumps.trans Rth (pr L Th) (pr L Th1) :- imp-trans Rth Th Th1.
+
+% The theorems of labelled assumptions.
+pred by list string, form, goals -> list thm.
+by Hyps _ (goals [goal Asl _|_] _) Ths :- assumps Asl As, std.map Hyps (assoc-in As) Ths.
+
+pred assoc-in list (pair string thm), string -> thm.
+assoc-in As S Th :- std.lookup As S Th.
+
+% ---------------------------------------------------------------------------
+% Justification of a step: the theorems given, or lcffol.
+
+pred justify (byfn H), H, form, goals -> thm.
+justify Byfn Hyps P G Th :- Byfn Hyps P G Ths,
+  if (Ths = [Th1], concl Th1 (_ --> P'), P' == P) (Th = Th1) (justify.lcffol Ths P G Th).
+
+pred justify.lcffol list thm, form, goals -> thm.
+justify.lcffol Ths P G Th :- std.map Ths consequent-of Qs, std.fold-right Qs P mk-imp F,
+  lcffol F Th0, !, if (Ths = []) (assumptate G Th0 Th) (imp-trans-chain Ths Th0 Th).
+
+% Nested subproof.
+pred proof list tactic, form, goals -> list thm.
+proof Tacs P (goals [goal Asl _|_] _) [Th] :- tac-proof (goals [goal Asl P] proof.id) Tacs Th.
+
+pred proof.id list thm -> thm.
+proof.id [Th] Th.
+
+% Trivial justification: "at once".
+data once-t.
+symb once : once-t.
+
+pred at once-t, form, goals -> list thm.
+at once _ _ [].
+
+% ---------------------------------------------------------------------------
+% Tactics with a justification.
+
+pred auto-tac (byfn H), H, goals -> goals.
+auto-tac Byfn Hyps G (goals Gls (auto-tac.j Jfn Th)) :- G = goals [goal _ W|Gls] Jfn,
+  justify Byfn Hyps W G Th.
+
+pred auto-tac.j (pred list thm -> thm), thm, list thm -> thm.
+auto-tac.j Jfn Th Ths R :- Jfn [Th|Ths] R.
+
+pred lemma-tac string, form, (byfn H), H, goals -> goals.
+lemma-tac S P Byfn Hyps G (goals [goal [pr S P|Asl] W|Gls] (jmodify Jfn Mfn)) :-
+  G = goals [goal Asl W|Gls] Jfn, justify Byfn Hyps P G Th,
+  if (Asl = []) (Mfn = imp-trans Th) (Mfn = lemma-tac.m Th).
+
+pred lemma-tac.m thm, thm -> thm.
+lemma-tac.m Th Th' R :- imp-unduplicate {imp-trans Th {shunt Th'}} R.
+
+% consider: the variable X of P must not be free in the goal.
+pred exists-elim-tac string, string, form, (byfn H), H, goals -> goals.
+exists-elim-tac L X P Byfn Hyps G (goals [goal [pr L P|Asl] W|Gls] (jmodify Jfn (exists-elim-tac.j Th X))) :-
+  G = goals [goal Asl W|Gls] Jfn,
+  not (std.exists [pr "" W|Asl] (free-in-hyp X)),
+  justify Byfn Hyps (ex {abstract X P}) G Th.
+
+pred exists-elim-tac.j thm, string, thm -> thm.
+exists-elim-tac.j Th X Pth R :- imp-unduplicate {imp-trans Th {exists-left X {shunt Pth}}} R.
+
+% If |- p ==> r and |- q ==> r then |- p \/ q ==> r
+pred ante-disj thm, thm -> thm.
+ante-disj Th1 Th2 Th :- dest-imp Th1 P R, dest-imp Th2 Q _,
+  imp-trans-chain [{contrapos Th1}, {contrapos Th2}] {and-pair (neg P) (neg Q)} Th3,
+  contrapos {imp-trans {iff-imp2 {axiom-not R}} Th3} Th4,
+  imp-trans {iff-imp1 {axiom-or P Q}} Th4 Th5,
+  right-doubleneg {imp-trans Th5 {iff-imp1 {axiom-not (R --> bot)}}} Th.
+
+pred disj-elim-tac string, form, (byfn H), H, goals -> goals.
+disj-elim-tac L (P || Q) Byfn Hyps G (goals [goal [pr L P|Asl] W, goal [pr L Q|Asl] W|Gls] (disj-elim-tac.j Jfn Th)) :-
+  G = goals [goal Asl W|Gls] Jfn, justify Byfn Hyps (P || Q) G Th.
+
+pred disj-elim-tac.j (pred list thm -> thm), thm, list thm -> thm.
+disj-elim-tac.j Jfn Th [Pth, Qth|Ths] R :-
+  imp-trans Th {ante-disj {shunt Pth} {shunt Qth}} Th1, Jfn [{imp-unduplicate Th1}|Ths] R.
+
+% ---------------------------------------------------------------------------
+% Declarative proof.
+
+pred multishunt int, thm -> thm.
+multishunt I Th R :- imp-swap {funpow I swap-shunt Th} Th1,
+  imp-swap {funpow {calc (I - 1)} unshunt-front Th1} R.
+
+pred unshunt-front thm -> thm.
+unshunt-front Th R :- unshunt {imp-front 2 Th} R.
+
+pred assume list (pair string form), goals -> goals.
+assume Lps (goals [goal Asl (P --> Q)|Gls] Jfn) (goals [goal {append Lps Asl} Q|Gls] (jmodify Jfn Jfn')) :-
+  std.map Lps snd Ps, end-conj Ps P', P' == P,
+  if (Asl = []) (Jfn' = add-assum top) (Jfn' = multishunt {std.length Lps}).
+
+% Harrison's end_itlist mk_and.
+pred end-conj list form -> form.
+end-conj [P] P :- !.
+end-conj [P|Ps] (P && Q) :- end-conj Ps Q.
+
+pred note pair string form, (byfn H), H, goals -> goals.
+note (pr L P) Byfn Hyps G G' :- lemma-tac L P Byfn Hyps G G'.
+
+pred have form, (byfn H), H, goals -> goals.
+have P Byfn Hyps G G' :- note (pr "" P) Byfn Hyps G G'.
+
+% so: the previous step (the first assumption) is added to the hints.
+pred so (pred A, (byfn H), H, goals -> goals), A, (byfn H), H, goals -> goals.
+so Tac Arg Byfn Hyps G G' :- Tac Arg (so.by Byfn) Hyps G G'.
+
+pred so.by (byfn H), H, form, goals -> list thm.
+so.by Byfn Hyps P G [Th|Ths] :- G = goals [goal Asl _|_] _, firstassum Asl Th, Byfn Hyps P G Ths.
+
+pred fix string, goals -> goals.
+fix Y G G' :- forall-intro-tac Y G G'.
+
+pred consider pair string form, (byfn H), H, goals -> goals.
+consider (pr X P) Byfn Hyps G G' :- exists-elim-tac "" X P Byfn Hyps G G'.
+
+pred take term, goals -> goals.
+take T G G' :- exists-intro-tac T G G'.
+
+pred cases form, (byfn H), H, goals -> goals.
+cases F Byfn Hyps G G' :- disj-elim-tac "" F Byfn Hyps G G'.
+
+% Thesis modification.
+pred conclude form, (byfn H), H, goals -> goals.
+conclude P Byfn Hyps G G' :- G = goals [goal Asl W|Gls] Jfn, justify Byfn Hyps P G Th,
+  if (P == W) (G' = goals [goal Asl top|Gls] (jmodify Jfn (conclude.const Th)))
+     (W = (P' && Q), P' == P, G' = goals [goal Asl Q|Gls] (jmodify Jfn (conclude.m Th P Q))).
+
+pred conclude.const thm, thm -> thm.
+conclude.const Th _ Th.
+
+pred conclude.m thm, form, form, thm -> thm.
+conclude.m Th P Q Th' R :- imp-trans-chain [Th, Th'] {and-pair P Q} R.
+
+% "our thesis": conclude the whole goal.
+data thesis-t.
+symb thesis : thesis-t.
+
+pred our thesis-t, (byfn H), H, goals -> goals.
+our thesis Byfn Hyps G G' :- G = goals [goal _ W|_] _, conclude W Byfn Hyps G G'.
+
+% Termination.
+pred qed goals -> goals.
+qed G (goals Gls (qed.j G Jfn)) :- G = goals [goal _ top|Gls] Jfn.
+
+pred qed.j goals, (pred list thm -> thm), list thm -> thm.
+qed.j G Jfn Ths R :- assumptate G {truth} Th, Jfn [Th|Ths] R.
+
+% Harrison's alternative formulation with a lemma construct.
+pred lemma pair string form, goals -> goals.
+lemma (pr S P) (goals [goal Asl W|Gls] Jfn) (goals [goal Asl P, goal [pr S P|Asl] W|Gls] (lemma.j Jfn)).
+
+pred lemma.j (pred list thm -> thm), list thm -> thm.
+lemma.j Jfn [Thp, Thw|Oths] R :- Jfn [{imp-unduplicate {imp-trans Thp {shunt Thw}}}|Oths] R.

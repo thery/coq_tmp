@@ -1,0 +1,179 @@
+% Craig–Robinson interpolation (Harrison's interpolation.ml, after the
+% proof of Kreisel and Krivine).
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Where Harrison names things, Elpi binds them:
+% - the universal prefix of p /\ q is a closure (fol.elpi): a ground
+%   instance is the closure applied to a tuple, no substitution is built;
+% - the Skolem functions of cinterpolate are eigenvariables (`pi`), alive
+%   only inside the continuation of skolem: an interpolant that still
+%   mentioned one could not leave it, so the return itself checks that the
+%   Skolem functions have all been abstracted;
+% - the new variables v_1, v_2, ... of uinterpolate are Elpi binders, and a
+%   term is replaced by one with a local rule for copy (fol.elpi).
+
+accumulate lib.
+accumulate formulas.
+accumulate prop.
+accumulate fol.
+accumulate skolem.
+accumulate herbrand.
+accumulate dp.
+accumulate equal.
+
+% ---------------------------------------------------------------------------
+% Propositional interpolation: the atoms of P that are not in Q are
+% eliminated, each by the disjunction of its two instances.
+
+func pinterpolate form, form -> form.
+pinterpolate P Q C :- subtract {atoms P} {atoms Q} As,
+  std.fold-right As P orify C0, psimplify C0 C.
+
+% R with the atom A replaced by false, or by true.
+func orify form, form -> form.
+orify A R (R0 || R1) :- psubst A bot R R0, psubst A top R R1.
+
+% ---------------------------------------------------------------------------
+% Interpolation for universal closed formulas without equality (relation
+% symbols): the Herbrand instances of P /\ Q that refute it, found by
+% Davis–Putnam and then pruned (Harrison's dp_refine_loop, herbrand.ml),
+% split into their P and Q parts.
+
+pred urinterpolate form, form -> form.
+urinterpolate P Q C :- prenex (P && Q) Fm, herbfuns Fm Cs Fs,
+  under Fm simpcnf Cjs0, under Fm same-form Fmc,
+  dp-refine-loop Cjs0 Cs Fs Tups,
+  std.map Tups (instance Fmc) Fmis, std.map Fmis left-part Ps, std.map Fmis right-part Qs,
+  pinterpolate {list-conj {setify Ps}} {list-conj {setify Qs}} C.
+
+func same-form form -> form.
+same-form F F.
+
+func left-part form -> form.
+left-part (P && _) P.
+
+func right-part form -> form.
+right-part (_ && Q) Q.
+
+% Harrison's dp_loop (the tuples tried, last first, up to the first
+% unsatisfiable set of instances), then dp_refine (only the tuples whose
+% instances are needed for unsatisfiability).
+func dp-refine-loop inst clauses, list term, list (pair string int) -> list (list term).
+dp-refine-loop Cl Cs Fs Need :- dp-loop Cl Cs Fs 0 [] [] [] Tried,
+  dp-refine Cl Tried [] Need.
+
+% dp-loop Cl Cs Fs N Cls Tried Tuples R: the instances Cls of the tuples
+% Tried are satisfiable; try the Tuples, then those of size N, N+1, ...
+func dp-loop inst clauses, list term, list (pair string int), int, clauses,
+  list (list term), list (list term) -> list (list term).
+dp-loop Cl Cs Fs N Cls Tried [] R :- !, N1 is N + 1,
+  dp-loop Cl Cs Fs N1 Cls Tried {solutions (ground-tuple Cs Fs N {arity Cl})} R.
+dp-loop Cl Cs Fs N Cls Tried [T|Ts] R :- append {instance Cl T} Cls Cls1,
+  if (dpll Cls1) (dp-loop Cl Cs Fs N Cls1 [T|Tried] Ts R) (R = [T|Tried]).
+
+% Go through the tuples Dunno; one is needed if the others (the needed ones
+% and those not yet looked at) are satisfiable.
+func dp-refine inst clauses, list (list term), list (list term) -> list (list term).
+dp-refine _ [] Need Need.
+dp-refine Cl [T|Dknow] Need R :-
+  std.map {append Need Dknow} (instance Cl) Iss, flatten Iss Cls,
+  if (dpll Cls) (Need1 = [T|Need]) (Need1 = Need), dp-refine Cl Dknow Need1 R.
+
+% ---------------------------------------------------------------------------
+% Interpolation for universal formulas: the topmost terms of the relation
+% interpolant whose function symbol is in one side only become variables,
+% existential if the symbol is of P, universal if it is of Q.
+
+pred uinterpolate form, form -> form.
+uinterpolate P Q C :- functions P Fp, functions Q Fq,
+  urinterpolate P Q C0,
+  union {subtract Fp Fq} {subtract Fq Fp} Fns,
+  topterms Fns C0 Tts, hsort decreasing-size Tts Tms,
+  std.fold Tms C0 (abstract-term Fp) C.
+
+% The topmost terms of the atoms of F with a function symbol of Fns, as a set.
+func topterms list (pair string int), form -> list term.
+topterms Fns F Ts :- std.map {atoms F} (topterms-atom Fns) Tss, unions Tss Ts.
+
+func topterms-atom list (pair string int), form -> list term.
+topterms-atom Fns (atom _ As) Ts :- std.map As (topterms-term Fns) Tss, unions Tss Ts.
+
+func topterms-term list (pair string int), term -> list term.
+topterms-term Fns (fn F As) Ts :- std.length As N, mem (pr F N) Fns, !, Ts = [fn F As].
+topterms-term Fns (fn _ As) Ts :- !, std.map As (topterms-term Fns) Tss, unions Tss Ts.
+topterms-term _ _ [].
+
+func decreasing-size term, term.
+decreasing-size S T :- termsize S M, termsize T N, M > N.
+
+func termsize term -> int.
+termsize (fn _ As) N :- !, std.fold As 1 add-termsize N.
+termsize _ 1.
+
+func add-termsize term, int -> int.
+add-termsize T M N :- N is M + {termsize T}.
+
+% The term T of C replaced by a bound variable, existential if the function
+% symbol of T is one of Fp, universal otherwise.
+pred abstract-term list (pair string int), term, form -> form.
+abstract-term Fp (fn F As) C (Q D) :-
+  (pi x\ copy (fn F As) x =!=> copyf C (D x)),
+  std.length As N, if (mem (pr F N) Fp) (Q = ex) (Q = all).
+
+% ---------------------------------------------------------------------------
+% Arbitrary formulas without common free variables: Skolemise P /\ Q (its
+% free variables existentially quantified first).
+
+pred cinterpolate form, form -> form.
+cinterpolate P Q C :- nnf (P && Q) Fm, std.fold-right {fvars Fm} Fm exists-fvar EFm,
+  fresh-names {count-ex EFm} (cinterpolate.skolem EFm C), !.
+
+% The Skolem form of P /\ Q with the Skolem functions Fs, then its
+% interpolant C (the variables of the Skolem form are created here, inside
+% the scope of Fs).
+pred cinterpolate.skolem form, form, list string.
+cinterpolate.skolem EFm C Fs :- skolem EFm [] Fs _ (P && Q), uinterpolate P Q C.
+
+% exists x. F with the free variable N replaced by x.
+pred exists-fvar string, form -> form.
+exists-fvar N F (ex B) :- pi x\ bind-fvar N x F (B x).
+
+% Arbitrary formulas: the common free variables are replaced by new
+% constants c_n (numbered after those of the formulas) during the
+% interpolation, then put back.
+pred interpolate form, form -> form.
+interpolate P Q C :- std.filter {fvars P} (mem-of {fvars Q}) Vs,
+  functions (P && Q) Fns, std.fold Fns 0 (max-varindex "c_") M,
+  std.length Vs K, std.map {std.iota K} (const-name-from M) Cs,
+  std.fold2 Vs Cs P fvar-to-const P1, std.fold2 Vs Cs Q fvar-to-const Q1,
+  cinterpolate P1 Q1 C1, std.fold2 Vs Cs C1 const-to-fvar C.
+
+func mem-of list A, A.
+mem-of L X :- mem X L.
+
+% The largest n of a name Pfx^n (n a numeral) among the function symbols.
+func max-varindex string, pair string int, int -> int.
+max-varindex Pfx (pr S _) M R :- is_cdata S _, L is size Pfx, size S > L,
+  Pre is substring S 0 L, Pre = Pfx, Rest is substring S L (size S - L), rex.match "^[0-9]+$" Rest, !,
+  N is string_to_int Rest, R is max M N.
+max-varindex _ _ M M.
+
+% The name of the I-th new constant, after c_M.
+func const-name-from int, int -> string.
+const-name-from M I S :- S is "c_" ^ {std.any->string {calc (M + I + 1)}}.
+
+pred fvar-to-const string, string, form -> form.
+fvar-to-const V C F G :- bind-fvar V (fn C []) F G.
+
+pred const-to-fvar string, string, form -> form.
+const-to-fvar V C F G :- copy (fn C []) (fvar V) =!=> copyf F G.
+
+% With equality: the equality axioms of each side are added to it.
+pred einterpolate form, form -> form.
+einterpolate P Q C :- with-equality P P1, with-equality Q Q1, interpolate P1 Q1 C.
+
+pred with-equality form -> form.
+with-equality P R :- equalitize P P1, if (P1 = (Ax --> P)) (R = (Ax && P)) (R = P).

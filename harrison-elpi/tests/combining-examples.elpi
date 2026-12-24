@@ -1,0 +1,81 @@
+% Examples of combining.ml (all of them, in order); expected results from
+% Harrison's OCaml code (tools/ocaml/combining.ml).
+accumulate "../combining".
+accumulate qe-check.
+
+% integer_qelim and real_qelim on the universal closure.
+pred integer-qelim-gen form -> form.
+integer-qelim-gen F G :- generalize F F1, integer-qelim F1 G.
+pred real-qelim-gen form -> form.
+real-qelim-gen F G :- generalize F F1, real-qelim F1 G.
+
+% The procedure P (nelop or nelop-naive with the languages Ls) gives the
+% answer B on the formula S.
+pred decides string, (pred form), string, bool.
+decides Label P S B :- F = {parse S}, show-formula "Input" F,
+  std.time (alone-test (P F) R) T, if (T > 0.01) (print "  time of" Label T) true,
+  if (R = tt) (A = "valid") (A = "not proved"), print {calc (Label ^ ": " ^ A)},
+  (R = B ; print "  expected the other answer", fail).
+
+pred alone-test (pred), bool.
+alone-test G R :- std.findall (G, !) L, if (L = []) (R = ff) (R = tt).
+
+% The running example, with the interpolant known.
+example "integer_qelim 1" (qe "integer_qelim" integer-qelim-gen
+  "(u + 1 = v ∧ v_1 + 1 = u - 1 ∧ v_2 - 1 = v + 1 ∧ v_3 = v - 1) ⇒ u = v_3 ∧ ¬(v_1 = v_2)" "true").
+example "ccvalid 1" (decides "ccvalid" ccvalid "(v_2 = f(v_3) ∧ v_1 = f(u)) ⇒ ¬(u = v_3 ∧ ¬(v_1 = v_2))" tt).
+
+% The naive procedure (all arrangements), as first defined in combining.ml.
+example "nelop naive 1" (decides "nelop (naive)" (nelop-naive {add-default [int-lang]})
+  "f(v - 1) - 1 = v + 1 ∧ f(u) + 1 = u - 1 ∧ u + 1 = v ⇒ false" tt).
+
+% Bell numbers: the number of partitions of 1..n, n = 1..10.
+example "bell" (bell-numbers [1, 2, 5, 15, 52, 203, 877, 4140, 21147, 115975]).
+
+pred bell-numbers list int.
+bell-numbers E :- alone (std.map {std.iota 10} bell B), print "Bell numbers:" {pp-ints B}, B = E.
+
+func bell int -> int.
+bell I N :- std.length {allpartitions {std.iota {calc (I + 1)}}} N.
+
+example "nelop 1" (decides "nelop" (nelop {add-default [int-lang]})
+  "y <= x ∧ y >= x + z ∧ z >= 0 ⇒ f(f(x) - f(y)) = f(z)" tt).
+example "nelop 2" (decides "nelop" (nelop {add-default [int-lang]})
+  "x = y ∧ y >= z ∧ z >= x ⇒ f(z) = f(x)" tt).
+example "nelop 3" (decides "nelop" (nelop {add-default [int-lang]})
+  "a <= b ∧ b <= f(a) ∧ f(a) <= 1 ⇒ a + b <= 1 ∨ b + f(b) <= 1 ∨ f(f(b)) <= f(a)" tt).
+
+% Non-convexity: the disjunction holds, neither disjunct does.
+example "real_qelim 1" (qe "real_qelim" real-qelim-gen "x * y = 0 ∧ z = 0 ⇒ x = z ∨ y = z" "true").
+example "real_qelim 2" (qe "real_qelim" real-qelim-gen "x * y = 0 ∧ z = 0 ⇒ x = z" "false").
+example "real_qelim 3" (qe "real_qelim" real-qelim-gen "x * y = 0 ∧ z = 0 ⇒ y = z" "false").
+example "integer_qelim 2" (qe "integer_qelim" integer-qelim-gen "0 <= x ∧ x < 2 ∧ y = 0 ∧ z = 1 ⇒ x = y ∨ x = z" "true").
+example "integer_qelim 3" (qe "integer_qelim" integer-qelim-gen "0 <= x ∧ x < 2 ∧ y = 0 ∧ z = 1 ⇒ x = y" "false").
+example "integer_qelim 4" (qe "integer_qelim" integer-qelim-gen "0 <= x ∧ x < 2 ∧ y = 0 ∧ z = 1 ⇒ x = z" "false").
+
+% Failures of Shostak's original procedure.
+example "nelop 4" (decides "nelop" (nelop {add-default [int-lang]})
+  "f(v - 1) - 1 = v + 1 ∧ f(u) + 1 = u - 1 ∧ u + 1 = v ⇒ false" tt).
+example "nelop 5" (decides "nelop" (nelop {add-default [int-lang]})
+  "f(v) = v ∧ f(u) = u - 1 ∧ u = v ⇒ false" tt).
+% Examples not in the text.
+example "nelop 6" (decides "nelop" (nelop {add-default [int-lang]})
+  "z = f(x - y) ∧ x = z + y ∧ ¬(-(y) = -(x - f(f(z)))) ⇒ false" tt).
+example "nelop 7" (decides "nelop" (nelop {add-default [int-lang]})
+  "a + 2 = b ⇒ f(read(update(A,a,3),b-2)) = f(b - a + 1)" ff).
+example "nelop 8" (decides "nelop" (nelop {add-default [int-lang]})
+  "(x = y ∧ z = 1 ⇒ f(f((x+z))) = f(f((1+y))))" tt).
+example "nelop 9" (decides "nelop" (nelop {add-default [int-lang]})
+  "hd(x) = hd(y) ∧ tl(x) = tl(y) ∧ ¬(x = nil) ∧ ¬(y = nil) ⇒ f(x) = f(y)" ff).
+example "nelop 10" (decides "nelop" (nelop {add-default [int-lang]})
+  "¬(f(f(x) - f(y)) = f(z)) ∧ y <= x ∧ y >= x + z ∧ z >= 0 ⇒ false" tt).
+example "nelop 11" (decides "nelop" (nelop {add-default [int-lang]})
+  "(x >= y ⇒ MAX(x,y) = x) ∧ (y >= x ⇒ MAX(x,y) = y) ⇒ x = y + 2 ⇒ MAX(x,y) = x" tt).
+example "nelop 12" (decides "nelop" (nelop {add-default [int-lang]})
+  "x <= g(x) ∧ x >= g(x) ⇒ x = g(g(g(g(x))))" tt).
+example "nelop 13" (decides "nelop" (nelop {add-default [real-lang]})
+  "x^2 =  1 ⇒ (f(x) = f(-(x)))  ⇒ (f(x) = f(1))" tt).
+example "nelop 14" (decides "nelop" (nelop {add-default [int-lang]})
+  "2 * f(x + y) = 3 * y ∧ 2 * x = y ⇒ f(f(x + y)) = 3 * x" tt).
+example "nelop 15" (decides "nelop" (nelop {add-default [int-lang]})
+  "4 * x = 2 * x + 2 * y ∧ x = f(2 * x - y) ∧ f(2 * y - x) = 3 ∧ f(x) = 4 ⇒ false" tt).

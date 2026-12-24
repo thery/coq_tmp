@@ -1,0 +1,78 @@
+% Examples of decidable.ml; expected results from Harrison's OCaml code
+% (tools/ocaml/decidable.ml).
+accumulate "../formulas".
+accumulate "../decidable".
+accumulate check.
+
+% Print the formula S and whether the procedure P finds it valid (B = tt)
+% or not (B = ff).
+pred decides (pred form), string, bool.
+decides P S B :- F = {parse S}, show-formula "Formula" F,
+  answers P F B {std.any->string P} "valid" "not valid".
+
+% Łoś's example: the Skolemised negation has constants only (4 of them).
+pred los -> string.
+los "(∀x y z. P(x,y) ∧ P(y,z) ⇒ P(x,z)) ∧ (∀x y z. Q(x,y) ∧ Q(y,z) ⇒ Q(x,z)) ∧
+  (∀x y. P(x,y) ⇒ P(y,x)) ∧ (∀x y. P(x,y) ∨ Q(x,y)) ⇒ (∀x y. P(x,y)) ∨ (∀x y. Q(x,y))".
+
+pred los-skolem.
+los-skolem :- los S, show-formula "Formula" {parse S},
+  skolemize (neg {parse S}) los-constants.
+
+% Print G and check that it has 4 constants and no other function (the
+% Skolem constants only exist inside skolemize, so the check is done there).
+pred los-constants form.
+los-constants G :- show-formula "skolemize (negation)" G, herbfuns G Cs Fs,
+  print {calc ("Constants: " ^ {std.any->string {std.length Cs}} ^ ", other functions: " ^
+    {std.any->string {std.length Fs}})},
+  std.length Cs 4, Fs = [].
+
+% The miniscoped form of the NNF of S is E, up to the order of conjuncts
+% and disjuncts (the sets of Harrison's DNF are ordered by the names of the
+% bound variables, ours by their creation).
+pred miniscopes string, string.
+miniscopes S E :- F = {parse S}, show-formula "Input" F, miniscope {nnf F} R,
+  show-formula "miniscope (nnf)" R,
+  if (purednf R D, purednf {parse E} D) true (print "  expected:" E, fail).
+
+% The valid syllogisms among the 256 (Ss: syllogism or syllogism'), in English.
+pred valid-syllogisms (pred -> form), int.
+valid-syllogisms Ss N :- std.filter {solutions Ss} aedecide V, std.length V M,
+  print {calc ("Valid: " ^ {std.any->string M} ^ " of 256")},
+  std.forall V print-syllogism, M = N.
+
+pred print-syllogism form.
+print-syllogism (_ --> (A && B --> C)) :- !, print " " {anglicize-syllogism (A && B --> C)}.
+print-syllogism S :- print " " {anglicize-syllogism S}.
+
+% The depths of meson on S are Ds (up to order).
+pred meson-depths string, list int.
+meson-depths S Ds :- show-formula "Formula" {parse S}, meson {parse S} Es, !,
+  print {calc ("meson depths: " ^ {pp-ints Es})}, same-ints Es Ds.
+
+example "skolemize Łoś" los-skolem.
+example "aedecide Łoś" (los S, decides aedecide S tt).
+example "aedecide group 1" (decides aedecide
+  "(∀x. P(1,x,x)) ∧ (∀x. P(x,x,1)) ∧ (∀u v w x y z. P(x,y,u) ∧ P(y,z,w) ⇒ (P(x,w,v) ⇔ P(u,z,v))) ⇒ ∀a b c. P(a,b,c) ⇒ P(b,a,c)" tt).
+example "aedecide group 2" (decides aedecide
+  "(∀x. P(x,x,1)) ∧ (∀u v w x y z. P(x,y,u) ∧ P(y,z,w) ⇒ (P(x,w,v) ⇔ P(u,z,v))) ⇒ ∀a b c. P(a,b,c) ⇒ P(b,a,c)" ff).
+example "aedecide bigger" (decides aedecide
+  "(∃x. P(x)) ∧ (∃x. G(x)) ⇒ ((∀x. P(x) ⇒ H(x)) ∧ (∀x. G(x) ⇒ J(x)) ⇔ (∀x y. P(x) ∧ G(y) ⇒ H(x) ∧ J(y)))" tt).
+example "miniscope p18" (miniscopes "∃y. ∀x. P(y) ⇒ P(x)" "(∃y. ¬P(y)) ∨ (∀x. P(x))").
+example "miniscope" (miniscopes
+  "(∀x y. ∃z. ∀w. P(x) ∧ Q(y) ⇒ R(z) ∧ U(w)) ⇒ (∃x y. P(x) ∧ Q(y)) ⇒ (∃z. R(z))"
+  "((∃x. P(x)) ∧ (∀z. ¬R(z)) ∧ (∃w. ¬U(w)) ∧ (∃y. Q(y)) ∨ (∃x. P(x)) ∧ (∀z. ¬R(z)) ∧ (∃y. Q(y)) ∨ (∃x. P(x)) ∧ (∃w. ¬U(w)) ∧ (∃y. Q(y))) ∨ ¬((∃x. P(x)) ∧ (∃y. Q(y))) ∨ (∃z. R(z))").
+example "wang" (decides wang
+  "(∀x y. ∃z. ∀w. P(x) ∧ Q(y) ⇒ R(z) ∧ U(w)) ⇒ (∃x y. P(x) ∧ Q(y)) ⇒ (∃z. R(z))" tt).
+example "valid syllogisms" (valid-syllogisms syllogism 15).
+example "valid syllogisms, non-empty terms" (valid-syllogisms syllogism' 24).
+example "decide_fmp 1" (decides decide-fmp "(∀x y. R(x,y) ∨ R(y,x)) ⇒ ∀x. R(x,x)" tt).
+example "decide_fmp 2" (decides decide-fmp "(∀x y z. R(x,y) ∧ R(y,z) ⇒ R(x,z)) ⇒ ∀x. R(x,x)" ff).
+example "decide_monadic" (decides decide-monadic
+  "((∃x. ∀y. P(x) ⇔ P(y)) ⇔ ((∃x. Q(x)) ⇔ (∀y. Q(y)))) ⇔ ((∃x. ∀y. Q(x) ⇔ Q(y)) ⇔ ((∃x. P(x)) ⇔ (∀y. P(y))))" tt).
+example "meson 1" (meson-depths
+  "(∃x y z. ∀u. R(x,x) ∨ ¬R(x,u) ∨ (R(x,y) ∧ R(y,z) ∧ ¬R(x,z))) ⇔ ¬((∀x. ¬R(x,x)) ∧ (∀x. ∃z. R(x,z)) ∧ (∀x y z. R(x,y) ∧ R(y,z) ⇒ R(x,z)))" [1, 3, 9, 1]).
+example "meson 2" (meson-depths
+  "(∃x. ∀y. ∃z. R(x,x) ∨ ¬R(x,y) ∨ (R(y,z) ∧ ¬R(x,z))) ⇔ ¬((∀x. ¬R(x,x)) ∧ (∀x. ∃y. R(x,y) ∧ ∀z. R(y,z) ⇒ R(x,z)))" [1, 6, 4]).
+example "meson 3" (meson-depths
+  "¬((∀x. ¬R(x,x)) ∧ (∀x. ∃y. R(x,y) ∧ ∀z. R(y,z) ⇒ R(x,z))) ⇒ ¬((∀x. ¬R(x,x)) ∧ (∀x. ∃z. R(x,z)) ∧ (∀x y z. R(x,y) ∧ R(y,z) ⇒ R(x,z)))" [1, 5]).
