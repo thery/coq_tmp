@@ -70,7 +70,8 @@ files of meson are not touched. `kind`/`type` kept (Elpi 3.7.1 rejects
 
 ## Generated search (elpi-erase)
 
-`elpi-erase` (branch elpi-erase, 4bdde794) accepts nano.elpi and, since
+`elpi-erase` (branch elpi-erase, 4bdde794; elpi-erase-fix, b8f0eeef, for
+nanoi) accepts nano.elpi and, since
 the restructuring below, nanoi.elpi.
 
 - nano: `nano.elpi`'s hook typed `stat` (`typeabbrev stat prop`, `type
@@ -87,11 +88,12 @@ the restructuring below, nanoi.elpi.
   lines); the way variables of `c-ext` have the type `way-vars`. `make
   search` now also generates nanoi-search.elpi with `-erase
   cert,clause-cert,way-vars` (42 code lines, the hand-made one had 44).
-  The certificate is the last output of `prove`, `enter`, `close`:
-  elpi-erase (4bdde794) cuts the `->` of a `pred` signature when it erases
-  the first of several outputs (`pred p A -> cert, B` becomes `pred p A,
-  B`: B turns into an input and the generated search proves nothing; it
-  does not happen when the erased output is the last). Checks, before
+  elpi-erase 4bdde794 cut the `->` of a `pred` signature when it erased
+  the first of several outputs (`pred p A -> cert, B` became `pred p A,
+  B`: B turned into an input and the generated search proved nothing);
+  fixed on coq_tmp branch elpi-erase-fix (b8f0eeef, test
+  tests/arrow.elpi), with which nanoi-search.elpi is generated; the
+  certificate is the first output of `prove`, `enter`, `close`. Checks, before
   (nanoi-regress 25997015) and after, Elpi 4.1.1: the 46 problems
   (bound 12) same verdicts, closes, candidates and certificates;
   testi.sh and SEARCH=1 testi.sh 46 ok; the 21 propositional ILTP

@@ -26,11 +26,9 @@ accumulate nanoi-core.
 
 % ------------------------------------------------------------------- rules
 
-% [prove B K Es Qs Xs]: the elements Es of the instance K, with B path
-% extensions left, have the prefix equations Qs and the domains of term
-% variables Xs (Otten's PreS and VarS, in his order) and the certificates
-% Cs.  (The certificate comes last: elpi-erase cuts the arrow of a pred
-% signature when it erases the first of several outputs.)
+% [prove B K Es Qs Xs]: Cs proves the elements Es of the instance K,
+% with B path extensions left; Qs, Xs: their prefix equations and the
+% domains of their term variables (Otten's PreS and VarS, in his order).
 pred prove nat, copy, list elem -> list eqn, list (pair ind pstr).
 prove _ _ [] [] [].                                       % axiom, l. 50
 prove B K [mat J Cs|Es] Qs Xs :- !,                       % decomposition, l. 53-58
