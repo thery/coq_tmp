@@ -153,6 +153,7 @@ digits.sized S _ _ :- halt "arithmetic overflow: the number" S "does not fit in 
 
 % A numeral term and its value (Harrison's dest_numeral and mk_numeral).
 func numeral term -> rat.
+numeral (fn "0" []) (q 0 1) :- !.   % the constant coefficient of most canonical polynomials
 numeral (fn S []) R :- q.of-string S R.
 
 func mk-numeral rat -> term.
