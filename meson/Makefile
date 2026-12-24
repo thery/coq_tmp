@@ -63,4 +63,15 @@ tptp-nanoi:
 	mv $(NANOI_OUT).tmp $(NANOI_OUT)
 	@echo "$$(grep -c ' proved ' $(NANOI_OUT)) proved of $$(wc -l < $(NANOI_OUT))"
 
-.PHONY: tptp-check tptp-nanoi
+# make tptp-ficheck: Rocq (ficheck, MesonFICheck.v) checks the
+# first-order certificates of the problems nanoi proves in NANOI_OUT
+# (nanobench/rocqfi.sh); one line per problem in FICHECK_OUT.
+FICHECK_OUT ?= nanobench/results/nanoi-fo-ficheck.txt
+FICHECK_WORK ?= $(HOME)/claudeExp/tptp/work-nanoi-fi
+tptp-ficheck: all
+	WORK=$(FICHECK_WORK) sh nanobench/with-tptp.sh $(ILTP_FO_TGZ) $(NANOI_OUT) $(TPTP_TMP) \
+	  nanobench/rocqfi.sh $(CURDIR)/$(NANOI_OUT) > $(FICHECK_OUT).tmp
+	mv $(FICHECK_OUT).tmp $(FICHECK_OUT)
+	@echo "$$(grep -c ' ok ' $(FICHECK_OUT)) accepted of $$(wc -l < $(FICHECK_OUT))"
+
+.PHONY: tptp-check tptp-nanoi tptp-ficheck

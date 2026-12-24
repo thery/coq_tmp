@@ -47,6 +47,7 @@ data gterm.                                % gterm
 symb gdef : gterm.
 symb gfun : int -> list gterm -> gterm.
 symb gobj : int -> gterm.
+symb gref : int -> gterm.                  % the entry of the term table
 
 data wref.                                 % option nat: a ground prefix
 symb wroot : wref.                         % None, the empty prefix
@@ -217,6 +218,24 @@ obj-index [] _ _ -1.
 obj-index [K|_] K N N :- !.
 obj-index [_|L] K N J :- N1 is N + 1, obj-index L K N1 J.
 
+% Ground terms are hash-consed: a function application is [gref K], the
+% entry K of a table of [gfun F Gs] whose arguments are themselves
+% [gdef], [gobj J] or [gref K'] with K' < K.  Equal terms are so equal
+% references, compared in constant time (nanoi's terms are DAGs whose trees
+% can be exponential: SYJ018+1 has values of 2^16 nodes); the Rocq file
+% shares them through definitions.
+pred termtab -> safe.
+
+% [mk-fun F Gs G]: G is the reference of [gfun F Gs].
+pred mk-fun int, list gterm -> gterm.
+mk-fun F Gs (gref K) :- termtab T, open_safe T L, term-index L (gfun F Gs) 0 K0, !,
+  if (K0 >= 0) (K = K0) (stash_in_safe T (gfun F Gs), std.length L K).
+
+pred term-index list gterm, gterm, int -> int.
+term-index [] _ _ -1.
+term-index [G|_] G N N :- !.
+term-index [_|L] G N K :- N1 is N + 1, term-index L G N1 K.
+
 % [oprev J W]: the ground prefix before the object J (oprev).
 pred oprev int -> wref.
 oprev J W :- objtab T, open_safe T L, std.nth J L (obj _ _ W).
@@ -262,7 +281,7 @@ sw S Pre P R [D|X] St St2 :-
 % [gsubst E T G]: gsubst.
 pred gsubst list gterm, rterm -> gterm.
 gsubst E (tvar I) G :- !, if (std.nth I E G0) (G = G0) (G = gdef).
-gsubst E (tfun F Ts) (gfun F Gs) :- std.map Ts (gsubst E) Gs.
+gsubst E (tfun F Ts) G :- std.map Ts (gsubst E) Gs, mk-fun F Gs G.
 
 % [lit-key S X P A W]: the literal at X in the instance S: polarity P,
 % ground atom A, ground prefix W.
@@ -277,10 +296,10 @@ lit-key S X P (ga K Gs) W :-
 % [gterm-of T G]: the ground term of nanoi's term T; a free variable is the
 % constant after the function symbols.
 pred gterm-of ind -> gterm.
-gterm-of T (gfun N []) :- var T, !, std.length {fsyms} N.
+gterm-of T G :- var T, !, std.length {fsyms} N, mk-fun N [] G.
 gterm-of (sk Q Vs _) (gobj J) :- !,
   rpos Q X, scope X {std.rev Vs} (st E W), obj-get (obj X E W) J.
-gterm-of T (gfun N Gs) :- gterm-app T N Gs.
+gterm-of T G :- gterm-app T N Gs, mk-fun N Gs G.
 
 pred gterm-app any -> int, list gterm.
 gterm-app T N Gs :- constant T H Args,
@@ -443,11 +462,15 @@ cert X S Path (xmat _ I Vs Ps) T :- down X I S Vs [Ps] Path T.
 % a lemma: the proof of the literal it reuses, again
 cert X S Path (xlem _) T :-
   lit-key S X P A W, lemma-cert P A W C, !, cert X S Path C T.
-% a reduction: FIConn to a literal of the path
-cert X S Path (xred _ Y) (fconn Y SY Ts) :-
-  lit-key S X P A WX, flipb P Q, std.mem Path (pstep Y SY),
-  lit-key SY Y Q A WY, anc-pol P WX WY, !,
-  Path1 = [pstep X S|Path], nodes {isibs Path1 SY Y} SY [] Path1 Ts.
+% a reduction: FIConn to a literal of the path, nanoi's (at Y) or, in a
+% lemma expanded, any with the complementary ground atom and a compatible
+% prefix (the reused literal, on the path during its own proof, is not
+% on it at the new place; the literal that reuses it is)
+cert X S Path (xred _ Y) (fconn Z SZ Ts) :-
+  lit-key S X P A WX, flipb P Q,
+  (std.mem Path (pstep Y SY), lit-key SY Y Q A WY, anc-pol P WX WY, Z = Y, SZ = SY, !;
+   std.mem Path (pstep Z SZ), lit-key SZ Z Q A WZ, anc-pol P WX WZ, !),
+  Path1 = [pstep X S|Path], nodes {isibs Path1 SZ Z} SZ [] Path1 Ts.
 % an extension: FIConn to the instance of the way
 cert X S Path (xext _ Y Cs Way) (fconn Y SY Ts) :-
   way-subst Y Way SY, Path1 = [pstep X S|Path],
@@ -481,15 +504,15 @@ covered Path SY X :-
   std.mem Path (pstep E SE), prefix-of X E, state SE X St, state SY X St1,
   St1 = St, !.
 
-% [fi-cert F C R Objs T]: R is F for Rocq, (Objs, T) the ficheck
-% certificate of nanoi's certificate C of F.
-pred fi-cert form, cert -> rform, list okey, ficert.
-fi-cert F (c-start (cc I Vs _ Cs)) R Objs T :-
+% [fi-cert F C R Terms Objs T]: R is F for Rocq, (Objs, T) the ficheck
+% certificate of nanoi's certificate C of F, Terms its table of terms.
+pred fi-cert form, cert -> rform, list gterm, list okey, ficert.
+fi-cert F (c-start (cc I Vs _ Cs)) R Terms Objs T :-
   collect F [] [] Fs Ps,
-  fsyms Fs ==> psyms Ps ==> (reify [] F R, new_safe Tab,
-    tree R ==> objtab Tab ==>
+  fsyms Fs ==> psyms Ps ==> (reify [] F R, new_safe Tab, new_safe TTab,
+    tree R ==> objtab Tab ==> termtab TTab ==>
       (rpos I XI, std.map Cs xcert-of Xs, down [] XI [] Vs [Xs] [] T),
-    !, open_safe Tab Objs).
+    !, open_safe Tab Objs, open_safe TTab Terms).
 
 % ------------------------------------------------------------- Rocq syntax
 
@@ -534,6 +557,10 @@ rocq-gterm gdef "GDef".
 rocq-gterm (gfun F Ts) S :-
   S is "(GFun " ^ {rocq-int F} ^ " " ^ {rocq-list {std.map Ts rocq-gterm}} ^ ")".
 rocq-gterm (gobj J) S :- S is "(GObj " ^ {rocq-int J} ^ ")".
+rocq-gterm (gref K) S :- S is {tname} ^ {rocq-int K}.
+
+% The prefix of the names of the shared terms of the example printed.
+pred tname -> string.
 
 pred rocq-wref wref -> string.
 rocq-wref wroot "None".
@@ -575,9 +602,16 @@ rocq-header :-
 % certificate C of F.
 pred rocq-example string, form, cert.
 rocq-example Name F C :-
-  fi-cert F C R Objs T,
+  fi-cert F C R Terms Objs T, TN is "t_" ^ Name ^ "_",
+  tname TN ==> (std.fold Terms 0 print-term _,
   print "Definition" {calc ("f_" ^ Name)} ":=" {rocq-form R} ".",
   print "Definition" {calc ("c_" ^ Name)} ": seq okey * ficert := (" {rocq-list {std.map Objs rocq-okey}} ","
     {rocq-cert T} ").",
   print "Example" Name ": ficheck" {calc ("f_" ^ Name)} {calc ("c_" ^ Name)} ".",
-  print "Proof. by vm_compute. Qed.".
+  print "Proof. by vm_compute. Qed.").
+
+% [print-term G K K1]: prints the definition of the shared term K.
+pred print-term gterm, int -> int.
+print-term G K K1 :-
+  print "Definition" {calc ({tname} ^ {rocq-int K})} ": gterm :=" {rocq-gterm G} ".",
+  K1 is K + 1.

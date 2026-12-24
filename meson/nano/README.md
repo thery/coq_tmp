@@ -84,7 +84,11 @@ of `nanocopi20_swi.pl` it follows). Propositional certificates are
 translated into certificates of the Rocq checker `icheck`
 (`MesonIConn.v`, branch meson-sound) and checked by Rocq: that proves the
 formula forced in every finite Kripke model (`icheck_sound`), not yet a
-Rocq proof of the Prop goal. First-order certificates are not checked.
+Rocq proof of the Prop goal. First-order certificates are translated into
+certificates of `ficheck` (`MesonFICheck.v`) and checked by Rocq: the
+formula is forced in every Kripke model with cumulative domains
+(`ficheck_sound`) and true in Prop (`ficheck_holds`), with the axiom
+`classic`.
 Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 
 | file | content |
@@ -95,6 +99,8 @@ Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 | [toicheck.elpi](toicheck.elpi) | certificates → `icheck` certificates, printed as Rocq |
 | [problems-i.elpi](problems-i.elpi), [testi.elpi](testi.elpi), [testi.sh](testi.sh) | 46 problems and their driver (`./testi.sh`: all ok) |
 | [icheck-test.elpi](icheck-test.elpi) | Rocq file checking the 18 valid propositional problems |
+| [toficheck.elpi](toficheck.elpi) | first-order certificates → `ficheck` certificates (objects table), printed as Rocq |
+| [ficheck-test.elpi](ficheck-test.elpi) | Rocq file checking the first-order problems f01-f10 (`elpi -I . -exec rocq ficheck-test.elpi -- x`) |
 | [tunify-test.elpi](tunify-test.elpi) | T-string unification against Otten's `tunify` (solution counts) |
 | [index-test.elpi](index-test.elpi) | literal database on a large matrix (1374 literals): built and proved within 2 s (`elpi -exec main index-test.elpi`) |
 | [../nanobench](../nanobench) | ILTP runs with Otten's 12-stage schedule (`runi.sh`), Rocq checks (`rocqi.sh`), search fingerprint (`benchi.elpi`, `steps`) |
