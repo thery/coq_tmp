@@ -285,7 +285,8 @@ certificate, after `solve` has bound the prefix variables:
   closes a literal by a fact. A first pass (`mark`) walks nanoi's lemma
   scopes and marks the literals that a lemma reuses; those are proved by
   `IConnL` (by `IConn` if their proof needs them on the path: no case on
-  the 18 tests and the 21 sample proofs), and each lemma use becomes
+  the 18 tests and the 21 sample proofs; it happens on random formulas,
+  see below), and each lemma use becomes
   `ILem`, or, when no fact closes it (the reused literal comes after it in
   `icheck`'s order), the reused certificate converted at the current
   place. An extension literal that a fact closes is an `ILem` too, so the
@@ -295,6 +296,23 @@ certificate, after `solve` has bound the prefix variables:
   literal proved once; before 24 December, 10 `IConn`, 3 `IConnL`, 2
   `ILem`, one literal proved twice). A reduction to a literal proved off
   the path is an `ILem` too.
+
+  Two cases still prove a literal twice, both forced by `icheck`: (a) the
+  reused literal needs itself on the path, so it is proved by `IConn`,
+  which gives no fact; (b) the lemma is inside the proof of an extension
+  and the literal it reuses comes after that extension in `icheck`'s
+  order: the fact of the lemma goes to the elements after it in its own
+  clause (`ilems` does not look inside a connection), so it cannot reach
+  the literal, and `icheck` proves the left child of a β node first, so
+  the literal cannot come first. Proving it once needs a change of
+  `icheck`. `lemma-test.elpi` has one formula moved (proved once: 4 nanoi
+  steps, 4 `icheck` steps) and one of case (b) (5 and 6); Rocq accepts
+  both. Duplicates counted: none on the 18 tests, the 21 sample proofs
+  and the 42 ILTP propositional problems nanoi proves; none on the 4608
+  reorderings of the conjuncts and disjuncts of SYJ107+1.003 (2304 before
+  the move rule); 34 on 7042 valid random formulas (∧, ∨ over 5 atoms,
+  three hypotheses and a goal of depth 4, seed 11): 16 of case (a), 18 of
+  case (b).
 
 *Checked.* `icheck-test.elpi` prints a Rocq file for the 18 valid
 propositional problems of `problems-i.elpi`; Rocq (`by vm_compute`)
@@ -464,8 +482,9 @@ database and keeping the lemma facts small had been needed.
 
 What is left is the speed of the Elpi interpreter on the same code, not a
 trap: Otten's `prefix_unify` of one equation ($[c]$ against $[c, X]$,
-the common case of the checks during the search) takes 6.8 µs on SWI-Prolog
-and nanoi's `prefix-unify` 22 µs (100000 calls, one run each, same core); naive
+the common case of the checks during the search) takes 7.0 µs on SWI-Prolog
+and nanoi's `prefix-unify` 22.9 µs (100000 calls; median of 5 runs each,
+same E-core, 24 December); naive
 reverse of 300 elements, 300 times, takes 1.0 s on SWI-Prolog and 12.2 s
 on Elpi. On SYJ203+1.003 the final unifications are about 85 % of nanoi's
 time (instrumented run: 22 of 26 s) and the same 23920 of them in both provers.
@@ -518,10 +537,26 @@ grows about as the Rocq text: on SYJ204+1.006, .007, .011 and .012 (128
 to 8192 connections, 29 KB to 2.7 MB of text) it takes 3.6, 3.7, 4.0 and
 4.2 µs per byte (before: 3.9, 4.1, 5.0 and 5.0); on SYJ205+1.013, .014
 and .020, 7.8, 8.0 and 7.9 µs per byte (before: 10.4, 10.3 and 11.4).
-What is left above linear: `isibs` looks at every literal of the path
-for each connection, as `icheck` itself does (`has cov path`); on
-SYJ204+1.012 the path reaches 8191 literals and, in an instrumented run,
-`isibs` took 4.4 s of the 10.2 s of the conversion.
+
+*The path, indexed.* `isibs` looked at every literal of the path at each
+node on the way to the connected literal $y$, and a reduction searched
+the path: per connection, steps in the length of the path times the
+depth of $y$. The path is now two string maps, filled when a literal is
+put on it (one walk from the root to it): the literals by atom, polarity
+and ground prefix (a reduction is one lookup), and the children of β
+nodes that a path literal covers, with their ground prefix (`isibs` is
+one walk to $y$ with one lookup per β node, whatever the length of the
+path). Same Rocq files on the 46 tests, the 18 `icheck` tests and the 21
+sample proofs. The paths are short on these problems (at most 13
+literals on SYJ204+1.012 and SYJ202+1.005, measured), so the gain is
+small. Conversion time, median of 5 interleaved runs on one E-core,
+before (8e4f6a4f) / after (ae453bdc), in s: SYJ204+1.006 0.113 / 0.125,
+.007 0.244 / 0.250, .011 5.08 / 4.87, .012 11.34 / 11.12; SYJ202+1.004
+0.766 / 0.668, .005 9.51 / 6.88. The keys hold the ground prefix as a
+string, so a step still costs the length of that prefix. `icheck`
+itself (MesonIConn.v, not changed) scans the whole path at each β node
+on the way to $y$ and recomputes each ground prefix from the root (`has
+cov path` in `isibs`).
 
 *Building the database* (`with-index`) took time quadratic in the size of
 the problem until 23 December: `std.findall (leaf-of Cs _ _)` returns
@@ -546,13 +581,11 @@ literals.
   measured.
 - First-order certificates have no checker (`icheck` is propositional);
   design in `FO-CHECK.md` (branch meson-sound), not implemented.
-- A lemma whose reused literal is outside the scope of its fact is still
-  converted at both places (the code path is kept); no case on the 18 tests and the 21 sample
-  proofs (the one case before, SYJ107+1.003, is now a move, see the lemma
-  rule above).
-- The conversion no longer walks from the root at each node, but
-  `isibs` still looks at every literal of the path for each connection,
-  as `icheck` itself does: on SYJ204+1.012 (path up to 8191 literals) it
-  is more than 40 % of the conversion. Indexing the path by position would
-  remove it from the conversion, not from Rocq's check.
+- A literal reused by a lemma is still proved twice in two cases that
+  `icheck` forces (see the lemma rule): none on the 18 tests, the 21
+  sample proofs and the 42 ILTP propositional problems nanoi proves; 34
+  of 7042 random formulas. Proving it once needs a change of `icheck`
+  (MesonIConn.v).
+- `icheck` (MesonIConn.v) scans the whole path at each β node of `isibs`;
+  the conversion no longer does.
 - The earlier full ILTP runs (first version of nanoi) were not redone.
