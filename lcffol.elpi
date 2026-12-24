@@ -113,7 +113,7 @@ lcftab Sl [((P --> Q) --> bot)|Fl] Lits N St (impfalse Pr) St1 :- !,
 lcftab Sl [(P --> Q)|Fl] Lits N St (imptrue Pr1 Pr2) St2 :- not (Q == bot), !,
   lcftab Sl [(P --> bot)|Fl] Lits N St Pr1 St1, lcftab Sl [Q|Fl] Lits N St1 Pr2 St2.
 lcftab Sl [P|Fl] Lits N St Pr St1 :- literal P, !, value P A,
-  ( nth-mem Lits 0 P' I, value P' B, complementary A B,
+  ( nth-mem Lits 0 P' I, value P' B, unify-complementsf A B,
     Pr = complits [P|Fl] Lits I, St1 = St
   ; lcftab Sl Fl [P|Lits] N St Pr0 St1, Pr = front {std.length Fl} Pr0 ).
 lcftab Sl [all P|Fl] Lits N (st K Sks Xs) (specp Y (all P) M Pr) St1 :- !,
@@ -161,10 +161,10 @@ func value-term term -> term.
 value-term (fvar X) U :- xval X U, !.
 value-term (fn F As) (fn F Bs) :- std.map As value-term Bs.
 
-% Complementary literals, unified.
-pred complementary form, form.
-complementary (atom R A) ((atom R B) --> bot) :- A = B.
-complementary ((atom R A) --> bot) (atom R B) :- A = B.
+% Complementary literals, unified (Harrison's unify_complementsf).
+pred unify-complementsf form, form.
+unify-complementsf (atom R A) ((atom R B) --> bot) :- A = B.
+unify-complementsf ((atom R A) --> bot) (atom R B) :- A = B.
 
 % An element of a list with its position (from I), in order.
 pred nth-mem list A, int -> A, int.

@@ -1730,6 +1730,63 @@ theorem whose conclusion is the goal, as in OCaml
 three proofs with the axioms of ewd1062 take 1.3 s each (OCaml 0.15 to
 0.19 s), the others at most 0.2 s (OCaml 0.015 s).
 
+= Limitations: Gödel's theorems
+
+*What it computes* (`limitations.ml`, chapter 7). Gödel numbering of terms
+and formulas; diagonalisation (on strings, then on formulas); a decider for
+$Delta$-sentences of arithmetic (`dholds`) and the $Sigma$/$Pi$ classification;
+the verification of true $Sigma_1$ sentences (`veref`, `sholds`,
+`sigma_bound`); Turing machines (`exec`); Robinson arithmetic with LCF
+proofs: evaluation of ground terms (`robeval`), the consequences of the
+axioms (`robinson_thm`, a declarative proof with `tactics.elpi`),
+(dis)proof of ground equations (`rob_eq`, `rob_ne`) and a prover for true
+$Sigma_1$ sentences (`sigma_prove`); finally the essence of Gödel's first
+theorem (by `meson`) and Löb-style second theorem (a declarative proof).
+
+*OCaml and Elpi.*
+- Gödel numbers are big (34 digits for $not(x = 0)$): a small module `nat`
+  (lists of base-10000 digits) gives the sums and products that
+  `number`, `pair`, `gterm` and `gform` need, where OCaml uses `Num`. The
+  evaluators (`dtermval`, `dholds`, `veref`) use Elpi integers with the
+  checked operations of `num.elpi`.
+- HOAS keeps no names of bound variables: `gform` of a quantified formula
+  numbers the formula whose binders are named `x1`, `x2`, ... after their
+  depth (the printer's names). The examples of the book have no quantifier;
+  in general the numbers differ from Harrison's, which depend on the names
+  written, and alpha-equivalent formulas get the same number.
+- The evaluators open a binder with an eigenvariable (`pi x\`) and extend
+  the valuation with it; Harrison's side condition of a bounded quantifier
+  (the bound does not contain the variable) is the pattern
+  `all x\ atom A [x, T] --> P x` itself, which only matches a `T` without
+  `x`.
+- Harrison's `sign` function in `veref` (the identity, or composed with
+  negation) is a boolean flag.
+- A Turing machine's tape is a list of bindings, newest first, as
+  Harrison's finite partial functions `(r |-> s) f`.
+- Theorems cannot leave `lcf`, so Harrison's top-level theorems (the
+  axioms `suc_inj` ... `lt_def`, and the consequences `suc_0_l` ... `lt_0`
+  of `robinson_thm`) are local rules `rob Name Th`, set up once by
+  `with-robinson-axioms` and `with-robinson` inside `lcf`: a small theory
+  of named lemmas, which the procedures look up.
+
+Two Elpi traps met here, as in `lcffol.elpi`: a function called with its
+output given skips a clause whose head output is a different constant and
+goes on to the next clause, so the loops over a range (`exists-range`)
+never stopped when called with `tt`; outputs are now never constants in
+clause heads. And `{f X} = {f Y}` is needed where `f X = f Y` unifies the
+two terms instead of comparing values.
+
+*Tests* (`tests/limitations-examples.elpi`): all the examples of
+`limitations.ml`; results identical to OCaml's (`tools/ocaml/limitations.ml`,
+built with the code of `limitations.ml` in front by `tools/ocaml-lim.sh`:
+`robinson_thm` is a top-level proof, which would otherwise run at the
+start of every OCaml driver), 19/19. 22 s in Elpi against about 3 s in
+OCaml: `robinson_thm` 10 s (OCaml 1.7 s), the second theorem 8.1 s (1.0 s),
+`sigma_prove` 0.8 s (0.07 s).
+
+The book's essence of the first theorem is a `meson` call (found at depth
+5 by both), the quine of Martin Jambon is OCaml-specific and not ported.
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,
@@ -2405,4 +2462,5 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`folderived.ml`], [93], [87], [16/16],
   [`lcffol.ml`], [137], [200], [76/76],
   [`tactics.ml`], [140], [167], [15/15],
+  [`limitations.ml`], [375], [461], [19/19],
 )
