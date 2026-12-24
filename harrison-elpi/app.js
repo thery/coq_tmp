@@ -3,9 +3,9 @@
 // fresh one is started (it reloads the Elpi files, about a second).
 // The query boxes are Monaco editors (monaco/monaco.js, loaded after the page:
 // until then they are plain text areas), checked by Elpi's language server (lsp.js).
-import { highlight, withLines } from './hl.js?v=3287d803fc';
-import { buildTrees, stepper } from './draw.js?v=3287d803fc';
-import * as lsp from './lsp.js?v=3287d803fc';
+import { highlight, withLines } from './hl.js?v=c6210f3731';
+import { buildTrees, stepper } from './draw.js?v=c6210f3731';
+import * as lsp from './lsp.js?v=c6210f3731';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -33,7 +33,7 @@ function setStatus(text, cls) {
 let worker, ready, nextId = 1, current = null;
 const queue = [];
 function startWorker() {
-  worker = new Worker('worker.js?v=3287d803fc');
+  worker = new Worker('worker.js?v=c6210f3731');
   setStatus('Starting Elpi (WebAssembly)…', 'busy');
   ready = new Promise((res, rej) => {
     worker.onmessage = ev => {
@@ -81,7 +81,7 @@ function showResult(box, r, check) {
   let status, cls, mark;
   if (r.stopped) { status = 'stopped'; cls = 'err'; mark = r.msg || 'stopped'; }
   else if (r.msg && !r.ok) { status = 'error'; cls = 'err'; mark = 'error'; }
-  else if (r.ok) { status = 'success'; cls = 'ok'; mark = check ? '✓ the expected result' : '✓ success'; }
+  else if (r.ok) { status = 'success'; cls = 'ok'; mark = '✓ success'; }
   else { status = 'failure'; cls = 'no'; mark = check ? '✗ not the expected result' : 'no solution'; }
   let h = '';
   if (r.out) h += `<pre class="out">${esc(r.out.trimEnd())}</pre>`;
@@ -295,11 +295,38 @@ const monacoReady = (async () => {
 // ------------------------------------------------------------- examples
 let EXAMPLES;
 const secs = t => t < 10 ? t.toFixed(1) + " s" : t < 120 ? Math.round(t) + " s" : (t / 60).toFixed(1) + " min";
-// The gallery of the test examples of a file. An example that takes more than SLOW
-// seconds natively (Elpi compiled, data/examples.json from the logs of the tests) is
-// shown in red with that time, and Run all leaves it out: in the browser it is
-// several times slower. A click loads it into the box with a warning and a
-// "Run anyway" button (time limit LONG_LIMIT). The examples named in the attribute
+// What a run computed, for the line of a test example: its printed lines without
+// those that only repeat the question (the input, the problem, the rules, the
+// timings, the progress of the searches; after a header that ends with ":", the
+// indented lines that follow it), and without the label of "LABEL : VALUE" (tt
+// and ff become true and false); if it
+// printed nothing, the values of its variables, or "yes" when it succeeded. The
+// expected result of Harrison's programs is in the query, never shown here.
+const echo = /^\s*(time\b|time of\b|\*\*\* |Input( equations)?:|Problem |Formula:|Clause:|Symbol |Equations assumed:|Goal:|Rules\b|Term:|Unify:|[pq]: |Order of the symbols:|\d+ basis elements and \d+ pairs$)/;
+function computed(r) {
+  if (r.stopped) return r.msg || "stopped";
+  if (r.msg && !r.ok) return r.msg;
+  const lines = [];
+  let block = false;
+  for (const l of (r.out || "").split("\n")) {
+    if (!l.trim() || block && /^\s/.test(l)) continue;
+    block = echo.test(l) && /:\s*$/.test(l);
+    if (!echo.test(l) && !/^[^:]* :$/.test(l.trim())) lines.push(l.trim().replace(/^[^:]* : /, ""));
+  }
+  if (lines.length === 1 && /^(tt|ff)$/.test(lines[0])) return lines[0] === "tt" ? "true" : "false";
+  return lines.length ? lines.join("\n") : (r.answer || "").trim() || (r.ok ? "yes" : "no solution");
+}
+// The gallery of the test examples of a file: one line per example, with its
+// question in plain words (q, from assets/questions.json; why, a sentence on what
+// it shows, for some) and, once it has run, what the run computed, then its mark:
+// ✓ success when the result is the one of Harrison's programs, which the query
+// checks. A click on a line runs it in the box under the list, which shows the
+// whole output and the Elpi query (it can be changed and run again); the box is
+// hidden until then, since the query contains the expected result. An example that
+// takes more than SLOW seconds natively (Elpi compiled, data/examples.json from the
+// logs of the tests) is shown in red with that time, and Run all leaves it out: in
+// the browser it is several times slower. A click shows a warning and a "Run
+// anyway" button (time limit LONG_LIMIT). The examples named in the attribute
 // data-nobrowser="NAME|NAME" of the gallery give a wrong result or an error in the
 // browser only (data-why says why), and those of data-nojs (data-why-js) in the
 // JavaScript build of Elpi only: they are shown the same way, with that reason.
@@ -314,13 +341,13 @@ async function examples(el) {
   const slow = list.filter(isSlow).length, notRun = slow + nob.size;
   el.innerHTML = `<div class="eh"><h4>All ${list.length} test examples</h4><span class="score"></span><span class="sp"></span>` +
     `<button class="iconbtn runall">Run all</button></div>` +
-    `<p class="explain">${el.dataset.intro} Click an example to load it into the box below and run it. A mark under its output says whether the result is the expected one. The expected result is written in the query: it is the result of Harrison\x27s programs, and where ours differs, the output says so.` +
-    (slow ? ` <span class="slowrule">${slow === 1 ? "One example, in red, takes" : `${slow} examples, in red, take`} more than ${SLOW} s natively (compiled Elpi; the time is on the button). In the browser they would take several times longer, so <b>Run all</b> leaves them out; click one to load it, then run it anyway if you wish.</span>` : "") +
+    `<p class="explain">${el.dataset.intro} Each line asks a question; run it (click it, or <b>Run all</b>) to see what Elpi computes. ✓ success means that it is the result of Harrison\x27s programs, which the query checks. A click also opens the example in a box under the list, with its whole output and its query, which you can change and run again.` +
+    (slow ? ` <span class="slowrule">${slow === 1 ? "One example, in red, takes" : `${slow} examples, in red, take`} more than ${SLOW} s natively (compiled Elpi; the time is on the line). In the browser they would take several times longer, so <b>Run all</b> leaves them out; click one, then run it anyway if you wish.</span>` : "") +
     [...new Set(list.filter(isNob).map(why))].map(w => { const k = list.filter(e => isNob(e) && why(e) === w).length;
       return ` <span class="slowrule">${k === 1 ? "One example, in red, does" : `${k} examples, in red, do`} not run here: ${w} <b>Run all</b> leaves ${k === 1 ? "it" : "them"} out.</span>`; }).join("") +
-    `</p><div class="chips ${list.length <= 30 ? "all" : ""}"></div>` +
-    `<div class="runner" data-main="${main}" data-title="Example"><textarea></textarea></div>`;
-  const chips = $(".chips", el), r = makeRunner($(".runner", el)), score = $(".score", el);
+    `</p><div class="exlist ${list.length > 12 ? "long" : ""}"></div>` +
+    `<div class="runner" data-main="${main}" data-title="Example" hidden><textarea></textarea></div>`;
+  const lines = $(".exlist", el), rb = $(".runner", el), r = makeRunner(rb), score = $(".score", el);
   r.set(list[0].goal);
   function warn(e) {
     r.box.innerHTML = isNob(e) ? `<div class="note slownote">This example does not run here: ${why(e)} <button class="iconbtn anyway">Run anyway</button></div>` :
@@ -328,20 +355,35 @@ async function examples(el) {
     r.box.dataset.status = "slow"; r.box.classList.add("show");
     return $(".anyway", r.box);
   }
-  const bs = list.map((e, i) => {
-    const b = document.createElement("button");
-    b.className = "ex" + (left(e) ? " slow" : ""); b.textContent = e.name; b.title = e.goal;
-    if (isNob(e)) b.title = "does not run here: not run by Run all\n" + e.goal;
-    if (isSlow(e)) { const t = document.createElement("span"); t.className = "nt"; t.textContent = secs(e.native); b.append(t); b.title = `over ${SLOW} s natively: not run by Run all\n` + e.goal; }
-    b.onclick = async () => {
-      bs.forEach(x => x.classList.remove("sel")); b.classList.add("sel"); r.set(e.goal);
-      if (left(e)) warn(e).onclick = async () => mark(b, await r.run(isSlow(e) ? LONG_LIMIT : undefined));
-      else mark(b, await r.run());
+  const rows = list.map(e => {
+    const row = document.createElement("div");
+    row.className = "ex" + (left(e) ? " slow" : ""); row.dataset.name = e.name;
+    row.innerHTML = `<span class="exq"></span><span class="exr"></span><span class="exm"></span>` + (e.why ? `<span class="exwhy"></span>` : "");
+    $(".exq", row).textContent = e.q || e.name;
+    if (e.why) $(".exwhy", row).textContent = e.why;
+    row.title = `${e.name}: click to run it`;
+    if (isSlow(e)) $(".exm", row).innerHTML = `<span class="nt">${secs(e.native)} natively</span>`;
+    if (isNob(e)) $(".exm", row).innerHTML = `<span class="nt">not run here</span>`;
+    row.onclick = async () => {
+      rows.forEach(x => x.classList.remove("sel")); row.classList.add("sel");
+      rb.hidden = false; r.set(e.goal);
+      if (left(e)) warn(e).onclick = async () => { running(row); fill(row, await r.run(isSlow(e) ? LONG_LIMIT : undefined)); };
+      else { running(row); fill(row, await r.run()); }
     };
-    chips.append(b);
-    return b;
+    lines.append(row);
+    return row;
   });
-  const mark = (b, res) => { if (!res) return; b.classList.remove("pass", "fail"); b.classList.add(res.ok ? "pass" : "fail"); };
+  const running = row => { row.classList.add("running"); $(".exr", row).textContent = "running…"; };
+  // the line of an example after a run: what it computed, the mark, the time
+  function fill(row, res) {
+    row.classList.remove("running");
+    if (!res) return;
+    row.classList.remove("pass", "fail"); row.classList.add(res.ok ? "pass" : "fail");
+    const got = computed(res), exr = $(".exr", row);
+    exr.textContent = got.replace(/\n/g, "  ·  "); exr.title = got;
+    $(".exm", row).innerHTML = `<span class="chip ${res.ok ? "ok" : "err"}">${res.ok ? "✓ success" : res.stopped ? "stopped" : res.msg ? "error" : "✗ not the expected result"}</span>` +
+      (res.stopped ? "" : `<span class="time">${res.ms < 1000 ? res.ms.toFixed(0) + " ms" : (res.ms / 1000).toFixed(1) + " s"}</span>`);
+  }
   let stopAll = false;
   const runAll = $(".runall", el);
   runAll.onclick = async () => {
@@ -351,11 +393,10 @@ async function examples(el) {
     for (const [i, e] of list.entries()) {
       if (stopAll) break;
       if (left(e)) continue;
-      bs[i].classList.add("running");
+      running(rows[i]);
       const res = await query(main, e.goal);
-      bs[i].classList.remove("running");
-      if (res.stopped && stopAll) break;
-      mark(bs[i], res); done++; if (res.ok) pass++;
+      if (res.stopped && stopAll) { rows[i].classList.remove("running"); $(".exr", rows[i]).textContent = ""; break; }
+      fill(rows[i], res); done++; if (res.ok) pass++;
       score.textContent = `${pass}/${done} passed` + (notRun ? `, ${notRun} not run` : "");
     }
     delete runAll.dataset.on; runAll.textContent = "Run all";
