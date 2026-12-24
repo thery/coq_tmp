@@ -598,7 +598,12 @@ files of ae453bdc) / after (18696604; same certificates on these six),
 in s: SYJ202+1.004 6.53 / 5.73, .005 73.9 / 53.7; SYJ204+1.006 1.92 /
 1.88, .007 2.84 / 2.64, .011 45.5 / 37.2, .012 97.9 / 77.7; the 15 other
 sample proofs (0.8 to 2.6 s) and the 18 tests (1.31 / 1.31) within
-0.1 s.
+0.1 s. Conversion to `icheck` (toicheck), median of 5 interleaved runs on
+one E-core, before (ae453bdc) /
+after (d8631240): SYJ202+1.004 0.653 / 0.679, .005 6.53 / 6.74;
+SYJ204+1.006 0.115 / 0.115, .007 0.241 / 0.248, .011 4.94 / 5.12, .012
+10.95 / 10.74 (18696604, which ranked the nodes of every extension
+clause, was 5 to 19 % slower on the five first).
 
 *Building the database* (`with-index`) took time quadratic in the size of
 the problem until 23 December: `std.findall (leaf-of Cs _ _)` returns
