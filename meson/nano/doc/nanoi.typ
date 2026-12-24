@@ -7,12 +7,12 @@
 #align(center)[
   #text(size: 16pt, weight: "bold")[nanoi: nanoCoP-i 2.0 in λProlog]
   #v(2pt)
-  `meson/nano` (branch `meson-nanoi`)
+  `meson/nano`
 ]
 
 `nanoi.elpi` is a port of Otten's nanoCoP-i 2.0, a non-clausal connection
 prover for intuitionistic first-order logic, to λProlog, run with the
-standalone Elpi interpreter (Elpi 3.7.1). The port is meant to be
+standalone Elpi interpreter (Elpi 4.1.1). The port is meant to be
 *faithful*: the same matrix, the same proof steps in the same order, the
 same strategy schedule, the same pruning and the same prefix unification.
 It is not a transliteration: the Prolog devices are replaced by λProlog
@@ -22,8 +22,9 @@ steps of both provers are counted, and on two problems the full
 sequences of steps are compared (@results).
 
 The propositional certificates are translated into certificates of the
-Rocq checker `icheck` (`MesonIConn.v`, branch `meson-sound`) and checked
-by Rocq.
+Rocq checker `icheck` (`../MesonIConn.v`) and checked by Rocq; a checked
+certificate gives a Rocq proof of the formula without axiom (@results).
+The first-order certificates are not checked.
 
 Source read: `nanocopi20_swi.pl` and `nanocopi.sh` (nanoCoP-i 2.0,
 #link("http://www.leancop.de/nanocop-i/")[leancop.de/nanocop-i], GPL); no
@@ -122,12 +123,12 @@ Clauses bind their variables with λProlog binders; a copy is an
 application to new variables, as in `nano.elpi`:
 
 ```
-type lit pol -> form -> pstr -> pos -> elem.  % A^P, its prefix and position
-type mat pos -> list clause -> elem.          % a nested matrix
-type cla pos -> body -> clause.               % a clause and its position
-type bx pstr -> (ind -> body) -> body.        % a term variable, its prefix
-type bv pos -> (pre -> body) -> body.         % a prefix variable, its node
-type bd list elem -> body.                    % the elements
+symb lit : pol -> form -> pstr -> pos -> elem. % A^P, its prefix and position
+symb mat : pos -> list clause -> elem.         % a nested matrix
+symb cla : pos -> body -> clause.              % a clause and its position
+symb bx : pstr -> (ind -> body) -> body.       % a term variable, its prefix
+symb bv : pos -> (pre -> body) -> body.        % a prefix variable, its node
+symb bd : list elem -> body.                   % the elements
 ```
 
 A prefix constant and a Skolem term are named by the position of their
@@ -185,10 +186,9 @@ start M C :-
   (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Cs), solve C.
 ```
 
-The first version of nanoi solved prefix equations eagerly, with a
-complete string solver, because R1-R10 fail on $[a, V, b] = [W, b]$
-(which has the solution $W = a V$). The faithful port does not need it:
-the prefix variables stay unbound until `solve`, as in nanoCoP-i, and such
+R1-R10 fail on $[a, V, b] = [W, b]$ (which has the solution
+$W = a V$), so a solver called during the search would need a complete
+string unification. nanoi does not need one: the prefix variables stay unbound until `solve`, as in nanoCoP-i, and such
 equations do not arise; this is checked on the problems below, which give
 the same steps and the same result as nanoCoP-i. `tunify-test.elpi`
 compares the number of solutions of `tunify` on ten equations with the
@@ -246,13 +246,13 @@ Prolog devices kept: cuts (restricted backtracking, committed choices),
 = Certificates
 
 ```
-type cc pos -> list val -> list (pair ind pstr) -> list cert -> clause-cert.
-type eqn pstr -> pre -> pstr -> eqn.      % S·W = T, S of polarity 1
-type c-start clause-cert -> cert.
-type c-mat pos -> clause-cert -> cert.    % decomposition: the clause taken
-type c-lem pos -> pstr -> cert.           % lemma: the literal's prefix
-type c-red pos -> pos -> eqn -> cert.     % reduction: the path literal
-type c-ext pos -> pos -> clause-cert -> eqn -> list val -> cert.
+symb cc : pos -> list val -> list (pair ind pstr) -> list cert -> clause-cert.
+symb eqn : pstr -> pre -> pstr -> eqn.      % S·W = T, S of polarity 1
+symb c-start : clause-cert -> cert.
+symb c-mat : pos -> clause-cert -> cert.    % decomposition: the clause taken
+symb c-lem : pos -> pstr -> cert.           % lemma: the literal's prefix
+symb c-red : pos -> pos -> eqn -> cert.     % reduction: the path literal
+symb c-ext : pos -> pos -> clause-cert -> eqn -> list val -> cert.
   % extension: the literal, the e-clause, the variables of the way
 ```
 
@@ -301,16 +301,14 @@ accepts all of them, and rejects one with a constant changed.
 classical-only or invalid formulas, 10 first-order theorems and 7
 first-order classical-only formulas. `./testi.sh`: all 46 as expected.
 
-*Search fingerprint.* `steps` in `nanobench/benchi.elpi` (`elpi -I ../nano -I .
+*Search fingerprint.* `steps` in `nanobench/benchi.elpi` (`elpi -I .
 -exec steps FILE -- STAGE` in `nanobench`) counts, on a proved problem, the
 literals the search tries to close and the extension candidates it takes
 from the database. On the 21 proofs of the sample below the second count
 is nanoCoP-i's extension count where we have it (SYJ202+1.005 6354,
-SYJ204+1.011 4187, SYJ204+1.012 8295, SYJ205+1.020 1165). Both counts are
-unchanged, on all 21, by the cleaning pass of 23 December.
+SYJ204+1.011 4187, SYJ204+1.012 8295, SYJ205+1.020 1165).
 
-*Same steps as nanoCoP-i.* (The counts below were measured again after the last
-changes, one job.) Otten's prover was run with counters added
+*Same steps as nanoCoP-i.* Otten's prover was run with counters added
 (extensions, reductions, final unifications) and with one setting at a
 time. With setting 1 (`cut, comp(6)`), 20 s, on the 40 ILTP problems of
 the sample below, every problem proved by both has the same three counts
@@ -340,8 +338,7 @@ shared machine (load about 3 on 14 cores). Both prove 21:
   [SYJ201+1.002/.005/.007/.015/.020, SYJ202+1.009, SYJ203+1.008/.010/.012/.020, SYJ204+1.015/.017/.018, SYJ206+1.005/.006/.010/.013/.017], [timeout], [timeout], [–], [–],
 )
 
-Of the 10 problems that only nanoCoP-i proved with the first version of
-nanoi, 9 are now proved. The two differences are speed, not search:
+The two differences are speed, not search:
 
 - SYJ203+1.003: the same steps, but nanoi is slower. Setting 1 alone:
   nanoCoP-i takes 9.8 s CPU, 6.1 s of it in the 23920 final unifications;
@@ -352,25 +349,27 @@ nanoi, 9 are now proved. The two differences are speed, not search:
   of output with the leanTPTP proof format of the run script).
 
 On SYJ204+1.012 (8295 extensions, same steps) nanoi needs 1.75 s CPU, close
-to the 2.35 s of stage 1: in an earlier run under load 15 it missed stage 1
-and was proved at stage 12.
+to the 2.35 s of stage 1: in a run under load 15 it missed stage 1 and
+was proved at stage 12.
 
-*Rocq.* `nanobench/rocqi.sh` on the 21 proofs of the sample (23 December, after
-the two fixes below; 4 GB per run, 1 job, load about 8): all 21
-certificates are accepted by Rocq (`nanobench/results/nanoi-rocq-sample21.txt`).
-Rerun after the cleaning pass (same day, load 8 to 10): again 21/21, with
-the same Rocq files and times within 10 %.
+*Rocq.* `nanobench/rocqi.sh` on the 21 proofs of the sample (4 GB per
+run, 1 job, load about 8): all 21 certificates are accepted by Rocq
+(`nanobench/results/nanoi-rocq-sample21.txt`).
 18 convert in at most 1.3 s and 82 MB and are checked in at most 4.6 s;
 the three largest: SYJ204+1.011 conversion 7.4 s / 412 MB, Rocq 38 s /
 1.2 GB; SYJ202+1.005 15 s / 787 MB, Rocq 59 s / 1.6 GB (3122
 connections, 120 `ILem`); SYJ204+1.012 15 s / 923 MB, Rocq 87 s / 2.2 GB.
-Before, 19 were accepted and 2 not produced: SYJ202+1.005 (120 lemma
-uses, expanded since `icheck` had no lemma rule: out of 8 GB in 6
-minutes) and SYJ205+1.020. What `icheck` proves: the formula is forced
-in every finite Kripke model (`icheck_sound`), not yet a Rocq proof of
-the Prop goal (that needs phase B2 of SOUNDNESS-PLAN.md). The conversion
-is not linear: on SYJ205+1.012 to .020 the time grows about as the
-square of the certificate (`gpre` walks from the root at each use).
+Without the lemma rules of `icheck` (lemmas expanded), SYJ202+1.005 (120
+lemma uses) ran out of 8 GB. What Rocq proves: a certificate accepted by
+`icheck` gives the formula forced in every world of every finite Kripke
+model (`icheck_sound`, `../MesonIConn.v`), hence true in Prop for every
+interpretation of its atoms by propositions (`fmp_complete`,
+`icheck_fsem`, `../IPCFmp.v`, constructive finite-model completeness);
+`Print Assumptions`: no axiom. The Rocq files that `toicheck.elpi`
+prints state only `icheck F T`, not the Prop formula, and no tactic runs
+nanoi on a Rocq goal. The conversion is not linear: on SYJ205+1.012 to
+.020 the measured time grows about as the square of the certificate
+(`gpre` walks from the root at each use).
 
 *Prefix terms are DAGs.* SYJ205+1.020 has no lemma, but its conversion
 used 7.3 GB and more than 290 s while the search uses 20 MB. Cause,
@@ -388,28 +387,32 @@ reads only that copy: SYJ205+1.012 / .014 / .016 / .020 convert in 0.04 /
 is accepted by Rocq (1.7 s). Lemmas are found by the ground prefix (equal
 ground prefixes is what `icheck` checks).
 
-*Speed.* Measured on these problems nanoi is about 6 times slower than
-nanoCoP-i on SWI-Prolog for the same steps. Removing arithmetic from the
-loop (unary limit), indexing the database and keeping the lemma facts
-small were needed to get there.
+*Speed.* Compared with nanoCoP-i on SWI-Prolog on two problems only:
+on SYJ203+1.003 (setting 1, same 23920 final unifications) nanoi takes
+about 6 times nanoCoP-i's CPU time; on SYJ205+1.020 (same 1165
+extensions) nanoi is faster, nanoCoP-i spending most of its 15 s printing
+the proof. There is no comparison over a sample. The unary limit (no
+arithmetic in the loop), the database key and small lemma facts are each
+needed (Deviations above).
 
-*Building the database* (`with-index`) took time quadratic in the size of
-the problem until 23 December: `std.findall (leaf-of Cs _ _)` returns
-copies of its goal, so each of the literals came with a copy of the whole
-matrix `Cs`. On ALG200+1 (1428 literals, each copy 1.6 million characters
-printed) it took 24 s of the 26 s nanoi needed at stage 1, where nanoCoP-i
-proves the problem in 0.42 s (7 extension candidates); the stages of the
-10 s schedule (2 s, then 1 s) never got to the search. The goal is now
-`leaf-in P E`, a clause given with `==>` that reads `Cs` from its context:
-0.15 s for the same database in the same order (same certificates on the
-46 tests of `testi.sh`). `index-test.elpi` checks it on a table of 1374
+*Building the database* (`with-index`). `std.findall` returns copies of
+its goal: with the goal `leaf-of Cs _ _` each literal would come with a
+copy of the whole matrix `Cs`, a time quadratic in the size of the
+problem (on ALG200+1, 1428 literals: 24 s, where nanoCoP-i proves the
+problem in 0.42 s). The goal is `leaf-in P E`, a clause given with `==>`
+that reads `Cs` from its context, so the copies are of the literals only:
+0.15 s on ALG200+1, the same database in the same order. `index-test.elpi` checks it on a table of 1374
 literals.
 
 = What is left
 
-- Speed (about 6 times slower than nanoCoP-i for the same steps).
+- Speed: no comparison with nanoCoP-i over a sample; on SYJ203+1.003
+  nanoi is about 6 times slower for the same steps.
 - First-order certificates have no checker (`icheck` is propositional);
-  design in `FO-CHECK.md` (branch meson-sound), not implemented.
+  design in `../../FO-CHECK.md`, where the classical checker (`fcheck`,
+  for nano) is done and the intuitionistic one is not.
+- No tactic runs nanoi on a Rocq goal, and the printed Rocq files state
+  `icheck F T`, not the Prop formula.
 - A lemma that no fact closes (its reused literal comes after it in
   `icheck`'s order) is still expanded: once on the 18 tests and the 21
   sample proofs (SYJ107+1.003).
@@ -419,4 +422,5 @@ literals.
   small change. A local try, `isibs` keeping the path literals that still
   cover the current node, was slower (SYJ204+1.012: 18.7 s against 13.2 s,
   one run each, load 8) and was dropped.
-- The earlier full ILTP runs (first version of nanoi) were not redone.
+- The full propositional ILTP run (`nanobench/results/nanoi-prop.txt`)
+  is from an earlier version of nanoi; it was not redone with this one.
