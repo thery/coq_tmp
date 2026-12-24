@@ -395,8 +395,10 @@ name of the symbol:
   Of the model, the proof uses: `≤` reflexive (only for the default
   `f_c w = w`) and transitive, the valuation monotone; persistence of
   forcing for compound formulas is not used.
-- *Not done:* translation of nanoCoP-i's output (Otten 2021, section 3.6)
-  to `icert`.
+- *Translation:* nanoi's certificates (nanoi is a port of nanoCoP-i
+  that returns a certificate; nanoCoP-i's own output, Otten 2021,
+  section 3.6, is not translated) are translated to `icert` by
+  nano/toicheck.elpi (nano/doc/nanoi.typ).
 
 **Literature for B2** (details in [LITERATURE.md](LITERATURE.md), section
 "Constructive completeness of IPC for finite Kripke models"): no Rocq/Coq
