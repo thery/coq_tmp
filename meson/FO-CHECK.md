@@ -387,3 +387,58 @@ analogy, not measurements.
     the baseline run being the translator of the commit before).
     `FBetaOne` and the one-clause step appear in none of the 140 final
     certificates (as before for the step: it is tested by `g6`, `g7`).
+- **Shared ground terms (24 December, branch nano-equality).**  nano's
+  terms are DAGs: from `p(c, z0)` and `∀x n. p(x, n) ⇒ p(f(x, x), s(n))`,
+  the witness of `∃y. p(y, s^k(z0))` has k distinct subterms but 2^k
+  nodes as a tree, and the checker compared trees.
+  - MesonFCheck.v: a certificate is `(objs, t)`, a table `objs` of
+    entries (`OSk q e`: the Skolem term of the δ node at `q`, `e` the
+    values of all quantifiers above it; `OApp g us`: the symbol `g`
+    applied to `us`) and the walk `t`; ground terms (`gterm`) are `GDef`
+    or `GObj j`, an index in the table; an entry refers only to earlier
+    ones (`wf_obj`).  Terms are compared by index (`gsame` looks up each
+    application in the table); the leaves (`FTrue`, `FConn`, `FLem`)
+    check that the δ entries of the environments they compute are in the
+    table (`gok`).  Soundness: the entries get their values one after the
+    other (`witness` over the indices, `Wobj`).  `fcheck_sound`,
+    `nanof_sound`, `nanos_sound`: `Print Assumptions` shows `classic`
+    only.
+  - tofcheck.elpi: the table is an open list extended in place (entries
+    of abandoned branches go away on backtracking), terms are interned
+    from nano's DAG with a memo, δ positions are kept reversed in the
+    keys (printed forward).
+  - The first version (a second pass `fsk_el` collecting the
+    environments, the table in an Elpi safe) was about twice as slow on
+    the large problems (unpaired run, CSR050+2 over the 60 s conversion
+    limit); removing the pass on both sides brought it back.
+  - Tests: make (tests/FCheck.v, tests/Nano.v, tests/NanoPelletier.v),
+    nanocheck/test.sh 48 of 48 accepted.
+  - TPTP sample, paired run (for each problem the translator and checker
+    of the commit before (db74bc05~1), then the new ones, one after the
+    other, pinned to CPU 8, CPU seconds): 140 of 140 accepted by both.
+    Conversion 294.8 → 301.7 s in all (+2.4%), Rocq 335.0 → 331.4 s
+    (−1.1%); per problem the ratio new/old of conversion + Rocq is 0.92
+    to 1.17 (SWV094+1 and NLP004+1 1.17, SET974+1 0.92); at most
+    CSR050+2: conversion 50.3 → 48.6 s, Rocq 48.7 → 46.6 s.
+  - The f(x, x) family above (nano, empty settings, same paired run, CPU
+    seconds, peak MB; limit 4 GB):
+
+    | k | conversion old | new | Rocq old | new |
+    |---|---|---|---|---|
+    | 12 | 1.2 s | 0.4 s | 9.1 s, 524 MB | 1.1 s, 319 MB |
+    | 13 | 2.3 s | 0.4 s | 17.3 s, 675 MB | 1.1 s, 325 MB |
+    | 14 | 4.4 s | 0.5 s | 34.0 s, 1003 MB | 1.1 s, 331 MB |
+    | 15 | 8.8 s | 0.6 s | 71.2 s, 1732 MB | 1.2 s, 337 MB |
+    | 16 | 18.7 s | 0.8 s | 153.5 s, 3216 MB | 1.2 s, 343 MB |
+    | 17 | 35.2 s | 1.4 s | out of memory after 146.6 s | 1.2 s, 349 MB |
+    | 18 | 74.8 s | 2.4 s | out of memory after 171.2 s | 1.2 s, 355 MB |
+
+    The old check doubles with k; the new Rocq check stays at 1.1-1.2 s
+    (mostly loading the libraries), its certificate 3.9 kB at k = 16
+    (old: 3.8 MB).  The new conversion still grows (0.4 → 2.4 s), from
+    nano's search and the translation of its certificate, not measured
+    apart.  SYJ018+1 (FOF, classical, nano proves it): old conversion
+    13.3 s, Rocq out of memory after 125.9 s; new 0.6 s and 1.2 s.
+  - nanocheck/tptp-check.txt rerun with this version (nanocheck/rocq.sh
+    pinned to CPU 8, wall seconds): 140 of 140 accepted, conversion
+    307 s, Rocq 334 s in all, at most 47 s (CSR050+2).
