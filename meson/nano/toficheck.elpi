@@ -283,16 +283,33 @@ lit-key S X P (ga K Gs) W :-
 % --------------------------------------------------------- nanoi's values
 
 % [gterm-of T G]: the ground term of nanoi's term T; a free variable is the
-% constant after the function symbols.
+% constant after the function symbols.  nanoi's values are DAGs (SYJ018+1:
+% x(k+1) = f(x_k, x_k), 2^16 nodes as a tree), so the walk keeps the
+% subterms already converted in a list, found again by a unification probe
+% (not (not (K = T))): Elpi's unification answers at once on the same
+% subterm in memory, so each shared subterm is converted once.  The probe
+% binds nothing; with free variables it could match a different subterm,
+% which would only give a certificate that Rocq rejects.
 pred gterm-of ind -> gterm.
-gterm-of T G :- var T, !, std.length {fsyms} N, mk-fun N [] G.
-gterm-of (sk Q Vs _) (gobj J) :- !,
-  rpos Q X, scope X {std.rev Vs} (st E W), obj-get (obj X E W) J.
-gterm-of T G :- gterm-app T N Gs, mk-fun N Gs G.
+gterm-of T G :- gterm-m T [] G _.
 
-pred gterm-app any -> int, list gterm.
-gterm-app T N Gs :- constant T H Args,
-  index-of {fsyms} {std.any->string H} N, std.map Args gterm-of Gs.
+kind gmemo type.
+type gm any -> gterm -> gmemo.
+
+pred gterm-m any, list gmemo -> gterm, list gmemo.
+gterm-m T M G M :- var T, !, std.length {fsyms} N, mk-fun N [] G.
+gterm-m T M G M :- gmemo-find M T G, !.
+gterm-m (sk Q Vs _ as T) M (gobj J) [gm T (gobj J)|M] :- !,
+  rpos Q X, scope X {std.rev Vs} (st E W), obj-get (obj X E W) J.
+gterm-m T M G [gm T G|M1] :- constant T H Args,
+  index-of {fsyms} {std.any->string H} N, gterm-ms Args M Gs M1, mk-fun N Gs G.
+
+pred gterm-ms list any, list gmemo -> list gterm, list gmemo.
+gterm-ms [] M [] M.
+gterm-ms [T|Ts] M [G|Gs] M2 :- gterm-m T M G M1, gterm-ms Ts M1 Gs M2.
+
+pred gmemo-find list gmemo, any -> gterm.
+gmemo-find [gm K G0|M] T G :- if (not (not (K = T))) (G = G0) (gmemo-find M T G).
 
 % [pv-world W V W1]: W1 is the ground prefix W followed by the value V of
 % a prefix variable: each constant keyed by the prefix before it.
