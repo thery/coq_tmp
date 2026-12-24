@@ -23,7 +23,8 @@ sequences of steps are compared (@results).
 
 The propositional certificates are translated into certificates of the
 Rocq checker `icheck` (`MesonIConn.v`, branch `meson-sound`) and checked
-by Rocq.
+by Rocq; the first-order ones into certificates of `ficheck`
+(`MesonFICheck.v`, @ficheck).
 
 Source read: `nanocopi20_swi.pl` and `nanocopi.sh` (nanoCoP-i 2.0,
 #link("http://www.leancop.de/nanocop-i/")[leancop.de/nanocop-i], GPL); no
@@ -295,6 +296,86 @@ propositional problems of `problems-i.elpi`; Rocq (`by vm_compute`)
 accepts all of them, and rejects one with a constant changed.
 `nanobench/rocqi.sh` does the same for proved ILTP problems (@results).
 
+== Translation to `ficheck` (first order) <ficheck>
+
+`ficheck` (`MesonFICheck.v`) is the first-order version of `icheck`
+designed in `FO-CHECK.md`: the walk of `fcheck` (`MesonFCheck.v`, γ and
+δ nodes with one child) with prefixes. A certificate is a pair: a table
+of objects and the walk. Object $j$ has the key $(q, e, w)$: a node $q$,
+the values $e$ of the quantifiers above it (innermost first) and the
+ground prefix $w$ before it; a ground prefix is the object of its last
+constant (`None`: empty). The object of a ⇒$""^0$ node is a prefix
+constant, that of a ∀$""^0$ node is both a prefix constant and a Skolem
+term, that of a ∃$""^1$ node a Skolem term. Keys refer only to earlier
+objects, so terms stay small (nanoi's terms are DAGs whose trees can grow
+exponentially). An instance gives each γ node a ground term and each
+prefix variable (∀$""^1$, ⇒$""^1$) a ground prefix, by position.
+
+The walk computes the state (values of the quantifiers, ground prefix)
+at each node; it fails if a prefix variable does not extend the prefix
+of its node, or if a γ value breaks the domain condition (nanoi's
+`addco`: each Skolem term in it was made at an initial part of the
+prefix of the variable), or if a key has no object. A connection needs
+equal ground atoms and the prefix of the literal of polarity 1 an
+initial part of the other one. The extension clause is `isibs` of
+`icheck` with states in place of ground prefixes; no lemma rule, no stop
+rule.
+
+`ficheck_sound` (no assumption but `classic`): a checked certificate of
+`f` gives `forces w [] f` at every world `w` of every Kripke model with
+cumulative non-empty domains (a preorder `le`, domains growing along
+`le`, functions closed in each domain, predicates growing along `le`).
+`ficheck_holds`: the one-world model gives `holds d0 F P [::] f`, the
+Prop meaning, for every domain, element, functions and predicates. The
+proof builds the objects' values (an element and a world for each) with
+`witness` of `MesonFTerm.v`, one object after the other, and follows
+`fcheck_sound`'s path argument. `classic` is used to choose a world
+where a formula is not forced and to argue by contradiction.
+
+`toficheck.elpi` makes the walk from a nanoi certificate, after `solve`
+has bound the variables, as `toicheck.elpi` does:
+
+- instances come from the variables of the clauses (`cc`, root first; a
+  ∀$""^1$ gives its prefix variable then its term variable) and, for an
+  extension, from the variables of the way (`c-ext`); a term variable
+  left free gets a new constant;
+- the value $V$ of a prefix variable is read as a string after the
+  prefix $w$ of its node: each constant `pc Q Vs` becomes the object of
+  the key (Q, values of `Vs` at Q, prefix so far), so equal strings give
+  equal objects; a Skolem term `sk Q Vs Pre` is the object of Q with
+  the state that `Vs` gives;
+- the extension clause is recomputed with `isibs` (states compared at the
+  child taken) and its elements get nanoi's proofs by position (groups,
+  as in `toicheck`); a reduction connects to nanoi's path literal, or,
+  in an expanded lemma, to any path literal with the complementary ground
+  atom and a compatible prefix (the reused literal was on the path during
+  its own proof; at the new place the literal that reuses it is);
+- ground terms are hash-consed: an application is an entry of a term
+  table whose arguments are earlier entries, so equal terms are compared
+  in constant time, and the Rocq file shares them through definitions
+  (on SYJ018+1 the values are (k+1) = f(x_k, x_k) trees of up to
+  ^16);
+- a lemma is expanded: the certificate of the literal it reuses (same
+  polarity, ground atom and ground prefix) is translated again at the
+  new place.
+
+What Rocq checks: the certificate against the formula `f` printed by the
+translation, by `vm_compute` of `ficheck`, and so (`ficheck_sound`)
+that `f` is forced in every Kripke model with cumulative domains, and
+(`ficheck_holds`) true in Prop. What it does not check: nanoi's search,
+the TPTP translation (`tptp2elpi`) and `toficheck.elpi`, which are
+untrusted (a wrong output is rejected, not believed); that `f` is the
+TPTP problem (no reification of a Rocq goal here). Trusted: the kernel,
+its virtual machine and the axiom `classic`.
+
+*Checked.* `ficheck-test.elpi` prints a Rocq file for the first-order
+problems of `problems-i.elpi`: f01–f10 (valid) are all translated and
+all accepted by Rocq (`by vm_compute`), and f01 with one prefix value
+changed is rejected; d01–d07 (not intuitionistic theorems) have no nanoi
+proof, so nothing to check. `nanobench/rocqfi.sh` (`make tptp-ficheck`)
+does the same for the first-order ILTP problems nanoi proves
+(@results).
+
 = Tests and results <results>
 
 `problems-i.elpi`: 18 intuitionistic propositional theorems, 11
@@ -405,11 +486,29 @@ proves the problem in 0.42 s (7 extension candidates); the stages of the
 46 tests of `testi.sh`). `index-test.elpi` checks it on a table of 1374
 literals.
 
+*First-order Rocq checks.* Problem set: the 153
+first-order problems that nanoi proves in its 200-problem ILTP v1.1.2
+sample (`nanobench/results/nanoi-fo-sample.txt`, list
+`nanobench/lists/iltp-fo-sample.list`). `nanobench/rocqfi.sh` (24
+December; nanoi rerun with the stage that proved each problem, then
+`toficheck`, then `rocq compile`; 4 GB per run, `nice -n 19`, one job,
+load 8 to 10): *153 accepted, 0 rejected, 0 without certificate*
+(`nanobench/results/nanoi-fo-ficheck.txt`). Conversion (search,
+translation, printing): 127 s in all, at most 24.6 s and 2.3 GB
+(SYJ018+1). Rocq: 734 s in all, median 0.94 s; SYJ018+1 476 s (terms of
+^16 compared as trees), then SYJ002+1.019 26 s, SYJ002+1.017
+16 s, SYJ204+1.010 15 s; at most 672 MB. A first run, before the two
+fixes of the translation, accepted 151: SYJ107+1.003 had no certificate
+(the expanded lemma reduces to the reused literal, not on the path at
+the new place) and SYJ018+1 did not convert in 300 s (terms compared
+as trees in the translation).
+
 = What is left
 
 - Speed (about 6 times slower than nanoCoP-i for the same steps).
-- First-order certificates have no checker (`icheck` is propositional);
-  design in `FO-CHECK.md` (branch meson-sound), not implemented.
+- First-order: `ficheck` checks all 153 sample proofs (@results),
+  but SYJ018+1 takes 476 s in Rocq: `ficheck` compares its terms of
+  ^16 as trees (sharing them in the checker is not done).
 - A lemma that no fact closes (its reused literal comes after it in
   `icheck`'s order) is still expanded: once on the 18 tests and the 21
   sample proofs (SYJ107+1.003).

@@ -292,3 +292,31 @@ analogy, not measurements.
   plus about 15 crafted by hand: the same certificate every time (the
   rule fires, but the proofs found close the literal otherwise).  So
   that case of `isibs` and of the translation is still not tested.
+- **Intuitionistic checker done (24 December).** MesonFICheck.v:
+  `ficheck`, with prefixes, prefix substitution, the domain condition on
+  Skolem terms and an object table (key: node, values of the
+  quantifiers above it, ground prefix before it; ground prefixes are
+  objects, keys refer only to earlier objects); `ficheck_sound`: a
+  checked certificate of `f` gives `forces w [::] f` at every world of
+  every Kripke model with cumulative non-empty domains (Prop-valued
+  forcing); `ficheck_holds`: the one-world model gives `holds d0 F P
+  [::] f`. `Print Assumptions` of both: `classic` only. The objects'
+  values come from `witness` (MesonFTerm.v); the path argument is that of
+  `fcheck_sound`. No lemma rule, no stop rule: the translation expands
+  nanoi's lemmas.
+- Translation: nano/toficheck.elpi (nanoi's certificate → `ficheck`
+  certificate). A prefix variable's value is read as a string (each
+  constant keyed by the prefix before it); ground terms are hash-consed
+  and shared through Rocq definitions. Tests: f01-f10 of
+  nano/problems-i.elpi all accepted (d01-d07: nanoi finds no proof);
+  the 153 first-order problems nanoi proves in its 200-problem ILTP
+  sample (nanobench/results/nanoi-fo-sample.txt): **153 accepted, 0
+  rejected, 0 without certificate** (nanobench/rocqfi.sh, `make
+  tptp-ficheck`, results nanobench/results/nanoi-fo-ficheck.txt). Rocq:
+  734 s in all, median 0.94 s, of which SYJ018+1 476 s (terms of 2^16
+  nodes, compared as trees by the checker). Details: nano/doc/nanoi.typ.
+- What Rocq checks: the printed certificate against the printed formula
+  `f` (`vm_compute` of `ficheck`), hence `f` forced in every Kripke model
+  with cumulative domains and true in Prop. Not checked (untrusted):
+  nanoi's search, the TPTP translation, toficheck.elpi; that `f` is a
+  Rocq goal (no tactic for nanoi yet). Trusted: kernel, VM, `classic`.
