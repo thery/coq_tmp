@@ -402,7 +402,8 @@ slip was fixed in nano earlier). On JNKS1487+1 nanoi took 1,211 steps
 where nanoCoP-i took 1,217 (stages 2, 5, 6, 7) and 1,823 against 1,826
 (stage 1). With the fix the 38 pilot stages, the 46 tests, their 28
 certificates and the 21 sample proofs (steps and Rocq files) are
-unchanged.
+unchanged. The 21 Rocq files of these code changes all compile
+(`rocq compile`, `icheck` by `vm_compute`, 21 of 21).
 
 *The 40-problem sample* (`~/claudeExp/nanocop-run/iltp-prop-sample40.list`,
 ILTP v1.1.2 propositional theorems), Otten's 12-stage schedule, $T = 10$ s
