@@ -1,0 +1,28 @@
+% What the test drivers share (test.elpi, testi.elpi and their -search
+% versions): [one Name] runs the prover on a problem and prints its name,
+% the verdict and the time; [problems] lists the problems.  Each driver
+% accumulates a prover and its problems, then this file, and gives
+% [proves F], the prover run on F.
+
+pred proves form.
+
+% [verdict E R S]: S compares the result R with the expected one E.
+pred verdict expect, expect -> string.
+verdict valid valid "ok".
+verdict invalid invalid "ok".
+verdict valid invalid "MISSED".
+verdict invalid valid "UNSOUND".
+
+pred one list string.
+one [Name] :- not (problem Name _ _), print Name "unknown problem".
+one [Name] :-
+  problem Name E F,
+  std.time (if (proves F) (R = valid) (R = invalid)) T,
+  verdict E R V,
+  print Name V T.
+
+pred problems list string.
+problems _ :- std.forall {std.findall (problem _ _ _)} print-name.
+
+pred print-name (pred).
+print-name (problem N _ _) :- print "name" N.

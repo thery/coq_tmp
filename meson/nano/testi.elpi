@@ -1,30 +1,11 @@
-% Test driver: [one Name] runs nanoi on a problem and prints its name, the
-% verdict and the time; [problems] lists the problems; [show Name] prints the
-% certificate.
+% Test driver of nanoi (./testi.sh): test-driver.elpi's [one Name] and
+% [problems], path limit 12; [show Name] prints the certificate.
 
 accumulate nanoi.
 accumulate problems-i.
+accumulate test-driver.
 
-% [verdict E R S]: S compares the result R with the expected one E.
-pred verdict expect, expect -> string.
-verdict valid valid "ok".
-verdict invalid invalid "ok".
-verdict valid invalid "MISSED".
-verdict invalid valid "UNSOUND".
-
-pred one list string.
-one [Name] :- not (problem Name _ _), print Name "unknown problem".
-one [Name] :-
-  problem Name E F,
-  std.time (if (bound 12 ==> nanoi F _) (R = valid) (R = invalid)) T,
-  verdict E R V,
-  print Name V T.
-
-pred problems list string.
-problems _ :- std.forall {std.findall (problem _ _ _)} print-name.
-
-pred print-name (pred).
-print-name (problem N _ _) :- print "name" N.
+proves F :- bound 12 ==> nanoi F _.
 
 pred show list string.
 show [Name] :- problem Name _ F, nanoi F C, !, print C.

@@ -70,7 +70,8 @@ files of meson are not touched. `kind`/`type` kept (Elpi 3.7.1 rejects
 
 ## Generated search (elpi-erase)
 
-`elpi-erase` (branch elpi-erase, 4bdde794) accepts the cleaned files.
+`elpi-erase` (branch elpi-erase, 4bdde794) accepts nano.elpi and, since
+the restructuring below, nanoi.elpi.
 
 - nano: `nano.elpi`'s hook typed `stat` (`typeabbrev stat prop`, `type
   extended stat`); `elpi-erase -erase cert,stat nano.elpi` gives the code
@@ -104,9 +105,30 @@ files of meson are not touched. `kind`/`type` kept (Elpi 3.7.1 rejects
   (on failed branches too) instead of once at the end: SYJ202+1.005
   0.47-0.59 s → 0.53-0.67 s, SYJ204+1.011 0.75-0.78 s → 0.82-0.98 s
   (about +10 %, 3 runs only, load about 5).
-- The drivers (`test-search`, `testi-search`, `bench-search`,
-  `benchi-search`) cannot be generated: elpi-erase reads one level of
-  `accumulate`; they stay hand-made.
+- The drivers (branch nano-erase): not generated, made thin instead.
+  A search driver differs from its full driver by the prover it
+  accumulates, the call (`nano F _` / `nano F`) and the commands that
+  print a certificate (`show`, `rocq`, `steps`, which redefines `close`
+  with its certificate argument). elpi-erase could generate it only with
+  three new features: following accumulate chains (it reads one level;
+  test.elpi → nano → nano-core is two), renaming the accumulated prover
+  (nano → nano-search), and dropping whole commands whose purpose is
+  the certificate. Rather than that, what the full and search drivers
+  share went to one file: nano/test-driver.elpi (the
+  four test drivers: verdict, one, problems), nanobench/bench-driver.elpi
+  (run-problem), nanobench/benchi-driver.elpi (schedule, problem-for,
+  run). Each driver gives `proves`, the prover call; the search drivers
+  are now 7-8 lines: accumulates (prover, problems, shared file) and
+  that one clause. The drivers went from 249 lines
+  (8 files) to 182 (11 files, the 3 shared ones included). Checks, before (e38d6858)
+  and after: test.sh and SEARCH=1 test.sh 58 (57 ok, p38 timeout 60 s),
+  the same; testi.sh and SEARCH=1 46 ok, the same; the 46 problems'
+  closes, candidates, certificates the same; the 21 ILTP problems:
+  benchi `steps`, `rocq` (byte for byte) and benchi-search `run`, the
+  same; run.sh (`SET="cut,comp 7"`, 10 s) on the first 12 problems of
+  lists/iltp-fo-sample.list in term mode (nanorun, with steps), SEARCH=1
+  (nanorun -search) and MODE=file (bench.elpi): the same results, entries
+  and steps (11 proved, COM003+1 timeout).
 
 ## Checks (before = the merge commit 6b137ea9, after = this branch)
 
