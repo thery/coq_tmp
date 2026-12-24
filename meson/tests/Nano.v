@@ -104,8 +104,8 @@ Proof. nano. Qed.
 Check (contra_not_nano : forall P Q : Prop, (Q -> P) -> (~ P -> ~ Q)).
 Check (@ssrbool.contra_not : forall P Q : Prop, (Q -> P) -> (~ P -> ~ Q)).
 
-(* The element of the domain: the first variable of the goal when the
-   context has none, or a constant of the goal. *)
+(* The element of the domain: a constant of the goal; when none is known,
+   the many-sorted reading, where the domain may be empty. *)
 Lemma no_element (U : Type) (R : U -> U -> Prop) :
   forall x : U, (forall y, R y y) -> exists z, R x z.
 Proof. nano. Qed.
@@ -113,7 +113,43 @@ Proof. nano. Qed.
 Lemma constant_element : exists n : nat, n = 0.
 Proof. nano. Qed.
 
+(* Several types: the goal is read over the sum of its types (the
+   sorts), each quantifier guarded by "of sort i" (nanos_sound); the
+   function symbols come with their typing axioms. *)
+Lemma sorts2 (A B : Type) (a : A) (R : A -> B -> Prop) :
+  (forall x, exists y, R x y) -> exists y, R a y.
+Proof. nano. Qed.
+
+Lemma sorts_fun (A B : Type) (f : A -> B) (P : B -> Prop) (a : A) :
+  (forall y, P y) -> P (f a).
+Proof. nano. Qed.
+
+(* nat and bool, no element in the context: [O] and [true], constructors
+   without argument, are elements. *)
+Lemma nat_bool (f : nat -> bool) (P : bool -> Prop) :
+  (forall b, P b) -> forall n, P (f n).
+Proof. nano. Qed.
+
+(* Lists and their elements. *)
+Lemma list_elements (A : Type) (l : list A) (In : A -> list A -> Prop)
+    (cons : A -> list A -> list A) :
+  (forall x m, In x (cons x m)) -> (forall x y m, In x m -> In x (cons y m)) ->
+  forall a b, In a (cons b (cons a l)).
+Proof. nano. Qed.
+
+(* Equality on two types: the axioms of each, the congruence of [f] in
+   nat, its value in bool. *)
+Lemma eq_two_sorts (f : nat -> bool) (a b : nat) : a = b -> f a = f b.
+Proof. nano. Qed.
+
+(* No element of A or B is known: the sort unit is added for the element
+   of the domain, the sorts A and B may be empty. *)
+Lemma left_inverse (A B : Type) (f : A -> B) (g : B -> A) :
+  (forall x, g (f x) = x) -> forall x y, f x = f y -> x = y.
+Proof. nano. Qed.
+
 Print Assumptions drinker.
 Print Assumptions p48.
 Print Assumptions g7b.
 Print Assumptions contra_not_nano.
+Print Assumptions left_inverse.
