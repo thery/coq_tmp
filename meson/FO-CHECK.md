@@ -287,7 +287,10 @@ analogy, not measurements.
   of each function and predicate symbol in each argument, Rocq lemmas
   with their proofs given as premises (so nothing new is trusted).
   Pelletier's problems with equality, tests/Nano.v, no fact given: 48,
-  51, 52, 54, 56, 58, 61 proved (7 of 9); 49 and 53 not (nano finds no
+  51, 52, 54, 56, 58, 61 proved (7 of 9); 49 and 53 not: with the same
+  axioms (nanobench, nanorun -noeq -max-steps), no proof within 10^7
+  extension steps for either (p48: found at step 105,908); earlier
+  runs bounded by time, not tests: no
   proof; tried up to 300 s and 120 s, not a test).  Times (rocq compile
   -time, load about 9): `nano` 8.6 s (p48; 0.46 s with the two facts
   `eq_sym`, `eq_trans` alone), 0.16-0.95 s for the others.

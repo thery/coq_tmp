@@ -424,7 +424,8 @@ Proof. nano. Qed.
   `create_equality_axioms`): reflexivity, `x = y -> x = z -> y = z` and
   the congruence of every function and predicate symbol in each
   argument, Rocq lemmas with their proofs (Pelletier 48, 51, 52, 54, 56,
-  58, 61 with no fact given; 49 and 53: nano finds no proof).  The
+  58, 61 with no fact given; 49 and 53: no proof within 10^7 extension
+  steps, p48 needs 105,908).  The
   types of the equalities are sorts.
 - What Rocq checks: the goal is converted to `xholds d0 F P [::] g`
   (several types: `sholds`) (`g`
