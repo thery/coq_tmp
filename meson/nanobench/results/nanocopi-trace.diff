@@ -1,0 +1,38 @@
+--- nanoCoP-i20-budget/nanocopi20_swi.pl
++++ nanoCoP-i20-trace/nanocopi20_swi.pl
+@@ -43,7 +43,7 @@
+     ( B =:= 0 -> true ; E1 =< B -> true ; throw(budget) ), nb_setval(ext,E1).
+ 
+ % start rule
+-prove(Mat,PathLim,Set,[(I^0)^V:Proof]) :-
++prove(Mat,PathLim,Set,[(I^0)^V:Proof]) :- format("S~n"),
+     ( member(scut,Set) -> ( append([(I^0)^V^VS:Cla1|_],[!|_],Mat) ;
+         member((I^0)^V^VS:Cla,Mat), positiveC(Cla,Cla1) ) -> true ;
+         ( append(MatC,[!|_],Mat) -> member((I^0)^V^VS:Cla1,MatC) ;
+@@ -71,7 +71,7 @@
+ % reduction and extension rules
+ prove([Lit:Pre|Cla],MI,Path,PI,PathLim,Lem,PreS,VarS,Set,Proof) :-
+     Proof=[Lit:Pre,I^V:[NegLit:PreN|Proof1]|Proof2],
+-    \+ (member(LitC,[Lit:Pre|Cla]), member(LitP,Path), LitC==LitP),
++    \+ (member(LitC,[Lit:Pre|Cla]), member(LitP,Path), LitC==LitP), length(Path,TK0), TL0 is PathLim-TK0, trc(Lit,TL0),
+     (-NegLit=Lit;-Lit=NegLit) ->
+        ( member(LitL,Lem), Lit:Pre==LitL, ClaB1=[], Proof1=[],
+          I=l, V=[], PreN=Pre, PreS3=[], VarS3=[]
+@@ -80,7 +80,7 @@
+          ClaB1=[], Proof1=[], I=r, V=[],
+          \+ \+ prefix_unify([Pre=PreN]), PreS3=[Pre=PreN], VarS3=[]
+          ;
+-         lit(NegLit:PreN,ClaB,Cla1,Grnd1), count_step,
++         lit(NegLit:PreN,ClaB,Cla1,Grnd1), count_step, length(Path,TK), TL is PathLim-TK, format("W ~w~n",[TL]),
+          ( Grnd1=g -> true ; length(Path,K), K<PathLim -> true ;
+            \+ pathlim -> assert(pathlim), fail ),
+          \+ \+ prefix_unify([Pre=PreN]),
+@@ -270,3 +270,8 @@
+ delete2([],_,[]).
+ delete2([X|T],Y,T1) :- X==Y, !, delete2(T,Y,T1).
+ delete2([X|T],Y,[X|T1]) :- delete2(T,Y,T1).
++
++% Trace (nanoi faithfulness check): S at each start, C for each literal
++% tried (path length left, polarity, predicate), W for each extension
++% candidate (path length left).
++trc(Lit,L) :- ( Lit = -A -> P = 1 ; A = Lit, P = 0 ), functor(A,F,_), format("C ~w ~w ~w~n",[L,P,F]).

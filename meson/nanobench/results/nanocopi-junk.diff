@@ -1,0 +1,65 @@
+--- nanoCoP-i20-budget/nanocopi20_swi.pl	2026-12-24 19:30:25.892553122 +0100
++++ /tmp/claude-40262/s/538390880112/scratchpad/pl3/nanocopi20_swi.pl	2026-12-24 21:50:28.509087825 +0100
+@@ -34,7 +34,7 @@
+     catch(( prove(Mat,1,Set,Proof) -> R = proved ; R = failed ), budget, R = budget),
+     nb_getval(ext,EF), statistics(cputime,C1), C is C1-C0,
+     format(user_error,"STEPS ~w~nCPU ~3f~nOUTCOME ~w~n",[EF,C,R]),
+-    ( R = proved -> true ; R = budget -> nb_getval(budget,B), format("BUDGET ~w~n",[B]), halt(3) ; fail ).
++    ( R = proved -> true ; R = budget -> format("BUDGET~n"), fail ; fail ).
+ 
+ % Step budget (environment variable NANO_BUDGET, 0 or unset: none): the
+ % (B+1)-th step throws budget, caught in prove2: the whole search stops.
+@@ -43,7 +43,7 @@
+     ( B =:= 0 -> true ; E1 =< B -> true ; throw(budget) ), nb_setval(ext,E1).
+ 
+ % start rule
+-prove(Mat,PathLim,Set,[(I^0)^V:Proof]) :-
++prove(Mat,PathLim,Set,[(I^0)^V:Proof]) :- format("S~n"),
+     ( member(scut,Set) -> ( append([(I^0)^V^VS:Cla1|_],[!|_],Mat) ;
+         member((I^0)^V^VS:Cla,Mat), positiveC(Cla,Cla1) ) -> true ;
+         ( append(MatC,[!|_],Mat) -> member((I^0)^V^VS:Cla1,MatC) ;
+@@ -71,7 +71,7 @@
+ % reduction and extension rules
+ prove([Lit:Pre|Cla],MI,Path,PI,PathLim,Lem,PreS,VarS,Set,Proof) :-
+     Proof=[Lit:Pre,I^V:[NegLit:PreN|Proof1]|Proof2],
+-    \+ (member(LitC,[Lit:Pre|Cla]), member(LitP,Path), LitC==LitP),
++    \+ (member(LitC,[Lit:Pre|Cla]), member(LitP,Path), LitC==LitP), length(Path,TK0), TL0 is PathLim-TK0, trc(Lit,TL0),
+     (-NegLit=Lit;-Lit=NegLit) ->
+        ( member(LitL,Lem), Lit:Pre==LitL, ClaB1=[], Proof1=[],
+          I=l, V=[], PreN=Pre, PreS3=[], VarS3=[]
+@@ -80,7 +80,7 @@
+          ClaB1=[], Proof1=[], I=r, V=[],
+          \+ \+ prefix_unify([Pre=PreN]), PreS3=[Pre=PreN], VarS3=[]
+          ;
+-         lit(NegLit:PreN,ClaB,Cla1,Grnd1), count_step,
++         lit(NegLit:PreN,ClaB,Cla1,Grnd1), b_setval(curlit,NegLit:PreN), count_step, length(Path,TK), TL is PathLim-TK, trw(TL,NegLit),
+          ( Grnd1=g -> true ; length(Path,K), K<PathLim -> true ;
+            \+ pathlim -> assert(pathlim), fail ),
+          \+ \+ prefix_unify([Pre=PreN]),
+@@ -94,11 +94,11 @@
+ 
+ % extension clause (e-clause)
+ prove_ec((I^K)^V:ClaB,IV:Cla,MI,PI,ClaB1,MI1) :-
+-    append(MIA,[(I^K1)^V1:Cla1|MIB],MI), length(PI,K),
++    qmi(MI), append(MIA,[(I^K1)^V1:Cla1|MIB],MI), length(PI,K),
+     ( ClaB=[J^K:[ClaB2]|_], member(J^K1,PI),
+-      unify_with_occurs_check(V,V1), Cla=[_:[Cla2|_]|_],
++      unify_with_occurs_check(V,V1), Cla=[_:[Cla2|_]|_], qchk(Cla,Cla2),
+       append(ClaD,[J^K1:MI2|ClaE],Cla1),
+-      prove_ec(ClaB2,Cla2,MI2,PI,ClaB1,MI3),
++      prove_ec(ClaB2,Cla2,MI2,PI,ClaB1,MI3), qdone,
+       append(ClaD,[J^K1:MI3|ClaE],Cla3),
+       append(MIA,[(I^K1)^V1:Cla3|MIB],MI1)
+       ;
+@@ -270,3 +270,11 @@
+ delete2([],_,[]).
+ delete2([X|T],Y,T1) :- X==Y, !, delete2(T,Y,T1).
+ delete2([X|T],Y,[X|T1]) :- delete2(T,Y,T1).
++
++trc(Lit,L) :- ( Lit = -A -> P = 1 ; A = Lit, P = 0 ), functor(A,F,_), ( getenv('TRV',_) -> format("C ~w ~w ~w ~p~n",[L,P,F,A]) ; format("C ~w ~w ~w~n",[L,P,F]) ).
++trw(L,A) :- ( getenv('TRV',_) -> format("W ~w ~p~n",[L,A]) ; format("W ~w~n",[L]) ).
++qchk(Cla,Cla2) :- b_getval(curlit,M),
++    ( is_list(Cla), member(X,Cla), X==M -> ( Cla=[F|_], F==M -> ( var(Cla2) -> K = qav ; Cla2 = _:_ -> K = qaj ; K = qac ) ; K = qb ) ; K = none ),
++    b_setval(qk,K), ( K = none -> true ; format("Q ~w~n",[K]) ).
++qdone :- b_getval(qk,K), ( K = none -> true ; format("QS ~w~n",[K]) ).
++qmi(MI) :- ( \+ is_list(MI) -> format("QL~n") ; member(E,MI), E=(X:_), var(X) -> format("QM~n") ; true ).

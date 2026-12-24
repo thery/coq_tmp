@@ -64,6 +64,7 @@ symb pc : pos -> list val -> pre.          % a prefix constant
 symb ps : list pre -> pre.                 % the value of a prefix variable
 typeabbrev pstr (list pre).
 symb sk : pos -> list val -> pstr -> ind. % a Skolem term, with its prefix
+symb jk : pre.                             % nanoCoP-i's _:_ in a prefix (e-clause)
 
 % ------------------------------------------------------------------- matrix
 
@@ -272,6 +273,8 @@ data level.
 data next.
 symb lv : pos -> list val -> list (pair ind pstr) -> list elem -> next -> level.
 symb here : next.                          % the literal is in this clause
+symb first : pstr -> next.                 % the same, and it is the first element
+                                           % of the clause (its prefix)
 symb inside : pos -> level -> next.        % it is in this nested matrix
 
 % gr: the clause of the literal has no variable (Grnd, l. 112).
@@ -319,9 +322,15 @@ pred leaf-elem elem, pos, list val, list (pair ind pstr), list elem,
   list frame, list val, list elem -> pol, abs entry.
 leaf-elem (lit P A Pre Q) I Vs Ds Others Fs Us Es P    % l. 111-113
     (done (entry A Pre Q L G)) :-
-  wrap Fs (lv I Vs Ds Others here) L, ground-flag Us Es G.
+  wrap Fs (lv I Vs Ds Others {here-of Es (lit P A Pre Q) Pre}) L, ground-flag Us Es G.
 leaf-elem (mat J Cs) I Vs Ds Others Fs Us _ P E :-       % l. 106-110
   std.mem Cs C, leaf C [frame I Vs Ds Others J|Fs] Us P E.
+
+% [here-of Es X Pre N]: N is [first Pre] if the literal X (prefix Pre) is
+% the first element of its clause Es, [here] otherwise.
+func here-of list elem, elem, pstr -> next.
+here-of [Y|_] X Pre (first Pre) :- Y == X, !.
+here-of _ _ _ here.
 
 % [pick L X L']: X is an element of L, L' the others in order.
 pred pick list A -> A, list A.
@@ -333,11 +342,16 @@ func wrap list frame, level -> level.
 wrap [] L L.
 wrap [frame I Vs Ds Others J|Fs] L L' :- wrap Fs (lv I Vs Ds Others (inside J L)) L'.
 
-% [ground-flag Us Es G]: G is gr if no variable of Us occurs in Es
-% (ground(C), l. 112).
+% [ground-flag Us Es G]: G is gr if no variable of Us occurs in Es and Es
+% holds no matrix (ground(C), l. 123: the copy number K of a matrix J^K
+% is unbound in the database).
 func ground-flag list val, list elem -> grnd.
+ground-flag _ Es ng :- std.exists Es is-mat, !.
 ground-flag Us Es ng :- std.exists Us (occurs-in Es), !.
 ground-flag _ _ gr.
+
+pred is-mat elem.
+is-mat (mat _ _).
 
 % [occurs-in Es U]: the variable U occurs in the elements Es.
 pred occurs-in list elem, val.
@@ -516,9 +530,35 @@ pred e-clause copy, level -> copy, pos, list val,
 e-clause Parent (lv I Vs _ _ (inside J L)) Parent' I' Vs' Ds' Es' :-
   latest Parent I K V, entered J K, Vs = V,
   e-clause K L Parent' I' Vs' Ds' Es'.
+% l. 87-92 again, where the way ends: Otten's test ClaB=[J^K:[ClaB2]|_]
+% also holds when the first of the other elements of the clause is a
+% nested matrix with one clause.  If that matrix was entered in the latest
+% instance, the instance is reused (V=V1) and prove_ec goes on with that
+% clause as a whole (ClaB2), in the instance.  Cla=[_:[Cla2|_]|_] reads
+% the first element of the clause: when it is the literal itself, Cla2 is
+% the first character of its prefix, which the head of prove_ec, IV:Cla,
+% must match: a prefix constant does not, an unbound prefix variable is
+% bound to a term _:_ (here [jk]), a no-prefix literal has no Cla2.
+e-clause Parent (lv I Vs _ [mat J [C]|_] N) Parent' I' Vs' Ds' Es' :-
+  first-matches N, latest Parent I K V, entered J K, Vs = V,
+  e-clause-all K C Parent' I' Vs' Ds' Es'.
 % l. 94-95: a new instance
 e-clause Parent (lv I Vs Ds Others N) Parent I Vs Ds Es :-
   new-allowed Parent I Vs, rest-of N Others Es.
+
+% [first-matches N]: the first element of the clause matches IV:Cla.
+pred first-matches next.
+first-matches here.
+first-matches (first [X|_]) :- var X, !, X = jk.
+first-matches (first [jk|_]).
+
+% [e-clause-all K C Parent I Vs Ds Es]: the extension clause in the
+% instance K, from its nested clause C taken as a whole (prove_ec on ClaB2
+% when the test above matched other elements, l. 89).
+pred e-clause-all copy, clause -> copy, pos, list val,
+  list (pair ind pstr), list elem.
+e-clause-all K (cla I B) Parent' I' Vs' Ds' Es' :-
+  open B Vs Ds Es, e-clause K (lv I Vs Ds Es here) Parent' I' Vs' Ds' Es'.
 
 % [latest P I K V]: K, with the variables V, is the latest instance of the
 % clause I in the instance P (MIA,[(I^K1)^V1:Cla1|MIB], l. 86).
@@ -526,14 +566,18 @@ func latest copy, pos -> copy, list val.
 latest P I K V :- instance P I K V, !.
 
 % [new-allowed P I Vs]: a new instance is allowed unless the latest one is
-% on the path and the clause has no variable (l. 94).
+% on the path and has the same variables Vs, identical (l. 94:
+% \+member(I^K1,PI);V\==V1).  The copy Vs is fresh, but the unification
+% of the connected literals may already have bound it to the variables of
+% that instance (a Skolem term holds the prefix variables in scope); a
+% clause without variables (Vs = []) is the propositional case.
 func new-allowed copy, pos, list val.
-new-allowed _ _ [_|_] :- !.
-new-allowed P I [] :- not (latest P I K _, on-clause I K).
+new-allowed P I Vs :- not (latest P I K V, on-clause I K, V == Vs).
 
 % [rest-of N Others Es]: the elements of the e-clause (ClaB1, l. 95).
 func rest-of next, list elem -> list elem.
 rest-of here Others Others.
+rest-of (first _) Others Others.
 rest-of (inside J (lv I Vs Ds Os N)) Others [sub J I Vs Ds Es|Others] :-
   rest-of N Os Es.
 

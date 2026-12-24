@@ -103,6 +103,7 @@ rev-onto [D|Ds] A L :- rev-onto Ds [D|A] L.
 % [way L Vs]: the variables of all the clauses of the way L.
 func way level -> way-vars.
 way (lv _ Vs _ _ here) Vs.
+way (lv _ Vs _ _ (first _)) Vs.
 way (lv _ Vs _ _ (inside _ L)) Ws :- std.append Vs {way L} Ws.
 
 % ---------------------------------------------------------------- start rule
