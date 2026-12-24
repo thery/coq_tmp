@@ -1,6 +1,8 @@
 # A first-order checker for nano and nanoi certificates (design, 23 December 2026)
 
-Status: being implemented (see section 9, progress).
+Status: classical part done (checker, translation of nano's certificates
+with all their steps, tactic `nano`); intuitionistic part in progress
+(branch nanoi-fcheck). See section 9, progress.
 
 Goal: every first-order proof found by `nano` (classical, branch
 meson-nanofaith, `nano/nano.elpi`) and by `nanoi` (intuitionistic, branch
@@ -201,7 +203,7 @@ analogy, not measurements.
   for every domain `D`, element `d0`, functions `F` and predicates `P`.
   `Print Assumptions fcheck_sound`: `classic` only.  Not in this version:
   the lemma facts (`IConnL`/`ILem`); the translation expands nano's
-  lemmas instead.
+  lemmas instead (added on 24 December: `FLem`, see the last item).
 - What Rocq checks: the certificate against the reified formula `f`, and
   `holds f` in every Tarski interpretation.  What it does not check (yet):
   that `f` is the goal (no reification of Rocq goals in this step; the
@@ -238,10 +240,12 @@ analogy, not measurements.
   certificate of the 140 uses the rule: with the rule removed from a copy
   of nano, nano returns the same certificate for all 140 (the rule fires,
   in GRP644+1 and SEU341+1, only in branches the search abandons).  So
-  this case of the checker and of the translation is not tested.  Not covered: the step when the matrix
-  is not a whole β child of the deepest β node separating it from the
-  connected literal (the sibling then has other elements, which nano does
-  not prove); it would need a rule `FBeta` with one child.
+  this case of the checker and of the translation is not tested (tested
+  on 24 December, see the last item).  Not covered: the step when the
+  matrix is not a whole β child of the deepest β node separating it from
+  the connected literal (the sibling then has other elements, which nano
+  does not prove); it would need a rule `FBeta` with one child (added on
+  24 December: `FBetaOne`).
 - **Step 3: the tactic `nano` done** (MesonNano.v).  On a first-order
   goal (with the facts `nano [h1; ..; hn]` as premises) the Elpi side
   reifies the goal into `g : xform` (`fform` with ¬, ⇔, ⊤, ⊥) and an
@@ -291,4 +295,66 @@ analogy, not measurements.
   formulas from two exhaustive families and 52 from 700 random ones,
   plus about 15 crafted by hand: the same certificate every time (the
   rule fires, but the proofs found close the literal otherwise).  So
-  that case of `isibs` and of the translation is still not tested.
+  that case of `isibs` and of the translation is still not tested (see
+  the last item: found by hand on 24 December).
+- **All of nano's steps in fcheck (24 December, branch nano-fcheck-gaps).**
+  - Lemmas: `FLem i j z` (MesonFCheck.v, `lemok`, `lemok_onF`).  The
+    literal is the same (polarity, ground atom) as the literal at `z` in
+    the instance of the entry `i` of the path (`0`: the literal itself);
+    at the beta node `b` at depth `j` of `z`, `z` lies on the side the
+    path prefers and the entry on the other side, and from that side down
+    to `z` there are only beta nodes, δ nodes and negations.  The path is
+    no longer "the first realised child": a certificate comes with the
+    list `o` of the beta nodes where the path prefers the second child
+    (`fcheck f o t`), so that the preferred side is the one nano proves
+    first (nano orders the elements of a clause by number of paths).
+    Soundness: an entry of the path on the other side means the preferred
+    side is not realised, so neither is the literal at `z` (nor the
+    literal closed, the same one).  The proof of the literal at `z` is not
+    used: the step is a reference, not a copy.  The translation
+    (`lemma-ref`) looks for `z` among the elements of the clause where
+    nano recorded the lemma and for the entry among the path; nano's
+    certificates of several elements with the same literal are given in
+    nano's order of the elements (`pick-dup`, `nano-elems`); a lemma
+    without a fitting `FLem` step is expanded as before, and all lemmas
+    of a problem are expanded when the sides they need at a beta node
+    disagree (`prefer`).
+  - nanoCoP's step into a one-clause matrix: found in final certificates
+    by hand (nanocheck/gaps.elpi): `g6` (start clause `[(∃x. a x), l]`,
+    without variables and on the path: a new copy is refused, the step
+    takes a new copy of the clause of `(∃x. a x)`), checked by the stop
+    rule of `isibs` as designed.
+  - The same step when the matrix is not a whole child of a beta node
+    (`g7`, start clause `((∃x. a x) ∧ m) ∧ (l ∧ k)`): `FBetaOne d t`
+    proves only the child `d` of a beta node when a literal of the path
+    lies there with the same environment (`has (cov ..) path`, as the
+    stop rule of `isibs`); the translation uses it when proving both
+    children fails.  Before, `g7` had no translation.
+  - `fcheck_sound` reproved for the new rules and the preferred sides;
+    `Print Assumptions`: `classic` only (MesonFCheck.v 665 → 820 lines,
+    tofcheck.elpi 604 → 773).  The tactic `nano` passes `o`.
+  - Tests: tests/FCheck.v (certificates of `g6`, `g7`, `g7b`, and two
+    rejected ones: the lemma of `g7b` without `o`, `FBetaOne` without a
+    literal of the path); tests/Nano.v (`g6`, `g7`, `g7b` by the tactic,
+    the certificates of `g7` and `g7b` checked to contain `FBetaOne` and
+    `FLem`); nanocheck/test.sh: 48 of 48 accepted (Pelletier 45, p38
+    still a timeout of nano, and `g6`, `g7`, `g7b`).  On the Pelletier
+    problems nano's certificates have 11 lemma steps (p12 2, p17, p24,
+    p27, p39, p40, p41, p42 3), all 11 now `FLem` steps; the certificates
+    are 41,908 → 39,857 characters in all (−4.9%): p41 −503, p12 −435,
+    p40 −434, p24 −431, p39 −172, p42 −87, p27 +11.
+  - TPTP sample (nanocheck/tptp-check.txt, `make tptp-check`, the same
+    140 problems and settings as above): 140 of 140 accepted.  nano's
+    certificates of 37 problems have lemma steps, 96 in all: all 96 are
+    `FLem` steps, none expanded, no disagreement on the preferred sides
+    (2 problems need a non-empty `o`).  Certificates (the `c_p`
+    definitions) 991,094 → 891,861 characters in all (−10.0%), 36
+    problems changed: GEO222+2 76,023 → 35,404, KRS155+1 70,914 →
+    34,701, COM007+1 25,846 → 16,859; 3 grow, GRP644+1 6,962 → 10,941
+    (13 `FLem` steps, each a deep position, where the expanded proofs
+    were short), SEU240+1 +639, LAT356+1 +576.  Times (not pinned, load
+    5-15 from other jobs, so only indicative): conversion 239 → 258 s,
+    Rocq 291 → 306 s in all, at most 42 s in both runs (same machine,
+    the baseline run being the translator of the commit before).
+    `FBetaOne` and the one-clause step appear in none of the 140 final
+    certificates (as before for the step: it is tested by `g6`, `g7`).

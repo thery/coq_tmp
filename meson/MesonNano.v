@@ -97,7 +97,7 @@ Qed.
 
 (* A certificate that fcheck accepts for nano's reading of [g] proves [g]
    in every interpretation. *)
-Theorem nanof_sound kt kf g c : fcheck (nanof kt kf g) c ->
+Theorem nanof_sound kt kf g o c : fcheck (nanof kt kf g) o c ->
   forall (D : Type) (d0 : D) (F : nat -> seq D -> D) (P : nat -> seq D -> Prop),
   xholds d0 F P [::] g.
 Proof. by move=> Hc D d0 F P; apply/(nanof_holds d0 F P kt kf); exact: (fcheck_sound Hc). Qed.
@@ -236,8 +236,10 @@ rcert (fconn Y SY Ts) {{ FConn lp:P lp:S lp:L }} :-
   rpos Y P, rlist {{ (pos * term)%type }} rbinding SY S, rcerts Ts L.
 rcert (falpha D T) {{ FAlpha lp:B lp:C }} :- rbool D B, rcert T C.
 rcert (fbeta T0 T1) {{ FBeta lp:C0 lp:C1 }} :- rcert T0 C0, rcert T1 C1.
+rcert (fbetaone D T) {{ FBetaOne lp:B lp:C }} :- rbool D B, rcert T C.
 rcert (fgamma G T) {{ FGamma lp:U lp:C }} :- rrterm G U, rcert T C.
 rcert (fdelta T) {{ FDelta lp:C }} :- rcert T C.
+rcert (flem I J Z) {{ FLem lp:NI lp:NJ lp:P }} :- nat I NI, nat J NJ, rpos Z P.
 
 pred rcerts list fcert -> term.
 rcerts [] {{ FDone }}.
@@ -317,12 +319,12 @@ solve (goal Ctx _ Ty _ Args as G) GL :-
   element Ctx D D0,
   (domain D => rf Form (syms [] []) F (syms PSyms FSyms)),
   std.assert! (nano F C) "nano: no proof found",
-  std.assert! (fcert-syms F C _ T Fs Ps) "nano: the certificate is not translated",
-  std.assert! (xr [] F Ps Fs X, rcert T CT) "nano: internal error (xr, rcert)",
+  std.assert! (fcert-syms F C _ O T Fs Ps) "nano: the certificate is not translated",
+  std.assert! (xr [] F Ps Fs X, rlist {{ pos }} rpos O OT, rcert T CT) "nano: internal error (xr, rcert)",
   kindex Ps "true___" KT, kindex Ps "false___" KF,
   std.assert! (rtable D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
     rtable D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT) "nano: internal error (rtable)",
-  coq.mk-app {{ @nanof_sound lp:KT lp:KF lp:X lp:CT _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
+  coq.mk-app {{ @nanof_sound lp:KT lp:KF lp:X lp:OT lp:CT _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
   refine P G GL.
 
 }}.

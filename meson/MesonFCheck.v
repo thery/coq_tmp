@@ -13,6 +13,10 @@
    [q].  The rules:
    - [FTrue]: the element is [True] (polarity 0) or [False] (polarity 1);
    - [FAlpha d], [FBeta]: as in MesonNC.v;
+   - [FBetaOne d]: the element is a beta node and a literal of the path
+     lies in its child [d] with the same environment: the path goes
+     there, only that child is proved (nanoCoP's step into a one-clause
+     matrix that is not a whole child of the beta node);
    - [FGamma u]: the element is a γ node, its child gets the value [u];
    - [FDelta]: the element is a δ node, its child gets its Skolem term;
    - [FConn y sy]: the element is a literal, [(y, sy)] an instance of a
@@ -23,16 +27,27 @@
      except when a literal of the path lies in that direction with the
      same environment (covered), and only that sibling when a literal of
      the path lies in the sibling (the path goes there: nanoCoP's
-     extension step into the clause of a one-clause matrix).
+     extension step into the clause of a one-clause matrix);
+   - [FLem i j z]: the element is a literal, the same (same polarity, same
+     ground atom) as the literal at [z] in the instance of the entry [i]
+     of the path (the element itself for [0]); at the beta node [b] at
+     depth [j] of [z], [z] lies on the side that the path prefers and the
+     entry on the other side, and from that side down to [z] there are
+     only beta nodes, δ nodes and negations (nano's lemmas: the literal
+     closed before in the clause).  The certificate comes with the list
+     [o] of the beta nodes where the path prefers the second child.
 
    Soundness (classical, Tarski semantics in Prop): for an interpretation
    that refutes the formula, the Skolem terms of the certificate get
    witnesses (lemma [witness] of MesonFTerm.v, with [classic] to decide if
-   a witness is needed); at each beta node the path goes to the first
-   child that is realised (true for polarity 1, false for polarity 0) in
-   the environment of the node; all literals of the path are realised,
+   a witness is needed); at each beta node the path goes to the preferred
+   child (the second one for the nodes of [o]) when it is realised (true
+   for polarity 1, false for polarity 0) in the environment of the node,
+   to the other one otherwise; all literals of the path are realised,
    and a derivation shows that none of the elements it proves is on the
-   path.  The start rule proves the root. *)
+   path.  A lemma is sound because an entry of the path on the other side
+   of [b] means that the preferred side, so the literal at [z], is not
+   realised.  The start rule proves the root. *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Stdlib Require Import Classical_Prop.
@@ -165,6 +180,19 @@ Fixpoint isibs (path : seq (pos * subst)) (sy : subst) (pre y : pos) :=
     else rest
   else [::].
 
+(* [upw w r]: from the node at [w] down the way [r], every step goes
+   from a node that is realised as soon as the child taken is: a beta
+   node, a δ node, a negation [A ⇒ ⊥] towards [A]. *)
+Definition upstep (m : node) (d : bool) :=
+  match m with
+  | (_, QImp _ QBot) => ~~ d
+  | _ => match kind_of m with KBeta _ _ => true | KDelta _ => ~~ d | _ => false end
+  end.
+
+Fixpoint upw (w r : pos) :=
+  if r is d :: r then (if sub n w is Some m then upstep m d else false) && upw (rcons w d) r
+  else true.
+
 End Tree.
 
 Inductive fcert :=
@@ -172,17 +200,39 @@ Inductive fcert :=
 | FConn of pos & subst & fcerts
 | FAlpha of bool & fcert
 | FBeta of fcert & fcert
+| FBetaOne of bool & fcert
 | FGamma of term & fcert
 | FDelta of fcert
+| FLem of nat & nat & pos
 with fcerts := FDone | FNext of fcert & fcerts.
 
 Scheme fcert_ind2 := Induction for fcert Sort Prop
   with fcerts_ind2 := Induction for fcerts Sort Prop.
 Combined Scheme fcert_fcerts_ind from fcert_ind2, fcerts_ind2.
 
-(* [fcheck_el n path x s t]: [t] proves the instance [(x, s)] with the
-   path [path]. *)
-Fixpoint fcheck_el n path (x : pos) (s : subst) (t : fcert) : bool :=
+(* [lemok n o e x s j z]: the literal at [x] of the instance [s] is a
+   lemma, the same literal as the one at [z] in the instance [e.2]: the
+   beta node [b] at depth [j] of [z] has [z] on the side [b \in o] (the
+   side the path prefers, see [stepF] below), [e.1] on the other side, and
+   the way from that side to [z] goes up ([upw]).  When [e] is on the
+   path, the path at [b] avoids the preferred side, so that side and the
+   literal at [z] are not realised. *)
+Definition lemok n (o : seq pos) (e : pos * subst) x s j z :=
+  if kind_at n x is KLit p k us then
+    if kind_at n z is KLit q l vs then
+      let b := take j z in
+      (q == p) && (l == k) &&
+      (map (tsubst (genv n s x)) us == map (tsubst (genv n e.2 z)) vs) &&
+      (if kind_at n b is KBeta _ _ then true else false) &&
+      (nth false z j == (b \in o)) && pref (rcons b (~~ (b \in o))) e.1 &&
+      upw n (rcons b (b \in o)) (drop j.+1 z)
+    else false
+  else false.
+
+(* [fcheck_el n o path x s t]: [t] proves the instance [(x, s)] with the
+   path [path]; [o] lists the beta nodes where the path prefers the
+   second child. *)
+Fixpoint fcheck_el n o path (x : pos) (s : subst) (t : fcert) : bool :=
   match t with
   | FTrue => if kind_at n x is KTrue then true else false
   | FConn y sy ts =>
@@ -190,40 +240,46 @@ Fixpoint fcheck_el n path (x : pos) (s : subst) (t : fcert) : bool :=
         if kind_at n y is KLit q l vs then
           (q == ~~ p) && (l == k) &&
           (map (tsubst (genv n s x)) us == map (tsubst (genv n sy y)) vs) &&
-          fcheck_all n ((x, s) :: path) (isibs n ((x, s) :: path) sy [::] y) ts
+          fcheck_all n o ((x, s) :: path) (isibs n ((x, s) :: path) sy [::] y) ts
         else false
       else false
   | FAlpha d t =>
-      if kind_at n x is KAlpha _ _ then fcheck_el n path (rcons x d) s t else false
+      if kind_at n x is KAlpha _ _ then fcheck_el n o path (rcons x d) s t else false
   | FBeta t0 t1 =>
       if kind_at n x is KBeta _ _ then
-        fcheck_el n path (rcons x false) s t0 && fcheck_el n path (rcons x true) s t1
+        fcheck_el n o path (rcons x false) s t0 && fcheck_el n o path (rcons x true) s t1
+      else false
+  | FBetaOne d t =>
+      if kind_at n x is KBeta _ _ then
+        has (cov n s x d) path && fcheck_el n o path (rcons x d) s t
       else false
   | FGamma u t =>
-      if kind_at n x is KGamma _ then fcheck_el n path (rcons x false) ((x, u) :: s) t
+      if kind_at n x is KGamma _ then fcheck_el n o path (rcons x false) ((x, u) :: s) t
       else false
   | FDelta t =>
-      if kind_at n x is KDelta _ then fcheck_el n path (rcons x false) s t else false
+      if kind_at n x is KDelta _ then fcheck_el n o path (rcons x false) s t else false
+  | FLem i j z =>
+      if drop i ((x, s) :: path) is e :: _ then lemok n o e x s j z else false
   end
-with fcheck_all n path (xs : seq (pos * subst)) (ts : fcerts) : bool :=
+with fcheck_all n o path (xs : seq (pos * subst)) (ts : fcerts) : bool :=
   match xs, ts with
   | [::], FDone => true
-  | (x, s) :: xs, FNext t ts => fcheck_el n path x s t && fcheck_all n path xs ts
+  | (x, s) :: xs, FNext t ts => fcheck_el n o path x s t && fcheck_all n o path xs ts
   | _, _ => false
   end.
 
 (* Start rule: prove the root, with polarity 0. *)
-Definition fcheck f t := fskfree f && fcheck_el (false, f) [::] [::] [::] t.
+Definition fcheck f o t := fskfree f && fcheck_el (false, f) o [::] [::] [::] t.
 
 (* The environments met by a derivation: their Skolem terms need
    witnesses. *)
 Fixpoint fsk_el n path (x : pos) (s : subst) (t : fcert) : seq term :=
   match t with
-  | FTrue => genv n s x
+  | FTrue | FLem _ _ _ => genv n s x
   | FConn y sy ts =>
       genv n s x ++ genv n sy y ++
       fsk_all n ((x, s) :: path) (isibs n ((x, s) :: path) sy [::] y) ts
-  | FAlpha d t => fsk_el n path (rcons x d) s t
+  | FAlpha d t | FBetaOne d t => fsk_el n path (rcons x d) s t
   | FBeta t0 t1 => fsk_el n path (rcons x false) s t0 ++ fsk_el n path (rcons x true) s t1
   | FGamma u t => fsk_el n path (rcons x false) ((x, u) :: s) t
   | FDelta t => fsk_el n path (rcons x false) s t
@@ -428,7 +484,7 @@ End Sem.
 Section Path.
 
 Variables (D : Type) (d0 : D) (F : nat -> seq D -> D) (P : nat -> seq D -> Prop).
-Variables (n : node) (ski : term -> D) (L : seq term).
+Variables (n : node) (o : seq pos) (ski : term -> D) (L : seq term).
 Hypothesis HW : forall u, u \in L -> Wsk d0 F P n ski u.
 Hypothesis n_skfree : fskfree n.2.
 Hypothesis root_realised : realised d0 F P n [::].
@@ -438,12 +494,15 @@ Local Notation holds := (holds d0 F P).
 Local Notation ev := (evf d0 F n ski).
 
 (* The step from the node at [x] in direction [d] stays on the path: at
-   a beta node, the first child realised. *)
+   a beta node, the preferred child ([x \in o]: the second) when it is
+   realised, the other one otherwise. *)
 Definition stepF s x d : Prop :=
   match kind_at n x with
   | KAlpha _ _ => True
   | KGamma _ | KDelta _ => d = false
-  | KBeta c0 _ => if d then ~ realised c0 (ev s x) else realised c0 (ev s x)
+  | KBeta c0 c1 =>
+      let c := if x \in o then c1 else c0 in
+      if d == (x \in o) then realised c (ev s x) else ~ realised c (ev s x)
   | _ => False
   end.
 
@@ -489,6 +548,18 @@ rewrite sub_rcons; case: (sub n x) (IH) => //= m' /(_ m' erefl).
 by case: m' => [[] [k ts||| a b| a b| a b| a| a]] //=; case: d => //= H [<-] //; case/andP: H.
 Qed.
 
+(* A realised beta node has a realised child (classically). *)
+Lemma beta_other m c0 c1 e : kind_of m = KBeta c0 c1 -> realised m e ->
+  (~ realised c0 e -> realised c1 e) /\ (~ realised c1 e -> realised c0 e).
+Proof.
+case: m => [[] [k ts||| a b| a b| a b| a| a]] //= [<- <-] /= Hr.
+all: rewrite /realised /= in Hr *.
+- by split=> Hn; case: Hr => // H; case: Hn.
+- split=> [Hn|Hn Ha]; last by apply: Hn; apply: Hr.
+  by apply: NNPP => Hn'; apply: Hn => Ha; apply: NNPP => Hb; apply: Hn'; apply: Hr.
+- by split=> Hn Hb; apply: Hr; split => //; apply: NNPP.
+Qed.
+
 (* The children of a realised node on the path are realised. *)
 Lemma realised_child s x m d : sub n x = Some m -> realised m (ev s x) ->
   {subset genv n s (rcons x d) <= L} -> stepF s x d ->
@@ -508,10 +579,8 @@ case Ek: (kind_of m) => [p k ts||| c0 c1| c0 c1| c| c] //.
     by apply: NNPP => Ha; apply: Hr => Ha'; case: (Ha Ha').
 - move=> Hd; eexists; first by [].
   change [seq geval d0 F ski i | i <- (envs n s x).2] with (ev s x).
-  case: m Hm Hr Ek => [[] [k' ts'||| a b| a b| a b| a| a]] Hm //= Hr [<- <-] /= in Hd *.
-  + by case: (d) Hd => //= Ha; case: Hr => // /Ha.
-  + by case: (d) Hd => //= Ha; apply: Hr; apply: NNPP.
-  + by case: (d) Hd => //= Ha Hb; apply: Hr; split => //; exact: NNPP Ha.
+  have [H0 H1] := beta_other Ek Hr.
+  by case: (x \in o) Hd; case: (d) => /= Hd; [exact: Hd|exact: H1|exact: H0|exact: Hd].
 - move=> ->; eexists; first by [].
   rewrite /= -/(genv n s x) -/(evf d0 F n ski s x).
   case: m Hm Hr Ek => [[] [k' ts'||| a b| a b| a b| a| a]] Hm //= Hr [<-] /=; first exact: Hr.
@@ -549,6 +618,53 @@ all: try by rewrite -map_comp; apply/eq_in_map => t /(allP Hts) Ht /=; rewrite t
 all: by rewrite Ets.
 Qed.
 
+(* A literal whose atom has the value of its polarity is realised. *)
+Lemma lit_realised s z p k us : kind_at n z = KLit p k us ->
+  let A := map (geval d0 F ski) (map (tsubst (genv n s z)) us) in
+  (if p then P k A else ~ P k A) ->
+  exists2 m, sub n z = Some m & realised m (ev s z).
+Proof.
+rewrite /kind_at; case Hm: (sub n z) => [m|] //; move: (skfree_sub Hm).
+case: m Hm => [[] [k' ts||| a b| a b| a b| a| a]] //= Hm Hts [<- <- <-] /= H.
+all: eexists; first by []; rewrite /realised /=.
+all: have Ets : [seq geval d0 F ski i | i <- [seq tsubst (genv n s z) i | i <- ts]] =
+                map (teval d0 F (ev s z)) ts.
+all: try by rewrite -map_comp; apply/eq_in_map => t /(allP Hts) Ht /=; rewrite tsubst_eval.
+all: by rewrite -Ets.
+Qed.
+
+(* One step up: a node that [upstep] allows is realised when its child
+   is. *)
+Lemma upstep_realised s w d m m' : sub n w = Some m -> upstep m d ->
+  sub n (rcons w d) = Some m' -> realised m' (ev s (rcons w d)) -> realised m (ev s w).
+Proof.
+move=> Hm Hu; rewrite sub_rcons Hm /=.
+have Hg : ev s (rcons w d) = map (geval d0 F ski) (estep n s w (envs n s w)).2.
+  by rewrite /evf /genv envs_rcons.
+rewrite Hg /estep /kind_at Hm -/(genv n s w) -/(evf d0 F n ski s w) {Hg}.
+case: m Hm Hu => [[] [k ts||| a b| a b| a b| a| a]] //= Hm.
+all: rewrite /realised /evf /genv /=.
+- by move=> _; case: d => -[<-] /= H; [right|left].
+- by move=> _; case: d => -[<-] /= H Ha //; case: H.
+- by case: d => //= _ [<-] /= Ha; eexists; apply: Ha.
+- by move=> _; case: d => -[<-] /= H [Ha Hb].
+- by clear Hm; case: b => //; case: d => //= _ [<-] /= Ha Hab; apply: Hab.
+- by case: d => //= _ [<-] /= Ha Hall; apply: Ha.
+Qed.
+
+(* Up a way that [upw] allows, a node is realised when the node at the
+   end of the way is. *)
+Lemma upw_realised s w r m : sub n w = Some m -> upw n w r ->
+  (exists2 m', sub n (w ++ r) = Some m' & realised m' (ev s (w ++ r))) ->
+  realised m (ev s w).
+Proof.
+elim: r w m => [|d r IH] w m Hm; first by rewrite cats0 Hm => _ [m' [<-]].
+rewrite /= -cat_rcons Hm => /andP[Hu Hr] Hend.
+have [m1 Hm1] : exists m1, sub n (rcons w d) = Some m1.
+  by case: Hend => m'; rewrite sub_cat; case: (sub n (rcons w d)) => [m1 _ _|//]; exists m1.
+exact: (upstep_realised Hm Hu Hm1 (IH _ _ Hm1 Hr Hend)).
+Qed.
+
 (* A literal of the path covers the direction it lies in. *)
 Lemma onF_cov path sy pre d :
   {in path, forall e, onF e.2 e.1} -> has (cov n sy pre d) path -> stepF sy pre d.
@@ -558,10 +674,41 @@ move: Hp; rewrite /onF -(cat_take_drop (size (rcons pre d)) p) Hpre.
 by move=> /onw_cat /onw_rcons [_]; rewrite (@stepF_ext _ sy).
 Qed.
 
+(* A lemma is sound: when the instance [(x, s)] and the entry [e] are
+   on the path, [lemok] cannot hold. *)
+Lemma lemok_onF e x s j z : lemok n o e x s j z -> onF s x ->
+  {subset genv n s x <= L} -> onF e.2 e.1 -> False.
+Proof.
+rewrite /lemok; case Ex: (kind_at n x) => [p k us||||||] //.
+case Ez: (kind_at n z) => [q l vs||||||] //.
+set b := take j z; set ob := b \in o.
+case Eb: (kind_at n b) => [||||c0 c1||]; rewrite ?andbF ?andFb //=.
+move=> /andP[/andP[/andP[/andP[/andP[/andP[/eqP Hq /eqP Hl] /eqP Hxz] _] /eqP Hdir] Hpref] Hup].
+move=> Hx HLx He.
+have Hlit := onF_lit Hx HLx Ex; rewrite /= Hxz -Hl -Hq in Hlit.
+have [mz Hmz Hrz] := lit_realised Ez Hlit.
+have Hj : j < size z.
+  by rewrite ltnNge; apply/negP => Hj; move: Eb; rewrite /b take_oversize // Ez.
+have Ez' : z = rcons b ob ++ drop j.+1 z.
+  by rewrite -Hdir /b cat_rcons -drop_nth // cat_take_drop.
+have [mb Hmb Ekb] : exists2 mb, sub n b = Some mb & kind_of mb = KBeta c0 c1.
+  by move: Eb; rewrite /kind_at; case: (sub n b) => // mb Hk; exists mb.
+set co := if ob then c1 else c0.
+have Hco : sub n (rcons b ob) = Some co by rewrite sub_rcons Hmb /= Ekb /co; case: (ob).
+have Hrco : realised co (ev e.2 (rcons b ob)).
+  by apply: (upw_realised Hco Hup); rewrite -Ez'; exists mz.
+have Hev : ev e.2 (rcons b ob) = ev e.2 b.
+  by rewrite /evf /genv envs_rcons /estep Eb.
+move: He; rewrite /onF -(cat_take_drop (size (rcons b (~~ ob))) e.1) (eqP Hpref).
+move=> /onw_cat /onw_rcons [_] /=; rewrite /stepF Eb -/ob.
+have -> : (~~ ob == ob) = false by case: (ob).
+by rewrite -Hev -/co => /(_ Hrco).
+Qed.
+
 (* At a beta node, the path goes in one direction. *)
 Lemma stepF_beta s x d c0 c1 : kind_at n x = KBeta c0 c1 ->
   ~ stepF s x d -> stepF s x (~~ d).
-Proof. by rewrite /stepF => ->; case: d => //= H; apply: NNPP. Qed.
+Proof. by rewrite /stepF => ->; case: (x \in o); case: d => //= H; exact: NNPP. Qed.
 
 (* Walking to the instance [(pre ++ y, sy)], the path reaches it or one
    of the siblings collected. *)
@@ -599,13 +746,13 @@ Qed.
 (* The invariant: a derivation of an instance has no element on the
    path, when the path is on the path. *)
 Lemma fcheck_onF :
-  (forall t path x s, fcheck_el n path x s t -> {subset fsk_el n path x s t <= L} ->
+  (forall t path x s, fcheck_el n o path x s t -> {subset fsk_el n path x s t <= L} ->
      {in path, forall e, onF e.2 e.1} -> ~ onF s x) /\
-  (forall ts path xs, fcheck_all n path xs ts -> {subset fsk_all n path xs ts <= L} ->
+  (forall ts path xs, fcheck_all n o path xs ts -> {subset fsk_all n path xs ts <= L} ->
      {in path, forall e, onF e.2 e.1} -> ~ exists2 e, e \in xs & onF e.2 e.1).
 Proof.
 apply: fcert_fcerts_ind =>
-  [|y sy ts IH|d t IH|t0 IH0 t1 IH1|u t IH|t IH||t IHt ts IHts] path /=.
+  [|y sy ts IH|d t IH|t0 IH0 t1 IH1|d t IH|u t IH|t IH|i j z||t IHt ts IHts] path /=.
 - move=> x s Hk HL _ /onF_realised /(_ HL) [m Hm Hr]; move: Hk.
   rewrite /kind_at Hm; case: m {Hm} Hr => [[] [k ts||| a b| a b| a b| a| a]] //=.
   by move=> H _; apply: H.
@@ -630,14 +777,22 @@ apply: fcert_fcerts_ind =>
     by move=> v Hv; apply: HL; rewrite mem_cat Hv.
   have HL1 : {subset fsk_el n path (rcons x true) s t1 <= L}.
     by move=> v Hv; apply: HL; rewrite mem_cat Hv orbT.
-  have [Hr|Hr] := classic (realised c0 (ev s x)).
-    by apply: IH0 Ht0 HL0 Hpath _; apply/onF_rcons; rewrite /stepF Ex.
-  by apply: IH1 Ht1 HL1 Hpath _; apply/onF_rcons; rewrite /stepF Ex.
+  have [Hd|Hd] := classic (stepF s x false).
+    by apply: IH0 Ht0 HL0 Hpath _; apply/onF_rcons.
+  by apply: IH1 Ht1 HL1 Hpath _; apply/onF_rcons; split => //; apply: stepF_beta Ex Hd.
+- move=> x s; case Ex: (kind_at n x) => [|||| c0 c1 | c | c] // /andP[Hcov Ht] HL Hpath Hx.
+  have Hd := onF_cov Hpath Hcov.
+  by apply: IH Ht HL Hpath _; apply/onF_rcons.
 - move=> x s; case Ex: (kind_at n x) => [||||| c | c] // Ht HL Hpath Hx.
   apply: IH Ht HL Hpath _; apply/onF_rcons; split; first by apply/onF_cons.
   by rewrite /stepF Ex.
 - move=> x s; case Ex: (kind_at n x) => [|||||| c] // Ht HL Hpath Hx.
   by apply: IH Ht HL Hpath _; apply/onF_rcons; rewrite /stepF Ex.
+- move=> x s; case Ee: (drop i ((x, s) :: path)) => [//|e es] Hl HL Hpath Hx.
+  have He : onF e.2 e.1.
+    have : e \in (x, s) :: path by rewrite -(cat_take_drop i ((x, s) :: path)) Ee mem_cat inE eqxx orbT.
+    by rewrite inE => /orP[/eqP->|/Hpath].
+  exact: lemok_onF Hl Hx HL He.
 - by case=> [|[]] // _ _ _ [].
 - case=> //= -[x s] xs /andP[Ht Hts] HL Hpath [e].
   have HLt : {subset fsk_el n path x s t <= L} by move=> v Hv; apply: HL; rewrite mem_cat Hv.
@@ -651,7 +806,7 @@ End Path.
 
 (* A checked first-order connection proof of [f] is true in every
    interpretation (any inhabited domain, any functions and predicates). *)
-Theorem fcheck_sound f t : fcheck f t ->
+Theorem fcheck_sound f o t : fcheck f o t ->
   forall (D : Type) (d0 : D) (F : nat -> seq D -> D) (P : nat -> seq D -> Prop),
   holds d0 F P [::] f.
 Proof.
@@ -660,6 +815,6 @@ set n := (false, f).
 have [ski Hski] := witness (@Wsk_local D d0 F P n) (@Wsk_ex D d0 F P n) (fun=> d0)
   (fsk_el n [::] [::] [::] t).
 have Hroot : realised d0 F P n [::] by [].
-have [H _] := fcheck_onF Hski Hf Hroot.
+have [H _] := fcheck_onF o Hski Hf Hroot.
 by apply: (H t [::] [::] [::] Ht).
 Qed.

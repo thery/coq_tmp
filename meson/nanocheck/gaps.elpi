@@ -1,0 +1,32 @@
+% Problems whose nano certificates use the steps that fcheck gained for
+% them (FO-CHECK.md, items 5-7 of the open list): added to the Pelletier
+% problems of nano/problems.elpi by test.elpi.  Found by hand, comparing
+% nano's certificate with that of a copy of nano without the one-clause
+% step (the clause "ext (last later ...)" of nano-core.elpi).
+%
+% g6: nanoCoP's step into a one-clause matrix.  The start clause is
+% [(∃x. a x), l]; a(X) is extended to a c ∨ l (X := c), whose l is
+% extended to the l of the start clause.  That clause has no variable and
+% is on the path: a new copy is refused; the step takes a new copy of the
+% one clause of (∃x. a x) instead (X := d, closed by l → a d).
+%
+% g7: the same step when the matrix is not a whole child of a beta node:
+% the start clause is ((∃x. a x) ∧ m) ∧ (l ∧ k), and the extension
+% clause is (∃x. a x) alone, not m (fcheck's FBetaOne).
+%
+% g7b: a lemma: l, closed first in the start clause ((∃x. a x) ∧ m) ∧ l,
+% closes l in l → a d inside the proof of (∃x. a x) (fcheck's FLem).
+
+symb ga : ind -> form.
+symb gl, gm, gk : form.
+symb gc, gd : ind.
+
+problem "g6" valid
+  (imp (and (or (ga gc) gl) (and (imp gl (ga gd)) (all y\ imp (ga y) gl)))
+       (and (ex x\ ga x) gl)).
+problem "g7" valid
+  (imp (and (or (ga gc) gl) (and (imp gl (ga gd)) (and (all y\ imp (ga y) gl) (and gm gk))))
+       (and (and (ex x\ ga x) gm) (and gl gk))).
+problem "g7b" valid
+  (imp (and (or (ga gc) gl) (and (imp gl (ga gd)) (and (all y\ imp (ga y) gl) gm)))
+       (and (and (ex x\ ga x) gm) gl)).

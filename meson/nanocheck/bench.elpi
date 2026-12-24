@@ -37,7 +37,31 @@ schedule "20" [].
 
 pred rocq list string.
 rocq [Entry] :- schedule Entry Set, bench-problem _ F, rocq-header,
-  if (translate Set F R T) (rocq-example "p" R T) (out "(* no certificate *)\n").
+  if (translate Set F C R O T) (rocq-example "p" R O T, lemma-stats C T)
+     (out "(* no certificate *)\n").
 
-pred translate list opt, form -> rform, fcert.
-translate Set F R T :- nano-set Set F C, !, fcert F C R T.
+pred translate list opt, form -> cert, rform, list rpos, fcert.
+translate Set F C R O T :- nano-set Set F C, !, fcert F C R O T.
+
+% [lemma-stats C T]: a comment with the number of lemma steps of nano's
+% certificate C and of FLem steps of T.
+pred lemma-stats cert, fcert.
+lemma-stats C T :- nlem C 0 N, nflem T 0 M,
+  out "(* lemmas: ", out-int N, out " in nano's certificate, ", out-int M, out " FLem *)\n".
+
+pred nlem cert, int -> int.
+nlem (c-start _ _ Cs) N0 N :- std.fold Cs N0 nlem N.
+nlem (c-dec _ _ Cs) N0 N :- std.fold Cs N0 nlem N.
+nlem (c-ext _ _ _ _ _ Cs) N0 N :- std.fold Cs N0 nlem N.
+nlem (c-lem _ _) N0 N :- N is N0 + 1.
+nlem (c-red _ _) N N.
+
+pred nflem fcert, int -> int.
+nflem (flem _ _ _) N0 N :- !, N is N0 + 1.
+nflem (fconn _ _ Ts) N0 N :- !, std.fold Ts N0 nflem N.
+nflem (fbeta T0 T1) N0 N :- !, nflem T0 N0 N1, nflem T1 N1 N.
+nflem (falpha _ T) N0 N :- !, nflem T N0 N.
+nflem (fbetaone _ T) N0 N :- !, nflem T N0 N.
+nflem (fgamma _ T) N0 N :- !, nflem T N0 N.
+nflem (fdelta T) N0 N :- !, nflem T N0 N.
+nflem ftrue N N.

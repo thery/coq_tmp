@@ -1,6 +1,7 @@
 (* Tests of the tactic nano (MesonNano.v). *)
+From elpi Require Import elpi.
 From mathcomp Require Import ssreflect.
-From Meson Require Import MesonNano.
+From Meson Require Import MesonFCheck MesonNano.
 
 Section Tests.
 
@@ -55,7 +56,25 @@ Proof. nano [(@eq_refl T); (@eq_sym T); (@eq_trans T)]. Qed.
 Lemma fcongr (f : T -> T) (a b c : T) : a = b -> b = c -> f a = f c.
 Proof. nano [(@eq_trans T); (@f_equal T T f)]. Qed.
 
+(* The problems of nanocheck/gaps.elpi: nanoCoP's step into a one-clause
+   matrix (g6), the same step with a matrix that is not a whole child of
+   a beta node (g7, fcheck's FBetaOne), a lemma (g7b, FLem).  For g7 and
+   g7b the certificate is checked to contain the step. *)
+Lemma g6 (a : T -> Prop) (l : Prop) (c d : T) :
+  (a c \/ l) /\ (l -> a d) /\ (forall y, a y -> l) -> (exists x, a x) /\ l.
+Proof. nano. Qed.
+
+Lemma g7 (a : T -> Prop) (l m k : Prop) (c d : T) :
+  (a c \/ l) /\ (l -> a d) /\ (forall y, a y -> l) /\ m /\ k ->
+  ((exists x, a x) /\ m) /\ (l /\ k).
+Proof. elpi nano. match goal with |- context [FBetaOne] => idtac end. nano_check. Qed.
+
+Lemma g7b (a : T -> Prop) (l m : Prop) (c d : T) :
+  (a c \/ l) /\ (l -> a d) /\ (forall y, a y -> l) /\ m -> ((exists x, a x) /\ m) /\ l.
+Proof. elpi nano. match goal with |- context [FLem] => idtac end. nano_check. Qed.
+
 End Tests.
 
 Print Assumptions drinker.
 Print Assumptions p48.
+Print Assumptions g7b.

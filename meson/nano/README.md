@@ -8,8 +8,12 @@ and, in [../nanobench](../nanobench), the strategy schedule of
 `nanocop.sh`. Written in λProlog, run with the Elpi command line (Elpi
 4.1.1, switch rocq92-tofix; Elpi 4 syntax, `data`/`symb`, which Elpi 3.7.1
 does not read). It returns a certificate (the derivation, the
-clauses used and their variables), our addition for a later checker:
-nanoCoP itself only prints a proof. Nothing checks it yet.
+clauses used and their variables), our addition: nanoCoP itself only
+prints a proof. Rocq checks it: [../nanocheck/tofcheck.elpi](../nanocheck/tofcheck.elpi)
+translates it into a certificate of the checker `fcheck`
+([../MesonFCheck.v](../MesonFCheck.v)), all steps included (lemmata,
+nanoCoP's step into a one-clause matrix); the tactic `nano`
+([../MesonNano.v](../MesonNano.v)) uses it on Rocq goals.
 
 The design, the Prolog device → λProlog feature table, how the port was
 checked against nanoCoP (identical extension traces), the certificate
