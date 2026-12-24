@@ -47,6 +47,11 @@ Unset Printing Implicit Defensive.
 Theorem nanoi_prop_sound env f t : icheck (flat false f) t -> fsem env [::] f.
 Proof. exact: icheck_fsem. Qed.
 
+(* The same for [icheckp], with the positions [rs] of the [IBetaS] nodes
+   of the certificate. *)
+Theorem nanoi_propp_sound env f rs t : icheckp (flat false f) rs t -> fsem env [::] f.
+Proof. exact: icheckp_fsem. Qed.
+
 (* ------------------------------------------------------------------ tactic *)
 
 (* nanoi and the translations, one file built by make from nanoi's sources
@@ -131,6 +136,12 @@ ni-icert ilem {{ ILem }}.
 ni-icert (ialpha D T) {{ IAlpha lp:B lp:C }} :- ni-bool D B, ni-icert T C.
 ni-icert (ibeta G T0 T1) {{ IBeta lp:V lp:C0 lp:C1 }} :-
   ni-gstr G V, ni-icert T0 C0, ni-icert T1 C1.
+ni-icert (ibetar G T0 T1) {{ IBetaR lp:V lp:C0 lp:C1 }} :-
+  ni-gstr G V, ni-icert T0 C0, ni-icert T1 C1.
+ni-icert (ibetaf _ G T0 T1) {{ IBetaF lp:V lp:C0 lp:C1 }} :-
+  ni-gstr G V, ni-icert T0 C0, ni-icert T1 C1.
+ni-icert (ibetas _ G T0 T1) {{ IBetaS lp:V lp:C0 lp:C1 }} :-
+  ni-gstr G V, ni-icert T0 C0, ni-icert T1 C1.
 ni-icert (iconn G Y SY Ts) {{ IConn lp:V lp:P lp:S lp:L }} :-
   ni-gstr G V, ni-pos Y P, ni-list {{ (pos * gstr)%type }} ni-binding SY S, ni-icerts Ts L.
 ni-icert (iconnl G Y SY Ts) {{ IConnL lp:V lp:P lp:S lp:L }} :-
@@ -138,6 +149,8 @@ ni-icert (iconnl G Y SY Ts) {{ IConnL lp:V lp:P lp:S lp:L }} :-
 
 pred ni-icerts list icert -> term.
 ni-icerts [] {{ IDone }}.
+ni-icerts [inth I T|Ts] {{ INth lp:N lp:C lp:L }} :- !,
+  ni-nat I N, ni-icert T C, ni-icerts Ts L.
 ni-icerts [T|Ts] {{ INext lp:C lp:L }} :- ni-icert T C, ni-icerts Ts L.
 
 % [ni-env As Tab Env]: Env is the Rocq list of the propositions of the
@@ -167,14 +180,16 @@ ni-solve Ctx Ty Args G GL :-
   ni-premises As Ty Form,
   if (ni-rf Form [] F Tab) (ni-prop F Tab Hs G GL) (ni-fo Ctx Form Hs G GL).
 
-% Propositional goals: icheck, no axiom.
+% Propositional goals: icheckp (with the positions of the IBetaS of the
+% certificate), no axiom.
 pred ni-prop form, list term, list term, goal -> list sealed-goal.
 ni-prop F Tab Hs G GL :-
   std.assert! (rb-search F C) "nanoi: no proof found",
   std.assert! (icert F C T, atoms F [] Ats, reify Ats F R)
     "nanoi: the certificate is not translated",
-  std.assert! (ni-form R RF, ni-icert T CT, ni-env Ats Tab Env) "nanoi: internal error",
-  coq.mk-app {{ @nanoi_prop_sound lp:Env lp:RF lp:CT _ }} Hs P,
+  std.assert! (ni-form R RF, ni-icert T CT, ni-env Ats Tab Env,
+               ni-list {{ pos }} ni-pos {ibetas-positions T} RS) "nanoi: internal error",
+  coq.mk-app {{ @nanoi_propp_sound lp:Env lp:RF lp:RS lp:CT _ }} Hs P,
   refine P G GL.
 
 % First-order goals: the proof term rebuilt from the certificate, no axiom

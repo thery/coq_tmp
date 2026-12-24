@@ -337,7 +337,7 @@ ground-val _.
 % [pv-world W V W1]: W1 is the ground prefix W followed by the value V of
 % a prefix variable: each constant keyed by the prefix before it.
 pred pv-world wref, pre -> wref.
-pv-world W V W1 :- flat [V] L, std.fold L W add-char W1.
+pv-world W V W1 :- flat [V] [] L, std.fold L W add-char W1.
 
 pred add-char pre, wref -> wref.
 add-char C W W :- var C, !.

@@ -64,10 +64,10 @@ prove B K [sub J I Vs Ds Body|Es] QA XA [c-mat J (cc I Vs Ds Ps)|Rs] Qs Xs :- !,
   enter B K J I Vs Body QA XA Ps Q1 X1,                   % l. 53-58, a copy
   prove B K Es Q1 {rev-onto Ds X1} Rs Qs Xs.
 prove B K [lit P A Pre Q|Es] QA XA [C|Cs] Qs Xs :- setting cut, !, % l. 61-82, cut l. 80
-  regular [lit P A Pre Q|Es], close B P A Pre Q Q2 XA C Qs X1, !,
+  regular [lit P A Pre Q|Es], close B K P A Pre Q Q2 XA C Qs X1, !,
   lemma P A Pre ==> prove B K Es QA X1 Cs Q2 Xs.
 prove B K [lit P A Pre Q|Es] QA XA [C|Cs] Qs Xs :-        % l. 61-82
-  regular [lit P A Pre Q|Es], close B P A Pre Q Q2 XA C Qs X1,
+  regular [lit P A Pre Q|Es], close B K P A Pre Q Q2 XA C Qs X1,
   lemma P A Pre ==> prove B K Es QA X1 Cs Q2 Xs.
 
 % [enter B K J I Vs Es QA XA Ps Qs Xs]: the clause I (variables Vs) of the
@@ -78,20 +78,22 @@ enter B K J I Vs Es QA XA Ps Qs Xs :-
   entered J K ==> on-clause I K ==> instance K I K Vs ==>
   prove B K Es QA XA Ps Qs Xs.
 
-% [close B P A Pre Q QA XA C Qs Xs]: the literal A^P (prefix Pre, position
-% Q) is closed by a lemma, a reduction or an extension.
-pred close nat, pol, form, pstr, pos, list eqn,
+% [close B K P A Pre Q QA XA C Qs Xs]: the literal A^P (prefix Pre,
+% position Q) of the instance K is closed by a lemma, a reduction or an
+% extension.
+pred close nat, copy, pol, form, pstr, pos, list eqn,
   list (pair ind pstr) -> cert, list eqn, list (pair ind pstr).
-close _ P A Pre Q QA XA (c-lem Q Pre) QA XA :-            % lemma, l. 65-66
+close _ _ P A Pre Q QA XA (c-lem Q Pre) QA XA :-          % lemma, l. 65-66
   lemma P A' Pre', A' == A, Pre' == Pre.
-close _ P A Pre Q QA XA (c-red Q Q' E) [E|QA] XA :-       % reduction, l. 68-70
+close _ _ P A Pre Q QA XA (c-red Q Q' E) [E|QA] XA :-     % reduction, l. 68-70
   on-path {flip P} A Pre' Q', check P Pre Pre', equation P Pre Pre' E.
-close B P A Pre Q QA XA (c-ext Q Q' (cc I Vs Ds Cs) E Way) [E|Qs] Xs :- % ext., l. 72-78
+close B K P A Pre Q QA XA (c-ext Q Q' (cc I Vs Ds Cs) E Way) [E|Qs] Xs :- % l. 72-78
   literal {flip P} {key A} X, fresh X (entry A Pre' Q' L G), within B G B',
   check P Pre Pre', e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
   way L Way,
-  pi k\ on-path P A Pre Q ==> on-clause I k ==> instance Parent I k Vs ==>
-        prove B' k Es QA {rev-onto Ds XA} Cs Qs Xs.
+  next-copy K K1,
+  on-path P A Pre Q ==> on-clause I K1 ==> instance Parent I K1 Vs ==>
+  prove B' K1 Es QA {rev-onto Ds XA} Cs Qs Xs.
 
 % [rev-onto Ds A L]: L is Ds reversed, then A.
 % No occurs check: binds only its fresh output, to the input elements.
@@ -115,8 +117,8 @@ pred start mtx -> cert.
 start M C :-
   path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
   C = c-start (cc I Vs Ds Cs),
-  (pi k\ on-clause I k ==> instance root I k Vs ==>
-         prove B k Es [] {rev-onto Ds []} Cs Qs Xs),
+  next-copy root K,
+  (on-clause I K ==> instance root I K Vs ==> prove B K Es [] {rev-onto Ds []} Cs Qs Xs),
   domain-all Xs, unify-all Qs.
 
 % [nanoi-with Set F C]: C proves F with the settings Set (prove2, l. 30-32).

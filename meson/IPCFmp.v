@@ -420,9 +420,15 @@ move=> Hf; have [/prv_sound//|/countermodel[w]] := boolP (goal f \in prv f).
 by rewrite Hf //; [apply: wle_refl|apply: wle_trans|apply: wval_mono].
 Qed.
 
-(* A checked intuitionistic connection proof proves its goal. *)
-Theorem icheck_fsem env benv f t : icheck (flat false f) t -> fsem env benv f.
+(* A checked intuitionistic connection proof proves its goal, whatever
+   the positions [rs] where the path of the model prefers the second
+   child. *)
+Theorem icheckp_fsem env benv f rs t : icheckp (flat false f) rs t -> fsem env benv f.
 Proof.
-move=> /icheck_sound H.
+move=> /icheckp_sound H.
 by apply/fsem_sem/(asem_flat env benv); apply: fmp_complete.
 Qed.
+
+(* The same with no position [rs]. *)
+Theorem icheck_fsem env benv f t : icheck (flat false f) t -> fsem env benv f.
+Proof. exact: icheckp_fsem. Qed.

@@ -39,7 +39,7 @@ Definition cands n :=
                                 then true else false] in
   [::] :: [seq [:: c] | c <- cs].
 
-Fixpoint search (fuel : nat) n (path : seq (pos * subst)) (x : pos) (s : subst) :=
+Fixpoint search (fuel : nat) n (path : trie) (x : pos) (s : subst) :=
   if fuel is fuel.+1 then
     match kind_at n x with
     | KTrue => Some ITrue
@@ -67,9 +67,9 @@ Fixpoint search (fuel : nat) n (path : seq (pos * subst)) (x : pos) (s : subst) 
         let fix conn sxs :=
           if sxs is (v, y, sy) :: sxs then
             let sx := (x, v) :: s in
-            let path' := (x, sx) :: path in
+            let path' := tlit n path sx [::] [::] x in
             if lpre n sx x == lpre n sy y then
-              if all path' (isibs n path' sy [::] y) is Some ts then Some (IConn v y sy ts)
+              if all path' (isibs n path' sy [::] [::] y) is Some ts then Some (IConn v y sy ts)
               else conn sxs
             else conn sxs
           else None in
@@ -83,7 +83,7 @@ Fixpoint search (fuel : nat) n (path : seq (pos * subst)) (x : pos) (s : subst) 
 
 Fixpoint ids (k i : nat) f :=
   if k is k.+1 then
-    if search i (false, f) [::] [::] [::] is Some t then Some t else ids k i.+1 f
+    if search i (false, f) TLeaf [::] [::] is Some t then Some t else ids k i.+1 f
   else None.
 
 Definition isearch f := ids 12 1 f.

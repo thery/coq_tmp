@@ -347,10 +347,55 @@ certificate, after the final unification has bound the prefix variables:
   closes a literal by a fact. A first pass (`mark`) walks nanoi's lemma
   scopes and marks the literals that a lemma reuses; those are proved by
   `IConnL` (by `IConn` if their proof needs them on the path: no case on
-  the 18 tests and the 21 sample proofs), and each lemma use becomes
-  `ILem`, or, when no fact closes it, the reused certificate converted
-  again at the current place (one case: SYJ107+1.003). A reduction to a
+  the 18 tests and the 21 sample proofs; it happens on random formulas,
+  see below), and each lemma use becomes
+  `ILem`, or, when no fact closes it (the reused literal comes after it in
+  `icheck`'s order), the reused certificate converted at the current
+  place. An extension literal that a fact closes is an `ILem` too, so the
+  proof moves to the first place `icheck` meets: the reused literal is
+  then closed by the fact of the lemma. One case on the 18 tests and the
+  21 sample proofs (SYJ107+1.003: 9 `IConn`, 2 `IConnL`, 3 `ILem`, each
+  literal proved once; before 24 December, 10 `IConn`, 3 `IConnL`, 2
+  `ILem`, one literal proved twice; since the change of `icheck` below,
+  6 `IConn`, 2 `IConnL`, 4 `ILem`, with one `IBetaF` and one `IBetaR`). A reduction to a
   literal proved off the path is an `ILem` too.
+
+  Until 24 December two cases proved a literal twice, both forced by
+  `icheck`'s fixed order: (a) the reused literal needs itself on the
+  path, so it is proved by `IConn`, which gives no fact; (b) the lemma
+  comes before the literal it reuses in `icheck`'s order (first child of
+  a β node first, extension clause in the order of `isibs`). `icheck`
+  now takes the order from the certificate and has a fact for (a)
+  (MesonIConn.v; `icheck_sound` re-proved, closed under the global
+  context): `IBetaR` proves the second child of a β node first, `INth i`
+  the element `i` of the elements left of an extension clause, and
+  `toicheck` follows nanoi's order (the first element of nanoi's clause
+  below each node; the elements of an extension clause only when one of
+  its literals is reused, the order costing a walk per node);
+  `IBetaF` gives the second child of a β node the fact
+  that the first child, a literal, is not realised (true when the path of
+  the model takes the second child), and `IBetaS` the same with the
+  children swapped, at the positions `rs` of `icheckp` where the path of
+  the model prefers the second child. Those facts hold only in the other
+  child, so the node gives the elements after it only the lemma facts of
+  the child proved first. If two instances of a node would need `IBetaF`
+  and `IBetaS`, `toicheck` makes the certificate again with no `IBetaS`
+  (no case on the formulas below). `lemma-test.elpi`: 5 formulas, each
+  literal proved once (nanoi steps = `icheck` steps: 4, 5, 12, 14, 12;
+  the second was 5 and 6, the last three come from the random formulas
+  below); Rocq accepts the 5. Duplicates (more `icheck` steps than nanoi
+  steps) on 7042 valid random formulas (∧, ∨ over 5 atoms, three
+  hypotheses and a goal of depth 4, seed 11): 34 before (16 of case (a),
+  18 of case (b)), 0 after; Rocq accepts the 7042 certificates (1640
+  `IBetaR`, 216 `INth`, 15 `IBetaF`, 1 `IBetaS`). None on the 4608
+  reorderings of SYJ107+1.003, before and after (after, 2304 of them
+  have fewer `icheck` steps than nanoi steps, 2 or 8, with an `IBetaF`
+  and an `IBetaR`; Rocq accepts the 4608). On the 42 ILTP
+  propositional problems nanoi proves, the `icheck` steps change only on
+  SYJ107+1.002 (10 to 8), .003 (14 to 12) and .004 (26 to 18), and Rocq
+  accepts the 42 (on the other problems `icheck` and nanoi count steps
+  differently: SYJ204+1.006 has 127 `IConn` for 90 nanoi extensions and
+  no lemma, before and after).
 
 *Checked.* `icheck-test.elpi` prints a Rocq file for the 18 valid
 propositional problems of `problems-i.elpi`; Rocq (`by vm_compute`)
@@ -397,8 +442,8 @@ proof builds the objects' values (an element and a world for each) with
 `fcheck_sound`'s path argument. `classic` is used to choose a world
 where a formula is not forced and to argue by contradiction.
 
-`toficheck.elpi` makes the walk from a nanoi certificate, after `solve`
-has bound the variables, as `toicheck.elpi` does:
+`toficheck.elpi` makes the walk from a nanoi certificate, after the final
+unification has bound the variables, as `toicheck.elpi` does:
 
 - instances come from the variables of the clauses (`cc`, root first; a
   ∀$""^1$ gives its prefix variable then its term variable) and, for an
@@ -527,22 +572,33 @@ shared machine (load about 3 on 14 cores). Both prove 21:
 
 The two differences are speed, not search:
 
-- SYJ203+1.003: the same steps, but nanoi is slower. Setting 1 alone:
-  nanoCoP-i takes 9.8 s CPU, 6.1 s of it in the 23920 final unifications;
-  nanoi reaches the same 23920 final unifications in about 60 s, 37 s of
-  it in the final unification: about 6 times slower in both parts
-  (measured before the accumulators described above).
+- SYJ203+1.003: the same steps, but nanoi is slower. Setting 1 alone
+  (24 December, medians of 5 runs on one E-core, see *Speed* below):
+  nanoCoP-i 8.5 s CPU; nanoi 35.0 s before the fixes of that day, 27.9 s
+  after; in an instrumented run the 23920 final unifications
+  took about 22 of 26 s.
+  (An earlier measure, one run, not pinned, gave 9.8 s against about 60 s.)
 - SYJ205+1.020: nanoCoP-i finds the proof with the same 1165 extensions
   but spends 15 s CPU; most of it is printing the proof (more than 64 MB
   of output with the leanTPTP proof format of the run script).
 
-On SYJ204+1.012 (8295 extensions, same steps) nanoi needs 1.75 s CPU, close
-to the 2.35 s of stage 1: in a run under load 15 it missed stage 1 and
-was proved at stage 12.
+On SYJ204+1.012 (8295 extensions, same steps) nanoi needed 1.75 s CPU, close
+to the 2.35 s of stage 1: in an earlier run under load 15 it missed stage 1
+and was proved at stage 12 (1.71 s since 24 December, *Speed* below).
 
-*Rocq.* `nanobench/rocqi.sh` on the 21 proofs of the sample (4 GB per
-run, 1 job, load about 8): all 21 certificates are accepted by Rocq
-(`nanobench/results/nanoi-rocq-sample21.txt`).
+*Rocq.* `nanobench/rocqi.sh` on the 21 proofs of the sample (23 December, after
+the two fixes below; 4 GB per run, 1 job, load about 8): all 21
+certificates are accepted by Rocq (`nanobench/results/nanoi-rocq-sample21.txt`).
+Rerun after the cleaning pass (same day, load 8 to 10): again 21/21, with
+the same Rocq files and times within 10 %.
+Rerun on 24 December after the rewrite of the conversion (*Conversion*
+below): the Rocq files are the same except SYJ107+1.003 (one literal no
+longer proved twice), and Rocq accepts the 21 and the 18 tests.
+After the change of `icheck` (trie path, order and facts from the
+certificate, 18696604): Rocq accepts the 21, the 18 tests, the 42 ILTP
+propositional problems nanoi proves and 7042 random formulas; the
+certificates differ only on SYJ107+1.002, .003, .004 and SYJ206+1.003
+(new constructors), Rocq times below (*The path, indexed*).
 18 convert in at most 1.3 s and 82 MB and are checked in at most 4.6 s;
 the three largest: SYJ204+1.011 conversion 7.4 s / 412 MB, Rocq 38 s /
 1.2 GB; SYJ202+1.005 15 s / 787 MB, Rocq 59 s / 1.6 GB (3122
@@ -551,16 +607,16 @@ Before, 19 were accepted and 2 not produced: SYJ202+1.005 (120 lemma
 uses, expanded since `icheck` had no lemma rule: out of 8 GB in 6
 minutes) and SYJ205+1.020. What Rocq proves: since 24 December each
 problem is a Rocq lemma, the formula as a proposition over `Prop`
-variables, proved by `nanoi_prop_sound` (MesonNanoI.v) from the
-certificate: `icheck_sound` (the formula is forced in every finite Kripke
+variables, proved by `nanoi_propp_sound` (MesonNanoI.v) from the
+certificate: `icheckp_sound` (the formula is forced in every finite Kripke
 model) and `fmp_complete` (IPCFmp.v, constructive: then it holds in
 `Prop`); no axiom. Rerun that way on these 21 proofs (24 December, load
 about 5, 4 GB per run; 9 problem files from the first-order ILTP archive,
 12 from the propositional one): 21/21 accepted, Rocq at most 78 s and
 2.3 GB (SYJ204+1.012), 17 of the 21 under 5 s. The tactic `nanoi` does
 the same on Rocq goals. The conversion
-is not linear: on SYJ205+1.012 to .020 the time grows about as the
-square of the certificate (`gpre` walks from the root at each use).
+times above are those of 23 December; for those of 24 December, after the
+conversion no longer walks from the root, see *Conversion* below.
 
 *First order in Rocq.* `icheck` is propositional, and a reflective
 first-order checker for nanoi needs the axiom `classic` in its soundness
@@ -608,13 +664,169 @@ reads only that copy: SYJ205+1.012 / .014 / .016 / .020 convert in 0.04 /
 is accepted by Rocq (1.7 s). Lemmas are found by the ground prefix (equal
 ground prefixes is what `icheck` checks).
 
-*Speed.* Compared with nanoCoP-i on SWI-Prolog on two problems only:
-on SYJ203+1.003 (setting 1, same 23920 final unifications) nanoi takes
-about 6 times nanoCoP-i's CPU time; on SYJ205+1.020 (same 1165
-extensions) nanoi is faster, nanoCoP-i spending most of its 15 s printing
-the proof. There is no comparison over a sample. The unary limit (no
-arithmetic in the loop), the database key and small lemma facts are each
-needed (Deviations above).
+*Speed.* The search with certificate, stage 1 ([cut, comp(6)]), from the
+formula to the solved certificate (no parsing), on the 21 problems of the
+sample proved by nanoi (@results) and SYJ203+1.003: CPU seconds, median of 5 rounds,
+each round running the three provers one after the other, pinned with
+`taskset` on one E-core that no other job used, load below 10 at the start
+of each problem, 24 December. nanoCoP-i is `prove2` of nanoCoP-i 2.0 on
+SWI-Prolog 9.2.9, same settings (its timer has 1 ms resolution).
+"Before" is 25997015, "after" 8e4f6a4f (search of fccc19d3); the step
+counts and certificates are the same.
+
+#table(
+  columns: 5,
+  [*problem*], [*nanoi before*], [*nanoi after*], [*nanoCoP-i*], [*after / nanoCoP-i*],
+  [SYJ104+1], [0.0008], [0.0008], [0.001], [0.8],
+  [SYJ107+1.002], [0.0017], [0.0017], [0.001], [1.7],
+  [SYJ107+1.003], [0.0049], [0.0047], [0.002], [2.3],
+  [SYJ202+1.002], [0.0024], [0.0023], [0.001], [2.3],
+  [SYJ202+1.004], [0.0760], [0.0626], [0.058], [1.1],
+  [SYJ202+1.005], [0.6128], [0.4731], [0.648], [0.7],
+  [SYJ203+1.002], [0.0934], [0.0779], [0.027], [2.9],
+  [SYJ203+1.003], [35.0095], [27.9239], [8.524], [3.3],
+  [SYJ204+1.006], [0.0337], [0.0275], [0.012], [2.3],
+  [SYJ204+1.007], [0.0782], [0.0575], [0.027], [2.1],
+  [SYJ204+1.011], [1.2835], [0.9070], [0.545], [1.7],
+  [SYJ204+1.012], [2.3945], [1.7147], [1.087], [1.6],
+  [SYJ205+1.002], [0.0118], [0.0111], [0.008], [1.4],
+  [SYJ205+1.012], [0.2324], [0.1972], [0.142], [1.4],
+  [SYJ205+1.013], [0.2744], [0.2362], [0.165], [1.4],
+  [SYJ205+1.014], [0.3254], [0.2733], [0.192], [1.4],
+  [SYJ205+1.020], [0.7384], [0.6459], [0.435], [1.5],
+  [SYJ206+1.001], [0.0008], [0.0007], [0.001], [0.7],
+  [SYJ206+1.002], [0.0050], [0.0049], [0.002], [2.4],
+  [SYJ206+1.003], [0.0420], [0.0368], [0.026], [1.4],
+  [SYN045+1], [0.0026], [0.0020], [0.002], [1.0],
+  [SYN390+1], [0.0008], [0.0007], [0.001], [0.7],
+)
+
+The ratio to nanoCoP-i is not one number: from 0.7 (SYJ202+1.005) to 3.3
+(SYJ203+1.003) on the problems where nanoCoP-i takes at least 0.01 s. The earlier sentence "about
+6 times slower" came from SYJ203+1.003 alone, one run, not pinned.
+
+Causes found and fixed on 24 December (each checked by the same
+certificates on the 46 tests and the 21 sample proofs, and the same step
+counts at stages 2 to 11 on SYJ204+1.006, SYJ202+1.004, SYN045+1,
+SYJ206+1.003 and SYJ205+1.012):
+
+- `solve` built its lists of equations and domains from the certificate
+  with nested `std.append`; now one pass with accumulators (in the merged
+  nanoi, `prove`, `enter` and `close` return the lists, built with
+  accumulators during the search, and there is no `solve`).
+- `flat` (prefix unification) built its output with the occurs check and
+  `std.append`; now an accumulator and `:nooc` (its output is fresh).
+- Clause instances were eigenvariables (`pi k`), so the variables of an
+  instance were made under one binder per enclosing extension; Elpi 4.1.1's
+  `var` and `same_var` cost time proportional to that depth (measured:
+  `var` on a variable made under 300 binders is 12 times slower than at
+  depth 0), and `tunify` calls them at each character. Instances are now
+  numbered by their nesting (Otten's K = length(PI)).
+- `fewer-first`, `shuffle` and `clauses` used `std.append` onto the rest
+  of the matrix (the trap fixed in nano on branch nano-perf); now a local
+  `:nooc` append.
+
+Before that, removing arithmetic from the loop (unary limit), indexing the
+database and keeping the lemma facts small had been needed.
+
+What is left is the speed of the Elpi interpreter on the same code, not a
+trap: Otten's `prefix_unify` of one equation ($[c]$ against $[c, X]$,
+the common case of the checks during the search) takes 7.0 µs on SWI-Prolog
+and nanoi's `prefix-unify` 22.9 µs (100000 calls; median of 5 runs each,
+same E-core, 24 December); naive
+reverse of 300 elements, 300 times, takes 1.0 s on SWI-Prolog and 12.2 s
+on Elpi. On SYJ203+1.003 the final unifications are about 85 % of nanoi's
+time (instrumented run: 22 of 26 s) and the same 23920 of them in both provers.
+
+*Conversion.* The conversion to `icheck` (`toicheck.elpi`) was rewritten
+on 24 December. Causes found: the formula was given to the context with
+`==>`, and Elpi copies a term of the context at each use (a lookup of a
+formula of 20000 nodes takes 10 ms), so each `at`, `gpre`, `kind-at` and
+`isibs` paid for the whole formula, then walked from the root; `isibs`
+computed two ground prefixes from the root for each path literal at each
+β node; the lemmas were certificates in the context (copied at each use);
+several outputs held whole subproofs or the whole path and were bound
+with the occurs check; the Rocq text was built by nested `^`. Now the
+formula is an argument, the walk carries its node (position, polarity,
+subformula), `isibs` is one walk from the root to the literal per
+connection with, for each path literal, the difference between its
+ground prefix and that of the instance, the lemmas are a list argument,
+and the text is a list of pieces joined once. Conversion time (ground copy,
+`icheck` certificate and its Rocq text, no search), median of 5 runs, same
+conditions as above; "before" is fccc19d3, "after" 8e4f6a4f:
+
+#table(
+  columns: 4,
+  [*problem*], [*Rocq text (bytes)*], [*before*], [*after*],
+  [SYJ104+1], [608], [0.001], [0.001],
+  [SYJ107+1.002], [1735], [0.006], [0.005],
+  [SYJ107+1.003], [2195], [0.011], [0.008],
+  [SYJ202+1.002], [2641], [0.010], [0.010],
+  [SYJ202+1.004], [180763], [1.272], [0.749],
+  [SYJ202+1.005], [1944822], [17.436], [8.636],
+  [SYJ203+1.002], [1328], [0.004], [0.003],
+  [SYJ204+1.006], [29348], [0.115], [0.107],
+  [SYJ204+1.007], [62871], [0.256], [0.231],
+  [SYJ204+1.011], [1293033], [6.528], [5.222],
+  [SYJ204+1.012], [2732832], [13.765], [11.429],
+  [SYJ205+1.002], [2878], [0.012], [0.008],
+  [SYJ205+1.012], [22473], [0.097], [0.069],
+  [SYJ205+1.013], [26012], [0.271], [0.202],
+  [SYJ205+1.014], [29910], [0.309], [0.239],
+  [SYJ205+1.020], [61845], [0.707], [0.487],
+  [SYJ206+1.001], [584], [0.003], [0.003],
+  [SYJ206+1.002], [1935], [0.013], [0.014],
+  [SYJ206+1.003], [5497], [0.050], [0.036],
+  [SYN045+1], [1517], [0.012], [0.010],
+  [SYN390+1], [584], [0.001], [0.001],
+)
+
+The gain is 1.1 to 2.0 times on the problems above 0.05 s. The time now
+grows about as the Rocq text: on SYJ204+1.006, .007, .011 and .012 (128
+to 8192 connections, 29 KB to 2.7 MB of text) it takes 3.6, 3.7, 4.0 and
+4.2 µs per byte (before: 3.9, 4.1, 5.0 and 5.0); on SYJ205+1.013, .014
+and .020, 7.8, 8.0 and 7.9 µs per byte (before: 10.4, 10.3 and 11.4).
+
+*The path, indexed.* `isibs` looked at every literal of the path at each
+node on the way to the connected literal $y$, and a reduction searched
+the path: per connection, steps in the length of the path times the
+depth of $y$. The path is now two string maps, filled when a literal is
+put on it (one walk from the root to it): the literals by atom, polarity
+and ground prefix (a reduction is one lookup), and the children of β
+nodes that a path literal covers, with their ground prefix (`isibs` is
+one walk to $y$ with one lookup per β node, whatever the length of the
+path). Same Rocq files on the 46 tests, the 18 `icheck` tests and the 21
+sample proofs. The paths are short on these problems (at most 13
+literals on SYJ204+1.012 and SYJ202+1.005, measured), so the gain is
+small. Conversion time, median of 5 interleaved runs on one E-core,
+before (8e4f6a4f) / after (ae453bdc), in s: SYJ204+1.006 0.113 / 0.125,
+.007 0.244 / 0.250, .011 5.08 / 4.87, .012 11.34 / 11.12; SYJ202+1.004
+0.766 / 0.668, .005 9.51 / 6.88. The keys hold the ground prefix as a
+string, so a step still costs the length of that prefix.
+
+`icheck` (MesonIConn.v) did the same scan: at each β node on the way to
+$y$, every literal of the path, with two ground prefixes recomputed from
+the root (`has cov path` in `isibs`), so per connection about
+$m d^2$ steps for a path of $m$ literals and $y$ at depth $d$ (each
+step also costs the length of a ground prefix). Since 24 December the
+path is a trie of keys (the position of a node and its ground prefix in
+the instance of the literal below it, as `option bool` strings): putting
+a literal at depth $d$ on the path inserts $d$ keys, and `isibs` makes
+one step per node on the way to $y$, growing the ground prefix by one
+segment and looking the node up in the trie (the length of the key), so
+about $d^2$ per connection whatever $m$ (`isibs_on` is the same lemma
+about the trie). Rocq check of the 21 sample proofs and of the 18 tests,
+median of 5 interleaved runs on one E-core, before (checker and Rocq
+files of ae453bdc) / after (18696604; same certificates on these six),
+in s: SYJ202+1.004 6.53 / 5.73, .005 73.9 / 53.7; SYJ204+1.006 1.92 /
+1.88, .007 2.84 / 2.64, .011 45.5 / 37.2, .012 97.9 / 77.7; the 15 other
+sample proofs (0.8 to 2.6 s) and the 18 tests (1.31 / 1.31) within
+0.1 s. Conversion to `icheck` (toicheck), median of 5 interleaved runs on
+one E-core, before (ae453bdc) /
+after (d8631240): SYJ202+1.004 0.653 / 0.679, .005 6.53 / 6.74;
+SYJ204+1.006 0.115 / 0.115, .007 0.241 / 0.248, .011 4.94 / 5.12, .012
+10.95 / 10.74 (18696604, which ranked the nodes of every extension
+clause, was 5 to 19 % slower on the five first).
 
 *Building the database* (`with-index`). `std.findall` returns copies of
 its goal: with the goal `leaf-of Cs _ _` each literal would come with a
@@ -660,8 +872,6 @@ Rocq rejected the certificate; free variables are now bound first.
 
 = What is left
 
-- Speed: no comparison with nanoCoP-i over a sample; on SYJ203+1.003
-  nanoi is about 6 times slower for the same steps.
 - Rocq proofs: done for both (tactic `nanoi`, no axiom; propositional
   through `icheck`, first order through a rebuilt proof term). The
   rebuild is a bounded search guided by the certificate, not a
@@ -675,14 +885,11 @@ Rocq rejected the certificate; free variables are now bound first.
 - nanoCoP 2.0 (classical) has the same `prove_ec`; nano and nanoCoP
   have identical traces on 164 stages of 19 of the 20 FOF pilot problems
   (branch nano-faithful); nano does not load the 20th in 4 GB.
-- A lemma that no fact closes (its reused literal comes after it in
-  `icheck`'s order) is still expanded: once on the 18 tests and the 21
-  sample proofs (SYJ107+1.003).
-- The conversion is not linear: `at`, `gpre` and `isibs` walk from the
-  root at each use. Making it linear means carrying the current node and
-  its ground prefix through the whole walk (`down`, `node`, `cert`), not a
-  small change. A local try, `isibs` keeping the path literals that still
-  cover the current node, was slower (SYJ204+1.012: 18.7 s against 13.2 s,
-  one run each, load 8) and was dropped.
-- The full propositional ILTP run (`nanobench/results/nanoi-prop.txt`)
-  is from an earlier version of nanoi; it was not redone with this one.
+- Speed: on the 22 ILTP problems of *Speed*, nanoi takes from 0.7 to 3.3
+  times the CPU time of nanoCoP-i for the same steps (per-problem table
+  there); the largest ratio is SYJ203+1.003 (27.9 s against 8.5 s), where
+  the final unifications dominate. The traps found are fixed; what is
+  measured beyond them is the interpreter (the same prefix check is 3.3
+  times slower on Elpi than on SWI-Prolog). Other problems were not
+  measured.
+- The earlier full ILTP runs (first version of nanoi) were not redone.
