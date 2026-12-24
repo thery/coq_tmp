@@ -149,11 +149,8 @@ make-of-strings A B R :- make-z {big.of-string A} {big.of-string B} R.
 % The integer of a numeral known to be an integer (Presburger arithmetic,
 % whose numerals are integers: no test for a slash).
 func int-of-string string -> rat.
-int-of-string S R :- numeral-start S, L is size S, int-of-string.sized S L R.
-
-func int-of-string.sized string, int -> rat.
-int-of-string.sized S L (q N 1) :- digits.sized S L N, !.
-int-of-string.sized S _ R :- normal {big.of-string S} (big.pos [1]) R.
+int-of-string S (q N 1) :- numeral-start S, digits S N, !.
+int-of-string S R :- numeral-start S, normal {big.of-string S} (big.pos [1]) R.
 
 % The first character of S is a digit or a minus sign, tested by comparing
 % strings ("0" =< S < ":" for a digit, "-" =< S < "." for a minus sign):
