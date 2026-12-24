@@ -1506,6 +1506,90 @@ answers identical to OCaml's (two are not proved, in both: they need
 arrays, and lists). Times: under 0.4 s for each problem in Elpi; the Bell
 numbers 12 s.
 
+= An LCF kernel
+
+*What it computes* (`lcf.ml`). The kernel of chapter 6: theorems of a
+Hilbert system for first-order logic with equality (Tarski's trick: no
+substitution rule), with two rules (modus ponens, generalisation) and 19
+axiom schemas, the defined connectives given by equivalences.
+
+*What "LCF-style" means here.* In OCaml `thm` is an abstract type: only the
+functions of the module `Proven` make theorems, so every theorem comes
+from the rules. Elpi has no abstract types; the kernel uses three of
+Elpi's own means instead, and the guarantee is the following.
+
++ The theorem constructor is a fresh constant made by `pi`, not a declared
+  one: `lcf G` adds the rules of the kernel as local rules (`==>`) that
+  mention it, then runs `G`.
+  ```
+  lcf G :- pi mk\ [
+    (pi P Q P1\ modusponens (mk (P --> Q)) (mk P1) (mk Q) :- P1 == P, !),
+    (pi X P G\ gen X (mk P) (mk G) :- quantify X P G, !),
+    (pi P Q\ axiom-addimp P Q (mk (P --> (Q --> P))) :- ground [P, Q], !),
+    ...
+    (pi P\ concl (mk P) P :- !)
+  ] ==> G.
+  ```
+  No source text can name `mk`, and outside `lcf` the rules do not exist.
+  A theorem cannot leave `G` either: a variable made outside `lcf` cannot
+  be bound to a term containing `mk` (Elpi's scope check), so the code of
+  a proof is a predicate called inside `lcf`, and only formulas (the
+  conclusions) come out.
++ The theorem arguments of the rules are inputs (signatures with `->`):
+  Elpi matches them and never instantiates the caller's terms, so a
+  variable passed for a theorem makes the rule fail instead of becoming a
+  theorem.
++ The formulas and terms given to the axioms must be ground, so a theorem
+  cannot change after it is made.
+
+What is not guaranteed: Elpi's reflective builtins take any term apart.
+`name Th Mk [_]` gives the constructor of a theorem, and
+`name Th' Mk [bot]` makes a "theorem" of false (a test shows it), as
+`Obj.magic` would in OCaml. Code that does not apply them to theorems
+makes theorems only by the rules; nothing checks that a file does not.
+
+*Binders.* Formulas use Elpi binders, so the kernel works up to
+alpha-conversion: modus ponens compares with `==`, which identifies
+alpha-equivalent formulas (HOL Light's kernel does the same with its own
+test). The axioms with a quantifier take the body as a function:
+`axiom-allimp (x\ P x) (x\ Q x)` is
+$(forall x. p ==> q) ==> (forall x. p) ==> (forall x. q)$. Harrison's side
+conditions on variable names then hold by construction: in
+$p ==> forall x. p$ the binder does not occur in $p$, in
+$exists x. x = t$ it does not occur in $t$. Only `gen` takes a name: it
+binds the free variable `fvar X` of a theorem.
+
+*Tests* (`tests/lcf-examples.elpi`; `lcf.ml` has no examples): each rule on
+the instance written in Harrison's comment, and what the kernel refuses:
+modus ponens with an antecedent that does not match, a variable for a
+theorem, an unknown in an axiom, a rule called outside `lcf`, a theorem
+bound to a variable made outside `lcf`; and one test that the loophole
+above is there (25 examples). The test helpers (`tests/lcf-check.elpi`)
+run each proof inside `lcf` and compare the conclusion with Harrison's
+(parsed: equal up to the names of bound variables).
+
+= Propositional derived rules
+
+*What it computes* (`lcfprop.ml`). About 40 derived rules (`imp_refl`,
+`imp_trans`, `imp_swap`, `and_pair`, `contrapos`, ...), each a function
+from theorems to a theorem calling only the kernel and earlier rules, and a
+tableau prover that produces proofs (`lcfptab`, `lcftaut`).
+
+*OCaml and Elpi.* The same functions, as Elpi functions (`func`) whose
+destructors (`dest_imp`, `antecedent`, ...) are patterns: a theorem of the
+wrong form makes the rule fail, where OCaml raises an exception. The
+nested applications are written with `{...}`, as in
+```
+imp-swap Th R :- dest-imp Th P (Q --> S),
+  imp-trans {axiom-addimp Q P} {modusponens {axiom-distribimp P Q S} Th} R.
+```
+`itlist` is `std.fold-right`. `lcfptab` keeps Harrison's order of cases,
+with a cut after each test.
+
+*Tests* (`tests/lcfprop-examples.elpi`): the three `lcftaut` examples;
+theorems identical to OCaml's (the 17 propositional problems of
+`lcffol.ml` are run with `lcffol.elpi`). Times: 0.2 s at most in Elpi.
+
 = Third-pass cleaning
 
 *Shared pieces moved to the file of their level.* Closures (`inst`,
@@ -2176,4 +2260,6 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
   [`geom.ml`], [71], [91], [36/36],
   [`interpolation.ml`], [53], [94 (+ `dp_refine` of `herbrand.ml`)], [11/11],
   [`combining.ml`], [119], [148], [25/25],
+  [`lcf.ml`], [79], [70], [25 kernel tests],
+  [`lcfprop.ml`], [169], [166], [3/3],
 )
