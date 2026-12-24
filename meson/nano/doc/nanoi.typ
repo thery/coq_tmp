@@ -294,25 +294,46 @@ certificate, after `solve` has bound the prefix variables:
   then closed by the fact of the lemma. One case on the 18 tests and the
   21 sample proofs (SYJ107+1.003: 9 `IConn`, 2 `IConnL`, 3 `ILem`, each
   literal proved once; before 24 December, 10 `IConn`, 3 `IConnL`, 2
-  `ILem`, one literal proved twice). A reduction to a literal proved off
-  the path is an `ILem` too.
+  `ILem`, one literal proved twice; since the change of `icheck` below,
+  6 `IConn`, 2 `IConnL`, 4 `ILem`, with one `IBetaF` and one `IBetaR`). A reduction to a
+  literal proved off the path is an `ILem` too.
 
-  Two cases still prove a literal twice, both forced by `icheck`: (a) the
-  reused literal needs itself on the path, so it is proved by `IConn`,
-  which gives no fact; (b) the lemma is inside the proof of an extension
-  and the literal it reuses comes after that extension in `icheck`'s
-  order: the fact of the lemma goes to the elements after it in its own
-  clause (`ilems` does not look inside a connection), so it cannot reach
-  the literal, and `icheck` proves the left child of a β node first, so
-  the literal cannot come first. Proving it once needs a change of
-  `icheck`. `lemma-test.elpi` has one formula moved (proved once: 4 nanoi
-  steps, 4 `icheck` steps) and one of case (b) (5 and 6); Rocq accepts
-  both. Duplicates counted: none on the 18 tests, the 21 sample proofs
-  and the 42 ILTP propositional problems nanoi proves; none on the 4608
-  reorderings of the conjuncts and disjuncts of SYJ107+1.003 (2304 before
-  the move rule); 34 on 7042 valid random formulas (∧, ∨ over 5 atoms,
-  three hypotheses and a goal of depth 4, seed 11): 16 of case (a), 18 of
-  case (b).
+  Until 24 December two cases proved a literal twice, both forced by
+  `icheck`'s fixed order: (a) the reused literal needs itself on the
+  path, so it is proved by `IConn`, which gives no fact; (b) the lemma
+  comes before the literal it reuses in `icheck`'s order (first child of
+  a β node first, extension clause in the order of `isibs`). `icheck`
+  now takes the order from the certificate and has a fact for (a)
+  (MesonIConn.v; `icheck_sound` re-proved, closed under the global
+  context): `IBetaR` proves the second child of a β node first, `INth i`
+  the element `i` of the elements left of an extension clause, and
+  `toicheck` follows nanoi's order (the first element of nanoi's clause
+  below each node; the elements of an extension clause only when one of
+  its literals is reused, the order costing a walk per node);
+  `IBetaF` gives the second child of a β node the fact
+  that the first child, a literal, is not realised (true when the path of
+  the model takes the second child), and `IBetaS` the same with the
+  children swapped, at the positions `rs` of `icheckp` where the path of
+  the model prefers the second child. Those facts hold only in the other
+  child, so the node gives the elements after it only the lemma facts of
+  the child proved first. If two instances of a node would need `IBetaF`
+  and `IBetaS`, `toicheck` makes the certificate again with no `IBetaS`
+  (no case on the formulas below). `lemma-test.elpi`: 5 formulas, each
+  literal proved once (nanoi steps = `icheck` steps: 4, 5, 12, 14, 12;
+  the second was 5 and 6, the last three come from the random formulas
+  below); Rocq accepts the 5. Duplicates (more `icheck` steps than nanoi
+  steps) on 7042 valid random formulas (∧, ∨ over 5 atoms, three
+  hypotheses and a goal of depth 4, seed 11): 34 before (16 of case (a),
+  18 of case (b)), 0 after; Rocq accepts the 7042 certificates (1640
+  `IBetaR`, 216 `INth`, 15 `IBetaF`, 1 `IBetaS`). None on the 4608
+  reorderings of SYJ107+1.003, before and after (after, 2304 of them
+  have fewer `icheck` steps than nanoi steps, 2 or 8, with an `IBetaF`
+  and an `IBetaR`; Rocq accepts the 4608). On the 42 ILTP
+  propositional problems nanoi proves, the `icheck` steps change only on
+  SYJ107+1.002 (10 to 8), .003 (14 to 12) and .004 (26 to 18), and Rocq
+  accepts the 42 (on the other problems `icheck` and nanoi count steps
+  differently: SYJ204+1.006 has 127 `IConn` for 90 nanoi extensions and
+  no lemma, before and after).
 
 *Checked.* `icheck-test.elpi` prints a Rocq file for the 18 valid
 propositional problems of `problems-i.elpi`; Rocq (`by vm_compute`)
@@ -389,6 +410,11 @@ the same Rocq files and times within 10 %.
 Rerun on 24 December after the rewrite of the conversion (*Conversion*
 below): the Rocq files are the same except SYJ107+1.003 (one literal no
 longer proved twice), and Rocq accepts the 21 and the 18 tests.
+After the change of `icheck` (trie path, order and facts from the
+certificate, 18696604): Rocq accepts the 21, the 18 tests, the 42 ILTP
+propositional problems nanoi proves and 7042 random formulas; the
+certificates differ only on SYJ107+1.002, .003, .004 and SYJ206+1.003
+(new constructors), Rocq times below (*The path, indexed*).
 18 convert in at most 1.3 s and 82 MB and are checked in at most 4.6 s;
 the three largest: SYJ204+1.011 conversion 7.4 s / 412 MB, Rocq 38 s /
 1.2 GB; SYJ202+1.005 15 s / 787 MB, Rocq 59 s / 1.6 GB (3122
@@ -553,10 +579,26 @@ small. Conversion time, median of 5 interleaved runs on one E-core,
 before (8e4f6a4f) / after (ae453bdc), in s: SYJ204+1.006 0.113 / 0.125,
 .007 0.244 / 0.250, .011 5.08 / 4.87, .012 11.34 / 11.12; SYJ202+1.004
 0.766 / 0.668, .005 9.51 / 6.88. The keys hold the ground prefix as a
-string, so a step still costs the length of that prefix. `icheck`
-itself (MesonIConn.v, not changed) scans the whole path at each β node
-on the way to $y$ and recomputes each ground prefix from the root (`has
-cov path` in `isibs`).
+string, so a step still costs the length of that prefix.
+
+`icheck` (MesonIConn.v) did the same scan: at each β node on the way to
+$y$, every literal of the path, with two ground prefixes recomputed from
+the root (`has cov path` in `isibs`), so per connection about
+$m d^2$ steps for a path of $m$ literals and $y$ at depth $d$ (each
+step also costs the length of a ground prefix). Since 24 December the
+path is a trie of keys (the position of a node and its ground prefix in
+the instance of the literal below it, as `option bool` strings): putting
+a literal at depth $d$ on the path inserts $d$ keys, and `isibs` makes
+one step per node on the way to $y$, growing the ground prefix by one
+segment and looking the node up in the trie (the length of the key), so
+about $d^2$ per connection whatever $m$ (`isibs_on` is the same lemma
+about the trie). Rocq check of the 21 sample proofs and of the 18 tests,
+median of 5 interleaved runs on one E-core, before (checker and Rocq
+files of ae453bdc) / after (18696604; same certificates on these six),
+in s: SYJ202+1.004 6.53 / 5.73, .005 73.9 / 53.7; SYJ204+1.006 1.92 /
+1.88, .007 2.84 / 2.64, .011 45.5 / 37.2, .012 97.9 / 77.7; the 15 other
+sample proofs (0.8 to 2.6 s) and the 18 tests (1.31 / 1.31) within
+0.1 s.
 
 *Building the database* (`with-index`) took time quadratic in the size of
 the problem until 23 December: `std.findall (leaf-of Cs _ _)` returns
@@ -581,11 +623,4 @@ literals.
   measured.
 - First-order certificates have no checker (`icheck` is propositional);
   design in `FO-CHECK.md` (branch meson-sound), not implemented.
-- A literal reused by a lemma is still proved twice in two cases that
-  `icheck` forces (see the lemma rule): none on the 18 tests, the 21
-  sample proofs and the 42 ILTP propositional problems nanoi proves; 34
-  of 7042 random formulas. Proving it once needs a change of `icheck`
-  (MesonIConn.v).
-- `icheck` (MesonIConn.v) scans the whole path at each β node of `isibs`;
-  the conversion no longer does.
 - The earlier full ILTP runs (first version of nanoi) were not redone.
