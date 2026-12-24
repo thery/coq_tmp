@@ -2,7 +2,8 @@
 % lemmas on a type T with an element t0 and uninterpreted symbols: the
 % valid ones proved by the tactic nanoi (MesonNanoI.v), the invalid ones
 % as goals on which nanoi must fail.  A name "-N" in Names: the problem N
-% is stated without a proof, in a comment.
+% is stated without a proof, in a comment (none since the first-order
+% proofs are rebuilt).
 %   elpi -exec rocq-goals nanoi-goals.elpi > ../tests/NanoIProblems.v
 
 accumulate "../nano/nanoi".

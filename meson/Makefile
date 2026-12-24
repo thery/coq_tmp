@@ -12,8 +12,10 @@ Makefile.rocq: _RocqProject
 nanocheck/nano-rocq.elpi: $(NANO)/nano-core.elpi $(NANO)/nano.elpi nanocheck/tofcheck.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
-# The same for the tactic nanoi (MesonNanoI.v): nanoi and its translations.
-nanocheck/nanoi-rocq.elpi: $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi $(NANO)/toicheck.elpi
+# The same for the tactic nanoi (MesonNanoI.v): nanoi, the translation of
+# its propositional certificates (toicheck) and the rebuild of its
+# first-order proofs (nanoi-rebuild).
+nanocheck/nanoi-rocq.elpi: $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi $(NANO)/toicheck.elpi nanocheck/nanoi-rebuild.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # nano-search.elpi, the search alone, is generated from nano.elpi by

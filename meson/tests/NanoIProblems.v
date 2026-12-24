@@ -125,89 +125,72 @@ Lemma x02 (p : Prop) (q : Prop) :
   ((p \/ q) -> (p /\ q)).
 Proof. Fail nanoi. Abort.
 
-(* Not proved yet:
-
 Lemma f01 (f : T -> Prop) :
-  ((forall x0 : T, (f x0)) -> (exists x0 : T, (f x0))). *)
-
-(* Not proved yet:
+  ((forall x0 : T, (f x0)) -> (exists x0 : T, (f x0))).
+Proof. nanoi. Qed.
 
 Lemma f02 (s : T -> T -> Prop) :
-  ((exists x0 : T, (forall x1 : T, (s x0 x1))) -> (forall x0 : T, (exists x1 : T, (s x1 x0)))). *)
-
-(* Not proved yet:
+  ((exists x0 : T, (forall x1 : T, (s x0 x1))) -> (forall x0 : T, (exists x1 : T, (s x1 x0)))).
+Proof. nanoi. Qed.
 
 Lemma f03 (f : T -> Prop) (g : T -> Prop) :
-  ((forall x0 : T, ((f x0) /\ (g x0))) <-> ((forall x0 : T, (f x0)) /\ (forall x0 : T, (g x0)))). *)
-
-(* Not proved yet:
+  ((forall x0 : T, ((f x0) /\ (g x0))) <-> ((forall x0 : T, (f x0)) /\ (forall x0 : T, (g x0)))).
+Proof. nanoi. Qed.
 
 Lemma f04 (f : T -> Prop) (g : T -> Prop) :
-  ((exists x0 : T, ((f x0) \/ (g x0))) <-> ((exists x0 : T, (f x0)) \/ (exists x0 : T, (g x0)))). *)
-
-(* Not proved yet:
+  ((exists x0 : T, ((f x0) \/ (g x0))) <-> ((exists x0 : T, (f x0)) \/ (exists x0 : T, (g x0)))).
+Proof. nanoi. Qed.
 
 Lemma f05 (f : T -> Prop) :
-  (~ (exists x0 : T, (f x0)) <-> (forall x0 : T, ~ (f x0))). *)
-
-(* Not proved yet:
+  (~ (exists x0 : T, (f x0)) <-> (forall x0 : T, ~ (f x0))).
+Proof. nanoi. Qed.
 
 Lemma f06 (f : T -> Prop) :
-  ((exists x0 : T, ~ (f x0)) -> ~ (forall x0 : T, (f x0))). *)
-
-(* Not proved yet:
+  ((exists x0 : T, ~ (f x0)) -> ~ (forall x0 : T, (f x0))).
+Proof. nanoi. Qed.
 
 Lemma f07 (p : Prop) (f : T -> Prop) :
-  ((p \/ (forall x0 : T, (f x0))) -> (forall x0 : T, (p \/ (f x0)))). *)
-
-(* Not proved yet:
+  ((p \/ (forall x0 : T, (f x0))) -> (forall x0 : T, (p \/ (f x0)))).
+Proof. nanoi. Qed.
 
 Lemma f08 (p : Prop) (f : T -> Prop) :
-  ((forall x0 : T, (p -> (f x0))) -> (p -> (forall x0 : T, (f x0)))). *)
-
-(* Not proved yet:
+  ((forall x0 : T, (p -> (f x0))) -> (p -> (forall x0 : T, (f x0)))).
+Proof. nanoi. Qed.
 
 Lemma f09 (f : T -> Prop) :
-  ~ ~ (forall x0 : T, ~ ~ ((f x0) \/ ~ (f x0))). *)
-
-(* Not proved yet:
+  ~ ~ (forall x0 : T, ~ ~ ((f x0) \/ ~ (f x0))).
+Proof. nanoi. Qed.
 
 Lemma f10 (s : T -> T -> Prop) :
-  ((forall x0 : T, (s x0 x0)) -> (forall x0 : T, (exists x1 : T, (s x0 x1)))). *)
-
-(* Not proved yet:
+  ((forall x0 : T, (s x0 x0)) -> (forall x0 : T, (exists x1 : T, (s x0 x1)))).
+Proof. nanoi. Qed.
 
 Lemma d01 (f : T -> Prop) :
-  (~ (forall x0 : T, (f x0)) -> (exists x0 : T, ~ (f x0))). *)
-
-(* Not proved yet:
+  (~ (forall x0 : T, (f x0)) -> (exists x0 : T, ~ (f x0))).
+Proof. Fail nanoi. Abort.
 
 Lemma d02 (f : T -> Prop) :
-  (exists x0 : T, ((f x0) -> (forall x1 : T, (f x1)))). *)
-
-(* Not proved yet:
+  (exists x0 : T, ((f x0) -> (forall x1 : T, (f x1)))).
+Proof. Fail nanoi. Abort.
 
 Lemma d03 (p : Prop) (f : T -> Prop) :
-  ((forall x0 : T, (p \/ (f x0))) -> (p \/ (forall x0 : T, (f x0)))). *)
-
-(* Not proved yet:
+  ((forall x0 : T, (p \/ (f x0))) -> (p \/ (forall x0 : T, (f x0)))).
+Proof. Fail nanoi. Abort.
 
 Lemma d04 (f : T -> Prop) :
-  ~ ~ (forall x0 : T, ((f x0) \/ ~ (f x0))). *)
-
-(* Not proved yet:
+  ~ ~ (forall x0 : T, ((f x0) \/ ~ (f x0))).
+Proof. Fail nanoi. Abort.
 
 Lemma d05 (f : T -> Prop) :
-  ((forall x0 : T, ~ ~ (f x0)) -> ~ ~ (forall x0 : T, (f x0))). *)
-
-(* Not proved yet:
+  ((forall x0 : T, ~ ~ (f x0)) -> ~ ~ (forall x0 : T, (f x0))).
+Proof. Fail nanoi. Abort.
 
 Lemma d06 (p : Prop) (f : T -> Prop) :
-  ((p -> (exists x0 : T, (f x0))) -> (exists x0 : T, (p -> (f x0)))). *)
-
-(* Not proved yet:
+  ((p -> (exists x0 : T, (f x0))) -> (exists x0 : T, (p -> (f x0)))).
+Proof. Fail nanoi. Abort.
 
 Lemma d07 (s : T -> T -> Prop) :
-  ((forall x0 : T, (exists x1 : T, (s x0 x1))) -> (exists x0 : T, (forall x1 : T, (s x1 x0)))). *)
+  ((forall x0 : T, (exists x1 : T, (s x0 x1))) -> (exists x0 : T, (forall x1 : T, (s x1 x0)))).
+Proof. Fail nanoi. Abort.
 
 End Problems.

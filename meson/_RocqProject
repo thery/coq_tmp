@@ -41,4 +41,5 @@ tests/Nano.v
 tests/NanoPelletier.v
 tests/NanoI.v
 tests/NanoIProblems.v
+tests/NanoIFO.v
 bench/Level2Inst.v

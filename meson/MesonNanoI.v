@@ -60,8 +60,8 @@ ni-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S
 ni-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S.
 ni-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- ni-is-prop A, ni-is-prop B, !,
   ni-rf A S0 FA S1, ni-rf B S1 FB S.
-ni-rf {{ @ex _ _ }} _ _ _ :- !, coq.error "nanoi: first-order goals are not supported yet".
-ni-rf (prod _ _ _) _ _ _ :- !, coq.error "nanoi: first-order goals are not supported yet".
+ni-rf {{ @ex _ _ }} _ _ _ :- !, fail.            % first order: rb-prove
+ni-rf (prod _ _ _) _ _ _ :- !, fail.
 ni-rf A S0 (patom K) S :- ni-is-prop A, !, ni-add A S0 K S.
 ni-rf A _ _ _ :- coq.error "nanoi: not a proposition:" {coq.term->string A}.
 
@@ -133,16 +133,35 @@ ni-premises [A|As] G (prod `_` A (_\ R)) :- ni-premises As G R.
 
 % ------------------------------------------------------- the tactic
 
-solve (goal _ _ Ty _ Args as G) GL :-
+solve (goal Ctx _ Ty _ Args0 as G) GL :-
+  (Args0 = [str Stage|Args], !,
+   std.assert! (rb-schedule Stage Set) "nanoi: unknown stage", Sets = [rb-set Set]
+  ; Args = Args0, Sets = []),
+  Sets => ni-solve Ctx Ty Args G GL.
+
+% [ni-solve Ctx Ty Args G GL]: the goal Ty, the facts Args.
+pred ni-solve goal-ctx, term, list argument, goal -> list sealed-goal.
+ni-solve Ctx Ty Args G GL :-
   std.map Args (a\ h\ a = trm h) Hs,
   std.map Hs (h\ a\ coq.typecheck h a ok) As,
   ni-premises As Ty Form,
-  ni-rf Form [] F Tab,
-  std.assert! (bound 12 ==> nanoi F C) "nanoi: no proof found (path limit 12)",
+  if (ni-rf Form [] F Tab) (ni-prop F Tab Hs G GL) (ni-fo Ctx Form Hs G GL).
+
+% Propositional goals: icheck, no axiom.
+pred ni-prop form, list term, list term, goal -> list sealed-goal.
+ni-prop F Tab Hs G GL :-
+  std.assert! (rb-search F C) "nanoi: no proof found",
   std.assert! (icert F C T, atoms F [] Ats, reify Ats F R)
     "nanoi: the certificate is not translated",
   std.assert! (ni-form R RF, ni-icert T CT, ni-env Ats Tab Env) "nanoi: internal error",
   coq.mk-app {{ @nanoi_prop_sound lp:Env lp:RF lp:CT _ }} Hs P,
+  refine P G GL.
+
+% First-order goals: the proof term rebuilt from the certificate, no axiom
+% (nanocheck/nanoi-rebuild.elpi).
+pred ni-fo goal-ctx, term, list term, goal -> list sealed-goal.
+ni-fo Ctx Form Hs G GL :-
+  rb-prove Ctx Form 20 P0, coq.mk-app P0 Hs P,
   refine P G GL.
 
 }}.
