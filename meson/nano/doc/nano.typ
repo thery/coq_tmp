@@ -303,8 +303,10 @@ type c-ext pol -> form -> int -> int -> list ind -> list cert -> cert.
                                       % and variables, its proofs
 ```
 
-One certificate per element of a clause, in order. Nothing checks
-certificates yet.
+One certificate per element of a clause, in order. Rocq checks them:
+`nanocheck/tofcheck.elpi` translates them for `fcheck` (MesonFCheck.v,
+with `classic`), used by the tactic `nano` (MesonNano.v); see
+`FO-CHECK.md`.
 
 *Step count.* `extended` is called at each extension (the step
 nanoCoP counts as `prove_ec` succeeding); it does nothing, and
