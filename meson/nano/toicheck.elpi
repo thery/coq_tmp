@@ -317,10 +317,12 @@ mode-of (g-ext _ _ _ _ _ M) M.
 % (fact).
 data fact.
 symb fct : int -> gstr -> bool -> fact.
-% The fact of IBetaF (the first child of a beta node, a literal, is not
-% realised when the path takes the second): its last argument is set to
-% [used] when it closes a literal.
-symb fctf : int -> gstr -> bool -> use -> fact.
+% The fact of IBetaF or IBetaS (a child of a beta node, a literal, is not
+% realised when the path takes the other child): [fctf K B U X S], the
+% atom K has the value B in the world of the ground prefix of X in S
+% (computed only when a literal of atom K and value B is closed); U is
+% set to [used] when it closes a literal.
+symb fctf : int -> bool -> use -> rpos -> subst -> fact.
 data use.
 symb used : use.
 
@@ -331,7 +333,7 @@ pred closes rform, list fact, nd, subst.
 closes R Fs (nd X P (fatom K)) S :-
   pol-bool P B, neg-bit B NB, std.exists Fs (fact-of K NB), gpre R S X G,
   (std.mem Fs (fct K G' NB), ok-pref B G G', !
-  ; std.mem Fs (fctf K G' NB U), ok-pref B G G', !, U = used).
+  ; std.mem Fs (fctf K NB U X0 S0), gpre R S0 X0 G', ok-pref B G G', !, U = used).
 
 % [ok-pref B G G']: a fact of prefix G' closes a literal of polarity B and
 % prefix G.
@@ -341,7 +343,7 @@ ok-pref ff G G' :- init-of G' G.
 
 pred fact-of int, bool, fact.
 fact-of K B (fct K _ B).
-fact-of K B (fctf K _ B _).
+fact-of K B (fctf K B _ _ _).
 
 % [init-of G H]: G is an initial part of H (gpref).
 pred init-of gstr, gstr.
@@ -465,12 +467,13 @@ pred right-first list el.
 right-first [el [tt|_] _ _|Es] :- std.exists Es (e\ sigma Ds R C\ e = el [ff|Ds] R C).
 
 % [left-fact R N0 S Fs U Fs1]: Fs1 is Fs with, if the node N0 is a literal,
-% its fact for IBetaF (or IBetaS) (its atom has the value opposite to its polarity in
-% the world of its prefix), last: the other facts are tried first.
+% its fact for IBetaF (or IBetaS): its atom has the value opposite to its
+% polarity in the world of its prefix ([closes] tries the other facts
+% first).
 :nooc
 func left-fact rform, nd, subst, list fact -> use, list fact.
-left-fact R (nd X P (fatom K)) S Fs U Fs1 :- !,
-  gpre R S X G, pol-bool P B, neg-bit B NB, std.append Fs [fctf K G NB U] Fs1.
+left-fact _ (nd X P (fatom K)) S Fs U [fctf K NB U X S|Fs] :- !,
+  pol-bool P B, neg-bit B NB.
 left-fact _ _ _ Fs _ Fs.
 
 % ITrue: ⊤ of polarity 0, ⊥ of polarity 1
@@ -576,15 +579,24 @@ conn M V Y SY Ts (iconnl V Y SY Ts) :- not (var M), !.
 conn _ V Y SY Ts (iconn V Y SY Ts).
 
 % [nodes R Xs S Gs Path Fs Lm Ts]: Ts prove the nodes Xs, the lemma facts
-% of each for the next ones (icheck_all).  The nodes are proved in nanoi's
-% order of their first element (the lemma facts follow nanoi's lemma
-% scopes): a node taken out of the order of Xs is [inth J T] (INth: the
-% element J of the nodes left).
+% of each for the next ones (icheck_all).  If a literal of Gs is reused by
+% a lemma, the nodes are proved in nanoi's order of their first element
+% (the lemma facts follow nanoi's lemma scopes): a node taken out of the
+% order of Xs is [inth J T] (INth: the element J of the nodes left).
 pred nodes rform, list rpos, subst, list (list gcert), path,
   list fact, list lement -> list icert.
-nodes R Xs S Gs Path Fs Lm Ts :-
+nodes R Xs S Gs Path Fs Lm Ts :- Xs = [_, _|_], std.exists Gs (exists-reused), !,
   std.map Xs (rank Gs) Ks, sort-ranks {std.zip Ks Xs} [] Os,
   nodes-in R Xs Os S Gs Path Fs Lm Ts.
+nodes R Xs S Gs Path Fs Lm Ts :- nodes-in-order R Xs S Gs Path Fs Lm Ts.
+
+% [nodes-in-order R Xs S Gs Path Fs Lm Ts]: as nodes, in the order of Xs.
+pred nodes-in-order rform, list rpos, subst, list (list gcert), path,
+  list fact, list lement -> list icert.
+nodes-in-order _ [] _ _ _ _ _ [].
+nodes-in-order R [X|Xs] S Gs Path Fs Lm [T|Ts] :-
+  node-at R X N, node R N S {elements-of Gs X} Path Fs Lm T,
+  std.append {ilems R N S T} Fs Fs1, nodes-in-order R Xs S Gs Path Fs1 Lm Ts.
 
 pred nodes-in rform, list rpos, list rpos, subst, list (list gcert), path,
   list fact, list lement -> list icert.
@@ -880,3 +892,13 @@ func undup list rpos -> list rpos.
 undup [] [].
 undup [X|Xs] Ys :- std.mem! Xs X, !, undup Xs Ys.
 undup [X|Xs] [X|Ys] :- undup Xs Ys.
+
+% [exists-reused Cs]: a literal of the clause Cs (or of a clause spliced
+% in it) is reused by a lemma: its IConnL gives a fact to the nodes after.
+pred exists-reused list gcert.
+exists-reused Cs :- std.exists Cs reused-in.
+
+pred reused-in gcert.
+reused-in (g-mat _ (gcc _ _ Ps)) :- std.exists Ps reused-in.
+reused-in (g-ext _ _ _ _ _ M) :- not (var M).
+reused-in (g-red _ _ _ M) :- not (var M).
