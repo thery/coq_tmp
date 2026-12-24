@@ -307,8 +307,9 @@ Definition lemok n (o : seq pos) (e : pos * subst) x s j z :=
   if kind_at n x is KLit p k us then
     if kind_at n z is KLit q l vs then
       let b := take j z in
-      (q == p) && (l == k) &&
-      gsame objs (genv objs n s x) us (genv objs n e.2 z) vs &&
+      let ex := genv objs n s x in
+      (q == p) && (l == k) && all (gok objs) ex &&
+      gsame objs ex us (genv objs n e.2 z) vs &&
       (if kind_at n b is KBeta _ _ then true else false) &&
       (nth false z j == (b \in o)) && pref (rcons b (~~ (b \in o))) e.1 &&
       upw n (rcons b (b \in o)) (drop j.+1 z)
@@ -317,15 +318,17 @@ Definition lemok n (o : seq pos) (e : pos * subst) x s j z :=
 
 (* [fcheck_el n o path x s t]: [t] proves the instance [(x, s)] with the
    path [path]; [o] lists the beta nodes where the path prefers the
-   second child. *)
+   second child.  At a leaf, the environments of the literals (their
+   Skolem terms) must be in the table ([gok]). *)
 Fixpoint fcheck_el n o path (x : pos) (s : subst) (t : fcert) : bool :=
   match t with
-  | FTrue => if kind_at n x is KTrue then true else false
+  | FTrue => if kind_at n x is KTrue then all (gok objs) (genv objs n s x) else false
   | FConn y sy ts =>
       if kind_at n x is KLit p k us then
         if kind_at n y is KLit q l vs then
-          (q == ~~ p) && (l == k) &&
-          gsame objs (genv objs n s x) us (genv objs n sy y) vs &&
+          let ex := genv objs n s x in let ey := genv objs n sy y in
+          (q == ~~ p) && (l == k) && all (gok objs) ex && all (gok objs) ey &&
+          gsame objs ex us ey vs &&
           fcheck_all n o ((x, s) :: path) (isibs objs n ((x, s) :: path) sy [::] y) ts
         else false
       else false
@@ -354,33 +357,13 @@ with fcheck_all n o path (xs : seq (pos * subst)) (ts : fcerts) : bool :=
   | _, _ => false
   end.
 
-(* The environments met by a derivation: their Skolem terms must be in
-   the table. *)
-Fixpoint fsk_el n path (x : pos) (s : subst) (t : fcert) : seq gterm :=
-  match t with
-  | FTrue | FLem _ _ _ => genv objs n s x
-  | FConn y sy ts =>
-      genv objs n s x ++ genv objs n sy y ++
-      fsk_all n ((x, s) :: path) (isibs objs n ((x, s) :: path) sy [::] y) ts
-  | FAlpha d t | FBetaOne d t => fsk_el n path (rcons x d) s t
-  | FBeta t0 t1 => fsk_el n path (rcons x false) s t0 ++ fsk_el n path (rcons x true) s t1
-  | FGamma u t => fsk_el n path (rcons x false) ((x, u) :: s) t
-  | FDelta t => fsk_el n path (rcons x false) s t
-  end
-with fsk_all n path (xs : seq (pos * subst)) (ts : fcerts) : seq gterm :=
-  match xs, ts with
-  | (x, s) :: xs, FNext t ts => fsk_el n path x s t ++ fsk_all n path xs ts
-  | _, _ => [::]
-  end.
-
 End Check.
 
 (* Start rule: prove the root, with polarity 0; the table is well formed
-   and holds the Skolem terms of the environments met. *)
+   (the leaves of the derivation check that their environments are in it). *)
 Definition fcheck f o (c : seq oent * fcert) :=
   let: (objs, t) := c in
   fskfree f && all (wf_obj objs) (iota 0 (size objs)) &&
-  all (gok objs) (fsk_el objs (false, f) [::] [::] [::] t) &&
   fcheck_el objs (false, f) o [::] [::] [::] t.
 
 (* Positions and environments. *)
@@ -521,10 +504,11 @@ End Sem.
 Section Path.
 
 Variables (D : Type) (d0 : D) (F : nat -> seq D -> D) (P : nat -> seq D -> Prop).
-Variables (objs : seq oent) (n : node) (o : seq pos) (f : nat -> D) (L : seq gterm).
+Variables (objs : seq oent) (n : node) (o : seq pos) (f : nat -> D).
 Hypothesis HW : forall j, j < size objs -> Wobj d0 F P objs n f j.
 Hypothesis Hwf : forall j, j < size objs -> wf_obj objs j.
-Hypothesis HL : forall u, u \in L -> gok objs u.
+Local Notation L := (gok objs : pred gterm).
+Let HL u : u \in L -> gok objs u. Proof. by []. Qed.
 Hypothesis n_skfree : fskfree n.2.
 Hypothesis root_realised : realised d0 F P n [::].
 
@@ -747,14 +731,15 @@ Qed.
 (* A lemma is sound: when the instance [(x, s)] and the entry [e] are
    on the path, [lemok] cannot hold. *)
 Lemma lemok_onF e x s j z : lemok objs n o e x s j z -> onF s x ->
-  {subset genv s x <= L} -> onF e.2 e.1 -> False.
+  onF e.2 e.1 -> False.
 Proof.
 rewrite /lemok; case Ex: (kind_at n x) => [p k us||||||] //.
 case Ez: (kind_at n z) => [q l vs||||||] //.
 set b := take j z; set ob := b \in o.
 case Eb: (kind_at n b) => [||||c0 c1||]; rewrite ?andbF ?andFb //=.
-move=> /andP[/andP[/andP[/andP[/andP[/andP[/eqP Hq /eqP Hl] Hxz] _] /eqP Hdir] Hpref] Hup].
-move=> Hx HLx He.
+move=> /andP[/andP[/andP[/andP[/andP[/andP[/andP[/eqP Hq /eqP Hl] /allP HLx] Hxz] _]
+  /eqP Hdir] Hpref] Hup].
+move=> Hx He.
 have Hxz' := gsame_eval Hxz (lit_skfree Ex) (lit_skfree Ez).
 have Hlit := onF_lit Hx HLx Ex; rewrite /= /evf Hxz' -Hl -Hq in Hlit.
 have [mz Hmz Hrz] := lit_realised Ez Hlit.
@@ -818,65 +803,51 @@ Qed.
    path, when the path is on the path. *)
 Lemma fcheck_onF :
   (forall t path x s, fcheck_el objs n o path x s t ->
-     {subset fsk_el objs n path x s t <= L} ->
      {in path, forall e, onF e.2 e.1} -> ~ onF s x) /\
   (forall ts path xs, fcheck_all objs n o path xs ts ->
-     {subset fsk_all objs n path xs ts <= L} ->
      {in path, forall e, onF e.2 e.1} -> ~ exists2 e, e \in xs & onF e.2 e.1).
 Proof.
 apply: fcert_fcerts_ind =>
   [|y sy ts IH|d t IH|t0 IH0 t1 IH1|d t IH|u t IH|t IH|i j z||t IHt ts IHts] path /=.
-- move=> x s Hk HLt _ /onF_realised /(_ HLt) [m Hm Hr]; move: Hk.
+- move=> x s; case Ex: (kind_at n x) => [||||||] // /allP HLx _.
+  move=> /onF_realised /(_ HLx) [m Hm Hr]; move: Ex.
   rewrite /kind_at Hm; case: m {Hm} Hr => [[] [k ts||| a b| a b| a b| a| a]] //=.
   by move=> H _; apply: H.
 - move=> x s; case Ex: (kind_at n x) => [p k us||||||] //.
   case Ey: (kind_at n y) => [q l vs||||||] //.
-  move=> /andP[/andP[/andP[/eqP Hq /eqP Hl] Hxy] Hts] HLt Hpath Hx.
-  have HLx : {subset genv s x <= L} by move=> v Hv; apply: HLt; rewrite mem_cat Hv.
-  have HLy : {subset genv sy y <= L}.
-    by move=> v Hv; apply: HLt; rewrite mem_cat orbC mem_cat Hv.
-  have HLts : {subset fsk_all objs n ((x, s) :: path)
-      (isibs objs n ((x, s) :: path) sy [::] y) ts <= L}.
-    by move=> v Hv; apply: HLt; rewrite !mem_cat Hv !orbT.
+  move=> /andP[/andP[/andP[/andP[/andP[/eqP Hq /eqP Hl] /allP HLx] /allP HLy] Hxy] Hts].
+  move=> Hpath Hx.
   have Hpath' : {in (x, s) :: path, forall e, onF e.2 e.1}.
     by move=> e; rewrite inE => /orP[/eqP->|/Hpath].
   have Hsub : sub n ([::] ++ y) by move: Ey; rewrite /kind_at; case: (sub n y).
-  case: (isibs_on Hsub (I : onF sy [::]) Hpath') => [/= Hy|]; last exact: IH Hts HLts Hpath'.
+  case: (isibs_on Hsub (I : onF sy [::]) Hpath') => [/= Hy|]; last exact: IH Hts Hpath'.
   have Hxy' := gsame_eval Hxy (lit_skfree Ex) (lit_skfree Ey).
   move: (onF_lit Hx HLx Ex) (onF_lit Hy HLy Ey); rewrite /= /evf Hxy' Hq Hl.
   by case: (p) => /= H1 H2; [apply: H2|apply: H1].
-- move=> x s; case Ex: (kind_at n x) => [||| c0 c1 | c0 c1 | c | c] // Ht HLt Hpath Hx.
-  by apply: IH Ht HLt Hpath _; apply/onF_rcons; rewrite /stepF Ex.
-- move=> x s; case Ex: (kind_at n x) => [|||| c0 c1 | c | c] // /andP[Ht0 Ht1] HLt Hpath Hx.
-  have HL0 : {subset fsk_el objs n path (rcons x false) s t0 <= L}.
-    by move=> v Hv; apply: HLt; rewrite mem_cat Hv.
-  have HL1 : {subset fsk_el objs n path (rcons x true) s t1 <= L}.
-    by move=> v Hv; apply: HLt; rewrite mem_cat Hv orbT.
+- move=> x s; case Ex: (kind_at n x) => [||| c0 c1 | c0 c1 | c | c] // Ht Hpath Hx.
+  by apply: IH Ht Hpath _; apply/onF_rcons; rewrite /stepF Ex.
+- move=> x s; case Ex: (kind_at n x) => [|||| c0 c1 | c | c] // /andP[Ht0 Ht1] Hpath Hx.
   have [Hd|Hd] := classic (stepF s x false).
-    by apply: IH0 Ht0 HL0 Hpath _; apply/onF_rcons.
-  by apply: IH1 Ht1 HL1 Hpath _; apply/onF_rcons; split => //; apply: stepF_beta Ex Hd.
-- move=> x s; case Ex: (kind_at n x) => [|||| c0 c1 | c | c] // /andP[Hcov Ht] HLt Hpath Hx.
+    by apply: IH0 Ht0 Hpath _; apply/onF_rcons.
+  by apply: IH1 Ht1 Hpath _; apply/onF_rcons; split => //; apply: stepF_beta Ex Hd.
+- move=> x s; case Ex: (kind_at n x) => [|||| c0 c1 | c | c] // /andP[Hcov Ht] Hpath Hx.
   have Hd := onF_cov Hpath Hcov.
-  by apply: IH Ht HLt Hpath _; apply/onF_rcons.
-- move=> x s; case Ex: (kind_at n x) => [||||| c | c] // Ht HLt Hpath Hx.
-  apply: IH Ht HLt Hpath _; apply/onF_rcons; split; first by apply/onF_cons.
+  by apply: IH Ht Hpath _; apply/onF_rcons.
+- move=> x s; case Ex: (kind_at n x) => [||||| c | c] // Ht Hpath Hx.
+  apply: IH Ht Hpath _; apply/onF_rcons; split; first by apply/onF_cons.
   by rewrite /stepF Ex.
-- move=> x s; case Ex: (kind_at n x) => [|||||| c] // Ht HLt Hpath Hx.
-  by apply: IH Ht HLt Hpath _; apply/onF_rcons; rewrite /stepF Ex.
-- move=> x s; case Ee: (drop i ((x, s) :: path)) => [//|e es] Hl HLt Hpath Hx.
+- move=> x s; case Ex: (kind_at n x) => [|||||| c] // Ht Hpath Hx.
+  by apply: IH Ht Hpath _; apply/onF_rcons; rewrite /stepF Ex.
+- move=> x s; case Ee: (drop i ((x, s) :: path)) => [//|e es] Hl Hpath Hx.
   have He : onF e.2 e.1.
     have : e \in (x, s) :: path.
       by rewrite -(cat_take_drop i ((x, s) :: path)) Ee mem_cat inE eqxx orbT.
     by rewrite inE => /orP[/eqP->|/Hpath].
-  exact: lemok_onF Hl Hx HLt He.
-- by case=> [|[]] // _ _ _ [].
-- case=> //= -[x s] xs /andP[Ht Hts] HLt Hpath [e].
-  have HLt' : {subset fsk_el objs n path x s t <= L}.
-    by move=> v Hv; apply: HLt; rewrite mem_cat Hv.
-  have HLts : {subset fsk_all objs n path xs ts <= L}.
-    by move=> v Hv; apply: HLt; rewrite mem_cat Hv orbT.
-  rewrite inE => /orP[/eqP->|ein] He; first exact: IHt Ht HLt' Hpath He.
-  by apply: IHts Hts HLts Hpath _; exists e.
+  exact: lemok_onF Hl Hx He.
+- by case=> [|[]] // _ _ [].
+- case=> //= -[x s] xs /andP[Ht Hts] Hpath [e].
+  rewrite inE => /orP[/eqP->|ein] He; first exact: IHt Ht Hpath He.
+  by apply: IHts Hts Hpath _; exists e.
 Qed.
 
 End Path.
@@ -887,7 +858,7 @@ Theorem fcheck_sound f o c : fcheck f o c ->
   forall (D : Type) (d0 : D) (F : nat -> seq D -> D) (P : nat -> seq D -> Prop),
   holds d0 F P [::] f.
 Proof.
-case: c => objs t /andP[/andP[/andP[Hf Hwf] HL] Ht] D d0 F P; apply: NNPP => Hn.
+case: c => objs t /andP[/andP[Hf Hwf] Ht] D d0 F P; apply: NNPP => Hn.
 set n := (false, f).
 have [g Hg] := @witness nat D id (Wobj d0 F P objs n) (@Wobj_local D d0 F P objs n)
   (@Wobj_ex D d0 F P objs n) (fun=> d0) (iota 0 (size objs)).
@@ -895,8 +866,7 @@ have HW j : j < size objs -> Wobj d0 F P objs n g j.
   by move=> Hj; apply: Hg; rewrite mem_iota.
 have Hwf' j : j < size objs -> wf_obj objs j.
   by move=> Hj; apply: (allP Hwf); rewrite mem_iota.
-have HL' u : u \in fsk_el objs n [::] [::] [::] t -> gok objs u by move/(allP HL).
 have Hroot : realised d0 F P n [::] by [].
-have [H _] := fcheck_onF o HW Hwf' HL' Hf Hroot.
+have [H _] := fcheck_onF o HW Hwf' Hf Hroot.
 by apply: (H t [::] [::] [::] Ht).
 Qed.
