@@ -47,6 +47,9 @@
      only beta nodes, δ nodes and negations (nano's lemmas: the literal
      closed before in the clause).  The certificate comes with the list
      [o] of the beta nodes where the path prefers the second child.
+   The leaves ([FTrue], [FConn], [FLem]) also check that the environments
+   they compute are in the table ([gok]): a δ node whose entry is missing
+   would get no witness.
 
    Soundness (classical, Tarski semantics in Prop): for an interpretation
    that refutes the formula, the entries of the table get values, one

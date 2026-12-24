@@ -439,6 +439,11 @@ Proof. nano. Qed.
   (`FLem`, a reference to the literal closed before, not a copy of its
   proof) and nanoCoP's step into a one-clause matrix (covered by `isibs`,
   and by `FBetaOne` when the matrix is not a whole child of a beta node).
+- Ground terms are shared: a certificate comes with a table whose entries
+  are Skolem terms and applications of a function symbol to earlier
+  entries, and the checker compares terms by their index in the table.
+  A term built as `x(k+1) = f(x_k, x_k)` has 2^k nodes as a tree but k
+  entries, so neither the translation nor the check walks the tree.
 - `make` puts nano's files and the translation in one Elpi file
   (`nanocheck/nano-rocq.elpi`, NANO: the directory of nano, default
   [nano/](nano/) of this tree).
