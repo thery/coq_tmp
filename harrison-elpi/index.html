@@ -214,6 +214,7 @@
 
   <h3>Hypothetical reasoning: <code>==&gt;</code></h3>
   <p><code>H ==&gt; G</code> adds the clause H to the program, then proves G. A list <code>[H1, H2] ==&gt; G</code> adds several clauses at once. The addition is <em>local</em>: H is removed as soon as G is proved, and also when Elpi backtracks out of G. The provers use it to keep a set of facts that grows and shrinks with the search: the literals of a branch, the clauses of a problem, the rules of a rewriting system. They need no list or table for these facts.</p>
+  <p class="note"><b>Which rule comes first.</b> Elpi tries the most recently added rules first, before those of the program. In a list, the rules keep their order: in <code>[H1, H2] ==&gt; G</code>, H1 is tried before H2. So <code>[H1, H2] ==&gt; G</code> is <em>not</em> <code>H1 ==&gt; H2 ==&gt; G</code>: there H2 is added last, so it is tried first. The list is the same as <code>H2 ==&gt; H1 ==&gt; G</code>. For example, with <code>pred h o:string</code>, <code>[h "1", h "2"] ==&gt; h X</code> gives X = "1", and <code>h "1" ==&gt; h "2" ==&gt; h X</code> gives X = "2".</p>
   <p><code>H =!=&gt; G</code> is the same, with a cut <code>!</code> put at the end of H: once the added rule has been used, Elpi does not try the other rules of the same relation. Chapter 8 uses it to change, for one goal, what a relation does on one value. (Older λProlog code writes <code>=&gt;</code> for <code>==&gt;</code>.)</p>
   <figure class="fig stepper">
     <svg viewBox="0 0 560 180" style="max-width:560px;margin:0 auto">
