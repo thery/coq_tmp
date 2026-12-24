@@ -1,37 +1,8 @@
 % Driver of nanoi-search for the translated TPTP problems (runi.sh with
 % SEARCH=1, which makes each problem file accumulate benchi-search instead
-% of benchi).  [run Stage] prints "RESULT Name proved|failed Seconds" for
-% the stage Stage of Otten's schedule.
+% of benchi): benchi-driver.elpi's [run Stage].
 
 accumulate "../nano/nanoi-search".
+accumulate benchi-driver.
 
-symb tptp-eq : ind -> ind -> form.     % TPTP equality, a plain predicate
-
-pred bench-problem -> string, form.
-pred bench-noeq -> string, form.
-
-% [schedule Stage Set]: the settings of nanocopi.sh, in order.
-pred schedule -> string, list setting.
-schedule "1" [cut, comp 6].
-schedule "2" [scut].
-schedule "3" [scut, cut].
-schedule "4" [noeq, scut].
-schedule "5" [reo 20, conj, cut].
-schedule "6" [reo 22, conj, cut].
-schedule "7" [reo 33, conj, scut, cut].
-schedule "8" [reo 2, cut].
-schedule "9" [reo 5, cut].
-schedule "10" [reo 6, scut].
-schedule "11" [noeq, reo 64, cut].
-schedule "12" [].
-
-% [problem-for Set Name F]: the formula, without equality axioms for noeq.
-pred problem-for list setting -> string, form.
-problem-for Set Name F :- std.mem! Set noeq, bench-noeq Name F, !.
-problem-for _ Name F :- bench-problem Name F.
-
-pred run list string.
-run [Stage] :-
-  schedule Stage Set, problem-for Set Name F,
-  std.time (if (nanoi-with Set F) (R = "proved") (R = "failed")) T,
-  print "RESULT" Name R T.
+proves Set F :- nanoi-with Set F.

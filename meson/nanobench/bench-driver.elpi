@@ -1,0 +1,15 @@
+% What bench.elpi (nano) and bench-search.elpi (nano-search) share: each
+% accumulates a prover, then this file, and gives [proves Set F], the
+% prover run on F with the settings Set.
+
+symb tptp-eq : ind -> ind -> form.     % TPTP equality, a plain predicate
+
+pred proves list opt, form.
+
+% [run-problem Name Set F]: prints "RESULT Name proved|failed Seconds"
+% (prover time only, std.time; failed: the search with the settings Set
+% ended without a proof).
+pred run-problem string, list opt, form.
+run-problem Name Set F :-
+  std.time (if (proves Set F) (R = "proved") (R = "failed")) T,
+  print "RESULT" Name R T.

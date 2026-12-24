@@ -10,11 +10,11 @@ libraries are not in the repository.
 | [tptp.ml](tptp.ml) | 434 | TPTP/ILTP fof+cnf parser, nanoCoP's formula and equality axioms (OCaml) |
 | [nanorun.ml](nanorun.ml) | 98 | runs `nano` with one setting on a problem given to Elpi as a term (OCaml, Elpi API) |
 | [tptp2elpi.ml](tptp2elpi.ml) | 84 | translator TPTP/ILTP → λProlog problem file (OCaml); `-i`: input of nanoCoP-i, for nanoi |
-| [bench.elpi](bench.elpi) | 23 | driver: runs `nano` with a setting on the problem |
+| [bench.elpi](bench.elpi), [bench-search.elpi](bench-search.elpi), [bench-driver.elpi](bench-driver.elpi) | 16, 7, 15 | drivers of nano and nano-search (`nanorun -search`): run with a setting on the problem; what they share |
 | [select.sh](select.sh) | 55 | builds the problem lists of [lists/](lists) |
 | [run.sh](run.sh) | 127 | runs a list with nanoCoP's strategy schedule (or one setting), one line per problem |
 | [summary.sh](summary.sh) | 17 | results table of a run |
-| [benchi.elpi](benchi.elpi), [benchi-search.elpi](benchi-search.elpi) | 58, 37 | drivers of nanoi and nanoi-search: a stage of the schedule, `steps` fingerprint, `rocq` certificate |
+| [benchi.elpi](benchi.elpi), [benchi-search.elpi](benchi-search.elpi), [benchi-driver.elpi](benchi-driver.elpi) | 30, 8, 40 | drivers of nanoi and nanoi-search: a stage of the schedule (shared), `steps` fingerprint, `rocq` certificate (nanoi only) |
 | [runi.sh](runi.sh) | 65 | runs nanoi on a list with nanoCoP-i's 12-stage schedule (same columns as run.sh, last: the stage) |
 | [rocqi.sh](rocqi.sh) | 28 | checks with Rocq (icheck) the certificates of the propositional problems proved in a runi.sh result file |
 | [with-tptp.sh](with-tptp.sh) | 41 | runs a command on problems extracted from a TPTP/ILTP archive (make tptp-check, tptp-nanoi) |

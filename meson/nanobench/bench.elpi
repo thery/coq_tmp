@@ -6,18 +6,11 @@
 % runs it with nanoCoP's default settings [cut, comp 7].
 
 accumulate "../nano/nano".
+accumulate bench-driver.
 
-symb tptp-eq : ind -> ind -> form.     % TPTP equality, a plain predicate
+proves Set F :- nano-set Set F _.
 
 pred bench-problem -> string, form.
-
-% [run-problem Name Set F]: prints "RESULT Name proved|failed Seconds"
-% (prover time only, std.time; failed: the search with the settings Set
-% ended without a proof).
-pred run-problem string, list opt, form.
-run-problem Name Set F :-
-  std.time (if (nano-set Set F _) (R = "proved") (R = "failed")) T,
-  print "RESULT" Name R T.
 
 pred run list string.
 run _ :- bench-problem Name F, run-problem Name [cut, comp 7] F.
