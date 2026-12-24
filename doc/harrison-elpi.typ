@@ -26,6 +26,38 @@ comments. OCaml timings come from Harrison's code compiled with `ocamlopt`
 from `elpi -test`; both on the same machine, under `nice -n 19`. The
 last section compares CPU times measured by `tools/bench.sh`.
 
+= The introductory example: algebraic expressions
+
+*What it computes* (`intro.ml`, chapter 1). Expressions built from
+variables, integer constants, `+` and `*`; a simplifier applying
+$0 + x = x$, $1 · x = x$, $0 · x = 0$ and the arithmetic of constants,
+bottom-up; a lexer, a recursive-descent parser (`+` and `*` right
+associative, `*` binding tighter) and two printers: one bracketing every
+sum and product, one bracketing only where the precedences require it.
+
+*Elpi* (`intro.elpi`). The type is `data expression` with the
+constructors `evar`, `const`, `add`, `mul` (`var` is an Elpi built-in).
+`simplify1` is Harrison's `match` as clauses tried in the same order, each
+ending with a cut; `simplify` simplifies the operands first. The parser
+functions return the expression and the remaining tokens, as in OCaml;
+Harrison's `failwith` becomes `halt` with the same message. The lexer of
+`intro.ml` (`explode`, `lex`) is the one in `formulas.elpi`, which every
+parser uses. Harrison's two printers are both called `string_of_exp` (the
+second shadows the first); in Elpi they are `string-of-exp1` and
+`string-of-exp`, and `print-exp` prints `<<e>>`, as the printer
+Harrison installs in the toplevel.
+
+*Tests* (`tests/intro-examples.elpi`, 22): the book's examples in order
+(the expression value, `simplify`, the two `lex` examples, the parser on
+`x + 1` and on the long expression, both printers on the book's
+expressions) and nine extra `simplify` examples, one or more per rule;
+results compared with Harrison's OCaml (`tools/ocaml-intro.sh`, which runs
+`tools/ocaml/intro.ml` with the code of `intro.ml` in front, since later
+files reuse its names).
+
+*Left.* Nothing. The three error messages of the parser are not tested
+(`halt` stops the run).
+
 = Formulas, parser and printer
 
 *What it computes.* The type of formulas of first-order logic, a parser for
@@ -2430,7 +2462,8 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
 #table(
   columns: 4,
   [*File*], [*OCaml*], [*Elpi*], [*Examples passing*],
-  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47 → 72 → 80)], [—],
+  [`intro.ml`], [78 (with the lexer)], [64 (+ the lexer, 19 lines of `formulas.elpi`)], [22/22],
+  [`formulas.ml` + parser/printer of `fol.ml`, lexer of `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47 → 72 → 80)], [—],
   [`prop.ml`], [152], [156 → 173 → 179 → 195 → 207], [19/19],
   [`propexamples.ml`], [73], [81 → 81], [6/6],
   [`defcnf.ml`], [46], [25 → 37 → 46 → 47], [defcnf part of `dp`],

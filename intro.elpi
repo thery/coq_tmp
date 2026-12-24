@@ -1,0 +1,113 @@
+% The toy algebraic expressions of the introductory chapter: simplifier,
+% parser and printer (Harrison's intro.ml). The lexer of intro.ml (explode,
+% lex) is in formulas.elpi, which every parser uses.
+%
+% Elpi translation of John Harrison, "Handbook of Practical Logic and
+% Automated Reasoning" (CUP 2009), code (c) 2003-2007 John Harrison,
+% BSD licence, see LICENSE-Harrison.txt.
+%
+% Harrison's constructors Var, Const, Add, Mul are evar, const, add, mul
+% (var is an Elpi built-in predicate). The names of intro.ml that later
+% files reuse for formulas (simplify, default_parser) keep their names here:
+% this file is not accumulated by the others.
+
+accumulate formulas.
+
+data expression.
+symb evar  : string -> expression.
+symb const : int -> expression.
+symb add   : expression -> expression -> expression.
+symb mul   : expression -> expression -> expression.
+
+% ---------------------------------------------------------------------------
+% Simplification: one step at the root, then bottom-up. The clauses are
+% tried in the order of Harrison's match.
+
+func simplify1 expression -> expression.
+simplify1 (add (const M) (const N)) (const K) :- !, K is M + N.
+simplify1 (mul (const M) (const N)) (const K) :- !, K is M * N.
+simplify1 (add (const 0) X) X :- !.
+simplify1 (add X (const 0)) X :- !.
+simplify1 (mul (const 0) _) (const 0) :- !.
+simplify1 (mul _ (const 0)) (const 0) :- !.
+simplify1 (mul (const 1) X) X :- !.
+simplify1 (mul X (const 1)) X :- !.
+simplify1 E E.
+
+func simplify expression -> expression.
+simplify (add E1 E2) R :- !, simplify1 (add {simplify E1} {simplify E2}) R.
+simplify (mul E1 E2) R :- !, simplify1 (mul {simplify E1} {simplify E2}) R.
+simplify E R :- simplify1 E R.
+
+% ---------------------------------------------------------------------------
+% Parsing: recursive descent on the token list, returning the expression
+% and the tokens left. + and * are right associative, * binds tighter.
+% Harrison's failwith is a halt with the same message.
+
+func parse-expression list string -> expression, list string.
+parse-expression I E R :- parse-product I E1 I1, parse-expression.plus E1 I1 E R.
+
+func parse-expression.plus expression, list string -> expression, list string.
+parse-expression.plus E1 ["+"|I1] (add E1 E2) I2 :- !, parse-expression I1 E2 I2.
+parse-expression.plus E1 I1 E1 I1.
+
+func parse-product list string -> expression, list string.
+parse-product I E R :- parse-atom I E1 I1, parse-product.times E1 I1 E R.
+
+func parse-product.times expression, list string -> expression, list string.
+parse-product.times E1 ["*"|I1] (mul E1 E2) I2 :- !, parse-product I1 E2 I2.
+parse-product.times E1 I1 E1 I1.
+
+% An atom: a bracketed expression, a numeral (all its characters are
+% digits) or any other token, read as a variable.
+func parse-atom list string -> expression, list string.
+parse-atom [] _ _ :- halt "Expected an expression at end of input".
+parse-atom ["("|I1] E I2 :- !, parse-expression I1 E I, parse-atom.close I I2.
+parse-atom [Tok|I1] (const N) I1 :- std.forall {explode Tok} numeric, !, N is string_to_int Tok.
+parse-atom [Tok|I1] (evar Tok) I1.
+
+func parse-atom.close list string -> list string.
+parse-atom.close [")"|I] I :- !.
+parse-atom.close _ _ :- halt "Expected closing bracket".
+
+func numeric string.
+numeric C :- rex.match "[0-9]" C.
+
+% Lex the string S, parse it with Pfn and check that all the input is used.
+func make-parser (func list string -> A, list string), string -> A.
+make-parser Pfn S X :- Pfn {lex {explode S}} X Rest, make-parser.check Rest.
+
+func make-parser.check list string.
+make-parser.check [] :- !.
+make-parser.check _ :- halt "Unparsed input".
+
+func default-parser string -> expression.
+default-parser S E :- make-parser parse-expression S E.
+
+% ---------------------------------------------------------------------------
+% Printing. First attempt: every sum and product in brackets.
+
+func string-of-exp1 expression -> string.
+string-of-exp1 (evar S) S.
+string-of-exp1 (const N) S :- S is int_to_string N.
+string-of-exp1 (add E1 E2) S :- S is "(" ^ {string-of-exp1 E1} ^ " + " ^ {string-of-exp1 E2} ^ ")".
+string-of-exp1 (mul E1 E2) S :- S is "(" ^ {string-of-exp1 E1} ^ " * " ^ {string-of-exp1 E2} ^ ")".
+
+% Second attempt: brackets only when the precedence Pr of the context is
+% higher than that of the operator (+ is 2, * is 4); the left operand gets
+% a higher precedence than the right one, since both are right associative.
+func string-of-exp int, expression -> string.
+string-of-exp _ (evar S) S.
+string-of-exp _ (const N) S :- S is int_to_string N.
+string-of-exp Pr (add E1 E2) S :-
+  T is {string-of-exp 3 E1} ^ " + " ^ {string-of-exp 2 E2}, string-of-exp.paren 2 Pr T S.
+string-of-exp Pr (mul E1 E2) S :-
+  T is {string-of-exp 5 E1} ^ " * " ^ {string-of-exp 4 E2}, string-of-exp.paren 4 Pr T S.
+
+func string-of-exp.paren int, int, string -> string.
+string-of-exp.paren P Pr S T :- P < Pr, !, T is "(" ^ S ^ ")".
+string-of-exp.paren _ _ S S.
+
+% Harrison's printer installed in the toplevel: <<e>>.
+func print-exp expression.
+print-exp E :- print {calc ("<<" ^ {string-of-exp 0 E} ^ ">>")}.
