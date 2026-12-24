@@ -140,19 +140,20 @@ spoly [M1|Ptl1] [M2|Ptl2] R :- mlcm M1 M2 M,
 
 % Buchberger's algorithm, printing the sizes of the basis and of the list
 % of pairs at each step as Harrison's code; stops on a constant polynomial.
-func grobner list mpoly, list (pair mpoly mpoly) -> list mpoly.
-grobner Basis Pairs R :-
-  print {calc ({std.any->string {std.length Basis}} ^ " basis elements and " ^
-                {std.any->string {std.length Pairs}} ^ " pairs")},
-  grobner.step Basis Pairs R.
+% The two sizes (NB, NP) are kept along with the lists: std.length costs
+% about 2.7 µs per element (800 pairs: 2 ms, more than a step).
+func grobner list mpoly, int, list (pair mpoly mpoly), int -> list mpoly.
+grobner Basis NB Pairs NP R :-
+  print {calc ({std.any->string NB} ^ " basis elements and " ^ {std.any->string NP} ^ " pairs")},
+  grobner.step Basis NB Pairs NP R.
 
-func grobner.step list mpoly, list (pair mpoly mpoly) -> list mpoly.
-grobner.step Basis [] Basis.
-grobner.step Basis [pr P1 P2|Opairs] R :- reduce Basis {spoly P1 P2} Sp,
-  if (Sp = []) (grobner Basis Opairs R)
+func grobner.step list mpoly, int, list (pair mpoly mpoly), int -> list mpoly.
+grobner.step Basis _ [] _ Basis.
+grobner.step Basis NB [pr P1 P2|Opairs] NP R :- reduce Basis {spoly P1 P2} Sp, NP1 is NP - 1,
+  if (Sp = []) (grobner Basis NB Opairs NP1 R)
   (if (std.forall Sp constant-monomial) (R = [Sp])
-   (std.map Basis (pair-with Sp) Newcps, std.append Opairs Newcps Pairs1,
-    grobner [Sp|Basis] Pairs1 R)).
+   (std.map Basis (pair-with Sp) Newcps, append Opairs Newcps Pairs1,
+    NB1 is NB + 1, NP2 is NP1 + NB, grobner [Sp|Basis] NB1 Pairs1 NP2 R)).
 
 func constant-monomial monomial.
 constant-monomial (mono _ M) :- std.forall M is-zero.
@@ -161,7 +162,8 @@ func pair-with mpoly, mpoly -> pair mpoly mpoly.
 pair-with Sp P (pr P Sp).
 
 func groebner list mpoly -> list mpoly.
-groebner Basis R :- grobner Basis {distinctpairs Basis} R.
+groebner Basis R :- distinctpairs Basis Pairs,
+  grobner Basis {std.length Basis} Pairs {std.length Pairs} R.
 
 % Harrison's distinctpairs (lib.ml): (x, y) for x before y in the list.
 func distinctpairs list A -> list (pair A A).
