@@ -5,8 +5,9 @@
 # searches again inside Rocq, then its first-order proof is rebuilt as a
 # Rocq proof term (nanocheck/nanoi-rebuild.elpi) or its propositional
 # certificate checked with icheck; no axiom.  One line per problem:
-#   path ok|FAIL|none seconds MB [cause]
-# (none: no Rocq statement; FAIL: the first error line of Rocq).
+#   path ok|FAIL|none seconds MB closed|axioms:NAMES [cause]
+# (none: no Rocq statement; closed|axioms: Print Assumptions of the
+# lemma; FAIL: the first error line of Rocq).
 # Usage: ./rocqfo.sh LIBRARY_ROOT RESULTS
 #   MESON  the meson directory, compiled (default ..)
 #   MEM    memory limit of each run in KB (default 4000000)
@@ -25,7 +26,10 @@ grep ' proved ' "$2" | while read -r p _ _ _ _ stage _; do
     sed 's/^accumulate benchi\./accumulate rocqfo./' > "$e"
   (ulimit -v "$MEM"; cd "$here" && timeout 120 nice -n 19 elpi -I . -exec rocqfo "$e" -- "$stage" 2>/dev/null) > "$v"
   if ! grep -q 'Qed\.' "$v"; then echo "$p none"; continue; fi
+  echo "Print Assumptions ok." >> "$v"
   if (ulimit -v "$MEM"; /usr/bin/time -f '%e %M' -o "$v.time" timeout "$TLIM" nice -n 19 rocq compile -Q "$MESON" Meson "$v" > "$v.log" 2>&1)
   then r=ok; cause=; else r=FAIL; cause=$(grep -m1 -A1 '^Error' "$v.log" | tr '\n' ' ' | cut -c1-160); fi
-  echo "$p $r $(tail -1 "$v.time" | awk '{printf "%s s %d MB", $1, $2/1024}') $cause"
+  if grep -q "Closed under the global context" "$v.log"; then ax=closed
+  else ax="axioms:$(sed -n "/^Axioms:/,\$p" "$v.log" | grep -o "^[A-Za-z_][A-Za-z0-9_.]* :" | tr -d " :" | tr "\n" " ")"; fi
+  echo "$p $r $(tail -1 "$v.time" | awk '{printf "%s s %d MB", $1, $2/1024}') $ax $cause"
 done
