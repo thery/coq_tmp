@@ -1972,6 +1972,14 @@ proof found"). The unification tests already check `f(x,g(y)) = f(y,x)`.
   disjunct of p34 (alternated in one process); `gilmore p45` 0.26 → 0.23
   s. Declaring the formula transformations (`psimplify`, `nnf`, `prenex`,
   ...) `:nooc` gave no measurable gain; they keep the check.
+- *Parser without the check* (`formulas.elpi`). Binding a variable with
+  the check copies the bound list one stack frame per element. The lexer
+  binds the rest of the characters this way, and the parser binds the rest
+  of the tokens. So `polytest 7` (2 133 characters, 779 tokens) overflowed
+  the stack of the browser (demo page). `lex.run` and the parsing
+  predicates are `:nooc`: they bind only fresh outputs, to suffixes of the
+  ground input and to terms built from it. `polytest 7` now runs in
+  the browser.
 
 = Sixth pass: representation
 
