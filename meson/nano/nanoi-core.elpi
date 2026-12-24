@@ -374,8 +374,10 @@ entry-key (ax F) K :- pi x\ entry-key (F x) K.
 entry-key (av F) K :- pi v\ entry-key (F v) K.
 entry-key (done (entry A _ _ _ _)) K :- key A K.
 
-% [key A K]: K is the predicate symbol of the atom A.
+% [key A K]: K is the predicate symbol of the atom A (a file that encodes
+% predicates as data, as the tactic nanoi, adds its clause before this one).
 func key form -> any.
+:name "key-symbol"
 key A K :- constant A K _.
 
 % ------------------------------------------------------- prefix unification

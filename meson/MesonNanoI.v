@@ -1,0 +1,197 @@
+(* The tactic [nanoi]: nanoi's search (Otten's nanoCoP-i 2.0 in λProlog,
+   nano/nanoi.elpi) on an intuitionistic Rocq goal, its certificate
+   checked by Rocq.
+
+   Propositional goals: the goal (with the facts given to the tactic as
+   premises) is reified into a formula [f] of [form] (MesonCore.v) and a
+   list [env] of its atoms, so that the goal is [fsem env [::] f] up to
+   conversion.  nanoi's certificate is translated by nano/toicheck.elpi
+   into an [icert] (MesonIConn.v) and the goal is refined with
+   [icheck_fsem env [::] f t] (IPCFmp.v): [icheck] accepts [t] for [f],
+   so [f] is forced in every finite Kripke model ([icheck_sound]), so it
+   is provable in a cut-free sequent calculus ([fmp_complete]), so it
+   holds in [Prop].
+
+   What the kernel checks: the conversion of the goal with
+   [fsem env [::] f], [icheck] (by [vm_compute]), the proofs of
+   [icheck_sound], [fmp_complete] and [prv_sound].  No axiom.
+
+   First-order goals (quantifiers over one type [D], with an element [d0]
+   in the context, symbols as in the tactic nano): no checker by
+   reflection.  The certificate gives the instances of the γ nodes (the
+   values of the term variables of each clause copy) and the
+   eigenvariables of the δ nodes (Skolem terms); nanocheck/nanoi-rebuild.elpi
+   then searches an intuitionistic sequent proof that uses only those
+   instances and only the subformulas the certificate connects, and
+   builds it as a Rocq proof term.  The kernel checks that term against
+   the goal: no axiom, and no lemma of this file is involved.  A
+   certificate whose proof is not rebuilt (search bound reached) makes
+   the tactic fail with "the proof is not rebuilt".
+
+   Nothing of the Elpi side is trusted: the reification, nanoi's search,
+   the translation and the rebuild only propose the proof term.
+
+   [elpi nanoi "S"] runs nanoi with the settings of the stage S of Otten's
+   schedule (as nanobench/benchi.elpi) and without the path limit 12. *)
+
+From elpi Require Import elpi.
+From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
+From Meson Require Import MesonCore MesonLJ MesonIConn IPCFmp.
+
+Set Implicit Arguments.
+Unset Strict Implicit.
+Unset Printing Implicit Defensive.
+
+(* A certificate that [icheck] accepts for [f] proves the proposition of
+   [f], whatever the propositions of its atoms. *)
+Theorem nanoi_prop_sound env f t : icheck (flat false f) t -> fsem env [::] f.
+Proof. exact: icheck_fsem. Qed.
+
+(* ------------------------------------------------------------------ tactic *)
+
+(* nanoi and the translations, one file built by make from nanoi's sources
+   (nanoi-core.elpi, nanoi.elpi) and nano/toicheck.elpi. *)
+From Meson Extra Dependency "nanocheck/nanoi-rocq.elpi" as nanoi_rocq.
+
+Elpi Tactic nanoi.
+Elpi Accumulate File nanoi_rocq.
+Elpi Accumulate lp:{{
+
+% ----------------------------------------------------------- reification
+
+% A propositional atom: [patom K] stands for the element K of the table.
+symb patom : int -> form.
+
+% nanoi indexes its database by the predicate of a literal: K, not [patom].
+:before "key-symbol"
+key (patom K) K :- !.
+
+pred ni-is-prop term.
+ni-is-prop A :- coq.typecheck A (sort prop) ok.
+
+% [ni-rf A S0 F S]: F is the nanoi formula of the Rocq proposition A, S0
+% and S the tables of atoms (Rocq propositions) before and after.
+pred ni-rf term, list term -> form, list term.
+ni-rf {{ True }} S top S :- !.
+ni-rf {{ False }} S bot S :- !.
+ni-rf {{ ~ lp:A }} S0 (neg F) S :- !, ni-rf A S0 F S.
+ni-rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S.
+ni-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S.
+ni-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S.
+ni-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- ni-is-prop A, ni-is-prop B, !,
+  ni-rf A S0 FA S1, ni-rf B S1 FB S.
+ni-rf {{ @ex _ _ }} _ _ _ :- !, fail.            % first order: rb-prove
+ni-rf (prod _ _ _) _ _ _ :- !, fail.
+ni-rf A S0 (patom K) S :- ni-is-prop A, !, ni-add A S0 K S.
+ni-rf A _ _ _ :- coq.error "nanoi: not a proposition:" {coq.term->string A}.
+
+% [ni-add A L K L1]: A is the element K of L1, L extended if needed.
+pred ni-add term, list term -> int, list term.
+ni-add A L K L :- ni-index L A 0 K, !.
+ni-add A L K L1 :- std.length L K, std.append L [A] L1.
+
+pred ni-index list term, term, int -> int.
+ni-index [X|_] A N N :- coq.unify-eq X A ok, !.
+ni-index [_|L] A N K :- N1 is N + 1, ni-index L A N1 K.
+
+% ------------------------------------------------------- Rocq terms
+
+pred ni-nat int -> term.
+ni-nat 0 {{ O }} :- !.
+ni-nat N {{ S lp:M }} :- N1 is N - 1, ni-nat N1 M.
+
+pred ni-bool bool -> term.
+ni-bool ff {{ false }}.
+ni-bool tt {{ true }}.
+
+pred ni-list term, (pred A -> term), list A -> term.
+ni-list T _ [] {{ @nil lp:T }}.
+ni-list T P [X|Xs] {{ @cons lp:T lp:Y lp:Ys }} :- P X Y, ni-list T P Xs Ys.
+
+pred ni-pos list bool -> term.
+ni-pos X T :- ni-list {{ bool }} ni-bool X T.
+
+pred ni-gstr list (list bool) -> term.
+ni-gstr G T :- ni-list {{ seq bool }} ni-pos G T.
+
+pred ni-binding pair (list bool) (list (list bool)) -> term.
+ni-binding (pr Q G) {{ (lp:P, lp:H) }} :- ni-pos Q P, ni-gstr G H.
+
+pred ni-form rform -> term.
+ni-form (fatom K) {{ FAtom lp:N }} :- ni-nat K N.
+ni-form ftop {{ FTop }}.
+ni-form fbot {{ FBot }}.
+ni-form (fand A B) {{ FAnd lp:X lp:Y }} :- ni-form A X, ni-form B Y.
+ni-form (for A B) {{ FOr lp:X lp:Y }} :- ni-form A X, ni-form B Y.
+ni-form (fimp A B) {{ FImp lp:X lp:Y }} :- ni-form A X, ni-form B Y.
+
+pred ni-icert icert -> term.
+ni-icert itrue {{ ITrue }}.
+ni-icert ilem {{ ILem }}.
+ni-icert (ialpha D T) {{ IAlpha lp:B lp:C }} :- ni-bool D B, ni-icert T C.
+ni-icert (ibeta G T0 T1) {{ IBeta lp:V lp:C0 lp:C1 }} :-
+  ni-gstr G V, ni-icert T0 C0, ni-icert T1 C1.
+ni-icert (iconn G Y SY Ts) {{ IConn lp:V lp:P lp:S lp:L }} :-
+  ni-gstr G V, ni-pos Y P, ni-list {{ (pos * gstr)%type }} ni-binding SY S, ni-icerts Ts L.
+ni-icert (iconnl G Y SY Ts) {{ IConnL lp:V lp:P lp:S lp:L }} :-
+  ni-gstr G V, ni-pos Y P, ni-list {{ (pos * gstr)%type }} ni-binding SY S, ni-icerts Ts L.
+
+pred ni-icerts list icert -> term.
+ni-icerts [] {{ IDone }}.
+ni-icerts [T|Ts] {{ INext lp:C lp:L }} :- ni-icert T C, ni-icerts Ts L.
+
+% [ni-env As Tab Env]: Env is the Rocq list of the propositions of the
+% atoms As (in toicheck's order), Tab the table of ni-rf.
+pred ni-env list form, list term -> term.
+ni-env As Tab Env :-
+  std.map As (a\ p\ sigma K\ a = patom K, std.nth K Tab p) Ps,
+  ni-list {{ Prop }} (x\ y\ y = x) Ps Env.
+
+pred ni-premises list term, term -> term.
+ni-premises [] G G.
+ni-premises [A|As] G (prod `_` A (_\ R)) :- ni-premises As G R.
+
+% ------------------------------------------------------- the tactic
+
+solve (goal Ctx _ Ty _ Args0 as G) GL :-
+  (Args0 = [str Stage|Args], !,
+   std.assert! (rb-schedule Stage Set) "nanoi: unknown stage", Sets = [rb-set Set]
+  ; Args = Args0, Sets = []),
+  Sets => ni-solve Ctx Ty Args G GL.
+
+% [ni-solve Ctx Ty Args G GL]: the goal Ty, the facts Args.
+pred ni-solve goal-ctx, term, list argument, goal -> list sealed-goal.
+ni-solve Ctx Ty Args G GL :-
+  std.map Args (a\ h\ a = trm h) Hs,
+  std.map Hs (h\ a\ coq.typecheck h a ok) As,
+  ni-premises As Ty Form,
+  if (ni-rf Form [] F Tab) (ni-prop F Tab Hs G GL) (ni-fo Ctx Form Hs G GL).
+
+% Propositional goals: icheck, no axiom.
+pred ni-prop form, list term, list term, goal -> list sealed-goal.
+ni-prop F Tab Hs G GL :-
+  std.assert! (rb-search F C) "nanoi: no proof found",
+  std.assert! (icert F C T, atoms F [] Ats, reify Ats F R)
+    "nanoi: the certificate is not translated",
+  std.assert! (ni-form R RF, ni-icert T CT, ni-env Ats Tab Env) "nanoi: internal error",
+  coq.mk-app {{ @nanoi_prop_sound lp:Env lp:RF lp:CT _ }} Hs P,
+  refine P G GL.
+
+% First-order goals: the proof term rebuilt from the certificate, no axiom
+% (nanocheck/nanoi-rebuild.elpi).
+pred ni-fo goal-ctx, term, list term, goal -> list sealed-goal.
+ni-fo Ctx Form Hs G GL :-
+  rb-prove Ctx Form 20 P0, coq.mk-app P0 Hs P,
+  refine P G GL.
+
+}}.
+
+(* [nanoi] and [nanoi [h1; ..; hn]] (the facts h1 .. hn): the certificate
+   of nanoi is checked by [vm_compute]. *)
+Ltac nanoi_check := vm_compute; reflexivity.
+Tactic Notation "nanoi" := elpi nanoi; nanoi_check.
+Tactic Notation "nanoi" "[" ne_constr_list_sep(ls, ";") "]" :=
+  elpi nanoi ltac_term_list:(ls); nanoi_check.
+(* [nanoi stage "S"]: nanoi with the settings of the stage S of Otten's
+   schedule (as nanobench/benchi.elpi), no path limit. *)
+Tactic Notation "nanoi" "stage" string(s) := elpi nanoi ltac_string:(s); nanoi_check.

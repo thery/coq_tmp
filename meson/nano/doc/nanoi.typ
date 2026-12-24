@@ -373,17 +373,50 @@ run, 1 job, load about 8): all 21 certificates are accepted by Rocq
 the three largest: SYJ204+1.011 conversion 7.4 s / 412 MB, Rocq 38 s /
 1.2 GB; SYJ202+1.005 15 s / 787 MB, Rocq 59 s / 1.6 GB (3122
 connections, 120 `ILem`); SYJ204+1.012 15 s / 923 MB, Rocq 87 s / 2.2 GB.
-Without the lemma rules of `icheck` (lemmas expanded), SYJ202+1.005 (120
-lemma uses) ran out of 8 GB. What Rocq proves: a certificate accepted by
-`icheck` gives the formula forced in every world of every finite Kripke
-model (`icheck_sound`, `../MesonIConn.v`), hence true in Prop for every
-interpretation of its atoms by propositions (`fmp_complete`,
-`icheck_fsem`, `../IPCFmp.v`, constructive finite-model completeness);
-`Print Assumptions`: no axiom. The Rocq files that `toicheck.elpi`
-prints state only `icheck F T`, not the Prop formula, and no tactic runs
-nanoi on a Rocq goal. The conversion is not linear: on SYJ205+1.012 to
-.020 the measured time grows about as the square of the certificate
-(`gpre` walks from the root at each use).
+Before, 19 were accepted and 2 not produced: SYJ202+1.005 (120 lemma
+uses, expanded since `icheck` had no lemma rule: out of 8 GB in 6
+minutes) and SYJ205+1.020. What Rocq proves: since 24 December each
+problem is a Rocq lemma, the formula as a proposition over `Prop`
+variables, proved by `nanoi_prop_sound` (MesonNanoI.v) from the
+certificate: `icheck_sound` (the formula is forced in every finite Kripke
+model) and `fmp_complete` (IPCFmp.v, constructive: then it holds in
+`Prop`); no axiom. Rerun that way on these 21 proofs (24 December, load
+about 5, 4 GB per run; 9 problem files from the first-order ILTP archive,
+12 from the propositional one): 21/21 accepted, Rocq at most 78 s and
+2.3 GB (SYJ204+1.012), 17 of the 21 under 5 s. The tactic `nanoi` does
+the same on Rocq goals. The conversion
+is not linear: on SYJ205+1.012 to .020 the time grows about as the
+square of the certificate (`gpre` walks from the root at each use).
+
+*First order in Rocq.* `icheck` is propositional, and a reflective
+first-order checker for nanoi needs the axiom `classic` in its soundness
+proof (`FO-CHECK.md`, section 3). The tactic `nanoi` instead rebuilds a
+Rocq proof term of the goal from the certificate
+(`nanocheck/nanoi-rebuild.elpi`, no axiom): a search in an
+intuitionistic sequent calculus (G3 invertible rules, Dyckhoff's rules
+for implications on the left, LJ's rule with contraction for
+$(forall x. A) => B$) where a γ node is instantiated only with the values
+the certificate gives its term variable, a δ node opens a fresh Rocq
+variable, and the subformulas none of whose literals the certificate uses
+are dropped. The kernel checks the term; nothing of the Elpi side is
+trusted. On the 153 problems nanoi proves among the 200 of
+`nanobench/lists/iltp-fo-sample.list` (`nanobench/rocqfo.sh`, each
+problem a Rocq lemma over a type `T`, proved by `nanoi stage "S"` with
+nanoi's stage; 24 December, one run each, 4 GB, 120 s, not pinned, load 7
+to 13): 153/153 proved; the 145 first-order ones median 1.0 s, at most
+25 s and 1.5 GB (SYJ018+1), 127 under 5 s
+(`nanobench/results/nanoi-rocqfo-sample.txt`). Problems fixed on the way,
+each found on this set: terms with term arguments only (nanoi's domain
+condition walks term arguments), a Skolem term whose δ node is on another
+branch (replaced by the element `d0`), candidates of a γ node taken from
+the clause copies of the current scope (SYJ001+1.015 went from a 120 s
+timeout to 11 s), right rules spending no depth (SYJ018+1: timeout to
+25 s), and the database index: all reified atoms share the head `pa`, so
+nanoi's index on the predicate was useless; keyed by the atom number,
+nanoi's stage-12 search on the reified formula of AGT002+2 went from 75 s
+to 5.1 s (standalone Elpi, one run each; 3.6 s on tptp2elpi's formula),
+and its whole Rocq run from 90 s to 18 s.
+
 
 *Prefix terms are DAGs.* SYJ205+1.020 has no lemma, but its conversion
 used 7.3 GB and more than 290 s while the search uses 20 MB. Cause,
@@ -422,11 +455,11 @@ literals.
 
 - Speed: no comparison with nanoCoP-i over a sample; on SYJ203+1.003
   nanoi is about 6 times slower for the same steps.
-- First-order certificates have no checker (`icheck` is propositional);
-  design in `../../FO-CHECK.md`, where the classical checker (`fcheck`,
-  for nano) is done and the intuitionistic one is not.
-- No tactic runs nanoi on a Rocq goal, and the printed Rocq files state
-  `icheck F T`, not the Prop formula.
+- Rocq proofs: done for both (tactic `nanoi`, no axiom; propositional
+  through `icheck`, first order through a rebuilt proof term). The
+  rebuild is a bounded search guided by the certificate, not a
+  translation: it may fail on a certificate (none of the 28 valid tests
+  and 153 ILTP proofs does).
 - A lemma that no fact closes (its reused literal comes after it in
   `icheck`'s order) is still expanded: once on the 18 tests and the 21
   sample proofs (SYJ107+1.003).

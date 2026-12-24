@@ -2,8 +2,9 @@
 
 Status (section 9): the classical part is done (`fcheck`, MesonFCheck.v,
 with all the steps of nano's certificates; the translation
-nanocheck/tofcheck.elpi; the tactic `nano`, MesonNano.v); the
-intuitionistic part (`ficheck`, for nanoi) is not implemented.
+nanocheck/tofcheck.elpi; the tactic `nano`, MesonNano.v).  nanoi first
+order: Rocq proof terms rebuilt from the certificates, no axiom (tactic
+`nanoi`, MesonNanoI.v, end of section 9).
 
 Goal: every first-order proof found by `nano` (classical,
 `nano/nano.elpi`) and by `nanoi` (intuitionistic, `nano/nanoi.elpi`) is
@@ -361,3 +362,22 @@ analogy, not measurements.
     the baseline run being the translator of the commit before).
     `FBetaOne` and the one-clause step appear in none of the 140 final
     certificates (as before for the step: it is tested by `g6`, `g7`).
+- **nanoi first order: proof terms (branch nanoi-fcheck).** Not the
+  Kripke checker of sections 3-4 (it needs `classic`, see section 3; it is
+  built separately in branch nanoi-ficheck), but the conversion to a proof
+  term that section 3 mentions. `nanocheck/nanoi-rebuild.elpi` reads
+  nanoi's certificate (values of the term variables of each clause copy,
+  Skolem terms) and searches an intuitionistic sequent proof of the goal
+  (G3 invertible rules, Dyckhoff for left implications, LJ with
+  contraction for (∀x.A)→B) whose γ instances are only those values and
+  which keeps only the subformulas the certificate connects; it builds
+  the Rocq proof term as it goes and the kernel checks it at `Qed`.
+  `Print Assumptions`: closed. Trusted: the kernel only. Results: the
+  46 problems of nano/problems-i.elpi (tests/NanoIProblems.v): 28 valid
+  proved (10 first order), 18 invalid refused; ILTP v1.1.2, the 153
+  problems nanoi proves among the 200 of nanobench/lists/iltp-fo-sample.list:
+  153 proved by the tactic in Rocq, 145 of them first order
+  (nanobench/rocqfo.sh, nanobench/results/nanoi-rocqfo-sample.txt; numbers
+  in README.md and nano/doc/nanoi.typ). The rebuild is a bounded search,
+  so a certificate may fail to rebuild ("the proof is not rebuilt"): none
+  of these does.

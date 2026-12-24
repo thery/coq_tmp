@@ -1,0 +1,686 @@
+% nanoi-rebuild: a Rocq proof term from a first-order certificate of nanoi.
+%
+% The tactic nanoi (MesonNanoI.v) accumulates this file after nanoi and
+% toicheck.  It is not trusted: it only proposes a proof term, which the
+% Rocq kernel checks.  No axiom is used.
+%
+% Method.  The certificate of nanoi gives, for every clause copy, the
+% values of its term variables (after the final unification).  A term
+% variable belongs to a γ node of the formula (∀ of polarity 1, ∃ of
+% polarity 0); its values are the candidate instances of that node.  A
+% Skolem term sk(q, vs) of a value names the eigenvariable of the δ node q
+% (∀ of polarity 0, ∃ of polarity 1) opened under the γ values vs.  The
+% proof is then rebuilt by a search in an intuitionistic sequent calculus
+% (G3 for the invertible rules, Dyckhoff's contraction-free rules for the
+% implications on the left, LJ's rule with contraction for (∀x.A) → B)
+% where a γ node is instantiated only with its candidates (those of the
+% clause copies whose γ values above it are the current ones, else all),
+% and a δ node gets a fresh Rocq variable, recorded under its key (q, vs);
+% a Skolem term whose δ node is not open on the branch is replaced by the
+% element d0 (any term is a correct instance).  Subformulas none of whose
+% literals the certificate uses are dropped.  The search builds the Rocq
+% proof term as it goes (iterative deepening on the left implication
+% steps; the right rules for ∨ and ∃ make the goal smaller and spend no
+% depth).
+%
+% Sections: formulas with positions (sf); terms (gt); candidates from the
+% certificate; Rocq terms; the search.
+
+% ------------------------------------------------------------- formulas
+
+% Atoms of the problem in nanoi's formulas: symbol K applied to terms.
+% A term: the function symbol K (fn, K in unary) applied to its arguments
+% one at a time (fapp); nanoi's domain condition (addco) walks terms
+% through their arguments, which must be terms.
+symb pa : int -> list ind -> form.
+symb fz : ind.
+symb fsuc, fn : ind -> ind.
+symb fapp : ind -> ind -> ind.
+
+% nanoi indexes its database by the predicate of a literal (key): here the
+% number K of [pa K Ts], not the head [pa] shared by all atoms.
+:before "key-symbol"
+key (pa K _) K :- !.
+
+% [fa K Ts T]: T is the term of the symbol K applied to Ts.
+pred fa int, list ind -> ind.
+fa K Ts T :- unary K N, fapps (fn N) Ts T.
+
+pred unary int -> ind.
+unary 0 fz :- !.
+unary K (fsuc N) :- K1 is K - 1, unary K1 N.
+
+pred fapps ind, list ind -> ind.
+fapps H [] H.
+fapps H [T|Ts] R :- fapps (fapp H T) Ts R.
+
+% [unfa T K Ts]: T is the symbol K applied to Ts.
+pred unfa ind -> int, list ind.
+unfa T K Ts :- unfa-acc T [] K Ts.
+
+pred unfa-acc ind, list ind -> int, list ind.
+unfa-acc (fapp H T) Acc K Ts :- !, unfa-acc H [T|Acc] K Ts.
+unfa-acc (fn N) Acc K Acc :- ununary N K.
+
+pred ununary ind -> int.
+ununary fz 0 :- !.
+ununary (fsuc N) K :- ununary N K1, K is K1 + 1.
+
+% The terms of the certificate, ground copies: a function symbol K, a
+% Skolem term (δ position, values of the γ variables in scope), the
+% default element (a variable left free by the search).
+data gt.
+symb gf : int -> list gt -> gt.
+symb gs : list dir -> list gt -> gt.
+symb gd0 : gt.
+
+% The formula being proved, its quantifier nodes annotated with their
+% position (as nanoi numbers them) and scope (the values of the γ nodes
+% above, innermost first).  A γ node binds the value (gt) and the Rocq
+% term; a δ node only the Rocq term.  ¬A is A ⇒ ⊥, A ⇔ B is
+% (A ⇒ B) ∧ (B ⇒ A); atoms are Rocq propositions.
+data sf.
+symb sat : term -> sf.
+symb stop, sbot : sf.
+symb sand, sor, simp : sf -> sf -> sf.
+symb sallg, sexg : list dir -> list gt -> (gt -> term -> sf) -> sf.  % γ
+symb salld, sexd : list dir -> list gt -> (term -> sf) -> sf.        % δ
+symb skip : sf -> sf.                % a subformula the proof does not use
+
+% The domain of the quantifiers, its default element, the function
+% symbols (Rocq functions of their arguments in the domain).
+pred rb-domain -> term.
+pred rb-d0 -> term.
+pred rb-fsym -> int, term.
+
+pred rb-is-prop term.
+rb-is-prop A :- coq.typecheck A (sort prop) ok.
+
+% Relevance of a subformula for the proof: ru (a literal of the proof in
+% it), rn (no literal), rx (literals, none in the proof).  A subformula rx
+% is wrapped in [skip]: as a hypothesis it is dropped, as a goal it is
+% not tried (the connection proof does not use it).
+data rel.
+symb ru, rn, rx : rel.
+
+% [rb-used Q]: the literal at Q is used by the proof (in the context).
+pred rb-used -> list dir.
+
+pred rel-or rel, rel -> rel.
+rel-or ru _ ru :- !.
+rel-or _ ru ru :- !.
+rel-or rx _ rx :- !.
+rel-or _ rx rx :- !.
+rel-or _ _ rn.
+
+pred rb-wrap rel, sf -> sf.
+rb-wrap rx F (skip F) :- !.
+rb-wrap _ F F.
+
+% [sfr A Q P S F R]: F is the Rocq proposition A at the position Q,
+% polarity P (tt: 1), scope S, R its relevance; the same decomposition as
+% the reification into nanoi's formulas (rb-rf).
+pred sfr term, list dir, bool, list gt -> sf, rel.
+sfr {{ True }} _ _ _ stop rn :- !.
+sfr {{ False }} _ _ _ sbot rn :- !.
+sfr {{ ~ lp:A }} Q P S (simp FA sbot) R :- !, rb-neg P N, sfr A [left|Q] N S FA R.
+sfr {{ lp:A /\ lp:B }} Q P S (sand FA FB) R :- !,
+  sfr A [left|Q] P S FA0 RA, sfr B [right|Q] P S FB0 RB,
+  rb-wrap RA FA0 FA, rb-wrap RB FB0 FB, rel-or RA RB R.
+sfr {{ lp:A \/ lp:B }} Q P S (sor FA FB) R :- !,
+  sfr A [left|Q] P S FA0 RA, sfr B [right|Q] P S FB0 RB,
+  rb-wrap RA FA0 FA, rb-wrap RB FB0 FB, rel-or RA RB R.
+sfr {{ lp:A <-> lp:B }} Q P S (sand I1 I2) R :- !, rb-neg P N,
+  sfr A [left,left|Q] N S FA R1, sfr B [right,left|Q] P S FB R2,
+  sfr B [left,right|Q] N S GB R3, sfr A [right,right|Q] P S GA R4,
+  rel-or R1 R2 RI1, rel-or R3 R4 RI2,
+  rb-wrap RI1 (simp FA FB) I1, rb-wrap RI2 (simp GB GA) I2, rel-or RI1 RI2 R.
+sfr {{ @ex lp:T lp:Pr }} Q P S F R :- !,
+  (Pr = fun _ _ B, ! ; B = x\ app [Pr, x]),
+  if (P = tt) (F = sexd Q S (x\ FD x), @pi-decl `x` T x\ sfr (B x) [left|Q] P S (FD x) R)
+              (F = sexg Q S (g\ x\ FB g x),
+               @pi-decl `x` T x\ pi g\ sfr (B x) [left|Q] P [g|S] (FB g x) R).
+sfr (prod _ A (_\ B)) Q P S (simp FA FB) R :- rb-is-prop A, rb-is-prop B, !, rb-neg P N,
+  sfr A [left|Q] N S FA R1, sfr B [right|Q] P S FB R2, rel-or R1 R2 R.
+sfr (prod N T B) Q P S F R :- !,
+  if (P = tt) (F = sallg Q S (g\ x\ FB g x),
+               @pi-decl N T x\ pi g\ sfr (B x) [left|Q] P [g|S] (FB g x) R)
+              (F = salld Q S (x\ FD x), @pi-decl N T x\ sfr (B x) [left|Q] P S (FD x) R).
+sfr A Q _ _ (sat A) R :- if (rb-used Q) (R = ru) (R = rx).
+
+% [used C Qs0 Qs]: Qs is Qs0 with the literal positions of the
+% certificate C.
+pred used cert, list (list dir) -> list (list dir).
+used (c-start (cc _ _ _ Cs)) U0 U :- !, used-list Cs U0 U.
+used (c-mat _ (cc _ _ _ Cs)) U0 U :- !, used-list Cs U0 U.
+used (c-lem Q _) U [Q|U] :- !.
+used (c-red Q Q' _) U [Q, Q'|U] :- !.
+used (c-ext Q Q' (cc _ _ _ Cs) _ _) U0 U :- !, used-list Cs [Q, Q'|U0] U.
+used _ U U.
+
+pred used-list list cert, list (list dir) -> list (list dir).
+used-list [] U U.
+used-list [C|Cs] U0 U :- used C U0 U1, used-list Cs U1 U.
+
+pred used-facts list (list dir) -> list prop.
+used-facts [] [].
+used-facts [Q|Qs] [rb-used Q|Ps] :- used-facts Qs Ps.
+
+pred rb-neg bool -> bool.
+rb-neg tt ff.
+rb-neg ff tt.
+
+% [rt F T]: T is the Rocq proposition of F.
+pred rt sf -> term.
+rt (sat A) A.
+rt (skip F) X :- rt F X.
+rt stop {{ True }}.
+rt sbot {{ False }}.
+rt (sand A B) {{ lp:X /\ lp:Y }} :- rt A X, rt B Y.
+rt (sor A B) {{ lp:X \/ lp:Y }} :- rt A X, rt B Y.
+rt (simp A B) (prod `_` X (_\ Y)) :- rt A X, rt B Y.
+rt (sallg _ _ B) (prod `x` D X) :- rb-domain D, pi x\ rt (B gd0 x) (X x).
+rt (salld _ _ B) (prod `x` D X) :- rb-domain D, pi x\ rt (B x) (X x).
+rt (sexg _ _ B) {{ @ex lp:D lp:Pr }} :- rb-domain D, rt-fun (x\ B gd0 x) Pr.
+rt (sexd _ _ B) {{ @ex lp:D lp:Pr }} :- rb-domain D, rt-fun B Pr.
+
+% [rt-fun B Pr]: Pr is the Rocq predicate fun x => B x.
+pred rt-fun (term -> sf) -> term.
+rt-fun B (fun `x` D X) :- rb-domain D, pi x\ rt (B x) (X x).
+
+% ------------------------------------------------- candidates (certificate)
+
+% The kind of a node for the variables of the clauses below it (nanoi's
+% matrix: bind-x, bind-v): kg ∀¹ (prefix and term variable), kx ∃⁰ (term
+% variable), kv ¬¹ (prefix variable), ki ⇒¹ (β, a prefix variable for its
+% own clause), kb another β node, ko the others.
+data nkind.
+symb kg, kx, kv, ki, kb, ko : nkind.
+
+% [kinds F Q P Ks0 Ks]: Ks is Ks0 with the kinds of the nodes of F^P at Q.
+pred kinds form, list dir, pol, list (pair (list dir) nkind) -> list (pair (list dir) nkind).
+kinds (and A B) Q P K0 K :- !, (if (P = p0) (N = kb) (N = ko)),
+  kinds A [left|Q] P [pr Q N|K0] K1, kinds B [right|Q] P K1 K.
+kinds (or A B) Q P K0 K :- !, (if (P = p1) (N = kb) (N = ko)),
+  kinds A [left|Q] P [pr Q N|K0] K1, kinds B [right|Q] P K1 K.
+kinds (imp A B) Q P K0 K :- !, (if (P = p1) (N = ki) (N = ko)),
+  kinds A [left|Q] {flip P} [pr Q N|K0] K1, kinds B [right|Q] P K1 K.
+kinds (iff A B) Q P K0 K :- !, kinds (and (imp A B) (imp B A)) Q P K0 K.
+kinds (neg A) Q P K0 K :- !, (if (P = p1) (N = kv) (N = ko)),
+  kinds A [left|Q] {flip P} [pr Q N|K0] K.
+kinds (all B) Q P K0 K :- !, (if (P = p1) (N = kg) (N = ko)),
+  pi x\ kinds (B x) [left|Q] P [pr Q N|K0] K.
+kinds (ex B) Q P K0 K :- !, (if (P = p0) (N = kx) (N = ko)),
+  pi x\ kinds (B x) [left|Q] P [pr Q N|K0] K.
+kinds _ Q _ K [pr Q ko|K].
+
+% [kind-at Ks Q N]: the node at Q has the kind N.
+pred kind-at list (pair (list dir) nkind), list dir -> nkind.
+kind-at Ks Q N :- std.lookup Ks Q N, !.
+kind-at _ _ ko.
+
+% [binders Ks I Bs]: the binders of the clause at the position I, outer
+% first: tv Q for the term variable of the γ node Q, pv for a prefix
+% variable.  They come from the nodes above I up to the nearest β node
+% (excluded), then from I itself if it is a ⇒¹ node.
+data binder.
+symb btv : list dir -> binder.
+symb bpv : binder.
+
+pred binders list (pair (list dir) nkind), list dir -> list binder.
+binders Ks I Bs :-
+  (kind-at Ks I ki, !, Own = [bpv] ; Own = []),
+  (I = [_|Up], !, above Ks Up [] Bs0 ; Bs0 = []),
+  std.append Bs0 Own Bs.
+
+% [above Ks Q Acc Bs]: the binders of the nodes from Q up to the nearest β
+% node, outer first (Acc: those found below, outer first).
+pred above list (pair (list dir) nkind), list dir, list binder -> list binder.
+above Ks Q Acc Bs :- kind-at Ks Q N,
+  if (N = kb ; N = ki) (Bs = Acc)
+     (own-binders N Q Own, std.append Own Acc Acc1,
+      if (Q = [_|Up]) (above Ks Up Acc1 Bs) (Bs = Acc1)).
+
+pred own-binders nkind, list dir -> list binder.
+own-binders kg Q [bpv, btv Q] :- !.
+own-binders kx Q [btv Q] :- !.
+own-binders kv _ [bpv] :- !.
+own-binders _ _ [].
+
+% [to-gt X G]: G is the ground copy of the term X (prefixes dropped).
+pred to-gt ind -> gt.
+to-gt X gd0 :- var X, !.
+to-gt T (gf K Gs) :- unfa T K Ts, !, to-gts Ts Gs.
+to-gt (sk Q Vs _) (gs Q Gs) :- !, tv-gts Vs Gs.
+to-gt X _ :- coq.error "nanoi: unexpected term in a certificate:" {std.any->string X}.
+
+pred to-gts list ind -> list gt.
+to-gts [] [].
+to-gts [T|Ts] [G|Gs] :- to-gt T G, to-gts Ts Gs.
+
+% [tv-gts Vs Gs]: the values of the term variables of Vs.
+pred tv-gts list val -> list gt.
+tv-gts [] [].
+tv-gts [tv X|Vs] [G|Gs] :- !, to-gt X G, tv-gts Vs Gs.
+tv-gts [_|Vs] Gs :- tv-gts Vs Gs.
+
+% A candidate: a γ position, the values of the γ nodes above it (its
+% scope, innermost first) in the clause copy, and its value there.
+data candi.
+symb candi : list dir -> list gt -> gt -> candi.
+
+% An environment: the values of the γ nodes of the clause copies around.
+typeabbrev genv (list (pair (list dir) gt)).
+typeabbrev kmap (list (pair (list dir) nkind)).
+
+% [cands Ks Env C Cs0 Cs]: Cs is Cs0 with the candidates of the
+% certificate C, Env the values of the clauses around it.
+pred cands kmap, genv, cert, list candi -> list candi.
+cands Ks _ (c-start CC) C0 C :- !, cands-cc Ks [] CC C0 C.
+cands Ks Env (c-mat _ CC) C0 C :- !, cands-cc Ks Env CC C0 C.
+cands Ks _ (c-ext _ Q' CC _ Way) C0 C :- !,
+  chain Ks Q' Bs, std.assert! (way-env Bs Way [] Env) "nanoi: the way of an extension does not match its clauses",
+  cands-cc Ks Env CC C0 C.
+cands _ _ _ C C.
+
+pred cands-cc kmap, genv, clause-cert, list candi -> list candi.
+cands-cc Ks Env (cc I Vs _ Cs) C0 C :-
+  binders Ks I Bs,
+  std.assert! (zip-vals Ks Bs Vs Env C0 Env1 C1) "nanoi: the variables of a clause do not match its binders",
+  cands-list Ks Env1 Cs C1 C.
+
+pred cands-list kmap, genv, list cert, list candi -> list candi.
+cands-list _ _ [] C C.
+cands-list Ks Env [X|Xs] C0 C :- cands Ks Env X C0 C1, cands-list Ks Env Xs C1 C.
+
+% [zip-vals Ks Bs Vs Env Env1 C0 C]: the values Vs of the binders Bs:
+% the environment Env extended, the candidates C0 extended.
+pred zip-vals kmap, list binder, list val, genv, list candi -> genv, list candi.
+zip-vals _ [] [] E C E C.
+zip-vals Ks [bpv|Bs] [pv _ _|Vs] E0 C0 E C :- zip-vals Ks Bs Vs E0 C0 E C.
+zip-vals Ks [btv Q|Bs] [tv X|Vs] E0 C0 E C :- to-gt X G, scope Ks E0 Q S,
+  (std.mem! C0 (candi Q S G), !, C1 = C0 ; C1 = [candi Q S G|C0]),
+  zip-vals Ks Bs Vs [pr Q G|E0] C1 E C.
+
+% [scope Ks Env Q S]: S are the values in Env of the γ nodes above Q,
+% innermost first.
+pred scope kmap, genv, list dir -> list gt.
+scope _ _ [] [] :- !.
+scope Ks Env [_|Up] S :- kind-at Ks Up N,
+  scope Ks Env Up S0,
+  if ((N = kg ; N = kx), std.lookup Env Up G) (S = [G|S0]) (S = S0).
+
+% [chain Ks L Bs]: the binders of the clauses from the top of the matrix
+% down to the literal L (nanoi's way): those of the β nodes above L, outer
+% first, then those of L.
+pred chain kmap, list dir -> list binder.
+chain Ks L Bs :- clause-nodes Ks L [] Ns, std.append Ns [L] Ns1, chain-binders Ks Ns1 Bs.
+
+pred clause-nodes kmap, list dir, list (list dir) -> list (list dir).
+clause-nodes _ [] Acc Acc :- !.
+clause-nodes Ks [D|Up] Acc Ns :- kind-at Ks Up N,
+  if (N = kb ; N = ki) (Acc1 = [Up|Acc]) (Acc1 = Acc),
+  clause-nodes Ks Up Acc1 Ns, D = D.
+
+pred chain-binders kmap, list (list dir) -> list binder.
+chain-binders _ [] [].
+chain-binders Ks [N|Ns] Bs :- binders Ks N B1, chain-binders Ks Ns B2, std.append B1 B2 Bs.
+
+% [way-env Bs Vs Env0 Env]: the values Vs of the binders Bs as an
+% environment.
+pred way-env list binder, list val, genv -> genv.
+way-env [] [] E E.
+way-env [bpv|Bs] [pv _ _|Vs] E0 E :- way-env Bs Vs E0 E.
+way-env [btv Q|Bs] [tv X|Vs] E0 E :- to-gt X G, way-env Bs Vs [pr Q G|E0] E.
+
+% [candidates F C Cs]: the candidates of the certificate C of F.
+pred candidates form, cert -> list candi.
+candidates F C Cs :-
+  kinds F [] p0 [] Ks,
+  cands Ks [] C [] Cs0, std.rev Cs0 Cs.
+
+% ------------------------------------------------------------- Rocq terms
+
+% An eigenvariable: the key (δ position, scope) and its Rocq variable.
+data eig.
+symb eig : list dir -> list gt -> term -> eig.
+
+% [rterm Es G T]: T is the Rocq term of G, the eigenvariables Es.
+pred rterm list eig, gt -> term.
+rterm _ gd0 D :- rb-d0 D.
+rterm Es (gf K Gs) T :- rb-fsym K H, rterms Es Gs Ts, beta-app H Ts T.
+rterm Es (gs Q Gs) X :- std.mem Es (eig Q Gs X), !.
+% A Skolem term whose δ node is not open on this branch: any term does
+% (the subproof holds for every value of it), the default element.
+rterm _ (gs _ _) D :- rb-d0 D.
+
+pred rterms list eig, list gt -> list term.
+rterms _ [] [].
+rterms Es [G|Gs] [T|Ts] :- rterm Es G T, rterms Es Gs Ts.
+
+% [beta-app H As T]: T is H applied to As, the redexes reduced.
+pred beta-app term, list term -> term.
+beta-app H [] H.
+beta-app (fun _ _ B) [A|As] T :- !, beta-app (B A) As T.
+beta-app H As T :- coq.mk-app H As T.
+
+% ------------------------------------------------------------- the search
+
+% The candidates, in the context.
+pred cand -> list dir, list gt, gt.
+
+% [cand-for Q Sc T]: T is a candidate of the γ node Q under the scope Sc
+% (those of the clause copies with that scope; all those of Q if none).
+pred cand-for list dir, list gt -> gt.
+cand-for Q Sc T :- cand Q Sc _, !, cand Q Sc T.
+cand-for Q _ T :- cand Q _ T.
+
+% A γ hypothesis and the candidates already used.
+data gall.
+symb gall : term -> list dir -> list gt -> (gt -> term -> sf) -> list (pair gt term) -> gall.
+
+% A hypothesis: its proof and its formula.
+data hyp.
+symb hyp : term -> sf -> hyp.
+
+% [st Es Ats Imps Alls]: the state of a sequent: eigenvariables, atoms,
+% implications waiting, γ hypotheses.
+data state.
+symb st : list eig -> list hyp -> list hyp -> list gall -> state.
+
+% [prove N S Todo G P]: P proves G from the state S and the hypotheses
+% Todo, with N non-invertible steps at most.
+pred prove int, state, list hyp, sf -> term.
+
+% Hypotheses to decompose (invertible left rules).
+prove N S [hyp _ (skip _)|Todo] G P :- !, prove N S Todo G P.
+prove N S [hyp H F|Todo] G P :- !, left N S H F Todo G P.
+% Invertible right rules.
+prove _ _ [] (skip _) _ :- !, fail.
+prove _ _ [] stop {{ I }} :- !.
+prove N S [] (sand A B) {{ @conj lp:X lp:Y lp:P1 lp:P2 }} :- !,
+  rt A X, rt B Y, prove N S [] A P1, prove N S [] B P2.
+prove N S [] (simp A B) (fun `h` X P) :- !,
+  rt A X, @pi-decl `h` X h\ prove N S [hyp h A] B (P h).
+prove N (st Es Ats Imps Alls) [] (salld Q Sc B) (fun `x` D P) :- !, rb-domain D,
+  @pi-decl `x` D x\ prove N (st [eig Q Sc x|Es] Ats Imps Alls) [] (B x) (P x).
+% The rest: saturation of the γ hypotheses, then the other rules.
+prove N S [] G P :- saturate N S G P.
+
+% [left N S H F Todo G P]: the hypothesis H : F added.
+pred left int, state, term, sf, list hyp, sf -> term.
+left N S _ stop Todo G P :- !, prove N S Todo G P.
+left _ _ H sbot _ G {{ @False_ind lp:T lp:H }} :- !, rt G T.
+left N S H (sand A B) Todo G P :- !, rt A X, rt B Y,
+  prove N S [hyp {{ @proj1 lp:X lp:Y lp:H }} A, hyp {{ @proj2 lp:X lp:Y lp:H }} B|Todo] G P.
+left N S H (sor A B) Todo G
+     (app [{{ @or_ind }}, X, Y, T, fun `a` X P1, fun `b` Y P2, H]) :- !,
+  rt A X, rt B Y, rt G T,
+  (@pi-decl `a` X a\ prove N S [hyp a A|Todo] G (P1 a)),
+  (@pi-decl `b` Y b\ prove N S [hyp b B|Todo] G (P2 b)).
+left N (st Es Ats Imps Alls) H (sexd Q Sc B) Todo G
+     (app [{{ @ex_ind }}, D, Pr, T, fun `x` D (x\ fun `h` (X x) (P1 x)), H]) :- !,
+  rb-domain D, rt-fun B Pr, rt G T, (pi x\ rt (B x) (X x)),
+  @pi-decl `x` D x\ @pi-decl `h` (X x) h\
+    prove N (st [eig Q Sc x|Es] Ats Imps Alls) [hyp h (B x)|Todo] G (P1 x h).
+left N (st Es Ats Imps Alls) H (sallg Q Sc B) Todo G P :- !,
+  prove N (st Es Ats Imps [gall H Q Sc B []|Alls]) Todo G P.
+left N (st Es Ats Imps Alls) H (sat A) Todo G P :- !,
+  prove N (st Es [hyp H (sat A)|Ats] Imps Alls) Todo G P.
+left N S H (simp A B) Todo G P :- !, left-imp N S H A B Todo G P.
+left _ _ _ F _ _ _ :- coq.error "nanoi: unexpected hypothesis" {std.any->string F}.
+
+% [left-imp N S H A B Todo G P]: the hypothesis H : A ⇒ B added.
+pred left-imp int, state, term, sf, sf, list hyp, sf -> term.
+left-imp N S H stop B Todo G P :- !, prove N S [hyp {{ lp:H I }} B|Todo] G P.
+left-imp N S _ sbot _ Todo G P :- !, prove N S Todo G P.
+left-imp N S _ (skip _) _ Todo G P :- !, prove N S Todo G P.
+left-imp N S H (sand C D) B Todo G P :- !, rt C X, rt D Y,
+  prove N S [hyp (fun `c` X c\ fun `d` Y d\ app [H, app [{{ @conj }}, X, Y, c, d]])
+                 (simp C (simp D B))|Todo] G P.
+left-imp N S H (sor C D) B Todo G P :- !, rt C X, rt D Y,
+  prove N S [hyp (fun `c` X c\ app [H, app [{{ @or_introl }}, X, Y, c]]) (simp C B),
+             hyp (fun `d` Y d\ app [H, app [{{ @or_intror }}, X, Y, d]]) (simp D B)|Todo] G P.
+left-imp N S H (sexg Q Sc C) B Todo G P :- !, rb-domain Dm, rt-fun (x\ C gd0 x) Pr,
+  (pi x\ rt (C gd0 x) (Y x)),
+  prove N S [hyp (fun `x` Dm x\ fun `c` (Y x) c\ app [H, app [{{ @ex_intro }}, Dm, Pr, x, c]])
+                 (sallg Q Sc (g\ x\ simp (C g x) B))|Todo] G P.
+left-imp N (st Es Ats Imps Alls) H (sat A) B Todo G P :-
+  std.mem Ats (hyp Ha (sat A1)), A1 == A, !,
+  prove N (st Es Ats Imps Alls) [hyp (app [H, Ha]) B|Todo] G P.
+left-imp N (st Es Ats Imps Alls) H A B Todo G P :-
+  prove N (st Es Ats [hyp H (simp A B)|Imps] Alls) Todo G P.
+
+% [saturate N S G P]: the γ hypotheses instantiated with every candidate
+% available, the implications whose atom is now present used; then the
+% other rules.
+pred saturate int, state, sf -> term.
+saturate N (st Es Ats Imps Alls) G P :-
+  instances Es Alls Alls1 [] New, ready Ats Imps Imps1 New New1,
+  if (New1 = []) (search N (st Es Ats Imps Alls) G P)
+                 (prove N (st Es Ats Imps1 Alls1) New1 G P).
+
+% [instances Es Alls Alls1 New0 New]: the new instances of the γ
+% hypotheses Alls (candidates whose eigenvariables exist in Es).
+pred instances list eig, list gall -> list gall, list hyp, list hyp.
+instances _ [] [] New New.
+instances Es [gall H Q Sc B Done|Alls] [gall H Q Sc B Done1|Alls1] New0 New :-
+  std.findall (cand-for Q Sc _) Cs, inst Es H B Cs Done Done1 New0 New1,
+  instances Es Alls Alls1 New1 New.
+
+pred inst list eig, term, (gt -> term -> sf), list prop, list (pair gt term) -> list (pair gt term), list hyp, list hyp.
+inst _ _ _ [] D D N N.
+inst Es H B [cand-for _ _ T|Cs] D0 D N0 N :-
+  rterm Es T X, not (std.mem D0 (pr T1 Y), T1 == T, Y == X), !,
+  inst Es H B Cs [pr T X|D0] D [hyp (app [H, X]) (B T X)|N0] N.
+inst Es H B [_|Cs] D0 D N0 N :- inst Es H B Cs D0 D N0 N.
+
+% [ready Ats Imps Imps1 New0 New]: the implications of Imps whose
+% antecedent is an atom of Ats move to New, applied.
+pred ready list hyp, list hyp -> list hyp, list hyp, list hyp.
+ready _ [] [] N N.
+ready Ats [hyp H (simp (sat A) B)|Is] Is1 N0 N :-
+  std.mem Ats (hyp Ha (sat A1)), A1 == A, !,
+  ready Ats Is Is1 [hyp (app [H, Ha]) B|N0] N.
+ready Ats [I|Is] [I|Is1] N0 N :- ready Ats Is Is1 N0 N.
+
+% [search N S G P]: the goal G proved by an atom, by a right rule (∨ or ∃:
+% the goal gets smaller, so no depth is spent), or by a left implication
+% (N > 0).
+pred search int, state, sf -> term.
+search _ (st _ Ats _ _) (sat A) H :- std.mem Ats (hyp H (sat A1)), A1 == A, !.
+search N S G P :- choice N S G P.
+search N S G P :- N > 0, N1 is N - 1, pick-hyp-step N1 S G P.
+
+pred choice int, state, sf -> term.
+choice N S (sor A B) {{ @or_introl lp:X lp:Y lp:P1 }} :-
+  rt A X, rt B Y, prove N S [] A P1.
+choice N S (sor A B) {{ @or_intror lp:X lp:Y lp:P1 }} :-
+  rt A X, rt B Y, prove N S [] B P1.
+choice N (st Es Ats Imps Alls) (sexg Q Sc B) {{ @ex_intro lp:D lp:Pr lp:X lp:P1 }} :-
+  rb-domain D, cand-for Q Sc T, rterm Es T X,
+  rt-fun (x\ B T x) Pr, prove N (st Es Ats Imps Alls) [] (B T X) P1.
+
+pred pick-hyp-step int, state, sf -> term.
+pick-hyp-step N (st Es Ats Imps Alls) G P :-
+  pick-hyp Imps (hyp H (simp A B)) Imps1,
+  imp-step N (st Es Ats Imps1 Alls) H A B G P.
+
+% [imp-step N S H A B G P]: H : A ⇒ B used, A not an atom (an atom is used
+% as soon as it is present).
+pred imp-step int, state, term, sf, sf, sf -> term.
+imp-step N S H (simp C D) B G P :- !,
+  rt C X, rt D Y,
+  % Dyckhoff: Γ, D ⇒ B ⊢ C ⇒ D, then Γ, B ⊢ G.
+  prove N S [hyp (fun `d` Y d\ app [H, fun `c` X _\ d]) (simp D B)] (simp C D) P1,
+  prove N S [hyp (app [H, P1]) B] G P.
+imp-step N (st Es Ats Imps Alls) H (salld Q Sc C) B G P :- !,
+  % LJ with contraction: H stays.
+  St = st Es Ats [hyp H (simp (salld Q Sc C) B)|Imps] Alls,
+  prove N St [] (salld Q Sc C) P1,
+  prove N St [hyp (app [H, P1]) B] G P.
+
+% [pick-hyp L X L1]: X is an element of L, L1 the others.
+pred pick-hyp list hyp -> hyp, list hyp.
+pick-hyp [X|L] X L.
+pick-hyp [Y|L] X [Y|L1] :- pick-hyp L X L1.
+
+% [rebuild F C G P]: P proves the Rocq goal G (formula F of nanoi, its
+% certificate C), at most Max non-invertible steps along a branch.
+pred rebuild form, cert, term, int -> term.
+rebuild F C G Max P :-
+  candidates F C Cs, used C [] Us, used-facts Us Ps,
+  (Ps => sfr G [] ff [] SG _),
+  rb-cands Cs => deepen 0 Max SG P.
+
+pred rb-cands -> list candi.
+
+pred deepen int, int, sf -> term.
+deepen N Max SG P :- N =< Max,
+  rb-cands Cs, cands-ctx Cs (prove N (st [] [] [] []) [] SG P), !.
+deepen N Max SG P :- N < Max, N1 is N + 1, deepen N1 Max SG P.
+
+pred cands-ctx list candi, prop.
+cands-ctx [] G :- G.
+cands-ctx [candi Q S T|Cs] G :- cand Q S T => cands-ctx Cs G.
+
+% ------------------------------------------- reification of the goal (FO)
+
+% As the tactic nano (MesonNano.v): one domain (the type of the quantified
+% variables), a symbol is a head with its arguments outside the domain,
+% applied to its arguments in the domain.
+
+% A symbol: a Rocq term (head with the arguments outside the domain) and
+% its number of arguments in the domain.
+data rsym.
+symb rsym : term -> int -> rsym.
+
+% The tables: predicates, functions.
+data rsyms.
+symb rsyms : list rsym -> list rsym -> rsyms.
+
+% [rb-bnd X Y]: the Rocq variable X is the nanoi variable Y.
+pred rb-bnd -> term, ind.
+
+% [rb-find-domain A T]: T is the type of a quantified variable of A.
+pred rb-find-domain term -> term.
+rb-find-domain {{ ~ lp:A }} T :- !, rb-find-domain A T.
+rb-find-domain {{ lp:A /\ lp:B }} T :- !, (rb-find-domain A T ; rb-find-domain B T).
+rb-find-domain {{ lp:A \/ lp:B }} T :- !, (rb-find-domain A T ; rb-find-domain B T).
+rb-find-domain {{ lp:A <-> lp:B }} T :- !, (rb-find-domain A T ; rb-find-domain B T).
+rb-find-domain {{ @ex lp:T _ }} T :- !.
+rb-find-domain (prod N A B) T :- rb-is-prop A, !,
+  (rb-find-domain A T ; @pi-decl N A x\ rb-find-domain (B x) T).
+rb-find-domain (prod _ T _) T.
+
+% [rb-rf A S0 F S]: F is the nanoi formula of the Rocq formula A, S0 and S
+% the symbol tables before and after.
+pred rb-rf term, rsyms -> form, rsyms.
+rb-rf {{ True }} S top S :- !.
+rb-rf {{ False }} S bot S :- !.
+rb-rf {{ ~ lp:A }} S0 (neg F) S :- !, rb-rf A S0 F S.
+rb-rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
+rb-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
+rb-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
+rb-rf {{ @ex lp:T lp:P }} S0 (ex F) S :- !, rb-in-domain T,
+  (P = fun _ _ B, ! ; B = x\ app [P, x]),
+  @pi-decl `x` T x\ pi y\ rb-bnd x y ==> rb-rf (B x) S0 (F y) S.
+rb-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- rb-is-prop A, rb-is-prop B, !,
+  rb-rf A S0 FA S1, rb-rf B S1 FB S.
+rb-rf (prod N T B) S0 (all F) S :- !, rb-in-domain T,
+  @pi-decl N T x\ pi y\ rb-bnd x y ==> rb-rf (B x) S0 (F y) S.
+rb-rf A (rsyms Ps0 Fs0) (pa K Ts) (rsyms Ps Fs) :-
+  rb-sym-of A Hd As, !, std.length As N, rb-add-sym (rsym Hd N) Ps0 K Ps,
+  rb-rts As Fs0 Ts Fs.
+rb-rf A _ _ _ :- coq.error "nanoi: not a first-order formula:" {coq.term->string A}.
+
+pred rb-in-domain term.
+rb-in-domain T :- rb-domain D, coq.unify-eq T D ok, !.
+rb-in-domain T :- coq.error "nanoi: a quantifier over" {coq.term->string T} "(one domain only)".
+
+% [rb-sym-of A Hd As]: A is Hd applied to As, the arguments of A in the
+% domain (the head and the other arguments have no bound variable).
+pred rb-sym-of term -> term, list term.
+rb-sym-of (app [H|Args]) Hd As :- rb-no-bound H, !, rb-abstract H [] Args Hd As.
+rb-sym-of A A [] :- rb-no-bound A.
+
+pred rb-abstract term, list term, list term -> term, list term.
+rb-abstract H Done [] Hd [] :- std.rev Done L, coq.mk-app H L Hd.
+rb-abstract H Done [A|Args] (fun `x` D F) [A|As] :- rb-domain D, coq.typecheck A D ok, !,
+  @pi-decl `x` D x\ rb-abstract H [x|Done] Args (F x) As.
+rb-abstract H Done [A|Args] Hd As :- rb-no-bound A, rb-abstract H [A|Done] Args Hd As.
+
+pred rb-no-bound term.
+rb-no-bound A :- not (rb-bnd X _, occurs X A).
+
+% [rb-add-sym S L K L1]: S is the element K of L1, L extended if needed.
+pred rb-add-sym rsym, list rsym -> int, list rsym.
+rb-add-sym S L K L :- rb-index L S 0 K, !.
+rb-add-sym S L K L1 :- std.length L K, std.append L [S] L1.
+
+pred rb-index list rsym, rsym, int -> int.
+rb-index [X|_] X N N :- !.
+rb-index [_|L] X N K :- N1 is N + 1, rb-index L X N1 K.
+
+pred rb-rts list term, list rsym -> list ind, list rsym.
+rb-rts [] F [] F.
+rb-rts [A|As] F0 [T|Ts] F :- rb-rterm A F0 T F1, rb-rts As F1 Ts F.
+
+% [rb-rterm A Fs0 T Fs]: T is the nanoi term of the Rocq term A.
+pred rb-rterm term, list rsym -> ind, list rsym.
+rb-rterm X F Y F :- rb-bnd X Y, !.
+rb-rterm A F0 T F :- rb-sym-of A Hd As, !, std.length As N,
+  rb-add-sym (rsym Hd N) F0 K F1, rb-rts As F1 Ts F, fa K Ts T.
+rb-rterm A _ _ _ :- coq.error "nanoi: not a first-order term:" {coq.term->string A}.
+
+% [rb-element Ctx D X]: X is a variable of type D of the context (or of
+% the section).
+pred rb-element goal-ctx, term -> term.
+rb-element Ctx D X :- std.mem Ctx (decl X _ T), coq.unify-eq T D ok, !.
+rb-element _ D (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
+  coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
+rb-element _ D _ :- coq.error "nanoi: no element of" {coq.term->string D} "in the context".
+
+% [rb-fsyms K Fs]: the function symbols Fs, from K on, as rb-fsym facts.
+pred rb-fsyms int, list rsym -> list prop.
+rb-fsyms _ [] [].
+rb-fsyms K [rsym H _|Fs] [rb-fsym K H|Ps] :- K1 is K + 1, rb-fsyms K1 Fs Ps.
+
+% [rb-prove Ctx Form Max P]: P proves the first-order Rocq goal Form by
+% nanoi and the rebuild (at most Max non-invertible steps along a branch).
+pred rb-prove goal-ctx, term, int -> term.
+rb-prove Ctx Form Max P :-
+  (rb-find-domain Form D, ! ; coq.error "nanoi: no quantifier"),
+  rb-element Ctx D D0,
+  (rb-domain D => rb-rf Form (rsyms [] []) F (rsyms _ Fs)),
+  std.assert! (rb-search F C) "nanoi: no proof found",
+  rb-fsyms 0 Fs Syms,
+  rb-domain D => rb-d0 D0 => Syms => 
+    std.assert! (rebuild F C Form Max P) "nanoi: the proof is not rebuilt".
+
+% ------------------------------------------------------------- the search
+
+% [rb-set Set]: the settings of nanoi given to the tactic (a stage of
+% Otten's schedule), in the context; without it, the default settings
+% with the path limit 12.
+pred rb-set -> list setting.
+
+% [rb-search F C]: nanoi proves F, certificate C.
+pred rb-search form -> cert.
+rb-search F C :- rb-set Set, !, nanoi-with Set F C.
+rb-search F C :- bound 12 ==> nanoi F C.
+
+% [rb-schedule Stage Set]: the stages of nanocopi.sh (as nanobench/benchi.elpi).
+pred rb-schedule string -> list setting.
+rb-schedule "1" [cut, comp 6].
+rb-schedule "2" [scut].
+rb-schedule "3" [scut, cut].
+rb-schedule "4" [noeq, scut].
+rb-schedule "5" [reo 20, conj, cut].
+rb-schedule "6" [reo 22, conj, cut].
+rb-schedule "7" [reo 33, conj, scut, cut].
+rb-schedule "8" [reo 2, cut].
+rb-schedule "9" [reo 5, cut].
+rb-schedule "10" [reo 6, scut].
+rb-schedule "11" [noeq, reo 64, cut].
+rb-schedule "12" [].

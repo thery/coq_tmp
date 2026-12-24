@@ -1,6 +1,6 @@
 % toicheck: propositional certificates of nanoi as certificates of the
-% Rocq checker icheck (MesonIConn.v), printed as Rocq
-% terms.
+% Rocq checker icheck (MesonIConn.v), printed as Rocq terms or built as
+% Rocq terms by the tactic nanoi (MesonNanoI.v).
 %
 % icheck names a node by its position (a list of booleans, root first,
 % false for the first child), a prefix constant by the position of its
@@ -531,12 +531,35 @@ rocq-icerts [T|Ts] S :- S is "(INext " ^ {rocq-icert T} ^ " " ^ {rocq-icerts Ts}
 pred rocq-header.
 rocq-header :-
   print "From mathcomp Require Import ssreflect ssrbool seq.",
-  print "From Meson Require Import MesonCore MesonNC MesonIConn.".
+  print "From Meson Require Import MesonCore MesonIConn MesonNanoI.".
 
-% [rocq-example Name F C]: prints a Rocq example checking the certificate
-% C of F with icheck.
+% [rocq-example Name F C]: prints a Rocq lemma: F as a Rocq proposition,
+% its atoms the variables a0, a1, ..., proved by MesonNanoI's
+% nanoi_prop_sound from the certificate C translated for icheck (no
+% axiom).
 pred rocq-example string, form, cert.
 rocq-example Name F C :-
   icert F C T, atoms F [] As, reify As F R,
-  print "Example" Name ": icheck" {rocq-form R} {rocq-icert T} ".",
-  print "Proof. by vm_compute. Qed.".
+  std.length As N, rocq-atoms 0 N Vs,
+  print "Lemma" Name {std.string.concat " " {std.map Vs (v\ s\ s is "(" ^ v ^ " : Prop)")}} ":",
+  print " " {rocq-prop R} ".",
+  print "Proof.",
+  print "refine (@nanoi_prop_sound" {rocq-list Vs} {rocq-form R},
+  print "  " {rocq-icert T} "_).",
+  print "by vm_compute.",
+  print "Qed.".
+
+% [rocq-atoms I N Vs]: Vs are the names aI, ..., a(N-1).
+func rocq-atoms int, int -> list string.
+rocq-atoms I N [] :- I >= N, !.
+rocq-atoms I N [V|Vs] :- V is "a" ^ {std.any->string I}, I1 is I + 1, rocq-atoms I1 N Vs.
+
+% [rocq-prop R S]: S is the Rocq proposition of R (fsem), atom K being aK.
+func rocq-prop rform -> string.
+rocq-prop (fatom N) S :- S is "a" ^ {std.any->string N}.
+rocq-prop ftop "True".
+rocq-prop fbot "False".
+rocq-prop (fand A B) S :- S is "(" ^ {rocq-prop A} ^ " /\\ " ^ {rocq-prop B} ^ ")".
+rocq-prop (for A B) S :- S is "(" ^ {rocq-prop A} ^ " \\/ " ^ {rocq-prop B} ^ ")".
+rocq-prop (fimp A B) S :- S is "(" ^ {rocq-prop A} ^ " -> " ^ {rocq-prop B} ^ ")".
+
