@@ -254,35 +254,80 @@ tv-gts [] [].
 tv-gts [tv X|Vs] [G|Gs] :- !, to-gt X G, tv-gts Vs Gs.
 tv-gts [_|Vs] Gs :- tv-gts Vs Gs.
 
-% [cands Ks C Cs0 Cs]: Cs is Cs0 with the candidates (γ position, value)
-% of the certificate C.
-pred cands list (pair (list dir) nkind), cert, list (pair (list dir) gt) -> list (pair (list dir) gt).
-cands Ks (c-start CC) C0 C :- !, cands-cc Ks CC C0 C.
-cands Ks (c-mat _ CC) C0 C :- !, cands-cc Ks CC C0 C.
-cands Ks (c-ext _ _ CC _ _) C0 C :- !, cands-cc Ks CC C0 C.
-cands _ _ C C.
+% A candidate: a γ position, the values of the γ nodes above it (its
+% scope, innermost first) in the clause copy, and its value there.
+data candi.
+symb candi : list dir -> list gt -> gt -> candi.
 
-pred cands-cc list (pair (list dir) nkind), clause-cert, list (pair (list dir) gt) -> list (pair (list dir) gt).
-cands-cc Ks (cc I Vs _ Cs) C0 C :-
+% An environment: the values of the γ nodes of the clause copies around.
+typeabbrev genv (list (pair (list dir) gt)).
+typeabbrev kmap (list (pair (list dir) nkind)).
+
+% [cands Ks Env C Cs0 Cs]: Cs is Cs0 with the candidates of the
+% certificate C, Env the values of the clauses around it.
+pred cands kmap, genv, cert, list candi -> list candi.
+cands Ks _ (c-start CC) C0 C :- !, cands-cc Ks [] CC C0 C.
+cands Ks Env (c-mat _ CC) C0 C :- !, cands-cc Ks Env CC C0 C.
+cands Ks _ (c-ext _ Q' CC _ Way) C0 C :- !,
+  chain Ks Q' Bs, std.assert! (way-env Bs Way [] Env) "nanoi: the way of an extension does not match its clauses",
+  cands-cc Ks Env CC C0 C.
+cands _ _ _ C C.
+
+pred cands-cc kmap, genv, clause-cert, list candi -> list candi.
+cands-cc Ks Env (cc I Vs _ Cs) C0 C :-
   binders Ks I Bs,
-  std.assert! (zip-vals Bs Vs C0 C1) "nanoi: the variables of a clause do not match its binders",
-  cands-list Ks Cs C1 C.
+  std.assert! (zip-vals Ks Bs Vs Env C0 Env1 C1) "nanoi: the variables of a clause do not match its binders",
+  cands-list Ks Env1 Cs C1 C.
 
-pred cands-list list (pair (list dir) nkind), list cert, list (pair (list dir) gt) -> list (pair (list dir) gt).
-cands-list _ [] C C.
-cands-list Ks [X|Xs] C0 C :- cands Ks X C0 C1, cands-list Ks Xs C1 C.
+pred cands-list kmap, genv, list cert, list candi -> list candi.
+cands-list _ _ [] C C.
+cands-list Ks Env [X|Xs] C0 C :- cands Ks Env X C0 C1, cands-list Ks Env Xs C1 C.
 
-pred zip-vals list binder, list val, list (pair (list dir) gt) -> list (pair (list dir) gt).
-zip-vals [] [] C C.
-zip-vals [bpv|Bs] [pv _ _|Vs] C0 C :- zip-vals Bs Vs C0 C.
-zip-vals [btv Q|Bs] [tv X|Vs] C0 C :- to-gt X G,
-  (std.mem! C0 (pr Q G), !, C1 = C0 ; C1 = [pr Q G|C0]), zip-vals Bs Vs C1 C.
+% [zip-vals Ks Bs Vs Env Env1 C0 C]: the values Vs of the binders Bs:
+% the environment Env extended, the candidates C0 extended.
+pred zip-vals kmap, list binder, list val, genv, list candi -> genv, list candi.
+zip-vals _ [] [] E C E C.
+zip-vals Ks [bpv|Bs] [pv _ _|Vs] E0 C0 E C :- zip-vals Ks Bs Vs E0 C0 E C.
+zip-vals Ks [btv Q|Bs] [tv X|Vs] E0 C0 E C :- to-gt X G, scope Ks E0 Q S,
+  (std.mem! C0 (candi Q S G), !, C1 = C0 ; C1 = [candi Q S G|C0]),
+  zip-vals Ks Bs Vs [pr Q G|E0] C1 E C.
+
+% [scope Ks Env Q S]: S are the values in Env of the γ nodes above Q,
+% innermost first.
+pred scope kmap, genv, list dir -> list gt.
+scope _ _ [] [] :- !.
+scope Ks Env [_|Up] S :- kind-at Ks Up N,
+  scope Ks Env Up S0,
+  if ((N = kg ; N = kx), std.lookup Env Up G) (S = [G|S0]) (S = S0).
+
+% [chain Ks L Bs]: the binders of the clauses from the top of the matrix
+% down to the literal L (nanoi's way): those of the β nodes above L, outer
+% first, then those of L.
+pred chain kmap, list dir -> list binder.
+chain Ks L Bs :- clause-nodes Ks L [] Ns, std.append Ns [L] Ns1, chain-binders Ks Ns1 Bs.
+
+pred clause-nodes kmap, list dir, list (list dir) -> list (list dir).
+clause-nodes _ [] Acc Acc :- !.
+clause-nodes Ks [D|Up] Acc Ns :- kind-at Ks Up N,
+  if (N = kb ; N = ki) (Acc1 = [Up|Acc]) (Acc1 = Acc),
+  clause-nodes Ks Up Acc1 Ns, D = D.
+
+pred chain-binders kmap, list (list dir) -> list binder.
+chain-binders _ [] [].
+chain-binders Ks [N|Ns] Bs :- binders Ks N B1, chain-binders Ks Ns B2, std.append B1 B2 Bs.
+
+% [way-env Bs Vs Env0 Env]: the values Vs of the binders Bs as an
+% environment.
+pred way-env list binder, list val, genv -> genv.
+way-env [] [] E E.
+way-env [bpv|Bs] [pv _ _|Vs] E0 E :- way-env Bs Vs E0 E.
+way-env [btv Q|Bs] [tv X|Vs] E0 E :- to-gt X G, way-env Bs Vs [pr Q G|E0] E.
 
 % [candidates F C Cs]: the candidates of the certificate C of F.
-pred candidates form, cert -> list (pair (list dir) gt).
+pred candidates form, cert -> list candi.
 candidates F C Cs :-
   kinds F [] p0 [] Ks,
-  cands Ks C [] Cs0, std.rev Cs0 Cs.
+  cands Ks [] C [] Cs0, std.rev Cs0 Cs.
 
 % ------------------------------------------------------------- Rocq terms
 
@@ -295,6 +340,9 @@ pred rterm list eig, gt -> term.
 rterm _ gd0 D :- rb-d0 D.
 rterm Es (gf K Gs) T :- rb-fsym K H, rterms Es Gs Ts, beta-app H Ts T.
 rterm Es (gs Q Gs) X :- std.mem Es (eig Q Gs X), !.
+% A Skolem term whose δ node is not open on this branch: any term does
+% (the subproof holds for every value of it), the default element.
+rterm _ (gs _ _) D :- rb-d0 D.
 
 pred rterms list eig, list gt -> list term.
 rterms _ [] [].
@@ -309,11 +357,17 @@ beta-app H As T :- coq.mk-app H As T.
 % ------------------------------------------------------------- the search
 
 % The candidates, in the context.
-pred cand -> list dir, gt.
+pred cand -> list dir, list gt, gt.
+
+% [cand-for Q Sc T]: T is a candidate of the γ node Q under the scope Sc
+% (those of the clause copies with that scope; all those of Q if none).
+pred cand-for list dir, list gt -> gt.
+cand-for Q Sc T :- cand Q Sc _, !, cand Q Sc T.
+cand-for Q _ T :- cand Q _ T.
 
 % A γ hypothesis and the candidates already used.
 data gall.
-symb gall : term -> list dir -> list gt -> (gt -> term -> sf) -> list gt -> gall.
+symb gall : term -> list dir -> list gt -> (gt -> term -> sf) -> list (pair gt term) -> gall.
 
 % A hypothesis: its proof and its formula.
 data hyp.
@@ -401,14 +455,14 @@ saturate N (st Es Ats Imps Alls) G P :-
 pred instances list eig, list gall -> list gall, list hyp, list hyp.
 instances _ [] [] New New.
 instances Es [gall H Q Sc B Done|Alls] [gall H Q Sc B Done1|Alls1] New0 New :-
-  std.findall (cand Q _) Cs, inst Es H B Cs Done Done1 New0 New1,
+  std.findall (cand-for Q Sc _) Cs, inst Es H B Cs Done Done1 New0 New1,
   instances Es Alls Alls1 New1 New.
 
-pred inst list eig, term, (gt -> term -> sf), list prop, list gt -> list gt, list hyp, list hyp.
+pred inst list eig, term, (gt -> term -> sf), list prop, list (pair gt term) -> list (pair gt term), list hyp, list hyp.
 inst _ _ _ [] D D N N.
-inst Es H B [cand _ T|Cs] D0 D N0 N :-
-  not (std.mem! D0 T), rterm Es T X, !,
-  inst Es H B Cs [T|D0] D [hyp (app [H, X]) (B T X)|N0] N.
+inst Es H B [cand-for _ _ T|Cs] D0 D N0 N :-
+  rterm Es T X, not (std.mem D0 (pr T1 Y), T1 == T, Y == X), !,
+  inst Es H B Cs [pr T X|D0] D [hyp (app [H, X]) (B T X)|N0] N.
 inst Es H B [_|Cs] D0 D N0 N :- inst Es H B Cs D0 D N0 N.
 
 % [ready Ats Imps Imps1 New0 New]: the implications of Imps whose
@@ -432,8 +486,8 @@ choice N S (sor A B) {{ @or_introl lp:X lp:Y lp:P1 }} :-
   rt A X, rt B Y, prove N S [] A P1.
 choice N S (sor A B) {{ @or_intror lp:X lp:Y lp:P1 }} :-
   rt A X, rt B Y, prove N S [] B P1.
-choice N (st Es Ats Imps Alls) (sexg Q _ B) {{ @ex_intro lp:D lp:Pr lp:X lp:P1 }} :-
-  rb-domain D, cand Q T, rterm Es T X,
+choice N (st Es Ats Imps Alls) (sexg Q Sc B) {{ @ex_intro lp:D lp:Pr lp:X lp:P1 }} :-
+  rb-domain D, cand-for Q Sc T, rterm Es T X,
   rt-fun (x\ B T x) Pr, prove N (st Es Ats Imps Alls) [] (B T X) P1.
 choice N (st Es Ats Imps Alls) G P :-
   pick-hyp Imps (hyp H (simp A B)) Imps1,
@@ -466,16 +520,16 @@ rebuild F C G Max P :-
   (Ps => sfr G [] ff [] SG _),
   rb-cands Cs => deepen 0 Max SG P.
 
-pred rb-cands -> list (pair (list dir) gt).
+pred rb-cands -> list candi.
 
 pred deepen int, int, sf -> term.
 deepen N Max SG P :- N =< Max,
   rb-cands Cs, cands-ctx Cs (prove N (st [] [] [] []) [] SG P), !.
 deepen N Max SG P :- N < Max, N1 is N + 1, deepen N1 Max SG P.
 
-pred cands-ctx list (pair (list dir) gt), prop.
+pred cands-ctx list candi, prop.
 cands-ctx [] G :- G.
-cands-ctx [pr Q T|Cs] G :- cand Q T => cands-ctx Cs G.
+cands-ctx [candi Q S T|Cs] G :- cand Q S T => cands-ctx Cs G.
 
 % ------------------------------------------- reification of the goal (FO)
 

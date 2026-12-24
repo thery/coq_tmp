@@ -14,9 +14,25 @@
 
    What the kernel checks: the conversion of the goal with
    [fsem env [::] f], [icheck] (by [vm_compute]), the proofs of
-   [icheck_sound], [fmp_complete] and [prv_sound].  No axiom.  Nothing of
-   the Elpi side is trusted: the reification, nanoi's search and the
-   translation of its certificate only propose the proof term. *)
+   [icheck_sound], [fmp_complete] and [prv_sound].  No axiom.
+
+   First-order goals (quantifiers over one type [D], with an element [d0]
+   in the context, symbols as in the tactic nano): no checker by
+   reflection.  The certificate gives the instances of the γ nodes (the
+   values of the term variables of each clause copy) and the
+   eigenvariables of the δ nodes (Skolem terms); nanocheck/nanoi-rebuild.elpi
+   then searches an intuitionistic sequent proof that uses only those
+   instances and only the subformulas the certificate connects, and
+   builds it as a Rocq proof term.  The kernel checks that term against
+   the goal: no axiom, and no lemma of this file is involved.  A
+   certificate whose proof is not rebuilt (search bound reached) makes
+   the tactic fail with "the proof is not rebuilt".
+
+   Nothing of the Elpi side is trusted: the reification, nanoi's search,
+   the translation and the rebuild only propose the proof term.
+
+   [elpi nanoi "S"] runs nanoi with the settings of the stage S of Otten's
+   schedule (as nanobench/benchi.elpi) and without the path limit 12. *)
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
@@ -172,3 +188,6 @@ Ltac nanoi_check := vm_compute; reflexivity.
 Tactic Notation "nanoi" := elpi nanoi; nanoi_check.
 Tactic Notation "nanoi" "[" ne_constr_list_sep(ls, ";") "]" :=
   elpi nanoi ltac_term_list:(ls); nanoi_check.
+(* [nanoi stage "S"]: nanoi with the settings of the stage S of Otten's
+   schedule (as nanobench/benchi.elpi), no path limit. *)
+Tactic Notation "nanoi" "stage" string(s) := elpi nanoi ltac_string:(s); nanoi_check.

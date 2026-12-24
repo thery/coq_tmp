@@ -90,4 +90,4 @@ rocqfo [Stage] :-
   out "Section Problem.\nVariable T : Type.\nVariable t0 : T.\n",
   std.forall {syms F []} out-sym,
   out "\nLemma ok :\n  ", pf 0 F, out ".\n",
-  out "Proof. elpi nanoi \"", out Stage, out "\". Qed.\n\nEnd Problem.\n".
+  out "Proof. nanoi stage \"", out Stage, out "\". Qed.\n\nEnd Problem.\n".
