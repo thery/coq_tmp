@@ -221,23 +221,32 @@ pred literal -> pol, form, grnd, pair int int, route.
 % [index M Fs]: Fs are the literal facts of M, in nanoCoP's order
 % (assert_matrix, l. 161-163).
 func index matrix -> list (pred).
-index M Fs :- index-mat (r\ r) [] {clauses M} Fs.
+index M Fs :- index-mat (r\ r) [] {clauses M} [] Fs.
 
-% [index-mat R Xs Cs Fs]: Fs are the facts of the clauses Cs, whose routes
-% are inside R; Xs are the variables in scope.
-func index-mat (route -> route), list ind, list clause -> list (pred).
-index-mat _ _ [] [].
-index-mat R Xs [cl I A | Cs] Fs :-
-  index-abs R Xs I [] A F1, index-mat R Xs Cs F2, std.append F1 F2 Fs.
+% The predicates below put their facts in front of an accumulator A (the
+% facts that come after), passed as an argument: appending each part to
+% the rest instead would walk the rest of the index at each clause and
+% each element (binding the result of std.append walks its second list).
+% No occurs check: each binds only its fresh output, to its input data.
 
-% [index-abs R Xs I Vs A Fs]: the facts of the clause I, under its
-% variables Vs (newest first).
-func index-abs (route -> route), list ind, int, list ind, abs (list elem)
+% [index-mat R Xs Cs A Fs]: Fs are the facts of the clauses Cs, whose
+% routes are inside R, then A; Xs are the variables in scope.
+:nooc
+func index-mat (route -> route), list ind, list clause, list (pred)
   -> list (pred).
-index-abs R Xs I Vs (ab B) Fs :-
-  pi x\ index-abs R [x|Xs] I [x|Vs] (B x) (Fx x), pi-all Fx Fs.
-index-abs R Xs I Vs (done Es) Fs :-
-  index-elems R Xs I {std.rev Vs} {grounded Xs Es} [] Es Fs.
+index-mat _ _ [] A A.
+index-mat R Xs [cl I B | Cs] A Fs :-
+  index-mat R Xs Cs A A1, index-abs R Xs I [] B A1 Fs.
+
+% [index-abs R Xs I Vs B A Fs]: the facts of the clause I, under its
+% variables Vs (newest first), then A.
+:nooc
+func index-abs (route -> route), list ind, int, list ind, abs (list elem),
+  list (pred) -> list (pred).
+index-abs R Xs I Vs (ab B) A Fs :-
+  pi x\ index-abs R [x|Xs] I [x|Vs] (B x) [] (Fx x), pi-all Fx A Fs.
+index-abs R Xs I Vs (done Es) A Fs :-
+  index-elems R Xs I {std.rev Vs} {grounded Xs Es} [] Es A Fs.
 
 % [grounded Xs Es G]: whether the clause Es has neither a variable of Xs
 % nor a matrix (whose index holds nanoCoP's unbound copy number), l. 173.
@@ -253,31 +262,36 @@ is-mat (mat _ _).
 pred occurs-in list elem, ind.
 occurs-in Es X :- occurs X Es.
 
-% [pi-all Fx Fs]: Fs are the facts Fx, each closed over the variable.
-func pi-all (ind -> list (pred)) -> list (pred).
-pi-all (x\ []) [] :- !.
-pi-all (x\ [F x | Fx x]) [(pi y\ F y) | Fs] :- pi-all Fx Fs.
+% [pi-all Fx A Fs]: Fs are the facts Fx, each closed over the variable,
+% then A.
+:nooc
+func pi-all (ind -> list (pred)), list (pred) -> list (pred).
+pi-all (x\ []) A A :- !.
+pi-all (x\ [F x | Fx x]) A [(pi y\ F y) | Fs] :- pi-all Fx A Fs.
 
-% [index-elems R Xs I Vs G Before After Fs]: the facts of the elements
+% [index-elems R Xs I Vs G Before After A Fs]: the facts of the elements
 % After of the clause I, Before (reversed) being the elements before
-% (assert_clauses, l. 165-166: each element in turn).
+% (assert_clauses, l. 165-166: each element in turn), then A.
+:nooc
 func index-elems (route -> route), list ind, int, list ind, grnd,
-  list elem, list elem -> list (pred).
-index-elems _ _ _ _ _ _ [] [].
-index-elems R Xs I Vs G Before [E|After] Fs :-
+  list elem, list elem, list (pred) -> list (pred).
+index-elems _ _ _ _ _ _ [] A A.
+index-elems R Xs I Vs G Before [E|After] A Fs :-
   std.append {std.rev Before} After Others,
-  index-elem R Xs (pr I {std.length Before}) Vs G Others E F1,
-  index-elems R Xs I Vs G [E|Before] After F2, std.append F1 F2 Fs.
+  index-elems R Xs I Vs G [E|Before] After A A1,
+  index-elem R Xs (pr I {std.length Before}) Vs G Others E A1 Fs.
 
-% [index-elem R Xs Id Vs G Others E Fs]: the facts of the element E at
-% key Id, its clause having the variables Vs and the other elements Others.
+% [index-elem R Xs Id Vs G Others E A Fs]: the facts of the element E at
+% key Id, its clause having the variables Vs and the other elements
+% Others, then A.
+:nooc
 func index-elem (route -> route), list ind, pair int int, list ind, grnd,
-  list elem, elem -> list (pred).
-index-elem R _ (pr I N) Vs G Others (lit P A)            % l. 172-174
-  [literal P A G (pr I N) (R (last L I Vs Others))] :-
+  list elem, elem, list (pred) -> list (pred).
+index-elem R _ (pr I N) Vs G Others (lit P B) A          % l. 172-174
+  [literal P B G (pr I N) (R (last L I Vs Others)) | A] :-
   if (N = 0) (L = first) (L = later).
-index-elem R Xs (pr I _) Vs _ Others (mat J Cs) Fs :-    % l. 167-171
-  index-mat (r\ R (step I Vs Others J r)) Xs Cs Fs.
+index-elem R Xs (pr I _) Vs _ Others (mat J Cs) A Fs :-  % l. 167-171
+  index-mat (r\ R (step I Vs Others J r)) Xs Cs A Fs.
 
 
 % ---------------------------------------------------------- search context
