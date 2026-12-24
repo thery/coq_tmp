@@ -1,5 +1,5 @@
 (* The tactic [nano]: nano's search (Otten's nanoCoP 2.0 in λProlog,
-   branch meson-nanofaith) on a first-order Rocq goal, its certificate
+   nano/nano.elpi) on a first-order Rocq goal, its certificate
    checked by Rocq with [fcheck] (MesonFCheck.v).  Step 3 of FO-CHECK.md.
 
    The goal (with the facts given to the tactic as premises) is reified

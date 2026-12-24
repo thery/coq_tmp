@@ -7,12 +7,12 @@
 #align(center)[
   #text(size: 16pt, weight: "bold")[nano: nanoCoP 2.0 in λProlog]
   #v(2pt)
-  `meson/nano` (branch `meson-nanofaith`)
+  `meson/nano`
 ]
 
 This document describes `nano.elpi`, a classical first-order prover
 written in λProlog and run with the standalone Elpi interpreter (Elpi
-3.7.1). Its search is the one of Otten's nanoCoP 2.0 (file
+4.1.1; Elpi 4 syntax, `data` and `symb` declarations). Its search is the one of Otten's nanoCoP 2.0 (file
 `nanocop20_swi.pl`, cited by line below): same matrix, same rules, same
 order of the alternatives, same settings and strategy schedule. It
 explains how each Prolog device of nanoCoP is expressed in λProlog, how
@@ -63,10 +63,10 @@ flattens nested α and β formulas. The λProlog matrix has the same shape
 and the same indices; a clause binds its variables:
 
 ```
-type lit pol -> form -> elem.        % a literal
-type mat int -> list clause -> elem. % the matrix J: its clauses
-type cl int -> abs (list elem) -> clause.      % the clause I
-type ab (ind -> abs A) -> abs A.     % a variable of the clause
+symb lit : pol -> form -> elem.        % a literal
+symb mat : int -> list clause -> elem. % the matrix J: its clauses
+symb cl : int -> abs (list elem) -> clause.      % the clause I
+symb ab : (ind -> abs A) -> abs A.     % a variable of the clause
 ```
 
 The translation goes under a γ formula with `pi`, and a higher-order
@@ -177,9 +177,12 @@ alone (a new copy, unless it is on the path with the same variables),
 tried before the usual one, the whole clause. The connected literal is
 not in it; the other elements of the clause are those of the copy in
 `MI`, proved elsewhere in the proof. nano does the same, so that its
-traces stay nanoCoP's (found on GRP644+1, below). A checker of the
-certificates will have to accept such steps (the clause `I` of `c-ext`
-is then the inner clause); their soundness is not checked here.
+traces stay nanoCoP's (found on GRP644+1, below). The Rocq checker
+`fcheck` (`../MesonFCheck.v`) accepts such steps: by the stop rule of its
+`isibs` when the matrix is a whole child of the β node above it, by its
+rule `FBetaOne` otherwise. Both are tested on certificates found by hand
+(`../nanocheck/gaps.elpi`: `g6`, `g7`); none of nano's 140 TPTP
+certificates of the FOF sample uses the step (`../FO-CHECK.md`, section 9).
 
 *The bound* (l. 68-69): an extension into a clause without variables and
 without matrix (nanoCoP's `ground/1` on the clause: a matrix carries the
@@ -293,18 +296,21 @@ TABLEAUX 2021, §3.6) that no tool checks. nano returns a derivation with
 the clauses used and their variables, instantiated by the search:
 
 ```
-type c-start int -> list ind -> list cert -> cert. % start clause I
-type c-dec int -> list ind -> list cert -> cert.   % clause I of a matrix
-type c-lem pol -> form -> cert.       % lemma
-type c-red pol -> form -> cert.       % reduction with this path literal
-type c-ext pol -> form -> int -> int -> list ind -> list cert -> cert.
+symb c-start : int -> list ind -> list cert -> cert. % start clause I
+symb c-dec : int -> list ind -> list cert -> cert.   % clause I of a matrix
+symb c-lem : pol -> form -> cert.       % lemma
+symb c-red : pol -> form -> cert.       % reduction with this path literal
+symb c-ext : pol -> form -> int -> int -> list ind -> list cert -> cert.
                                       % extension: the literal, the
                                       % extension clause I, its copy K
                                       % and variables, its proofs
 ```
 
-One certificate per element of a clause, in order. Nothing checks
-certificates yet.
+One certificate per element of a clause, in order. Rocq checks them:
+`../nanocheck/tofcheck.elpi` translates a certificate for the checker
+`fcheck` (`../MesonFCheck.v`, sound with the axiom `classic`), and the
+tactic `nano` (`../MesonNano.v`) does the same on a Rocq goal
+(`../FO-CHECK.md`).
 
 *Step count.* `extended` is called at each extension (the step
 nanoCoP counts as `prove_ec` succeeding); it does nothing, and
@@ -328,17 +334,18 @@ invalid formulas; `test.sh` runs each with `nano` (`[cut, comp 7]`).
 All are answered correctly within 60 s except Pelletier 38: nanoCoP 2.0
 itself does not prove p38 within 60 s, neither with `[cut,comp(7)]`,
 `[]`, `[scut]`, `[cut]` nor with its full schedule, and neither prover
-proves it in 600 s CPU with `[cut,comp(7)]` (measured); the
-earlier nano (without lemmata and restricted backtracking, with
-per-quantifier copies) proved it in 46 s. Pelletier 43, unsolved before,
-takes 7 ms; p34 0.25 s. The invalid formulas end with a failure: the
+proves it in 600 s CPU with `[cut,comp(7)]` (measured). The other 57 problems take at most 0.1 s of search each
+(p34). The invalid formulas end with a failure: the
 flag is never set (no connection reaches the bound).
 
-TPTP results are in `../nanobench/README.md`.
+TPTP results are in `../nanobench/README.md`. Rocq accepts the
+certificates of the 45 proved Pelletier problems and of the three
+problems of `../nanocheck/gaps.elpi` (`../nanocheck/test.sh`: 48 of 48;
+`../tests/NanoPelletier.v`) and of the 140 problems nano proves in the
+600-problem FOF sample (`../nanocheck/tptp-check.txt`).
 
 = What is left
 
-- A checker of the certificates.
 - Speed: on the 20 sample problems with the most steps, same search,
   nano takes 0.74 times nanoCoP's CPU time under SWI-Prolog (median of
   the ratios; `../nanobench/README.md`), but each entry of the
@@ -348,5 +355,5 @@ TPTP results are in `../nanobench/README.md`.
 
 Not part of this file. nanoCoP-i (Otten, ARQNL 2016; TABLEAUX 2021) keeps
 the matrix, the rules and the copies, and adds a prefix to every
-literal; a connection must also unify the prefixes (branch
-`meson-nanoi`, `nanoi.elpi`).
+literal; a connection must also unify the prefixes (`nanoi.elpi`,
+described in `nanoi.typ`).

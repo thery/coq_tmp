@@ -31,6 +31,7 @@ nanoi-search, toicheck, problems, problems-i, test*, icheck-test,
 tunify-test), nanobench/ (bench, bench-search, benchi, benchi-search),
 nanocheck/ (tofcheck, pelletier, test, bench). The Rocq-Elpi tactic
 files of meson are not touched. `kind`/`type` kept (Elpi 3.7.1 rejects
+`data`/`symb`; the port to Elpi 4, PORT92-UNIFIED.md, later switched to
 `data`/`symb`).
 
 - **Signatures without `i:`/`o:`**: 239 (`pred p i:A, o:B` → `pred p A
@@ -208,13 +209,14 @@ icheck-test file (18) are accepted.
 
 Rocq 9.2 (switch rocq92-tofix, rocq-elpi 3.7.0 on Elpi 4.1.1): `make`
 stops in MesonFCheck.v line 371 ("Cannot apply lemma leq_addl",
-mathcomp 2.6), before and after the cleaning, so tests/Nano.v cannot be
-built there. A scratch file accumulating nanocheck/nano-rocq.elpi in an
+mathcomp 2.6), before and after the cleaning, so tests/Nano.v could not be
+built there (fixed by the port to Rocq 9.2: PORT92-UNIFIED.md). A scratch file accumulating nanocheck/nano-rocq.elpi in an
 `Elpi Command` and running nano on three formulas gives the same
 certificates and the same 5 warnings before and after.
 
-Samples on files (the TPTP v6.4.0 problems of FO-CHECK.md's 140 proofs
-are no longer on disk; ILTP v1.1.2 is):
+Samples on files (the unpacked TPTP v10.0.1 problems of FO-CHECK.md's 140
+proofs are no longer on disk, the check was rerun later from the archive:
+PORT92-UNIFIED.md, section 4; ILTP v1.1.2 is on disk):
 
 - nanoi, `runi.sh` (10 s, schedule) on the 21 propositional ILTP
   problems of results/nanoi-rocq-sample21.txt: 21 proved (SYJ204+1.012 at

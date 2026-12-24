@@ -8,11 +8,11 @@ libraries are not in the repository.
 | file | lines | content |
 |---|---|---|
 | [tptp.ml](tptp.ml) | 434 | TPTP/ILTP fof+cnf parser, nanoCoP's formula and equality axioms (OCaml) |
-| [nanorun.ml](nanorun.ml) | 98 | runs `nano` with one setting on a problem given to Elpi as a term (OCaml, Elpi API) |
+| [nanorun.ml](nanorun.ml) | 108 | runs `nano` with one setting on a problem given to Elpi as a term (OCaml, Elpi API) |
 | [tptp2elpi.ml](tptp2elpi.ml) | 84 | translator TPTP/ILTP → λProlog problem file (OCaml); `-i`: input of nanoCoP-i, for nanoi |
 | [bench.elpi](bench.elpi), [bench-search.elpi](bench-search.elpi), [bench-driver.elpi](bench-driver.elpi) | 16, 7, 15 | drivers of nano and nano-search (`nanorun -search`): run with a setting on the problem; what they share |
 | [select.sh](select.sh) | 55 | builds the problem lists of [lists/](lists) |
-| [run.sh](run.sh) | 127 | runs a list with nanoCoP's strategy schedule (or one setting), one line per problem |
+| [run.sh](run.sh) | 129 | runs a list with nanoCoP's strategy schedule (or one setting), one line per problem |
 | [summary.sh](summary.sh) | 17 | results table of a run |
 | [benchi.elpi](benchi.elpi), [benchi-search.elpi](benchi-search.elpi), [benchi-driver.elpi](benchi-driver.elpi) | 30, 8, 40 | drivers of nanoi and nanoi-search: a stage of the schedule (shared), `steps` fingerprint, `rocq` certificate (nanoi only) |
 | [runi.sh](runi.sh) | 65 | runs nanoi on a list with nanoCoP-i's 12-stage schedule (same columns as run.sh, last: the stage) |
@@ -75,10 +75,9 @@ tptp.ml reads a problem (both paths below share it):
 - symbols are prefixed (`t-f`), with the arity added when a name has two
   signatures.
 
-**As a term** (default): `nanorun [-root DIR] [-noeq] [-set SETTINGS] -I
-../nano -I . FILE.p` prints the `RESULT` line of bench.elpi for one
+**As a term** (default): `nanorun [-root DIR] [-noeq] [-set SETTINGS] [-search] -I . FILE.p` prints the `RESULT` line of bench.elpi for one
 setting (Elpi syntax, default `"cut, comp 7"`). Elpi parses, compiles and type
-checks only nano.elpi and bench.elpi; the problem never goes through
+checks only bench.elpi and the nano files it accumulates; the problem never goes through
 Elpi's parser or compiler. nanorun declares each symbol of the problem as
 a global constant (`RawData.Constants.declare_global_symbol`, before
 `Setup.init`) and registers a builtin `tptp-problem o:string, o:form`; the
@@ -89,13 +88,13 @@ and a bound variable is `mkBound d`, d its de Bruijn *level* (the number
 of binders above it). The term is not type checked.
 
 **As a file** (the first version): `tptp2elpi [-root DIR] [-noeq] FILE.p >
-FILE.elpi`, then `elpi -I ../nano -I . -exec run FILE.elpi` (settings
+FILE.elpi`, then `elpi -I . -exec run FILE.elpi` (settings
 `[cut, comp 7]`). Example
 output (SYN054+1 of ILTP):
 
 ```
 accumulate bench.
-type t-big_p ind -> form.
+symb t-big_p : ind -> form.
 ...
 bench-problem "SYN054+1"
   (imp (and (and (neg (ex x1\ (and (t-big_s x1) (t-big_q x1)))) ...
@@ -315,8 +314,8 @@ load conditions):
 
 Every problem nano proves in the FOF sample, nanoCoP proves too: nano
 proves 38 % of nanoCoP's count. nanoCoP's `failed` means "Non-Theorem"
-(its complete search ended); on SYO561+1, a THM, this needs checking.
-nanoCoP's plain-mode FOF run was not finished when this was written.
+(its complete search ended); on SYO561+1, a THM, this was not looked
+into. nanoCoP's plain mode was not run on the FOF sample.
 
 **Otten 2021** (TPTP v6.4.0 FOF, 8044 problems):
 
@@ -327,18 +326,20 @@ nanoCoP's plain-mode FOF run was not finished when this was written.
 | nanoCoP 2.0, full (strategy scheduling) | 10 s | 2079 | 25.8 % |
 | nanoCoP 2.0 | 100 s | 2500 (+133 refuted) | 31.1 % |
 | nanoCoP 1.0 | 100 s | 2055 (+133 refuted) | 25.5 % |
-| **nano (8c5ef39), sample of 600** | 10 s | 51 | **8.5 %** (± about 2.2 % at 95 %) |
+| nano (8c5ef39), sample of 600 | 10 s | 51 | 8.5 % (± about 2.2 % at 95 %) |
+| **nano (faithful port), sample of 600** | 10 s | 140 | **23.3 %** (± about 3.4 % at 95 %) |
 
-nano has regularity but no lemmata, no restricted backtracking and no
-strategies, so the closest column is nanoCoP's "basic"/[] at 10 s: nano
-proves about half as many problems. Not comparable as measured: different
+nano at 8c5ef39 had regularity but no lemmata, no restricted
+backtracking and no strategies; the faithful port has all of them and
+nanoCoP's schedule, so its row compares with nanoCoP's "full" row. Not
+comparable as measured: different
 TPTP release (7608 of the 8044 problems, maybe corrected since), a sample
 instead of the whole set, a shared machine with `nice -n 19` and several
 jobs in parallel against a dedicated 2.3 GHz Xeon, Elpi against ECLiPSe
 Prolog 5.10, and our time limit includes the loading of the problem. The
-same-sample run above removes these differences: there nano proves 38 %
-of what nanoCoP 2.0 (full) proves, and nanoCoP proves 22.5 % of the
-sample (25.8 % of the whole set in Otten's Table 3).
+same-sample runs remove these differences: on the 600, nanoCoP 2.0
+(full) proves 135 (22.5 %; 25.8 % of the whole set in Otten's Table 3),
+the faithful nano 140 and nano at 8c5ef39 51.
 
 ## ILTP (nanoi)
 
@@ -349,7 +350,9 @@ translate. Otten 2021 (Table 4): nanoCoP-i 2.0 proves 839 of the 2550
 first-order problems at 100 s, ileanCoP 1.2 782.
 
 nanoi runs: `runi.sh` (results: results/nanoi-*.txt; lists/iltp-fo-sample.list,
-the 200-problem sample); the design and results are in
+the 200-problem sample; results/nanoi-prop.txt, 42 of the 128
+propositional Theorems, is from the first version of nanoi, before the
+faithful port, and was not redone); the design and results are in
 [../nano/doc/nanoi.typ](../nano/doc/nanoi.typ).
 
 **One translator** (step 2 of the cleaning, 23 December 2026). nanoi had its own
@@ -362,5 +365,8 @@ no cmp_term, no sorting); 718, all with includes, with another formula:
 the old copy joined the included axioms one by one into the nest of
 premises, while this translator puts each included file as one
 conjunct, as Otten's fof2cop does (nanocop_tptp2.pl: `F=(Fml1,F1)` with
-Fml1 the whole included file). So nanoi's first-order results in results/nanoi-fo-sample.txt
-were obtained with the old reading of includes.
+Fml1 the whole included file). results/nanoi-fo-sample.txt was made with
+this translator (`make tptp-nanoi`): on the 200-problem sample nanoi
+proves 153 of the 171 Theorems (18 timeouts) and none of the 29
+Non-Theorems (23 `failed`, 6 timeouts), at 10 s with the 12-stage
+schedule. nanoCoP-i was not run on this sample.

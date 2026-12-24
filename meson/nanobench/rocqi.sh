@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks with Rocq (icheck of MesonIConn.v, branch meson-sound) the
+# Checks with Rocq (icheck of MesonIConn.v) the
 # certificates of the propositional problems proved in a results file of
 # runi.sh, with the settings of the stage that proved each; one line per
 # problem: path, ok | FAIL | none (no certificate), then the conversion

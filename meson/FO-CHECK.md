@@ -1,14 +1,14 @@
 # A first-order checker for nano and nanoi certificates (design, 23 December 2026)
 
-Status: classical part done (checker, translation of nano's certificates
-with all their steps, tactic `nano`); intuitionistic part in progress
-(branch nanoi-fcheck). See section 9, progress.
+Status (section 9): the classical part is done (`fcheck`, MesonFCheck.v,
+with all the steps of nano's certificates; the translation
+nanocheck/tofcheck.elpi; the tactic `nano`, MesonNano.v); the
+intuitionistic part (`ficheck`, for nanoi) is not implemented.
 
-Goal: every first-order proof found by `nano` (classical, branch
-meson-nanofaith, `nano/nano.elpi`) and by `nanoi` (intuitionistic, branch
-meson-nanoi, `nano/nanoi.elpi`) is checked by Rocq. Today neither has a
-first-order checker: `icheck` (MesonIConn.v) and `ncheck` (MesonNC.v) are
-propositional.
+Goal: every first-order proof found by `nano` (classical,
+`nano/nano.elpi`) and by `nanoi` (intuitionistic, `nano/nanoi.elpi`) is
+checked by Rocq. Before this design the only checkers were
+propositional: `icheck` (MesonIConn.v) and `ncheck` (MesonNC.v).
 
 ## 1. One checker, two semantics
 
@@ -135,7 +135,7 @@ what changes:
 | prefixes, `gpre`/`lpre`, worlds `wd`, witness worlds, lemma facts `IConnL`/`ILem` | MesonIConn.v (501 lines) | kept; constants get term arguments |
 | boolean valuation from `atom_dec` (`ex_val`) | MesonNC.v | not usable for quantified formulas: replaced by `classic` |
 | Herbrand instances + Skolem case split in a tactic | MesonFO.v | the idea of section 4.3 (there done by `meson_skolem` case splits in generated proofs, here inside one lemma) |
-| translation of certificates (ground copy, positions, instances, isibs, lemma marks) | nano/toicheck.elpi (meson-nanoi) | extended with terms; a second front end for nano's certificate |
+| translation of certificates (ground copy, positions, instances, isibs, lemma marks) | nano/toicheck.elpi | extended with terms; a second front end for nano's certificate |
 | B2-A (direct Prop proof is a no-go) | tests/IConnProp.v | tells what the intuitionistic theorem can and cannot say (section 3) |
 
 ## 6. Size (estimates, anchored on measured files)
@@ -192,7 +192,7 @@ analogy, not measurements.
   reads the interpretation only at smaller terms, one interpretation
   satisfies it at all the terms of the list.  No axiom (induction on the
   size bound, the terms of one size updated one after the other).
-- **Classical checker done.** MesonFCheck.v (667 lines): first-order
+- **Classical checker done.** MesonFCheck.v (665 lines at this step): first-order
   formulas `fform` (de Bruijn variables), the walk of MesonNC.v with γ
   and δ nodes (one child each), instances `(position, substitution of the
   γ positions)`, environments `envs` (γ values and Skolem terms of the δ
@@ -205,9 +205,10 @@ analogy, not measurements.
   the lemma facts (`IConnL`/`ILem`); the translation expands nano's
   lemmas instead (added on 24 December: `FLem`, see the last item).
 - What Rocq checks: the certificate against the reified formula `f`, and
-  `holds f` in every Tarski interpretation.  What it does not check (yet):
-  that `f` is the goal (no reification of Rocq goals in this step; the
-  benchmark formulas come from nano's TPTP translation).
+  `holds f` in every Tarski interpretation.  On the TPTP benchmark, `f`
+  comes from nano's TPTP translation and nothing checks that it is the
+  TPTP problem; on Rocq goals the tactic `nano` (step 3, below) checks
+  that `f` is the goal (conversion at `Qed`).
 - **Translation of nano's certificates done** (nanocheck/, Elpi):
   `tofcheck.elpi` replays nano's numbering of the matrix on the formula
   tree (clause and δ indices to positions), then rebuilds fcheck's walk
@@ -217,19 +218,21 @@ analogy, not measurements.
   e-clause (head clause, the clauses of the route below it, or nanoCoP's
   one-clause-matrix step), the γ values above an extension clause taken
   from the newest path literal below its matrix element, lemmas expanded.
-  `test.sh` (Pelletier problems of nano/problems.elpi, nano accumulated
-  read-only from the meson-nanofaith worktree): 45 of 46 valid problems
+  `test.sh` (Pelletier problems of nano/problems.elpi): 45 of 46 valid problems
   translated and all 45 accepted by Rocq; p38: nano finds no proof in
   120 s (not a translation failure).
 - **TPTP sample: 140 of 140 accepted.** `rocq.sh` (with `bench.elpi`)
   takes the 140 problems nano proves in nanobench/results/fof64-sample-sched.txt,
   reruns nano with the schedule entry that proved each, translates, and
   compiles the Rocq file (`vm_compute` of `fcheck`), each under
-  `ulimit -v 4000000`, `nice -n 19`, load about 9.  Results
-  (~/claudeExp/tptp/work-fcheck/run2.txt): 140 accepted, 0 rejected, 0
-  without certificate.  Conversion (nano search + translation + printing):
-  216 s in all, at most 39 s (CSR050+2), at most 572 MB.  Rocq check:
-  288 s in all, median 1.2 s, at most 47 s, at most 1241 MB (SCT171+6).
+  `ulimit -v 4000000`, `nice -n 19` (`make tptp-check`).  Results, Rocq
+  9.2.1 (nanocheck/tptp-check.txt): 140 accepted, 0 rejected, 0 without
+  certificate (the file of the last run, with `FLem`: last item of this
+  section).  Conversion (nano search + translation + printing): 258 s
+  in all, at most 45 s (CSR050+2), at most 614 MB (LAT356+1).  Rocq check:
+  306 s in all, median 1.2 s, at most 42 s (CSR050+2), at most 1147 MB
+  (SCT171+6).
+  (An earlier run on Rocq 9.1.1 gave the same 140/140.)
   A first run timed out (60 s) on the translation of 5 large problems
   (CSR050/054/056/066+2, SCT171+6): positions built by appending to
   the end and lists appended along formulas of depth above 1000 made

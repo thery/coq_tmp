@@ -207,11 +207,15 @@ Rocq checks: the soundness theorems (`meson_dec`, `meson_sound`,
 `nanof_sound`) and the epistemic-logic development, on 9.2; every proof a
 tactic produced in the tests and benches above (the certificate is checked
 by `vm_compute`, and again by the kernel at `Qed` for the replayed ones);
-the fcheck and icheck files of the nano/nanoi certificates.
+the fcheck files of nano's certificates and the icheck files of nanoi's
+propositional certificates. nanoi's first-order certificates are not
+checked (no checker).
 
 Rocq does not check: the Elpi searches (meson.db, imeson, imeson_conn,
 nano, nanoi, the translations tofcheck.elpi and toicheck.elpi): a wrong
-search only fails or gives a certificate that Rocq rejects. That the
+search only fails or gives a certificate that Rocq rejects. Nor does it
+check that the formula the TPTP translator (nanobench/tptp.ml) gives is
+the TPTP problem: on TPTP, Rocq checks a proof of that formula. That the
 Elpi 4 conversion changed nothing is shown by tests, not proved: identical
 verdicts, certificates, Rocq files and per-problem bench results on the
 problems above. Bench counts near a time limit depend on the load.

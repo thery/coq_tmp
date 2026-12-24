@@ -1,5 +1,5 @@
 % toicheck: propositional certificates of nanoi as certificates of the
-% Rocq checker icheck (MesonIConn.v, branch meson-sound), printed as Rocq
+% Rocq checker icheck (MesonIConn.v), printed as Rocq
 % terms.
 %
 % icheck names a node by its position (a list of booleans, root first,

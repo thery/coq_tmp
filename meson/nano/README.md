@@ -11,9 +11,10 @@ does not read). It returns a certificate (the derivation, the
 clauses used and their variables), our addition: nanoCoP itself only
 prints a proof. Rocq checks it: [../nanocheck/tofcheck.elpi](../nanocheck/tofcheck.elpi)
 translates it into a certificate of the checker `fcheck`
-([../MesonFCheck.v](../MesonFCheck.v)), all steps included (lemmata,
-nanoCoP's step into a one-clause matrix); the tactic `nano`
-([../MesonNano.v](../MesonNano.v)) uses it on Rocq goals.
+([../MesonFCheck.v](../MesonFCheck.v), axiom `classic`), all steps included
+(lemmata, nanoCoP's step into a one-clause matrix); the tactic `nano`
+([../MesonNano.v](../MesonNano.v)) runs nano on a first-order Rocq goal
+and checks its certificate. See [../FO-CHECK.md](../FO-CHECK.md).
 
 The design, the Prolog device → λProlog feature table, how the port was
 checked against nanoCoP (identical extension traces), the certificate
@@ -58,18 +59,23 @@ type `form`.
 ## Results
 
 All tests pass within 60 s except Pelletier 38, which nanoCoP 2.0 does not
-prove within 60 s either (any of its settings, or its full schedule);
-p43, unsolved by the earlier nano, takes 7 ms. TPTP results:
-[../nanobench/README.md](../nanobench/README.md).
+prove within 60 s either (any of its settings, or its full schedule).
+Rocq accepts the certificates of the 45 proved valid problems and of
+three problems built to use the lemma and one-clause steps
+(../nanocheck/test.sh: 48 of 48; as Rocq goals with the tactic `nano`:
+../tests/NanoPelletier.v, ../tests/Nano.v). TPTP results:
+[../nanobench/README.md](../nanobench/README.md); Rocq accepts the
+certificates of all 140 TPTP problems nano proves in the 600-problem FOF
+sample ([../nanocheck/tptp-check.txt](../nanocheck/tptp-check.txt)).
 
 **Search alone.** [nano-search.elpi](nano-search.elpi) is nano without
 the certificate and the step hook (answer: proved or not); both
 accumulate [nano-core.elpi](nano-core.elpi). It is generated from
 nano.elpi by elpi-erase (`make search` in ..; the certificate has the
 type `cert`, the hook the type `stat`) and committed. Code lines and
-non-blank code characters (comments and blank lines excluded, after the
-cleaning of 23 December, see [CLEAN.md](CLEAN.md)): nanoCoP 2.0 138 /
-5,367; nano 276 / 8,146; nano-search 267 / 7,780. Same outcomes on `test.sh`
+non-blank code characters (comments and blank lines excluded; the
+`.elpi` figures include nano-core.elpi): nanoCoP 2.0 138 / 5,367; nano
+287 / 8,257; nano-search 278 / 7,887. Same outcomes on `test.sh`
 (58 problems) and, with nanoCoP's schedule at 10 s, on 60 problems of the
 FOF sample: 51 end with the same result at the same entry; the 9 others
 differ only by the time budget of an entry (2 to 3 CPU s, loading
@@ -79,6 +85,7 @@ both. Speed (search CPU, median of 3, the 10 problems of
 with the most steps, load 9): nano-search / nano geometric mean 1.03
 (0.87 to 1.35, within the noise), nano-search / nanoCoP 0.69: the
 certificate costs nothing measurable here.
+
 # nanoi: nanoCoP-i 2.0 in λProlog
 
 An intuitionistic first-order prover, a faithful port of Otten's
@@ -86,9 +93,13 @@ nanoCoP-i 2.0 (same matrix, same steps in the same order, same settings
 and strategy schedule, same prefix unification; each rule cites the line
 of `nanocopi20_swi.pl` it follows). Propositional certificates are
 translated into certificates of the Rocq checker `icheck`
-(`MesonIConn.v`, branch meson-sound) and checked by Rocq: that proves the
-formula forced in every finite Kripke model (`icheck_sound`), not yet a
-Rocq proof of the Prop goal. First-order certificates are not checked.
+(`../MesonIConn.v`) and checked by Rocq (`vm_compute`). A certificate that
+`icheck` accepts gives the formula forced in every finite Kripke model
+(`icheck_sound`), hence true in Prop for every interpretation of its
+atoms, without axiom (`fmp_complete`, `icheck_fsem` in `../IPCFmp.v`).
+The Rocq files printed by `toicheck.elpi` state only the check
+`icheck F T`; no tactic runs nanoi on a Rocq goal yet. First-order
+certificates are not checked.
 Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 
 | file | content |
@@ -109,10 +120,9 @@ both collect the prefix equations and domains for the final unification.
 Both accumulate [nanoi-core.elpi](nanoi-core.elpi). It is generated from
 nanoi.elpi by elpi-erase (`make search` in ..; the certificate has the
 types `cert`, `clause-cert`, `way-vars`) and committed. Code lines and
-non-blank code characters (comments and blank lines excluded,
-elpi-tools/erase/examples/size.sh, core + front file): nanoCoP-i 2.0 180 /
-7,609; nanoi 395 / 12,120; nanoi-search 381 / 11,562 (see
-[CLEAN.md](CLEAN.md)). Same outcomes on `testi.sh`
+non-blank code characters (comments and blank lines excluded, core +
+front file): nanoCoP-i 2.0 180 / 7,609; nanoi 400 / 12,217;
+nanoi-search 386 / 11,659 (see [CLEAN.md](CLEAN.md)). Same outcomes on `testi.sh`
 (46) and, with the 12-stage schedule at 10 s, on the 40-problem ILTP
 sample (21 proved, same stage, except SYJ204+1.012: stage 1 for
 nanoi-search, stage 12 for nanoi, whose stage-1 search takes 1.9 s CPU

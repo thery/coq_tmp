@@ -1,8 +1,8 @@
 #!/bin/bash
 # Checks with Rocq (fcheck, MesonFCheck.v) the certificates of the
-# problems proved in a results file of nanobench/run.sh (branch
-# meson-nanofaith), with the settings of the schedule entry that proved
-# each; one line per problem: path, ok | FAIL | none (no certificate),
+# problems proved in a results file of nanobench/run.sh, with the
+# settings of the schedule entry that proved each; one line per
+# problem: path, ok | FAIL | none (no certificate),
 # then the conversion (search + translation + printing) and the Rocq
 # check, each as seconds and peak memory in MB.
 # Usage: ./rocq.sh LIBRARY_ROOT RESULTS [FIRST [LAST]]  (lines of proved
