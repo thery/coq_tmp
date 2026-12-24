@@ -26,6 +26,38 @@ comments. OCaml timings come from Harrison's code compiled with `ocamlopt`
 from `elpi -test`; both on the same machine, under `nice -n 19`. The
 last section compares CPU times measured by `tools/bench.sh`.
 
+= The introductory example: algebraic expressions
+
+*What it computes* (`intro.ml`, chapter 1). Expressions built from
+variables, integer constants, `+` and `*`; a simplifier applying
+$0 + x = x$, $1 · x = x$, $0 · x = 0$ and the arithmetic of constants,
+bottom-up; a lexer, a recursive-descent parser (`+` and `*` right
+associative, `*` binding tighter) and two printers: one bracketing every
+sum and product, one bracketing only where the precedences require it.
+
+*Elpi* (`intro.elpi`). The type is `data expression` with the
+constructors `evar`, `const`, `add`, `mul` (`var` is an Elpi built-in).
+`simplify1` is Harrison's `match` as clauses tried in the same order, each
+ending with a cut; `simplify` simplifies the operands first. The parser
+functions return the expression and the remaining tokens, as in OCaml;
+Harrison's `failwith` becomes `halt` with the same message. The lexer of
+`intro.ml` (`explode`, `lex`) is the one in `formulas.elpi`, which every
+parser uses. Harrison's two printers are both called `string_of_exp` (the
+second shadows the first); in Elpi they are `string-of-exp1` and
+`string-of-exp`, and `print-exp` prints `<<e>>`, as the printer
+Harrison installs in the toplevel.
+
+*Tests* (`tests/intro-examples.elpi`, 22): the book's examples in order
+(the expression value, `simplify`, the two `lex` examples, the parser on
+`x + 1` and on the long expression, both printers on the book's
+expressions) and nine extra `simplify` examples, one or more per rule;
+results compared with Harrison's OCaml (`tools/ocaml-intro.sh`, which runs
+`tools/ocaml/intro.ml` with the code of `intro.ml` in front, since later
+files reuse its names).
+
+*Left.* Nothing. The three error messages of the parser are not tested
+(`halt` stops the run).
+
 = Formulas, parser and printer
 
 *What it computes.* The type of formulas of first-order logic, a parser for
@@ -376,11 +408,18 @@ Harrison's finite partial functions.
 
 *Elpi.*
 
-- *Hash-consing in an integer map.* The state `bdd U E N C` holds the
-  unique table `U` as a `std.int.map` keyed by one integer
-  (`(V·B + L)·2B + R + B`, `B = 2^20`, nodes signed for negation), the
-  expansion table `E` (node → triple), the next node `N` and the computed
-  table `C` (a pair of nodes as one key). Elpi has no mutable hash table;
+- *Hash-consing in a map.* The state `bdd U E N C` holds the unique
+  table `U` as a `std.string.map` keyed by the decimal forms of the
+  variable and the two children (nodes signed for negation), the expansion
+  table `E` (a `std.int.map`, node → triple), the next node `N` and the
+  computed table `C` (keyed by the two nodes in the same way). The keys
+  were first one integer, `(V·B + L)·2B + R + B` with `B = 2^20`: it wraps
+  around with the 31- and 32-bit integers of Elpi in the browser, where all
+  13 examples gave wrong answers; the strings are right for any width
+  at a cost natively: median of 5 runs on one core, `bddtaut (mk_adder_test
+  4 2)` 4.22 s with integer keys, 5.31 s with strings; `ebddtaut (prime
+  101)` 1.67 s and 2.00 s; `ebddtaut (mk_adder_test 9 5)` 3.32 s and
+  4.38 s (OCaml: 0.43 s, 0.14 s, 0.44 s). Elpi has no mutable hash table;
   the builtin map (an OCaml `Map` inside Elpi, closed values only) is the
   nearest.
 - *Cost of the tables.* On `mk_adder_test 4 2` the computed table gets
@@ -772,8 +811,13 @@ is Elpi's backtracking (`std.mem`), and the depth bound is a counter
 (`-1` for none). Beside it, `elpi-prolog` runs the same rules directly:
 each rule becomes an Elpi program clause
 `pi x\ holds Head :- std.forall Body holds` added with `==>`, and the
-goal is an Elpi query. This shows the didactic point: the interpreter is
-what Elpi does by itself.
+goal is an Elpi query. It still interprets Harrison's encoding: the rules
+are formulas parsed at each query, all clauses are clauses of one generic
+predicate `holds` over Harrison's terms, and each body is run by
+`std.forall`. The same sort written as plain Elpi clauses (Peano numbers,
+predicates `perm`, `delete`, `sorted`, `le`: `tools/plain-sort.elpi`) is
+what Elpi does by itself, about 38 times faster than Harrison's OCaml
+interpreter (see the timings).
 
 *Elpi.* `hornify` and `hornprove` follow the OCaml (Skolemise, clauses,
 contrapositives, deepen); `parserule` reads `head :- body`; the free
@@ -787,8 +831,10 @@ queries and Harrison's permutation sort; both the interpreter and
 `elpi-prolog`, with the same answers as OCaml up to the names of unbound
 variables (OCaml `_3`, Elpi an unknown).
 
-*Left.* Nothing. The sort takes 0.058 s with the interpreter, 0.022 s
-with `elpi-prolog`, 0.018 s in OCaml.
+*Left.* Nothing. One sort (`tools/bench-sort.sh`, one E-core) takes
+17.3 ms with Harrison's OCaml interpreter (16.4 ms of it is the search, the
+rest parsing the rules and the goal), 22.2 ms with `elpi-prolog`, 0.46 ms
+as plain Elpi clauses; 0.058 s with the Elpi interpreter `prolog`.
 
 = MESON
 
@@ -1196,14 +1242,51 @@ bits) and the two examples inspired by Cardano's formula (`forall m n x u t
 cu ct. ...`, 635 bits; `forall m n x u t. ...`, 67 bits). All the others
 stay under 23 bits.
 
-*Decision: machine integers with an overflow check* (`num.elpi`). Every
-operation that can overflow (sum, difference, product, negation, reading a
-numeral) is checked, and an overflow stops the program with the error
-`arithmetic overflow: A * B does not fit in Elpi's 63-bit integers`: never a
-wrong result. Rationals are pairs numerator / positive denominator without
-common factor, reduced by gcd before multiplying. The three examples above
-stop with that error; a library of big numbers in Elpi (lists of digits)
-would make all the others slower for them. In terms, a number stays a
+*Decision: exact arithmetic, as Harrison* (`num.elpi`, `bignum.elpi`).
+A number is an Elpi integer while it fits, and a big integer when it does
+not: every operation that can overflow (sum, difference, product,
+negation, reading a numeral) is checked, and when the check fails the
+operation is done again on big integers. Rationals are pairs numerator /
+positive denominator without common factor, reduced by gcd before
+multiplying: `q N D` when both are Elpi integers, `qb N D` (big integers)
+otherwise, so that each number has one form. Big integers are a sign and
+the list of the digits of a natural number in a base, least significant
+first (after the natural numbers of `limitations.elpi`: conversions, sum,
+product, decimal form), with difference, Euclidean division (a digit of
+the quotient found by bisection), gcd and order added. Elpi's integers
+have 63 bits natively, 31 bits in WebAssembly and 32 bits in JavaScript,
+and wrap around silently in all three: the overflow checks are tests that
+hold for any width (a sum has overflowed exactly when it does not move in
+the direction of the sign of the addend; a product is checked by dividing
+it back), the base is $10^9$ with 63 bits and $10^4$ otherwise (a digit
+times a digit plus a carry must fit; the width is found by a test), and no
+integer literal reaches $2^30$ (the browser's parser rejects them). The
+clauses of the operations on natural numbers end their tests by a cut:
+without it Elpi keeps a choice point after each, and with it every
+intermediate number (the circumcentre example took 456 MB before the cuts,
+86 MB after; the first Cardano example 7.2 GB before, 6.1 GB after: most
+of its memory is kept elsewhere, cause not found).
+
+The three examples past 62 bits now give OCaml's results
+(`tools/ocaml/complexbig.ml`): the circumcentre (true) in 25 s natively
+(OCaml 1.2 s), the second Cardano example (true) in 0.2 s (OCaml
+0.01 s), both in `tests/complex-examples.elpi`; the first Cardano example
+(false, 635 bits) in 13 minutes and 6.1 GB (OCaml 0.8 s and 9 MB), in
+`tests/complex-slow.elpi`, which `test.sh` does not run: in a profile of
+its first 40 s, 10 321 products of numbers of up to 22 digits in base
+$10^9$ took 21 s, about 2 ms each. In the browser (base $10^4$, Node
+with the page's runner) the circumcentre takes 148 s in WebAssembly and
+381 s in JavaScript, the second Cardano example 1.3 s and 4.0 s; the
+results are the same.
+On the other examples the numbers stay small: the checks were already
+there, and the cost of the exact arithmetic is the form `q N 1` of
+integers in Presburger arithmetic (as `Num` in `cooper.ml`). Median of 5
+runs on one core, before and after: the stamp problem of `cooper.ml`
+13.55 s and 14.87 s (10 % slower; OCaml 1.14 s); the other benchmarks of
+chapter 5 within the spread (complex quadratic 1.85 and 1.80 s, polytest
+0.288 and 0.284 s, real quadratic 5.10 and 5.13 s, grobner 0.270 and
+0.258 s, wu 0.575 and 0.595 s).
+In terms, a number stays a
 constant whose name is its decimal form (`fn "-1/2" []`), as in Harrison's
 code, so that terms are ordered (in sets) and printed as there. Reading a
 numeral tests its first character before anything else; a regular
@@ -1336,7 +1419,7 @@ polynomial left, which returns false for that case.
   opens the binders and names the variables in order of first occurrence,
   as Harrison's names are, then `generalize` and `relativize`. With
   another order of the quantifiers, one conjunct needs numbers past 63 bits
-  (it stops with "arithmetic overflow").
+  (big integers of `bignum.elpi`).
 
 *Tests* (`tests/real-examples.elpi`): the 10 examples of `real.ml` and the
 group example; all results identical to OCaml's. Elpi is 20 to 45 times
@@ -2005,6 +2088,127 @@ clauses.
   scope): `dplltaut (prime 11)` 41 against 51 ms, `davisputnam p36` 169
   against 165 ms, noise.
 
+= Seventh pass: speed
+
+Goal: each procedure within 2 times of Harrison's compiled OCaml. Method:
+profile first (copies of the code with `gettimeofday` around the parts and
+counts of calls printed, Elpi's trace being too slow on these runs), then
+change, then measure as `tools/bench.sh` does, with the old Elpi code (start
+of this pass, commit `7c36980`) run in the same rounds: OCaml, new and old
+alternated, 5 rounds, pinned on one idle efficiency core, load under 4.
+Every change keeps the test logs identical (all 571 examples, timing lines
+aside).
+
+*What was found and changed.*
+
+- *Numerals* (`num.elpi`). The chapter 5 claim of about 15 µs per numeral
+  operation was right for reading: reading `"3"` cost about 15 µs more than
+  an empty loop, `"-12/7"` 80 µs, a non-numeral 10 µs (a regular expression
+  match, about 14 µs, before any conversion), and `num.add` 8.5 µs (an
+  overflow test through a `small` predicate). Now the first character and
+  the length decide (the regular expression only for longer strings), the
+  overflow tests are sign tests after the operation, and `"0"`, the
+  constant coefficient of most canonical polynomials, is read by a clause of
+  its own: about 8 µs for a read, 4.6 µs for `num.add`. Writing a numeral
+  costs about 3 µs.
+- *Cooper* (`cooper.elpi`, `prop.elpi`). The stamp problem builds 121 830
+  atoms from 262: each costs about 70 µs in `linrep` and 31 µs in `evalc`.
+  `evalc` tested the relation by a list membership: now facts. `psimplify`
+  walked its whole input when binding its output (the occurs check):
+  declared `:nooc`, the simplification of the final formula goes from 1.85
+  to 0.44 s.
+- *Complex and real* (`complex.elpi`). 66 000 additions and 37 000
+  multiplications of polynomials on the quadratic: their clauses now match
+  the head variable of both polynomials in the head (no helper predicate).
+- *Gröbner bases* (`grobner.elpi`). Half of the time went to printing the
+  progress message, which computed the length of the pair list at each
+  step: the lengths are now counted. Sums, differences and maxima of
+  exponent lists are recursive predicates instead of `std.map2` with `is`.
+- *Decision procedure for the AE fragment* (`lib.elpi`, `formulas.elpi`).
+  Of 10.6 s on the group example, 7.1 s went to `unions` of the 4 096 ground
+  instances (sorting 24 576 clauses with `compare`) and 4.1 s to DPLL on
+  the 7 945 clauses left. `compare` took literals and terms apart with the
+  `constant` builtin: atoms, negations and function terms now have their
+  own clauses, the same order (60 → 28 µs for two literals that differ at
+  their last argument).
+- *Stålmarck* (`stal.elpi`). On `mk_adder_test 4 2`: 147 699 wakings of
+  the suspended triggers, 84 284 new suspensions, 78 839 equations. Each
+  `declare_constraint` copies the list of hypotheses of the current scope
+  (Elpi filters the local program into the suspended goal): 3 µs with no
+  hypothesis, 17 µs under 1 000, 55 µs under 3 000. The four hypotheses per
+  atom (cell, rank, number, atom of a number) are now two (one for the
+  cell, rank and number together): 23.0 → 20.0 s.
+- *Tried and dropped*: no occurs check in the BDD operations (the tables
+  are builtin maps, no walk; 12.1 against 12.2 s for three runs); two clauses
+  for the `-1` cases of `bdd-and` instead of a disjunction (1.5 %, noise);
+  spills taken out of `pdivide` and of the Gröbner reduction (no change).
+
+*Results* (procedure times in seconds, median of 5; lowest and
+highest, in parentheses):
+
+#table(
+  columns: 5,
+  [*Example*], [*OCaml*], [*Elpi before*], [*Elpi after*], [*ratio before → after*],
+  [`aedecide` (group)], [0.90], [10.73 (10.60–11.46)], [8.10 (8.02–8.42)], [11.9 → 9.0],
+  [`integer_qelim` (stamp)], [1.137], [21.71 (21.60–22.38)], [13.44 (13.31–13.74)], [19.1 → 11.8],
+  [`complex_qelim` (quadratic)], [0.120], [3.68 (3.63–3.72)], [1.745 (1.740–1.750)], [30.7 → 14.5],
+  [`polytest` (Lagrange 8)], [0.0149], [0.482 (0.480–0.500)], [0.282 (0.280–0.288)], [32.2 → 18.9],
+  [`real_qelim` (quadratic)], [0.272], [8.46 (8.39–8.85)], [5.05 (4.97–5.07)], [31.1 → 18.6],
+  [`grobner_decide` (resultant)], [0.0027], [0.682 (0.670–0.692)], [0.264 (0.260–0.266)], [254 → 98],
+  [`wu` (Simson)], [0.0388], [1.140 (1.120–1.155)], [0.575 (0.565–0.580)], [29.4 → 14.8],
+  [`stalmarck (prime 11)`], [0.0326], [0.379 (0.378–0.384)], [0.329 (0.325–0.353)], [11.6 → 10.1],
+  [`stalmarck (mk_adder_test 4 2)`], [3.00], [22.98 (22.73–23.32)], [20.04 (19.89–20.38)], [7.7 → 6.7],
+  [`stalmarck (ramsey 3 3 6)`], [3.64], [21.78 (21.55–21.93)], [19.23 (19.10–19.33)], [6.0 → 5.3],
+  [`bddtaut (mk_adder_test 4 2)`], [0.363], [4.04 (4.01–4.05)], [3.99 (3.97–4.03)], [11.1 → 11.0],
+  [`ebddtaut (prime 101)`], [0.104], [1.684 (1.662–1.686)], [1.534 (1.514–1.546)], [16.2 → 14.7],
+  [`ebddtaut (mk_adder_test 9 5)`], [0.314], [3.24 (3.23–3.29)], [3.14 (3.12–3.20)], [10.3 → 10.0],
+  [`paramodulation idempotent`], [0.010], [0.070 (0.068–0.072)], [0.072 (0.068–0.072)], [7.0 → 7.2],
+  [`paramodulation ewd`], [0.002], [0.040 (0.034–0.040)], [0.044 (0.038–0.048)], [20 → 22],
+  [`paramodulation cc`], [0.008], [0.074 (0.072–0.074)], [0.072 (0.070–0.076)], [9.2 → 9.0],
+  [`complete group`], [0.210], [0.480 (0.475–0.495)], [0.455 (0.450–0.465)], [2.3 → 2.2],
+  [`complete_and_simplify group`], [0.212], [0.545 (0.525–0.565)], [0.525 (0.495–0.525)], [2.6 → 2.5],
+)
+
+The chapter 5 rounds ran on core 9 at load 2.6, the others at load 1.6 to
+2.7. Paramodulation and BDD did not change beyond the spread (their code
+was not changed; paramodulation's OCaml times are at the 1 ms resolution
+of the timer). After this pass, the keys of the BDD tables became strings, for the
+browser (see BDDs): 19 to 32 % slower natively; and chapter 5 became exact
+(see Numbers in chapter 5): the stamp problem 10 % slower.
+
+*What keeps them above 2 times.* No single operation dominates any more;
+the remaining cost is the number of Elpi goals per OCaml step, each goal
+0.3 to 1.5 µs and about 570 words of allocation for one iteration of a
+trivial loop.
+
+- *BDD* (`bddtaut`): 60 523 `bdd-and` steps of about 66 µs, some 40 goals
+  each (codes of pairs and nodes by `is`, finds and adds in builtin maps,
+  the expansion of two nodes); OCaml does a step with two hash table
+  lookups.
+- *Stålmarck*: the triggers are goals suspended on the cells of the
+  classes; any binding of a cell wakes all the goals suspended on it, and
+  most go back to sleep (84 284 of 147 699). OCaml finds the triggers of
+  the two merged classes in a table.
+- *Paramodulation* (`idempotent`, `ewd`, `cc`: 0.06 to 0.1 s): about 70 µs
+  per incorporated clause (unused-clause hypotheses 75 µs, subsumption tests),
+  2 to 3 ms of paramodulants per given clause, no part above a third.
+- *AE fragment*: sorting the ground instances (3.3 s for 24 576
+  clauses, 7 945 different; a comparison of two clauses 23 to 39 µs) and
+  loading the 7 945 clauses into DPLL (3.8 s, about 300 µs
+  per clause for its occurrence hypotheses).
+- *Chapter 5*: numerals stay decimal strings in terms (Harrison's
+  representation), read and written at each operation; arithmetic on
+  numbers held in the terms would change every procedure of the chapter.
+
+*Two Elpi costs found on the way* (not used by the code, reported for
+Elpi): `declare_constraint` copies the local program (above); and a
+hypothesis indexed by a discrimination tree (`:index (12) "DTree"`) whose
+key was built at run time is not discriminated past the first bound
+variable in the key: 2 000 hypotheses `k (f [a,b,...])`, 11 elements, built
+by a predicate, cost 550 to 830 µs per lookup, the same hypotheses written
+in the program text 3.9 µs, and 3.9 µs again after a `std.findall` copy of
+the list of hypotheses. The static clauses are not affected.
+
 = Timings and line counts
 
 *Method* (`tools/bench.sh`). CPU time (user + system) of processes, Elpi
@@ -2216,7 +2420,8 @@ which OCaml computes when its module loads):
   [`ebddtaut (mk_adder_test 9 5)`], [0.351], [3.34], [9.5],
   [`hornprove p32`], [0.0005], [0.0025], [5.0],
   [`prolog` sort (interpreter)], [0.0175], [0.058], [3.3],
-  [`elpi-prolog` sort (Elpi directly)], [0.0178 (interpreter)], [0.0215], [1.2],
+  [`elpi-prolog` sort (rules as clauses of `holds`)], [0.0178 (interpreter)], [0.0215], [1.2],
+  [sort as plain Elpi clauses (`plain-sort.elpi`)], [0.0178 (interpreter)], [0.00046], [0.026],
   [`emeson wishnu`], [0.617], [0.660], [1.1],
   [`bmeson ewd`], [0.0046], [0.0075], [1.6],
   [`bmeson wishnu`], [9.13], [2.85], [0.3],
@@ -2226,6 +2431,27 @@ which OCaml computes when its module loads):
   [`paramodulation ewd`], [0.0020], [0.044], [22],
   [`paramodulation` congruence closure], [0.0110], [0.078], [7.1],
 )
+
+The two `elpi-prolog` rows: `elpi-prolog` still runs Harrison's rules,
+parsed from strings at each query, as clauses of one generic predicate
+`holds`; only the last row is the sort written directly in Elpi. Measured
+again for these rows (`tools/bench-sort.sh CORE 5`: everything pinned on
+one idle core, median of 5 rounds, `P = (T(R) - F) / R` as above, times of
+one sort in ms; load under 6):
+
+#table(
+  columns: 3,
+  [*What runs*], [*E-core 7*], [*P-core 2*],
+  [Harrison's OCaml `prolog`: parses the 10 rules and the goal, searches], [17.3], [13.1],
+  [the same OCaml search, rules and goal parsed once (`prolog-noparse`)], [16.4], [12.4],
+  [`elpi-prolog`: rules parsed, added as clauses of `holds`, searched], [22.2], [14.9],
+  [plain Elpi clauses (`tools/plain-sort.elpi`)], [0.46], [0.33],
+)
+
+Parsing is 5 % of Harrison's time; the plain clauses are 36 to 40 times
+faster than his interpreter's search (both explore the same search tree:
+the same clauses in the same order). The low-power cores 12 and 13 are
+slower still (23.1, 21.8, 40.0 and 0.98 ms) and noisier.
 
 == Where the time goes
 
@@ -2415,11 +2641,10 @@ seconds):
 Chapter 5 is arithmetic: `cooper`, `complex`, `real`, `grobner` and `geom`
 spend their time on small integers and rationals (each an Elpi goal or
 several, about 1 µs each, where OCaml takes a few nanoseconds) and on
-numerals read from and written to decimal strings (about 15 µs an
-operation). The procedures are 13 to 33 times slower than OCaml's, and
-`grobner_decide`, whose work is almost only monomial arithmetic (sums of
-exponents, comparisons), 276 times. No tuning pass was made on these
-files.
+numerals read from and written to decimal strings (about 15 µs a read
+before the seventh pass, 8 µs after). The figures above are those before
+the seventh pass; after it the procedures are 9 to 19 times slower than
+OCaml's, `grobner_decide` 98 times (see Seventh pass).
 
 == Line counts
 
@@ -2430,7 +2655,8 @@ the closures into `fol.elpi` and iterative deepening into `lib.elpi`):
 #table(
   columns: 4,
   [*File*], [*OCaml*], [*Elpi*], [*Examples passing*],
-  [`formulas.ml` + parser/printer of `fol.ml`, `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47 → 72 → 80)], [—],
+  [`intro.ml`], [78 (with the lexer)], [64 (+ the lexer, 19 lines of `formulas.elpi`)], [22/22],
+  [`formulas.ml` + parser/printer of `fol.ml`, lexer of `intro.ml`], [≈ 205], [163 (+ `lib.elpi` 32 → 48 → 47 → 72 → 80)], [—],
   [`prop.ml`], [152], [156 → 173 → 179 → 195 → 207], [19/19],
   [`propexamples.ml`], [73], [81 → 81], [6/6],
   [`defcnf.ml`], [46], [25 → 37 → 46 → 47], [defcnf part of `dp`],

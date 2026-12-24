@@ -1,0 +1,37 @@
+% Harrison's permutation sort of prolog.ml written as plain Elpi clauses
+% (Peano numbers, no interpreter, no generic predicate): the time Elpi
+% itself takes on this search, for comparison with Harrison's Prolog
+% interpreter (tools/bench-sort.sh).
+% elpi -exec bench tools/plain-sort.elpi -- R sorts the list R times.
+data nat.
+symb z : nat.
+symb s : nat -> nat.
+
+pred le nat, nat.
+le z _.
+le (s X) (s Y) :- le X Y.
+
+pred sorted list nat.
+sorted [].
+sorted [_].
+sorted [X, Y|Z] :- le X Y, sorted [Y|Z].
+
+% delete(X, L, R) of Harrison's rules: R is L without one occurrence of X.
+pred delete list nat -> nat, list nat.
+delete [X|T] X T.
+delete [H|T] X [H|R] :- delete T X R.
+
+pred perm list nat -> list nat.
+perm [] [].
+perm L [X|P] :- delete L X R, perm R P.
+
+% sort(X, Y) :- perm(X, Y), sorted(Y), first answer only.
+pred psort list nat -> list nat.
+psort L S :- perm L S, sorted S, !.
+
+pred loop int.
+loop 0 :- !.
+loop N :- psort [s (s (s (s z))), s z, z, s (s z), s z] _, M is N - 1, loop M.
+
+pred bench list string.
+bench [R] :- loop {calc (string_to_int R)}.

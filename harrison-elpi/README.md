@@ -23,11 +23,11 @@ own, without `-I` or a list of files: `elpi -test tests/skolem-examples.elpi`,
 open any of them. The files must keep their relative places (library at the
 top, `tests/`, `tools/`). See `ELPI4.md`, section 4.
 
-- `*.elpi`: one file per OCaml file of the book (`formulas`, `prop`, `propexamples`, `defcnf`, `dp`, `stal`, `bdd`, `fol`, `skolem`, `herbrand`, `unif`, `tableaux`, `resolution`, `prolog`, `meson`, `skolems`, `equal`, `cong`, `rewrite`, `order`, `completion`, `eqelim`, `paramodulation`, `decidable`, `qelim`, `num`, `cooper`, `complex`, `real`, `grobner`, `geom`, `interpolation`, `combining`, `lcf`, `lcfprop`, `folderived`, `lcffol`, `tactics`, `limitations`), `lib.elpi` for finite sets.
+- `*.elpi`: one file per OCaml file of the book (`intro` (chapter 1: the toy expression simplifier, parser and printer), `formulas`, `prop`, `propexamples`, `defcnf`, `dp`, `stal`, `bdd`, `fol`, `skolem`, `herbrand`, `unif`, `tableaux`, `resolution`, `prolog`, `meson`, `skolems`, `equal`, `cong`, `rewrite`, `order`, `completion`, `eqelim`, `paramodulation`, `decidable`, `qelim`, `num`, `cooper`, `complex`, `real`, `grobner`, `geom`, `interpolation`, `combining`, `lcf`, `lcfprop`, `folderived`, `lcffol`, `tactics`, `limitations`), `lib.elpi` for finite sets.
   Chapter 5 (decidable problems): `decidable.elpi` (AE fragment, miniscoping,
   syllogisms, finite models, monadic formulas), `qelim.elpi` (quantifier
-  elimination, dense linear orders), `num.elpi` (integers and rationals on
-  63-bit integers, checked for overflow), `cooper.elpi` (Presburger
+  elimination, dense linear orders), `num.elpi` (exact integers and rationals:
+  Elpi integers while they fit, big integers of `bignum.elpi` beyond), `cooper.elpi` (Presburger
   arithmetic), `complex.elpi` (complex quantifier elimination), `real.elpi`
   (real quantifier elimination, Cohen–Hörmander), `grobner.elpi` (Gröbner
   bases), `geom.elpi` (geometry theorem proving, Wu's method),
@@ -45,9 +45,9 @@ top, `tests/`, `tools/`). See `ELPI4.md`, section 4.
 - `tests/*-examples.elpi`: the book's examples, checked against the results of the OCaml code; each one prints what it runs and what it gets (helpers in `tests/check.elpi`); run one with `elpi -test tests/prop-examples.elpi`, all with `./test.sh` (full output in `tests/logs/`).
 - `tools/`: building Harrison's OCaml code from a preprocessed copy
   (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,
-  run with `ocaml-run.sh NAME`), line counts (`count.sh`) and timings of
+  run with `ocaml-run.sh NAME`; `ocaml-intro.sh` and `ocaml-lim.sh` for `intro.ml` and `limitations.ml`), line counts (`count.sh`) and timings of
   Elpi against the compiled OCaml (`bench.sh`, with `bench.elpi`,
-  `bench-ch5.elpi` for chapter 5 on `tests/qe-problems.elpi`, extra problems in `bench-problems.elpi`, and
+  `bench-sort.sh` for the permutation sort of `prolog.ml` (with `plain-sort.elpi`, the sort as plain Elpi clauses), `bench-ch5.elpi` for chapter 5 on `tests/qe-problems.elpi`, extra problems in `bench-problems.elpi`, and
   `ocaml/bench.ml`), and micro-benchmarks of Elpi operations (`costs.elpi`), and counts of
   the steps of Harrison's resolution (`ocaml/rescount.ml`).
   `num-sizes.sh` measures the sizes of the numbers met by Harrison's chapter 5

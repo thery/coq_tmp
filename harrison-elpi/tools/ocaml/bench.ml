@@ -35,6 +35,12 @@ let () =
     | "ebddtaut" -> let f = gen () in fun () -> ignore (ebddtaut f)
     | "hornprove" -> let f = fo () in fun () -> ignore (hornprove f)
     | "prolog" | "elpi-prolog" -> fun () -> ignore (prolog sortrules "sort(S(S(S(S(0))))::S(0)::0::S(S(0))::S(0)::nil,X)")
+    | "prolog-noparse" ->
+        (* prolog without the parsing: the rules and the goal are parsed once. *)
+        let rules = map parserule sortrules
+        and g = parse "sort(S(S(S(S(0))))::S(0)::0::S(S(0))::S(0)::nil,X)" in
+        fun () -> ignore (let i = solve (backchain rules (-1) 0 undefined [g]) in
+          mapfilter (fun x -> Atom(R("=",[Var x; apply i x]))) (fv g))
     | "emeson" -> let f = equalitize (fo ()) in fun () -> ignore (meson f)
     | "bmeson" -> let f = fo () in fun () -> ignore (bmeson f)
     | "paramodulation" -> let f = fo () in fun () -> ignore (paramodulation f)

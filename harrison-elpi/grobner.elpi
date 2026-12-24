@@ -26,23 +26,39 @@ typeabbrev mpoly (list monomial).
 % Monomials.
 
 func mmul monomial, monomial -> monomial.
-mmul (mono C1 M1) (mono C2 M2) (mono C M) :- q.mul C1 C2 C, std.map2 M1 M2 plus M.
+mmul (mono C1 M1) (mono C2 M2) (mono C M) :- q.mul C1 C2 C, exps-add M1 M2 M.
 
 % M1 / M2 (fails if M2 does not divide M1).
 func mdiv monomial, monomial -> monomial.
-mdiv (mono C1 M1) (mono C2 M2) (mono C M) :- std.map2 M1 M2 index-sub M, q.over C1 C2 C.
+mdiv (mono C1 M1) (mono C2 M2) (mono C M) :- exps-sub M1 M2 M, q.over C1 C2 C.
 
 func mlcm monomial, monomial -> monomial.
-mlcm (mono _ M1) (mono _ M2) (mono (q 1 1) M) :- std.map2 M1 M2 maximum M.
+mlcm (mono _ M1) (mono _ M2) (mono (q 1 1) M) :- exps-max M1 M2 M.
 
-func index-sub int, int -> int.
-index-sub A B C :- A >= B, C is A - B.
-func maximum int, int -> int.
-maximum A B C :- C is max A B.
+% Exponent lists added, subtracted (fails if a difference is negative),
+% their maximum, and the total degree: direct recursions, as cheap as
+% possible, since monomial arithmetic is most of the work.
+func exps-add list int, list int -> list int.
+exps-add [] [] [].
+exps-add [A|As] [B|Bs] [C|Cs] :- C is A + B, exps-add As Bs Cs.
+
+func exps-sub list int, list int -> list int.
+exps-sub [] [] [].
+exps-sub [A|As] [B|Bs] [C|Cs] :- A >= B, C is A - B, exps-sub As Bs Cs.
+
+func exps-max list int, list int -> list int.
+exps-max [] [] [].
+exps-max [A|As] [B|Bs] [C|Cs] :- C is max A B, exps-max As Bs Cs.
+
+func mdegree list int -> int.
+mdegree M N :- mdegree.acc M 0 N.
+func mdegree.acc list int, int -> int.
+mdegree.acc [] N N.
+mdegree.acc [A|As] N0 N :- N1 is N0 + A, mdegree.acc As N1 N.
 
 % The order of monomials: total degree, then reverse lexicographic.
 func morder-lt list int, list int.
-morder-lt M1 M2 :- std.fold M1 0 plus N1, std.fold M2 0 plus N2,
+morder-lt M1 M2 :- mdegree M1 N1, mdegree M2 N2,
   (N1 < N2 ; N1 = N2, lexord-gt M1 M2), !.
 
 % Harrison's lexord (>) (order.ml).
@@ -140,19 +156,20 @@ spoly [M1|Ptl1] [M2|Ptl2] R :- mlcm M1 M2 M,
 
 % Buchberger's algorithm, printing the sizes of the basis and of the list
 % of pairs at each step as Harrison's code; stops on a constant polynomial.
-func grobner list mpoly, list (pair mpoly mpoly) -> list mpoly.
-grobner Basis Pairs R :-
-  print {calc ({std.any->string {std.length Basis}} ^ " basis elements and " ^
-                {std.any->string {std.length Pairs}} ^ " pairs")},
-  grobner.step Basis Pairs R.
+% The two sizes (NB, NP) are kept along with the lists: std.length costs
+% about 2.7 µs per element (800 pairs: 2 ms, more than a step).
+func grobner list mpoly, int, list (pair mpoly mpoly), int -> list mpoly.
+grobner Basis NB Pairs NP R :-
+  print {calc ({std.any->string NB} ^ " basis elements and " ^ {std.any->string NP} ^ " pairs")},
+  grobner.step Basis NB Pairs NP R.
 
-func grobner.step list mpoly, list (pair mpoly mpoly) -> list mpoly.
-grobner.step Basis [] Basis.
-grobner.step Basis [pr P1 P2|Opairs] R :- reduce Basis {spoly P1 P2} Sp,
-  if (Sp = []) (grobner Basis Opairs R)
+func grobner.step list mpoly, int, list (pair mpoly mpoly), int -> list mpoly.
+grobner.step Basis _ [] _ Basis.
+grobner.step Basis NB [pr P1 P2|Opairs] NP R :- reduce Basis {spoly P1 P2} Sp, NP1 is NP - 1,
+  if (Sp = []) (grobner Basis NB Opairs NP1 R)
   (if (std.forall Sp constant-monomial) (R = [Sp])
-   (std.map Basis (pair-with Sp) Newcps, std.append Opairs Newcps Pairs1,
-    grobner [Sp|Basis] Pairs1 R)).
+   (std.map Basis (pair-with Sp) Newcps, append Opairs Newcps Pairs1,
+    NB1 is NB + 1, NP2 is NP1 + NB, grobner [Sp|Basis] NB1 Pairs1 NP2 R)).
 
 func constant-monomial monomial.
 constant-monomial (mono _ M) :- std.forall M is-zero.
@@ -161,7 +178,8 @@ func pair-with mpoly, mpoly -> pair mpoly mpoly.
 pair-with Sp P (pr P Sp).
 
 func groebner list mpoly -> list mpoly.
-groebner Basis R :- grobner Basis {distinctpairs Basis} R.
+groebner Basis R :- distinctpairs Basis Pairs,
+  grobner Basis {std.length Basis} Pairs {std.length Pairs} R.
 
 % Harrison's distinctpairs (lib.ml): (x, y) for x before y in the list.
 func distinctpairs list A -> list (pair A A).
