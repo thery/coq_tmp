@@ -83,7 +83,7 @@ and strategy schedule, same prefix unification; each rule cites the line
 of `nanocopi20_swi.pl` it follows). Propositional certificates are
 translated into certificates of the Rocq checker `icheck`
 (`MesonIConn.v`, branch meson-sound) and checked by Rocq: that proves the
-formula forced in every finite Kripke model (`icheck_sound`), not yet a
+formula forced in every finite Kripke model (`icheck_sound`, `icheckp_sound`), not yet a
 Rocq proof of the Prop goal. First-order certificates are not checked.
 Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 
@@ -97,7 +97,7 @@ Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 | [icheck-test.elpi](icheck-test.elpi) | Rocq file checking the 18 valid propositional problems |
 | [tunify-test.elpi](tunify-test.elpi) | T-string unification against Otten's `tunify` (solution counts) |
 | [index-test.elpi](index-test.elpi) | literal database on a large matrix (1374 literals): built and proved within 2 s (`elpi -exec main index-test.elpi`) |
-| [lemma-test.elpi](lemma-test.elpi) | lemmas met by `icheck` before the literal they reuse: one moved (proved once), one proved twice (`elpi -exec counts lemma-test.elpi`; `-exec rocq` prints the Rocq file) |
+| [lemma-test.elpi](lemma-test.elpi) | lemmas met by `icheck`'s default order before the literal they reuse: each literal proved once (moved proof, `IBetaR`, `IBetaF`, `IBetaS`, `INth`) (`elpi -exec counts lemma-test.elpi`; `-exec rocq` prints the Rocq file) |
 | [../nanobench](../nanobench) | ILTP runs with Otten's 12-stage schedule (`runi.sh`), Rocq checks (`rocqi.sh`), search fingerprint (`benchi.elpi`, `steps`) |
 
 **Search alone.** [nanoi-search.elpi](nanoi-search.elpi) is nanoi without

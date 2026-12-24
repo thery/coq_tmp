@@ -38,6 +38,13 @@ symb iconnl : gstr -> rpos -> subst -> list icert -> icert. % IConnL
 symb ilem : icert.                                          % ILem
 symb ialpha : bool -> icert -> icert.                       % IAlpha
 symb ibeta : gstr -> icert -> icert -> icert.               % IBeta
+symb ibetar : gstr -> icert -> icert -> icert.              % IBetaR
+% IBetaF and IBetaS carry the position of their node (not printed): the
+% positions of the IBetaS nodes are the positions [rs] of icheckp, and no
+% IBetaF may be at one of them.
+symb ibetaf : rpos -> gstr -> icert -> icert -> icert.      % IBetaF
+symb ibetas : rpos -> gstr -> icert -> icert -> icert.      % IBetaS
+symb inth : int -> icert -> icert.        % INth, in a list of icerts only
 
 % [atoms F As0 As]: As is As0 followed by the new atoms of F.
 func atoms form, list form -> list form.
@@ -310,6 +317,12 @@ mode-of (g-ext _ _ _ _ _ M) M.
 % (fact).
 data fact.
 symb fct : int -> gstr -> bool -> fact.
+% The fact of IBetaF (the first child of a beta node, a literal, is not
+% realised when the path takes the second): its last argument is set to
+% [used] when it closes a literal.
+symb fctf : int -> gstr -> bool -> use -> fact.
+data use.
+symb used : use.
 
 % [closes R Fs N S]: a fact of Fs closes the literal at the node N in the
 % instance S (closes): a forced atom stays forced in the worlds above.
@@ -317,10 +330,18 @@ symb fct : int -> gstr -> bool -> fact.
 pred closes rform, list fact, nd, subst.
 closes R Fs (nd X P (fatom K)) S :-
   pol-bool P B, neg-bit B NB, std.exists Fs (fact-of K NB), gpre R S X G,
-  std.mem Fs (fct K G' NB), (B = tt, init-of G G' ; B = ff, init-of G' G), !.
+  (std.mem Fs (fct K G' NB), ok-pref B G G', !
+  ; std.mem Fs (fctf K G' NB U), ok-pref B G G', !, U = used).
+
+% [ok-pref B G G']: a fact of prefix G' closes a literal of polarity B and
+% prefix G.
+pred ok-pref bool, gstr, gstr.
+ok-pref tt G G' :- init-of G G'.
+ok-pref ff G G' :- init-of G' G.
 
 pred fact-of int, bool, fact.
 fact-of K B (fct K _ B).
+fact-of K B (fctf K _ B _).
 
 % [init-of G H]: G is an initial part of H (gpref).
 pred init-of gstr, gstr.
@@ -335,6 +356,13 @@ ilems R N S (ialpha D T) Fs :- !, ilems R {down-to N D} S T Fs.
 ilems R N S (ibeta V T0 T1) Fs :- !, N = nd X _ _,
   ilems R {down-to N ff} [pr X V|S] T0 Fs0,
   ilems R {down-to N tt} [pr X V|S] T1 Fs1, std.append Fs0 Fs1 Fs.
+ilems R N S (ibetar V T0 T1) Fs :- !, N = nd X _ _,
+  ilems R {down-to N tt} [pr X V|S] T1 Fs1,
+  ilems R {down-to N ff} [pr X V|S] T0 Fs0, std.append Fs1 Fs0 Fs.
+ilems R N S (ibetaf _ V T0 _) Fs :- !, N = nd X _ _,
+  ilems R {down-to N ff} [pr X V|S] T0 Fs.
+ilems R N S (ibetas _ V _ T1) Fs :- !, N = nd X _ _,
+  ilems R {down-to N tt} [pr X V|S] T1 Fs.
 ilems _ _ _ _ [].
 
 % ----------------------------------------------------------------- the walk
@@ -349,7 +377,7 @@ ilems _ _ _ _ [].
 % Putting a literal at X on the path costs one walk from the root to X;
 % a reduction is one lookup, and isibs one walk from the root to the
 %   connected literal with a lookup at each node, whatever the length of
-% the path (icheck itself scans the whole path at each node).
+% the path (as icheck's trie of keys, MesonIConn.isibs).
 data path.
 symb pth : std.string.map (pair rpos subst) -> std.string.map int -> path.
 
@@ -360,9 +388,18 @@ data el.
 symb el : rpos -> list gcert -> gcert -> el.
 
 % [icert F C T]: T is the icheck certificate of the nanoi certificate C
-% of F (icheck: the root, polarity 0, empty path and prefix).
+% of F (icheck: the root, polarity 0, empty path and prefix).  If a
+% position has both an IBetaF and an IBetaS (two instances of the node),
+% the certificate is made again with no IBetaS.
 pred icert form, cert -> icert.
-icert F (c-start C) T :-
+icert F C T :- icert0 F C T0, !,
+  if (clash T0) (no-ibetas => icert0 F C T) (T = T0).
+
+% [no-ibetas]: no IBetaS (in the context of icert only).
+pred no-ibetas.
+
+pred icert0 form, cert -> icert.
+icert0 F (c-start C) T :-
   atoms F [] As, reify As F R, gclause C (gcc I S Ps),
   mark-list R [] Ps [], down R (nd [] p0 R) I S [Ps] {empty-path} [] [] T, !.
 
@@ -404,11 +441,38 @@ pred node rform, nd, subst, list el, path, list fact, list lement ->
 % an element: its certificate, with the lemmas of the elements before it
 node R N S Es Path Fs Lm T :- here Es C Rev, !,
   cert R N S Path Fs {lemmas R Rev Lm} C T.
-% IBeta: both children, the lemma facts of the first for the second
-node R N S Es Path Fs Lm (ibeta V T0 T1) :- node-kind N k-beta, !, N = nd X _ _,
+% IBetaR: both children, the second first, when nanoi's first element
+% below the node is in the second child (the lemma facts follow nanoi's
+% order)
+node R N S Es Path Fs Lm T :- node-kind N k-beta, right-first Es, !,
+  N = nd X _ _, look S X V, down-to N tt N1,
+  node R N1 S {below tt Es} Path Fs Lm T1,
+  std.append {ilems R N1 [pr X V|S] T1} Fs Fs0,
+  if no-ibetas (Fs1 = Fs0) (left-fact R N1 S Fs0 U Fs1),
+  node R {down-to N ff} S {below ff Es} Path Fs1 Lm T0,
+  if (var U) (T = ibetar V T0 T1) (T = ibetas X V T0 T1).% IBeta: both children, the lemma facts of the first for the second;
+% IBetaF if the first child is a literal whose fact (not realised) closes
+% a literal of the proof of the second
+node R N S Es Path Fs Lm T :- node-kind N k-beta, !, N = nd X _ _,
   look S X V, down-to N ff N0, node R N0 S {below ff Es} Path Fs Lm T0,
   std.append {ilems R N0 [pr X V|S] T0} Fs Fs1,
-  node R {down-to N tt} S {below tt Es} Path Fs1 Lm T1.
+  left-fact R N0 S Fs1 U Fs2,
+  node R {down-to N tt} S {below tt Es} Path Fs2 Lm T1,
+  if (var U) (T = ibeta V T0 T1) (T = ibetaf X V T0 T1).
+% [right-first Es]: the first element of Es is below the second child, and
+% an element is below the first.
+pred right-first list el.
+right-first [el [tt|_] _ _|Es] :- std.exists Es (e\ sigma Ds R C\ e = el [ff|Ds] R C).
+
+% [left-fact R N0 S Fs U Fs1]: Fs1 is Fs with, if the node N0 is a literal,
+% its fact for IBetaF (or IBetaS) (its atom has the value opposite to its polarity in
+% the world of its prefix), last: the other facts are tried first.
+:nooc
+func left-fact rform, nd, subst, list fact -> use, list fact.
+left-fact R (nd X P (fatom K)) S Fs U Fs1 :- !,
+  gpre R S X G, pol-bool P B, neg-bit B NB, std.append Fs [fctf K G NB U] Fs1.
+left-fact _ _ _ Fs _ Fs.
+
 % ITrue: ⊤ of polarity 0, ⊥ of polarity 1
 node _ N _ _ _ _ _ itrue :- node-kind N k-true, !.
 % IAlpha: the child of an α node that a spliced clause comes from
@@ -512,13 +576,57 @@ conn M V Y SY Ts (iconnl V Y SY Ts) :- not (var M), !.
 conn _ V Y SY Ts (iconn V Y SY Ts).
 
 % [nodes R Xs S Gs Path Fs Lm Ts]: Ts prove the nodes Xs, the lemma facts
-% of each for the next ones (icheck_all).
+% of each for the next ones (icheck_all).  The nodes are proved in nanoi's
+% order of their first element (the lemma facts follow nanoi's lemma
+% scopes): a node taken out of the order of Xs is [inth J T] (INth: the
+% element J of the nodes left).
 pred nodes rform, list rpos, subst, list (list gcert), path,
   list fact, list lement -> list icert.
-nodes _ [] _ _ _ _ _ [].
-nodes R [X|Xs] S Gs Path Fs Lm [T|Ts] :-
+nodes R Xs S Gs Path Fs Lm Ts :-
+  std.map Xs (rank Gs) Ks, sort-ranks {std.zip Ks Xs} [] Os,
+  nodes-in R Xs Os S Gs Path Fs Lm Ts.
+
+pred nodes-in rform, list rpos, list rpos, subst, list (list gcert), path,
+  list fact, list lement -> list icert.
+nodes-in _ _ [] _ _ _ _ _ [].
+nodes-in R Rem [X|Os] S Gs Path Fs Lm [T1|Ts] :-
+  take-at Rem X 0 J Rem1,
   node-at R X N, node R N S {elements-of Gs X} Path Fs Lm T,
-  std.append {ilems R N S T} Fs Fs1, nodes R Xs S Gs Path Fs1 Lm Ts.
+  std.append {ilems R N S T} Fs Fs1, nodes-in R Rem1 Os S Gs Path Fs1 Lm Ts,
+  if (J = 0) (T1 = T) (T1 = inth J T).
+
+% [take-at Rem X J0 J Rem1]: X is the element J - J0 of Rem, Rem1 is Rem
+% without it.
+:nooc
+func take-at list rpos, rpos, int -> int, list rpos.
+take-at [X|Rem] X J J Rem :- !.
+take-at [Y|Rem] X J0 J [Y|Rem1] :- J1 is J0 + 1, take-at Rem X J1 J Rem1.
+
+% [rank Gs X K]: K orders the first element below X of the groups Gs in
+% nanoi's order (the group, then the place in it); no element: last.
+func rank list (list gcert), rpos -> int.
+rank Gs X K :- rank-in Gs X 0 K.
+
+func rank-in list (list gcert), rpos, int -> int.
+rank-in [] _ _ 1000000000.
+rank-in [G|_] X I K :- rank-el G X 0 J, !, K is I * 1000000 + J.
+rank-in [_|Gs] X I K :- I1 is I + 1, rank-in Gs X I1 K.
+
+func rank-el list gcert, rpos, int -> int.
+rank-el [C|_] X J J :- drop-prefix X {cert-pos C} _, !.
+rank-el [_|Cs] X J0 J :- J1 is J0 + 1, rank-el Cs X J1 J.
+
+% [sort-ranks KXs A Os]: the positions of KXs by increasing rank, the
+% first first among equal ranks (insertion sort into A, sorted), then
+% their positions.
+func sort-ranks list (pair int rpos), list (pair int rpos) -> list rpos.
+sort-ranks [] A Os :- std.map A (p\ x\ p = pr _ x) Os.
+sort-ranks [KX|KXs] A Os :- insert-rank KX A A1, sort-ranks KXs A1 Os.
+
+func insert-rank pair int rpos, list (pair int rpos) -> list (pair int rpos).
+insert-rank KX [] [KX].
+insert-rank (pr K X) [pr K1 X1|A] [pr K X, pr K1 X1|A] :- K < K1, !.
+insert-rank KX [Y|A] [Y|A1] :- insert-rank KX A A1.
 
 % [own P X Y E Base V SY]: the values of the connection E between X (of
 % polarity P) and Y: the variable of the literal of polarity 1 is W·c, c
@@ -698,6 +806,12 @@ icert-pieces (ialpha B T) A ["(IAlpha ", SB, " "|Ps] :-
   rocq-bool B SB, icert-pieces T [")"|A] Ps.
 icert-pieces (ibeta G T0 T1) A ["(IBeta ", SG, " "|Ps] :-
   rocq-gstr G SG, icert-pieces T0 [" "|{icert-pieces T1 [")"|A]}] Ps.
+icert-pieces (ibetar G T0 T1) A ["(IBetaR ", SG, " "|Ps] :-
+  rocq-gstr G SG, icert-pieces T0 [" "|{icert-pieces T1 [")"|A]}] Ps.
+icert-pieces (ibetaf _ G T0 T1) A ["(IBetaF ", SG, " "|Ps] :-
+  rocq-gstr G SG, icert-pieces T0 [" "|{icert-pieces T1 [")"|A]}] Ps.
+icert-pieces (ibetas _ G T0 T1) A ["(IBetaS ", SG, " "|Ps] :-
+  rocq-gstr G SG, icert-pieces T0 [" "|{icert-pieces T1 [")"|A]}] Ps.
 icert-pieces (iconn V Y SY Ts) A Ps :- conn-pieces "IConn" V Y SY Ts A Ps.
 icert-pieces (iconnl V Y SY Ts) A Ps :- conn-pieces "IConnL" V Y SY Ts A Ps.
 
@@ -709,6 +823,8 @@ conn-pieces C V Y SY Ts A ["(", C, " ", SV, " ", SP, " ", SS, " "|Ps] :-
 :nooc
 func icerts-pieces list icert, list string -> list string.
 icerts-pieces [] A ["IDone"|A].
+icerts-pieces [inth J T|Ts] A ["(INth ", {std.any->string J}, " "|Ps] :- !,
+  icert-pieces T [" "|{icerts-pieces Ts [")"|A]}] Ps.
 icerts-pieces [T|Ts] A ["(INext "|Ps] :-
   icert-pieces T [" "|{icerts-pieces Ts [")"|A]}] Ps.
 
@@ -723,5 +839,44 @@ rocq-header :-
 pred rocq-example string, form, cert.
 rocq-example Name F C :-
   icert F C T, atoms F [] As, reify As F R,
-  print "Example" Name ": icheck" {rocq-form R} {rocq-icert T} ".",
+  rocq-check R T S,
+  print "Example" Name ":" S {rocq-icert T} ".",
   print "Proof. by vm_compute. Qed.".
+
+% [rocq-check R T S]: S is the checker applied to the formula R for the
+% certificate T: icheck, or icheckp with the positions of the IBetaS of T.
+func rocq-check rform, icert -> string.
+rocq-check R T S :- betas T [] [] Ss _, std.map {undup Ss} rocq-pos Ps,
+  if (Ps = []) (S is "icheck " ^ {rocq-form R})
+     (S is "icheckp " ^ {rocq-form R} ^ " " ^ {rocq-list Ps}).
+
+% [clash T]: a position of T has an IBetaF and an IBetaS.
+pred clash icert.
+clash T :- betas T [] [] Ss Fs, std.exists Ss (x\ std.mem! Fs x).
+
+% [betas T Ss0 Fs0 Ss Fs]: the positions of the IBetaS and of the IBetaF of
+% T, then Ss0 and Fs0.
+func betas icert, list rpos, list rpos -> list rpos, list rpos.
+betas (ibetas X _ T0 T1) Ss0 Fs0 Ss Fs :- !,
+  betas T0 [X|Ss0] Fs0 Ss1 Fs1, betas T1 Ss1 Fs1 Ss Fs.
+betas (ibetaf X _ T0 T1) Ss0 Fs0 Ss Fs :- !,
+  betas T0 Ss0 [X|Fs0] Ss1 Fs1, betas T1 Ss1 Fs1 Ss Fs.
+betas (ibeta _ T0 T1) Ss0 Fs0 Ss Fs :- !,
+  betas T0 Ss0 Fs0 Ss1 Fs1, betas T1 Ss1 Fs1 Ss Fs.
+betas (ibetar _ T0 T1) Ss0 Fs0 Ss Fs :- !,
+  betas T0 Ss0 Fs0 Ss1 Fs1, betas T1 Ss1 Fs1 Ss Fs.
+betas (ialpha _ T) Ss0 Fs0 Ss Fs :- !, betas T Ss0 Fs0 Ss Fs.
+betas (inth _ T) Ss0 Fs0 Ss Fs :- !, betas T Ss0 Fs0 Ss Fs.
+betas (iconn _ _ _ Ts) Ss0 Fs0 Ss Fs :- !, betas-list Ts Ss0 Fs0 Ss Fs.
+betas (iconnl _ _ _ Ts) Ss0 Fs0 Ss Fs :- !, betas-list Ts Ss0 Fs0 Ss Fs.
+betas _ Ss Fs Ss Fs.
+
+func betas-list list icert, list rpos, list rpos -> list rpos, list rpos.
+betas-list [] Ss Fs Ss Fs.
+betas-list [T|Ts] Ss0 Fs0 Ss Fs :- betas T Ss0 Fs0 Ss1 Fs1, betas-list Ts Ss1 Fs1 Ss Fs.
+
+% [undup Xs Ys]: Ys is Xs without repetitions.
+func undup list rpos -> list rpos.
+undup [] [].
+undup [X|Xs] Ys :- std.mem! Xs X, !, undup Xs Ys.
+undup [X|Xs] [X|Ys] :- undup Xs Ys.
