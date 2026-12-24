@@ -176,15 +176,20 @@ the bound variables and solves $S W = T$. `check` is his
 `\+ \+ prefix_unify`. As in nanoCoP-i, `prove`, `enter` and `close`
 return the equations and the domains in two lists, in Otten's `PreS` and
 `VarS` order, next to the certificate (which also holds them: `c-red`,
-`c-ext` carry the equation, each clause certificate its domains); they
-are solved once the proof is found:
+`c-ext` carry the equation, each clause certificate its domains). Where
+Otten appends lists, nanoi puts each equation and domain in front of
+accumulators passed as arguments (the lists of what comes after); the
+equations of a literal come before those of the rest of its clause,
+proved after it, so that accumulator is the variable the rest binds.
+The lists are solved once the proof is found:
 
 ```
 start M C :-
   path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
   C = c-start (cc I Vs Ds Cs),
-  (pi k\ on-clause I k ==> instance root I k Vs ==> prove B k Es Qs Xs Cs),
-  domain-all {std.append Xs {std.rev Ds}}, unify-all Qs.
+  (pi k\ on-clause I k ==> instance root I k Vs ==>
+         prove B k Es [] {rev-onto Ds []} Cs Qs Xs),
+  domain-all Xs, unify-all Qs.
 ```
 
 The search never reads the certificate, so the search alone
@@ -230,8 +235,8 @@ Prolog devices kept: cuts (restricted backtracking, committed choices),
 
 - *Equations in lists, not a constraint store.* An earlier
   version kept them in Elpi's CHR store; on SYJ204+1.007 the search took
-  0.33 s with the store, 0.056 s without. `prove` returns them in
-  the same order as nanoCoP-i's `PreS`/`VarS`.
+  0.33 s with the store, 0.056 s without. `prove` returns them, built
+  on accumulators, in the order of nanoCoP-i's `PreS`/`VarS`.
 - *Path counts are floats.* `bmatrix` orders children by their number of
   paths, unbounded integers in Prolog; Elpi's integers have 63 bits and
   overflowed on SYJ202+1.005, which changed the order: 25226 extensions

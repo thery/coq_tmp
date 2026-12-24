@@ -107,6 +107,57 @@ the restructuring below, nanoi.elpi.
   (on failed branches too) instead of once at the end: SYJ202+1.005
   0.47-0.59 s → 0.53-0.67 s, SYJ204+1.011 0.75-0.78 s → 0.82-0.98 s
   (about +10 %, 3 runs only, load about 5).
+- Accumulators (branch nano-erase, 96244565): the equation and domain
+  lists are no longer appended in the search; `prove`, `enter`, `close`
+  put their equations and domains in front of accumulators passed as
+  arguments (QA, XA), `rev-onto` (`:nooc`, builds data) puts the reversed
+  domains of a clause in front of one. The equations of a literal come
+  before those of the rest of its clause, proved after it: that
+  accumulator is a variable, bound when the rest is proved. The search
+  predicates keep the occurs check (the convention of nanoi-core.elpi:
+  their unification must stay sound). Same checks as above, identical
+  (46: verdicts, closes, candidates, certificates; testi.sh and SEARCH=1;
+  21 ILTP: steps, Rocq file byte for byte, search verdicts).
+  Speed: the 21 proofs, `run` of benchi / benchi-search (std.time of the
+  search), `taskset -c 9` (one E-core), versions interleaved, median of 5,
+  load 7.5-8.5, milliseconds. full-orig: nanoi at 25997015 (equations
+  collected from the certificate by `solve`); full-append: 4bb130c2
+  (std.append in the search); full-acc: 96244565; search-hand: the
+  hand-made nanoi-search at 25997015; search-acc: the generated one at
+  96244565.
+
+| problem | full-orig | full-append | full-acc | search-hand | search-acc |
+|---|---|---|---|---|---|
+| SYJ104+1 | 0.8 | 0.7 | 0.8 | 0.8 | 0.8 |
+| SYJ107+1.002 | 1.8 | 1.6 | 1.7 | 1.8 | 1.9 |
+| SYJ107+1.003 | 5.6 | 5.3 | 5.3 | 5.1 | 4.5 |
+| SYJ202+1.002 | 2.5 | 2.2 | 2.4 | 2.4 | 2.2 |
+| SYJ202+1.004 | 72.9 | 71.6 | 67.6 | 75.7 | 63.0 |
+| SYJ202+1.005 | 583.3 | 593.7 | 546.4 | 638.9 | 498.2 |
+| SYJ203+1.002 | 90.5 | 82.8 | 78.9 | 89.9 | 81.3 |
+| SYJ204+1.006 | 27.9 | 28.9 | 27.0 | 27.4 | 25.2 |
+| SYJ204+1.007 | 67.7 | 65.8 | 63.4 | 67.6 | 62.4 |
+| SYJ204+1.011 | 1093.2 | 1114.7 | 986.7 | 1384.2 | 1079.5 |
+| SYJ204+1.012 | 2197.7 | 2265.2 | 2064.5 | 2823.3 | 2122.2 |
+| SYJ205+1.002 | 11.3 | 11.0 | 11.1 | 11.0 | 10.8 |
+| SYJ205+1.012 | 212.3 | 213.0 | 214.8 | 216.2 | 214.5 |
+| SYJ205+1.013 | 246.1 | 253.9 | 258.4 | 244.3 | 248.3 |
+| SYJ205+1.014 | 291.7 | 301.7 | 305.5 | 286.7 | 290.6 |
+| SYJ205+1.020 | 667.7 | 679.8 | 693.0 | 679.0 | 675.1 |
+| SYJ206+1.001 | 0.7 | 0.7 | 0.7 | 0.7 | 0.7 |
+| SYJ206+1.002 | 4.6 | 4.5 | 4.7 | 4.6 | 4.4 |
+| SYJ206+1.003 | 37.2 | 38.4 | 37.4 | 37.4 | 35.7 |
+| SYN045+1 | 2.4 | 2.4 | 2.1 | 2.1 | 2.0 |
+| SYN390+1 | 0.6 | 0.7 | 0.6 | 0.7 | 0.7 |
+
+  On this run the append version costs 1-4 % on the long proofs (the
+  +10 % above was 3 runs on a P-core thread at load 5); the accumulators
+  remove it and go below the original on the three longest (SYJ202+1.005,
+  SYJ204+1.011, SYJ204+1.012: 5-10 %, beyond the spread of the 5 runs)
+  and the search alone gains 22-25 % on the same three (the hand-made one
+  appended). On the SYJ205 problems the differences are 0-5 % in both
+  directions, within or near the spread (SYJ205+1.020 full: 656-682 ms
+  orig, 689-710 ms acc).
 - The drivers (branch nano-erase): not generated, made thin instead.
   A search driver differs from its full driver by the prover it
   accumulates, the call (`nano F _` / `nano F`) and the commands that

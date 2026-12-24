@@ -115,7 +115,8 @@ nanoi-search, stage 12 for nanoi, whose stage-1 search takes 1.9 s CPU
 of its 2.35 s, loading included). Speed (search CPU, median of 3, the 10
 longest proofs, load 9): nanoi-search / nanoi geometric mean 0.99 (0.62
 to 1.56, noise on the short ones; sums 5.18 s against 5.00 s), measured
-before the restructuring for elpi-erase; since then nanoi appends the
-equation and domain lists during the search, as nanoi-search always did:
-about 10 % slower on SYJ202+1.005 and SYJ204+1.011 (3 runs, CLEAN.md),
-nanoi-search unchanged.
+before the restructuring for elpi-erase. Both now build the equation and
+domain lists on accumulators passed as arguments: on the 21 ILTP proofs
+(one E-core, median of 5, table in CLEAN.md) nanoi is 6-10 % faster than
+before on the three longest, nanoi-search 22-25 %, the others between
+-5 % and +5 % (SYJ205+1.020: nanoi +4 %).
