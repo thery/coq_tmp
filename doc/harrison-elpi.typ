@@ -804,8 +804,13 @@ is Elpi's backtracking (`std.mem`), and the depth bound is a counter
 (`-1` for none). Beside it, `elpi-prolog` runs the same rules directly:
 each rule becomes an Elpi program clause
 `pi x\ holds Head :- std.forall Body holds` added with `==>`, and the
-goal is an Elpi query. This shows the didactic point: the interpreter is
-what Elpi does by itself.
+goal is an Elpi query. It still interprets Harrison's encoding: the rules
+are formulas parsed at each query, all clauses are clauses of one generic
+predicate `holds` over Harrison's terms, and each body is run by
+`std.forall`. The same sort written as plain Elpi clauses (Peano numbers,
+predicates `perm`, `delete`, `sorted`, `le`: `tools/plain-sort.elpi`) is
+what Elpi does by itself, about 38 times faster than Harrison's OCaml
+interpreter (see the timings).
 
 *Elpi.* `hornify` and `hornprove` follow the OCaml (Skolemise, clauses,
 contrapositives, deepen); `parserule` reads `head :- body`; the free
@@ -819,8 +824,10 @@ queries and Harrison's permutation sort; both the interpreter and
 `elpi-prolog`, with the same answers as OCaml up to the names of unbound
 variables (OCaml `_3`, Elpi an unknown).
 
-*Left.* Nothing. The sort takes 0.058 s with the interpreter, 0.022 s
-with `elpi-prolog`, 0.018 s in OCaml.
+*Left.* Nothing. One sort (`tools/bench-sort.sh`, one E-core) takes
+17.3 ms with Harrison's OCaml interpreter (16.4 ms of it is the search, the
+rest parsing the rules and the goal), 22.2 ms with `elpi-prolog`, 0.46 ms
+as plain Elpi clauses; 0.058 s with the Elpi interpreter `prolog`.
 
 = MESON
 
@@ -2248,7 +2255,8 @@ which OCaml computes when its module loads):
   [`ebddtaut (mk_adder_test 9 5)`], [0.351], [3.34], [9.5],
   [`hornprove p32`], [0.0005], [0.0025], [5.0],
   [`prolog` sort (interpreter)], [0.0175], [0.058], [3.3],
-  [`elpi-prolog` sort (Elpi directly)], [0.0178 (interpreter)], [0.0215], [1.2],
+  [`elpi-prolog` sort (rules as clauses of `holds`)], [0.0178 (interpreter)], [0.0215], [1.2],
+  [sort as plain Elpi clauses (`plain-sort.elpi`)], [0.0178 (interpreter)], [0.00046], [0.026],
   [`emeson wishnu`], [0.617], [0.660], [1.1],
   [`bmeson ewd`], [0.0046], [0.0075], [1.6],
   [`bmeson wishnu`], [9.13], [2.85], [0.3],
@@ -2258,6 +2266,27 @@ which OCaml computes when its module loads):
   [`paramodulation ewd`], [0.0020], [0.044], [22],
   [`paramodulation` congruence closure], [0.0110], [0.078], [7.1],
 )
+
+The two `elpi-prolog` rows: `elpi-prolog` still runs Harrison's rules,
+parsed from strings at each query, as clauses of one generic predicate
+`holds`; only the last row is the sort written directly in Elpi. Measured
+again for these rows (`tools/bench-sort.sh CORE 5`: everything pinned on
+one idle core, median of 5 rounds, `P = (T(R) - F) / R` as above, times of
+one sort in ms; load under 6):
+
+#table(
+  columns: 3,
+  [*What runs*], [*E-core 7*], [*P-core 2*],
+  [Harrison's OCaml `prolog`: parses the 10 rules and the goal, searches], [17.3], [13.1],
+  [the same OCaml search, rules and goal parsed once (`prolog-noparse`)], [16.4], [12.4],
+  [`elpi-prolog`: rules parsed, added as clauses of `holds`, searched], [22.2], [14.9],
+  [plain Elpi clauses (`tools/plain-sort.elpi`)], [0.46], [0.33],
+)
+
+Parsing is 5 % of Harrison's time; the plain clauses are 36 to 40 times
+faster than his interpreter's search (both explore the same search tree:
+the same clauses in the same order). The low-power cores 12 and 13 are
+slower still (23.1, 21.8, 40.0 and 0.98 ms) and noisier.
 
 == Where the time goes
 

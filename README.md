@@ -47,7 +47,7 @@ top, `tests/`, `tools/`). See `ELPI4.md`, section 4.
   (`build-ocaml.sh`, `unquote.ml`), the OCaml reference drivers (`ocaml/`,
   run with `ocaml-run.sh NAME`; `ocaml-intro.sh` and `ocaml-lim.sh` for `intro.ml` and `limitations.ml`), line counts (`count.sh`) and timings of
   Elpi against the compiled OCaml (`bench.sh`, with `bench.elpi`,
-  `bench-ch5.elpi` for chapter 5 on `tests/qe-problems.elpi`, extra problems in `bench-problems.elpi`, and
+  `bench-sort.sh` for the permutation sort of `prolog.ml` (with `plain-sort.elpi`, the sort as plain Elpi clauses), `bench-ch5.elpi` for chapter 5 on `tests/qe-problems.elpi`, extra problems in `bench-problems.elpi`, and
   `ocaml/bench.ml`), and micro-benchmarks of Elpi operations (`costs.elpi`), and counts of
   the steps of Harrison's resolution (`ocaml/rescount.ml`).
   `num-sizes.sh` measures the sizes of the numbers met by Harrison's chapter 5
