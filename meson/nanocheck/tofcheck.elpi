@@ -41,7 +41,7 @@ data gt.
 symb gdef : gt.
 symb gobj : int -> gt.
 data oent.
-symb osk : rpos -> list gt -> oent.
+symb osk : rpos -> list gt -> oent.  % the position reversed (fast comparisons)
 symb oapp : int -> list gt -> oent.
 
 typeabbrev subst (list (pair rpos gt)).
@@ -146,20 +146,26 @@ var-index [_|C] T N M :- N1 is N + 1, var-index C T N1 M.
 
 % ------------------------------------------------------- the table
 
-% The table of entries, in a safe: it survives backtracking (an entry
-% added in an abandoned branch stays, unused).
-pred objtab -> safe.
+% The table of entries: a list with an unbound tail, extended in place.
+% Backtracking removes the entries added in the abandoned branch, together
+% with every term that refers to them; the table so holds the entries of
+% the final walk, which computes the environments of all the leaves.
+pred objtab -> list oent.
 
 % [obj-get K J]: J is the index of the entry K, added at the end if it is
 % not in the table: its references are then earlier (wf_obj).
 pred obj-get oent -> int.
-obj-get K J :- objtab T, open_safe T L, obj-index L K 0 J0, !,
-  if (J0 >= 0) (J = J0) (stash_in_safe T K, std.length L J).
+obj-get K J :- objtab T, obj-find T K 0 J.
 
-pred obj-index list oent, oent, int -> int.
-obj-index [] _ _ -1.
-obj-index [K|_] K N N :- !.
-obj-index [_|L] K N J :- N1 is N + 1, obj-index L K N1 J.
+pred obj-find list oent, oent, int -> int.
+obj-find L K N N :- var L, !, L = [K|_].
+obj-find [K|_] K N N :- !.
+obj-find [_|L] K N J :- N1 is N + 1, obj-find L K N1 J.
+
+% [close-tab L]: the table L, its tail set to [].
+pred close-tab list oent.
+close-tab L :- var L, !, L = [].
+close-tab [_|L] :- close-tab L.
 
 % [mk-fun F Gs G]: G is the entry of F applied to Gs.
 pred mk-fun int, list gt -> gt.
@@ -182,7 +188,7 @@ gterm-m T M G M :- var T, !, T = fdefault, ndefault N, mk-fun N [] G.
 gterm-m fdefault M G M :- !, ndefault N, mk-fun N [] G.
 gterm-m T M G M :- gmemo-find M T G, !.
 gterm-m T M (gobj J) [gm T (gobj J)|M1] :- T = sk I Xs, !,
-  dpos I Q, gterm-ms Xs M Gs M1, sk-env Q Gs E, obj-get (osk Q E) J.
+  dpos I Q, gterm-ms Xs M Gs M1, sk-env Q Gs E, obj-get (osk {std.rev Q} E) J.
 gterm-m T M G [gm T G|M1] :- T = fa K Args, !,
   fsym {fname K} N, gterm-ms Args M Gs M1, mk-fun N Gs G.
 gterm-m T M G [gm T G|M1] :- constant T H Args, fsym {std.any->string H} N,
@@ -221,7 +227,7 @@ skw RPre P R [D|X] Gs E0 E :-
 
 pred skstep nk, rpos, list gt, list gt -> list gt, list gt.
 skstep k-gamma _ [G|Gs] E Gs [G|E] :- !.
-skstep k-delta RPre Gs E Gs [gobj J|E] :- !, std.rev RPre Pre, obj-get (osk Pre E) J.
+skstep k-delta RPre Gs E Gs [gobj J|E] :- !, obj-get (osk RPre E) J.
 skstep _ _ Gs E Gs E.
 
 % [gatom A K Ts]: the ground atom A.
@@ -359,7 +365,7 @@ envw S RPre P R [D|X] E0 E :-
 
 pred estep nk, subst, rpos, list gt -> list gt.
 estep k-gamma S RPre E [V|E] :- !, std.rev RPre Pre, look S Pre V.
-estep k-delta _ RPre E [gobj J|E] :- !, std.rev RPre Pre, obj-get (osk Pre E) J.
+estep k-delta _ RPre E [gobj J|E] :- !, obj-get (osk RPre E) J.
 estep _ _ _ E E.
 
 % [tsubst E T G]: fcheck's gsubst (the applications added to the table).
@@ -766,10 +772,10 @@ pred fcert-syms form, cert -> rform, list rpos, list oent, fcert, list string,
   list string.
 fcert-syms F (c-start I Vs Cs) R O Objs T Fs Ps :-
   ground-cert (c-start I Vs Cs),
-  collect F [] [] Fs Ps, symbols Fs Ps Hs, new_safe Tab,
+  collect F [] [] Fs Ps, symbols Fs Ps Hs,
   (Hs ==> objtab Tab ==> (reify [] F R, num [] ff R 1 [] _ Ns,
-          Ns ==> tree R ==> (cpos I Y, start-walk Y Vs Cs O T, fsk [] [] [] T))),
-  !, open_safe Tab Objs.
+          Ns ==> tree R ==> (cpos I Y, start-walk Y Vs Cs O T))),
+  !, close-tab Tab, Objs = Tab.
 
 % [start-walk Y Vs Cs O T]: the walk from the start clause at Y; lemmas
 % are expanded when the sides their FLem steps need disagree.
@@ -779,25 +785,6 @@ start-walk Y Vs Cs [] T :- expand-lemmas ==> down [] Y [] Vs [] Cs T.
 
 pred walk rpos, list any, list cert -> fcert.
 walk Y Vs Cs T :- down [] Y [] Vs [] Cs T, !.
-
-% [fsk Path X S T]: the environments that fcheck's fsk_el meets in T, the
-% proof of the instance (X, S), are computed, so their Skolem terms are in
-% the table.
-pred fsk list pentry, rpos, subst, fcert.
-fsk _ X S ftrue :- !, genv S X _.
-fsk _ X S (flem _ _ _) :- !, genv S X _.
-fsk Path X S (fconn Y SY Ts) :- !, genv S X _, genv SY Y _,
-  Path1 = [pe X S ff 0 []|Path], isibs Path1 SY Y Sibs, fsk-all Path1 Sibs Ts.
-fsk Path X S (falpha D T) :- !, snoc X D XD, fsk Path XD S T.
-fsk Path X S (fbetaone D T) :- !, snoc X D XD, fsk Path XD S T.
-fsk Path X S (fbeta T0 T1) :- !,
-  snoc X ff X0, snoc X tt X1, fsk Path X0 S T0, fsk Path X1 S T1.
-fsk Path X S (fgamma U T) :- !, snoc X ff X0, fsk Path X0 [pr X U|S] T.
-fsk Path X S (fdelta T) :- snoc X ff X0, fsk Path X0 S T.
-
-pred fsk-all list pentry, list (pair rpos subst), list fcert.
-fsk-all Path [pr X S|Xs] [T|Ts] :- !, fsk Path X S T, fsk-all Path Xs Ts.
-fsk-all _ _ _.
 
 % ------------------------------------------------------------- printing
 
@@ -839,7 +826,7 @@ out-gt gdef :- out "GDef".
 out-gt (gobj J) :- out "(GObj ", out-int J, out ")".
 
 pred out-oent oent.
-out-oent (osk Q E) :- out "(OSk ", out-list out-bool Q, out " ", out-list out-gt E, out ")".
+out-oent (osk RQ E) :- out "(OSk ", out-list out-bool {std.rev RQ}, out " ", out-list out-gt E, out ")".
 out-oent (oapp F Gs) :- out "(OApp ", out-int F, out " ", out-list out-gt Gs, out ")".
 
 pred out-binding pair rpos gt.

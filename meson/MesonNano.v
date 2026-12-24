@@ -327,7 +327,7 @@ rgt gdef {{ GDef }}.
 rgt (gobj J) {{ GObj lp:N }} :- nat J N.
 
 pred roent oent -> term.
-roent (osk Q E) {{ OSk lp:P lp:L }} :- rpos Q P, rlist {{ gterm }} rgt E L.
+roent (osk RQ E) {{ OSk lp:P lp:L }} :- rpos {std.rev RQ} P, rlist {{ gterm }} rgt E L.
 roent (oapp F Gs) {{ OApp lp:N lp:L }} :- nat F N, rlist {{ gterm }} rgt Gs L.
 
 % [rfc Objs T C]: C, the certificate (table Objs, walk T) for fcheck.
