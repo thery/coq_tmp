@@ -5,7 +5,7 @@
 % is read in one domain, the sum {i & S i} of its sorts, each quantifier
 % guarded by the predicate "of sort i", the function symbols with their
 % typing axioms (the traditional guard encoding of Blanchette et al.,
-% LMCS 2016; ~/claudeExp/nano-types/LITERATURE.md).  Only the reading of
+% LMCS 2016; README.md, "The preprocessor (prep/)").  Only the reading of
 % the goal is here; each prover's checker has its own soundness lemma
 % (MesonPrep.v: relf_holds, relm_agree; MesonNano.v: nanom_sound;
 % MesonNanoI.v: nanois_sound;

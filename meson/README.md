@@ -412,66 +412,25 @@ Proof. nano. Qed.
   written in parentheses).
 - Variables over a sort (`forall P Q : Prop`, `forall T : Type`) at the
   head of the goal are introduced first (mathcomp's `contra_not`).
-- Facts with type parameters (monomorphisation, [prep/mono.elpi](prep/mono.elpi),
-  shared with `meson mono [..]`): a fact `forall (T : Type) .., B` or
-  `forall (T : eqType) (x : T) .., B` (its first binders are sorts or
-  are used in the types of the binders after them) is replaced by its
-  instances, the Rocq terms `(H t1 .. tk)`, at the types of the goal and
-  of the other facts, as Sledgehammer does (Blanchette, Böhme, Popescu,
-  Smallbone, "Encoding monomorphic and polymorphic types", LMCS 2016,
-  §7.1; Sniper's `instantiate_state.v` does it for `Type`/`Set` only, in
-  one round): the constants of the fact applied to their parameters
-  (`@cat ?T`, `@eq_op ?T`) and its binder types (`seq ?T`) are unified
-  with those of the goal and of the other facts that have the same head
-  (Sledgehammer's "mono-symbols"); a structure instance (`nat`'s eqType)
-  comes from Rocq's unification through the canonical structures; an
-  instance is kept if it typechecks. The symbols of the instances are
-  used again, at most 3 rounds (setting `prep-mono-rounds`,
-  Sledgehammer's K) and 200 instances (`prep-mono-max`, Sledgehammer's
-  Δ); to change them for a file: `Elpi Accumulate nano lp:{{ :before
-  "prep-mono-rounds" prep-mono-rounds 5 :- !. }}`. Facts are given with
-  `@` (`nano [@catA; @cats0]`), as for `meson`, or as functions
-  (`nano [(fun (A : Type) (l : seq A) => revK l)]`). A fact with
-  parameters and no instance, and a type parameter that is not at the
-  head of a fact (or one in the goal under a connective), are refused
-  with a message naming the parameter. For the instances, nano's reading
-  has two additions: the arguments of atoms that have a bound variable
-  and a type that is not yet a sort (`[:: s]`, `mem s`) add their type as
-  a sort, and two symbols equal up to conversion are one symbol (an
-  instance writes `in_mem (Equality.sort T)` where the goal writes
-  `in_mem nat`). Nothing new is trusted: Rocq typechecks the instances
-  and checks the proof with them. Limits: incomplete (Bobot, Paskevich,
-  FroCoS 2011: an instance at a type that no symbol of the problem
-  suggests is not tried); a sort above the universe of nano's sort table
-  (`mem_pred nat` of `mem_cat`) is refused with Rocq's universe error;
-  closed subterms of a type that is not a sort (`size s` with `nat` not
-  a sort) are constants, so the facts about them do not apply.
-  Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano and `meson mono`).
-- Several types: the goal is read over the sum `{i & S i}` of its types
-  `S i` (those of its quantifiers, of its equalities and of the terms with
-  a bound variable in its atoms), by the preprocessor
-  [prep/types.elpi](prep/types.elpi) (shared with `nanoi`).  A sort with
-  an element known (in the context, a constant, a constructor) has no
-  guard: its quantifiers range over the whole sum and the symbols read
-  their arguments through a cast to their sort (`cast`, `relm`); each
-  quantifier over another sort (maybe empty) is guarded by a predicate
-  "of sort i", and the function symbols into it come with their typing
-  axioms (`f x` of the sort of its value, premises proved by `erefl`).
-  This is the lightweight guard encoding of Blanchette et al. (LMCS
-  2016) with monotonicity (Claessen et al., CADE 2011): equality is not
-  built in for nano (axioms), so every sort is monotone in their sense
-  and only the possibly empty ones need guards.  `nanom_sound` gives the
-  goal from a certificate of this formula when the formula is well
-  sorted (`wsf`, computed with the certificate check; `relm_agree`).
-  On the 6 goals over several types of tests/Nano.v, against the guards
-  on every sort (main, 25 December): literals given to nano 6, 6, 15, 26
-  become 4, 2, 9, 12 and certificate nodes 8, 7, 17, 13 become 5, 3, 11,
-  8; the 2 goals with no element known are unchanged (5 and 34
-  literals).  Two goals of [tests/NanoTypes.v](tests/NanoTypes.v) that
-  the old reading did not prove are proved: an existential over a sort
-  with an element of the context but not of the goal (no axiom "the
-  sort is not empty" in the old reading), and a sort met only as the
-  type of an inner term (`h (g x)`).
+- Facts with type parameters (`forall T : Type, ..`, `forall (T :
+  eqType) (x : T), ..`) are replaced by their instances, and goals over
+  several types are read in the sum of the types: see [The preprocessor
+  (prep/)](#the-preprocessor-prep) below. Facts are given with `@`
+  (`nano [@catA; @cats0]`), as for `meson`, or as functions (`nano [(fun
+  (A : Type) (l : seq A) => revK l)]`). Over several types,
+  `nanom_sound` gives the goal from a certificate of the encoded formula
+  when that formula is well sorted (`wsf`, computed with the certificate
+  check; `relm_agree`). On the 6 goals over several types of
+  tests/Nano.v, against the guards on every sort (main, 25 December):
+  literals given to nano 6, 6, 15, 26 become 4, 2, 9, 12 and certificate
+  nodes 8, 7, 17, 13 become 5, 3, 11, 8; the 2 goals with no element
+  known are unchanged (5 and 34 literals). Two goals of
+  [tests/NanoTypes.v](tests/NanoTypes.v) that the old reading did not
+  prove are proved: an existential over a sort with an element of the
+  context but not of the goal, and a sort met only as the type of an
+  inner term (`h (g x)`). Tests: [tests/NanoMono.v](tests/NanoMono.v)
+  (nano and `meson mono`), [tests/NanoTypes.v](tests/NanoTypes.v),
+  [tests/NanoPrep.v](tests/NanoPrep.v).
 - The element `d0`: a variable of the context or of the section, a
   constant of the goal, or a constructor without argument (`O`, `true`,
   `nil`).  When none is known, the many-sorted reading is used, where a
@@ -503,8 +462,9 @@ Proof. nano. Qed.
   entries, so neither the translation nor the check walks the tree.
 - `make` puts nano's files, the translation and the Rocq-Elpi code
   shared by the three tactics (`nanocheck/rocq-terms.elpi`,
-  `nanocheck/rocq-xform.elpi`) and the monomorphisation
-  (`prep/mono.elpi`, also loaded by `meson`) in one Elpi file
+  `nanocheck/rocq-xform.elpi`) and
+  the preprocessor (`prep/mono.elpi`, also loaded by `meson`, and
+  `prep/types.elpi`) in one Elpi file
   (`nanocheck/nano_rocq.elpi`, NANO: the directory of nano, default
   [nano/](nano/) of this tree).  The tactics load these generated files
   with `From Meson.nanocheck Extra Dependency "nano_rocq.elpi"`: rocqdep
@@ -564,30 +524,19 @@ Proof. nanoi. Qed.
   literals the certificate uses); the kernel checks the term at `Qed`.
   A reflective first-order checker needs the axiom `classic` in its
   soundness proof (FO-CHECK.md, section 3), hence this route.
-- Several types (sorts), or one type without an element in the context:
-  the goal is read as nano reads it, in the sum `{i & S i}` of its types
-  (the types of its quantifiers and of the terms with a bound variable in
-  its atoms), each quantifier over `S i` guarded by "of sort i", the
-  function symbols with their typing axioms (premises proved by `erefl`);
-  the code is the preprocessor [prep/types.elpi](prep/types.elpi) and
-  `nanocheck/nanoi-sorts.elpi`.  The guarded formula
-  is stated again over fresh variables (`forall (e : D) (q0 : D -> Prop)
-  .. (f0 : D -> D) .., F`, D the sum), proved by the one-type route
-  above (proof term rebuilt from nanoi's certificate,
+- Facts with type parameters, several types (sorts), or one type without
+  an element in the context: the preprocessor (see [The preprocessor
+  (prep/)](#the-preprocessor-prep) below), as for nano, then the guarded
+  formula is stated again over fresh variables (`forall (e : D) (q0 : D
+  -> Prop) .. (f0 : D -> D) .., F`, D the sum), proved by the one-type
+  route above (proof term rebuilt from nanoi's certificate,
   `nanocheck/nanoi-sorts-rebuild.elpi`), applied to the symbols of the
-  goal read in the sum, and `nanois_sound` (`relf_holds`) gives the goal.
-  The kernel checks the whole term, no axiom.  Only the sum must have an
-  element: one of one sort, or the sort `unit` added; the sorts may be
-  empty, and the relativisation is proved in Rocq without axiom, so no
-  argument about non-empty domains in Kripke models is needed.
-  `nanoi_kripke` uses the same reading with `ficheck` (`nanoiks_sound`).
-  The meaning of these formulas (`xform`, `sholds`, `relf`, `relm`) is in
-  [MesonPrep.v](MesonPrep.v), which nano and nanoi import: nanoi does not
-  load nano's checker (loading MesonNanoI: 257 MB, 0.58 s, against 252
-  MB, 0.56 s before the several types and 329 MB, 0.70 s when it imported
-  MesonNano; one core, 5 runs, medians).
-  Equality is an ordinary predicate for nanoi (no equality axioms).
-  Tests: [tests/NanoITypes.v](tests/NanoITypes.v) (11 proved, 3 goals refused by both tactics).
+  goal read in the sum, and `nanois_sound` (`relf_holds`) gives the
+  goal. The kernel checks the whole term, no axiom. `nanoi_kripke` uses
+  the same reading with `ficheck` (`nanoiks_sound`). Equality is an
+  ordinary predicate for nanoi (no equality axioms). Tests:
+  [tests/NanoITypes.v](tests/NanoITypes.v) (11 proved, 3 goals refused by
+  both tactics), [tests/NanoPrep.v](tests/NanoPrep.v).
 - What Rocq checks: for propositional goals the certificate and the
   soundness lemma; for first-order goals the whole proof term. No axiom:
   `Print Assumptions` is closed. Not trusted (and not needed for
@@ -662,6 +611,105 @@ Proof. nanoi_kripke. Qed.
   (SYJ002+1.019), 130 under 5 s, 454 s in all; SYJ018+1 5.5 s (27 s by
   `nanoi` in its run of 25 December)
   ([nanobench/results/nanoi-fo-kripke.txt](nanobench/results/nanoi-fo-kripke.txt)).
+
+## The preprocessor (prep/)
+
+nano and nanoi are untyped first-order provers: one domain, no type
+parameters. The preprocessor turns a Rocq goal and its facts into such a
+problem, in two steps, each an Elpi file loaded by the tactics (`make`
+puts them in `nanocheck/nano_rocq.elpi`, `nanoi_rocq.elpi`,
+`nanoi_kripke_rocq.elpi`); the interface of each file is written at its
+top.
+
+    goal + facts
+      -> prep/mono.elpi   facts with type parameters -> their instances
+      -> prep/types.elpi  several types (sorts)      -> one domain, guards
+      -> the prover       nano, nanoi, nanoi_kripke
+
+`meson` uses only the first step, with the tag `mono` (`meson mono
+[..]`): its first-order level is many-sorted already (Elpi variables
+typed by Rocq).
+
+**Step 1, monomorphisation** ([prep/mono.elpi](prep/mono.elpi),
+`prep-mono`, `prep-mono-facts`). A fact `forall (T : Type) .., B` or
+`forall (T : eqType) (x : T) .., B` (its first binders are sorts or are
+used in the types of the binders after them) is replaced by its
+instances, the Rocq terms `(H t1 .. tk)`, at the types of the goal and of
+the other facts, as Sledgehammer does (Blanchette, Böhme, Popescu,
+Smallbone, "Encoding monomorphic and polymorphic types", LMCS 12(4),
+2016, §7.1): the constants of the fact applied to their parameters
+(`@cat ?T`, `@eq_op ?T`) and its binder types (`seq ?T`) are unified with
+those of the goal and of the other facts that have the same head
+(Sledgehammer's "mono-symbols"); a structure instance (`nat`'s eqType)
+comes from Rocq's unification through the canonical structures; an
+instance is kept if it typechecks. The symbols of the instances are used
+again, at most 3 rounds (setting `prep-mono-rounds`, Sledgehammer's K)
+and 200 instances (`prep-mono-max`, Sledgehammer's Δ); to change them for
+a file: `Elpi Accumulate nano lp:{{ :before "prep-mono-rounds"
+prep-mono-rounds 5 :- !. }}`. Sniper's `instantiate_state.v` does the
+same for `Type`/`Set` parameters only, in one round. For nano, nanoi and
+nanoi_kripke, a fact with parameters and no instance, and a type
+parameter that is not at the head of a fact (or one in the goal under a
+connective), are refused with a message naming the parameter; `meson`
+keeps such a lemma as it is.
+
+**Step 2, the type encoding** ([prep/types.elpi](prep/types.elpi),
+prefix `ts-`). The goal is read over the sum `{i & S i}` of its types
+`S i`: those of its quantifiers, of its equalities (nano) and of the
+terms with a bound variable in its atoms (`h (g x)`; in an instance,
+`[:: s]`, `mem s`). Each quantifier over `S i` is guarded by a
+predicate "of sort i", the function symbols into `S i` come with their
+typing axioms (`f x` of the sort of its value, premises proved by
+`erefl`): the traditional guard encoding of Blanchette et al. (LMCS
+2016, §4). nano uses the lighter version with monotonicity (Claessen,
+Lillieström, Smallbone, "Sort it out with monotonicity", CADE 2011;
+Blanchette et al. §5): equality is not built in for nano (axioms), so
+every sort is monotone in their sense and only the sorts that may be
+empty keep guards; a sort with an element known (in the context, a
+constant, a constructor) has none, its symbols reading their arguments
+through a cast to the sort (`cast`, `relm`). nanoi and nanoi_kripke keep
+all the guards. Only the sum needs an element (one of a sort, or the
+sort `unit` added); the sorts may be empty. Two symbols equal up to
+conversion are one symbol (an instance writes `in_mem (Equality.sort
+T)` where the goal writes `in_mem nat`). The meaning of the encoded
+formulas (`xform`, `sholds`, `relf`, `relm`) is in
+[MesonPrep.v](MesonPrep.v), shared by nano and nanoi: nanoi does not
+load nano's checker (loading MesonNanoI: 257 MB, 0.58 s, against 252
+MB, 0.56 s before the several types and 329 MB, 0.70 s when it imported
+MesonNano; one core, 5 runs, medians; nano-types branch, 25 December).
+
+**What Rocq checks, and what it does not.** Neither step is trusted.
+The instances are Rocq terms, typechecked by Rocq with the proof that
+uses them. The type encoding is checked by the soundness lemmas: for
+nano, `nanom_sound` (`relm_agree`, with the well-sortedness `wsf` of the
+encoded formula computed by `vm_compute`); for nanoi, `nanois_sound`
+(`relf_holds`, the guarded formula in the sum means the goal, proved
+without axiom); for nanoi_kripke, `nanoiks_sound`. `Print Assumptions`
+is the same as without the preprocessor: `classic` for nano and
+nanoi_kripke, closed for nanoi. Not checked: that the preprocessor
+finds the instances or the sorts a proof needs (a miss is a failure,
+never a wrong proof).
+
+**Limits.**
+- Monomorphisation is incomplete (Bobot, Paskevich, "Expressing
+  polymorphic types in a many-sorted language", FroCoS 2011; Blanchette
+  et al. §5.6): an instance at a type that no symbol of the problem
+  suggests is not tried, nor one that needs more rounds than
+  `prep-mono-rounds`; a type parameter under a connective is not
+  instantiated.
+- A sort above the universe of the table of the sorts is refused with
+  Rocq's universe error: `mem_cat` has an instance at `nat`, but its
+  terms `mem s` are of type `mem_pred nat` (tests/NanoMono.v,
+  `mono_mem_cat`).
+- Closed subterms of a type that is not a sort (`size s` when `nat` is
+  not a sort of the goal) are read as constants, so the facts about
+  them do not apply.
+
+Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano, `meson mono`),
+[tests/NanoTypes.v](tests/NanoTypes.v) (nano),
+[tests/NanoITypes.v](tests/NanoITypes.v) (nanoi, nanoi_kripke),
+[tests/NanoPrep.v](tests/NanoPrep.v) (both steps: a polymorphic fact
+used at two element types in one goal, by nano and by nanoi).
 
 ## Benchmarks
 
