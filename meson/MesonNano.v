@@ -609,6 +609,14 @@ solve (goal Ctx _ Ty _ Args as G) GL :-
       (std.length Ds M, std.append Ds [{{ unit }}] Ds1,
        nano-prove-sorted G Ds1 M {{ tt }} Hs As GL)).
 
+% [nano-refine P G GL]: the goal G refined by the proof term P, an error
+% (with Rocq's diagnostic) if it does not typecheck or does not prove G.
+pred nano-refine term, goal -> list sealed-goal.
+nano-refine P G GL :- refine P G GL, !.
+nano-refine P (goal _ _ Ty _ _) _ :- coq.typecheck P T D, !,
+  if (D = ok) (coq.unify-leq T Ty D1, coq.error "nano: internal error (the proof term does not prove the goal):" D1)
+     (coq.error "nano: internal error (the proof term does not typecheck):" D).
+
 % [nano-prove G D D0 Hs As GL]: G proved by nano with the facts Hs (of
 % statements As), D the domain and D0 an element.
 pred nano-prove goal, term, term, list term, list term -> list sealed-goal.
@@ -622,7 +630,7 @@ nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
   std.assert! (rq-table D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
     rq-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT) "nano: internal error (rq-table)",
   coq.mk-app {{ @nanof_sound lp:KT lp:KF lp:X lp:OT lp:CT _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
-  refine P G GL.
+  nano-refine P G GL.
 
 % [nano-prove-sorted G Ds I X0 Hs As GL]: the same over the sorts Ds (X0
 % an element of the sort I): the domain is [{i & Sm i}], Sm the table of
@@ -639,7 +647,7 @@ nano-prove-sorted (goal _ _ Ty _ _ as G) Ds I X0 Hs As GL :-
   domain-clauses Ds Cs,
   (sorts Ds => Cs => rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
   std.length FSyms NF,
-  std.map2 {std.iota NF} FSyms (k\ s\ t\ typing-axiom Ds Sm k s t) TAs,
+  std.assert! (std.map2 {std.iota NF} FSyms (k\ s\ t\ typing-axiom Ds Sm k s t) TAs) "nano: internal error (typing axioms)",
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs,
   imps TAFs F0 F,
   std.assert! (nano F C) "nano: no proof found",
@@ -651,7 +659,7 @@ nano-prove-sorted (goal _ _ Ty _ _ as G) Ds I X0 Hs As GL :-
     rtable-s Sm Ds D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms 0 "f:" Fs FT) "nano: internal error (rtable-s)",
   std.append TAHs Hs Hs1,
   coq.mk-app {{ @nanos_sound lp:KT lp:KF lp:NB lp:X lp:OT lp:CT _ lp:Sm lp:D0 lp:FT lp:PT }} Hs1 P,
-  refine P G GL.
+  nano-refine P G GL.
 
 }}.
 

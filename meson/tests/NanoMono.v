@@ -33,6 +33,22 @@ Proof. nano [@size_cat]. Qed.
 Lemma mono_eq_refl (x : nat) (s : seq nat) : x == x /\ s == s.
 Proof. nano [@eq_refl]. Qed.
 
+(* revK itself, a [cancel], as a first-order fact over any type: a
+   function, whose instances are beta-reduced terms; at [seq nat] and at
+   [seq bool]. *)
+Lemma mono_revK_fun (s : seq nat) (t : seq bool) (P : seq nat -> Prop) :
+  P s -> P (rev (rev s)) /\ rev (rev t) = t.
+Proof. nano [(fun (A : Type) (l : seq A) => revK l)]. Qed.
+
+(* eq_sym ([T : eqType]) at nat's eqType, from the symbol [==] of the
+   goal. *)
+Lemma mono_eq_sym (x y : nat) (P : bool -> Prop) : P (x == y) -> P (y == x).
+Proof. nano [@eq_sym]. Qed.
+
+(* A fact given at its instance is left as it is. *)
+Lemma mono_given (P : seq nat -> Prop) (l : seq nat) : P l -> P (rev (rev l)).
+Proof. nano [(revK' nat)]. Qed.
+
 (* A fact whose instance is needed only at a type that appears in the
    instance of another fact: [seq (seq nat)] comes from hA at [nat], in
    round 1, and gives hB its instance in round 2. *)
@@ -53,6 +69,16 @@ End Rounds.
 Lemma mono_no_instance (x : nat) : x = x.
 Proof.
 Fail nano [@catA].
+Abort.
+
+(* mem_cat has an instance at nat (its symbols [in_mem], [mem] at nat's
+   eqType), but its terms [mem s] are of type [mem_pred nat], a type of a
+   higher universe than the table of the sorts of nano allows: refused
+   with Rocq's universe error. *)
+Lemma mono_mem_cat (x : nat) (s1 s2 : seq nat) :
+  x \in s1 ++ s2 = (x \in s1) || (x \in s2).
+Proof.
+Fail nano [@mem_cat].
 Abort.
 
 (* A type parameter under a connective of a fact is not instantiated. *)
