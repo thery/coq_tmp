@@ -616,13 +616,15 @@ Proof. nanoi_kripke. Qed.
 
 nano and nanoi are untyped first-order provers: one domain, no type
 parameters. The preprocessor turns a Rocq goal and its facts into such a
-problem, in two steps, each an Elpi file loaded by the tactics (`make`
+problem, in three steps, each an Elpi file loaded by the tactics (`make`
 puts them in `nanocheck/nano_rocq.elpi`, `nanoi_rocq.elpi`,
 `nanoi_kripke_rocq.elpi`); the interface of each file is written at its
 top.
 
     goal + facts
       -> prep/mono.elpi   facts with type parameters -> their instances
+      -> prep/ho.elpi     higher-order parts         -> first-order terms,
+                                                     helper facts
       -> prep/types.elpi  several types (sorts)      -> one domain, guards
       -> the prover       nano, nanoi, nanoi_kripke
 
@@ -632,8 +634,10 @@ typed by Rocq).
 
 **Step 1, monomorphisation** ([prep/mono.elpi](prep/mono.elpi),
 `prep-mono`, `prep-mono-facts`). A fact `forall (T : Type) .., B` or
-`forall (T : eqType) (x : T) .., B` (its first binders are sorts or are
-used in the types of the binders after them) is replaced by its
+`forall (T : eqType) (x : T) .., B` (binders of its prefix are sorts or
+are used in the types of the binders after them; other binders may come
+first: `cat_take_drop : forall (n0 : nat) (T : Type) (s : seq T), ..`,
+instance `fun n0 => cat_take_drop n0 nat`) is replaced by its
 instances, the Rocq terms `(H t1 .. tk)`, at the types of the goal and of
 the other facts, as Sledgehammer does (Blanchette, Böhme, Popescu,
 Smallbone, "Encoding monomorphic and polymorphic types", LMCS 12(4),
@@ -652,6 +656,51 @@ nanoi_kripke, a fact with parameters and no instance, and a type
 parameter that is not at the head of a fact (or one in the goal under a
 connective), are refused with a message naming the parameter; `meson`
 keeps such a lemma as it is.
+
+**Step 1b, the higher-order parts** ([prep/ho.elpi](prep/ho.elpi),
+`prep-problems`, the entry point of steps 1 and 1b; Rocq lemmas in
+[prep/Prep.v](prep/Prep.v)). A Rocq goal is not first order in four
+ways, each translated as in Sledgehammer (Meng, Paulson, "Translating
+higher-order clauses to first-order clauses", JAR 40(1), 2008;
+Blanchette et al. LMCS 2016, §7.1):
+- Definitions of formulas: `commutative addn`, `cancel rev rev`, `s1 =i
+  s2`, at the head of the goal, of a fact or of a premise, are unfolded
+  (Rocq's weak head reduction, kept only when it gives a product or a
+  connective; `is_true`, `=`, `\in` stay atoms). Types of bound
+  variables that are definitions of function types are unfolded too
+  (`pred T` is `T -> bool`). Conversions: the kernel checks them.
+- Variables of function type applied to arguments (`a x` with `a : pred
+  T` bound in `has_seq1`, or a variable of the context also used
+  unapplied, `has f s`): the explicit application `prep_app a x`
+  (`prep_app f x := f x`, Meng and Paulson's hAPP), a function symbol
+  of two arguments, so that `a` is a term of the sort `T -> bool`; the
+  applications whose value is a proposition (`P x`, `P : T -> Prop`)
+  stay atoms. A conversion (delta of `prep_app`).
+- Booleans: `bool` is a sort and `is_true` a predicate (Meng and
+  Paulson's hBOOL); the helper facts relate the boolean symbols of the
+  problem to the logical ones: `is_true true`, `~ is_true false`,
+  `andP`, `orP`, `negP`, `implyP`, `eqP` at each eqType of an `==` of
+  the problem, and `a = b <-> (is_true a <-> is_true b)` (lemmas
+  `prep_true` .. `prep_bool_ext` of prep/Prep.v, no axiom).
+- Definitions of functions: for each constant of the goal and of the
+  facts (applied to its parameters: `@rot T`, `@size T`, `addn`), its
+  equations as facts, proved by `erefl` (Rocq checks the conversion):
+  a definition gives `rot n s = drop n s ++ take n s`; a fixpoint gives
+  one equation per constructor of its decreasing argument, its
+  recursive calls read as the constant (`size (x :: s) = (size s).+1`,
+  `size [::] = 0`, `0 + n = n`, `m.+1 + n = (m + n).+1`; aliases as
+  `addn := nosimpl addn_rec` are followed). Only first-order
+  right-hand sides are kept (no `match`, `fun`, `fix`); projections of
+  structures (`eq_op`) give none. Isabelle's provers get the same
+  equations as `_def` and `simps` facts. The equations of the goal and
+  of the monomorphic facts are given to step 1 as monomorphic facts, so
+  their symbols (`take`, `drop` from `rot`) suggest instances.
+Slices: as Sledgehammer runs a prover on several slices of the facts,
+`prep-problems` gives two problems when step 1b adds facts: the facts
+and their instances alone, then with the helper facts and the
+equations. nano tries them in order (each within the step budget
+`nano-budget`, a failure of the first one is not an error);
+nanoi and nanoi_kripke take the second one.
 
 **Step 2, the type encoding** ([prep/types.elpi](prep/types.elpi),
 prefix `ts-`). The goal is read over the sum `{i & S i}` of its types
@@ -679,9 +728,12 @@ Require Import ..`, `taskset -c 2`, 5 runs, medians, load under 2, 25
 December): MesonNano 0.57 s, 275 MB (main before it: 0.57 s, 274 MB),
 MesonNanoI 0.56 s, 257 MB (main: 0.53 s, 251 MB).
 
-**What Rocq checks, and what it does not.** Neither step is trusted.
+**What Rocq checks, and what it does not.** No step is trusted.
 The instances are Rocq terms, typechecked by Rocq with the proof that
-uses them. The type encoding is checked by the soundness lemmas: for
+uses them. Step 1b changes the goal and the statements only up to
+conversion (unfolding, `prep_app`; Rocq checks the conversion at `Qed`),
+and its helper facts and equations are Rocq proofs: lemmas of
+prep/Prep.v (no axiom) and `erefl`. The type encoding is checked by the soundness lemmas: for
 nano, `nanom_sound` (`relm_agree`, with the well-sortedness `wsf` of the
 encoded formula computed by `vm_compute`); for nanoi, `nanois_sound`
 (`relf_holds`, the guarded formula in the sum means the goal, proved
@@ -702,6 +754,10 @@ never a wrong proof).
   Rocq's universe error: `mem_cat` has an instance at `nat`, but its
   terms `mem s` are of type `mem_pred nat` (tests/NanoMono.v,
   `mono_mem_cat`).
+- Long rewriting chains are beyond nano's step budget (`size_rcons`,
+  `map_rcons`, `rev_rcons`: the equations of `rcons` and `size` are
+  given, but the proof is too long a chain of rewrites); lambdas
+  inside terms are not lifted (`fun` stays a constant term).
 - Closed subterms of a type that is not a sort (`size s` when `nat` is
   not a sort of the goal) are read as constants, so the facts about
   them do not apply.
@@ -710,7 +766,15 @@ Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano, `meson mono`),
 [tests/NanoTypes.v](tests/NanoTypes.v) (nano),
 [tests/NanoITypes.v](tests/NanoITypes.v) (nanoi, nanoi_kripke),
 [tests/NanoPrep.v](tests/NanoPrep.v) (both steps: a polymorphic fact
-used at two element types in one goal, by nano and by nanoi).
+used at two element types in one goal, by nano and by nanoi);
+[tests/NanoHO.v](tests/NanoHO.v) (step 1b, nano and nanoi);
+[tests/NanoDev.v](tests/NanoDev.v), the development set: 42 lemmas of
+mathcomp's seq.v and ssrnat.v with the lemmas of their library proofs as
+facts, frozen before step 1b; nano proves 8 of them at 0cc883c0, 33
+after (step budget 20000, one process per lemma; the 9 left: `mem_catC`,
+`mem_seq1`, the universe limit above; `mem_last`, `mem_rcons`,
+`has_rot`, `rot_size_cat`, `map_rcons`, `rev_rcons`, `size_rcons`, no
+proof within the budget).
 Checks of the merged branch prep (25 December, one run each, not pinned,
 load under 2): `make` from clean 57 s; the outputs of tests/*.v the same
 as on the branches nano-types and nano-mono; nano/test.sh 57 ok (p38 at
