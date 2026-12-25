@@ -765,6 +765,41 @@ accepted; rocqi.sh 21/21 closed; rocqfo.sh 153/153 closed with `nanoi`
 (median 0.87 s, at most 18 s), 153/153 with `nanoi_kripke` (`classic`
 alone).
 
+Development set: [tests/dev/PrepDev.v](tests/dev/PrepDev.v), 35 lemmas
+of mathcomp (29 of seq.v, 6 of ssrnat.v), each proved from earlier
+lemmas of the library given as facts, frozen before the work on the type
+encoding. `tests/dev/run.sh TACTIC BUDGET` compiles each lemma alone
+with a step budget (nano: the calls of close; nanoi and nanoi_kripke:
+the calls of close and of the T-string unification), no time limit,
+and prints the number of atoms of the formula given to the prover and
+the number of nodes of the proof term. Budget 20000 (25 December, one
+run each):
+
+| | before (prep, 0cc883c0) | after |
+|---|---|---|
+| nano | 7 | 34 |
+| nanoi | 5 | 7 |
+| nanoi_kripke | 5 | 7 |
+
+The one lemma nano misses, `mem_belast`, needs a step of computation
+(`behead (x :: s) = s`). nanoi now reads all 35 lemmas (before, 30 were
+refused: no element known, or a term not first order), but its search
+gives up on 28 of them within the budget (`mem_head` also at budget
+200000, also with the complete settings, stage "12"), where nano needs
+fewer than 20000 steps: the limit is the intuitionistic search, not the
+encoding. Sizes for the lemmas proved: nano, 10 to 42 atoms (median
+19), proof terms of 2390 to 15362 nodes (median 7387), 2.7 s median and
+5.5 s at most per `rocq compile`; nanoi, proof terms of 33562 to 106395
+nodes (rebuilt proof terms), nanoi_kripke, 2874 to 6337 nodes. The
+light guards against all guards for nanoi, search and `Qed` on
+tests/NanoITypes.v (one run each, not pinned, load 5 to 8): `hol_app`
+137 s instead of 320 s, `closed_terms` 57 s instead of more than 18
+min (stopped), and two lemmas slower, 22 s instead of 15 s, 38 s
+instead of 27 s.
+On this branch, rocqfo.sh 153/153 closed with `nanoi` again (418 s in
+all, against 397 s for the same run on 25 December before it; one run,
+not pinned).
+
 ## Benchmarks
 
 Level 1: `sh bench/run.sh` (from this directory) rebuilds and runs
