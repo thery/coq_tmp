@@ -89,7 +89,7 @@ close _ _ P A Pre Q QA XA (c-red Q Q' E) [E|QA] XA :-     % reduction, l. 68-70
   on-path {flip P} A Pre' Q', check P Pre Pre', equation P Pre Pre' E.
 close B K P A Pre Q QA XA (c-ext Q Q' (cc I Vs Ds Cs) E Way) [E|Qs] Xs :- % l. 72-78
   literal {flip P} {key A} H X, fresh H Ws (hd A Pre' Q' G), within B G B',
-  check P Pre Pre', inst X Ws (entry _ _ _ L _),
+  check P Pre Pre', inst X Ws L,
   e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
   way L Way,
   next-copy K K1,

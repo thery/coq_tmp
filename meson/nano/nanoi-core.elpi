@@ -287,17 +287,18 @@ symb av : (pre -> abs A) -> abs A.
 symb done : A -> abs A.
 
 % The head of an entry: its atom, prefix, position and ground flag, all an
-% extension candidate needs before its clause.  The database holds it next
-% to the entry, abstracted over the same variables, so that a candidate
-% copies its head first, and the rest of the entry (the way down to its
-% clause) only once it passed the path limit and the prefix check.
+% extension candidate needs before its clause.  The database holds an
+% entry as its head and its way, each abstracted over the variables of
+% the entry, so that a candidate copies its head first, and its way (down
+% to its clause) only once it passed the path limit and the prefix check.
 data head.
 symb hd : form -> pstr -> pos -> grnd -> head.
 
-func head-of abs entry -> abs head.
-head-of (ax F) (ax H) :- pi x\ head-of (F x) (H x).
-head-of (av F) (av H) :- pi v\ head-of (F v) (H v).
-head-of (done (entry A Pre Q _ G)) (done (hd A Pre Q G)).
+% [split E H L]: H is the head of E, L its way.
+func split abs entry -> abs head, abs level.
+split (ax F) (ax H) (ax L) :- pi x\ split (F x) (H x) (L x).
+split (av F) (av H) (av L) :- pi v\ split (F v) (H v) (L v).
+split (done (entry A Pre Q L G)) (done (hd A Pre Q G)) (done L).
 
 % [fresh E Xs E']: E' is E with fresh variables Xs (a database copy).
 func fresh abs A -> list any, A.
@@ -305,8 +306,8 @@ fresh (ax F) [X|Xs] E :- fresh (F X) Xs E.
 fresh (av F) [X|Xs] E :- fresh (F X) Xs E.
 fresh (done E) [] E.
 
-% [inst E Xs E']: E' is E with the variables Xs, those of a copy of its
-% head.
+% [inst E Xs E']: E' is E with the variables Xs (those of a copy of the
+% head of the same entry).
 func inst abs A, list any -> A.
 inst (ax F) [X|Xs] E :- inst (F X) Xs E.
 inst (av F) [X|Xs] E :- inst (F X) Xs E.
@@ -374,7 +375,7 @@ pred occurs-in list elem, val.
 occurs-in Es (tv X) :- occurs X Es.
 occurs-in Es (pv _ V) :- occurs V Es.
 
-% [with-index M G]: G with the facts [literal P K H E] of the matrix M in
+% [with-index M G]: G with the facts [literal P K H L] of the matrix M in
 % the context, in Otten's database order; K is the predicate symbol
 % (first-argument indexing, as Prolog's on lit/4).  std.findall returns
 % copies of its goal: the goal [leaf-in P E] does not hold the clauses Cs,
@@ -393,7 +394,7 @@ pred leaf-in -> pol, abs entry.
 pred with-literals list (pred), (pred).
 with-literals [] G :- G.
 with-literals [leaf-in P E|Ls] G :-
-  head-of E H, head-key H K, (literal P K H E ==> with-literals Ls G).
+  split E H L, head-key H K, (literal P K H L ==> with-literals Ls G).
 
 pred leaf-of list clause -> pol, abs entry.              % assert_matrix, l. 100-102
 leaf-of Cs P E :- std.mem Cs C, leaf C [] [] P E.
@@ -526,7 +527,7 @@ next-copy (cp N) (cp M) :- M is N + 1.
 
 % The search context, extended with ==> and so undone on backtracking.
 :index(1 1)
-pred literal -> pol, any, abs head, abs entry.  % the database (lit/4)
+pred literal -> pol, any, abs head, abs level.  % the database (lit/4)
 pred on-path -> pol, form, pstr, pos.      % Path
 pred lemma -> pol, form, pstr.             % Lem
 pred entered -> pos, copy.                 % PI: a matrix entered in an instance
