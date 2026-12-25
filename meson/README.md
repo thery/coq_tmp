@@ -674,9 +674,10 @@ conversion are one symbol (an instance writes `in_mem (Equality.sort
 T)` where the goal writes `in_mem nat`). The meaning of the encoded
 formulas (`xform`, `sholds`, `relf`, `relm`) is in
 [MesonPrep.v](MesonPrep.v), shared by nano and nanoi: nanoi does not
-load nano's checker (loading MesonNanoI: 257 MB, 0.58 s, against 252
-MB, 0.56 s before the several types and 329 MB, 0.70 s when it imported
-MesonNano; one core, 5 runs, medians; nano-types branch, 25 December).
+load nano's checker. Loading cost of the preprocessor (`From Meson
+Require Import ..`, `taskset -c 2`, 5 runs, medians, load under 2, 25
+December): MesonNano 0.57 s, 275 MB (main before it: 0.57 s, 274 MB),
+MesonNanoI 0.56 s, 257 MB (main: 0.53 s, 251 MB).
 
 **What Rocq checks, and what it does not.** Neither step is trusted.
 The instances are Rocq terms, typechecked by Rocq with the proof that
@@ -710,6 +711,13 @@ Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano, `meson mono`),
 [tests/NanoITypes.v](tests/NanoITypes.v) (nanoi, nanoi_kripke),
 [tests/NanoPrep.v](tests/NanoPrep.v) (both steps: a polymorphic fact
 used at two element types in one goal, by nano and by nanoi).
+Checks of the merged branch prep (25 December, one run each, not pinned,
+load under 2): `make` from clean 57 s; the outputs of tests/*.v the same
+as on the branches nano-types and nano-mono; nano/test.sh 57 ok (p38 at
+its step budget, as before); nano/testi.sh 46/46; nanocheck/test.sh 48/48
+accepted; rocqi.sh 21/21 closed; rocqfo.sh 153/153 closed with `nanoi`
+(median 0.87 s, at most 18 s), 153/153 with `nanoi_kripke` (`classic`
+alone).
 
 ## Benchmarks
 
