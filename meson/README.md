@@ -583,7 +583,8 @@ Proof. nanoi_kripke. Qed.
 
 - What Rocq checks: the conversion of the goal with
   `xholds d0 F P [::] g` (`g` the reified formula, `F`, `P` the tables
-  of its symbols), `ficheck (fixf g) c` by `vm_compute`, and the proofs
+  of its symbols), `ficheck (fixf g) c` by `vm_compute` (`fixf`: the reading
+  of [MesonXRead.v](MesonXRead.v), shared with nano, ⊤ and ⊥ kept), and the proofs
   of `nanoik_sound`, `ficheck_holds`, `ficheck_sound`.  Axiom:
   `classic` (in `ficheck_sound`): `Print Assumptions` shows it alone.
   Not trusted: the reification, nanoi's search and toficheck.

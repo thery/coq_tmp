@@ -154,3 +154,15 @@ at most 36 s). Loading (`From Meson Require Import X`, taskset -c 4, 5
 runs, medians, main / this branch): MesonNano 0.92 s 268 MB / 0.92 s 268
 MB; MesonNanoI 0.89 s 251 MB / 0.91 s 251 MB; MesonNanoIKripke 0.95 s
 274 MB / 0.93 s 268 MB (it no longer loads nano).
+
+## The simplifications 1-5 (approved 25 December)
+
+Done in the order 3, 2, 1 (4 is part of 1: with one route there is no
+choice to make; 5: see the end).
+
+- 3, one reading of `xform`: `xread qt qb` (MesonXRead.v, new) reads ⊤
+  and ⊥ as the given formulas; `nanof kt kf` and `fixf` are now
+  definitions by `xread` (nano: the two atoms, nanoi: `QTop`, `QBot`),
+  and one lemma `xread_holds` replaces the two inductions. The statements
+  of `nanof_sound`, `nanoik_sound` and the certificates are unchanged;
+  checks identical to main.

@@ -36,7 +36,7 @@
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
-From Meson Require Import MesonFTerm MesonFCheck.
+From Meson Require Import MesonFTerm MesonFCheck MesonXRead.
 From Meson Require Export MesonPrep.
 
 Set Implicit Arguments.
@@ -45,37 +45,13 @@ Unset Printing Implicit Defensive.
 
 (* The formula of nano: ⊤ is (kt ⇒ kt), ⊥ is (kf ∧ ¬kf), as nanoCoP reads
    $true and $false (nanocop_tptp2.pl l. 61-62). *)
-Fixpoint nanof (kt kf : nat) g :=
-  match g with
-  | XAtom k ts => QAtom k ts
-  | XTop => QImp (QAtom kt [::]) (QAtom kt [::])
-  | XBot => QAnd (QAtom kf [::]) (QImp (QAtom kf [::]) QBot)
-  | XNot a => QImp (nanof kt kf a) QBot
-  | XAnd a b => QAnd (nanof kt kf a) (nanof kt kf b)
-  | XOr a b => QOr (nanof kt kf a) (nanof kt kf b)
-  | XImp a b => QImp (nanof kt kf a) (nanof kt kf b)
-  | XIff a b =>
-      QAnd (QImp (nanof kt kf a) (nanof kt kf b)) (QImp (nanof kt kf b) (nanof kt kf a))
-  | XAll _ a => QAll (nanof kt kf a)
-  | XEx _ a => QEx (nanof kt kf a)
-  end.
+Definition nanof (kt kf : nat) :=
+  xread (QImp (QAtom kt [::]) (QAtom kt [::])) (QAnd (QAtom kf [::]) (QImp (QAtom kf [::]) QBot)).
 
 (* nano's reading has the same meaning, whatever [kt] and [kf]. *)
 Lemma nanof_holds D d0 F P kt kf g e :
   holds d0 F P e (nanof kt kf g) <-> @xholds D d0 F P e g.
-Proof.
-elim: g e => [k ts|||a IH|a IHa b IHb|a IHa b IHb|a IHa b IHb|a IHa b IHb|i a IH|i a IH] e /=.
-- by [].
-- by split.
-- by split=> [[]|].
-- by rewrite IH.
-- by rewrite IHa IHb.
-- by rewrite IHa IHb.
-- by rewrite IHa IHb.
-- by rewrite IHa IHb.
-- by split=> H d; apply/IH.
-- by split=> -[d H]; exists d; apply/IH.
-Qed.
+Proof. by apply: xread_holds => [e1 /= //|e1 /= [Hk /(_ Hk)]]. Qed.
 
 (* A certificate that fcheck accepts for nano's reading of [g] proves [g]
    in every interpretation. *)

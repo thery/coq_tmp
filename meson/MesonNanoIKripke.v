@@ -42,44 +42,20 @@
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
-From Meson Require Import MesonFTerm MesonFCheck MesonFICheck MesonPrep.
+From Meson Require Import MesonFTerm MesonFCheck MesonFICheck MesonPrep MesonXRead.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
-(* nanoi's reading of a formula, as nano/toficheck.elpi reifies it: ¬A is
-   A ⇒ ⊥, A ⇔ B is (A ⇒ B) ∧ (B ⇒ A). *)
-Fixpoint fixf g :=
-  match g with
-  | XAtom k ts => QAtom k ts
-  | XTop => QTop
-  | XBot => QBot
-  | XNot a => QImp (fixf a) QBot
-  | XAnd a b => QAnd (fixf a) (fixf b)
-  | XOr a b => QOr (fixf a) (fixf b)
-  | XImp a b => QImp (fixf a) (fixf b)
-  | XIff a b => QAnd (QImp (fixf a) (fixf b)) (QImp (fixf b) (fixf a))
-  | XAll _ a => QAll (fixf a)
-  | XEx _ a => QEx (fixf a)
-  end.
+(* nanoi's reading of a formula, as nano/toficheck.elpi reifies it: ⊤ and
+   ⊥ are [QTop] and [QBot]. *)
+Definition fixf := xread QTop QBot.
 
 (* nanoi's reading has the same meaning. *)
 Lemma fixf_holds D d0 F P g e :
   holds d0 F P e (fixf g) <-> @xholds D d0 F P e g.
-Proof.
-elim: g e => [k ts|||a IH|a IHa b IHb|a IHa b IHb|a IHa b IHb|a IHa b IHb|i a IH|i a IH] e /=.
-- by [].
-- by [].
-- by [].
-- by rewrite IH.
-- by rewrite IHa IHb.
-- by rewrite IHa IHb.
-- by rewrite IHa IHb.
-- by rewrite IHa IHb; split=> [[]|[]]; split.
-- by split=> H d; apply/IH.
-- by split=> -[d H]; exists d; apply/IH.
-Qed.
+Proof. by apply: xread_holds => e1 /=. Qed.
 
 (* A certificate that ficheck accepts for nanoi's reading of [g] proves
    [g] in every interpretation (axiom: classic, in ficheck_sound). *)
