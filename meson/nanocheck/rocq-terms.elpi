@@ -32,6 +32,19 @@ pred rq-index list A, A, int -> int.
 rq-index [X|_] X N N :- !.
 rq-index [_|L] X N K :- N1 is N + 1, rq-index L X N1 K.
 
+% ------------------------------------------------------------ the goal
+
+% [rq-is-prop A]: A is a proposition.
+pred rq-is-prop term.
+rq-is-prop A :- coq.typecheck A (sort prop) ok.
+
+% [rq-ctx-element Ctx D X]: X is a variable of type D of the context Ctx,
+% or of the section.
+pred rq-ctx-element goal-ctx, term -> term.
+rq-ctx-element Ctx D X :- std.mem Ctx (decl X _ T), coq.unify-eq T D ok, !.
+rq-ctx-element _ D (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
+  coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
+
 % ------------------------------------------------------------- symbols
 
 % A symbol: a Rocq term (a head with the arguments that are not in the

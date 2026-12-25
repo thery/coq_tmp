@@ -94,9 +94,6 @@ symb patom : int -> form.
 :before "key-symbol"
 key (patom K) K :- !.
 
-pred ni-is-prop term.
-ni-is-prop A :- coq.typecheck A (sort prop) ok.
-
 % [ni-rf A S0 F S]: F is the nanoi formula of the Rocq proposition A, S0
 % and S the tables of atoms (Rocq propositions) before and after.
 pred ni-rf term, list term -> form, list term.
@@ -106,11 +103,11 @@ ni-rf {{ ~ lp:A }} S0 (neg F) S :- !, ni-rf A S0 F S.
 ni-rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S.
 ni-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S.
 ni-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S.
-ni-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- ni-is-prop A, ni-is-prop B, !,
+ni-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- rq-is-prop A, rq-is-prop B, !,
   ni-rf A S0 FA S1, ni-rf B S1 FB S.
 ni-rf {{ @ex _ _ }} _ _ _ :- !, fail.            % first order: rb-prove
 ni-rf (prod _ _ _) _ _ _ :- !, fail.
-ni-rf A S0 (patom K) S :- ni-is-prop A, !, ni-add A S0 K S.
+ni-rf A S0 (patom K) S :- rq-is-prop A, !, ni-add A S0 K S.
 ni-rf A _ _ _ :- coq.error "nanoi: not a proposition:" {coq.term->string A}.
 
 % [ni-add A L K L1]: A is the element K of L1, L extended if needed.

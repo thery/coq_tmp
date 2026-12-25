@@ -102,7 +102,7 @@ sfr {{ @ex lp:T lp:Pr }} Q P S F R :- !,
   if (P = tt) (F = sexd Q S (x\ FD x), @pi-decl `x` T x\ sfr (B x) [left|Q] P S (FD x) R)
               (F = sexg Q S (g\ x\ FB g x),
                @pi-decl `x` T x\ pi g\ sfr (B x) [left|Q] P [g|S] (FB g x) R).
-sfr (prod _ A (_\ B)) Q P S (simp FA FB) R :- rb-is-prop A, rb-is-prop B, !, rb-neg P N,
+sfr (prod _ A (_\ B)) Q P S (simp FA FB) R :- rq-is-prop A, rq-is-prop B, !, rb-neg P N,
   sfr A [left|Q] N S FA R1, sfr B [right|Q] P S FB R2, rel-or R1 R2 R.
 sfr (prod N T B) Q P S F R :- !,
   if (P = tt) (F = sallg Q S (g\ x\ FB g x),

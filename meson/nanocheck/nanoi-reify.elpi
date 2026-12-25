@@ -47,9 +47,6 @@ pred ununary ind -> int.
 ununary fz 0 :- !.
 ununary (fsuc N) K :- ununary N K1, K is K1 + 1.
 
-pred rb-is-prop term.
-rb-is-prop A :- coq.typecheck A (sort prop) ok.
-
 % ------------------------------------------- reification of the goal (FO)
 
 % As the tactic nano (MesonNano.v): one domain (the type of the quantified
@@ -63,7 +60,7 @@ rb-find-domain {{ lp:A /\ lp:B }} T :- !, (rb-find-domain A T ; rb-find-domain B
 rb-find-domain {{ lp:A \/ lp:B }} T :- !, (rb-find-domain A T ; rb-find-domain B T).
 rb-find-domain {{ lp:A <-> lp:B }} T :- !, (rb-find-domain A T ; rb-find-domain B T).
 rb-find-domain {{ @ex lp:T _ }} T :- !.
-rb-find-domain (prod N A B) T :- rb-is-prop A, !,
+rb-find-domain (prod N A B) T :- rq-is-prop A, !,
   (rb-find-domain A T ; @pi-decl N A x\ rb-find-domain (B x) T).
 rb-find-domain (prod _ T _) T.
 
@@ -81,7 +78,7 @@ rb-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB
 rb-rf {{ @ex lp:T lp:P }} S0 (ex G) S :- !, rb-in-domain T,
   (P = fun _ _ B, ! ; B = x\ app [P, x]),
   (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rb-rf (B x) S0 (F y) S), ts-guard-ex T F G.
-rb-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- rb-is-prop A, rb-is-prop B, !,
+rb-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- rq-is-prop A, rq-is-prop B, !,
   rb-rf A S0 FA S1, rb-rf B S1 FB S.
 rb-rf (prod N T B) S0 (all G) S :- !, rb-in-domain T,
   (@pi-decl N T x\ pi y\ rq-bnd x y ==> rb-rf (B x) S0 (F y) S), ts-guard-all T F G.
@@ -106,11 +103,9 @@ rb-rterm A F0 T F :- rq-sym-of A Hd As, !, std.length As N,
 rb-rterm A _ _ _ :- coq.error "nanoi: not a first-order term:" {coq.term->string A}.
 
 % [rb-element Ctx D X]: X is a variable of type D of the context (or of
-% the section).
+% the section), an error if there is none.
 pred rb-element goal-ctx, term -> term.
-rb-element Ctx D X :- std.mem Ctx (decl X _ T), coq.unify-eq T D ok, !.
-rb-element _ D (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
-  coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
+rb-element Ctx D X :- rq-ctx-element Ctx D X, !.
 rb-element _ D _ :- coq.error "nanoi: no element of" {coq.term->string D} "in the context".
 
 % ------------------------------------------------------------- the search

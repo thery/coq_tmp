@@ -194,9 +194,7 @@ kindex _ _ {{ O }}.
 % symbol of Fs without argument in the domain).
 pred element goal-ctx, term, list rsym -> term.
 element _ {{ unit }} _ {{ tt }} :- !.
-element Ctx D _ X :- std.mem Ctx (decl X _ T), coq.unify-eq T D ok, !.
-element _ D _ (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
-  coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
+element Ctx D _ X :- rq-ctx-element Ctx D X, !.
 element _ _ Fs X :- std.mem Fs (rsym X 0), !.
 element _ D _ X :- ts-constant-constructor D X.
 

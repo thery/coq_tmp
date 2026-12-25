@@ -20,14 +20,7 @@ ts-mk-term K Ts T :- fa K Ts T.
 % an element in the context (the one-type route of nanoi needs one).
 pred ts-sorted-goal goal-ctx, term -> list term.
 ts-sorted-goal Ctx Form Ds :- ts-domains-of ff Form [] Ds,
-  (Ds = [_, _|_], ! ; Ds = [D], not (ts-ctx-element Ctx D)).
-
-% [ts-ctx-element Ctx D]: a variable of type D in the context (or in the
-% section), as rb-element.
-pred ts-ctx-element goal-ctx, term.
-ts-ctx-element Ctx D :- std.mem Ctx (decl _ _ T), coq.unify-eq T D ok, !.
-ts-ctx-element _ D :- coq.env.section-variables Vs, std.mem Vs C,
-  coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
+  (Ds = [_, _|_], ! ; Ds = [D], not (rq-ctx-element Ctx D _)).
 
 % The guarded reading of a goal, [ts-reified Ds Sm D D0 M F PSyms FSyms
 % TAHs]: the sorts Ds (unit added if no sort has an element known), Sm

@@ -56,3 +56,5 @@ Not changed (listed for later):
 ## Fixes
 
 (One commit each; see `git log`.)
+- Problems 2, 3: `rq-ctx-element` and `rq-is-prop` in
+  nanocheck/rocq-terms.elpi, used by the three tactics.
