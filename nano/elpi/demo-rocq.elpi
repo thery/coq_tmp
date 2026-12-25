@@ -1,0 +1,12 @@
+% demo-rocq.elpi: from a problem of problems-i.elpi to the Rocq lemma that
+% checks nanoi's certificate, with the translation toicheck.elpi of the
+% meson project (as its icheck-test.elpi does, for one problem).
+
+accumulate toicheck.
+accumulate problems-i.
+
+% [rocq-lemma Name]: prints the Rocq file proving the problem Name.
+pred rocq-lemma string.
+rocq-lemma Name :-
+  problem Name _ F, nanoi F C, !,
+  rocq-header, rocq-example {calc ("ex_" ^ Name)} F C.

@@ -1,0 +1,82 @@
+% show.elpi: readable strings for the page (not part of the provers).
+% Shared by demo-nano.elpi and demo-nanoi.elpi, accumulated after the
+% prover's core file (nano-core.elpi or nanoi-core.elpi), which declares the
+% formulas (form, ind, and, or, imp, iff, neg, top, bot, all, ex).
+
+% [named X S]: the bound variable X is printed S (in the context).
+pred named ind -> string.
+
+% [show-ind-hook T S]: a prover's own terms (Skolem terms), given by the
+% demo file of that prover.
+pred show-ind-hook ind -> string.
+
+% [vname N S]: the name of the N-th bound variable: x, y, z, w, x4, x5...
+pred vname int -> string.
+vname 0 "x" :- !.
+vname 1 "y" :- !.
+vname 2 "z" :- !.
+vname 3 "w" :- !.
+vname N S :- S is "x" ^ (int_to_string N).
+
+% [short C S]: the name of the global constant C without its namespace and
+% the prefix t- of the TPTP translation.
+pred short any -> string.
+short C S :-
+  term_to_string C S0, rex.replace "^.*[.]" "" S0 S1, rex.replace "^t-" "" S1 S.
+
+% [show-term T S]: a term (an individual).
+pred show-term ind -> string.
+show-term T "_" :- var T, !.
+show-term T S :- named T S, !.
+show-term T S :- show-ind-hook T S, !.
+show-term T S :- constant T C [], !, short C S.
+show-term T S :- constant T C Args, !, short C H,
+  std.map Args show-term Ss, std.string.concat ", " Ss A,
+  S is H ^ "(" ^ A ^ ")".
+show-term T S :- term_to_string T S.
+
+% [show-atom A S]: an atom p(t1, ..., tn).
+pred show-atom form -> string.
+show-atom A S :- constant A C [], !, short C S.
+show-atom A S :- constant A C Args, !, short C H,
+  std.map Args show-term Ss, std.string.concat ", " Ss As,
+  S is H ^ "(" ^ As ^ ")".
+show-atom A S :- term_to_string A S.
+
+% [show-form F S]: a formula, ∀ ∃ ¬ ∧ ∨ → ↔ ⊤ ⊥, with the fewest
+% parentheses: ¬ binds tightest, then ∧, ∨, →, ↔; ∧ ∨ → group to the
+% right; a quantifier extends as far right as possible.
+pred show-form form -> string.
+show-form F S :- sf 0 0 F S.
+
+% [sf N C F S]: F under N bound variables, in a context of precedence C.
+pred sf int, int, form -> string.
+sf N C (iff A B) S :- !, sf N 2 A SA, sf N 2 B SB, par C 1 {calc (SA ^ " ↔ " ^ SB)} S.
+sf N C (imp A B) S :- !, sf N 3 A SA, sf N 2 B SB, par C 2 {calc (SA ^ " → " ^ SB)} S.
+sf N C (or A B) S :- !, sf N 4 A SA, sf N 3 B SB, par C 3 {calc (SA ^ " ∨ " ^ SB)} S.
+sf N C (and A B) S :- !, sf N 5 A SA, sf N 4 B SB, par C 4 {calc (SA ^ " ∧ " ^ SB)} S.
+sf N _ (neg A) S :- !, sf N 5 A SA, S is "¬" ^ SA.
+sf _ _ top "⊤" :- !.
+sf _ _ bot "⊥" :- !.
+sf N C (all B) S :- !, quant N C "∀" B S.
+sf N C (ex B) S :- !, quant N C "∃" B S.
+sf _ _ A S :- show-atom A S.
+
+pred quant int, int, string, (ind -> form) -> string.
+quant N C Q B S :-
+  vname N X, N1 is N + 1,
+  (pi x\ named x X => sf N1 1 (B x) SB),
+  par C 1 {calc (Q ^ X ^ ". " ^ SB)} S.
+
+% [par C P S S']: S in parentheses when its precedence P is below C.
+pred par int, int, string -> string.
+par C P S S' :- if (P < C) (S' is "(" ^ S ^ ")") (S' = S).
+
+% [lines L S]: the strings L, one per line.
+pred lines list string -> string.
+lines L S :- std.string.concat "\n" L S.
+
+% [indent D S S']: S after D levels of indentation.
+pred indent int, string -> string.
+indent 0 S S :- !.
+indent D S S' :- D1 is D - 1, indent D1 {calc ("   " ^ S)} S'.

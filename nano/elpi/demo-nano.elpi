@@ -1,0 +1,114 @@
+% demo-nano.elpi: what the page runs with nano (classical): the prover, its
+% test problems, a few TPTP problems, and readable output.  Not part of
+% the prover: only printers and the gallery's query.
+
+accumulate nano.
+accumulate problems.
+accumulate tptp-nano.
+accumulate show.
+
+show-ind-hook (sk I []) S :- !, S is "sk" ^ (int_to_string I).
+show-ind-hook (sk I Xs) S :-
+  std.map Xs show-term Ss, std.string.concat ", " Ss A,
+  S is "sk" ^ (int_to_string I) ^ "(" ^ A ^ ")".
+
+% ------------------------------------------------------------------ matrix
+
+% [show-matrix F S]: the matrix of F (settings []), one clause per line.
+% A clause is written I{x, y}: [...], I its index and x, y its variables;
+% a nested matrix J[...]; a literal of polarity 0 is A, of polarity 1 ¬A.
+pred show-matrix form -> string.
+show-matrix F S :-
+  matrix [] F M, clauses M Cs,
+  std.map Cs (c\ s\ show-clause 0 c s) Ls, lines Ls S.
+
+pred show-clause int, clause -> string.
+show-clause N (cl I A) S :- show-abs N [] A Vs Es, S is (int_to_string I) ^ Vs ^ ": " ^ Es.
+
+% [show-abs N Xs A Vs Es]: the variables (names Xs so far) and elements of
+% the clause body A, N variables in scope.
+pred show-abs int, list string, abs (list elem) -> string, string.
+show-abs N Xs (ab B) Vs Es :- !, vname N X, N1 is N + 1,
+  pi x\ named x X => show-abs N1 [X|Xs] (B x) Vs Es.
+show-abs N Xs (done L) Vs Es :-
+  if (Xs = []) (Vs = "") (std.string.concat ", " {std.rev Xs} V, Vs is "{" ^ V ^ "}"),
+  std.map L (show-elem N) Ss, std.string.concat ", " Ss E, Es is "[" ^ E ^ "]".
+
+pred show-elem int, elem -> string.
+show-elem _ (lit P A) S :- show-lit P A S.
+show-elem N (mat J Cs) S :-
+  std.map Cs (show-clause N) Ss, std.string.concat " | " Ss E,
+  S is "m" ^ (int_to_string J) ^ "⟨" ^ E ^ "⟩".
+
+% [show-lit P A S]: A^0 is A, A^1 is ¬A (the matrix's signs).
+pred show-lit pol, form -> string.
+show-lit p0 A S :- show-atom A S.
+show-lit p1 A S :- show-atom A S0, S is "¬" ^ S0.
+
+% ------------------------------------------------------------ certificate
+
+% [show-cert C S]: the certificate C, one step per line, indented by the
+% depth of the proof tree.
+pred show-cert cert -> string.
+show-cert C S :- sc 0 C L, lines L S.
+
+pred sc int, cert -> list string.
+sc D (c-start I Vs Cs) [L|Ls] :-
+  indent D {calc ("start clause " ^ (int_to_string I) ^ {show-vars Vs})} L,
+  D1 is D + 1, sc-all D1 Cs Ls.
+sc D (c-dec I Vs Cs) [L|Ls] :-
+  indent D {calc ("clause " ^ (int_to_string I) ^ {show-vars Vs} ^ " of a matrix")} L,
+  D1 is D + 1, sc-all D1 Cs Ls.
+sc D (c-lem P A) [L] :-
+  indent D {calc ({show-lit P A} ^ "   lemma: proved before")} L.
+sc D (c-red Q A) [L] :- flip Q P,
+  indent D {calc ({show-lit P A} ^ "   reduction: " ^ {show-lit Q A} ^ " is on the path")} L.
+sc D (c-ext Q A I K Vs Cs) [L|Ls] :- flip Q P,
+  indent D {calc ({show-lit P A} ^ "   extension: connected to " ^ {show-lit Q A}
+     ^ " in clause " ^ (int_to_string I) ^ {show-vars Vs} ^ ", copy " ^ (int_to_string K))} L,
+  D1 is D + 1, sc-all D1 Cs Ls.
+
+pred sc-all int, list cert -> list string.
+sc-all _ [] [].
+sc-all D [C|Cs] L :- sc D C L1, sc-all D Cs L2, std.append L1 L2 L.
+
+% [show-vars Vs S]: the values of the variables of a clause copy.
+pred show-vars list ind -> string.
+show-vars [] "" :- !.
+show-vars Vs S :- std.map Vs show-term Ss, std.string.concat ", " Ss V,
+  S is " {" ^ V ^ "}".
+
+% [connections C N]: N connections (extensions and reductions) in C.
+pred connections cert -> int.
+connections (c-start _ _ Cs) N :- connections-all Cs N.
+connections (c-dec _ _ Cs) N :- connections-all Cs N.
+connections (c-lem _ _) 0.
+connections (c-red _ _) 1.
+connections (c-ext _ _ _ _ _ Cs) N :- connections-all Cs M, N is M + 1.
+
+pred connections-all list cert -> int.
+connections-all [] 0.
+connections-all [C|Cs] N :- connections C N1, connections-all Cs N2, N is N1 + N2.
+
+% ---------------------------------------------------------------- queries
+
+% [proof F Answer Proof]: nanoCoP's prove/2 on F ([cut, comp 7]): Answer
+% is proved and Proof the certificate, readable, or Answer is "no proof"
+% (the search ended without one) and Proof is "".
+pred proof form -> string, string.
+proof F Answer Proof :-
+  if (nano F C) (Answer = "proved", show-cert C Proof) (Answer = "no proof", Proof = "").
+
+% [run Name Formula Answer Connections]: the gallery's query on the
+% problem Name.
+pred run string -> string, string, int.
+run Name Formula Answer N :-
+  problem Name _ F, show-form F Formula,
+  if (nano F C) (Answer = "proved", connections C N) (Answer = "no proof", N = 0).
+
+% [judge Name Answer]: prints @@correct if Answer is the one expected by
+% the test file (valid: proved; invalid: no proof), @@wrong otherwise.
+pred judge string, string.
+judge Name Answer :- problem Name E _,
+  if ((E = valid, Answer = "proved") ; (E = invalid, Answer = "no proof"))
+     (print "@@correct") (print "@@wrong").
