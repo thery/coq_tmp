@@ -6,7 +6,7 @@
 #   path status result cpu-seconds wall-seconds stage
 #   result: proved | failed (a complete stage ended without proof) |
 #           timeout | memout | error | transl (not translated)
-# Usage: ./run.sh LIBRARY_ROOT LIST OUT
+# Usage: ./runi.sh LIBRARY_ROOT LIST OUT
 #   TIMEOUT seconds (default 10); JOBS parallel runs (default 2); WORK
 #   scratch directory (default ~/claudeExp/tptp/work-nanoi); KEEP=1 keeps
 #   the translated problems in WORK/elpi.
@@ -15,7 +15,7 @@
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 export TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work-nanoi} MEM=${MEM:-4000000} SEARCH
-eval "$(opam env --root=$HOME/opam-rocq.9.1.0 --switch=${SWITCH:-rocq92-tofix} --set-switch 2>/dev/null)"
+. "$here/lib.sh"
 
 # stage, share (%), complete (y/n), as in nanocopi.sh
 STAGES="1:15:y 2:10:n 3:5:n 4:5:n 5:10:n 6:10:n 7:10:n 8:10:n 9:10:n 10:5:n 11:5:n 12:99:y"
@@ -57,9 +57,7 @@ export -f one; export here STAGES
 [ $# -eq 3 ] || { echo "usage: $0 ROOT LIST OUT"; exit 2; }
 root=$(cd "$1" && pwd); list=$2; res=$3
 mkdir -p "$WORK/elpi" "$WORK/log"
-mkdir -p "$WORK/build"
-cp "$here/tptp.ml" "$here/tptp2elpi.ml" "$WORK/build/"
-(cd "$WORK/build" && ocamlfind ocamlopt -package str -o "$WORK/tptp2elpi" tptp.ml tptp2elpi.ml) >/dev/null
+build_translator
 : > "$res"
 xargs -a "$list" -P "${JOBS:-2}" -L 1 bash -c 'one "$0" "$1" "$2"' "$root" >> "$res"
 "$here/summary.sh" "$res"

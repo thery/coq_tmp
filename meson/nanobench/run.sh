@@ -21,7 +21,7 @@
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 export MEM=${MEM:-8000000} MODE=${MODE:-term} TIMEOUT=${TIMEOUT:-10} WORK=${WORK:-$HOME/claudeExp/tptp/work} SET SEARCH
-eval "$(opam env --root=$HOME/opam-rocq.9.1.0 --switch=${SWITCH:-rocq92-tofix} --set-switch 2>/dev/null)"
+. "$here/lib.sh"
 
 # nanoCoP's strategy schedule (nanocop.sh): settings, complete (y/n), share
 # of the time limit in %.  An entry runs for share * TIMEOUT / 111 + 1 CPU
@@ -119,10 +119,10 @@ export -f one attempt verdict; export here
 
 [ $# -eq 3 ] || { echo "usage: $0 ROOT LIST OUT"; exit 2; }
 root=$(cd "$1" && pwd); list=$2; res=$3
-mkdir -p "$WORK/elpi" "$WORK/log" "$WORK/build"
-cp "$here/tptp.ml" "$here/tptp2elpi.ml" "$here/nanorun.ml" "$WORK/build/"
+mkdir -p "$WORK/elpi" "$WORK/log"
+build_translator
+cp "$here/nanorun.ml" "$WORK/build/"
 (cd "$WORK/build" &&
- ocamlfind ocamlopt -package str -o "$WORK/tptp2elpi" tptp.ml tptp2elpi.ml &&
  ocamlfind ocamlopt -package elpi,unix -linkpkg -o "$WORK/nanorun" tptp.ml nanorun.ml) >/dev/null
 : > "$res"
 xargs -a "$list" -P "${JOBS:-4}" -L 1 bash -c 'one "$0" "$1" "$2"' "$root" >> "$res"

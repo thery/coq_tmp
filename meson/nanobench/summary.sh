@@ -1,5 +1,5 @@
 #!/bin/sh
-# Summary of a results file of run.sh, one row per status (THM, UNS, CSA,
+# Summary of a results file of run.sh or runi.sh, one row per status (THM, CSA,
 # ...): attempted, proved, failed, timeout, memout, error, not translated,
 # prover time of the proofs (total and maximum, seconds), wall time of the
 # whole class (seconds, sum over problems).

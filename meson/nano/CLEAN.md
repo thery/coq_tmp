@@ -243,3 +243,50 @@ included; median (min-max), seconds):
 
 No change beyond the noise (the times are short: p38 aside, every
 problem takes less than 0.12 s of search).
+
+## Cleaning pass of 25 December (branch clean-elpi, Elpi search side)
+
+From nano-complete 1868dcf0. The prover code is unchanged: nano-core,
+nano, nanoi-core, nanoi, the two generated -search files, the problems
+and the test driver have the same code once comments and blank lines are
+removed (so the code counts above stand), and `make search` regenerates
+nano-search.elpi and nanoi-search.elpi byte for byte.
+
+- Duplication: benchfi.elpi accumulates benchi-driver.elpi instead of
+  repeating its schedule, problem-for and declarations. nanobench/lib.sh,
+  sourced by run.sh, runi.sh, rocqi.sh, rocqfo.sh and rocqfi.sh: the opam
+  switch, the build of tptp2elpi (copied in three scripts; rocqi.sh and
+  rocqfo.sh used a binary left in WORK by another run), the translation of
+  a problem for a driver, time and memory of a run, Print Assumptions.
+- Dead code: none found (every predicate, constructor and script has a
+  caller, the .v files, Makefile and scripts included).
+- Comments: no history (measured times, dates, "before"), one-line
+  comments where a predicate had none (nanoi-core: next, bound, nat,
+  first-start, leaf-in; rocqfo.elpi, tracei.elpi helpers), stale ones
+  fixed (rocqi.sh: nanoi_propp_sound; benchi.elpi steps prints STEPS;
+  runi.sh usage; nanoi-core gr).
+- Not changed: the prove/close/extension/start/deepening clauses (compared
+  with Otten's by trace), the test scripts test.sh/testi.sh (another
+  branch), the cross-prover sharing of the bench and test drivers (the
+  two cores have different types; a shared file would need a Makefile
+  change for the Rocq tactics).
+
+Checks, before (1868dcf0) and after (this branch), Elpi 4.1.1, no time
+limit deciding an outcome (900 s safety cap, never reached; p38, which
+nanoCoP does not prove in 60 s either, left out):
+
+- the 57 + 46 test problems, full and -search provers: same verdicts,
+  same counts of closes, connects/candidates and extensions, same
+  certificates (byte for byte); test.sh, testi.sh (both modes) and their
+  `show` outputs identical;
+- nanocheck/test.sh: the 48 certificates translated, same Rocq file;
+- the 21 propositional and 153 first-order ILTP sample proofs: same
+  `steps` (closes, candidates), same verdict of nanoi-search, the same
+  Rocq files from `rocq` (icheck), benchfi `rocq` (ficheck) and rocqfo
+  (327 files, byte for byte);
+- traces (tracen.elpi of nano-faithful for nano, tracei.elpi for nanoi),
+  cut at the stage budget of the pilot (B = 150000): 162 nano stages (the
+  164 of nano-faithful's pilot but SEU314+2 and ALG221+2, out of 4 GB in
+  both versions) and 49 nanoi stages, identical (md5) before and after;
+  their step counts equal those of results/nano-trace-pilot.txt (nano)
+  and of the pilot run after the three extension-clause fixes (nanoi).

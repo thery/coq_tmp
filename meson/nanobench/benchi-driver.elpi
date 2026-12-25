@@ -1,8 +1,9 @@
-% What benchi.elpi (nanoi) and benchi-search.elpi (nanoi-search) share:
-% each accumulates a prover, then this file, and gives [proves Set F], the
-% prover run on F with the settings Set.  Each problem file starts with
-% "accumulate benchi." (or benchi-search) and gives [bench-problem Name F]
-% (and [bench-noeq Name F0], F without the equality axioms, when they were
+% What the drivers of nanoi share (benchi.elpi, benchfi.elpi, and
+% benchi-search.elpi for nanoi-search): each accumulates a prover, then
+% this file, and gives [proves Set F], the prover run on F with the
+% settings Set.  Each problem file starts with "accumulate benchi." (the
+% scripts replace the driver) and gives [bench-problem Name F] (and
+% [bench-noeq Name F0], F without the equality axioms, when they were
 % added).  [run Stage] prints "RESULT Name proved|failed Seconds" for the
 % stage Stage of Otten's schedule (failed: the search ended without proof).
 

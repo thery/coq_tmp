@@ -8,10 +8,12 @@
 
 accumulate benchi.
 
+% [nat-int B N]: the unary number B as an integer.
 func nat-int nat -> int.
 nat-int z 0.
 nat-int (s N) K :- nat-int N K1, K is K1 + 1.
 
+% [polnum P N]: the polarity P as 0 or 1.
 func polnum pol -> int.
 polnum p0 0.
 polnum p1 1.

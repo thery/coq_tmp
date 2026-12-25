@@ -24,3 +24,4 @@ nanocheck/nanoi-rocq.elpi
 bench/boostfix/out/
 # temporary TPTP/ILTP extractions of make tptp-check, tptp-nanoi
 _tptp/
+nanocheck/nanoi-kripke-rocq.elpi
