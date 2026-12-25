@@ -1,0 +1,38 @@
+WHY mathcomp.boot.seq.eq_allrel_mem2 connected
+WHY mathcomp.boot.seq.all2rel2 bool
+WHY mathcomp.boot.seq.all2rel_cons hidden forall
+WHY mathcomp.boot.seq.pairwise_cat hidden forall
+WHY mathcomp.boot.seq.pairwise_rcons hidden forall
+WHY mathcomp.boot.seq.pairwise_mask view
+WHY mathcomp.boot.seq.pairwise_filter equation
+WHY mathcomp.boot.seq.pairwise_all2rel bool
+WHY mathcomp.boot.seq.sub_in_pairwise view
+WHY mathcomp.boot.seq.eq_in_pairwise view
+WHY mathcomp.boot.seq.pairwise_map bool
+WHY mathcomp.boot.seq.pairwise_relI hidden forall
+WHY mathcomp.boot.seq.subseq_pairwise view
+WHY mathcomp.boot.seq.uniq_pairwise bool
+WHY mathcomp.boot.seq.pairwise_uniq hidden forall
+WHY mathcomp.boot.seq.pairwise_eq view
+WHY mathcomp.boot.seq.pairwise_trans view
+WHY mathcomp.boot.seq.tally_seqK view
+WHY mathcomp.boot.seq.incr_tallyP view
+WHY mathcomp.boot.seq.tallyP hidden forall
+WHY mathcomp.boot.seq.tallyK view
+WHY mathcomp.boot.seq.tallyEl view
+WHY mathcomp.boot.seq.perm_tally connected
+File "./bench/boot/log/W_seq_12.v", line 29, characters 92-419:
+Error:
+Anomaly
+"File "pretyping/evarconv.ml", line 162, characters 33-39: Assertion failed."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.seq.perm_count_undup why
+WHY mathcomp.boot.seq.permsP_subproof view
+WHY mathcomp.boot.seq.mem_permutations view
+WHY mathcomp.boot.seq.permutations_uniq view
+WHY mathcomp.boot.seq.permutationsE view
+WHY mathcomp.boot.seq.permutationsErot view
+WHY mathcomp.boot.seq.size_permutations hidden forall
+WHY mathcomp.boot.seq.permutations_all_uniq view
+WHY mathcomp.boot.seq.perm_permutations view

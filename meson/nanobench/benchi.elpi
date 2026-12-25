@@ -1,0 +1,29 @@
+% Driver of nanoi for the translated TPTP problems (runi.sh):
+% benchi-driver.elpi's [run Stage]; [steps Stage], the search fingerprint;
+% [rocq Stage], a Rocq file checking with icheck the certificate found at
+% that stage.
+
+accumulate "../nano/toicheck".
+accumulate benchi-driver.
+
+proves Set F :- nanoi-with Set F _.
+
+% [steps Stage]: for a problem proved at the stage Stage, prints "STEPS
+% Name Closes Candidates": the literals the search tried to close and the
+% extension candidates it took from the database, a fingerprint of the
+% search (equal counts before and after a change that must not alter it).
+% The counting rules are chained (H1 ==> H2 ==> G): Elpi 4.1.1's
+% determinacy check refuses the list form [H1, H2] ==> G here.
+pred steps list string.
+steps [Stage] :-
+  schedule Stage Set, problem-for Set Name F, new_safe Cl, new_safe Ca,
+  ((pi B K P A Pre Q QA XA C Qs Xs\ close B K P A Pre Q QA XA C Qs Xs :- stash_in_safe Cl 1, fail) ==>
+   (pi B G B'\ within B G B' :- stash_in_safe Ca 1, fail) ==> nanoi-with Set F _), !,
+  print "STEPS" Name {std.length {open_safe Cl}} {std.length {open_safe Ca}}.
+
+% [rocq Stage]: prints a Rocq file checking with icheck the certificate
+% found at the stage Stage.
+pred rocq list string.
+rocq [Stage] :-
+  schedule Stage Set, problem-for Set _ F, nanoi-with Set F C, !,
+  rocq-header, rocq-example "ok" F C.

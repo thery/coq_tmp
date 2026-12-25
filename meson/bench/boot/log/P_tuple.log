@@ -1,0 +1,133 @@
+AXFOR mathcomp.boot.tuple.in_tupleE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.rcons_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.nseq_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.iota_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.behead_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.belast_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.cat_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.take_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.drop_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.rev_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.rot_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.rotr_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.map_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.scanl_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.pairmap_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.zip_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.allpairs_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.sort_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.tnth0 alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.tnthS lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.theadE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.memtE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.enum_tupleP lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.val_ord_tuple alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.tuple_map_ord lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.tnth_ord_tuple lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.nth_mktuple lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.widen_bseq_id lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.widen_bseqK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.widen_bseq_trans lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.size_widen_bseq alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.in_bseqE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.widen_bseq_in_bseq lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.rcons_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.behead_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.belast_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.cat_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.take_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.drop_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.rev_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.rot_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.rotr_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.map_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.scanl_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.pairmap_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.allpairs_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.sort_bseqP lemmas
+Closed under the global context
+AXFOR mathcomp.boot.tuple.membsE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.tuple.bseq_tagged_tupleK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P

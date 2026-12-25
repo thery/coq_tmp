@@ -1,0 +1,18 @@
+% Driver for the translated TPTP problems (rocqfi.sh): [rocq Stage] prints
+% a Rocq file checking with ficheck (MesonFICheck.v) the first-order
+% certificate that nanoi finds at the stage Stage of Otten's schedule
+% (benchi-driver.elpi).  The search and the translation are untrusted:
+% Rocq checks the printed certificate.
+
+accumulate "../nano/toficheck".
+accumulate benchi-driver.
+
+proves Set F :- nanoi-with Set F _.
+
+% [rocq Stage]: prints the Rocq file; prints "NOCERT" when nanoi finds a
+% proof that the translator cannot convert.
+pred rocq list string.
+rocq [Stage] :-
+  schedule Stage Set, problem-for Set _ F, nanoi-with Set F C, !,
+  rocq-header,
+  if (rocq-example "ok" F C) true (print "NOCERT").

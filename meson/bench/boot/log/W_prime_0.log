@@ -1,0 +1,53 @@
+WHY mathcomp.boot.prime.prime_decomp_correct view
+WHY mathcomp.boot.prime.prod_prime_decomp hidden forall
+WHY mathcomp.boot.prime.even_prime view
+WHY mathcomp.boot.prime.mem_prime_decomp view
+WHY mathcomp.boot.prime.prime_coprime view
+WHY mathcomp.boot.prime.dvdn_prime2 hidden forall
+WHY mathcomp.boot.prime.Euclid_dvd1 view
+WHY mathcomp.boot.prime.Euclid_dvdM bool
+WHY mathcomp.boot.prime.Euclid_dvdX hidden forall
+WHY mathcomp.boot.prime.mem_primes view
+WHY mathcomp.boot.prime.sorted_primes hidden forall
+WHY mathcomp.boot.prime.all_prime_primes view
+WHY mathcomp.boot.prime.eq_primes hidden forall
+WHY mathcomp.boot.prime.primes_uniq hidden forall
+WHY mathcomp.boot.prime.pi_pdiv bool
+WHY mathcomp.boot.prime.pdiv_prime view
+WHY mathcomp.boot.prime.pdiv_dvd view
+WHY mathcomp.boot.prime.pi_max_pdiv bool
+WHY mathcomp.boot.prime.max_pdiv_prime view
+WHY mathcomp.boot.prime.max_pdiv_dvd view
+WHY mathcomp.boot.prime.pdiv_gt0 other(is_true)
+WHY mathcomp.boot.prime.max_pdiv_gt0 other(is_true)
+WHY mathcomp.boot.prime.pdiv_min_dvd view
+WHY mathcomp.boot.prime.max_pdiv_max view
+WHY mathcomp.boot.prime.ltn_pdiv2_prime view
+WHY mathcomp.boot.prime.primes_eq0 bool
+WHY mathcomp.boot.prime.primesM bool
+WHY mathcomp.boot.prime.primesX hidden forall
+WHY mathcomp.boot.prime.primes_prime view
+WHY mathcomp.boot.prime.coprime_has_primes view
+WHY mathcomp.boot.prime.pdiv_id equation
+WHY mathcomp.boot.prime.pdiv_pfactor equation
+WHY mathcomp.boot.prime.lognE hidden forall
+WHY mathcomp.boot.prime.logn_gt0 bool
+WHY mathcomp.boot.prime.ltn_log0 hidden forall
+WHY mathcomp.boot.prime.logn1 view
+WHY mathcomp.boot.prime.pfactor_gt0 bool
+WHY mathcomp.boot.prime.pfactor_dvdn view
+WHY mathcomp.boot.prime.pfactor_dvdnn bool
+WHY mathcomp.boot.prime.logn_prime view
+WHY mathcomp.boot.prime.pfactorK view
+WHY mathcomp.boot.prime.pfactorKpdiv equation
+WHY mathcomp.boot.prime.dvdn_leq_log bool
+WHY mathcomp.boot.prime.ltn_logl bool
+WHY mathcomp.boot.prime.logn_Gauss view
+WHY mathcomp.boot.prime.logn_coprime hidden forall
+WHY mathcomp.boot.prime.lognM hidden forall
+WHY mathcomp.boot.prime.lognX hidden forall
+WHY mathcomp.boot.prime.logn_div view
+WHY mathcomp.boot.prime.prime_decompE hidden forall
+WHY mathcomp.boot.prime.divn_count_dvd view
+WHY mathcomp.boot.prime.logn_count_dvd hidden forall
+WHY mathcomp.boot.prime.trunc_log0 equation

@@ -1,0 +1,50 @@
+WHY mathcomp.boot.ssrnat.gtn_half_double bool
+WHY mathcomp.boot.ssrnat.half_gt0 bool
+WHY mathcomp.boot.ssrnat.uphalf_leq hidden forall
+WHY mathcomp.boot.ssrnat.leq_uphalf_double bool
+WHY mathcomp.boot.ssrnat.gtn_uphalf_double bool
+WHY mathcomp.boot.ssrnat.uphalf_gt0 bool
+WHY mathcomp.boot.ssrnat.odd_geq bool
+WHY mathcomp.boot.ssrnat.odd_ltn bool
+WHY mathcomp.boot.ssrnat.odd_gt0 other(is_true)
+WHY mathcomp.boot.ssrnat.sqrnD hidden forall
+WHY mathcomp.boot.ssrnat.sqrnB hidden forall
+WHY mathcomp.boot.ssrnat.sqrnD_sub hidden forall
+WHY mathcomp.boot.ssrnat.subn_sqr hidden forall
+WHY mathcomp.boot.ssrnat.leq_of_leqif other(is_true)
+WHY mathcomp.boot.ssrnat.leqif_trans view
+WHY mathcomp.boot.ssrnat.mono_leqif bool
+WHY mathcomp.boot.ssrnat.leqif_geq bool
+WHY mathcomp.boot.ssrnat.leqif_eq other(leqif)
+WHY mathcomp.boot.ssrnat.geq_leqif bool
+WHY mathcomp.boot.ssrnat.ltn_leqif connected
+WHY mathcomp.boot.ssrnat.eq_leqif view
+WHY mathcomp.boot.ssrnat.eqTleqif view
+WHY mathcomp.boot.ssrnat.leqif_add hidden forall
+WHY mathcomp.boot.ssrnat.leqif_mul hidden forall
+WHY mathcomp.boot.ssrnat.nat_Cauchy view
+WHY mathcomp.boot.ssrnat.nat_AGM2 view
+WHY mathcomp.boot.ssrnat.contraTleq bool
+WHY mathcomp.boot.ssrnat.contraTltn bool
+WHY mathcomp.boot.ssrnat.contraPleq bool
+WHY mathcomp.boot.ssrnat.contraPltn bool
+WHY mathcomp.boot.ssrnat.contraNleq bool
+WHY mathcomp.boot.ssrnat.contraNltn bool
+WHY mathcomp.boot.ssrnat.contra_not_leq bool
+WHY mathcomp.boot.ssrnat.contra_not_ltn bool
+WHY mathcomp.boot.ssrnat.contraFleq bool
+WHY mathcomp.boot.ssrnat.contraFltn bool
+WHY mathcomp.boot.ssrnat.contra_leqT bool
+WHY mathcomp.boot.ssrnat.contra_ltnT bool
+WHY mathcomp.boot.ssrnat.contra_leqN bool
+WHY mathcomp.boot.ssrnat.contra_ltnN bool
+WHY mathcomp.boot.ssrnat.contra_leq_not bool
+WHY mathcomp.boot.ssrnat.contra_ltn_not bool
+WHY mathcomp.boot.ssrnat.contra_leqF bool
+WHY mathcomp.boot.ssrnat.contra_ltnF bool
+WHY mathcomp.boot.ssrnat.contra_leq bool
+WHY mathcomp.boot.ssrnat.contra_leq_ltn bool
+WHY mathcomp.boot.ssrnat.contra_ltn_leq bool
+WHY mathcomp.boot.ssrnat.contra_ltn bool
+WHY mathcomp.boot.ssrnat.homo_ltn_in hidden forall
+WHY mathcomp.boot.ssrnat.homo_ltn hidden forall

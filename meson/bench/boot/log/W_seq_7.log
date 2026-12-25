@@ -1,0 +1,57 @@
+WHY mathcomp.boot.seq.onthE hidden forall
+WHY mathcomp.boot.seq.onth_nth equation
+WHY mathcomp.boot.seq.onth0n equation
+WHY mathcomp.boot.seq.onth1P equation
+WHY mathcomp.boot.seq.onthTE bool
+WHY mathcomp.boot.seq.onthNE bool
+WHY mathcomp.boot.seq.onth_default bool
+WHY mathcomp.boot.seq.onth_cat equation
+WHY mathcomp.boot.seq.onth_nseq hidden forall
+WHY mathcomp.boot.seq.eq_onthP view
+WHY mathcomp.boot.seq.eq_from_onth equation
+WHY mathcomp.boot.seq.eq_from_onth_le equation
+WHY mathcomp.boot.seq.onth_map equation
+WHY mathcomp.boot.seq.onth_inj view
+WHY mathcomp.boot.seq.filter_mask equation
+WHY mathcomp.boot.seq.leq_count_mask bool
+WHY mathcomp.boot.seq.mask_filter view
+WHY mathcomp.boot.seq.leq_count_subseq view
+WHY mathcomp.boot.seq.count_maskP view
+WHY mathcomp.boot.seq.count_subseqP view
+WHY mathcomp.boot.seq.filter_subseq view
+WHY mathcomp.boot.seq.subseq_filter view
+WHY mathcomp.boot.seq.uniq_subseq_pivot view
+WHY mathcomp.boot.seq.subseq_rem view
+WHY mathcomp.boot.seq.map_f view
+WHY mathcomp.boot.seq.subset_mapP view
+WHY mathcomp.boot.seq.map_uniq view
+WHY mathcomp.boot.seq.map_inj_in_uniq view
+WHY mathcomp.boot.seq.map_subseq view
+WHY mathcomp.boot.seq.nth_index_map hidden forall
+WHY mathcomp.boot.seq.perm_map view
+WHY mathcomp.boot.seq.sub_map view
+WHY mathcomp.boot.seq.eq_mem_map view
+WHY mathcomp.boot.seq.mem_map view
+WHY mathcomp.boot.seq.index_map bool
+WHY mathcomp.boot.seq.undup_map_inj bool
+WHY mathcomp.boot.seq.perm_map_inj view
+WHY mathcomp.boot.seq.map_id equation
+WHY mathcomp.boot.seq.eq_map hidden forall
+WHY mathcomp.boot.seq.map_comp equation
+WHY mathcomp.boot.seq.mapK hidden forall
+WHY mathcomp.boot.seq.mapK_in view
+WHY mathcomp.boot.seq.eq_in_map hidden forall
+WHY mathcomp.boot.seq.map_id_in equation
+WHY mathcomp.boot.seq.map_pK hidden forall
+WHY mathcomp.boot.seq.size_pmap equation
+WHY mathcomp.boot.seq.pmapS_filter equation
+WHY mathcomp.boot.seq.pmap_filter equation
+WHY mathcomp.boot.seq.pmap_cat equation
+WHY mathcomp.boot.seq.all_pmap bool
+WHY mathcomp.boot.seq.eq_in_pmap hidden forall
+WHY mathcomp.boot.seq.eq_pmap hidden forall
+WHY mathcomp.boot.seq.mem_pmap bool
+WHY mathcomp.boot.seq.can2_mem_pmap bool
+WHY mathcomp.boot.seq.pmap_uniq equation
+WHY mathcomp.boot.seq.perm_pmap equation
+WHY mathcomp.boot.seq.size_pmap_sub hidden forall

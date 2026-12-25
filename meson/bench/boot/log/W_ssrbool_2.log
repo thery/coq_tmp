@@ -1,0 +1,48 @@
+WHY Corelib.ssr.ssrbool.orb_andl hidden forall
+WHY Corelib.ssr.ssrbool.orb_andr hidden forall
+WHY Corelib.ssr.ssrbool.andb_idl bool
+WHY Corelib.ssr.ssrbool.andb_idr bool
+WHY Corelib.ssr.ssrbool.andb_id2l bool
+WHY Corelib.ssr.ssrbool.andb_id2r bool
+WHY Corelib.ssr.ssrbool.orb_idl bool
+WHY Corelib.ssr.ssrbool.orb_idr bool
+WHY Corelib.ssr.ssrbool.orb_id2l bool
+WHY Corelib.ssr.ssrbool.orb_id2r bool
+WHY Corelib.ssr.ssrbool.negb_and bool
+WHY Corelib.ssr.ssrbool.negb_or bool
+WHY Corelib.ssr.ssrbool.andbK bool
+WHY Corelib.ssr.ssrbool.andKb bool
+WHY Corelib.ssr.ssrbool.orbK bool
+WHY Corelib.ssr.ssrbool.orKb bool
+WHY Corelib.ssr.ssrbool.negb_imply bool
+WHY Corelib.ssr.ssrbool.implybE bool
+WHY Corelib.ssr.ssrbool.implyNb bool
+WHY Corelib.ssr.ssrbool.implybN bool
+WHY Corelib.ssr.ssrbool.implybNN bool
+WHY Corelib.ssr.ssrbool.implyb_idl bool
+WHY Corelib.ssr.ssrbool.implyb_idr bool
+WHY Corelib.ssr.ssrbool.implyb_id2l bool
+WHY Corelib.ssr.ssrbool.addbF hidden forall
+WHY Corelib.ssr.ssrbool.addbb hidden forall
+WHY Corelib.ssr.ssrbool.addbC hidden forall
+WHY Corelib.ssr.ssrbool.addbA hidden forall
+WHY Corelib.ssr.ssrbool.addbCA hidden forall
+WHY Corelib.ssr.ssrbool.addbAC hidden forall
+WHY Corelib.ssr.ssrbool.addbACA hidden forall
+WHY Corelib.ssr.ssrbool.andb_addl hidden forall
+WHY Corelib.ssr.ssrbool.andb_addr hidden forall
+WHY Corelib.ssr.ssrbool.addKb hidden forall
+WHY Corelib.ssr.ssrbool.addbK hidden forall
+WHY Corelib.ssr.ssrbool.addIb hidden forall
+WHY Corelib.ssr.ssrbool.addbI hidden forall
+WHY Corelib.ssr.ssrbool.addbT bool
+WHY Corelib.ssr.ssrbool.addbN bool
+WHY Corelib.ssr.ssrbool.addNb bool
+WHY Corelib.ssr.ssrbool.subrelUl view
+WHY Corelib.ssr.ssrbool.subrelUr view
+WHY Corelib.ssr.ssrbool.mem_topred equation
+WHY Corelib.ssr.ssrbool.app_predE bool
+WHY Corelib.ssr.ssrbool.in_applicative bool
+WHY Corelib.ssr.ssrbool.in_collective bool
+WHY Corelib.ssr.ssrbool.in_simpl bool
+WHY Corelib.ssr.ssrbool.inE hidden forall

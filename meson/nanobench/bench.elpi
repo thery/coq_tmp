@@ -1,0 +1,16 @@
+% Driver for the TPTP problems (run.sh).
+% Term mode (nanorun): the query is [tptp-problem Name F, run-problem Name
+% Set F], tptp-problem being a builtin of nanorun.
+% File mode (tptp2elpi): each translated problem file starts with
+% "accumulate bench." and gives one [bench-problem Name F] clause; [run]
+% runs it with nanoCoP's default settings [cut, comp 7].
+
+accumulate "../nano/nano".
+accumulate bench-driver.
+
+proves Set F :- nano-set Set F _.
+
+pred bench-problem -> string, form.
+
+pred run list string.
+run _ :- bench-problem Name F, run-problem Name [cut, comp 7] F.

@@ -1,0 +1,4 @@
+WHY mathcomp.boot.fingraph.order_set_finv hidden forall
+WHY mathcomp.boot.fingraph.rel_functor bool
+WHY mathcomp.boot.fingraph.adjunction_closed hidden forall
+WHY mathcomp.boot.fingraph.adjunction_n_comp view

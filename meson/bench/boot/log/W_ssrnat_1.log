@@ -1,0 +1,40 @@
+WHY mathcomp.boot.ssrnat.ltn_predL bool
+WHY mathcomp.boot.ssrnat.ltn_predRL hidden forall
+WHY mathcomp.boot.ssrnat.ltn_predK equation
+WHY mathcomp.boot.ssrnat.leqNgt bool
+WHY mathcomp.boot.ssrnat.leqVgt bool
+WHY mathcomp.boot.ssrnat.ltnn bool
+WHY mathcomp.boot.ssrnat.leqn0 bool
+WHY mathcomp.boot.ssrnat.lt0n bool
+WHY mathcomp.boot.ssrnat.lt0n_neq0 bool
+WHY mathcomp.boot.ssrnat.eqn0Ngt bool
+WHY mathcomp.boot.ssrnat.neq0_lt0n other(is_true)
+WHY mathcomp.boot.ssrnat.eqn_leq bool
+WHY mathcomp.boot.ssrnat.anti_leq view
+WHY mathcomp.boot.ssrnat.neq_ltn hidden forall
+WHY mathcomp.boot.ssrnat.gtn_eqF bool
+WHY mathcomp.boot.ssrnat.ltn_geF bool
+WHY mathcomp.boot.ssrnat.leq_gtF bool
+WHY mathcomp.boot.ssrnat.leq_eqVlt bool
+WHY mathcomp.boot.ssrnat.ltn_neqAle bool
+WHY mathcomp.boot.ssrnat.leq_trans other(is_true)
+WHY mathcomp.boot.ssrnat.leq_ltn_trans connected
+WHY mathcomp.boot.ssrnat.leq_total view
+WHY mathcomp.boot.ssrnat.le_irrelevance view
+WHY mathcomp.boot.ssrnat.leq_add2l bool
+WHY mathcomp.boot.ssrnat.leq_add2r hidden forall
+WHY mathcomp.boot.ssrnat.leq_add other(is_true)
+WHY mathcomp.boot.ssrnat.leq_addl bool
+WHY mathcomp.boot.ssrnat.addn_gt0 bool
+WHY mathcomp.boot.ssrnat.subn_gt0 bool
+WHY mathcomp.boot.ssrnat.ltn_subrR bool
+WHY mathcomp.boot.ssrnat.leq_subrR hidden forall
+WHY mathcomp.boot.ssrnat.ltn_subrL bool
+WHY mathcomp.boot.ssrnat.subnKC equation
+WHY mathcomp.boot.ssrnat.addnBn equation
+WHY mathcomp.boot.ssrnat.addnBA hidden forall
+WHY mathcomp.boot.ssrnat.addnBAC hidden forall
+WHY mathcomp.boot.ssrnat.addnBCA hidden forall
+WHY mathcomp.boot.ssrnat.addnABC equation
+WHY mathcomp.boot.ssrnat.subnA equation
+WHY mathcomp.boot.ssrnat.subKn hidden forall

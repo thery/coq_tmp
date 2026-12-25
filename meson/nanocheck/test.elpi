@@ -1,0 +1,40 @@
+% Test driver: [rocq Names] prints a Rocq file that checks with fcheck the
+% certificates nano finds for the valid problems of problems.elpi (all, or
+% the ones named); a problem whose certificate is not translated gets a
+% comment.
+
+accumulate tofcheck.
+accumulate "../nano/problems".
+accumulate gaps.
+
+pred rocq list string.
+rocq Names :-
+  rocq-header,
+  std.forall {std.findall (problem _ valid _)} (example Names).
+
+pred example list string, (pred).
+example Names (problem Name _ F) :- (Names = [] ; std.mem! Names Name), !,
+  if (translate F R O Objs T) (rocq-example Name R O Objs T)
+     (out "\n(* ", out Name, out ": no certificate *)\n").
+example _ _.
+
+pred translate form -> rform, list rpos, list oent, fcert.
+translate F R O Objs T :- nano F C, !, fcert F C R O Objs T.
+
+% [show Name]: nano's certificate and the reified formula of a problem.
+pred show list string.
+show [Name] :- problem Name _ F, nano F C, !, print C,
+  collect F [] [] Fs Ps, symbols Fs Ps Hs,
+  Hs ==> (reify [] F R, print R, num [] ff R 1 [] _ Ns, print Ns).
+
+% [valid-names]: the valid problems.
+pred valid-names list string.
+valid-names _ :- std.forall {std.findall (problem _ valid _)} out-name.
+
+% [out-name P]: prints the name of the problem P on a line.
+pred out-name (pred).
+out-name (problem N _ _) :- out N, out "\n".
+
+% [one Name]: the example of one problem, without the header.
+pred one list string.
+one [Name] :- problem Name _ F, example [Name] (problem Name valid F).

@@ -1,0 +1,5 @@
+Tactic call mathcomp.boot.generic_quotient.encModEquivP noschema ran for 1.235 secs (1.211u,0.01s) (failure)
+Tactic call mathcomp.boot.generic_quotient.EquivQuot.canon_id noschema ran for 2.044 secs (2.016u,0.003s) (failure)
+Tactic call mathcomp.boot.generic_quotient.EquivQuot.equivQTP noschema ran for 2.133 secs (2.103u,0.003s) (failure)
+Tactic call mathcomp.boot.generic_quotient.EquivQuot.eqmodE idP ran for 1.362 secs (1.341u,0.s) (failure)
+Tactic call mathcomp.boot.generic_quotient.EquivQuot.eqmodE beqiff ran for 1.729 secs (1.704u,0.001s) (failure)

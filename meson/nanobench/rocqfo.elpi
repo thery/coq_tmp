@@ -1,0 +1,114 @@
+% [rocqfo Stage]: prints a Rocq file stating the translated TPTP problem
+% (benchi.elpi's bench-problem, or bench-noeq for a noeq stage) as a Rocq
+% lemma over a type T with an element t0, its symbols as section
+% variables, proved by the tactic nanoi at the stage Stage (MesonNanoI.v:
+% nanoi's proof, then the proof term rebuilt from its certificate for a
+% first-order problem, icheck for a propositional one), or by the tactic
+% nanoi_kripke (MesonNanoIKripke.v: nanoi's certificate checked by
+% ficheck).  Used by rocqfo.sh.
+%   elpi -exec rocqfo PROBLEM.elpi -- Stage [Tactic]   (Tactic: nanoi, the
+%   default, or nanoi_kripke; PROBLEM.elpi accumulates benchi, rocqfo.elpi
+%   accumulated first with -I)
+
+accumulate benchi.
+
+% [out S]: prints S, no newline.
+pred out string.
+out S :- output std_out S.
+
+% A symbol: its Rocq name, its number of arguments, predicate (tt) or
+% function.
+data psym.
+symb psym : string -> int -> bool -> psym.
+
+% [rname H S]: the Rocq name of the Elpi constant H (t-p: t_p).
+pred rname any -> string.
+rname H S :- std.any->string H N, rex.replace "^.*[.]" "" N S1, rex.replace "-" "_" S1 S.
+
+% [add S L R]: R is L then S, unless L names S already.
+pred add psym, list psym -> list psym.
+add (psym N _ _) L L :- std.exists L (named N), !.
+add S L R :- std.append L [S] R.
+
+pred named string, psym.
+named N (psym N _ _).
+
+% [syms F L R]: R is L then the symbols of F not in L, in order of first
+% occurrence (tsyms: the same for a term).
+pred syms form, list psym -> list psym.
+syms (neg A) L R :- !, syms A L R.
+syms (and A B) L R :- !, syms A L L1, syms B L1 R.
+syms (or A B) L R :- !, syms A L L1, syms B L1 R.
+syms (imp A B) L R :- !, syms A L L1, syms B L1 R.
+syms (iff A B) L R :- !, syms A L L1, syms B L1 R.
+syms (all B) L R :- !, pi x\ syms (B x) L R.
+syms (ex B) L R :- !, pi x\ syms (B x) L R.
+syms top L L :- !.
+syms bot L L :- !.
+syms A L R :- constant A H Args, !, std.length Args N,
+  add (psym {rname H} N tt) L L1, std.fold Args L1 tsyms R.
+
+pred tsyms any, list psym -> list psym.
+tsyms T L L :- name T, !.
+tsyms T L R :- constant T H Args, std.length Args N,
+  add (psym {rname H} N ff) L L1, std.fold Args L1 tsyms R.
+
+% [arrows N S R]: R is "T -> ... -> T -> S", N arrows.
+pred arrows int, string -> string.
+arrows 0 S S :- !.
+arrows N S R :- N1 is N - 1, arrows N1 S R1, R is "T -> " ^ R1.
+
+% [out-sym S]: the section variable of the symbol S.
+pred out-sym psym.
+out-sym (psym N K P) :- if (P = tt) (Ty = "Prop") (Ty = "T"),
+  out "Variable ", out N, out " : ", out {arrows K Ty}, out ".\n".
+
+% [vname X S]: the bound variable X is printed S (given by quant).
+pred vname any -> string.
+
+% [pf N F]: prints F in Rocq syntax, N variables bound above (pt: a term).
+pred pf int, form.
+pf _ top :- out "True".
+pf _ bot :- out "False".
+pf N (neg A) :- out "~ ", pf N A.
+pf N (and A B) :- out "(", pf N A, out " /\\ ", pf N B, out ")".
+pf N (or A B) :- out "(", pf N A, out " \\/ ", pf N B, out ")".
+pf N (imp A B) :- out "(", pf N A, out " -> ", pf N B, out ")".
+pf N (iff A B) :- out "(", pf N A, out " <-> ", pf N B, out ")".
+pf N (all B) :- quant "forall" N B.
+pf N (ex B) :- quant "exists" N B.
+pf _ A :- pt A.
+
+% [quant Q N B]: prints the quantifier Q on the bound variable xN of B.
+pred quant string, int, (any -> form).
+quant Q N B :- X is "x" ^ {std.any->string N}, N1 is N + 1,
+  out "(", out Q, out " ", out X, out " : T, ",
+  (pi x\ vname x X ==> pf N1 (B x)), out ")".
+
+pred pt any.
+pt T :- vname T S, !, out S.
+pt T :- constant T H [], !, out {rname H}.
+pt T :- constant T H Args, out "(", out {rname H},
+  std.forall Args out-arg, out ")".
+
+% [out-arg T]: an argument: a space, then T.
+pred out-arg any.
+out-arg T :- out " ", pt T.
+
+% [tactic-file Tactic File]: the file of the tactic.
+pred tactic-file string -> string.
+tactic-file "nanoi" "MesonNanoI".
+tactic-file "nanoi_kripke" "MesonNanoIKripke".
+
+pred rocqfo list string.
+rocqfo [Stage] :- rocqfo [Stage, "nanoi"].
+rocqfo [Stage, Tactic] :-
+  tactic-file Tactic File,
+  schedule Stage Set, problem-for Set Name F, !,
+  out "(* ", out Name, out ", stage ", out Stage, out ", tactic ", out Tactic,
+  out " (nanobench/rocqfo.elpi) *)\n",
+  out "From elpi Require Import elpi.\nFrom Meson Require Import ", out File, out ".\n\n",
+  out "Section Problem.\nVariable T : Type.\nVariable t0 : T.\n",
+  std.forall {syms F []} out-sym,
+  out "\nLemma ok :\n  ", pf 0 F, out ".\n",
+  out "Proof. ", out Tactic, out " stage \"", out Stage, out "\". Qed.\n\nEnd Problem.\n".

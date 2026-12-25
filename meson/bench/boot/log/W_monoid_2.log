@@ -1,0 +1,45 @@
+WHY mathcomp.boot.monoid.comm1g equation
+WHY mathcomp.boot.monoid.commgXVg view
+WHY mathcomp.boot.monoid.group_closedV hidden forall
+WHY mathcomp.boot.monoid.group_closedM hidden forall
+WHY mathcomp.boot.monoid.gsimp hidden forall
+WHY mathcomp.boot.monoid.gnorm hidden forall
+WHY mathcomp.boot.monoid.isMultiplicative.gmulfM hidden forall
+WHY mathcomp.boot.monoid.gmulfM connected
+WHY mathcomp.boot.monoid.Multiplicative_isUMagmaMorphism.gmulf1 equation
+WHY mathcomp.boot.monoid.gmulf1 conversion
+WHY mathcomp.boot.monoid.isUMagmaMorphism.monoid_morphism_subproof 
+other(monoid_morphism)
+WHY mathcomp.boot.monoid.isGroupMorphism.gmulfF hidden forall
+WHY mathcomp.boot.monoid.Builders_83.gmulf1 hidden forall
+WHY mathcomp.boot.monoid.Builders_83.gmulfM hidden forall
+WHY mathcomp.boot.monoid.can2_gmulfM hidden forall
+WHY mathcomp.boot.monoid.gmulf_commute hidden forall
+WHY mathcomp.boot.monoid.gmulf_eq1 bool
+WHY mathcomp.boot.monoid.gmulfXn hidden forall
+WHY mathcomp.boot.monoid.gmulfV hidden forall
+WHY mathcomp.boot.monoid.gmulfF hidden forall
+WHY mathcomp.boot.monoid.gmulf_inj hidden forall
+WHY mathcomp.boot.monoid.gmulfXVn hidden forall
+WHY mathcomp.boot.monoid.gmulfJ hidden forall
+WHY mathcomp.boot.monoid.gmulfR hidden forall
+WHY mathcomp.boot.monoid.mul_fun_gmulf1 hidden forall
+WHY mathcomp.boot.monoid.isMulClosed.gpredM hidden forall
+WHY mathcomp.boot.monoid.isMul1Closed.gpred1 other(is_true)
+WHY mathcomp.boot.monoid.isInvClosed.gpredVr hidden forall
+WHY mathcomp.boot.monoid.gpredM connected
+WHY mathcomp.boot.monoid.gpred1 connected
+WHY mathcomp.boot.monoid.gpredVr connected
+WHY mathcomp.boot.monoid.gpred_prod hidden forall
+WHY mathcomp.boot.monoid.gpredXn hidden forall
+WHY mathcomp.boot.monoid.gpredV view
+WHY mathcomp.boot.monoid.gpredF hidden forall
+WHY mathcomp.boot.monoid.gpredFC hidden forall
+WHY mathcomp.boot.monoid.gpredMr view
+WHY mathcomp.boot.monoid.gpredMl view
+WHY mathcomp.boot.monoid.gpredFr hidden forall
+WHY mathcomp.boot.monoid.gpredFl hidden forall
+WHY mathcomp.boot.monoid.isSubMagma.valM_subproof hidden forall
+WHY mathcomp.boot.monoid.valM_subproof conversion
+WHY mathcomp.boot.monoid.SubChoice_isSubMagma.mulg_closed_subproof 
+hidden forall

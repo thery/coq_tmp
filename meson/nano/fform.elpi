@@ -1,0 +1,123 @@
+% fform: what the translators of first-order certificates share,
+% nanocheck/tofcheck.elpi (nano, checker fcheck, MesonFCheck.v) and
+% nano/toficheck.elpi (nanoi, checker ficheck, MesonFICheck.v): the
+% formulas of the checkers, their tree (positions, polarities, kinds of
+% the nodes), symbol names and the Rocq syntax of formulas.  Each
+% predicate names its counterpart in MesonFCheck.v.
+
+% ------------------------------------------------------------ formulas
+
+data rterm.                                % term (MesonFTerm.v)
+symb tvar : int -> rterm.
+symb tfun : int -> list rterm -> rterm.
+
+data rform.                                % fform
+symb qatom : int -> list rterm -> rform.
+symb qtop, qbot : rform.
+symb qand, qor, qimp : rform -> rform -> rform.
+symb qall, qex : rform -> rform.
+
+typeabbrev rpos (list bool).               % pos
+
+% [var-index C T N I]: the bound variable T is the element I of C
+% (counting from N), its de Bruijn index.
+pred var-index list any, any, int -> int.
+var-index [X|_] T N N :- X == T, !.
+var-index [_|C] T N M :- N1 is N + 1, var-index C T N1 M.
+
+% [add-name N L L1]: L1 is L with the symbol name N at the end, if it is
+% not in L (symbols are numbered by their first occurrence).
+pred add-name string, list string -> list string.
+add-name N L L :- std.mem! L N, !.
+add-name N L R :- std.append L [N] R.
+
+% ------------------------------------------------------------------ tree
+
+% The formula being checked (the root has polarity 0, ff).
+pred tree -> rform.
+
+% [at X P R]: the node at X is R^P (sub).
+pred at rpos -> bool, rform.
+at X P R :- tree T, at-from ff T X P R.
+
+pred at-from bool, rform, rpos -> bool, rform.
+at-from P R [] P R.
+at-from P R [D|X] P' R' :- child P R D Q S, at-from Q S X P' R'.
+
+% [child P R D Q S]: the child D of R^P is S^Q (child).
+pred child bool, rform, bool -> bool, rform.
+child P (qand A _) ff P A.
+child P (qand _ B) tt P B.
+child P (qor A _) ff P A.
+child P (qor _ B) tt P B.
+child P (qimp A _) ff Q A :- flipb P Q.
+child P (qimp _ B) tt P B.
+child P (qall A) ff P A.
+child P (qex A) ff P A.
+
+pred flipb bool -> bool.
+flipb ff tt.
+flipb tt ff.
+
+data nk.
+symb k-lit, k-true, k-none, k-alpha, k-beta, k-gamma, k-delta : nk.
+
+% [kind-of P R K]: kind_of.
+pred kind-of bool, rform -> nk.
+kind-of _ (qatom _ _) k-lit :- !.
+kind-of ff qtop k-true :- !.
+kind-of tt qbot k-true :- !.
+kind-of tt (qand _ _) k-alpha :- !.
+kind-of ff (qor _ _) k-alpha :- !.
+kind-of ff (qimp _ _) k-alpha :- !.
+kind-of ff (qand _ _) k-beta :- !.
+kind-of tt (qor _ _) k-beta :- !.
+kind-of tt (qimp _ _) k-beta :- !.
+kind-of tt (qall _) k-gamma :- !.
+kind-of ff (qex _) k-gamma :- !.
+kind-of ff (qall _) k-delta :- !.
+kind-of tt (qex _) k-delta :- !.
+kind-of _ _ k-none.
+
+pred kind-at rpos -> nk.
+kind-at X K :- at X P R, kind-of P R K.
+
+% [pref X E]: the position X is above E (pref).
+pred pref rpos, rpos.
+pref [] _.
+pref [D|X] [D|E] :- pref X E.
+
+% ----------------------------------------------------------- Rocq syntax
+
+pred out string.
+out S :- output std_out S.
+
+% [out-list P Xs]: prints the Rocq list of Xs, each printed by P.
+pred out-list (pred A), list A.
+out-list _ [] :- out "[::]".
+out-list P [X|Xs] :- out "[:: ", P X, std.forall Xs (out-next P), out "]".
+
+% [out-next P X]: prints X with P, after a separator.
+pred out-next (pred A), A.
+out-next P X :- out "; ", P X.
+
+pred out-bool bool.
+out-bool ff :- out "false".
+out-bool tt :- out "true".
+
+pred out-int int.
+out-int N :- out {std.any->string N}.
+
+pred out-term rterm.
+out-term (tvar I) :- out "(TVar ", out-int I, out ")".
+out-term (tfun F Ts) :- out "(TFun ", out-int F, out " ", out-list out-term Ts, out ")".
+
+pred out-form rform.
+out-form (qatom K Ts) :- out "(QAtom ", out-int K, out " ", out-list out-term Ts, out ")".
+out-form qtop :- out "QTop".
+out-form qbot :- out "QBot".
+out-form (qand A B) :- out "(QAnd ", out-form A, out " ", out-form B, out ")".
+out-form (qor A B) :- out "(QOr ", out-form A, out " ", out-form B, out ")".
+out-form (qimp A B) :- out "(QImp ", out-form A, out " ", out-form B, out ")".
+out-form (qall A) :- out "(QAll ", out-form A, out ")".
+out-form (qex A) :- out "(QEx ", out-form A, out ")".

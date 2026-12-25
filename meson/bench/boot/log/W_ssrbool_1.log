@@ -1,0 +1,51 @@
+WHY Corelib.ssr.ssrbool.introF bool
+WHY Corelib.ssr.ssrbool.introN bool
+WHY Corelib.ssr.ssrbool.introNf bool
+WHY Corelib.ssr.ssrbool.introTn other(is_true)
+WHY Corelib.ssr.ssrbool.introFn bool
+WHY Corelib.ssr.ssrbool.elimT other
+WHY Corelib.ssr.ssrbool.elimF other
+WHY Corelib.ssr.ssrbool.elimN other
+WHY Corelib.ssr.ssrbool.elimNf other
+WHY Corelib.ssr.ssrbool.elimTn other
+WHY Corelib.ssr.ssrbool.elimFn other
+WHY Corelib.ssr.ssrbool.appP other
+WHY Corelib.ssr.ssrbool.sameP bool
+WHY Corelib.ssr.ssrbool.decPcases other
+WHY Corelib.ssr.ssrbool.rwP other
+WHY Corelib.ssr.ssrbool.rwP2 other
+WHY Corelib.ssr.ssrbool.impliesPn other
+WHY Corelib.ssr.ssrbool.unlessP hidden forall
+WHY Corelib.ssr.ssrbool.classicP hidden forall
+WHY Corelib.ssr.ssrbool.classic_bind connected
+WHY Corelib.ssr.ssrbool.classic_EM hidden forall
+WHY Corelib.ssr.ssrbool.classic_pick hidden forall
+WHY Corelib.ssr.ssrbool.classic_imply hidden forall
+WHY Corelib.ssr.ssrbool.classic_sigW hidden forall
+WHY Corelib.ssr.ssrbool.and3_ind connected
+WHY Corelib.ssr.ssrbool.and4_ind connected
+WHY Corelib.ssr.ssrbool.and5_ind connected
+WHY Corelib.ssr.ssrbool.or3_ind connected
+WHY Corelib.ssr.ssrbool.or4_ind connected
+WHY Corelib.ssr.ssrbool.pair_andP other
+WHY Corelib.ssr.ssrbool.andbT hidden forall
+WHY Corelib.ssr.ssrbool.andbF hidden forall
+WHY Corelib.ssr.ssrbool.andbb hidden forall
+WHY Corelib.ssr.ssrbool.andbC hidden forall
+WHY Corelib.ssr.ssrbool.andbA hidden forall
+WHY Corelib.ssr.ssrbool.andbCA hidden forall
+WHY Corelib.ssr.ssrbool.andbAC hidden forall
+WHY Corelib.ssr.ssrbool.andbACA hidden forall
+WHY Corelib.ssr.ssrbool.orbF hidden forall
+WHY Corelib.ssr.ssrbool.orbb hidden forall
+WHY Corelib.ssr.ssrbool.orbC hidden forall
+WHY Corelib.ssr.ssrbool.orbA hidden forall
+WHY Corelib.ssr.ssrbool.orbCA hidden forall
+WHY Corelib.ssr.ssrbool.orbAC hidden forall
+WHY Corelib.ssr.ssrbool.orbACA hidden forall
+WHY Corelib.ssr.ssrbool.andbN bool
+WHY Corelib.ssr.ssrbool.andNb bool
+WHY Corelib.ssr.ssrbool.orbN bool
+WHY Corelib.ssr.ssrbool.orNb bool
+WHY Corelib.ssr.ssrbool.andb_orl hidden forall
+WHY Corelib.ssr.ssrbool.andb_orr hidden forall

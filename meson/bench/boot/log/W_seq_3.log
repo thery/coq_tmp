@@ -1,0 +1,46 @@
+WHY mathcomp.boot.seq.forall_cons view
+WHY mathcomp.boot.seq.exists_cons view
+WHY mathcomp.boot.seq.mem_cat hidden forall
+WHY mathcomp.boot.seq.mem_rcons hidden forall
+WHY mathcomp.boot.seq.mem_head conversion
+WHY mathcomp.boot.seq.mem_last hidden forall
+WHY mathcomp.boot.seq.mem_behead hidden forall
+WHY mathcomp.boot.seq.mem_belast hidden forall
+WHY mathcomp.boot.seq.mem_nth hidden forall
+WHY mathcomp.boot.seq.mem_take bool
+WHY mathcomp.boot.seq.mem_drop bool
+WHY mathcomp.boot.seq.last_eq view
+WHY mathcomp.boot.seq.allss view
+WHY mathcomp.boot.seq.mem_filter view
+WHY mathcomp.boot.seq.eq_in_filter hidden forall
+WHY mathcomp.boot.seq.eq_in_find hidden forall
+WHY mathcomp.boot.seq.eq_in_count equation
+WHY mathcomp.boot.seq.eq_in_all bool
+WHY mathcomp.boot.seq.eq_in_has bool
+WHY mathcomp.boot.seq.eq_has_r view
+WHY mathcomp.boot.seq.eq_all_r hidden forall
+WHY mathcomp.boot.seq.has_sym view
+WHY mathcomp.boot.seq.has_pred1 hidden forall
+WHY mathcomp.boot.seq.all_pred1_constant view
+WHY mathcomp.boot.seq.all_pred1_nseq bool
+WHY mathcomp.boot.seq.mem_nseq bool
+WHY mathcomp.boot.seq.cat_uniq hidden forall
+WHY mathcomp.boot.seq.uniq_catC hidden forall
+WHY mathcomp.boot.seq.uniq_catCA hidden forall
+WHY mathcomp.boot.seq.filter_uniq view
+WHY mathcomp.boot.seq.rot_uniq bool
+WHY mathcomp.boot.seq.rev_uniq hidden forall
+WHY mathcomp.boot.seq.count_uniq_mem view
+WHY mathcomp.boot.seq.filter_pred1_uniq view
+WHY mathcomp.boot.seq.size_undup connected
+WHY mathcomp.boot.seq.mem_undup view
+WHY mathcomp.boot.seq.undup_uniq hidden forall
+WHY mathcomp.boot.seq.undup_id view
+WHY mathcomp.boot.seq.ltn_size_undup bool
+WHY mathcomp.boot.seq.filter_undup bool
+WHY mathcomp.boot.seq.undup_nil hidden forall
+WHY mathcomp.boot.seq.undup_cat bool
+WHY mathcomp.boot.seq.undup_rcons hidden forall
+WHY mathcomp.boot.seq.count_undup equation
+WHY mathcomp.boot.seq.nth_index view
+WHY mathcomp.boot.seq.index_inj hidden forall

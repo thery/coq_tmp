@@ -1,0 +1,36 @@
+WHY mathcomp.boot.nmodule.Algebra.rpredB hidden forall
+WHY mathcomp.boot.nmodule.Algebra.rpredBC bool
+WHY mathcomp.boot.nmodule.Algebra.rpredMNn hidden forall
+WHY mathcomp.boot.nmodule.Algebra.rpredDr bool
+WHY mathcomp.boot.nmodule.Algebra.rpredDl bool
+WHY mathcomp.boot.nmodule.Algebra.rpredBr bool
+WHY mathcomp.boot.nmodule.Algebra.rpredBl bool
+WHY mathcomp.boot.nmodule.Algebra.zmodClosedP hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isSubBaseAddUMagma.valD0_subproof 
+other(nmod_morphism)
+WHY mathcomp.boot.nmodule.Algebra.valD0_subproof conversion
+WHY 
+mathcomp.boot.nmodule.Algebra.SubChoice_isSubAddUMagma.addumagma_closed_subproof 
+other(addumagma_closed)
+WHY mathcomp.boot.nmodule.Algebra.Builders_150.addrC hidden forall
+WHY mathcomp.boot.nmodule.Algebra.Builders_150.add0r hidden forall
+WHY mathcomp.boot.nmodule.Algebra.Builders_150.valD0 hidden forall
+WHY 
+mathcomp.boot.nmodule.Algebra.SubChoice_isSubNmodule.nmod_closed_subproof 
+other(addumagma_closed)
+WHY mathcomp.boot.nmodule.Algebra.Builders_162.addrA hidden forall
+WHY mathcomp.boot.nmodule.Algebra.isSubZmodule.valB_subproof hidden forall
+WHY mathcomp.boot.nmodule.Algebra.Builders_173.valD0 hidden forall
+WHY 
+mathcomp.boot.nmodule.Algebra.SubNmodule_isSubZmodule.oppr_closed_subproof 
+hidden forall
+WHY mathcomp.boot.nmodule.Algebra.Builders_178.addNr hidden forall
+WHY 
+mathcomp.boot.nmodule.Algebra.SubChoice_isSubZmodule.zmod_closed_subproof 
+other(zmod_closed)
+WHY mathcomp.boot.nmodule.ffunMnE equation
+WHY mathcomp.boot.nmodule.sum_ffunE equation
+WHY mathcomp.boot.nmodule.sum_ffun hidden forall
+WHY mathcomp.boot.nmodule.fst_is_zmod_morphism other(nmod_morphism)
+WHY mathcomp.boot.nmodule.snd_is_zmod_morphism other(nmod_morphism)
+WHY mathcomp.boot.nmodule.natrE equation

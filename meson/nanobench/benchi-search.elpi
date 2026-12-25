@@ -1,0 +1,8 @@
+% Driver of nanoi-search for the translated TPTP problems (runi.sh with
+% SEARCH=1, which makes each problem file accumulate benchi-search instead
+% of benchi): benchi-driver.elpi's [run Stage].
+
+accumulate "../nano/nanoi-search".
+accumulate benchi-driver.
+
+proves Set F :- nanoi-with Set F.

@@ -1,0 +1,120 @@
+AXFOR mathcomp.boot.nmodule.Algebra.commuteT lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.mulr0n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.mulr1n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.mulr2n alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.mulrSS alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.subrr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.subrK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.oppr_eq0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.subr_eq lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.subr_eq0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.addr_eq0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.eqr_opp lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.eqr_oppLR lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.sumrN lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.zmod_closedN lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.zmod_closedD lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+File "./bench/boot/P_nmodule.v", line 51, characters 88-136:
+Warning: Reference Algebra.can2_semi_additive is deprecated
+since mathcomp 2.5.0. use `can2_nmod_morphism` instead
+[deprecated-reference-since-mathcomp-2.5.0,deprecated-since-mathcomp-2.5.0,deprecated-reference,deprecated,default]
+File "./bench/boot/P_nmodule.v", line 51, characters 88-136:
+Warning: Reference Algebra.can2_semi_additive is deprecated
+since mathcomp 2.5.0. use `can2_nmod_morphism` instead
+[deprecated-reference-since-mathcomp-2.5.0,deprecated-since-mathcomp-2.5.0,deprecated-reference,deprecated,default]
+AXFOR mathcomp.boot.nmodule.Algebra.can2_semi_additive lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+File "./bench/boot/P_nmodule.v", line 54, characters 83-126:
+Warning: Reference Algebra.can2_additive is deprecated since mathcomp 2.5.0.
+use `can2_zmod_morphism` instead
+[deprecated-reference-since-mathcomp-2.5.0,deprecated-since-mathcomp-2.5.0,deprecated-reference,deprecated,default]
+File "./bench/boot/P_nmodule.v", line 54, characters 83-126:
+Warning: Reference Algebra.can2_additive is deprecated since mathcomp 2.5.0.
+use `can2_zmod_morphism` instead
+[deprecated-reference-since-mathcomp-2.5.0,deprecated-since-mathcomp-2.5.0,deprecated-reference,deprecated,default]
+AXFOR mathcomp.boot.nmodule.Algebra.can2_additive lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.opp_is_zmod_morphism lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.rpred0D lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.rpredNr lemmas
+Closed under the global context
+AXFOR mathcomp.boot.nmodule.Algebra.valD lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.val0 lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.valB lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.Algebra.valN lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.ffun_addrC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.ffun_addrA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.ffun_add0r lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.ffun_addNr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.pair_addrC lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.pair_addrA lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.pair_add0r lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.pair_addNr lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.natr0E alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.nmodule.natrDE alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P

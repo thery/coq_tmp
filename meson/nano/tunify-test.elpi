@@ -1,0 +1,33 @@
+% Otten's T-string unification in nanoi against his tunify: the number of
+% solutions of [tunify S [] T] on equations, as counted with SWI-Prolog on
+% nanocopi20_swi.pl.  [a V b] = [W b] has none: it is not an
+% equation between T-strings (b has the predecessors [a V] and [W]), and
+% such equations do not arise when, as in nanoCoP-i, all prefix variables
+% are unbound until the final unification.
+
+accumulate nanoi.
+
+% [case Name S T N]: tunify S [] T has N solutions (a, b, c constants).
+pred case -> string, pstr, pstr, int.
+case "aVb=Wb" [A, V_, B] [W_, B] 0 :- consts A B _.
+case "Wb=aVb" [W_, B] [A, V_, B] 0 :- consts A B _.
+case "aVbc=Wc" [A, V_, B, C] [W_, C] 1 :- consts A B C.
+case "Vb=aW" [V_, B] [A, W_] 1 :- consts A B _.
+case "aV=Wb" [A, V_] [W_, B] 1 :- consts A B _.
+case "aVbX=Wb" [A, V_, B, X_] [W_, B] 1 :- consts A B _.
+case "WbX=aVb" [W_, B, X_] [A, V_, B] 1 :- consts A B _.
+case "VX=ab" [V_, X_] [A, B] 3 :- consts A B _.
+case "aVX=Wbc" [A, V_, X_] [W_, B, C] 3 :- consts A B C.
+case "VbX=aWc" [V_, B, X_] [A, W_, C] 1 :- consts A B C.
+
+% Three prefix constants.
+pred consts -> pre, pre, pre.
+consts (pc [left] []) (pc [right] []) (pc [left, left] []).
+
+pred main list string.
+main _ :- std.forall {std.findall (case _ _ _ _)} check-case.
+
+pred check-case (pred).
+check-case (case Name S T N) :-
+  std.findall (tunify S [] T) L, std.length L M,
+  if (M = N) (print Name "ok" M) (print Name "DIFFERENT" M "expected" N).

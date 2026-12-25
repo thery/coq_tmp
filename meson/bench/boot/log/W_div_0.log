@@ -1,0 +1,49 @@
+WHY mathcomp.boot.div.edivn_eq view
+WHY mathcomp.boot.div.modn_def equation
+WHY mathcomp.boot.div.edivn_def equation
+WHY mathcomp.boot.div.divn_eq equation
+WHY mathcomp.boot.div.div0n equation
+WHY mathcomp.boot.div.mod0n equation
+WHY mathcomp.boot.div.divn_small equation
+WHY mathcomp.boot.div.divnMDl hidden forall
+WHY mathcomp.boot.div.mulnK hidden forall
+WHY mathcomp.boot.div.expnB bool
+WHY mathcomp.boot.div.modn1 equation
+WHY mathcomp.boot.div.divn1 hidden forall
+WHY mathcomp.boot.div.divnn hidden forall
+WHY mathcomp.boot.div.divnMl hidden forall
+WHY mathcomp.boot.div.divnMr hidden forall
+WHY mathcomp.boot.div.ltn_mod bool
+WHY mathcomp.boot.div.leq_divM equation
+WHY mathcomp.boot.div.leq_mod equation
+WHY mathcomp.boot.div.leq_div other(is_true)
+WHY mathcomp.boot.div.ltn_ceil bool
+WHY mathcomp.boot.div.ltn_divLR view
+WHY mathcomp.boot.div.leq_divRL bool
+WHY mathcomp.boot.div.ltn_Pdiv bool
+WHY mathcomp.boot.div.divn_gt0 hidden forall
+WHY mathcomp.boot.div.leq_div2r bool
+WHY mathcomp.boot.div.leq_div2l bool
+WHY mathcomp.boot.div.edivnD hidden forall
+WHY mathcomp.boot.div.divnD hidden forall
+WHY mathcomp.boot.div.modnD hidden forall
+WHY mathcomp.boot.div.leqDmod hidden forall
+WHY mathcomp.boot.div.divnB view
+WHY mathcomp.boot.div.modnB hidden forall
+WHY mathcomp.boot.div.edivnB equation
+WHY mathcomp.boot.div.leq_divDl equation
+WHY mathcomp.boot.div.geq_divBl hidden forall
+WHY mathcomp.boot.div.divnMA hidden forall
+WHY mathcomp.boot.div.modn_small equation
+WHY mathcomp.boot.div.modn_mod bool
+WHY mathcomp.boot.div.modnMDl hidden forall
+WHY mathcomp.boot.div.muln_modr hidden forall
+WHY mathcomp.boot.div.muln_modl hidden forall
+WHY mathcomp.boot.div.modn_divl hidden forall
+WHY mathcomp.boot.div.modnMl hidden forall
+WHY mathcomp.boot.div.modnDml hidden forall
+WHY mathcomp.boot.div.modnDmr hidden forall
+WHY mathcomp.boot.div.eqn_modDl view
+WHY mathcomp.boot.div.eqn_modDr hidden forall
+WHY mathcomp.boot.div.modnMml hidden forall
+WHY mathcomp.boot.div.modnMmr hidden forall

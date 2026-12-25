@@ -1,0 +1,4 @@
+Tactic call corelib_ssrbool.or4P.619 l1 ran for 0.03 secs (0.03u,0.s) (failure)
+Tactic call corelib_ssrbool.or4P.619 alone ran for 0.074 secs (0.073u,0.s) (failure)
+Error: The constructor PredType (in type predType) is expected to be applied to 2 arguments while it is actually applied to 1 argument.
+EXIT 1

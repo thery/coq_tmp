@@ -1,0 +1,41 @@
+WHY mathcomp.boot.fintype.leq_image_card equation
+WHY mathcomp.boot.fintype.card_in_image view
+WHY mathcomp.boot.fintype.leq_card_in equation
+WHY mathcomp.boot.fintype.card_preim hidden forall
+WHY mathcomp.boot.fintype.eq_card_subproof view
+WHY mathcomp.boot.fintype.inj_card_onto view
+WHY mathcomp.boot.fintype.inj_card_bij equation
+WHY mathcomp.boot.fintype.bij_eq_card hidden forall
+WHY mathcomp.boot.fintype.eq_image hidden forall
+WHY mathcomp.boot.fintype.eq_invF hidden forall
+WHY mathcomp.boot.fintype.card_unit equation
+WHY mathcomp.boot.fintype.bool_enumP hidden forall
+WHY mathcomp.boot.fintype.card_bool equation
+WHY mathcomp.boot.fintype.void_enumP hidden forall
+WHY mathcomp.boot.fintype.card_void equation
+WHY mathcomp.boot.fintype.option_enumP hidden forall
+WHY mathcomp.boot.fintype.card_option equation
+WHY mathcomp.boot.fintype.pcan_enumP hidden forall
+WHY mathcomp.boot.fintype.codom_val view
+WHY mathcomp.boot.fintype.Builders_26.mem_sub_enum hidden forall
+WHY mathcomp.boot.fintype.Builders_26.sub_enum_uniq equation
+WHY mathcomp.boot.fintype.Builders_26.val_sub_enum hidden forall
+WHY mathcomp.boot.fintype.card_sub hidden forall
+WHY mathcomp.boot.fintype.ssvalP other(is_true)
+WHY mathcomp.boot.fintype.mem_seq_sub_enum hidden forall
+WHY mathcomp.boot.fintype.val_seq_sub_enum view
+WHY mathcomp.boot.fintype.seq_sub_pickleK hidden forall
+WHY mathcomp.boot.fintype.seq_sub_axiom hidden forall
+WHY mathcomp.boot.fintype.seq_subE equation
+WHY mathcomp.boot.fintype.card_seq_sub equation
+WHY mathcomp.boot.fintype.ordinal_ind other
+WHY mathcomp.boot.fintype.ltn_ord other(is_true)
+WHY mathcomp.boot.fintype.val_ord_enum view
+WHY mathcomp.boot.fintype.mem_ord_enum bool
+WHY mathcomp.boot.fintype.val_enum_ord equation
+WHY mathcomp.boot.fintype.size_enum_ord equation
+WHY mathcomp.boot.fintype.card_ord equation
+WHY mathcomp.boot.fintype.nth_enum_ord equation
+WHY mathcomp.boot.fintype.index_enum_ord equation
+WHY mathcomp.boot.fintype.mask_enum_ord hidden forall
+WHY mathcomp.boot.fintype.enum_ord0 view

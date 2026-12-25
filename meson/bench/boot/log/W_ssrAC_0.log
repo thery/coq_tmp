@@ -1,0 +1,9 @@
+WHY mathcomp.boot.ssrAC.Pos.nat_of_succ_bin equation
+WHY mathcomp.boot.ssrAC.Pos.eqb_eq bool
+WHY mathcomp.boot.ssrAC.AC.syntax_ind connected
+WHY mathcomp.boot.ssrAC.AC.serial_Op equation
+WHY mathcomp.boot.ssrAC.AC.env_ind connected
+WHY mathcomp.boot.ssrAC.AC.pos_set_pos equation
+WHY mathcomp.boot.ssrAC.AC.set_pos_trecE equation
+WHY mathcomp.boot.ssrAC.AC.count_memE view
+WHY mathcomp.boot.ssrAC.AC.proof view

@@ -1,0 +1,38 @@
+WHY mathcomp.boot.div.divn_pred hidden forall
+WHY mathcomp.boot.div.modn_pred view
+WHY mathcomp.boot.div.edivn_pred hidden forall
+WHY mathcomp.boot.div.gcdnE equation
+WHY mathcomp.boot.div.gcdnn hidden forall
+WHY mathcomp.boot.div.gcdnC hidden forall
+WHY mathcomp.boot.div.gcd0n hidden forall
+WHY mathcomp.boot.div.gcdn0 hidden forall
+WHY mathcomp.boot.div.gcd1n hidden forall
+WHY mathcomp.boot.div.dvdn_gcdr bool
+WHY mathcomp.boot.div.gcdn_gt0 bool
+WHY mathcomp.boot.div.gcdnMDl hidden forall
+WHY mathcomp.boot.div.gcdnMl hidden forall
+WHY mathcomp.boot.div.expn_min view
+WHY mathcomp.boot.div.egcd0n equation
+WHY mathcomp.boot.div.dvdn_gcd view
+WHY mathcomp.boot.div.gcdnAC view
+WHY mathcomp.boot.div.muln_gcdr hidden forall
+WHY mathcomp.boot.div.muln_gcdl hidden forall
+WHY mathcomp.boot.div.gcdn_def view
+WHY mathcomp.boot.div.lcmnC hidden forall
+WHY mathcomp.boot.div.lcm1n hidden forall
+WHY mathcomp.boot.div.lcmn_gt0 bool
+WHY mathcomp.boot.div.muln_lcmr hidden forall
+WHY mathcomp.boot.div.muln_lcml hidden forall
+WHY mathcomp.boot.div.lcmnA hidden forall
+WHY mathcomp.boot.div.dvdn_lcml equation
+WHY mathcomp.boot.div.dvdn_lcm hidden forall
+WHY mathcomp.boot.div.lcmnMl equation
+WHY mathcomp.boot.div.expn_max view
+WHY mathcomp.boot.div.coprime1n hidden forall
+WHY mathcomp.boot.div.coprimen1 hidden forall
+WHY mathcomp.boot.div.coprime_sym hidden forall
+WHY mathcomp.boot.div.coprime_modl bool
+WHY mathcomp.boot.div.coprime_modr bool
+WHY mathcomp.boot.div.coprime2n bool
+WHY mathcomp.boot.div.coprimeSn bool
+WHY mathcomp.boot.div.coprimePn other(is_true)

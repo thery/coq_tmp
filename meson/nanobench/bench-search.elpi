@@ -1,0 +1,7 @@
+% Driver of nano-search (nanorun -search): the query is [tptp-problem Name
+% F, run-problem Name Set F], tptp-problem being a builtin of nanorun.
+
+accumulate "../nano/nano-search".
+accumulate bench-driver.
+
+proves Set F :- nano-set Set F.

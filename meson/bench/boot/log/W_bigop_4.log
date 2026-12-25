@@ -1,0 +1,45 @@
+WHY mathcomp.boot.bigop.big_if view
+WHY mathcomp.boot.bigop.partition_big view
+WHY mathcomp.boot.bigop.big_enum_val equation
+WHY mathcomp.boot.bigop.big_enum_rank equation
+WHY mathcomp.boot.bigop.big_sub_cond view
+WHY mathcomp.boot.bigop.big_sub equation
+WHY mathcomp.boot.bigop.exchange_big_dep_nat hidden forall
+File "./bench/boot/log/W_bigop_4.v", line 12, characters 92-610:
+Error: Anomaly "in retyping: Not a sort."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.bigop.sub_le_big_seq why
+WHY mathcomp.boot.bigop.sub_le_big_seq_cond hidden forall
+WHY mathcomp.boot.bigop.uniq_sub_le_big view
+WHY mathcomp.boot.bigop.uniq_sub_le_big_cond hidden forall
+WHY mathcomp.boot.bigop.idem_sub_le_big hidden forall
+WHY mathcomp.boot.bigop.idem_sub_le_big_cond hidden forall
+WHY mathcomp.boot.bigop.le_big_ord view
+WHY mathcomp.boot.bigop.subset_le_big view
+WHY mathcomp.boot.bigop.le_big_nat_cond view
+WHY mathcomp.boot.bigop.le_big_ord_cond hidden forall
+WHY mathcomp.boot.bigop.eq_bigl_supp equation
+WHY mathcomp.boot.bigop.perm_big_supp_cond view
+WHY mathcomp.boot.bigop.perm_big_supp equation
+WHY mathcomp.boot.bigop.big_distrl hidden forall
+WHY mathcomp.boot.bigop.big_distr_big_dep view
+WHY mathcomp.boot.bigop.bigA_distr_big_dep view
+WHY mathcomp.boot.bigop.bigA_distr_bigA view
+WHY mathcomp.boot.bigop.big_has bool
+WHY mathcomp.boot.bigop.big_all bool
+WHY mathcomp.boot.bigop.big_has_cond bool
+WHY mathcomp.boot.bigop.big_all_cond bool
+WHY mathcomp.boot.bigop.big_bool hidden forall
+WHY mathcomp.boot.bigop.big_orE view
+WHY mathcomp.boot.bigop.big_andE view
+WHY mathcomp.boot.bigop.sum_nat_const hidden forall
+WHY mathcomp.boot.bigop.sum1_count hidden forall
+WHY mathcomp.boot.bigop.prod_nat_const equation
+WHY mathcomp.boot.bigop.sum_nat_const_nat hidden forall
+WHY mathcomp.boot.bigop.prod_nat_const_nat equation
+WHY mathcomp.boot.bigop.telescope_sumn_in view
+WHY mathcomp.boot.bigop.telescope_sumn view
+WHY mathcomp.boot.bigop.leqif_sum bool
+WHY mathcomp.boot.bigop.leq_sum connected
+WHY mathcomp.boot.bigop.sumnB hidden forall

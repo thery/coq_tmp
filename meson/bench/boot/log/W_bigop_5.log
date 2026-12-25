@@ -1,0 +1,16 @@
+WHY mathcomp.boot.bigop.sum_nat_eq0 hidden forall
+WHY mathcomp.boot.bigop.sum_nat_seq_eq0 hidden forall
+WHY mathcomp.boot.bigop.sum_nat_seq_neq0 hidden forall
+WHY mathcomp.boot.bigop.sum_nat_seq_eq1 view
+WHY mathcomp.boot.bigop.prod_nat_seq_eq0 hidden forall
+WHY mathcomp.boot.bigop.prod_nat_seq_neq0 hidden forall
+WHY mathcomp.boot.bigop.prod_nat_seq_eq1 hidden forall
+WHY mathcomp.boot.bigop.prod_nat_seq_neq1 hidden forall
+WHY mathcomp.boot.bigop.leq_prod connected
+WHY mathcomp.boot.bigop.prodn_cond_gt0 bool
+WHY mathcomp.boot.bigop.gt0_prodn_seq hidden forall
+WHY mathcomp.boot.bigop.leq_bigmax_seq view
+WHY mathcomp.boot.bigop.leq_bigmax other(is_true)
+WHY mathcomp.boot.bigop.bigmax_eq_arg view
+WHY mathcomp.boot.bigop.biglcmn_sup equation
+WHY mathcomp.boot.bigop.biggcdn_inf equation

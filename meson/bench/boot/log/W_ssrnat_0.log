@@ -1,0 +1,24 @@
+WHY mathcomp.boot.ssrnat.succn_inj hidden forall
+WHY mathcomp.boot.ssrnat.addn0 view
+WHY mathcomp.boot.ssrnat.addnS view
+WHY mathcomp.boot.ssrnat.addnCA hidden forall
+WHY mathcomp.boot.ssrnat.addnC hidden forall
+WHY mathcomp.boot.ssrnat.addn_eq0 bool
+WHY mathcomp.boot.ssrnat.addn_eq1 bool
+WHY mathcomp.boot.ssrnat.eqn_add2l bool
+WHY mathcomp.boot.ssrnat.eqn_add2r hidden forall
+WHY mathcomp.boot.ssrnat.addnI view
+WHY mathcomp.boot.ssrnat.addIn hidden forall
+WHY mathcomp.boot.ssrnat.subn0 hidden forall
+WHY mathcomp.boot.ssrnat.subnn hidden forall
+WHY mathcomp.boot.ssrnat.subn1 equation
+WHY mathcomp.boot.ssrnat.subn2 equation
+WHY mathcomp.boot.ssrnat.subnDl equation
+WHY mathcomp.boot.ssrnat.subnDr hidden forall
+WHY mathcomp.boot.ssrnat.subnDA equation
+WHY mathcomp.boot.ssrnat.leq0n conversion
+WHY mathcomp.boot.ssrnat.ltn0Sn conversion
+WHY mathcomp.boot.ssrnat.leqnn other(is_true)
+WHY mathcomp.boot.ssrnat.leqnSn other(is_true)
+WHY mathcomp.boot.ssrnat.leq_pred connected
+WHY mathcomp.boot.ssrnat.leqSpred connected

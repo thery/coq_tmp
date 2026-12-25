@@ -1,0 +1,57 @@
+WHY mathcomp.boot.bigop.big_nat_recl equation
+WHY mathcomp.boot.bigop.big_mkord hidden forall
+WHY mathcomp.boot.bigop.big_mknat hidden forall
+WHY mathcomp.boot.bigop.big_nat_widen view
+WHY mathcomp.boot.bigop.big_ord_widen_cond equation
+WHY mathcomp.boot.bigop.big_ord_widen equation
+WHY mathcomp.boot.bigop.big_ord_widen_leq hidden forall
+WHY mathcomp.boot.bigop.big_ord0 hidden forall
+WHY mathcomp.boot.bigop.big_mask_tuple equation
+WHY mathcomp.boot.bigop.big_mask equation
+WHY mathcomp.boot.bigop.big_tnth hidden forall
+WHY mathcomp.boot.bigop.big_tuple conversion
+WHY mathcomp.boot.bigop.big_ord_narrow_cond view
+WHY mathcomp.boot.bigop.big_ord_narrow_cond_leq equation
+WHY mathcomp.boot.bigop.big_ord_narrow equation
+WHY mathcomp.boot.bigop.big_ord_narrow_leq equation
+WHY mathcomp.boot.bigop.big_nseq_cond equation
+WHY mathcomp.boot.bigop.big_const_seq equation
+WHY mathcomp.boot.bigop.big_const equation
+WHY mathcomp.boot.bigop.big_const_nat equation
+WHY mathcomp.boot.bigop.big_const_ord equation
+WHY mathcomp.boot.bigop.big_seq1_id equation
+WHY mathcomp.boot.bigop.big_nat1_id equation
+File "./bench/boot/log/W_bigop_2.v", line 29, characters 93-372:
+Error:
+Anomaly
+"File "pretyping/evarconv.ml", line 162, characters 33-39: Assertion failed."
+Please report at http://rocq-prover.org/bugs/.
+
+ANOMALY-SKIP mathcomp.boot.bigop.big_pred1_eq_id why
+WHY mathcomp.boot.bigop.big_pred1_id equation
+WHY mathcomp.boot.bigop.big_const_idem equation
+WHY mathcomp.boot.bigop.big_id_idem hidden forall
+WHY mathcomp.boot.bigop.opCA_subproof hidden forall
+WHY mathcomp.boot.bigop.big_rem_AC view
+WHY mathcomp.boot.bigop.big_undup hidden forall
+WHY mathcomp.boot.bigop.perm_big view
+WHY mathcomp.boot.bigop.big_enum hidden forall
+WHY mathcomp.boot.bigop.big_uniq hidden forall
+WHY mathcomp.boot.bigop.bigD1 hidden forall
+WHY mathcomp.boot.bigop.bigD1_seq hidden forall
+WHY mathcomp.boot.bigop.big_image_cond hidden forall
+WHY mathcomp.boot.bigop.big_image hidden forall
+WHY mathcomp.boot.bigop.cardD1x hidden forall
+WHY mathcomp.boot.bigop.reindex_omap view
+WHY mathcomp.boot.bigop.reindex_onto hidden forall
+WHY mathcomp.boot.bigop.reindex hidden forall
+WHY mathcomp.boot.bigop.big_enum_val_cond view
+WHY mathcomp.boot.bigop.big_enum_rank_cond hidden forall
+WHY mathcomp.boot.bigop.big_nat_rev hidden forall
+WHY mathcomp.boot.bigop.big_rev_mkord hidden forall
+WHY mathcomp.boot.bigop.big_mkcond_idem hidden forall
+WHY mathcomp.boot.bigop.big_mkcondr_idem equation
+WHY mathcomp.boot.bigop.big_rmcond_idem hidden forall
+WHY mathcomp.boot.bigop.big_rmcond_in_idem hidden forall
+WHY mathcomp.boot.bigop.big_cat_idem hidden forall
+WHY mathcomp.boot.bigop.big_allpairs_dep_idem equation

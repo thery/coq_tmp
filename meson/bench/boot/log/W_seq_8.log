@@ -1,0 +1,57 @@
+WHY mathcomp.boot.seq.pmap_sub_uniq conversion
+WHY mathcomp.boot.seq.size_iota equation
+WHY mathcomp.boot.seq.iotaD hidden forall
+WHY mathcomp.boot.seq.iotaDl equation
+WHY mathcomp.boot.seq.nth_iota hidden forall
+WHY mathcomp.boot.seq.mem_iota hidden forall
+WHY mathcomp.boot.seq.iota_uniq bool
+WHY mathcomp.boot.seq.take_iota equation
+WHY mathcomp.boot.seq.drop_iota hidden forall
+WHY mathcomp.boot.seq.filter_iota_ltn view
+WHY mathcomp.boot.seq.filter_iota_leq view
+WHY mathcomp.boot.seq.size_mkseq equation
+WHY mathcomp.boot.seq.mkseqS hidden forall
+WHY mathcomp.boot.seq.nth_mkseq equation
+WHY mathcomp.boot.seq.mkseq_nth hidden forall
+WHY mathcomp.boot.seq.map_nth_iota0 view
+WHY mathcomp.boot.seq.map_nth_iota view
+WHY mathcomp.boot.seq.mkseq_uniq bool
+WHY mathcomp.boot.seq.foldr_cat equation
+WHY mathcomp.boot.seq.foldr_map equation
+WHY mathcomp.boot.seq.sumn_ncons hidden forall
+WHY mathcomp.boot.seq.sumn_nseq hidden forall
+WHY mathcomp.boot.seq.sumn_cat hidden forall
+WHY mathcomp.boot.seq.sumn_count equation
+WHY mathcomp.boot.seq.sumn_rcons hidden forall
+WHY mathcomp.boot.seq.perm_sumn hidden forall
+WHY mathcomp.boot.seq.sumn_rot hidden forall
+WHY mathcomp.boot.seq.sumn_rev hidden forall
+WHY mathcomp.boot.seq.sumn_set_nth view
+WHY mathcomp.boot.seq.sumn_set_nth_ltn view
+WHY mathcomp.boot.seq.sumn_set_nth0 hidden forall
+WHY mathcomp.boot.seq.foldl_rev equation
+WHY mathcomp.boot.seq.foldl_cat hidden forall
+WHY mathcomp.boot.seq.foldl_foldr equation
+WHY mathcomp.boot.seq.size_pairmap equation
+WHY mathcomp.boot.seq.pairmap_cat equation
+WHY mathcomp.boot.seq.nth_pairmap equation
+WHY mathcomp.boot.seq.size_scanl equation
+WHY mathcomp.boot.seq.scanl_cat equation
+WHY mathcomp.boot.seq.scanl_rcons equation
+WHY mathcomp.boot.seq.nth_cons_scanl equation
+WHY mathcomp.boot.seq.nth_scanl equation
+WHY mathcomp.boot.seq.scanlK hidden forall
+WHY mathcomp.boot.seq.pairmapK hidden forall
+WHY mathcomp.boot.seq.zip_unzip equation
+WHY mathcomp.boot.seq.unzip1_zip equation
+WHY mathcomp.boot.seq.unzip2_zip equation
+WHY mathcomp.boot.seq.size1_zip equation
+WHY mathcomp.boot.seq.size2_zip equation
+WHY mathcomp.boot.seq.size_zip equation
+WHY mathcomp.boot.seq.zip_cat equation
+WHY mathcomp.boot.seq.nth_zip equation
+WHY mathcomp.boot.seq.nth_zip_cond bool
+WHY mathcomp.boot.seq.zip_rcons equation
+WHY mathcomp.boot.seq.rev_zip equation
+WHY mathcomp.boot.seq.all2E hidden forall
+WHY mathcomp.boot.seq.zip_map equation

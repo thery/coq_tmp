@@ -1,0 +1,8 @@
+# Configurations of meson for bench/run2multi.sh: one per line,
+# NAME<tab>tags of the meson calls ("-": none).  The first four have the
+# equality axioms off, "all" is the defaults.
+base	nounfold noviews noconv noeq
+unfold	noviews noconv noeq
+views	nounfold noconv noeq
+conv	nounfold noviews noeq
+all	-

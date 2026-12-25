@@ -1,0 +1,764 @@
+% First-order certificates of nano (Otten's nanoCoP 2.0 in λProlog,
+% nano/nano.elpi) as certificates of the Rocq checker
+% fcheck (MesonFCheck.v), printed as Rocq terms.
+%
+% fcheck walks the formula tree: a node is named by its position (a list
+% of booleans, root first, false for the first child), an instance of a
+% clause by a position and a substitution giving ground terms to the γ
+% nodes above it (by position).  nano's certificate names clauses by
+% their index in its matrix and gives the values of their variables;
+% [fcert F C R O T] rebuilds fcheck's walk from it.  The indices are mapped to
+% positions by replaying nano's numbering (bm) on the formula tree; the
+% extension clauses are recomputed with fcheck's own [isibs] and their
+% elements are given the proofs of nano's certificate, found by position
+% (matrix elements) or by literal (literals); nano's lemmas become
+% fcheck's FLem steps (expanded, the proof of the literal reused being
+% translated again at the new place, only when no FLem step fits); a beta
+% node one of whose children holds a literal of the path gets FBetaOne
+% when proving both children fails (nanoCoP's step into a one-clause
+% matrix that is not a whole child of the beta node).
+% The formulas, their tree, the symbol tables and the Rocq syntax of
+% formulas are shared with toficheck (nano/fform.elpi).
+accumulate "../nano/nano".
+accumulate "../nano/fform".
+
+% ------------------------------------------------------------- Rocq data
+
+% Ground terms are shared in a table, as in fcheck: a value is the default
+% or an entry, an entry the Skolem term of a δ node (the values of the
+% quantifiers above it) or a function symbol applied to entries.
+data gt.
+symb gdef : gt.
+symb gobj : int -> gt.
+data oent.
+symb osk : rpos -> list gt -> oent.  % the position reversed (fast comparisons)
+symb oapp : int -> list gt -> oent.
+
+typeabbrev subst (list (pair rpos gt)).
+
+data fcert.
+symb ftrue : fcert.
+symb fconn : rpos -> subst -> list fcert -> fcert.
+symb falpha : bool -> fcert -> fcert.
+symb fbeta : fcert -> fcert -> fcert.
+symb fbetaone : bool -> fcert -> fcert.
+symb fgamma : gt -> fcert -> fcert.
+symb fdelta : fcert -> fcert.
+symb flem : int -> int -> rpos -> fcert.
+
+% The value of a variable left free by the search.
+symb fdefault : ind.
+
+% Symbols given by number (the Rocq tactic nano, MesonNano.v): the
+% predicate K and the function K applied to their arguments, named "p:K"
+% and "f:K" in the tables.
+symb pa : int -> list ind -> form.
+symb fa : int -> list ind -> ind.
+
+pred pname int -> string.
+pname K S :- S is "p:" ^ {std.any->string K}.
+
+pred fname int -> string.
+fname K S :- S is "f:" ^ {std.any->string K}.
+
+% ---------------------------------------------------------------- symbols
+
+% Function and predicate symbols, numbered by their first occurrence.
+pred fsym -> string, int.
+pred psym -> string, int.
+pred ndefault -> int.
+
+% [collect F Fs0 Ps0 Fs Ps]: the function and predicate symbols of F
+% added to Fs0 and Ps0 (in order of first occurrence).
+pred collect form, list string, list string -> list string, list string.
+collect top F0 P0 F P :- !, collect true___ F0 P0 F P.
+collect bot F0 P0 F P :- !, collect false___ F0 P0 F P.
+collect (neg A) F0 P0 F P :- !, collect A F0 P0 F P.
+collect (and A B) F0 P0 F P :- !, collect A F0 P0 F1 P1, collect B F1 P1 F P.
+collect (or A B) F0 P0 F P :- !, collect A F0 P0 F1 P1, collect B F1 P1 F P.
+collect (imp A B) F0 P0 F P :- !, collect A F0 P0 F1 P1, collect B F1 P1 F P.
+collect (iff A B) F0 P0 F P :- !, collect A F0 P0 F1 P1, collect B F1 P1 F P.
+collect (all B) F0 P0 F P :- !, pi x\ collect (B x) F0 P0 F P.
+collect (ex B) F0 P0 F P :- !, pi x\ collect (B x) F0 P0 F P.
+collect (pa K Args) F0 P0 F P :- !,
+  add-name {pname K} P0 P, std.fold Args F0 collect-term F.
+collect A F0 P0 F P :- constant A H Args, !,
+  add-name {std.any->string H} P0 P, std.fold Args F0 collect-term F.
+
+pred collect-term any, list string -> list string.
+collect-term T F F :- name T, !.
+collect-term (fa K Args) F0 F :- !,
+  add-name {fname K} F0 F1, std.fold Args F1 collect-term F.
+collect-term T F0 F :- constant T H Args, !,
+  add-name {std.any->string H} F0 F1, std.fold Args F1 collect-term F.
+
+% [symbols Fs Ps Hs]: the clauses fsym, psym and ndefault of the symbols.
+pred symbols list string, list string -> list (pred).
+symbols Fs Ps Hs :-
+  number Fs 0 fsym NF H1, number Ps 0 psym _ H2,
+  std.append H1 [ndefault NF | H2] Hs.
+
+pred number list string, int, (pred string, int) -> int, list (pred).
+number [] N _ N [].
+number [S|Ss] N P M [P S N|Hs] :- N1 is N + 1, number Ss N1 P M Hs.
+
+% ---------------------------------------------------------------- reification
+
+% [reify Xs F R]: R is F with de Bruijn variables (Xs: the bound variables,
+% innermost first); top, bot, ¬ and ⇔ are read as nano reads them.
+pred reify list any, form -> rform.
+reify C top R :- !, reify C (imp true___ true___) R.
+reify C bot R :- !, reify C (and false___ (neg false___)) R.
+reify C (neg A) (qimp R qbot) :- !, reify C A R.
+reify C (iff A B) R :- !, reify C (and (imp A B) (imp B A)) R.
+reify C (and A B) (qand RA RB) :- !, reify C A RA, reify C B RB.
+reify C (or A B) (qor RA RB) :- !, reify C A RA, reify C B RB.
+reify C (imp A B) (qimp RA RB) :- !, reify C A RA, reify C B RB.
+reify C (all B) (qall R) :- !, pi x\ reify [x|C] (B x) R.
+reify C (ex B) (qex R) :- !, pi x\ reify [x|C] (B x) R.
+reify C (pa K Args) (qatom N Ts) :- !, psym {pname K} N, std.map Args (rterm C) Ts.
+reify C A (qatom N Ts) :- constant A H Args, !,
+  psym {std.any->string H} N, std.map Args (rterm C) Ts.
+
+pred rterm list any, any -> rterm.
+rterm C T (tvar I) :- name T, !, var-index C T 0 I.
+rterm C (fa K Args) (tfun N Ts) :- !, fsym {fname K} N, std.map Args (rterm C) Ts.
+rterm C T (tfun N Ts) :- constant T H Args, fsym {std.any->string H} N,
+  std.map Args (rterm C) Ts.
+
+% ------------------------------------------------------- the table
+
+% The table of entries: a list with an unbound tail, extended in place.
+% Backtracking removes the entries added in the abandoned branch, together
+% with every term that refers to them; the table so holds the entries of
+% the final walk, which computes the environments of all the leaves.
+pred objtab -> list oent.
+
+% [obj-get K J]: J is the index of the entry K, added at the end if it is
+% not in the table: its references are then earlier (wf_obj).
+pred obj-get oent -> int.
+obj-get K J :- objtab T, obj-find T K 0 J.
+
+pred obj-find list oent, oent, int -> int.
+obj-find L K N N :- var L, !, L = [K|_].
+obj-find [K|_] K N N :- !.
+obj-find [_|L] K N J :- N1 is N + 1, obj-find L K N1 J.
+
+% [close-tab L]: the table L, its tail set to [].
+pred close-tab list oent.
+close-tab L :- var L, !, L = [].
+close-tab [_|L] :- close-tab L.
+
+% [mk-fun F Gs G]: G is the entry of F applied to Gs.
+pred mk-fun int, list gt -> gt.
+mk-fun F Gs (gobj J) :- obj-get (oapp F Gs) J.
+
+% [gterm T G]: G is the ground term T of a certificate; a free variable
+% is set to fdefault ([ground-cert] sets them first).  nano's terms are
+% DAGs (x(k+1) = f(x_k, x_k): 2^k nodes as a tree), so the walk keeps the
+% subterms already converted, found again by a unification probe, which
+% Elpi answers at once on the same subterm in memory: each shared subterm
+% is converted once.  The terms are ground, so the probe binds nothing.
+pred gterm any -> gt.
+gterm T G :- gterm-m T [] G _.
+
+kind gmemo type.
+type gm any -> gt -> gmemo.
+
+pred gterm-m any, list gmemo -> gt, list gmemo.
+gterm-m T M G M :- var T, !, T = fdefault, ndefault N, mk-fun N [] G.
+gterm-m fdefault M G M :- !, ndefault N, mk-fun N [] G.
+gterm-m T M G M :- gmemo-find M T G, !.
+gterm-m T M (gobj J) [gm T (gobj J)|M1] :- T = sk I Xs, !,
+  dpos I Q, gterm-ms Xs M Gs M1, sk-env Q Gs E, obj-get (osk {std.rev Q} E) J.
+gterm-m T M G [gm T G|M1] :- T = fa K Args, !,
+  fsym {fname K} N, gterm-ms Args M Gs M1, mk-fun N Gs G.
+gterm-m T M G [gm T G|M1] :- constant T H Args, fsym {std.any->string H} N,
+  gterm-ms Args M Gs M1, mk-fun N Gs G.
+
+pred gterm-ms list any, list gmemo -> list gt, list gmemo.
+gterm-ms [] M [] M.
+gterm-ms [T|Ts] M [G|Gs] M2 :- gterm-m T M G M1, gterm-ms Ts M1 Gs M2.
+
+pred gmemo-find list gmemo, any -> gt.
+gmemo-find [gm K G0|M] T G :- if (not (not (K = T))) (G = G0) (gmemo-find M T G).
+
+% [ground-cert C]: the variables that nano's certificate C leaves free (the
+% variables of its clause copies) are set to fdefault, as [gterm] reads
+% them, before any conversion.
+pred ground-cert cert.
+ground-cert (c-start _ Vs Cs) :- !, ground-vals Vs, std.forall Cs ground-cert.
+ground-cert (c-dec _ Vs Cs) :- !, ground-vals Vs, std.forall Cs ground-cert.
+ground-cert (c-ext _ _ _ _ Vs Cs) :- !, ground-vals Vs, std.forall Cs ground-cert.
+ground-cert _.
+
+pred ground-vals list ind.
+ground-vals Vs :- std.forall Vs (v\ if (var v) (v = fdefault) true).
+
+% [sk-env Q Gs E]: E, the values of the quantifiers above the δ node at Q
+% when the γ nodes above it have the values Gs (innermost first): the
+% key of its Skolem term (fcheck's genv).
+pred sk-env rpos, list gt -> list gt.
+sk-env Q Gs E :- tree T, skw [] ff T Q {std.rev Gs} [] E.
+
+pred skw rpos, bool, rform, rpos, list gt, list gt -> list gt.
+skw _ _ _ [] _ E E.
+skw RPre P R [D|X] Gs E0 E :-
+  kind-of P R K, skstep K RPre Gs E0 Gs1 E1,
+  child P R D Q S, skw [D|RPre] Q S X Gs1 E1 E.
+
+pred skstep nk, rpos, list gt, list gt -> list gt, list gt.
+skstep k-gamma _ [G|Gs] E Gs [G|E] :- !.
+skstep k-delta RPre Gs E Gs [gobj J|E] :- !, obj-get (osk RPre E) J.
+skstep _ _ Gs E Gs E.
+
+% [gatom A K Ts]: the ground atom A.
+pred gatom form -> int, list gt.
+gatom (pa J Args) K Ts :- !, psym {pname J} K, std.map Args gterm Ts.
+gatom A K Ts :- constant A H Args, psym {std.any->string H} K, std.map Args gterm Ts.
+
+pred pol-bool pol -> bool.
+pol-bool p0 ff.
+pol-bool p1 tt.
+
+% ------------------------------------------------------------ nodes
+
+pred snoc rpos, bool -> rpos.
+snoc X D Y :- std.append X [D] Y.
+
+% Node classes of nano's matrix (nano reads ¬A as A with the other
+% polarity; fcheck has ¬A = A ⇒ ⊥).
+pred neg-node rform.
+neg-node (qimp _ qbot).
+
+% A node inside a clause that is not an element of it: a β node, a ¬, a δ.
+pred in-clause-node bool, rform.
+in-clause-node _ R :- neg-node R, !.
+in-clause-node P R :- kind-of P R k-beta, !.
+in-clause-node P R :- kind-of P R k-delta.
+
+% A node where a clause starts (below a matrix): a β node or a literal.
+pred clause-node bool, rform.
+clause-node _ R :- neg-node R, !, fail.
+clause-node P R :- kind-of P R K, (K = k-beta ; K = k-lit), !.
+
+% ------------------------------------------------------- nano's numbering
+
+pred cpos -> int, rpos.           % clause index -> position
+pred dpos -> int, rpos.           % δ index -> position (Skolem symbol)
+
+% [num RX P R I Hs0 I1 Hs]: Hs0 after the indices I to I1 - 1 of nano's bm
+% for the node R^P at the position X (RX: X reversed), as clauses cpos and
+% dpos (in reverse order).
+% No occurs check: binds only fresh outputs, to data of the input.
+:nooc
+pred num rpos, bool, rform, int, list (pred) -> int, list (pred).
+num RX P (qimp A qbot) I Hs0 I1 Hs :- !, flipb P Q, num [ff|RX] Q A I Hs0 I1 Hs.
+num RX P R I Hs0 I1 Hs :- kind-of P R K, num-kind K RX P R I Hs0 I1 Hs.
+
+:nooc
+pred num-kind nk, rpos, bool, rform, int, list (pred) -> int, list (pred).
+num-kind k-gamma RX P R I Hs0 I1 Hs :- child P R ff Q S, num [ff|RX] Q S I Hs0 I1 Hs.
+num-kind k-delta RX P R I Hs0 I1 Hs :-
+  std.rev RX X, child P R ff Q S, I2 is I + 1, num [ff|RX] Q S I2 [dpos I X|Hs0] I1 Hs.
+num-kind k-alpha RX P R I Hs0 I1 Hs :-
+  child P R ff Q0 S0, child P R tt Q1 S1,
+  num [ff|RX] Q0 S0 I Hs0 I2 Hs1, num [tt|RX] Q1 S1 I2 Hs1 I1 Hs.
+num-kind k-beta RX P R I Hs0 I1 Hs :-
+  std.rev RX X, I2 is I + 1, I3 is I + 2,
+  child P R ff Q0 S0, child P R tt Q1 S1,
+  num [ff|RX] Q0 S0 I3 [cpos I2 X|Hs0] I4 Hs1, num [tt|RX] Q1 S1 I4 Hs1 I1 Hs.
+num-kind k-lit RX _ _ I Hs0 I1 [cpos I2 X|Hs0] :- std.rev RX X, I2 is I + 1, I1 is I + 2.
+
+% ------------------------------------------------------- environments
+
+% [look S Q V]: the value of the γ node at Q in S (fcheck's look).
+pred look subst, rpos -> gt.
+look [pr Q V|_] Q V :- !.
+look [_|S] Q V :- look S Q V.
+look [] _ gdef.
+
+% [genv S X E]: fcheck's genv: the values of all quantifiers above X in
+% the instance S, innermost first (a δ node gives the entry of its Skolem
+% term, added to the table).  The walks below keep the position reversed
+% (RPre) and build it only where needed: the formulas are deep (premises
+% nested to the right).
+pred genv subst, rpos -> list gt.
+genv S X E :- tree T, envw S [] ff T X [] E.
+
+pred envw subst, rpos, bool, rform, rpos, list gt -> list gt.
+envw _ _ _ _ [] E E.
+envw S RPre P R [D|X] E0 E :-
+  kind-of P R K, estep K S RPre E0 E1,
+  child P R D P1 R1, envw S [D|RPre] P1 R1 X E1 E.
+
+pred estep nk, subst, rpos, list gt -> list gt.
+estep k-gamma S RPre E [V|E] :- !, std.rev RPre Pre, look S Pre V.
+estep k-delta _ RPre E [gobj J|E] :- !, obj-get (osk RPre E) J.
+estep _ _ _ E E.
+
+% [tsubst E T G]: fcheck's gsubst (the applications added to the table).
+pred tsubst list gt, rterm -> gt.
+tsubst E (tvar I) G :- !, if (std.nth I E G0) (G = G0) (G = gdef).
+tsubst E (tfun F Ts) G :- std.map Ts (tsubst E) Gs, mk-fun F Gs G.
+
+% [lit-at X S P K Ts]: the literal at X in the instance S: polarity P,
+% ground atom K Ts.
+pred lit-at rpos, subst -> bool, int, list gt.
+lit-at X S P K Ts :- at X P (qatom K Us), genv S X E, std.map Us (tsubst E) Ts.
+
+% ------------------------------------------------------- clauses
+
+% [estart X E C]: the clause node X lies in the matrix element that starts
+% at E (the root for a top-level clause), an element of the clause C
+% (none at the top level).
+data optpos.
+symb none : optpos.
+symb some : rpos -> optpos.
+
+pred estart rpos -> rpos, optpos.
+estart X E C :- tree T, es-m [] ff T X [] none E C.
+
+% Matrix mode: from the element start towards the clause node (RY: the
+% position reversed).
+pred es-m rpos, bool, rform, rpos, rpos, optpos -> rpos, optpos.
+es-m _ _ _ [] E C E C :- !.
+es-m RY P R Rest E C E' C' :- clause-node P R, !,
+  std.rev RY Y, es-c RY P R Rest E (some Y) E' C'.
+es-m RY P R [D|Rest] E C E' C' :- child P R D Q S, es-m [D|RY] Q S Rest E C E' C'.
+
+% Clause mode: inside the clause, from a node of the clause.
+pred es-c rpos, bool, rform, rpos, rpos, optpos -> rpos, optpos.
+es-c _ _ _ [] E C E C :- !.
+es-c RY P R [D|Rest] E C E' C' :-
+  child P R D Q S,
+  if (in-clause-node Q S) (es-c [D|RY] Q S Rest E C E' C')
+     (std.rev [D|RY] Y1, es-m [D|RY] Q S Rest Y1 C E' C').
+
+% [gammas E X Gs]: the positions of the γ nodes from E (included) to X.
+pred gammas rpos, rpos -> list rpos.
+gammas E X Gs :- std.append E Rest X, at E P R, gw {std.rev E} P R Rest Gs.
+
+pred gw rpos, bool, rform, rpos -> list rpos.
+gw _ _ _ [] [].
+gw RY P R [D|Rest] Gs :- child P R D Q S, gw [D|RY] Q S Rest Gs1,
+  if (kind-of P R k-gamma) (std.rev RY Y, Gs = [Y|Gs1]) (Gs = Gs1).
+
+% [elems X Es]: the elements of the clause structure at X.
+pred elems rpos -> list rpos.
+elems X Es :- at X P R, elems-node X P R Es.
+
+pred elems-node rpos, bool, rform -> list rpos.
+elems-node _ P R [] :- kind-of P R k-true, !.
+elems-node X P R Es :- in-clause-node P R, !,
+  snoc X ff X0, at X0 P0 R0, elems-node X0 P0 R0 E0,
+  if (not (neg-node R), child P R tt _ _) (snoc X tt X1, elems X1 E1) (E1 = []),
+  std.append E0 E1 Es.
+elems-node X _ _ [X].
+
+% ------------------------------------------------------- the walk
+
+% A literal of the path: position, instance, polarity, ground atom.
+data pentry.
+symb pe : rpos -> subst -> bool -> int -> list gt -> pentry.
+
+% The literals closed before in the clauses above: key, proof, and the
+% clause (position, instance) whose element the literal is.
+pred lemma-cert -> bool, int, list gt, cert, rpos, subst.
+
+% The clause (position, instance) whose elements are being proved.
+pred cur-clause -> rpos, subst.
+
+% [cert-key C P K Ts]: C closes the literal of polarity P and atom K Ts.
+pred cert-key cert -> bool, int, list gt.
+cert-key (c-red Q A) P K Ts :- pol-bool Q QB, flipb QB P, gatom A K Ts.
+cert-key (c-ext Q A _ _ _ _) P K Ts :- pol-bool Q QB, flipb QB P, gatom A K Ts.
+cert-key (c-lem Q A) P K Ts :- pol-bool Q P, gatom A K Ts.
+
+% [lemmas Cs H S Ls]: the literals closed by Cs, elements of the clause H
+% of the instance S, lemmas for what follows.
+pred lemmas list cert, rpos, subst -> list (pred).
+lemmas [] _ _ [].
+lemmas [C|Cs] H S [lemma-cert P K Ts C H S|Ls] :-
+  (C = c-red _ _ ; C = c-ext _ _ _ _ _ _), !, cert-key C P K Ts, lemmas Cs H S Ls.
+lemmas [_|Cs] H S Ls :- lemmas Cs H S Ls.
+
+% [pick X S Cs C Before]: C, in Cs after the certificates Before, proves
+% the element at X of the instance S.
+pred pick rpos, subst, list cert -> cert, list cert.
+pick X S Cs C Before :- kind-at X k-lit, !, lit-at X S P K Ts,
+  if (std.exists Cs (lem-of P K Ts), pick-dup X S P K Ts Cs C0 B0) (C = C0, Before = B0)
+     (pick-lit P K Ts Cs C Before).
+pick X _ Cs C Before :- pick-dec X Cs C Before.
+
+% [lem-of P K Ts C]: C is a lemma step for the literal of polarity P and
+% atom K Ts.
+pred lem-of bool, int, list gt, cert.
+lem-of P K Ts (c-lem Q A) :- cert-key (c-lem Q A) P K Ts.
+
+% [pick-dup X S P K Ts Cs C Before]: when the clause has several elements
+% with the literal of X (polarity P, atom K Ts), nano proves them in its
+% order of the elements, the first ones by lemma steps: the element X,
+% number I among them in that order, gets the certificate number I among
+% those of Cs for that literal.
+pred pick-dup rpos, subst, bool, int, list gt, list cert -> cert, list cert.
+pick-dup X S P K Ts Cs C Before :-
+  cur-clause H _, !, nano-elems H Es,
+  std.filter Es (e\ kind-at e k-lit, lit-at e S P K Ts) Ds,
+  std.length Ds ND, ND > 1, index-of-pos Ds X 0 I, nth-match I P K Ts Cs C Before.
+
+pred index-of-pos list rpos, rpos, int -> int.
+index-of-pos [X|_] X I I :- !.
+index-of-pos [_|Xs] X I J :- I1 is I + 1, index-of-pos Xs X I1 J.
+
+% [nth-match I P K Ts Cs C Before]: C is the certificate number I (from 0)
+% of Cs for the literal, after the certificates Before.
+pred nth-match int, bool, int, list gt, list cert -> cert, list cert.
+nth-match 0 P K Ts [C|_] C [] :- cert-key C P K Ts, !.
+nth-match I P K Ts [D|Cs] C [D|Before] :- cert-key D P K Ts, !,
+  I1 is I - 1, nth-match I1 P K Ts Cs C Before.
+nth-match I P K Ts [D|Cs] C [D|Before] :- nth-match I P K Ts Cs C Before.
+
+% [nano-elems X Es]: the elements of the clause structure at X in nano's
+% order: at each beta node, the child with fewer paths first, the first
+% child when they have as many (bm, fewer-first in nano-core.elpi).
+pred nano-elems rpos -> list rpos.
+nano-elems X Es :- at X P R, nano-elems-node X P R Es.
+
+pred nano-elems-node rpos, bool, rform -> list rpos.
+nano-elems-node _ P R [] :- kind-of P R k-true, !.
+nano-elems-node X P R Es :- in-clause-node P R, !,
+  snoc X ff X0, nano-elems X0 E0,
+  if (not (neg-node R), child P R tt Q1 S1)
+     (snoc X tt X1, nano-elems X1 E1, child P R ff Q0 S0,
+      paths Q0 S0 N0, paths Q1 S1 N1,
+      if (N0 > N1) (std.append E1 E0 Es) (std.append E0 E1 Es))
+     (Es = E0).
+nano-elems-node X _ _ [X].
+
+% [paths P R N]: the node R^P has N paths (a float, as nano's bm).
+pred paths bool, rform -> float.
+paths P (qimp A qbot) N :- !, flipb P Q, paths Q A N.
+paths P R N :- kind-of P R K, paths-kind K P R N.
+
+pred paths-kind nk, bool, rform -> float.
+paths-kind k-lit _ _ 1.0.
+paths-kind k-gamma P R N :- child P R ff Q S, paths Q S N.
+paths-kind k-delta P R N :- child P R ff Q S, paths Q S N.
+paths-kind k-alpha P R N :-
+  child P R ff Q0 S0, child P R tt Q1 S1, paths Q0 S0 N0, paths Q1 S1 N1, N is N0 * N1.
+paths-kind k-beta P R N :-
+  child P R ff Q0 S0, child P R tt Q1 S1, paths Q0 S0 N0, paths Q1 S1 N1, N is N0 + N1.
+
+pred pick-lit bool, int, list gt, list cert -> cert, list cert.
+pick-lit P K Ts [C|_] C [] :- cert-key C P K Ts, !.
+pick-lit P K Ts [D|Cs] C [D|Before] :- pick-lit P K Ts Cs C Before.
+
+pred pick-dec rpos, list cert -> cert, list cert.
+pick-dec X [c-dec I Vs D|_] (c-dec I Vs D) [] :- cpos I Y, pref X Y, !.
+pick-dec X [D|Cs] C [D|Before] :- pick-dec X Cs C Before.
+
+% [bstruct X S Path Cs T]: T proves the clause structure at X of the
+% instance S, its elements proved by the certificates Cs.
+pred bstruct rpos, subst, list pentry, list cert -> fcert.
+bstruct X S Path Cs T :- at X P R, bnode X P R S Path Cs T.
+
+pred bnode rpos, bool, rform, subst, list pentry, list cert -> fcert.
+bnode _ P R _ _ _ ftrue :- kind-of P R k-true, !.
+bnode X tt (qimp _ qbot) S Path Cs (fbeta T ftrue) :- !,
+  snoc X ff X0, bstruct X0 S Path Cs T.
+bnode X ff (qimp _ qbot) S Path Cs (falpha ff T) :- !,
+  snoc X ff X0, bstruct X0 S Path Cs T.
+bnode X P R S Path Cs (fbeta T0 T1) :- kind-of P R k-beta,
+  snoc X ff X0, snoc X tt X1, bstruct X0 S Path Cs T0, bstruct X1 S Path Cs T1, !.
+% A beta node one of whose children the path takes (a literal of the path
+% lies there): only that child is proved (nanoCoP's step into a one-clause
+% matrix that is not a whole child of the beta node).
+bnode X P R S Path Cs (fbetaone D T) :- kind-of P R k-beta, !,
+  std.mem [ff, tt] D, covered Path S X D, snoc X D XD, bstruct XD S Path Cs T, !.
+bnode X P R S Path Cs (fdelta T) :- kind-of P R k-delta, !,
+  snoc X ff X0, bstruct X0 S Path Cs T.
+bnode X _ _ S Path Cs T :-
+  pick X S Cs C Before, !, cur-clause H SH, !, lemmas Before H SH Ls,
+  Ls ==> elem X S Path C T.
+
+% [down X Y S Vs Path Cs T]: T proves the element at X of the instance S
+% by its clause at Y below X, whose γ variables (from X to Y) are Vs and
+% whose elements are proved by Cs.
+pred down rpos, rpos, subst, list any, list pentry, list cert -> fcert.
+down X Y S Vs Path Cs T :-
+  std.append X Rest Y, at X P R, down-w {std.rev X} P R Rest S Vs Path Cs T.
+
+% [down-w RX P R Rest ...]: the same from the node R^P at X (RX: X
+% reversed), Rest being the way from X to Y.
+pred down-w rpos, bool, rform, rpos, subst, list any,
+  list pentry, list cert -> fcert.
+down-w RX _ _ [] S [] Path Cs T :- !,
+  std.rev RX Y, cur-clause Y S ==> bstruct Y S Path Cs T.
+down-w RX P R [D|Rest] S Vs Path Cs T :-
+  kind-of P R K, child P R D Q U, down-kind K D RX R S Vs Path Cs [D|RX] Q U Rest T.
+
+pred down-kind nk, bool, rpos, rform, subst, list any,
+  list pentry, list cert, rpos, bool, rform, rpos -> fcert.
+down-kind k-alpha D _ _ S Vs Path Cs RX1 Q U Rest (falpha D T) :-
+  down-w RX1 Q U Rest S Vs Path Cs T.
+down-kind k-beta ff _ (qimp _ qbot) S Vs Path Cs RX1 Q U Rest (fbeta T ftrue) :-
+  down-w RX1 Q U Rest S Vs Path Cs T.
+down-kind k-gamma ff RX _ S [V|Vs] Path Cs RX1 Q U Rest (fgamma G T) :-
+  gterm V G, std.rev RX X, down-w RX1 Q U Rest [pr X G|S] Vs Path Cs T.
+down-kind k-delta ff _ _ S Vs Path Cs RX1 Q U Rest (fdelta T) :-
+  down-w RX1 Q U Rest S Vs Path Cs T.
+
+% [elem X S Path C T]: T proves the element at X of the instance S with
+% nano's certificate C.
+pred elem rpos, subst, list pentry, cert -> fcert.
+elem X S Path (c-dec I Vs Cs) T :- !, cpos I Y, down X Y S Vs Path Cs T.
+elem X S Path (c-lem Q A) T :- !,
+  pol-bool Q P, gatom A K Ts, lemma-cert P K Ts C H SH, !,
+  if (not (expand-lemmas), lemma-ref X S Path P K Ts H SH R) (T = R) (elem X S Path C T).
+elem X S Path (c-red Q A) (fconn Y SY []) :- !,
+  pol-bool Q QB, gatom A K Ts, std.mem Path (pe Y SY QB K Ts), !,
+  lit-at X S _ _ _.
+elem X S Path (c-ext Q A I _ Vs Cs) (fconn Y SY Ts) :-
+  lit-at X S PX KX AX, Path1 = [pe X S PX KX AX|Path],
+  pol-bool Q QB, gatom A K GA, cpos I H,
+  extension H Vs Cs QB K GA Path1 Y SY Gs,
+  isibs Path1 SY Y Sibs,
+  std.map Sibs (sib-proof Path1 Gs) Ts, !.
+
+% ------------------------------------------------------- lemmas
+
+% Lemmas are expanded (the proof of the literal reused is translated
+% again at the new place) when this is set; otherwise they are fcheck's
+% FLem steps, expanded only when no FLem step is found.
+pred expand-lemmas.
+
+% [lemma-ref X S Path P K Ts H SH T]: T is the FLem step that closes the
+% literal at X of the instance S (polarity P, atom K Ts) by the same
+% literal, an element of the clause H of the instance SH.  fcheck's
+% lemok: the literal at Z, the beta node B where Z and an entry of the
+% path (the literal at X first) part, Z on the side the path prefers at
+% B (the side of Z, recorded by [lem-reqs]), the way from there to Z
+% going up.
+pred lemma-ref rpos, subst, list pentry, bool, int, list gt, rpos, subst
+  -> fcert.
+lemma-ref X S Path P K Ts H SH (flem I J Z) :-
+  elems H Es, std.mem Es Z, kind-at Z k-lit, lit-at Z SH P K Ts,
+  lem-entry 0 [pe X S P K Ts|Path] Z P K Ts I J, !.
+
+% [lem-entry I Es Z P K Ts I' J]: the entry I' of Es (the first one is I)
+% and the depth J of the beta node where it parts from Z.
+pred lem-entry int, list pentry, rpos, bool, int, list gt -> int, int.
+lem-entry I [pe E SE _ _ _|_] Z P K Ts I J :- lem-ok E SE Z P K Ts J, !.
+lem-entry I [_|Es] Z P K Ts I' J :- I1 is I + 1, lem-entry I1 Es Z P K Ts I' J.
+
+pred lem-ok rpos, subst, rpos, bool, int, list gt -> int.
+lem-ok E SE Z P K Ts J :-
+  part E Z 0 B J DZ, kind-at B k-beta,
+  snoc B DZ BZ, std.append BZ Rest Z, upw BZ Rest, lit-at Z SE P K Ts.
+
+% [part E Z N B J DZ]: E and Z part after their common prefix B, of length
+% J (N for the prefix already walked), Z going on to DZ.
+pred part rpos, rpos, int -> rpos, int, bool.
+part [D|E] [D|Z] N [D|B] J DZ :- !, N1 is N + 1, part E Z N1 B J DZ.
+part [_|_] [DZ|_] N [] N DZ.
+
+% [upw W R]: fcheck's upw: the way R down from W goes up.
+pred upw rpos, rpos.
+upw W R :- at W P F, upw-node P F R.
+
+pred upw-node bool, rform, rpos.
+upw-node _ _ [].
+upw-node P F [D|R] :- upstep P F D, child P F D Q G, upw-node Q G R.
+
+pred upstep bool, rform, bool.
+upstep _ (qimp _ qbot) D :- !, D = ff.
+upstep P F _ :- kind-of P F k-beta, !.
+upstep P F ff :- kind-of P F k-delta.
+
+% [lem-reqs T Rs0 Rs]: Rs0 with the sides that the FLem steps of T need
+% the path to prefer: the beta node and the side.
+pred lem-reqs fcert, list (pair rpos bool) -> list (pair rpos bool).
+lem-reqs ftrue Rs Rs.
+lem-reqs (fconn _ _ Ts) Rs0 Rs :- std.fold Ts Rs0 lem-reqs Rs.
+lem-reqs (falpha _ T) Rs0 Rs :- lem-reqs T Rs0 Rs.
+lem-reqs (fbeta T0 T1) Rs0 Rs :- lem-reqs T0 Rs0 Rs1, lem-reqs T1 Rs1 Rs.
+lem-reqs (fbetaone _ T) Rs0 Rs :- lem-reqs T Rs0 Rs.
+lem-reqs (fgamma _ T) Rs0 Rs :- lem-reqs T Rs0 Rs.
+lem-reqs (fdelta T) Rs0 Rs :- lem-reqs T Rs0 Rs.
+lem-reqs (flem _ J Z) Rs [pr B D|Rs] :- std.take J Z B, std.nth J Z D.
+
+% [prefer Rs O]: O, the beta nodes where the path prefers the second
+% child, satisfies the needs Rs (fails if two of them disagree).
+pred prefer list (pair rpos bool) -> list rpos.
+prefer Rs O :-
+  std.forall Rs (r\ sigma B D ND\ r = pr B D, flipb D ND, not (std.mem! Rs (pr B ND))),
+  std.map-filter Rs (r\ b\ r = pr b tt) O1, undup O1 O.
+
+% [undup L R]: R is L without repetitions.
+pred undup list rpos -> list rpos.
+undup [] [].
+undup [X|Xs] Ys :- std.mem! Xs X, !, undup Xs Ys.
+undup [X|Xs] [X|Ys] :- undup Xs Ys.
+
+% [base E Path SB]: the values of the γ nodes above the element start E,
+% from the newest literal of the path below E.
+pred base rpos, list pentry -> subst.
+base [] _ [] :- !.
+base E Path SB :- std.mem Path (pe Z SZ _ _ _), pref E Z, !,
+  std.filter SZ (above E) SB.
+
+% [above E B]: the binding B is at a position strictly above E.
+pred above rpos, pair rpos gt.
+above E (pr Q _) :- pref Q E, not (Q = E).
+
+% [extension H Vs Cs P K GA Path Y SY Gs]: the extension to the literal
+% K GA of polarity P, in the clause at H (a new copy, variables Vs) with
+% the proofs Cs: the literal at Y in the instance SY, and the groups Gs
+% of the clauses of the extension (position, proofs).
+pred extension rpos, list any, list cert, bool, int, list gt,
+  list pentry -> rpos, subst, list (pair rpos (list cert)).
+extension H Vs Cs P K GA Path Y SY Gs :-
+  elems H Es, std.length Es NE, std.length Cs NE,
+  step-ext H Vs Cs P K GA Path Y SY Gs.
+extension H Vs Cs P K GA Path Y SY Gs :-
+  estart H E _, base E Path SB, route H E SB Vs Cs P K GA Y SY Gs.
+
+% nanoCoP's step into a one-clause matrix (all the elements of H are
+% proved): the clause H is the clause of a one-clause matrix at E, an
+% element of the clause C of the literal.
+pred step-ext rpos, list any, list cert, bool, int, list gt,
+  list pentry -> rpos, subst, list (pair rpos (list cert)).
+step-ext H Vs Cs P K GA Path Y SB [pr C [c-dec I Vs Cs]] :-
+  estart H E (some C), base E Path SB, cpos I H, !,
+  elems C Es, std.mem Es Y, kind-at Y k-lit, lit-at Y SB P K GA, !.
+
+pred route rpos, rpos, subst, list any, list cert, bool, int,
+  list gt -> rpos, subst, list (pair rpos (list cert)).
+route H E SB Vs Cs P K GA Y SY Gs :-
+  gammas E H Qs, std.length Qs N, std.length Vs N,
+  std.map2 Qs Vs gamma-value S0, std.append S0 SB SH,
+  elems H Es, std.length Es NE, std.length Cs NC,
+  route-in H SH Es NE NC Cs P K GA Y SY Gs.
+
+% [gamma-value Q V B]: B binds the γ node at Q to the term of the variable V.
+pred gamma-value rpos, any -> pair rpos gt.
+gamma-value Q V (pr Q G) :- gterm V G.
+
+pred route-in rpos, subst, list rpos, int, int, list cert, bool,
+  int, list gt -> rpos, subst, list (pair rpos (list cert)).
+route-in H SH Es NE NC Cs P K GA Y SH [pr H Cs] :- NC is NE - 1,
+  std.mem Es Y, kind-at Y k-lit, lit-at Y SH P K GA, !.
+route-in H SH _ NE NE [c-dec I Vs C|Rest] P K GA Y SY [pr H Rest|Gs] :-
+  cpos I H1, pref H H1, estart H1 E1 _,
+  route H1 E1 SH Vs C P K GA Y SY Gs.
+
+% [sib-proof Path Gs Z T]: T proves the sibling Z of an extension clause,
+% with the proofs of the deepest group above it.
+pred sib-proof list pentry, list (pair rpos (list cert)), pair rpos subst -> fcert.
+sib-proof Path Gs (pr Z SZ) T :-
+  std.filter Gs (group-above Z) Gs1,
+  if (Gs1 = []) (C = Z, Cs = []) (std.last Gs1 (pr C Cs)),
+  cur-clause C SZ ==> bstruct Z SZ Path Cs T.
+
+% [group-above Z G]: the group G is at a prefix of the position Z.
+pred group-above rpos, pair rpos (list cert).
+group-above Z (pr C _) :- pref C Z.
+
+% [isibs Path SY Y Xs]: fcheck's isibs from the root.
+pred isibs list pentry, subst, rpos -> list (pair rpos subst).
+isibs Path SY Y Xs :- tree T, isw Path SY [] ff T Y Xs.
+
+pred isw list pentry, subst, rpos, bool, rform, rpos ->
+  list (pair rpos subst).
+isw _ _ _ _ _ [] [].
+isw Path SY RPre P R [D|Y] Xs :-
+  child P R D Q S, isw Path SY [D|RPre] Q S Y Rest,
+  if (kind-of P R k-beta)
+     (std.rev RPre Pre, flipb D ND, snoc Pre ND Sib,
+      if (covered Path SY Pre D) (Xs = Rest)
+        (if (covered Path SY Pre ND) (Xs = [pr Sib SY]) (Xs = [pr Sib SY|Rest])))
+     (Xs = Rest).
+
+% [covered Path SY Pre D]: a literal of Path lies in the direction D from
+% Pre, with the environment of SY at Pre.
+pred covered list pentry, subst, rpos, bool.
+covered Path SY Pre D :-
+  snoc Pre D Pre1, genv SY Pre G,
+  std.mem Path (pe Z SZ _ _ _), pref Pre1 Z, genv SZ Pre G, !.
+
+% ------------------------------------------------------------- entry
+
+% [fcert F C R O Objs T]: R is the reified F, O, Objs and T the fcheck
+% certificate of nano's certificate C of F (O: the beta nodes where the
+% path prefers the second child; Objs: the table).
+pred fcert form, cert -> rform, list rpos, list oent, fcert.
+fcert F C R O Objs T :- fcert-syms F C R O Objs T _ _.
+
+% [fcert-syms F C R O Objs T Fs Ps]: the same, with the tables of function
+% and predicate symbols (the symbol of number N is the element N).
+pred fcert-syms form, cert -> rform, list rpos, list oent, fcert, list string,
+  list string.
+fcert-syms F (c-start I Vs Cs) R O Objs T Fs Ps :-
+  ground-cert (c-start I Vs Cs),
+  collect F [] [] Fs Ps, symbols Fs Ps Hs,
+  (Hs ==> objtab Tab ==> (reify [] F R, num [] ff R 1 [] _ Ns,
+          Ns ==> tree R ==> (cpos I Y, start-walk Y Vs Cs O T))),
+  !, close-tab Tab, Objs = Tab.
+
+% [start-walk Y Vs Cs O T]: the walk from the start clause at Y; lemmas
+% are expanded when the sides their FLem steps need disagree.
+pred start-walk rpos, list any, list cert -> list rpos, fcert.
+start-walk Y Vs Cs O T :- walk Y Vs Cs T, lem-reqs T [] Rs, prefer Rs O, !.
+start-walk Y Vs Cs [] T :- expand-lemmas ==> down [] Y [] Vs [] Cs T.
+
+pred walk rpos, list any, list cert -> fcert.
+walk Y Vs Cs T :- down [] Y [] Vs [] Cs T, !.
+
+% ------------------------------------------------------------- printing
+
+pred out-gt gt.
+out-gt gdef :- out "GDef".
+out-gt (gobj J) :- out "(GObj ", out-int J, out ")".
+
+pred out-oent oent.
+out-oent (osk RQ E) :- out "(OSk ", out-list out-bool {std.rev RQ}, out " ", out-list out-gt E, out ")".
+out-oent (oapp F Gs) :- out "(OApp ", out-int F, out " ", out-list out-gt Gs, out ")".
+
+pred out-binding pair rpos gt.
+out-binding (pr Q T) :- out "(", out-list out-bool Q, out ", ", out-gt T, out ")".
+
+pred out-cert fcert.
+out-cert ftrue :- out "FTrue".
+out-cert (fconn Y SY Ts) :-
+  out "(FConn ", out-list out-bool Y, out " ", out-list out-binding SY, out " ",
+  out-certs Ts, out ")".
+out-cert (falpha D T) :- out "(FAlpha ", out-bool D, out " ", out-cert T, out ")".
+out-cert (fbeta T0 T1) :- out "(FBeta ", out-cert T0, out " ", out-cert T1, out ")".
+out-cert (fbetaone D T) :- out "(FBetaOne ", out-bool D, out " ", out-cert T, out ")".
+out-cert (flem I J Z) :-
+  out "(FLem ", out-int I, out " ", out-int J, out " ", out-list out-bool Z, out ")".
+out-cert (fgamma G T) :- out "(FGamma ", out-gt G, out " ", out-cert T, out ")".
+out-cert (fdelta T) :- out "(FDelta ", out-cert T, out ")".
+
+pred out-certs list fcert.
+out-certs [] :- out "FDone".
+out-certs [T|Ts] :- out "(FNext ", out-cert T, out " ", out-certs Ts, out ")".
+
+% [rocq-header]: the Requires of a Rocq file of examples.
+pred rocq-header.
+rocq-header :-
+  out "From mathcomp Require Import ssreflect ssrbool seq.\n",
+  out "From Meson Require Import MesonFTerm MesonFCheck.\n".
+
+% [rocq-example Name R O Objs T]: a Rocq example checking O, (Objs, T) for
+% R with fcheck.
+pred rocq-example string, rform, list rpos, list oent, fcert.
+rocq-example Name R O Objs T :-
+  out "\nDefinition f_", out Name, out " := ", out-form R, out ".\n",
+  out "Definition o_", out Name, out " : seq pos := ", out-list (out-list out-bool) O, out ".\n",
+  out "Definition c_", out Name, out " : seq oent * fcert := (",
+  out-list out-oent Objs, out ",\n  ", out-cert T, out ").\n",
+  out "Example ok_", out Name, out " : fcheck f_", out Name, out " o_", out Name,
+  out " c_", out Name, out ".\n",
+  out "Proof. by vm_compute. Qed.\n".

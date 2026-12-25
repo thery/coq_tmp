@@ -1,0 +1,103 @@
+% rocq-terms: the Rocq-Elpi code shared by the tactics nano (MesonNano.v),
+% nanoi (MesonNanoI.v) and nanoi_kripke (MesonNanoIKripke.v): Rocq terms
+% of Elpi data, the symbols of a reified goal and their tables (the
+% formula: rocq-xform.elpi).  Not trusted: Rocq checks the terms built.
+
+% ------------------------------------------------------------ Rocq terms
+
+pred rq-nat int -> term.
+rq-nat 0 {{ O }} :- !.
+rq-nat N {{ S lp:M }} :- N1 is N - 1, rq-nat N1 M.
+
+pred rq-bool bool -> term.
+rq-bool ff {{ false }}.
+rq-bool tt {{ true }}.
+
+% [rq-list T P Xs L]: L the Rocq list of type [seq T] of the terms P
+% gives for Xs.
+pred rq-list term, (pred A -> term), list A -> term.
+rq-list T _ [] {{ @nil lp:T }}.
+rq-list T P [X|Xs] {{ @cons lp:T lp:Y lp:Ys }} :- P X Y, rq-list T P Xs Ys.
+
+pred rq-pos list bool -> term.
+rq-pos X T :- rq-list {{ bool }} rq-bool X T.
+
+% [rq-premises As G T]: T is [A1 -> .. -> An -> G].
+pred rq-premises list term, term -> term.
+rq-premises [] G G.
+rq-premises [A|As] G (prod `_` A (_\ R)) :- rq-premises As G R.
+
+% [rq-index L X N K]: X is the element K of L, counting from N.
+pred rq-index list A, A, int -> int.
+rq-index [X|_] X N N :- !.
+rq-index [_|L] X N K :- N1 is N + 1, rq-index L X N1 K.
+
+% ------------------------------------------------------------- symbols
+
+% A symbol: a Rocq term (a head with the arguments that are not in the
+% domain) and its number of arguments in the domain.
+data rsym.
+symb rsym : term -> int -> rsym.
+
+% The symbol tables, by number: predicates, functions.
+data rsyms.
+symb rsyms : list rsym -> list rsym -> rsyms.
+
+% The domains: the types of the quantified variables (the sorts).
+pred rq-domain -> term.
+
+% [rq-bnd X Y]: the Rocq variable X is the variable Y of the prover.
+pred rq-bnd -> term, ind.
+
+% [rq-sym-of A Hd As]: A is Hd applied to As: As the arguments of A in
+% the domain, Hd the function of them that gives A (the other arguments
+% and the head of A must not have bound variables).
+pred rq-sym-of term -> term, list term.
+rq-sym-of (app [H|Args]) Hd As :- rq-no-bound H, !, rq-abstract H [] Args Hd As.
+rq-sym-of A A [] :- rq-no-bound A.
+
+% [rq-abstract H Done Args Hd As]: Hd is the function of the arguments in
+% the domain of [H Done Args] (Done reversed).
+pred rq-abstract term, list term, list term -> term, list term.
+rq-abstract H Done [] Hd [] :- std.rev Done L, coq.mk-app H L Hd.
+rq-abstract H Done [A|Args] (fun `x` D F) [A|As] :- rq-domain D, coq.typecheck A D ok, !,
+  @pi-decl `x` D x\ rq-abstract H [x|Done] Args (F x) As.
+rq-abstract H Done [A|Args] Hd As :- rq-no-bound A, rq-abstract H [A|Done] Args Hd As.
+
+pred rq-no-bound term.
+rq-no-bound A :- not (rq-bnd X _, occurs X A).
+
+% [rq-add-sym S L K L1]: S is the element K of L1, L extended if needed.
+pred rq-add-sym rsym, list rsym -> int, list rsym.
+rq-add-sym S L K L :- rq-index L S 0 K, !.
+rq-add-sym S L K L1 :- std.length L K, std.append L [S] L1.
+
+% ------------------------------------------------------------ the tables
+
+% [rq-table D D0 Ty Def Syms Pre Names Tab]: Tab the table of the symbols
+% Names, as [fun k => nth Def [:: ..] k] (functions of [seq D] to Ty):
+% the name Pre^K is the element K of Syms, applied to the elements of the
+% list; the other names (nano's true___, false___, the default term) give
+% Def.
+pred rq-table term, term, term, term, list rsym, string, list string -> term.
+rq-table D D0 Ty Def Syms Pre Names {{ fun k : nat => nth lp:Def lp:L k }} :-
+  std.map Names (rq-sym D D0 Def Syms Pre) Es, rq-list {{ seq lp:D -> lp:Ty }} (x\y\ y = x) Es L.
+
+pred rq-sym term, term, term, list rsym, string, string -> term.
+rq-sym D D0 _ Syms Pre Name (fun `ds` {{ seq lp:D }} B) :-
+  rq-sym-named Syms Pre Name 0 (rsym Hd N), !,
+  pi ds\ rq-args D0 ds N 0 (As ds), coq.mk-app Hd (As ds) (B ds).
+rq-sym _ _ Def _ _ _ Def.
+
+% [rq-sym-named Syms Pre Name K S]: Name is Pre^J and S the element J of
+% Syms (counting from K).
+pred rq-sym-named list rsym, string, string, int -> rsym.
+rq-sym-named [S|_] Pre Name K S :- Name is Pre ^ {std.any->string K}, !.
+rq-sym-named [_|L] Pre Name K S :- K1 is K + 1, rq-sym-named L Pre Name K1 S.
+
+% [rq-args D0 Ds N I As]: As the elements I .. N - 1 of the Rocq list Ds
+% (default D0).
+pred rq-args term, term, int, int -> list term.
+rq-args _ _ N N [] :- !.
+rq-args D0 Ds N I [{{ nth lp:D0 lp:Ds lp:J }}|As] :-
+  rq-nat I J, I1 is I + 1, rq-args D0 Ds N I1 As.

@@ -1,0 +1,18 @@
+AXFOR mathcomp.boot.choice.choice_correct_subdef lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.choice.choice_extensional_subdef lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.choice.pickleK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.choice.pickle_seqK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.choice.pickle_taggedK lemmas
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+AXFOR mathcomp.boot.choice.nat_pickleK alone
+Axioms:
+Classical_Prop.classic : forall P : Prop, P \/ ~ P

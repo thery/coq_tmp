@@ -1,0 +1,39 @@
+% Test of the literal database of nanoi (with-index, nanoi-core.elpi) on
+% a large matrix: the premise is the table of a binary operation on N
+% elements, op(I,J) = e0 | ... | op(I,J) = e6 for all I, J < N (the shape of
+% the ILTP problems ALG199+1 and ALG200+1), the conclusion p -> p.  With
+% N = 14: 196 disjunctions, 1374 literals.  Building the database must take
+% a time linear in the size of the matrix (a copy of the matrix per
+% literal would make it quadratic).
+% elpi -exec main index-test.elpi prints "index-test ok" when the database
+% is built and the problem proved within 2 s of CPU, "index-test SLOW"
+% otherwise.
+
+accumulate nanoi.
+
+symb e : int -> ind.
+symb op : ind -> ind -> ind.
+symb eq : ind -> ind -> form.
+symb p : form.
+
+% [row I J K F]: op(e I, e J) = e K | ... | op(e I, e J) = e 6.
+func row int, int, int -> form.
+row I J 6 (eq (op (e I) (e J)) (e 6)) :- !.
+row I J K (or (eq (op (e I) (e J)) (e K)) F) :- K1 is K + 1, row I J K1 F.
+
+% [table N F]: the conjunction of the rows (I, J), I, J < N.
+func table int -> form.
+table N F :- std.iota N L, std.flatten {std.map L (i\ std.map L (j\ row i j 0))} Rs, conj Rs F.
+
+% [conj Fs F]: F_1 & (F_2 & ... F_n).
+func conj list form -> form.
+conj [F] F :- !.
+conj [F|Fs] (and F G) :- conj Fs G.
+
+pred main list string.
+main _ :-
+  table 14 T, F = imp T (imp p p),
+  std.time (with [cut, comp 6] (matrix-of F M), with-index M true) TI,
+  std.time (nanoi F _) TP,
+  if (TI < 2.0, TP < 2.0) (R = "ok") (R = "SLOW"),
+  print "index-test" R "index" TI "s, proof" TP "s".

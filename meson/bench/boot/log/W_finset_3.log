@@ -1,0 +1,48 @@
+WHY mathcomp.boot.finset.subsetC_disjoint view
+WHY mathcomp.boot.finset.subsetD1 bool
+WHY mathcomp.boot.finset.properD1 view
+WHY mathcomp.boot.finset.properIr bool
+WHY mathcomp.boot.finset.properIl bool
+WHY mathcomp.boot.finset.properUr hidden forall
+WHY mathcomp.boot.finset.properUl equation
+WHY mathcomp.boot.finset.properIset view
+WHY mathcomp.boot.finset.properD view
+WHY mathcomp.boot.finset.enum_setU bool
+WHY mathcomp.boot.finset.enum_setI hidden forall
+WHY mathcomp.boot.finset.has_setU bool
+WHY mathcomp.boot.finset.all_setU bool
+WHY mathcomp.boot.finset.cardsX equation
+WHY mathcomp.boot.finset.cardsXn equation
+WHY mathcomp.boot.finset.imset.unlock equation
+WHY mathcomp.boot.finset.imset2.unlock equation
+WHY mathcomp.boot.finset.imset_f view
+WHY mathcomp.boot.finset.mem_imset view
+WHY mathcomp.boot.finset.imset0 view
+WHY mathcomp.boot.finset.imset_eq0 bool
+WHY mathcomp.boot.finset.imset_set1 view
+WHY mathcomp.boot.finset.imset_inj hidden forall
+WHY mathcomp.boot.finset.imset_disjoint view
+WHY mathcomp.boot.finset.imset2_f view
+WHY mathcomp.boot.finset.mem_imset2 view
+WHY mathcomp.boot.finset.sub_imset_pre view
+WHY mathcomp.boot.finset.preimsetS view
+WHY mathcomp.boot.finset.preimset0 hidden forall
+WHY mathcomp.boot.finset.preimsetT hidden forall
+WHY mathcomp.boot.finset.preimsetI hidden forall
+WHY mathcomp.boot.finset.preimsetU hidden forall
+WHY mathcomp.boot.finset.preimsetD hidden forall
+WHY mathcomp.boot.finset.preimsetC hidden forall
+WHY mathcomp.boot.finset.imsetS view
+WHY mathcomp.boot.finset.imset_proper view
+WHY mathcomp.boot.finset.preimset_proper view
+WHY mathcomp.boot.finset.imsetU view
+WHY mathcomp.boot.finset.imsetI view
+WHY mathcomp.boot.finset.imset2Sl view
+WHY mathcomp.boot.finset.imset2Sr view
+WHY mathcomp.boot.finset.eq_preimset hidden forall
+WHY mathcomp.boot.finset.eq_imset view
+WHY mathcomp.boot.finset.eq_in_imset view
+WHY mathcomp.boot.finset.eq_in_imset2 view
+WHY mathcomp.boot.finset.imset2_pair view
+WHY mathcomp.boot.finset.setXS equation
+WHY mathcomp.boot.finset.pick_set1 view

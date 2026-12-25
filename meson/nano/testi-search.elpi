@@ -1,0 +1,10 @@
+% Test driver of nanoi-search (./testi.sh with SEARCH=1): test-driver.elpi's
+% [one Name Budget] and [problems], path limit 12.
+
+accumulate nanoi-search.
+accumulate problems-i.
+accumulate test-driver.
+
+proves F :-
+  (pi B K P A Pre Q QA XA Qs Xs\ close B K P A Pre Q QA XA Qs Xs :- not step, !, fail) ==>
+  bound 12 ==> nanoi F.

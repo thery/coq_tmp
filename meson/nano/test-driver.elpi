@@ -1,0 +1,46 @@
+% What the test drivers share (test.elpi, testi.elpi and their -search
+% versions): [one Name Budget] runs the prover on a problem and prints its
+% name, the verdict, the time and the number of steps; [problems] lists
+% the problems.  Each driver accumulates a prover and its problems, then
+% this file, and gives [proves F], the prover run on F, with [step] called
+% at each step.
+%
+% A step is a literal the prover tries to close (a call of [close], as in
+% nanobench/benchi.elpi's fingerprint), in both the prover and its search
+% alone, so the count does not depend on the machine.  Budget is the
+% largest number of steps (0: no bound): past it, every close fails at
+% once (the driver's counting clause cuts the others), the search ends,
+% and the verdict is BUDGET, not a result of the prover.
+
+pred proves form.
+
+% [budget Max N0]: the step budget Max of the run, and the value N0 of
+% Elpi's counter new_int (not undone on backtracking) at its start.
+pred budget o:int, o:int.
+
+% [step]: counts a step; fails past the budget.
+pred step.
+step :- budget Max N0, new_int N, (Max = 0 ; N - N0 =< Max), !.
+
+% [verdict E R S]: S compares the result R with the expected one E.
+pred verdict expect, expect -> string.
+verdict valid valid "ok".
+verdict invalid invalid "ok".
+verdict valid invalid "MISSED".
+verdict invalid valid "UNSOUND".
+
+pred one list string.
+one [Name|_] :- not (problem Name _ _), print Name "unknown problem".
+one [Name, B] :-
+  problem Name E F, Max is string_to_int B, new_int N0,
+  (budget Max N0 ==>
+     std.time (if (proves F) (R = valid) (R = invalid)) T),
+  new_int N1, Steps is N1 - N0 - 1,
+  if (Max > 0, Steps > Max) (print Name "BUDGET" Max)
+     (verdict E R V, print Name V T "steps" Steps).
+
+pred problems list string.
+problems _ :- std.forall {std.findall (problem _ _ _)} print-name.
+
+pred print-name (pred).
+print-name (problem N _ _) :- print "name" N.

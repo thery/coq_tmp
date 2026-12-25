@@ -1,0 +1,177 @@
+(* The tactic [nanoi_kripke]: nanoi's search (Otten's nanoCoP-i 2.0 in
+   λProlog, nano/nanoi.elpi) on an intuitionistic first-order Rocq goal,
+   its certificate checked by reflection with the Kripke checker
+   [ficheck] (MesonFICheck.v).
+
+   The goal (with the facts given to the tactic as premises) is reified
+   as for the tactic nanoi (nanocheck/nanoi-reify.elpi: one domain [D],
+   the type of the quantified variables, an element [d0] of [D] in the
+   context; a symbol is a head with its arguments outside [D], applied
+   to its arguments in [D]) into a formula [g] of [xform] (MesonNano.v)
+   and tables [F] and [P] of the function and predicate symbols, so that
+   the goal is [xholds d0 F P [::] g] up to conversion.  A goal without
+   quantifier is read with [D := unit].  nanoi's certificate is
+   translated by nano/toficheck.elpi into a certificate of [ficheck] (a
+   table of objects: prefix constants, Skolem terms and applications,
+   ground terms shared as DAG nodes; the walk of the formula tree), and
+   the goal is refined with [nanoik_sound]: [ficheck] accepts the
+   certificate for [fixf g] (nanoi's reading of [g]), so [fixf g] is
+   forced in every Kripke model with cumulative domains
+   ([ficheck_sound]), so it holds in [Prop] (the one-world model,
+   [ficheck_holds]), and so does [g].
+
+   What the kernel checks: the conversion of the goal with
+   [xholds d0 F P [::] g], [ficheck] (by [vm_compute]), the proofs of
+   [nanoik_sound], [ficheck_sound] and [ficheck_holds].  Axiom:
+   [classic] (in [ficheck_sound], to decide whether an object needs a
+   witness).  Nothing of the Elpi side is trusted: the reification,
+   nanoi's search and the translation only propose the certificate.
+
+   The tactic nanoi (MesonNanoI.v) proves the same first-order goals
+   without axiom, by rebuilding a proof term from the certificate; this
+   one checks the certificate itself, with a size linear in the
+   certificate and its table (the values of nanoi's terms can be
+   exponential as trees: SYJ018+1).
+
+   [nanoi_kripke stage "S"] runs nanoi with the settings of the stage S
+   of Otten's schedule (as nanobench/benchi.elpi) and without the path
+   limit 12. *)
+
+From elpi Require Import elpi.
+From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
+From Meson Require Import MesonFTerm MesonFCheck MesonFICheck MesonNano.
+
+Set Implicit Arguments.
+Unset Strict Implicit.
+Unset Printing Implicit Defensive.
+
+(* nanoi's reading of a formula, as nano/toficheck.elpi reifies it: ¬A is
+   A ⇒ ⊥, A ⇔ B is (A ⇒ B) ∧ (B ⇒ A). *)
+Fixpoint fixf g :=
+  match g with
+  | XAtom k ts => QAtom k ts
+  | XTop => QTop
+  | XBot => QBot
+  | XNot a => QImp (fixf a) QBot
+  | XAnd a b => QAnd (fixf a) (fixf b)
+  | XOr a b => QOr (fixf a) (fixf b)
+  | XImp a b => QImp (fixf a) (fixf b)
+  | XIff a b => QAnd (QImp (fixf a) (fixf b)) (QImp (fixf b) (fixf a))
+  | XAll _ a => QAll (fixf a)
+  | XEx _ a => QEx (fixf a)
+  end.
+
+(* nanoi's reading has the same meaning. *)
+Lemma fixf_holds D d0 F P g e :
+  holds d0 F P e (fixf g) <-> @xholds D d0 F P e g.
+Proof.
+elim: g e => [k ts|||a IH|a IHa b IHb|a IHa b IHb|a IHa b IHb|a IHa b IHb|i a IH|i a IH] e /=.
+- by [].
+- by [].
+- by [].
+- by rewrite IH.
+- by rewrite IHa IHb.
+- by rewrite IHa IHb.
+- by rewrite IHa IHb.
+- by rewrite IHa IHb; split=> [[]|[]]; split.
+- by split=> H d; apply/IH.
+- by split=> -[d H]; exists d; apply/IH.
+Qed.
+
+(* A certificate that ficheck accepts for nanoi's reading of [g] proves
+   [g] in every interpretation (axiom: classic, in ficheck_sound). *)
+Theorem nanoik_sound g c : ficheck (fixf g) c ->
+  forall (D : Type) (d0 : D) (F : nat -> seq D -> D) (P : nat -> seq D -> Prop),
+  xholds d0 F P [::] g.
+Proof. by move=> Hc D d0 F P; apply/(fixf_holds d0 F P); exact: (ficheck_holds Hc). Qed.
+
+(* ------------------------------------------------------------------ tactic *)
+
+(* nanoi, the translation toficheck, the reification of the goal and the
+   code shared by the tactics, one file built by make (nanoi-core.elpi,
+   nanoi.elpi, toficheck.elpi, nanocheck/nanoi-reify.elpi,
+   nanocheck/rocq-terms.elpi, nanocheck/rocq-xform.elpi). *)
+From Meson Extra Dependency "nanocheck/nanoi-kripke-rocq.elpi" as nanoi_kripke_rocq.
+
+Elpi Tactic nanoi_kripke.
+Elpi Accumulate File nanoi_kripke_rocq.
+Elpi Accumulate lp:{{
+
+% ------------------------------------------------------- symbol names
+
+% toficheck numbers the symbols by their names (sym-app): the predicate K
+% of the reification (pa K Ts) is "p:K", the function K (fa K Ts) "f:K".
+:before "sym-app-constant"
+sym-app T H Ts :- not (var T), T = pa K Ts, !, H is "p:" ^ {std.any->string K}.
+:before "sym-app-constant"
+sym-app T H Ts :- not (var T), unfa T K Ts, !, H is "f:" ^ {std.any->string K}.
+
+rq-term-sym T K Ts :- unfa T K Ts.
+
+% ------------------------------------------------------- Rocq terms
+
+pred kr-gterm gterm -> term.
+kr-gterm gdef {{ GDef }}.
+kr-gterm (gobj J) {{ GObj lp:N }} :- rq-nat J N.
+
+pred kr-wref wref -> term.
+kr-wref wroot {{ @None nat }}.
+kr-wref (wobj J) {{ @Some nat lp:N }} :- rq-nat J N.
+
+pred kr-okey okey -> term.
+kr-okey (obj X E W) {{ OSk lp:P lp:L lp:R }} :-
+  rq-pos X P, rq-list {{ gterm }} kr-gterm E L, kr-wref W R.
+kr-okey (oapp F Gs) {{ OApp lp:N lp:L }} :- rq-nat F N, rq-list {{ gterm }} kr-gterm Gs L.
+
+pred kr-binding binding -> term.
+kr-binding (bnd X U W) {{ (lp:P, (lp:G, lp:R)) }} :- rq-pos X P, kr-gterm U G, kr-wref W R.
+
+pred kr-cert ficert -> term.
+kr-cert ftrue {{ FITrue }}.
+kr-cert (fconn Y SY Ts) {{ FIConn lp:P lp:S lp:L }} :-
+  rq-pos Y P, rq-list {{ (pos * (gterm * option nat))%type }} kr-binding SY S, kr-certs Ts L.
+kr-cert (falpha D T) {{ FIAlpha lp:B lp:C }} :- rq-bool D B, kr-cert T C.
+kr-cert (fbeta V T0 T1) {{ FIBeta lp:R lp:C0 lp:C1 }} :- kr-wref V R, kr-cert T0 C0, kr-cert T1 C1.
+kr-cert (fgamma U V T) {{ FIGamma lp:G lp:R lp:C }} :- kr-gterm U G, kr-wref V R, kr-cert T C.
+kr-cert (fdelta T) {{ FIDelta lp:C }} :- kr-cert T C.
+
+pred kr-certs list ficert -> term.
+kr-certs [] {{ FIDone }}.
+kr-certs [T|Ts] {{ FINext lp:C lp:L }} :- kr-cert T C, kr-certs Ts L.
+
+% ------------------------------------------------------- the tactic
+
+solve (goal Ctx _ Ty _ Args0 as G) GL :-
+  rb-stage Args0 Args Sets, Sets => kr-solve Ctx Ty Args G GL.
+
+% [kr-solve Ctx Ty Args G GL]: the goal Ty, the facts Args.
+pred kr-solve goal-ctx, term, list argument, goal -> list sealed-goal.
+kr-solve Ctx Ty Args G GL :-
+  std.map Args (a\ h\ a = trm h) Hs,
+  std.map Hs (h\ a\ coq.typecheck h a ok) As,
+  rq-premises As Ty Form,
+  (rb-find-domain Form D, !, rb-element Ctx D D0 ; D = {{ unit }}, D0 = {{ tt }}),
+  (rq-domain D => rb-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
+  std.assert! (rb-search F C) "nanoi_kripke: no proof found",
+  std.assert! (fi-cert F C _ Objs T) "nanoi_kripke: the certificate is not translated",
+  collect F [] [] Fs Ps,
+  std.assert! (rq-x [] F Ps Fs X, rq-list {{ oent }} kr-okey Objs OT, kr-cert T CT)
+    "nanoi_kripke: internal error (rq-x, kr-cert)",
+  std.assert! (rq-table D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
+    rq-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT)
+    "nanoi_kripke: internal error (rq-table)",
+  coq.mk-app {{ @nanoik_sound lp:X (lp:OT, lp:CT) _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
+  refine P G GL.
+
+}}.
+
+(* [nanoi_kripke] and [nanoi_kripke [h1; ..; hn]] (the facts h1 .. hn):
+   the certificate is checked by [vm_compute]. *)
+Ltac nanoi_kripke_check := vm_compute; reflexivity.
+Tactic Notation "nanoi_kripke" := elpi nanoi_kripke; nanoi_kripke_check.
+Tactic Notation "nanoi_kripke" "[" ne_constr_list_sep(ls, ";") "]" :=
+  elpi nanoi_kripke ltac_term_list:(ls); nanoi_kripke_check.
+(* [nanoi_kripke stage "S"]: nanoi with the settings of the stage S of
+   Otten's schedule (as nanobench/benchi.elpi), no path limit. *)
+Tactic Notation "nanoi_kripke" "stage" string(s) :=
+  elpi nanoi_kripke ltac_string:(s); nanoi_kripke_check.

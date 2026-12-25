@@ -1,0 +1,23 @@
+% [rocq Names]: prints a Rocq file that checks with ficheck the
+% certificates nanoi finds for the first-order problems of problems-i.elpi
+% (f01-f10 valid, d01-d07 invalid: nanoi finds no proof of these, so
+% there is nothing to check).  A problem whose certificate the translator
+% cannot convert gets a comment.
+accumulate toficheck.
+accumulate problems-i.
+
+pred rocq list string.
+rocq _ :-
+  rocq-header, std.forall {std.findall (problem _ _ _)} example.
+
+pred example (pred).
+example (problem Name _ F) :- fo-name Name, nanoi F C, !,
+  if (rocq-example {calc ("ex_" ^ Name)} F C) true
+     (print "(* " Name ": no ficheck certificate *)").
+example (problem Name _ _) :- fo-name Name, !,
+  print "(* " Name ": no nanoi proof *)".
+example _.
+
+% The first-order problems: f01-f10, d01-d07.
+pred fo-name string.
+fo-name N :- rex.match "^[fd][0-9][0-9]$" N.

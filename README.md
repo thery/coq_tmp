@@ -64,6 +64,25 @@ development), in [elpi-tools/](elpi-tools) (how they work and why:
 
 Build and test: `cd elpi-tools && dune build && dune build @runtest`.
 
+## meson: first-order provers checked by Rocq
+
+In [meson/](meson/README.md) (Rocq 9.2, rocq-elpi 3.7.0, mathcomp 2.6):
+proof search in Elpi, certificates checked in Rocq by computation, so the
+search is not trusted.
+
+- `meson`: the MESON procedure of HOL Light, propositional and first order.
+- `nano`: a port of Otten's nanoCoP 2.0 (classical, non-clausal), checked
+  by `fcheck`; axiom `classic`.
+- `nanoi`: a port of nanoCoP-i 2.0 (intuitionistic); propositional goals
+  checked by `icheck` with finite-model completeness, first-order goals by
+  a rebuilt proof term; no axiom. `nanoi_kripke` checks first-order
+  certificates in Kripke models instead; axiom `classic`.
+
+What each checker proves and what is not checked:
+[meson/FO-CHECK.md](meson/FO-CHECK.md); benchmarks against Otten's
+provers: [meson/nanobench/README.md](meson/nanobench/README.md).
+Didactic page: https://thery.github.io/coq_tmp/nano/
+
 ## pbp: proof by pointing
 
 [pbp.v](pbp.v) is the tactic of *Proof by Pointing Revisited*: `pbp [X in

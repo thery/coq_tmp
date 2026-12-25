@@ -1,0 +1,8 @@
+% Test driver of nano-search (./test.sh with SEARCH=1): test-driver.elpi's
+% [one Name Budget] and [problems].
+
+accumulate nano-search.
+accumulate problems.
+accumulate test-driver.
+
+proves F :- (pi D P A\ close D P A :- not step, !, fail) ==> nano F.

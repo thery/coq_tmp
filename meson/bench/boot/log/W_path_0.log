@@ -1,0 +1,46 @@
+WHY mathcomp.boot.path.cat_path hidden forall
+WHY mathcomp.boot.path.rcons_path hidden forall
+WHY mathcomp.boot.path.take_path view
+WHY mathcomp.boot.path.cycle_path hidden forall
+WHY mathcomp.boot.path.cycle_catC hidden forall
+WHY mathcomp.boot.path.rot_cycle bool
+WHY mathcomp.boot.path.path_sorted view
+WHY mathcomp.boot.path.path_min_sorted view
+WHY mathcomp.boot.path.pairwise_sorted view
+WHY mathcomp.boot.path.sorted_cat_cons bool
+WHY mathcomp.boot.path.rev_path hidden forall
+WHY mathcomp.boot.path.rev_cycle bool
+WHY mathcomp.boot.path.rev_sorted bool
+WHY mathcomp.boot.path.path_relI hidden forall
+WHY mathcomp.boot.path.cycle_relI bool
+WHY mathcomp.boot.path.sorted_relI bool
+WHY mathcomp.boot.path.sub_in_path view
+WHY mathcomp.boot.path.sub_in_cycle view
+WHY mathcomp.boot.path.sub_in_sorted other(is_true)
+WHY mathcomp.boot.path.e'_e_subproof hidden forall
+WHY mathcomp.boot.path.eq_in_path view
+WHY mathcomp.boot.path.eq_in_cycle view
+WHY mathcomp.boot.path.eq_in_sorted view
+WHY mathcomp.boot.path.sub_cycle hidden forall
+WHY mathcomp.boot.path.sub_sorted hidden forall
+WHY mathcomp.boot.path.eq_cycle hidden forall
+WHY mathcomp.boot.path.eq_sorted hidden forall
+WHY mathcomp.boot.path.order_path_min_in view
+WHY mathcomp.boot.path.path_sorted_inE view
+WHY mathcomp.boot.path.sorted_pairwise_in view
+WHY mathcomp.boot.path.path_pairwise_in bool
+WHY mathcomp.boot.path.cat_sorted2 view
+WHY mathcomp.boot.path.sorted_mask_in bool
+WHY mathcomp.boot.path.sorted_filter_in equation
+WHY mathcomp.boot.path.path_mask_in other(is_true)
+WHY mathcomp.boot.path.path_filter_in equation
+WHY mathcomp.boot.path.sorted_ltn_nth_in view
+WHY mathcomp.boot.path.sorted_leq_nth_in view
+WHY mathcomp.boot.path.path_le view
+WHY mathcomp.boot.path.sorted_leq_nth hidden forall
+WHY mathcomp.boot.path.take_sorted equation
+WHY mathcomp.boot.path.drop_sorted equation
+WHY mathcomp.boot.path.path_map bool
+WHY mathcomp.boot.path.cycle_map bool
+WHY mathcomp.boot.path.sorted_map bool
+WHY mathcomp.boot.path.homo_path_in bool
