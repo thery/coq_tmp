@@ -3,7 +3,9 @@
 # nanoi_kripke; default nano) and a step budget (default 20000): each
 # lemma is compiled alone (the header of PrepDev.v, then the lemma, its
 # proof ending with Qed), and one line is printed per lemma: "DEV OK
-# name" or "DEV FAIL name" with the first line of the error, then the
+# name" (with the number of atoms of the formula given to the prover and
+# the number of nodes of the proof term, when the reading in the sorts is
+# used) or "DEV FAIL name" with the first line of the error, then the
 # counts.  Run from meson/ after make:
 #   tests/dev/run.sh nanoi 20000
 # A third argument, a lemma name, runs that lemma only.
@@ -24,7 +26,8 @@ awk -v tac="$TAC" -v check="$CHECK" -v set="$SET" -v budget="$BUDGET" '
   /^  elpi nano ltac_term_list:\(ls\); nano_check\.$/ {
     print "  elpi " tac " ltac_term_list:(ls); " check "."; next }
   /^Elpi Accumulate nano lp:/ {
-    print "Elpi Accumulate " tac " lp:{{ :before \"" set "\" " set " " budget ". }}."; next }
+    print "Elpi Accumulate " tac " lp:{{ :before \"" set "\" " set " " budget ".";
+    print "  :before \"ts-report\" ts-report F P :- ts-print-sizes F P. }}."; next }
   { print }' "$SRC" > "$DIR/header"
 # One file per lemma: from its "Lemma" line to its "Proof." line.
 awk -v dir="$DIR" '
@@ -37,7 +40,7 @@ for N in $(cat "$DIR/names"); do
   F=$DIR/Dev_$N.v
   cat "$DIR/header" "$DIR/$N.lemma" > "$F"
   if rocq compile -R . Meson -w -notation-overridden "$F" > "$DIR/log" 2>&1; then
-    echo "DEV OK $N"; OK=$((OK+1))
+    echo "DEV OK $N $(grep -o 'atoms [0-9]* proof-nodes [0-9]*' "$DIR/log" | head -1)"; OK=$((OK+1))
   else
     echo "DEV FAIL $N: $(grep -v '^File\|^Error:$\|^$' "$DIR/log" | head -1 | cut -c1-120)"; FAIL=$((FAIL+1))
   fi

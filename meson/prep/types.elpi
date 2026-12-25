@@ -535,3 +535,45 @@ pred ts-elements term, list (pair int term) -> term.
 ts-elements Sm Ms E :-
   std.map Ms (p\ t\ sigma I X NI\ p = pr I X, rq-nat I NI, t = {{ @existT nat lp:Sm lp:NI lp:X }}) Es,
   rq-list {{ @sigT nat lp:Sm }} (x\y\ y = x) Es E.
+
+% ------------------------------------------------------------- the sizes
+
+% [ts-report F P]: called by the glue of the provers with the formula F
+% given to the prover and the proof term P; does nothing by default.  A
+% file may print the sizes: [Elpi Accumulate nano lp:{{ :before
+% "ts-report" ts-report F P :- ts-print-sizes F P. }}] (tests/dev/run.sh).
+pred ts-report form, term.
+:name "ts-report"
+ts-report _ _.
+
+% [ts-print-sizes F P]: prints the number of atoms of F and the number of
+% nodes of P.
+pred ts-print-sizes form, term.
+ts-print-sizes F P :- ts-form-atoms F 0 A, ts-term-size P 0 S,
+  coq.say "PREP-SIZE atoms" A "proof-nodes" S.
+
+pred ts-form-atoms form, int -> int.
+ts-form-atoms (pa _ _) N M :- !, M is N + 1.
+ts-form-atoms (neg A) N M :- !, ts-form-atoms A N M.
+ts-form-atoms (and A B) N M :- !, ts-form-atoms A N N1, ts-form-atoms B N1 M.
+ts-form-atoms (or A B) N M :- !, ts-form-atoms A N N1, ts-form-atoms B N1 M.
+ts-form-atoms (imp A B) N M :- !, ts-form-atoms A N N1, ts-form-atoms B N1 M.
+ts-form-atoms (iff A B) N M :- !, ts-form-atoms A N N1, ts-form-atoms B N1 M.
+ts-form-atoms (all A) N M :- !, pi x\ ts-form-atoms (A x) N M.
+ts-form-atoms (ex A) N M :- !, pi x\ ts-form-atoms (A x) N M.
+ts-form-atoms _ N N.
+
+% [ts-term-size T N0 N]: N is N0 plus the number of nodes of the Rocq term T.
+pred ts-term-size term, int -> int.
+ts-term-size (app L) N M :- !, N1 is N + 1, std.fold L N1 ts-term-size M.
+ts-term-size (fun _ T F) N M :- !, N1 is N + 1, ts-term-size T N1 N2,
+  pi x\ ts-term-size (F x) N2 M.
+ts-term-size (prod _ T F) N M :- !, N1 is N + 1, ts-term-size T N1 N2,
+  pi x\ ts-term-size (F x) N2 M.
+ts-term-size (let _ T V F) N M :- !, N1 is N + 1, ts-term-size T N1 N2,
+  ts-term-size V N2 N3, pi x\ ts-term-size (F x) N3 M.
+ts-term-size (match T R Bs) N M :- !, N1 is N + 1, ts-term-size T N1 N2,
+  ts-term-size R N2 N3, std.fold Bs N3 ts-term-size M.
+ts-term-size (fix _ _ T F) N M :- !, N1 is N + 1, ts-term-size T N1 N2,
+  pi x\ ts-term-size (F x) N2 M.
+ts-term-size _ N M :- M is N + 1.
