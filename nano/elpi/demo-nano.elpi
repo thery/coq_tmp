@@ -251,3 +251,28 @@ pred on-path list rel, pol, form -> string.
 on-path [] _ _ "?".
 on-path [el Id (lit Q B)|_] Q A Id :- A == B, !.
 on-path [_|L] Q A Id :- on-path L Q A Id.
+
+% ------------------------------------------------------------ the lessons
+
+% [draw-matrix F D]: the matrix of F alone, as JSON for draw.js.
+pred draw-matrix form -> string.
+draw-matrix F D :- matrix [] F M, clauses M Cs, std.map Cs (j-clause 0) Js,
+  jobj [pr "matrix" {jarr Js}, pr "cert" "null", pr "only" "true"] D.
+
+% [at-limit F L A]: one round of the iterative deepening: nano's start rule
+% on F with the path limit L and no settings (deepen-flag, first clause).
+% A: "proof", or "no proof" and whether the limit refused an extension
+% (the flag that makes deepen try the next limit).
+pred at-limit form, int -> string.
+at-limit F L A :-
+  matrix [] F M, index M Fs, new_safe S,
+  if (Fs ==> flag S ==> limit L ==> start M _) (A = "proof")
+     (if (open_safe S [_|_]) (A = "no proof, and the limit refused an extension")
+         (A = "no proof, and the limit refused nothing")).
+
+% [limits F N R]: at-limit for the limits 1 to N, one line each.
+pred limits form, int -> string.
+limits F N R :- std.iota N Is,
+  std.map Is (i\ s\ sigma L A\ L is i + 1, at-limit F L A,
+              s is "limit " ^ (int_to_string L) ^ ": " ^ A) Ls,
+  lines Ls R.

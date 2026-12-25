@@ -357,3 +357,11 @@ j-pair I A S (lq J p0 B T) R :- not (not (A = B)),
   if (check p1 S T) (Ok = "true") (Ok = "false"),
   jobj [pr "a" {jstr I}, pr "b" {jstr J}, pr "ok" Ok,
         pr "eq" {jstr {calc ("[" ^ {show-pre S} ^ "] · W = [" ^ {show-pre T} ^ "]")}}] R.
+
+% [draw-matrix F D]: the matrix of F alone, as JSON for draw.js.
+pred draw-matrix form -> string.
+draw-matrix F D :- numbered F (draw-m F D).
+
+pred draw-m form -> string.
+draw-m F D :- with [] (matrix-of F M), clauses M Cs, std.map Cs (j-clause 0) Js,
+  jobj [pr "matrix" {jarr Js}, pr "cert" "null", pr "only" "true"] D.

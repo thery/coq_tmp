@@ -28,8 +28,8 @@
 <nav class="toc" aria-label="Contents">
   <ol>
     <li><a href="#about">About this page</a></li>
-    <li><a href="#matrix">1. A proof made of connections</a></li>
-    <li><a href="#code">2. The rules, in the code</a></li>
+    <li><a href="#matrix">1. The matrix</a></li>
+    <li><a href="#code">2. The proof, rule by rule</a></li>
     <li><a href="#prefixes">3. Intuitionistic logic: prefixes</a></li>
     <li><a href="#galleries">4. Galleries</a></li>
     <li><a href="#rocq">5. How Rocq checks a proof</a></li>
@@ -65,226 +65,332 @@ have no time limit. Edit a query and press <b>Run</b> (or Ctrl+Enter).</p>
 
 <!-- ============================================================= MATRIX -->
 <section id="matrix">
-<h2>1. A proof made of connections</h2>
-<p>Take the formula <code>p ∧ (p → q) → q</code>. A connection prover does not
-rewrite it into clauses of a normal form; it reads its structure directly as a
-<dfn>matrix</dfn>. Signed with polarity 0 (to be proved) or 1 (assumed), each
-subformula is of one of two kinds:</p>
+<h2>1. The matrix: a formula drawn as columns</h2>
+<h3>The idea</h3>
+<p>A connection prover proves a formula by showing that every way of reading it
+meets a contradiction. It does not rewrite the formula into a normal form: it reads
+its structure as a <dfn>matrix</dfn>, a set of <dfn>clauses</dfn> drawn side by side,
+each clause a column of <dfn>elements</dfn>. An element is a literal or, inside a
+clause, a smaller matrix (a <i>nested</i> matrix).</p>
+<p>Each subformula is signed: polarity 0 if it is to be proved, 1 if it is assumed.
+An atom to be proved is written <code>A</code>, an atom assumed <code>¬A</code>. The
+sign decides where the parts of a subformula go:</p>
 <ul>
-  <li><b>α</b> (the matrix gets <i>both</i> parts, as separate clauses):
-    A ∧ B assumed, A ∨ B to be proved, A → B to be proved (A becomes assumed);</li>
-  <li><b>β</b> (one clause holds <i>both</i> parts, as its elements):
-    A ∧ B to be proved, A ∨ B assumed, A → B assumed (A becomes to be proved).</li>
+  <li><b>α</b>, side by side (<i>both parts must hold</i> as assumptions, or <i>one</i>
+    of them is enough to prove): A ∧ B assumed, A ∨ B or A → B to be proved. The
+    two parts become separate clauses.</li>
+  <li><b>β</b>, one under the other in one clause: A ∧ B to be proved, A ∨ B or
+    A → B assumed. The two parts become elements of the same clause.</li>
 </ul>
-<p>A literal written <code>A</code> is an atom to be proved, <code>¬A</code> an
-atom assumed. A <dfn>path</dfn> through the matrix takes one element of each clause
-it meets (and goes into every clause of a nested matrix it takes). A
-<dfn>connection</dfn> is a pair <code>A</code>, <code>¬A</code> of literals with
-the same atom. <b>The formula is valid when every path holds a connection</b> (Bibel,
-Andrews). Here is the matrix that nano builds for our formula; each clause is
-written with its index, the number Otten's prover gives it:</p>
-<div class="runner" data-main="demo-nano.elpi" data-expect="Matrix = 10: \[q\]\n2: \[¬p\]\n4: \[p, ¬q\]"><textarea>F = imp (and p (imp p q)) q, show-form F Formula, show-matrix F Matrix</textarea></div>
-<p>Three clauses, <code>[q]</code>, <code>[¬p]</code> and <code>[p, ¬q]</code>, so two
-paths: {q, ¬p, p}, which holds the connection p/¬p, and {q, ¬p, ¬q}, which holds
-q/¬q. Both are closed: the formula is valid. A prover does not list the paths (there
-are exponentially many); it builds a proof that closes them all:</p>
-<ul>
-  <li><b>start</b>: take a clause (here clause 10, <code>[q]</code>); each of its
-    elements must be closed;</li>
-  <li><b>extension</b>: connect a literal to a complementary one in another clause
-    (q to ¬q in clause 4); the literal goes on the <i>active path</i>, and the rest
-    of that clause (<code>p</code>) must be closed in turn;</li>
-  <li><b>reduction</b>: connect a literal to a complementary one on the active path;</li>
-  <li><b>decomposition</b>: in a nested matrix, choose one of its clauses.</li>
-</ul>
-<p>In first-order logic a clause may be <i>copied</i>, with new variables, and the
-two atoms of a connection must be made equal by unification. This is the proof nano
-finds, read from its certificate:</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-expect="Answer = proved"><textarea>F = imp (and p (imp p q)) q, proof F Answer Proof, draw F Draw</textarea></div>
-<p>The drawing is made from the value <code>Draw</code>, which <code>draw</code> (in
-the page's <code>demo-nano.elpi</code>) computes from nano's matrix and certificate:
-the matrix in Otten's notation, each clause a column; the connections as arcs,
-numbered in the order of the certificate; below, the same proof as a connection
-tableau, where each extension hangs the connected clause under its literal.
-<b>Next step</b> follows the certificate: the clause of the step is shaded, the active
-path outlined in yellow.</p>
-<p>In the text of <code>Proof</code>, each line is a step, indented under the step that needs it: the start clause 10;
-its literal <code>q</code> closed by an extension into clause 4, whose remaining
-literal <code>p</code> is closed by an extension into clause 2. The copy number is
-the length of the active path once the connected literal is on it. The certificate itself is a term (the λProlog type
-<code>cert</code> shown below, in <a href="#code">section 2</a>); <code>proof</code>
-only prints it.</p>
-<p>Formulas are written with <code>and</code>, <code>or</code>, <code>imp</code>,
-<code>iff</code>, <code>neg</code>, <code>all x\ …</code>, <code>ex x\ …</code>; the
-atoms <code>p</code>, <code>q</code>, <code>r</code>, <code>s</code> are declared in
-the test file <code>problems.elpi</code>. Try <code>imp (or p q) (or q p)</code>, or
-an invalid formula such as <code>imp p q</code> (the answer is then <code>no proof</code>).</p>
+<p>A <dfn>path</dfn> through the matrix takes one element from each clause (and
+goes into a nested matrix it takes). A <dfn>connection</dfn> is a pair
+<code>A</code>, <code>¬A</code> of literals on a path. <b>The formula is valid when
+every path holds a connection</b> (Bibel, Andrews).</p>
+
+<h3>Example: clauses</h3>
+<p>p ∧ (p → q) → q. The conclusion q is to be proved: a clause <code>[q]</code>.
+The premise p ∧ (p → q) is assumed, so it is α: p assumed is a clause
+<code>[¬p]</code>, and p → q assumed is β: one clause <code>[p, ¬q]</code> (p to be
+proved, q assumed). The numbers on top are the indices nano gives the clauses.</p>
+<div class="runner" data-main="demo-nano.elpi" data-auto data-expect="Formula = p ∧ \(p → q\) → q"><textarea>F = imp (and p (imp p q)) q, show-form F Formula, draw-matrix F Draw</textarea></div>
+<p>The matrix has two paths: q, ¬p, p and q, ¬p, ¬q. The first holds the connection
+p / ¬p, the second q / ¬q: the formula is valid.</p>
+
+<h3>Example: a nested matrix</h3>
+<p>Peirce's law ((p → q) → p) → p. The premise (p → q) → p is assumed: β, one clause
+with two elements. Its first element, p → q, is now to be proved: α, two clauses,
+<code>[¬p]</code> and <code>[q]</code>. They stay together as a matrix nested in the
+clause, in brackets; its second element is <code>¬p</code>.</p>
+<div class="runner" data-main="demo-nano.elpi" data-auto data-expect="Formula = \(\(p → q\) → p\) → p"><textarea>F = imp (imp (imp p q) p) p, show-form F Formula, draw-matrix F Draw</textarea></div>
+<p>A path through the clause 2 takes either <code>¬p</code>, or the nested matrix,
+and then goes through both of its clauses.</p>
+
+<h3>Example: quantifiers</h3>
+<p>A quantifier that the proof may instantiate (∀ assumed, ∃ to be proved, called
+γ) gives a <i>variable</i> of the clause, listed on top of it: each copy of the
+clause may give it another value. The other kind (∀ to be proved, ∃ assumed, called
+δ) gives a <i>Skolem term</i>: a new constant <code>sk</code>, applied to the
+variables met above it. The drinker (Pelletier's problem 18):</p>
+<div class="runner" data-main="demo-nano.elpi" data-auto data-expect="Formula = ∃x\. ∀y\. f\(x\) → f\(y\)"><textarea>problem "p18" _ F, show-form F Formula, draw-matrix F Draw</textarea></div>
+<p>∃x is γ: the variable <code>x</code> of both clauses. ∀y, under it, is δ: the
+term <code>sk1(x)</code>. f(x) is assumed (<code>¬f(x)</code>), f(sk1(x)) is to be
+proved.</p>
+
+<h3>The code</h3>
+<p>nano reads each signed subformula into its kind (Otten's <code>bma</code>):</p>
+<details class="more"><summary>Show the code: the kinds, <code>shape</code></summary>
+<pre class="code" data-src="elpi/nano-core.elpi:52-68"></pre></details>
+<p>and builds the matrix by cases on the kind. A γ quantifier goes under a binder,
+<code>pi x\</code>, a fresh variable that becomes a variable of the clause; a δ
+quantifier puts the Skolem term <code>sk I Xs</code> in place of its variable, with
+<code>Xs</code> the variables met so far:</p>
+<pre class="code" data-src="elpi/nano-core.elpi:108-111"></pre>
+<p>A β formula makes one clause: the elements of both parts, side by side in
+<code>Es</code> (each part a nested matrix, unless it is a single clause without
+variables, which is spliced in by <code>elems</code>):</p>
+<pre class="code" data-src="elpi/nano-core.elpi:115-118"></pre>
+<details class="more"><summary>Show Otten's Prolog for the matrix (nanoCoP 2.0, <code>bmatrix</code>)</summary>
+<pre class="code" data-src="otten/nanocop20_swi.pl:102-153"></pre></details>
+
+<h3>Check your understanding</h3>
+<details class="check"><summary>What is the matrix of p ∨ q → q ∨ p? How many paths does it have, and which connection is on each?</summary>
+<p>The premise p ∨ q is assumed: β, one clause <code>[¬p, ¬q]</code>. The
+conclusion q ∨ p is to be proved: α, two clauses <code>[q]</code> and
+<code>[p]</code>. Two paths: ¬p, q, p (connection p / ¬p) and ¬q, q, p (connection
+q / ¬q). Check it in the first box with
+<code>F = imp (or p q) (or q p)</code>.</p></details>
 </section>
 
-<!-- =============================================================== CODE -->
+<!-- =============================================================== RULES -->
 <section id="code">
-<h2>2. The rules, in the code</h2>
-<p>nanoCoP 2.0 is about 140 lines of Prolog. nano follows it rule by rule and cites
-the line of <code>nanocop20_swi.pl</code> each of its clauses ports (as
-<code>l. 47-74</code> in its comments). Below, each excerpt of Otten's file is next to
-the λProlog that replaces it. Otten's code is quoted from his distribution
-(<a href="http://www.leancop.de/nanocop/">leancop.de/nanocop</a>, GNU GPL); the excerpts
-of nano are taken from its files when the page is built.</p>
+<h2>2. The proof, rule by rule</h2>
+<h3>The idea</h3>
+<p>A prover does not list the paths: there are exponentially many. It builds a
+proof that closes them all, one literal at a time: it keeps an <dfn>active
+path</dfn>, the literals it has gone through, and closes each literal by a
+connection. Each rule below is one clause of nano's λProlog code (a port of
+Otten's Prolog, line by line). For each rule: the idea, an example where nano uses
+it (the drawing opens at that step; <b>Back</b> and <b>Next step</b> show the steps
+before and after), then the few lines that implement it.</p>
+<p>In the drawings: the clause of the step is shaded, the active path is outlined in
+yellow, the literals of the step are outlined in black, and each connection is an
+arc, numbered in the order of the proof. Under the matrix, the same proof as a
+<dfn>connection tableau</dfn>: each extension hangs the clause it enters under its
+literal, and <code>✕ n</code> marks a branch closed by the connection n.</p>
+<p>Formulas are written with <code>and</code>, <code>or</code>, <code>imp</code>,
+<code>iff</code>, <code>neg</code>, <code>all x\ …</code>, <code>ex x\ …</code>; the
+atoms <code>p</code>, <code>q</code>, <code>r</code>, <code>s</code> are those of the
+test file <code>problems.elpi</code>. Each box can be edited and run again; an
+invalid formula, such as <code>imp p q</code>, gives <code>no proof</code>.</p>
 
-<h3>The literal rules</h3>
-<p>Otten's <code>prove/8</code> takes a clause to prove (<code>Cla</code>), the
-matrix with its current copies (<code>MI</code>), the active path, the indices of the
-clauses on it (<code>PI</code>), the path limit, the lemmas (<code>Lem</code>), the
-settings and returns the proof. For a literal: regularity (no literal of the clause
-on the path), then a lemma, a reduction or an extension, then the rest of the
-clause, with the literal as a new lemma.</p>
-<div class="pair">
-  <div><div class="who">nanoCoP 2.0 (Prolog)</div><pre class="code" data-src="otten/nanocop20_swi.pl:47-74"></pre></div>
-  <div><div class="who">nano (λProlog)</div><pre class="code" data-src="elpi/nano.elpi:32-52"></pre></div>
-</div>
-<p>What changed: the path, the lemmas and the clauses in use are no longer list
-arguments but facts added for the subproof with <code>==&gt;</code>
-(<code>path P A ==&gt; …</code>, <code>lemma P A ==&gt; …</code>): λProlog's hypothetical
-reasoning scopes them to the branch, and they disappear on backtracking. The three
-ways to close a literal are three clauses of <code>close</code>, tried in Otten's
-order. <code>restricted</code> is Otten's <code>(member(cut,Set) -&gt; ! ; true)</code>,
-restricted backtracking: with the setting <code>cut</code>, a literal closed once is not
-closed again another way.</p>
-<pre class="code" data-src="elpi/nano-core.elpi:326-334"></pre>
-<p>The certificate is built by the same rules, one term per element of the clause
-(nanoCoP itself returns its proof as nested lists that no tool checks):</p>
-<pre class="code" data-src="elpi/nano.elpi:19-28"></pre>
+<h3>Start</h3>
+<p>The proof starts from one clause (nanoCoP takes a clause whose literals are all
+to be proved). Each of its elements must then be closed: one branch each.</p>
+<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="start" data-expect="Answer = proved"><textarea>F = imp p p, proof F Answer Proof, draw F Draw</textarea></div>
+<pre class="code" data-src="elpi/nano.elpi:63-67"></pre>
+<p><code>start-clause</code> picks the clause <code>Cl</code> (here 4,
+<code>[p]</code>), <code>open-clause</code> gives its index, fresh values
+<code>Vs</code> for its variables, and its elements <code>Es</code>; <code>prove 0 Es
+Cs</code> closes them, with an empty path (length 0).</p>
+<details class="more"><summary>Show Otten's Prolog for this rule</summary>
+<pre class="code" data-src="otten/nanocop20_swi.pl:33-39"></pre></details>
 
-<h3>Clauses with variables: copies, by application</h3>
-<p>In Prolog a clause with variables is copied with <code>copy_term</code>, or by
-retrieving an asserted fact. In nano a clause binds its own variables:
-<code>cl I (ab x\ ab y\ done [...])</code>, and a copy is the application of this
-binder to new variables (<code>inst</code>). The matrix is built under the
-quantifiers with <code>pi</code>; a γ formula (∀ assumed, ∃ to be proved) gives a
-variable, a δ formula a Skolem term <code>sk I Xs</code>, Otten's
-<code>I^FreeV</code>:</p>
-<pre class="code" data-src="elpi/nano-core.elpi:48-68,94-97,105-111"></pre>
-<p>The drinker (Pelletier 18), ∃x. ∀y. f(x) → f(y): clause 5 has a variable
-<code>x</code> and a Skolem term <code>sk1(x)</code>; clause 3 is copied once, with
-<code>x</code> set to <code>sk1(_)</code>. An <code>_</code> is a variable left free: any
-term will do.</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-expect="Answer = proved"><textarea>problem "p18" _ F, show-form F Formula, show-matrix F Matrix, proof F Answer Proof, draw F Draw</textarea></div>
+<h3>Extension</h3>
+<p>To close a literal, connect it to a complementary literal in another clause: the
+literal goes on the active path, and what is left of the other clause must be
+closed in turn. That other clause is a fresh <i>copy</i> when it has variables.</p>
+<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="ext" data-expect="Answer = proved"><textarea>F = imp (and p (imp p q)) q, proof F Answer Proof, draw F Draw</textarea></div>
+<pre class="code" data-src="elpi/nano.elpi:49-52"></pre>
+<p><code>flip P Q</code>: the literal wanted has the other sign. <code>connect</code>
+finds one in the matrix (q connected to <code>¬q</code> of clause 4), if the path
+limit allows it. <code>ext</code> computes what is left of its clause (here
+<code>[p]</code>). Then <code>path P A ==&gt;</code> adds q to the active path for the
+proof of that rest (<code>prove K Es Cs</code>), and only there: λProlog's
+<code>==&gt;</code> scopes the fact to that subproof. <b>Next step</b> shows the second
+extension, p to <code>¬p</code> of clause 2, with q and p on the path.</p>
+<details class="more"><summary>Show Otten's Prolog for the literal rules</summary>
+<pre class="code" data-src="otten/nanocop20_swi.pl:57-74"></pre></details>
 
-<h3>The extension clause</h3>
-<p>The subtle part of the calculus: when a literal is connected to a literal deep
-inside a nested matrix, which clause must be proved next? Otten's
-<code>prove_ec</code> walks the way from the top clause down to that literal: where the
-active path already entered the matrix taken, it stays in the current copy and goes
-down; elsewhere it makes a new copy of the clause, unless that copy is on the path
-with the same variables. The extension clause is what is left of that clause.</p>
-<div class="pair">
-  <div><div class="who">nanoCoP 2.0</div><pre class="code" data-src="otten/nanocop20_swi.pl:76-87"></pre></div>
-  <div><div class="who">nano</div><pre class="code" data-src="elpi/nano-core.elpi:358-385"></pre></div>
-</div>
-<p>The second clause of <code>ext</code> copies a detail of Otten's code: the test
-<code>ClaB=[J^K:[ClaB2]|_]</code> of line 79 also matches a clause whose first
-element is a matrix of one clause. Without that clause nano's steps differed from
-nanoCoP's on GRP644+1 (1,772 extensions against 1,776); with it they are the same
+<h3>Axiom: nothing left</h3>
+<p>A branch is closed when nothing is left to prove in its clause. This happens
+after the extension into a clause of one literal: the connected literal was its only
+element.</p>
+<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="axiom" data-expect="Answer = proved"><textarea>F = imp (and p q) p, proof F Answer Proof, draw F Draw</textarea></div>
+<pre class="code" data-src="elpi/nano.elpi:35"></pre>
+<p>The empty list of elements is proved, with an empty list of certificates.</p>
+
+<h3>Reduction</h3>
+<p>A literal can also be connected to a complementary literal already on the active
+path. Nothing new must be proved: the branch is closed.</p>
+<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="red" data-expect="Answer = proved"><textarea>F = imp (imp p q) (imp (imp (neg p) q) q), show-form F Formula, proof F Answer Proof, draw F Draw</textarea></div>
+<pre class="code" data-src="elpi/nano.elpi:48"></pre>
+<p><code>path Q A</code> looks for the complementary literal on the active path. In
+the example, q starts, then p; the last literal <code>¬q</code> finds q on the path
+(the dashed arc): a case split on p, without a new clause.</p>
+
+<h3>Decomposition: a clause of a nested matrix</h3>
+<p>When the element to prove is a nested matrix, the proof chooses one of its clauses
+and proves all of its elements. When an extension connects to a literal deep inside
+a nested matrix, what is left to prove (Otten's <i>extension clause</i>) is the rest
+of each clause on the way down to it.</p>
+<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="dec" data-expect="Answer = proved"><textarea>F = imp (imp (imp p q) p) p, proof F Answer Proof, draw F Draw</textarea></div>
+<pre class="code" data-src="elpi/nano.elpi:36-39"></pre>
+<p><code>std.mem Cls Cl</code> chooses the clause (on backtracking, each in turn);
+<code>entered J D</code> records that the path went into the matrix J; the elements
+<code>Fs</code> of the clause are proved, then the rest <code>Es</code> of the outer
+clause. In Peirce's law: p starts, connects to <code>¬p</code> inside the nested
+matrix (clause 4); left to prove are clause 4 (nothing more) and the other element of
+clause 2, <code>¬p</code>, closed by a reduction.</p>
+<details class="more"><summary>Show the code of the extension clause (nano <code>ext</code>, Otten <code>prove_ec</code>)</summary>
+<p>Otten's <code>prove_ec</code> walks from the top clause down to the connected
+literal: where the path already entered the matrix taken, it stays in the current
+copy; elsewhere it makes a new copy of the clause, unless that copy is on the path
+with the same variables. nano's second clause of <code>ext</code> copies a detail of
+Otten's code (line 79 also matches a clause whose first element is a matrix of one
+clause); without it, nano's steps differed from nanoCoP's on GRP644+1 (1,772
+extensions against 1,776), with it they are the same
 (<code>meson/nano/doc/nano.typ</code>, "How the port was checked").</p>
+<pre class="code" data-src="elpi/nano-core.elpi:364-398"></pre>
+<pre class="code" data-src="otten/nanocop20_swi.pl:76-87"></pre></details>
 
-<h3>The path limit, and a flag that survives backtracking</h3>
-<p>The search deepens the limit on the path length: 1, 2, 3… An extension into a
-clause with variables is refused at the limit, and then a flag records that a larger
-limit could help. In Prolog the flag is asserted (<code>assert(pathlim)</code>); it must
-survive the backtracking that follows. Elpi has a store for this, the <i>safe</i>:</p>
-<div class="pair">
-  <div><div class="who">nanoCoP 2.0</div><pre class="code" data-src="otten/nanocop20_swi.pl:33-45"></pre></div>
-  <div><div class="who">nano</div><pre class="code" data-src="elpi/nano-core.elpi:336-354,434-451"></pre></div>
-</div>
-<p>The default settings are Otten's, <code>[cut, comp 7]</code>: restricted
-backtracking, and from limit 7 a complete search without it.</p>
-<pre class="code" data-src="elpi/nano.elpi:63-79"></pre>
+<h3>Lemma</h3>
+<p>Once a literal is closed, the rest of its clause, and all that is proved under
+it, may use it: if the same literal comes again, it is closed as a <i>lemma</i>,
+without a new proof.</p>
+<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="lem" data-expect="Answer = proved"><textarea>F = imp (and (imp p q) (imp (neg p) q)) (and q q), show-form F Formula, proof F Answer Proof, draw F Draw</textarea></div>
+<pre class="code" data-src="elpi/nano.elpi:40-43,47"></pre>
+<p>Line 43: after closing the literal <code>A^P</code>, the rest <code>Es</code> of
+the clause is proved with <code>lemma P A</code> added. Line 47: a literal equal to a
+lemma (<code>==</code>: the same term, no unification) is closed. In the example the
+start clause is <code>[q, q]</code>; the second q is a lemma.</p>
+
+<h3>Regularity: never the same literal twice on a path</h3>
+<p>A path that goes through the same literal twice proves nothing more: the prover
+refuses to extend into a clause that has a literal already on the path. This prunes
+the search; it never appears in a certificate. The box calls nano's own test, with p
+on the path, on the clause <code>[¬q, p]</code>:</p>
+<div class="runner" data-main="demo-nano.elpi" data-expect="R = refused"><textarea>if (path p0 p ==> irregular [lit p1 q, lit p0 p]) (R = "refused") (R = "allowed")</textarea></div>
+<pre class="code" data-src="elpi/nano-core.elpi:327-329"></pre>
+<p>It is called on every literal before it is closed (line 41 above). Try
+<code>[lit p1 q]</code> alone: allowed.</p>
+
+<h3>The path limit: iterative deepening</h3>
+<p>The search may go on forever in first-order logic, where clauses are copied. So it
+bounds the length of the active path: 1, then 2, 3… At the limit, an extension into
+a clause with variables is refused, and a flag records it: only then is a larger limit
+worth trying. The box runs one round of the search at each limit, with nano's own
+rules, on Pelletier's problem 19:</p>
+<div class="runner" data-main="demo-nano.elpi" data-expect="limit 1: no proof, and the limit refused an extension\nlimit 2: proof"><textarea>problem "p19" _ F, show-form F Formula, limits F 3 Rounds</textarea></div>
+<pre class="code" data-src="elpi/nano-core.elpi:443-449"></pre>
+<p>The first clause runs the search with the limit L and the flag S in the context;
+if it fails and the flag was set (<code>open_safe S [_|_]</code>), the next clauses
+try again, with L + 1, or with the complete search of <code>comp(L)</code>. In Prolog
+the flag is asserted, to survive backtracking; Elpi has a store for that, the
+<i>safe</i>. nano's default settings are Otten's, <code>[cut, comp 7]</code>:
+restricted backtracking (with <code>cut</code>, a literal closed once is not closed
+again another way), and from limit 7 a complete search without it.</p>
+<details class="more"><summary>Show the code: settings, restricted backtracking, Otten's start and deepening</summary>
+<pre class="code" data-src="elpi/nano.elpi:71-79"></pre>
+<pre class="code" data-src="elpi/nano-core.elpi:332-334"></pre>
+<pre class="code" data-src="otten/nanocop20_swi.pl:33-45"></pre></details>
+
+<h3>The certificate</h3>
+<p>Each rule adds a step to a certificate, a λProlog term that Rocq checks (section
+5). <code>Proof</code> above prints it: one line per step, indented under the step
+that needs it.</p>
+<details class="more"><summary>Show the code: the certificate type</summary>
+<pre class="code" data-src="elpi/nano.elpi:19-28"></pre></details>
+
+<h3>Check your understanding</h3>
+<details class="check"><summary>In the proof of (p → q) → (¬p → q) → q, why is the last literal ¬q closed by a reduction, and not by an extension into a new copy of the clause of q?</summary>
+<p>Because q is already on the active path, and nano tries a lemma, then a reduction,
+then an extension, in Otten's order (the three clauses of <code>close</code>). The
+reduction closes the branch at once; with the setting <code>cut</code> no other way is
+tried.</p></details>
+<details class="check"><summary>Pelletier 19 has no proof at limit 1. What would happen if the search kept limit 1?</summary>
+<p>It would end with no proof. The flag says that an extension was refused because
+of the limit, so the next round, at limit 2, may succeed; it does.</p></details>
 </section>
 
 <!-- ============================================================ PREFIXES -->
 <section id="prefixes">
 <h2>3. Intuitionistic logic: prefixes</h2>
-<p><code>p ∨ ¬p</code> is valid classically. Its matrix has two clauses,
+<h3>The idea</h3>
+<p><code>p ∨ ¬p</code> is valid classically: its matrix has two clauses,
 <code>[p]</code> and <code>[¬p]</code>, one path, and that path holds a connection.
 Intuitionistically it is not valid, and the matrix must say why. Otten's answer
 (after Wallen): each literal carries a <dfn>prefix</dfn>, a string that names a world of
 a Kripke model, and a connection is allowed only if the two prefixes can be made
-equal.</p>
-<p>Prefixes grow along the nodes that, in Kripke semantics, move to a later world:
-→, ¬ and ∀. To be proved (polarity 0), such a node adds a prefix <i>constant</i>
-(a new world, chosen by the opponent); assumed (polarity 1), it adds a prefix
-<i>variable</i> (a world the proof may choose). Below, <code>a3</code> is the constant
-made at the node 3 of the formula (nodes numbered from the root, in preorder),
-<code>V3</code> the variable made at node 3, <code>ε</code> the empty prefix:</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = no proof"><textarea>F = or p (neg p), show-matrix F Matrix, proof F Answer Proof, draw F Draw</textarea></div>
-<p>The connection p/¬p needs the prefix of the assumed literal, <code>a3</code>,
-followed by some string W, to equal the prefix of the other one, <code>ε</code>:
-<code>a3·W = ε</code> has no solution. In Kripke terms: to prove ¬p, p is assumed in a later world a3, and an
-assumption made in a later world says nothing about the current world ε, where p
-must be proved. So nanoi finds no proof. With two negations in
-front, the assumed ¬ nodes give variables, and the equation can be solved:</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = proved"><textarea>F = neg (neg (or p (neg p))), show-matrix F Matrix, proof F Answer Proof, draw F Draw</textarea></div>
-<p>(An <code>_</code> in a solved prefix is a variable that the unification left free.)
-In the drawings each literal carries its prefix; with no proof, <code>draw</code> shows
-each pair of literals that a connection could join, with its equation checked by
-nanoi's own <code>check</code>. A larger valid formula, with nested matrices, the
-problem <code>i05</code> of the tests, (p ∨ q → r) ↔ (p → r) ∧ (q → r):</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = proved"><textarea>problem "i05" _ F, proof F Answer Proof, draw F Draw</textarea></div>
+equal. Everything else is nano's calculus: the same rules, start, extension,
+reduction, decomposition, lemma, regularity, path limit.</p>
 
-<h3>Where the prefixes are made</h3>
-<p>nanoi's matrix carries the prefix of each literal, and a clause binds prefix
-variables (<code>bv</code>) as it binds term variables (<code>bx</code>):</p>
-<div class="pair">
-  <div><div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:131-146"></pre></div>
-  <div><div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi-core.elpi:105-120"></pre></div>
-</div>
+<h3>Where the prefixes come from</h3>
+<p>Prefixes grow at the nodes that, in Kripke semantics, move to a later world: →, ¬
+and ∀. To be proved (polarity 0), such a node adds a prefix <i>constant</i>, a new
+world that the opponent chooses; assumed (polarity 1), it adds a prefix
+<i>variable</i>, a world the proof may choose. <code>a3</code> is the constant made at
+the node 3 of the formula (nodes numbered from the root, in preorder),
+<code>V3</code> the variable made at node 3, <code>ε</code> the empty prefix. In the
+drawings the prefix is written under each literal:</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Formula = ¬¬\(p ∨ ¬p\)"><textarea>F = neg (neg (or p (neg p))), show-form F Formula, draw-matrix F Draw</textarea></div>
+<p>The outer ¬ (node 1) is to be proved: the constant <code>a1</code>. Under it,
+¬(p ∨ ¬p) (node 2) is assumed: the variable <code>V2</code>. Then p ∨ ¬p is to be
+proved, and the ¬ of ¬p (node 5) adds the constant <code>a5</code>. Each clause
+binds <code>V2</code>: each copy of the clause has its own.</p>
+<details class="more"><summary>Show the code: the prefixes in the matrix (nanoCoP-i 2.0 and nanoi)</summary>
+<div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:131-146"></pre>
+<div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi-core.elpi:105-120"></pre></details>
 
-<h3>Connections check the prefixes; the proof solves them at the end</h3>
-<p>During the search a connection only <i>checks</i> that its prefix equation has a
-solution (Otten's <code>\+ \+ prefix_unify</code>), and records it. When the proof is
-complete, all the equations are solved together, with the domain condition on the
-term variables:</p>
-<div class="pair">
-  <div><div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:60-82"></pre></div>
-  <div><div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi.elpi:81-96"></pre></div>
-</div>
-<div class="pair">
-  <div><div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:34-41"></pre></div>
-  <div><div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi.elpi:113-122"></pre></div>
-</div>
+<h3>The prefix check at each connection</h3>
+<p>A connection of a literal of polarity 1, prefix S, with a literal of polarity 0,
+prefix T, is allowed when some string W makes S·W = T: the assumption was made at a
+world from which the other one is reachable. For <code>p ∨ ¬p</code>, the only
+connection needs <code>a3·W = ε</code>: no solution. To prove ¬p, p is assumed in a
+later world a3, and that says nothing about the current world ε, where p must be
+proved. So nanoi finds no proof:</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = no proof"><textarea>F = or p (neg p), proof F Answer Proof, draw F Draw</textarea></div>
+<p>With two negations in front, the prefixes hold the variable <code>V2</code>, and the
+equation can be solved: the connection is allowed (the step shows the solved
+equation; an <code>_</code> is a variable left free).</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-auto data-focus="ext" data-expect="Answer = proved"><textarea>F = neg (neg (or p (neg p))), proof F Answer Proof, draw F Draw</textarea></div>
+<pre class="code" data-src="elpi/nanoi-core.elpi:470-472"></pre>
+<p><code>check</code> only tests that the equation has a solution (<code>not (not
+…)</code> undoes the bindings), as Otten's <code>\+ \+ prefix_unify</code>. It is called by
+the reduction and the extension of nanoi, which are nano's with prefixes added:</p>
+<pre class="code" data-src="elpi/nanoi.elpi:88-97"></pre>
+<p>In the extension, the candidate literal is first copied alone (<code>fresh H Ws</code>,
+its head: atom, prefix, position); the way down to its clause is copied
+(<code>inst X Ws L</code>) only once the path limit (<code>within</code>) and the prefix check
+have passed, since most candidates fail them (<code>meson/nano/doc/nanoi.typ</code>,
+"Database, copies, path"). The equation <code>E</code> is recorded; when the proof is
+complete, all the equations are solved together.</p>
+<details class="more"><summary>Show the code: the literal rules of nanoi, and the end of the proof (nanoCoP-i 2.0 and nanoi)</summary>
+<div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:60-82"></pre>
+<div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi.elpi:81-97"></pre>
+<div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:34-41"></pre>
+<div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi.elpi:114-123"></pre>
 <p>Where Otten appends the lists of equations (<code>PreS</code>) and of domains
 (<code>VarS</code>), nanoi puts each in front of accumulators passed as arguments, in the
 same order; a measured cost of <code>append</code> in Elpi (each binding of a list
 walks it, for the occurs check) is the reason (<code>meson/nano/doc/nanoi.typ</code>,
-"Speed").</p>
+"Speed").</p></details>
+<p>A larger valid formula, with nested matrices, the problem <code>i05</code> of the
+tests, (p ∨ q → r) ↔ (p → r) ∧ (q → r):</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = proved"><textarea>problem "i05" _ F, proof F Answer Proof, draw F Draw</textarea></div>
 
-<h3>T-string unification</h3>
-<p>The equations are solved by Otten and Kreitz's T-string unification, rule for rule
-as Otten's <code>tunify</code>. A prefix equation <code>S·W = T</code> may have several
-solutions; the search tries them on backtracking:</p>
-<div class="pair">
-  <div><div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:216-237"></pre></div>
-  <div><div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi-core.elpi:395-443"></pre></div>
-</div>
-<p>Try it: <code>tu S T Sols</code> lists the solutions of nanoi's
-<code>prefix-unify</code> for <code>S·W = T</code>, words with a lower-case initial
-being constants and with an upper-case initial variables.</p>
+<h3>Solving a prefix equation: T-string unification</h3>
+<p>An equation S·W = T may have several solutions: a variable may take any part of
+the other string. Otten and Kreitz's T-string unification lists them, and the search
+tries them on backtracking. <code>tu S T Sols</code> runs nanoi's
+<code>prefix-unify</code> on <code>S·W = T</code> (a word with a lower-case initial
+is a constant, with an upper-case initial a variable):</p>
 <div class="runner" data-main="demo-nanoi.elpi" data-expect="Sols = V2 = ε, W = a2 a3\nV2 = a2, W = a3\nV2 = a2 a3, W = ε"><textarea>tu "a1 V2" "a1 a2 a3" Sols</textarea></div>
+<details class="more"><summary>Show the code: T-string unification (nanoCoP-i 2.0 and nanoi)</summary>
+<div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:216-237"></pre>
+<div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi-core.elpi:416-464"></pre></details>
 
-<h3>First order</h3>
+<h3>First order: the domain condition</h3>
 <p>A term variable may only take a term whose Skolem terms were made at worlds the
-variable can see (Otten's <code>domain_cond</code>, the second half of the start rule
-above). (∃x. ∀y. s(x, y)) → (∀y. ∃x. s(x, y)) is intuitionistically valid; in the
-certificate below, a variable of the formula is named after the node of its
-quantifier (<code>x6</code>), a Skolem term after its δ node (<code>sk2</code>):</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-expect="Answer = proved"><textarea>problem "f02" _ F, show-form F Formula, show-matrix F Matrix, proof F Answer Proof, draw F Draw</textarea></div>
-<p>Its converse is not, nor is the drinker (the problems <code>d07</code> and
-<code>d02</code> of the test file; the answer is <code>no proof</code>):</p>
+variable can see (Otten's <code>domain_cond</code>, checked with the equations at the
+end). (∃x. ∀y. s(x, y)) → (∀y. ∃x. s(x, y)) is intuitionistically valid; a variable
+is named after the node of its quantifier (<code>x6</code>), a Skolem term after its
+δ node (<code>sk2</code>):</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = proved"><textarea>problem "f02" _ F, show-form F Formula, proof F Answer Proof, draw F Draw</textarea></div>
+<p>Its converse is not valid, nor is the drinker (the problems <code>d07</code> and
+<code>d02</code> of the test file):</p>
 <div class="runner" data-main="demo-nanoi.elpi" data-expect="Answer = no proof"><textarea>problem "d02" _ F, show-form F Formula, proof F Answer Proof</textarea></div>
 <p>nanoi, as nanoCoP-i, does not stop on a formula that is not valid: it deepens the
 path limit forever. The tests stop it at limit 12 (<code>bound 12</code> in
 <code>testi.elpi</code>), and so does the page's <code>proof</code>: here "no proof"
 means no proof with paths up to 12 extensions long.</p>
+
+<h3>Check your understanding</h3>
+<details class="check"><summary>Why can ¬¬(p ∨ ¬p) be proved when p ∨ ¬p cannot?</summary>
+<p>The connection p / ¬p is the same in both; only the prefixes differ. In p ∨ ¬p
+the equation is a3·W = ε, with constants only: no solution. In ¬¬(p ∨ ¬p) it is
+a1 V2 a5 · W = a1 V2′, where V2 and V2′ are the variables of the two clause
+copies: V2′ takes the value V2 a5 W, and the equation holds (the step shows it
+solved: [a1 _ a5] · [_] = [a1 _ a5 _]).</p></details>
 </section>
 
 <!-- ============================================================ GALLERIES -->
@@ -330,6 +436,7 @@ SYN040+1 and SYN047+1 are Pelletier's problems 1 and 17, which nano proves above
 <!-- ================================================================ ROCQ -->
 <section id="rocq">
 <h2>5. How Rocq checks a proof</h2>
+<h3>The idea</h3>
 <p>Nothing on the Elpi side is trusted: neither the search, nor the reading of the
 Rocq goal, nor the translations of the certificates. Rocq checks the result; if any of
 them is wrong, the check fails, and no false goal is proved. There are three
@@ -344,8 +451,8 @@ are those of the meson project, and the build checks that they exist.</p>
 certificate for the checker <code>fcheck</code> (ground terms shared in a table) and
 checks it by <code>vm_compute</code>. The soundness theorem says that a checked
 certificate proves the formula in every interpretation:</p>
-<pre class="code" data-src="meson/MesonFCheck.v:832-836"></pre>
-<pre class="code" data-src="meson/MesonNano.v:111-115"></pre>
+<details class="more"><summary>Show <code>MesonFCheck.v</code>, lines 832-836</summary><pre class="code" data-src="meson/MesonFCheck.v:832-836"></pre></details>
+<details class="more"><summary>Show <code>MesonNano.v</code>, lines 111-115</summary><pre class="code" data-src="meson/MesonNano.v:111-115"></pre></details>
 <p><code>Print Assumptions</code> of these theorems: <code>classic</code> only
 (<code>meson/FO-CHECK.md</code>, the section on the merged branch nano-complete). The
 tactic in use, from the project's tests:</p>
@@ -355,9 +462,9 @@ tactic in use, from the project's tests:</p>
 <p>A checked certificate makes the formula <i>forced</i> in every world of every finite
 Kripke model; a constructive proof of finite-model completeness (after Hagemeier and
 Kirst) then gives the formula in <code>Prop</code>:</p>
-<pre class="code" data-src="meson/MesonIConn.v:735-740"></pre>
-<pre class="code" data-src="meson/IPCFmp.v:411-417"></pre>
-<pre class="code" data-src="meson/MesonNanoI.v:51-54"></pre>
+<details class="more"><summary>Show <code>MesonIConn.v</code>, lines 735-740</summary><pre class="code" data-src="meson/MesonIConn.v:735-740"></pre></details>
+<details class="more"><summary>Show <code>IPCFmp.v</code>, lines 411-417</summary><pre class="code" data-src="meson/IPCFmp.v:411-417"></pre></details>
+<details class="more"><summary>Show <code>MesonNanoI.v</code>, lines 51-54</summary><pre class="code" data-src="meson/MesonNanoI.v:51-54"></pre></details>
 <p><code>Print Assumptions</code>: closed, no axiom. Here is the whole way for problem
 i05, run in your browser by the translation <code>toicheck.elpi</code> of the project
 (as its <code>icheck-test.elpi</code> does for all 18 propositional theorems): the goal,
@@ -384,13 +491,13 @@ ILTP proofs does, <code>meson/README.md</code>).</p>
 <code>ficheck</code> proves the formula forced in every Kripke model with cumulative
 domains, and so true in <code>Prop</code> (the model with one world). Its soundness
 proof uses <code>classic</code>.</p>
-<pre class="code" data-src="meson/MesonFICheck.v:804-816,847-851"></pre>
+<details class="more"><summary>Show <code>MesonFICheck.v</code>, lines 804-816, 847-851</summary><pre class="code" data-src="meson/MesonFICheck.v:804-816,847-851"></pre></details>
 <p>The tactic <code>nanoi_kripke</code> (<code>meson/MesonNanoIKripke.v</code>) uses this
 checker on a Rocq goal. It reads the goal into a formula <code>g</code> and symbol tables
 <code>F</code>, <code>P</code>, as the tactic <code>nanoi</code> does, runs nanoi,
 translates the certificate (<code>nano/toficheck.elpi</code>) and closes the goal with
 this theorem, by <code>vm_compute</code> on <code>ficheck</code>:</p>
-<pre class="code" data-src="meson/MesonNanoIKripke.v:81-86"></pre>
+<details class="more"><summary>Show <code>MesonNanoIKripke.v</code>, lines 81-86</summary><pre class="code" data-src="meson/MesonNanoIKripke.v:81-86"></pre></details>
 <p>The reading of the goal, the search and the translation are not checked; a mistake
 in them can only make the check fail. <code>Print Assumptions</code>: <code>classic</code>
 only, for each of the 13 lemmas of <code>meson/tests/NanoIKripke.v</code> (the 7 formulas
@@ -398,13 +505,25 @@ of that file that are not intuitionistically valid are refused; <code>meson/FO-C
 <pre class="code" data-src="meson/tests/NanoIKripke.v:85-90"></pre>
 <p>On the 153 ILTP problems of the results below, the tactic closes each lemma, with
 <code>classic</code> only (<code>nanobench/results/nanoi-fo-kripke.txt</code>, one run).</p>
+
+<h3>Check your understanding</h3>
+<details class="check"><summary>The search of nano is not checked by Rocq. Why can a bug in it not make Rocq accept a false goal?</summary>
+<p>The search only proposes a certificate. Rocq runs the checker on it
+(<code>vm_compute</code>) and uses the soundness theorem of the checker, proved in Rocq:
+a wrong certificate is refused by the checker, and the tactic fails. A bug can make a
+proof fail, not make a false one pass.</p></details>
+<details class="check"><summary>For nanoi on first-order goals, the route through <code>ficheck</code> uses the axiom <code>classic</code>, the rebuilt proof term none. Where does <code>classic</code> come from?</summary>
+<p>From the soundness proof of <code>ficheck</code>, a reflective checker of Kripke
+forcing for first-order formulas (<code>meson/FO-CHECK.md</code>, section 3). The
+rebuild instead produces an ordinary proof term, which the kernel checks without
+any checker in between.</p></details>
 </section>
 
 <!-- ============================================================= RESULTS -->
 <section id="results">
 <h2>6. Results</h2>
 <p>Each figure below is counted from a results file of the meson project (coq_tmp,
-branch main, commit 1c8bb611), named next to it, and on the set named there; the
+branch main, commit a1d9e1f8), named next to it, and on the set named there; the
 page's build recounts them (<code>tools/check-figures.mjs</code>). They are single runs
 on a shared machine, unless said otherwise.</p>
 <table class="figs">
@@ -461,7 +580,7 @@ clause (<code>meson/nano/doc/nanoi.typ</code>, "The extension clause").</p>
 <h2>Sources</h2>
 <ul>
   <li>nano, nanoi, their tests and the Rocq files: the meson project (coq_tmp), branch
-    main, commit 1c8bb611; the page copies <code>meson/nano/*.elpi</code> and
+    main, commit a1d9e1f8; the page copies <code>meson/nano/*.elpi</code> and
     quotes the other files at that commit.</li>
   <li>Otten's provers: nanoCoP 2.0 and nanoCoP-i 2.0,
     <a href="http://www.leancop.de/nanocop/">leancop.de/nanocop</a>,

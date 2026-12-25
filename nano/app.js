@@ -125,7 +125,8 @@ function showResult(panel, r) {
     const d = r.bindings.find(([x]) => x === 'Draw');
     panel.append(h('div', { class: 'mark good' }, `✓ succeeds  (${t})`), showBindings(r.bindings.filter(([x]) => x !== 'Draw')));
     if (d) {
-      const fig = proofFigure(JSON.parse(d[1]), panel.closest('.runner').dataset.main.includes('nanoi') ? 'nanoi' : 'nano');
+      const box = panel.closest('.runner');
+      const fig = proofFigure(JSON.parse(d[1]), box.dataset.main.includes('nanoi') ? 'nanoi' : 'nano', box.dataset.focus);
       panel.append(fig, h('details', { class: 'drawdata' }, h('summary', {}, 'Draw = the data of the drawing (JSON)'), h('pre', { class: 'value long' }, d[1])));
     }
   }
@@ -135,7 +136,10 @@ function showResult(panel, r) {
 }
 function makeBox(div) {
   const ta = $('textarea', div), main = div.dataset.main;
-  ta.rows = Math.max(1, ta.value.split('\n').length);
+  // as many rows as the query takes, wrapped lines included
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+  ta.rows = 1; ta.addEventListener('input', fit); requestAnimationFrame(fit);
+  addEventListener('resize', fit);
   ta.spellcheck = false;
   const panel = h('div', { class: 'result' });
   const run = h('button', { class: 'run', type: 'button' }, 'Run');

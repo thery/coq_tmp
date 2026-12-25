@@ -122,14 +122,15 @@ function caption(s, prover, lits) {
   const n = s.n, v = n.v ? ' ' + n.v.trim() : '';
   const eq = n.eq ? `; prefixes ${n.eq}` : '';
   const path = s.path.length ? ` Path: ${s.path.map(i => lits[i]).join(', ')}.` : '';
+  const ax = n.s && !n.s.length && n.k !== 'red' && n.k !== 'lem' ? ' Nothing is left of this clause: the axiom (the empty clause is proved) closes the branch.' : '';
   const amb = n.tn > 1 ? ` (${n.tn} literals of that clause fit the certificate; the first is drawn.)` : '';
   switch (n.k) {
-    case 'start': return `<b>Start</b>: clause ${esc(n.i)}${esc(v)}, one branch per element.`;
-    case 'dec': return `<b>Decomposition</b>: clause ${esc(n.i)}${esc(v)} of a nested matrix.${esc(path)}`;
+    case 'start': return `<b>Start</b>: clause ${esc(n.i)}${esc(v)}; each of its elements must be closed.${ax}`;
+    case 'dec': return `<b>Decomposition</b>: clause ${esc(n.i)}${esc(v)} of a nested matrix; each of its elements must be closed.${esc(path)}${ax}`;
     case 'ext': return `<b>Extension ${s.conn}</b>: ${esc(n.l)} connected to ${esc(n.q)} in clause ${esc(n.i)}${esc(v)}` +
-      (n.c ? `, copy ${n.c}` : '') + `${esc(eq)}.${esc(path)}${esc(amb)}`;
+      (n.c ? `, copy ${n.c}` : '') + `${esc(eq)}.${esc(path)}${esc(amb)}${ax}`;
     case 'red': return `<b>Reduction ${s.conn}</b>: ${esc(n.l)} connected to ${esc(n.q)}, on the path${esc(eq)}.${esc(path)}`;
-    case 'lem': return `<b>Lemma</b>: ${esc(n.l)} was proved before on this path.${esc(path)}`;
+    case 'lem': return `<b>Lemma</b>: ${esc(n.l)} was closed before, by an earlier element of this clause or of a clause above it: a lemma, no new connection.${esc(path)}`;
   }
   return '';
 }
@@ -182,7 +183,9 @@ function tableau(cert) {
 }
 
 // ------------------------------------------------------------------ figure
-export function proofFigure(data, prover) {
+// focus: the kind of step shown first (start, ext, red, dec, lem, or axiom:
+// the first step whose clause has nothing left); otherwise the whole proof.
+export function proofFigure(data, prover, focus) {
   const L = layMatrix(data.matrix, [], 'M');
   const o = { svg: [], top: [], lit: {}, cls: {}, chain: {}, minY: 0, maxX: L.w };
   L.place(0, 0, o);
@@ -211,41 +214,42 @@ export function proofFigure(data, prover) {
       ? `No proof. The matrix with each pair of literals that a connection could join (in different clauses of a matrix, ` +
         `opposite signs, the same atom), each taken alone: ` +
         data.pairs.map(p => `${esc(lits[p.a])} and ${esc(lits[p.b])}: ${esc(p.eq)} ${p.ok ? 'has a solution' : 'has no solution'}`).join('; ') + '.'
-      : 'No proof: the matrix.';
+      : data.only ? `The matrix (each clause a column, a nested matrix in brackets, the clause's number and variables on top` +
+        (prover === 'nanoi' ? ', each literal with its prefix' : '') + `).` : 'No proof: the matrix.';
   fig.innerHTML = `<div class="figscroll">${msvg}</div>` + (data.cert ? `<div class="figscroll">${tableau(data.cert)}</div>` : '') +
     `<figcaption>${cap}</figcaption>`;
-  if (steps.length) stepper(fig, steps, prover, lits);
+  if (steps.length) stepper(fig, steps, prover, lits, focus);
   return fig;
 }
 
 // [stepper fig steps]: Back / Next over the steps: the arcs and tableau
 // nodes up to the step, its clause, its literal and the active path.
-function stepper(fig, steps, prover, lits) {
+function stepper(fig, steps, prover, lits, focus) {
   const bar = document.createElement('div');
   bar.className = 'stepbar';
   bar.innerHTML = `<button type="button" class="reset">⟲ Start</button><button type="button" class="prev">‹ Back</button>` +
     `<button type="button" class="next">Next step ›</button><button type="button" class="all">All</button><span class="count"></span>`;
   const cap = document.createElement('div'); cap.className = 'stepcap';
   fig.insertBefore(cap, fig.querySelector('figcaption')); fig.insertBefore(bar, cap);
-  const n = steps.length - 1;
+  // k = 0 … n - 1: the step k; k = n: the whole proof
+  const n = steps.length;
   let k = n;
   const show = i => {
     k = i;
-    const s = steps[k], cur = s.n;
+    const fin = k === n, s = steps[fin ? n - 1 : k], cur = s.n;
     for (const e of fig.querySelectorAll('[data-step]')) {
       const st = +e.dataset.step;
       e.classList.toggle('hidden-step', st > k);
       e.classList.toggle('cur', st === k && k < n);
     }
     const on = (sel, cls, yes) => fig.querySelectorAll(sel).forEach(e => e.classList.toggle(cls, yes(e)));
-    const fin = k === n;
     on('.lit', 'path', e => !fin && s.path.includes(e.dataset.id));
     on('.lit', 'curlit', e => !fin && e.dataset.id === cur.id);
     on('.lit', 'connlit', e => !fin && e.dataset.id === cur.to);
     on('.clause', 'curcls', e => !fin && (cur.k === 'start' || cur.k === 'dec' || cur.k === 'ext') && e.dataset.i === cur.i);
     cap.innerHTML = fin ? `<b>The whole proof</b>: ${steps.filter(t => t.conn).length} connections; every path through the matrix contains one. ` +
       `Step through it with <i>Start</i> and <i>Next step</i>.` : caption(s, prover, lits);
-    bar.querySelector('.count').textContent = fin ? `${n + 1} steps` : `step ${k + 1} of ${n + 1}`;
+    bar.querySelector('.count').textContent = fin ? `${n} steps` : `step ${k + 1} of ${n}`;
     bar.querySelector('.prev').disabled = k === 0;
     bar.querySelector('.next').disabled = k === n;
   };
@@ -253,7 +257,8 @@ function stepper(fig, steps, prover, lits) {
   bar.querySelector('.prev').onclick = () => show(Math.max(0, k - 1));
   bar.querySelector('.next').onclick = () => show(Math.min(n, k + 1));
   bar.querySelector('.all').onclick = () => show(n);
-  show(n);
+  const f = steps.findIndex(t => focus === 'axiom' ? t.n.s && !t.n.s.length && t.n.k !== 'red' && t.n.k !== 'lem' : t.n.k === focus);
+  show(f >= 0 ? f : n);
 }
 
 // ---------------------------------------------------------------- pipeline
