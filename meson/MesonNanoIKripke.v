@@ -33,6 +33,9 @@
    certificate and its table (the values of nanoi's terms can be
    exponential as trees: SYJ018+1).
 
+   Several types: the reading in the sum of the sorts of the tactic nanoi
+   (prep/types.elpi, nanocheck/nanoi-sorts.elpi), [nanoiks_sound].
+
    [nanoi_kripke stage "S"] runs nanoi with the settings of the stage S
    of Otten's schedule (as nanobench/benchi.elpi) and without the path
    limit 12. *)
@@ -84,6 +87,19 @@ Theorem nanoik_sound g c : ficheck (fixf g) c ->
   forall (D : Type) (d0 : D) (F : nat -> seq D -> D) (P : nat -> seq D -> Prop),
   xholds d0 F P [::] g.
 Proof. by move=> Hc D d0 F P; apply/(fixf_holds d0 F P); exact: (ficheck_holds Hc). Qed.
+
+(* Several types (sorts): a certificate that ficheck accepts for the
+   guarded formula [relf base g] (MesonNano.v) proves the many-sorted
+   meaning of [g] (axiom: classic, in ficheck_sound; [relf_holds] has
+   none). *)
+Theorem nanoiks_sound base g c : ficheck (fixf (relf base g)) c ->
+  forall (S : nat -> Type) (d0 : {j & S j}) (F : nat -> seq {j & S j} -> {j & S j})
+    (P0 : nat -> seq {j & S j} -> Prop),
+  sholds d0 F (guardP d0 base P0) [::] g.
+Proof.
+move=> Hc S d0 F P0; apply/(relf_holds d0 F (guardP_spec d0 base P0)).
+exact: (nanoik_sound Hc d0 F).
+Qed.
 
 (* ------------------------------------------------------------------ tactic *)
 
@@ -146,6 +162,24 @@ solve (goal Ctx _ Ty _ Args0 as G) GL :-
 
 % [kr-solve Ctx Ty Args G GL]: the goal Ty, the facts Args.
 pred kr-solve goal-ctx, term, list argument, goal -> list sealed-goal.
+% Several types, or one type without an element in the context: the
+% guarded reading in the sum of the types (nanocheck/nanoi-sorts.elpi).
+kr-solve Ctx Ty Args G GL :-
+  std.map Args (a\ h\ a = trm h) Hs,
+  std.map Hs (h\ a\ coq.typecheck h a ok) As,
+  rq-premises As Ty Form,
+  ts-sorted-goal Ctx Form Ds0, !,
+  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F _ _ TAHs,
+  std.assert! (rb-search F C) "nanoi_kripke: no proof found",
+  std.assert! (fi-cert F C _ Objs T) "nanoi_kripke: the certificate is not translated",
+  collect F [] [] Fs Ps,
+  std.length Ps B, rq-nat B NB,
+  std.assert! (ts-xrs M B [] F Ps Fs X, rq-list {{ oent }} kr-okey Objs OT, kr-cert T CT,
+               ts-tables R Ps Fs PT FT)
+    "nanoi_kripke: internal error (ts-xrs, kr-cert, ts-tables)",
+  std.append TAHs Hs Hs1,
+  coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) _ lp:Sm lp:D0 lp:FT lp:PT }} Hs1 P,
+  refine P G GL.
 kr-solve Ctx Ty Args G GL :-
   std.map Args (a\ h\ a = trm h) Hs,
   std.map Hs (h\ a\ coq.typecheck h a ok) As,

@@ -68,7 +68,9 @@ rb-find-domain (prod N A B) T :- rb-is-prop A, !,
 rb-find-domain (prod _ T _) T.
 
 % [rb-rf A S0 F S]: F is the nanoi formula of the Rocq formula A, S0 and S
-% the symbol tables before and after.
+% the symbol tables before and after.  With several sorts, the
+% quantifiers get their guards (ts-guard-all, ts-guard-ex: prep/types.elpi;
+% without [ts-sorts] in the context, none).
 pred rb-rf term, rsyms -> form, rsyms.
 rb-rf {{ True }} S top S :- !.
 rb-rf {{ False }} S bot S :- !.
@@ -76,13 +78,13 @@ rb-rf {{ ~ lp:A }} S0 (neg F) S :- !, rb-rf A S0 F S.
 rb-rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
 rb-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
 rb-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
-rb-rf {{ @ex lp:T lp:P }} S0 (ex F) S :- !, rb-in-domain T,
+rb-rf {{ @ex lp:T lp:P }} S0 (ex G) S :- !, rb-in-domain T,
   (P = fun _ _ B, ! ; B = x\ app [P, x]),
-  @pi-decl `x` T x\ pi y\ rq-bnd x y ==> rb-rf (B x) S0 (F y) S.
+  (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rb-rf (B x) S0 (F y) S), ts-guard-ex T F G.
 rb-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- rb-is-prop A, rb-is-prop B, !,
   rb-rf A S0 FA S1, rb-rf B S1 FB S.
-rb-rf (prod N T B) S0 (all F) S :- !, rb-in-domain T,
-  @pi-decl N T x\ pi y\ rq-bnd x y ==> rb-rf (B x) S0 (F y) S.
+rb-rf (prod N T B) S0 (all G) S :- !, rb-in-domain T,
+  (@pi-decl N T x\ pi y\ rq-bnd x y ==> rb-rf (B x) S0 (F y) S), ts-guard-all T F G.
 rb-rf A (rsyms Ps0 Fs0) (pa K Ts) (rsyms Ps Fs) :-
   rq-sym-of A Hd As, !, std.length As N, rq-add-sym (rsym Hd N) Ps0 K Ps,
   rb-rts As Fs0 Ts Fs.

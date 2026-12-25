@@ -18,19 +18,22 @@ nanocheck/nano_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nano-core.elpi $(NANO)/nano
 
 # The same for the tactic nanoi (MesonNanoI.v): nanoi, the translation of
 # its propositional certificates (toicheck), the reification of the goal
-# (nanoi-reify), the rebuild of its first-order proofs (nanoi-rebuild) and
-# the Rocq-Elpi code shared by the three tactics (rocq-terms).
+# (nanoi-reify), the rebuild of its first-order proofs (nanoi-rebuild),
+# the Rocq-Elpi code shared by the three tactics (rocq-terms, rocq-xform)
+# and the goals over several types (prep/types, nanoi-sorts, nanoi-sorts-rebuild).
 nanocheck/nanoi_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
-  $(NANO)/toicheck.elpi nanocheck/nanoi-reify.elpi nanocheck/nanoi-rebuild.elpi nanocheck/rocq-terms.elpi
+  $(NANO)/toicheck.elpi nanocheck/nanoi-reify.elpi nanocheck/nanoi-rebuild.elpi nanocheck/rocq-terms.elpi \
+  nanocheck/rocq-xform.elpi prep/types.elpi nanocheck/nanoi-sorts.elpi nanocheck/nanoi-sorts-rebuild.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # The same for the tactic nanoi_kripke (MesonNanoIKripke.v): nanoi, the
 # translation of its first-order certificates for ficheck (toficheck), the
 # reification of the goal (nanoi-reify, shared with nanoi), rocq-terms and
-# the formula xform (rocq-xform, shared with nano).
+# the formula xform (rocq-xform, shared with nano) and the goals over
+# several types (prep/types, nanoi-sorts).
 nanocheck/nanoi_kripke_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
   $(NANO)/fform.elpi $(NANO)/toficheck.elpi nanocheck/nanoi-reify.elpi \
-  nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi
+  nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi prep/types.elpi nanocheck/nanoi-sorts.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # nano-search.elpi and nanoi-search.elpi, the searches alone, are

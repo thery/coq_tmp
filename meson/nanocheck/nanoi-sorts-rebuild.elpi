@@ -1,0 +1,98 @@
+% nanoi-sorts-rebuild: the first-order route of the tactic nanoi
+% (MesonNanoI.v) for goals over several types.
+%
+% The guarded formula F of the goal (nanoi-sorts.elpi) is stated again
+% over a fresh signature: [forall (e : D) (q_0 .. : D -> .. -> Prop)
+% (f_0 .. : D -> .. -> D), F], with one Rocq variable per symbol of F
+% (guards included), D the sum of the sorts.  This statement has one
+% domain and an element, so the one-type route of nanoi (rb-prove:
+% nanoi's search, then the rebuild) proves it: a proof term P.  P is then
+% applied to the element of D and to the symbols of the goal read in the
+% sum (the tables of the guard encoding); its type is then the meaning
+% [xholds] of [relf g] (g the many-sorted xform of F), and nanois_sound
+% (relf_holds) gives the goal.  The kernel checks the whole term; no
+% axiom.  Not trusted: this code only proposes the term.
+
+% nanoi's terms for rq-x (rocq-xform.elpi).
+rq-term-sym T K Ts :- unfa T K Ts.
+
+% [ts-var Y X]: the variable Y of F is the Rocq variable X.
+pred ts-var ind -> term.
+
+% [ts-shallow D Qs Fv F T]: T is the Rocq proposition of F, the predicate
+% K being the element K of Qs, the function K the element K of Fv.
+pred ts-shallow term, list term, list term, form -> term.
+ts-shallow _ _ _ top {{ True }} :- !.
+ts-shallow _ _ _ bot {{ False }} :- !.
+ts-shallow D Q V (neg A) {{ ~ lp:X }} :- !, ts-shallow D Q V A X.
+ts-shallow D Q V (and A B) {{ lp:X /\ lp:Y }} :- !, ts-shallow D Q V A X, ts-shallow D Q V B Y.
+ts-shallow D Q V (or A B) {{ lp:X \/ lp:Y }} :- !, ts-shallow D Q V A X, ts-shallow D Q V B Y.
+ts-shallow D Q V (imp A B) (prod `_` X (_\ Y)) :- !, ts-shallow D Q V A X, ts-shallow D Q V B Y.
+ts-shallow D Q V (iff A B) {{ lp:X <-> lp:Y }} :- !, ts-shallow D Q V A X, ts-shallow D Q V B Y.
+ts-shallow D Q V (all B) (prod `x` D T) :- !,
+  pi x y\ ts-var y x ==> ts-shallow D Q V (B y) (T x).
+ts-shallow D Q V (ex B) {{ @ex lp:D lp:Fn }} :- !, Fn = fun `x` D T,
+  pi x y\ ts-var y x ==> ts-shallow D Q V (B y) (T x).
+ts-shallow _ Q V (pa K Ts) R :- std.nth K Q H, std.map Ts (ts-sterm V) As, coq.mk-app H As R.
+
+% [ts-sterm Fv Y T]: T is the Rocq term of the term Y of F.
+pred ts-sterm list term, ind -> term.
+ts-sterm _ Y X :- ts-var Y X, !.
+ts-sterm V T R :- unfa T K Ts, std.nth K V H, std.map Ts (ts-sterm V) As, coq.mk-app H As R.
+
+% [ts-arity-type D N Ty Out]: Out is D -> .. -> D -> Ty (N arguments).
+pred ts-arity-type term, int, term -> term.
+ts-arity-type _ 0 Ty Ty :- !.
+ts-arity-type D N Ty (prod `_` D (_\ R)) :- N1 is N - 1, ts-arity-type D N1 Ty R.
+
+pred ts-sym-type term, term, rsym -> term.
+ts-sym-type D Ty (rsym _ N) T :- ts-arity-type D N Ty T.
+
+% [ts-intro D Tys Ctx Vs NP F P]: P proves, for the variables of the
+% types Tys (the element, then the predicates, then the functions; Vs
+% the ones already introduced, reversed, Ctx their declarations), the
+% Rocq proposition of F, by the one-type route of nanoi.
+pred ts-intro term, list term, goal-ctx, list term, int, form -> term.
+ts-intro D [] Ctx Vs NP F P :-
+  std.rev Vs [_|Ws], std.split-at NP Ws Qs Fv, ts-shallow D Qs Fv F Body,
+  rb-prove Ctx Body 20 P.
+ts-intro D [Ty|Tys] Ctx Vs NP F (fun `v` Ty P) :-
+  @pi-decl `v` Ty v\ ts-intro D Tys [decl v `v` Ty|Ctx] [v|Vs] NP F (P v).
+
+% [ts-inst D N Xs H R]: R is [fun x1 .. xn : D => H [:: x1; ..; xn]]
+% (Xs the variables already bound, reversed).
+pred ts-inst term, int, list term, term -> term.
+ts-inst D 0 Xs H R :- !, std.rev Xs Ys, rq-list D (x\y\ y = x) Ys L, coq.mk-app H [L] R.
+ts-inst D N Xs H (fun `x` D R) :- N1 is N - 1, pi x\ ts-inst D N1 [x|Xs] H (R x).
+
+% [ts-pred-inst D G NB PG K S R]: the predicate K (symbol S) read in the
+% sum: the guard K of the table PG if K < G (it is the predicate NB + K
+% of [relf]), else its element K.
+pred ts-pred-inst term, int, int, term, int, rsym -> term.
+ts-pred-inst D G NB PG K (rsym _ N) R :-
+  (K < G, !, I is NB + K ; I = K), rq-nat I NI, coq.mk-app PG [NI] H, ts-inst D N [] H R.
+
+pred ts-fun-inst term, term, int, rsym -> term.
+ts-fun-inst D FT K (rsym _ N) R :- rq-nat K NK, coq.mk-app FT [NK] H, ts-inst D N [] H R.
+
+% [ts-nanoi-fo Ctx Form Ds0 Hs G GL]: the goal G (Form, the facts Hs as
+% premises, Ds0 its types) proved by nanoi over several types.
+pred ts-nanoi-fo goal-ctx, term, list term, list term, goal -> list sealed-goal.
+ts-nanoi-fo Ctx Form Ds0 Hs G GL :-
+  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm D D0 M F PSyms FSyms TAHs,
+  std.length PSyms NP, std.length FSyms NF,
+  std.map {std.iota NP} (k\ s\ s is "p:" ^ {std.any->string k}) Ps,
+  std.map {std.iota NF} (k\ s\ s is "f:" ^ {std.any->string k}) Fs,
+  rq-nat NP NB,
+  std.assert! (ts-xrs M NP [] F Ps Fs X, ts-tables R Ps Fs PT FT)
+    "nanoi: internal error (ts-xrs, ts-tables)",
+  std.map PSyms (ts-sym-type D {{ Prop }}) QTys, std.map FSyms (ts-sym-type D D) FTys,
+  std.flatten [[D], QTys, FTys] Tys,
+  ts-intro D Tys Ctx [] NP F P1,
+  PG = {{ @guardP lp:Sm lp:D0 lp:NB lp:PT }},
+  std.map2 {std.iota NP} PSyms (ts-pred-inst D M NP PG) QIs,
+  std.map2 {std.iota NF} FSyms (ts-fun-inst D FT) FIs,
+  coq.mk-app P1 [D0|{std.append QIs FIs}] H,
+  std.append TAHs Hs Hs1,
+  coq.mk-app {{ @nanois_sound lp:Sm lp:D0 lp:FT lp:PT lp:NB lp:X lp:H }} Hs1 P,
+  refine P G GL.

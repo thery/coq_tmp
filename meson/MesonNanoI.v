@@ -29,6 +29,13 @@
    certificate whose proof is not rebuilt (search bound reached) makes
    the tactic fail with "the proof is not rebuilt".
 
+   Several types (or one type without an element in the context): the
+   goal is read in the sum of its types, with guards and typing axioms
+   (prep/types.elpi, nanocheck/nanoi-sorts.elpi); the guarded formula,
+   stated over fresh symbols, is proved as above, then instantiated with
+   the symbols of the goal read in the sum, and [nanois_sound] gives the
+   goal (nanocheck/nanoi-sorts-rebuild.elpi).  No axiom.
+
    Nothing of the Elpi side is trusted: the reification
    (nanocheck/nanoi-reify.elpi), nanoi's search, the translation and the
    rebuild only propose the proof term.
@@ -42,6 +49,9 @@
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
+(* MesonNano first: its names ([pos], [form] of MesonFCheck) are then
+   hidden by those of the propositional checker. *)
+From Meson Require Import MesonFTerm MesonNano.
 From Meson Require Import MesonCore MesonLJ MesonIConn IPCFmp.
 
 Set Implicit Arguments.
@@ -53,6 +63,15 @@ Unset Printing Implicit Defensive.
    propositions of its atoms. *)
 Theorem nanoi_propp_sound env f rs t : icheckp (flat false f) rs t -> fsem env [::] f.
 Proof. exact: icheckp_fsem. Qed.
+
+(* Several types (sorts): the meaning in the sum of the sorts of the
+   guarded formula [relf base g] (MesonNano.v) gives the many-sorted
+   meaning of [g]; [relf_holds], no axiom.  The tactic proves the guarded
+   formula by the rebuilt proof term (nanocheck/nanoi-sorts-rebuild.elpi). *)
+Theorem nanois_sound (S : nat -> Type) d0 F P0 base g :
+  xholds d0 F (guardP d0 base P0) [::] (relf base g) ->
+  @sholds S d0 F (guardP d0 base P0) [::] g.
+Proof. by move=> H; apply/(relf_holds d0 F (guardP_spec d0 base P0)). Qed.
 
 (* ------------------------------------------------------------------ tactic *)
 
@@ -177,6 +196,9 @@ ni-prop F Tab Hs G GL :-
 % First-order goals: the proof term rebuilt from the certificate, no axiom
 % (nanocheck/nanoi-rebuild.elpi).
 pred ni-fo goal-ctx, term, list term, goal -> list sealed-goal.
+% Several types, or one type without an element in the context: the
+% guarded reading in the sum of the types (nanocheck/nanoi-sorts-rebuild.elpi).
+ni-fo Ctx Form Hs G GL :- ts-sorted-goal Ctx Form Ds, !, ts-nanoi-fo Ctx Form Ds Hs G GL.
 ni-fo Ctx Form Hs G GL :-
   rb-prove Ctx Form 20 P0, coq.mk-app P0 Hs P,
   refine P G GL.

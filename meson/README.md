@@ -487,7 +487,7 @@ Proof. nanoi. Qed.
 
 - Goals: `/\`, `\/`, `->`, `~`, `<->`, `True`, `False`, and for first
   order `forall x : D` and `exists x : D` over one inhabited type `D` (an
-  element of `D` in the context), atoms `p t1 .. tn` with terms built
+  element of `D` in the context) or over several types (below), atoms `p t1 .. tn` with terms built
   from variables of type `D` and functions `D -> .. -> D` (as nano). Facts
   `nanoi [h1; ..; hn]` are added as premises. No excluded middle:
   `p \/ ~ p` is refused. `nanoi stage "S"` runs one stage of nanoi's
@@ -509,6 +509,25 @@ Proof. nanoi. Qed.
   literals the certificate uses); the kernel checks the term at `Qed`.
   A reflective first-order checker needs the axiom `classic` in its
   soundness proof (FO-CHECK.md, section 3), hence this route.
+- Several types (sorts), or one type without an element in the context:
+  the goal is read as nano reads it, in the sum `{i & S i}` of its types
+  (the types of its quantifiers and of the terms with a bound variable in
+  its atoms), each quantifier over `S i` guarded by "of sort i", the
+  function symbols with their typing axioms (premises proved by `erefl`);
+  the code is the preprocessor [prep/types.elpi](prep/types.elpi) and
+  `nanocheck/nanoi-sorts.elpi`.  The guarded formula
+  is stated again over fresh variables (`forall (e : D) (q0 : D -> Prop)
+  .. (f0 : D -> D) .., F`, D the sum), proved by the one-type route
+  above (proof term rebuilt from nanoi's certificate,
+  `nanocheck/nanoi-sorts-rebuild.elpi`), applied to the symbols of the
+  goal read in the sum, and `nanois_sound` (`relf_holds`) gives the goal.
+  The kernel checks the whole term, no axiom.  Only the sum must have an
+  element: one of one sort, or the sort `unit` added; the sorts may be
+  empty, and the relativisation is proved in Rocq without axiom, so no
+  argument about non-empty domains in Kripke models is needed.
+  `nanoi_kripke` uses the same reading with `ficheck` (`nanoiks_sound`).
+  Equality is an ordinary predicate for nanoi (no equality axioms).
+  Tests: [tests/NanoITypes.v](tests/NanoITypes.v) (11 proved, 3 goals refused by both tactics).
 - What Rocq checks: for propositional goals the certificate and the
   soundness lemma; for first-order goals the whole proof term. No axiom:
   `Print Assumptions` is closed. Not trusted (and not needed for

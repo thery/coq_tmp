@@ -1,6 +1,7 @@
 % rocq-xform: the formula [xform] (MesonNano.v) of a formula of nano or
-% nanoi, shared by the tactics nano (MesonNano.v) and nanoi_kripke
-% (MesonNanoIKripke.v), with rocq-terms.elpi.  Not trusted: Rocq checks
+% nanoi, shared by the tactics nano (MesonNano.v), nanoi_kripke
+% (MesonNanoIKripke.v) and nanoi on several types (MesonNanoI.v), with
+% rocq-terms.elpi.  Not trusted: Rocq checks
 % the conversion of the goal with the meaning of the term built.
 
 % [rq-term-sym T K Ts]: the term T of the prover is the function symbol K
