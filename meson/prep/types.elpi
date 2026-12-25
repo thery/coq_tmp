@@ -138,7 +138,9 @@ ts-unfold {{ lp:A <-> lp:B }} {{ lp:C <-> lp:D }} :- !, ts-unfold A C, ts-unfold
 ts-unfold {{ @ex lp:T lp:P }} {{ @ex lp:T lp:Q }} :- !,
   (P = fun N _ F, ! ; N = `x`, F = x\ app [P, x]),
   Q = fun N T G, @pi-decl N T x\ ts-unfold (F x) (G x).
-ts-unfold (prod N T F) (prod N T G) :- !, @pi-decl N T x\ ts-unfold (F x) (G x).
+ts-unfold (prod N T F) (prod N T1 G) :- !,
+  (prep-is-prop T, !, ts-unfold T T1 ; T1 = T),
+  @pi-decl N T x\ ts-unfold (F x) (G x).
 ts-unfold A B :- ts-prop-definition A A1, !, ts-unfold A1 B.
 ts-unfold A A.
 
