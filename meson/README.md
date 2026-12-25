@@ -500,49 +500,42 @@ Lemma f02 (T : Type) (t : T) (p : T -> Prop) (h : T -> T) :
 Proof. nanoi. Qed.
 ```
 
-- Goals: `/\`, `\/`, `->`, `~`, `<->`, `True`, `False`, and for first
-  order `forall x : D` and `exists x : D` over one inhabited type `D` (an
-  element of `D` in the context) or over several types (below), atoms `p t1 .. tn` with terms built
-  from variables of type `D` and functions `D -> .. -> D` (as nano). Facts
+- Goals: `/\`, `\/`, `->`, `~`, `<->`, `True`, `False`, `forall x : D`
+  and `exists x : D` over one or several types, atoms `p t1 .. tn` with
+  terms built from variables and functions (as nano). Facts
   `nanoi [h1; ..; hn]` are added as premises. No excluded middle:
   `p \/ ~ p` is refused. `nanoi stage "S"` runs one stage of nanoi's
   schedule (1 to 12) instead of the bounded search.
 - The search is bounded (path limit 12, as `nano/testi.sh`): on a
   formula that is not intuitionistically valid the tactic fails.
-- Propositional goals: the goal is converted to `fsem env [::] f` (`f`
-  the reified formula, `env` its atoms), `icheckp (flat false f) rs t` of
-  the translated certificate `t` (`rs`: the positions of its `IBetaS`
-  nodes, where the path of the model takes the second child) is checked
-  by `vm_compute`, and `nanoi_propp_sound` (`icheckp_sound` in
-  MesonIConn.v: `f` is forced in
-  every finite Kripke model; `fmp_complete` in IPCFmp.v: then `f` is
-  provable in a cut-free sequent calculus, so true in Prop) closes it.
-- First-order goals: `nanocheck/nanoi-rebuild.elpi` turns nanoi's
-  certificate into a Rocq proof term of the goal itself (an
-  intuitionistic sequent search whose quantifier instances are only the
-  terms of the certificate and which keeps only the subformulas whose
-  literals the certificate uses); the kernel checks the term at `Qed`.
-  A reflective first-order checker needs the axiom `classic` in its
-  soundness proof (FO-CHECK.md, section 3), hence this route.
-- Facts with type parameters, several types (sorts), or one type without
-  an element in the context: the preprocessor (see [The preprocessor
-  (prep/)](#the-preprocessor-prep) below), as for nano, then the guarded
-  formula is stated again over fresh variables (`forall (e : D) (q0 : D
-  -> Prop) .. (f0 : D -> D) .., F`, D the sum), proved by the one-type
-  route above (proof term rebuilt from nanoi's certificate,
-  `nanocheck/nanoi-sorts-rebuild.elpi`), applied to the symbols of the
-  goal read in the sum, and `nanois_sound` (`relf_holds`) gives the
-  goal. The kernel checks the whole term, no axiom. `nanoi_kripke` uses
-  the same reading with `ficheck` (`nanoiks_sound`). Equality is an
-  ordinary predicate for nanoi (no equality axioms). Tests:
+- One route for every goal (propositional, one type, several types):
+  the preprocessor (see [The preprocessor (prep/)](#the-preprocessor-prep)
+  below) reads the goal in the sum `D` of its types, with guards and
+  typing axioms (the elements of the types known in the context are
+  constants with their typing axioms; `unit` is added if no type has an
+  element known). The guarded formula is stated again over fresh
+  variables (`forall (e : D) (q0 : D -> Prop) .. (f0 : D -> D) .., F`)
+  and `nanocheck/nanoi-rebuild.elpi` turns nanoi's certificate into a
+  Rocq proof term of it (an intuitionistic sequent search whose
+  quantifier instances are only the terms of the certificate and which
+  keeps only the subformulas whose literals the certificate uses). The
+  term is applied to the symbols of the goal read in the sum, and
+  `nanois_sound` (`relf_holds`) gives the goal
+  (`nanocheck/nanoi-sorts-rebuild.elpi`). A reflective first-order
+  checker needs the axiom `classic` in its soundness proof (FO-CHECK.md,
+  section 3), hence this route; `nanoi_kripke` uses the same reading
+  with `ficheck` (`nanoiks_sound`). Equality is an ordinary predicate
+  for nanoi (no equality axioms). Tests:
   [tests/NanoITypes.v](tests/NanoITypes.v) (11 proved, 3 goals refused by
   both tactics), [tests/NanoPrep.v](tests/NanoPrep.v).
-- What Rocq checks: for propositional goals the certificate and the
-  soundness lemma; for first-order goals the whole proof term. No axiom:
+- What Rocq checks: the whole proof term, at `Qed`. No axiom:
   `Print Assumptions` is closed. Not trusted (and not needed for
-  soundness): the reification, nanoi's search, the translation
-  (`nano/toicheck.elpi`) and the rebuild. If one of them is wrong the
-  tactic fails, it cannot prove a false goal.
+  soundness): the reification, nanoi's search and the rebuild. If one of
+  them is wrong the tactic fails, it cannot prove a false goal.
+- Propositional ILTP problems are also checked outside the tactic:
+  `nanobench/rocqi.sh` prints each one as a Rocq lemma proved by
+  `icheckp_fsem` (IPCFmp.v) from nanoi's certificate translated by
+  `nano/toicheck.elpi` (no axiom).
 - `make` puts nanoi's files, the translation, the reification
   (`nanocheck/nanoi-reify.elpi`), the rebuild and
   `nanocheck/rocq-terms.elpi` in one Elpi file

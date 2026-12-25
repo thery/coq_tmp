@@ -141,8 +141,17 @@ solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
   prep-mono-facts "nanoi_kripke:" Ty Hs0 Hs As,
   rq-premises As Ty Form,
-  Sets => if (ts-sorted-goal Ctx Form Ds0) (kr-prove-sorted Ctx Form Ds0 Hs G GL)
-                                           (kr-prove Ctx Form Hs G GL).
+  Sets => if (kr-sorted-goal Ctx Form) (kr-prove-sorted Ctx Form Hs G GL)
+                                       (kr-prove Ctx Form Hs G GL).
+
+% [kr-sorted-goal Ctx Form]: Form is read with sorts: the types of its
+% quantified variables are two or more, or one without an element in the
+% context (kr-prove needs one).  One route for all the goals, as nano
+% and nanoi, makes the test [shared] of tests/NanoIKripke.v time out
+% (CLEANING.md, item 1).
+pred kr-sorted-goal goal-ctx, term.
+kr-sorted-goal Ctx Form :- ts-domains-of ff Form [] Ds,
+  (Ds = [_, _|_], ! ; Ds = [D], not (rq-ctx-element Ctx D _)).
 
 % [kr-search F Ps Fs OT CT]: nanoi proves F; (OT, CT) its certificate for
 % ficheck (the table, the walk), Ps and Fs the names of the predicate and
@@ -176,13 +185,13 @@ kr-prove Ctx Form Hs G GL :-
 % the guards of the reification (rq-rf, rocq-terms.elpi) and here, through
 % nanocheck/nanoi-sorts.elpi (shared with nanoi).
 
-% [kr-prove-sorted Ctx Form Ds0 Hs G GL]: the same over the types Ds0
+% [kr-prove-sorted Ctx Form Hs G GL]: the same over the types of Form
 % (several types, or one without an element in the context): the guarded
 % reading in the sum of the types (nanocheck/nanoi-sorts.elpi), by
 % nanoiks_sound.
-pred kr-prove-sorted goal-ctx, term, list term, list term, goal -> list sealed-goal.
-kr-prove-sorted Ctx Form Ds0 Hs G GL :-
-  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F _ _ TAHs,
+pred kr-prove-sorted goal-ctx, term, list term, goal -> list sealed-goal.
+kr-prove-sorted Ctx Form Hs G GL :-
+  ts-reify Ctx Form R, R = ts-reified _ Sm _ D0 M F _ _ TAHs,
   kr-search F Ps Fs OT CT,
   std.length Ps B, rq-nat B NB,
   std.assert! (ts-xrs M B [] F Ps Fs X, ts-tables R Ps Fs PT FT)

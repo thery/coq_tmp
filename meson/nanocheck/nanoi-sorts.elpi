@@ -17,13 +17,6 @@
 % nanoi's terms (nanoi-reify.elpi) for the typing axioms.
 ts-mk-term K Ts T :- fa K Ts T.
 
-% [ts-sorted-goal Ctx Form Ds]: Form is read with sorts: Ds, the types of
-% its quantified variables, has two types or more, or one type without
-% an element in the context (the one-type route of nanoi needs one).
-pred ts-sorted-goal goal-ctx, term -> list term.
-ts-sorted-goal Ctx Form Ds :- ts-domains-of ff Form [] Ds,
-  (Ds = [_, _|_], ! ; Ds = [D], not (rq-ctx-element Ctx D _)).
-
 % The guarded reading of a goal, [ts-reified Ds Sm D D0 M F PSyms FSyms
 % TAHs]: the sorts Ds (unit added if no sort has an element known), Sm
 % their Rocq table, D the sum, D0 its element, M the number of sorts
@@ -34,16 +27,20 @@ data ts-reified.
 symb ts-reified : list term -> term -> term -> term -> int -> form -> list rsym ->
   list rsym -> list term -> ts-reified.
 
-% [ts-reify Ctx Form Ds0 R]: R the guarded reading of Form, Ds0 its types.
-pred ts-reify goal-ctx, term, list term -> ts-reified.
-ts-reify Ctx Form Ds0 (ts-reified Ds Sm D D0 M F PSyms FSyms TAHs) :-
+% [ts-reify Ctx Form R]: R the guarded reading of Form.
+pred ts-reify goal-ctx, term -> ts-reified.
+ts-reify Ctx Form (ts-reified Ds Sm D D0 M F PSyms FSyms TAHs) :-
+  ts-domains-of ff Form [] Ds0,
   ts-domain-clauses Ds0 Cs0,
   (Cs0 => rq-rf Form (rsyms [] []) _ (rsyms _ FSyms0)),
   ts-element-or-unit Ctx Ds0 FSyms0 Ds I X0,
   ts-sort-table Ds Sm, D = {{ @sigT nat lp:Sm }},
   rq-nat I NI, D0 = {{ @existT nat lp:Sm lp:NI lp:X0 }},
   std.length Ds M, ts-guard-syms M GSyms, ts-domain-clauses Ds Cs,
-  (ts-sorts Ds => Cs => rq-rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
+  % the elements known are constants: their typing axioms say they are
+  % in their sorts (for the existentials)
+  ts-mono-sorts Ctx Ds FSyms0 Ms, std.map Ms (m\ s\ sigma X\ m = pr _ X, s = rsym X 0) Es,
+  (ts-sorts Ds => Cs => rq-rf Form (rsyms GSyms Es) F0 (rsyms PSyms FSyms)),
   std.length FSyms NF,
   std.map2 {std.iota NF} FSyms (k\ s\ t\ ts-typing-axiom Ds Sm k s t) TAs,
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs,

@@ -2,26 +2,24 @@
    nano/nanoi.elpi) on an intuitionistic Rocq goal, its certificate
    turned into a Rocq proof term.
 
-   The goal (with the facts given to the tactic as premises) is reified
-   as a first-order formula (nanocheck/nanoi-reify.elpi; quantifiers over
-   one type [D] with an element [d0] in the context, symbols as in the
-   tactic nano; a goal without quantifier is read over [unit]).  No
-   checker by reflection: the certificate gives the instances of the γ
-   nodes (the values of the term variables of each clause copy) and the
-   eigenvariables of the δ nodes (Skolem terms);
+   The goal (with the facts given to the tactic as premises) is read in
+   the sum of its types (one type, or none, included), with guards and
+   typing axioms (prep/types.elpi, nanocheck/nanoi-sorts.elpi; the
+   elements of the types known in the context are constants with their
+   typing axioms).  The guarded formula, stated over fresh symbols, has
+   one domain with an element: it is reified as a first-order formula
+   (nanocheck/nanoi-reify.elpi) and nanoi's certificate turned into a
+   proof term.  No checker by reflection: the certificate gives the
+   instances of the γ nodes (the values of the term variables of each
+   clause copy) and the eigenvariables of the δ nodes (Skolem terms);
    nanocheck/nanoi-rebuild.elpi then searches an intuitionistic sequent
    proof that uses only those instances and only the subformulas the
-   certificate connects, and builds it as a Rocq proof term.  The kernel
-   checks that term against the goal: no axiom, and no lemma of this file
-   is involved.  A certificate whose proof is not rebuilt (search bound
-   reached) makes the tactic fail with "the proof is not rebuilt".
-
-   Several types (or one type without an element in the context): the
-   goal is read in the sum of its types, with guards and typing axioms
-   (prep/types.elpi, nanocheck/nanoi-sorts.elpi); the guarded formula,
-   stated over fresh symbols, is proved as above, then instantiated with
-   the symbols of the goal read in the sum, and [nanois_sound] gives the
-   goal (nanocheck/nanoi-sorts-rebuild.elpi).  No axiom.
+   certificate connects, and builds it as a Rocq proof term.  The term
+   is instantiated with the symbols of the goal read in the sum, and
+   [nanois_sound] gives the goal (nanocheck/nanoi-sorts-rebuild.elpi).
+   The kernel checks the whole term; no axiom.  A certificate whose
+   proof is not rebuilt (search bound reached) makes the tactic fail
+   with "the proof is not rebuilt".
 
    Nothing of the Elpi side is trusted: the reification, nanoi's search
    and the rebuild only propose the proof term.
@@ -67,23 +65,15 @@ Elpi Accumulate lp:{{
 rq-who "nanoi:".
 
 % nanoi calls the preprocessor (prep/) here: the facts with type
-% parameters replaced by their instances (prep/mono.elpi), and, for
-% several types, ts-sorted-goal and ts-nanoi-fo (nanocheck/nanoi-sorts.elpi,
-% nanoi-sorts-rebuild.elpi); and in the guards of the reification (rq-rf,
-% rocq-terms.elpi).
+% parameters replaced by their instances (prep/mono.elpi), then
+% ts-nanoi-fo, the reading in the sum of the types (one type, or none,
+% included; nanocheck/nanoi-sorts.elpi, nanoi-sorts-rebuild.elpi); and in
+% the guards of the reification (rq-rf, rocq-terms.elpi).
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
   prep-mono-facts "nanoi:" Ty Hs0 Hs As,
   rq-premises As Ty Form,
-  Sets => if (ts-sorted-goal Ctx Form Ds) (ts-nanoi-fo Ctx Form Ds Hs G GL)
-                                          (ni-prove Ctx Form Hs G GL).
-
-% [ni-prove Ctx Form Hs G GL]: the goal G (Form, the facts Hs as
-% premises) proved by the proof term rebuilt from nanoi's certificate.
-pred ni-prove goal-ctx, term, list term, goal -> list sealed-goal.
-ni-prove Ctx Form Hs G GL :-
-  rb-prove Ctx Form 20 P0, coq.mk-app P0 Hs P,
-  refine P G GL.
+  Sets => ts-nanoi-fo Ctx Form Hs G GL.
 
 }}.
 

@@ -182,3 +182,16 @@ choice to make; 5: see the end).
   its symbols read their arguments through `cast`). Removed from
   MesonNano.v: `element`, `nano-prove` and the choice in `solve`.
   tests/*.v: same outputs.
+- 1 (and 4), nanoi: one route, the reading in the sum of the types
+  (`ts-nanoi-fo`) for every goal; the elements of the types known in the
+  context become constants of the guarded formula, with their typing
+  axioms (without them `∃x, p x ∧ q x` from `∀x, p x → q x` and `x0 : T`
+  is not found: tests/NanoIFO.v). This also applies to nanoi_kripke's
+  sorted route. `ts-reify` computes the types itself. tests/*.v: same
+  outputs. Measures: below.
+- 1, nanoi_kripke: **not done**. With one route (`kr-prove-sorted` for
+  every goal), the test `shared` of tests/NanoIKripke.v (one type, the
+  certificate has terms exponential as trees) is not proved in 900 s
+  (0.1 s with the one-type route); the build fails. The choice stays in
+  MesonNanoIKripke.v (`kr-sorted-goal`, moved from nanoi-sorts.elpi).
+  The patch is kept for the user to decide.
