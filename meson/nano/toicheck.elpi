@@ -1,7 +1,6 @@
 % toicheck: propositional certificates of nanoi as certificates of the
 % Rocq checker icheckp (MesonIConn.v; icheck when there is no IBetaS),
-% printed as Rocq lemmas (nanoi_propp_sound) or built as Rocq terms by the
-% tactic nanoi (MesonNanoI.v).
+% printed as Rocq lemmas (icheckp_fsem, IPCFmp.v: nanobench/rocqi.sh).
 %
 % icheck names a node by its position (a list of booleans, root first,
 % false for the first child), a prefix constant by the position of its
@@ -845,11 +844,11 @@ icerts-pieces [T|Ts] A ["(INext "|Ps] :-
 pred rocq-header.
 rocq-header :-
   print "From mathcomp Require Import ssreflect ssrbool seq.",
-  print "From Meson Require Import MesonCore MesonIConn MesonNanoI.".
+  print "From Meson Require Import MesonCore MesonIConn IPCFmp.".
 
 % [rocq-example Name F C]: prints a Rocq lemma: F as a Rocq proposition,
-% its atoms the variables a0, a1, ..., proved by MesonNanoI's
-% nanoi_propp_sound from the certificate C translated for icheckp, with
+% its atoms the variables a0, a1, ..., proved by IPCFmp's
+% icheckp_fsem from the certificate C translated for icheckp, with
 % the positions of its IBetaS (no axiom).
 pred rocq-example string, form, cert.
 rocq-example Name F C :-
@@ -858,7 +857,7 @@ rocq-example Name F C :-
   print "Lemma" Name {std.string.concat " " {std.map Vs (v\ s\ s is "(" ^ v ^ " : Prop)")}} ":",
   print " " {rocq-prop R} ".",
   print "Proof.",
-  print "refine (@nanoi_propp_sound" {rocq-list Vs} {rocq-form R}
+  print "refine (@icheckp_fsem" {rocq-list Vs} "[::]" {rocq-form R}
         {rocq-list {std.map {ibetas-positions T} rocq-pos}},
   print "  " {rocq-icert T} "_).",
   print "by vm_compute.",

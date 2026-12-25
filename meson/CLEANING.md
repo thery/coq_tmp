@@ -166,3 +166,14 @@ choice to make; 5: see the end).
   and one lemma `xread_holds` replaces the two inductions. The statements
   of `nanof_sound`, `nanoik_sound` and the certificates are unchanged;
   checks identical to main.
+- 2, nanoi without its propositional route: every goal goes through the
+  first-order route (the proof term rebuilt from the certificate), a goal
+  without quantifier over `unit` (`rb-domain`, nanocheck/nanoi-reify.elpi,
+  now shared with nanoi_kripke). Removed from MesonNanoI.v: the
+  propositional reification and certificate terms (`ni-rf`, `ni-icert`,
+  `ni-env`, ...), `nanoi_propp_sound` and the imports of MesonCore,
+  MesonLJ, MesonIConn, IPCFmp; nano/toicheck.elpi is no longer in the
+  tactic (it stays for nanobench/rocqi.sh, which now proves its lemmas
+  with `icheckp_fsem`, IPCFmp.v). tests/*.v: same outputs (the
+  propositional goals of tests/NanoI.v proved, `Print Assumptions`
+  closed). Measures: below.

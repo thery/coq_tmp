@@ -515,8 +515,7 @@ rb-fsyms K [rsym H _|Fs] [rb-fsym K H|Ps] :- K1 is K + 1, rb-fsyms K1 Fs Ps.
 % nanoi and the rebuild (at most Max non-invertible steps along a branch).
 pred rb-prove goal-ctx, term, int -> term.
 rb-prove Ctx Form Max P :-
-  (rb-find-domain Form D, ! ; coq.error "nanoi: no quantifier"),
-  rb-element Ctx D D0,
+  rb-domain Ctx Form D D0,
   (rq-domain D => rq-rf Form (rsyms [] []) F (rsyms _ Fs)),
   std.assert! (rb-search F C) "nanoi: no proof found",
   rb-fsyms 0 Fs Syms,

@@ -19,13 +19,12 @@ nanocheck/nano_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nano-core.elpi $(NANO)/nano
   prep/mono.elpi prep/types.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
-# The same for the tactic nanoi (MesonNanoI.v): nanoi, the translation of
-# its propositional certificates (toicheck), the reification of the goal
-# (nanoi-reify), the rebuild of its first-order proofs (nanoi-rebuild),
+# The same for the tactic nanoi (MesonNanoI.v): nanoi, the reification of
+# the goal (nanoi-reify), the rebuild of its first-order proofs (nanoi-rebuild),
 # the Rocq-Elpi code shared by the three tactics (rocq-terms, rocq-xform)
 # and the preprocessor (prep/mono, prep/types; nanoi-sorts, nanoi-sorts-rebuild).
 nanocheck/nanoi_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
-  $(NANO)/toicheck.elpi nanocheck/nanoi-reify.elpi nanocheck/nanoi-rebuild.elpi nanocheck/rocq-terms.elpi \
+  nanocheck/nanoi-reify.elpi nanocheck/nanoi-rebuild.elpi nanocheck/rocq-terms.elpi \
   nanocheck/rocq-xform.elpi prep/mono.elpi prep/types.elpi nanocheck/nanoi-sorts.elpi nanocheck/nanoi-sorts-rebuild.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 

@@ -160,7 +160,7 @@ kr-search F Ps Fs OT CT :-
 % (a goal without quantifier: D is unit), by nanoik_sound.
 pred kr-prove goal-ctx, term, list term, goal -> list sealed-goal.
 kr-prove Ctx Form Hs G GL :-
-  (rb-find-domain Form D, !, rb-element Ctx D D0 ; D = {{ unit }}, D0 = {{ tt }}),
+  rb-domain Ctx Form D D0,
   (rq-domain D => rq-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
   kr-search F Ps Fs OT CT,
   std.assert! (rq-x [] F Ps Fs X) "nanoi_kripke: internal error (rq-x)",

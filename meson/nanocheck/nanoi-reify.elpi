@@ -76,6 +76,13 @@ pred rb-element goal-ctx, term -> term.
 rb-element Ctx D X :- rq-ctx-element Ctx D X, !.
 rb-element _ D _ :- coq.error "nanoi: no element of" {coq.term->string D} "in the context".
 
+% [rb-domain Ctx Form D D0]: D is the type of the quantified variables of
+% Form, D0 an element of D in the context; unit and tt for a goal
+% without quantifier.
+pred rb-domain goal-ctx, term -> term, term.
+rb-domain Ctx Form D D0 :- rb-find-domain Form D, !, rb-element Ctx D D0.
+rb-domain _ _ {{ unit }} {{ tt }}.
+
 % ------------------------------------------------------------- the search
 
 % [rb-set Set]: the settings of nanoi given to the tactic (a stage of
