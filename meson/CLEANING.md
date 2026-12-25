@@ -70,3 +70,6 @@ Not changed (listed for later):
   `nano-prove-sorted`; one section "the preprocessor" with the only calls
   into prep/ (`nano-prep`: the facts and the sorts; `nano-prove-sorted`,
   which takes its element by `ts-element-or-unit`).
+- Problems 5, 7 for nanoi_kripke (MesonNanoIKripke.v): `kr-search`
+  shared by `kr-prove` (one type) and `kr-prove-sorted` (several types,
+  in a section "the preprocessor"); `solve` chooses between them.

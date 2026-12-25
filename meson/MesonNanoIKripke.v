@@ -158,44 +158,61 @@ kr-certs [T|Ts] {{ FINext lp:C lp:L }} :- kr-cert T C, kr-certs Ts L.
 
 % ------------------------------------------------------- the tactic
 
-% The facts with type parameters are replaced by their instances
-% (prep/mono.elpi).
+% The facts with type parameters are replaced by their instances (the
+% preprocessor, prep/mono.elpi); then one sort with an element in the
+% context, kr-prove, otherwise kr-prove-sorted.
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
   prep-mono-facts "nanoi_kripke:" Ty Hs0 Hs As,
-  Sets => kr-solve Ctx Ty Hs As G GL.
-
-% [kr-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As.
-pred kr-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
-% Several types, or one type without an element in the context: the
-% guarded reading in the sum of the types (nanocheck/nanoi-sorts.elpi).
-kr-solve Ctx Ty Hs As G GL :-
   rq-premises As Ty Form,
-  ts-sorted-goal Ctx Form Ds0, !,
-  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F _ _ TAHs,
+  Sets => if (ts-sorted-goal Ctx Form Ds0) (kr-prove-sorted Ctx Form Ds0 Hs G GL)
+                                           (kr-prove Ctx Form Hs G GL).
+
+% [kr-search F Ps Fs OT CT]: nanoi proves F; (OT, CT) its certificate for
+% ficheck (the table, the walk), Ps and Fs the names of the predicate and
+% function symbols.
+pred kr-search form -> list string, list string, term, term.
+kr-search F Ps Fs OT CT :-
   std.assert! (rb-search F C) "nanoi_kripke: no proof found",
   std.assert! (fi-cert F C _ Objs T) "nanoi_kripke: the certificate is not translated",
   collect F [] [] Fs Ps,
-  std.length Ps B, rq-nat B NB,
-  std.assert! (ts-xrs M B [] F Ps Fs X, rq-list {{ oent }} kr-okey Objs OT, kr-cert T CT,
-               ts-tables R Ps Fs PT FT)
-    "nanoi_kripke: internal error (ts-xrs, kr-cert, ts-tables)",
-  std.append TAHs Hs Hs1,
-  coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) _ lp:Sm lp:D0 lp:FT lp:PT }} Hs1 P,
-  refine P G GL.
-kr-solve Ctx Ty Hs As G GL :-
-  rq-premises As Ty Form,
+  std.assert! (rq-list {{ oent }} kr-okey Objs OT, kr-cert T CT)
+    "nanoi_kripke: internal error (kr-cert)".
+
+% [kr-prove Ctx Form Hs G GL]: the goal G (Form, the facts Hs as
+% premises) proved over its only type D, with an element of the context
+% (a goal without quantifier: D is unit), by nanoik_sound.
+pred kr-prove goal-ctx, term, list term, goal -> list sealed-goal.
+kr-prove Ctx Form Hs G GL :-
   (rb-find-domain Form D, !, rb-element Ctx D D0 ; D = {{ unit }}, D0 = {{ tt }}),
   (rq-domain D => rq-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
-  std.assert! (rb-search F C) "nanoi_kripke: no proof found",
-  std.assert! (fi-cert F C _ Objs T) "nanoi_kripke: the certificate is not translated",
-  collect F [] [] Fs Ps,
-  std.assert! (rq-x [] F Ps Fs X, rq-list {{ oent }} kr-okey Objs OT, kr-cert T CT)
-    "nanoi_kripke: internal error (rq-x, kr-cert)",
+  kr-search F Ps Fs OT CT,
+  std.assert! (rq-x [] F Ps Fs X) "nanoi_kripke: internal error (rq-x)",
   std.assert! (rq-table D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
     rq-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT)
     "nanoi_kripke: internal error (rq-table)",
   coq.mk-app {{ @nanoik_sound lp:X (lp:OT, lp:CT) _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
+  refine P G GL.
+
+% ------------------------------------------------------ the preprocessor
+
+% nanoi_kripke calls the preprocessor (prep/) in [solve] (the facts), in
+% the guards of the reification (rq-rf, rocq-terms.elpi) and here, through
+% nanocheck/nanoi-sorts.elpi (shared with nanoi).
+
+% [kr-prove-sorted Ctx Form Ds0 Hs G GL]: the same over the types Ds0
+% (several types, or one without an element in the context): the guarded
+% reading in the sum of the types (nanocheck/nanoi-sorts.elpi), by
+% nanoiks_sound.
+pred kr-prove-sorted goal-ctx, term, list term, list term, goal -> list sealed-goal.
+kr-prove-sorted Ctx Form Ds0 Hs G GL :-
+  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F _ _ TAHs,
+  kr-search F Ps Fs OT CT,
+  std.length Ps B, rq-nat B NB,
+  std.assert! (ts-xrs M B [] F Ps Fs X, ts-tables R Ps Fs PT FT)
+    "nanoi_kripke: internal error (ts-xrs, ts-tables)",
+  std.append TAHs Hs Hs1,
+  coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) _ lp:Sm lp:D0 lp:FT lp:PT }} Hs1 P,
   refine P G GL.
 
 }}.
