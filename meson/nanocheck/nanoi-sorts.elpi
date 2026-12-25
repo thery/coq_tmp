@@ -1,12 +1,13 @@
 % nanoi-sorts: the goals over several types for the tactics nanoi and
 % nanoi_kripke (MesonNanoI.v, MesonNanoIKripke.v), read as nano reads
 % them (MesonPrep.v; the code: prep/types.elpi): in
-% one domain, the sum {i & S i} of the sorts S i, each quantifier over S i
-% guarded by the predicate "of sort i", the function symbols with their
-% typing axioms (premises of the formula, proved by erefl).  The guarded
+% one domain, the sum {i & S i} of the sorts S i, each quantifier over a
+% sort S i without element known guarded by the predicate "of sort i",
+% the function symbols into these sorts with their typing axioms
+% (premises of the formula, proved by erefl), the equality axioms.  The guarded
 % formula is in the sum, which has an element as soon as one sort has
 % one; the sorts may be empty.  Not trusted: Rocq checks the terms built
-% (relf_holds, a proof without axiom that the guarded formula in the sum
+% (relm_agree, a proof without axiom that the guarded formula in the sum
 % means the goal).
 %
 % Accumulated after nanoi-reify.elpi, sorts.elpi, rocq-terms.elpi and
@@ -39,19 +40,23 @@ ts-ctx-element Ctx D :- std.mem Ctx (decl _ _ T), coq.unify-eq T D ok, !.
 ts-ctx-element _ D :- coq.env.section-variables Vs, std.mem Vs C,
   coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
 
-% The guarded reading of a goal, [ts-reified Ds Sm D D0 M F PSyms FSyms
-% TAHs]: the sorts Ds (unit added if no sort has an element known), Sm
+% The guarded reading of a goal, [ts-reified Ds Sm D D0 M F G PSyms FSyms
+% TAHs Ms]: the sorts Ds (unit added if no sort has an element known), Sm
 % their Rocq table, D the sum, D0 its element, M the number of sorts
-% (the guards are the predicates 0 .. M - 1), F the formula given to
-% nanoi (the typing axioms, then the goal), PSyms and FSyms the
-% predicate and function symbols, TAHs the proofs of the typing axioms.
+% (the guards are the predicates 0 .. M - 1), G the guarded formula (the
+% typing axioms of the functions into the sorts without element known,
+% then the goal), F the formula given to nanoi (G without the guards of
+% the sorts with an element known: [relm], MesonPrep.v), PSyms and FSyms
+% the predicate and function symbols, TAHs the proofs of the typing
+% axioms and of the equality axioms, Ms the sorts with an element known
+% (pairs number, element).
 data ts-reified.
-symb ts-reified : list term -> term -> term -> term -> int -> form -> list rsym ->
-  list rsym -> list term -> ts-reified.
+symb ts-reified : list term -> term -> term -> term -> int -> form -> form -> list rsym ->
+  list rsym -> list term -> list (pair int term) -> ts-reified.
 
 % [ts-reify Ctx Form Ds0 R]: R the guarded reading of Form, Ds0 its types.
 pred ts-reify goal-ctx, term, list term -> ts-reified.
-ts-reify Ctx Form0 Ds0 (ts-reified Ds Sm D D0 M F PSyms FSyms TAHs) :-
+ts-reify Ctx Form0 Ds0 (ts-reified Ds Sm D D0 M F G PSyms FSyms TAHs Ms) :-
   ts-domain-clauses Ds0 Cs0,
   (Cs0 => rb-rf Form0 (rsyms [] []) _ (rsyms PSyms0 FSyms0)),
   % the equality axioms (prep/types.elpi), premises of the formula
@@ -63,15 +68,19 @@ ts-reify Ctx Form0 Ds0 (ts-reified Ds Sm D D0 M F PSyms FSyms TAHs) :-
   rq-nat I NI, D0 = {{ @existT nat lp:Sm lp:NI lp:X0 }},
   std.length Ds M, ts-guard-syms M GSyms, ts-domain-clauses Ds Cs,
   (ts-sorts Ds => Cs => rb-rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
-  std.length FSyms NF,
-  std.map2 {std.iota NF} FSyms (k\ s\ t\ ts-typing-axiom Ds Sm k s t) TAs,
+  ts-mono-sorts Ctx Ds FSyms Ms, std.map Ms (p\ i\ p = pr i _) MIs,
+  ts-typing-axioms Ds Sm MIs FSyms TAs,
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs0,
   std.append TAHs0 EHs TAHs,
-  ts-imps TAFs F0 F.
+  ts-imps TAFs F0 G, ts-erase MIs G F.
 
-% [ts-tables R Ps Fs PT FT]: the Rocq tables of the predicates (named
-% Ps, "p:K") and of the functions (Fs, "f:K") of R.
-pred ts-tables ts-reified, list string, list string -> term, term.
-ts-tables (ts-reified Ds Sm D D0 M _ PSyms FSyms _) Ps Fs PT FT :-
+% [ts-tables R Ps Fs PT FT PS FS FO E]: the Rocq tables of the predicates
+% (named Ps, "p:K") and of the functions (Fs, "f:K") of R, the sorts of
+% their arguments PS, FS, of the values of the functions FO, the elements
+% E of the sorts with an element known.
+pred ts-tables ts-reified, list string, list string -> term, term, term, term, term, term.
+ts-tables (ts-reified Ds Sm D D0 M _ _ PSyms FSyms _ Ms) Ps Fs PT FT PS FS FO E :-
+  ts-arg-sorts Ds PSyms "p:" Ps PS, ts-arg-sorts Ds FSyms "f:" Fs FS,
+  ts-out-sorts Ds FSyms Fs FO, ts-elements Sm Ms E,
   ts-rtable-s Sm Ds D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms M "p:" Ps PT,
   ts-rtable-s Sm Ds D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms 0 "f:" Fs FT.

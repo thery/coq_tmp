@@ -8,9 +8,11 @@
 % domain and an element, so the one-type route of nanoi (rb-prove:
 % nanoi's search, then the rebuild) proves it: a proof term P.  P is then
 % applied to the element of D and to the symbols of the goal read in the
-% sum (the tables of the guard encoding); its type is then the meaning
-% [xholds] of [relf g] (g the many-sorted xform of F), and nanois_sound
-% (relf_holds) gives the goal.  The kernel checks the whole term; no
+% sum (the tables of the guard encoding, read through the casts to the
+% sorts with an element known: Fw, Pw); its type is then the meaning
+% [xholds] of [relm g] (g the many-sorted xform of the guarded formula),
+% and nanois_sound (relm_agree, g well sorted: wsf, computed) gives the
+% goal.  The kernel checks the whole term; no
 % axiom.  Not trusted: this code only proposes the term.
 
 % nanoi's terms for rq-x (rocq-xform.elpi).
@@ -67,7 +69,7 @@ ts-inst D N Xs H (fun `x` D R) :- N1 is N - 1, pi x\ ts-inst D N1 [x|Xs] H (R x)
 
 % [ts-pred-inst D G NB PG K S R]: the predicate K (symbol S) read in the
 % sum: the guard K of the table PG if K < G (it is the predicate NB + K
-% of [relf]), else its element K.
+% of [guardP]), else its element K.
 pred ts-pred-inst term, int, int, term, int, rsym -> term.
 ts-pred-inst D G NB PG K (rsym _ N) R :-
   (K < G, !, I is NB + K ; I = K), rq-nat I NI, coq.mk-app PG [NI] H, ts-inst D N [] H R.
@@ -79,20 +81,22 @@ ts-fun-inst D FT K (rsym _ N) R :- rq-nat K NK, coq.mk-app FT [NK] H, ts-inst D 
 % premises, Ds0 its types) proved by nanoi over several types.
 pred ts-nanoi-fo goal-ctx, term, list term, list term, goal -> list sealed-goal.
 ts-nanoi-fo Ctx Form Ds0 Hs G GL :-
-  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm D D0 M F PSyms FSyms TAHs,
+  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm D D0 M F GF PSyms FSyms TAHs _,
   std.length PSyms NP, std.length FSyms NF,
   std.map {std.iota NP} (k\ s\ s is "p:" ^ {std.any->string k}) Ps,
   std.map {std.iota NF} (k\ s\ s is "f:" ^ {std.any->string k}) Fs,
   rq-nat NP NB,
-  std.assert! (ts-xrs M NP [] F Ps Fs X, ts-tables R Ps Fs PT FT)
+  std.assert! (ts-xrs M NP [] GF Ps Fs X, ts-tables R Ps Fs PT FT PS FS FO E)
     "nanoi: internal error (ts-xrs, ts-tables)",
   std.map PSyms (ts-sym-type D {{ Prop }}) QTys, std.map FSyms (ts-sym-type D D) FTys,
   std.flatten [[D], QTys, FTys] Tys,
   ts-intro D Tys Ctx [] NP F P1,
-  PG = {{ @guardP lp:Sm lp:D0 lp:NB lp:PT }},
+  PG = {{ @guardP lp:Sm lp:D0 lp:NB (@Pw lp:Sm lp:D0 lp:E lp:PS lp:PT) }},
+  FW = {{ @Fw lp:Sm lp:D0 lp:E lp:FS lp:FO lp:FT }},
   std.map2 {std.iota NP} PSyms (ts-pred-inst D M NP PG) QIs,
-  std.map2 {std.iota NF} FSyms (ts-fun-inst D FT) FIs,
+  std.map2 {std.iota NF} FSyms (ts-fun-inst D FW) FIs,
   coq.mk-app P1 [D0|{std.append QIs FIs}] H,
   std.append TAHs Hs Hs1,
-  coq.mk-app {{ @nanois_sound lp:Sm lp:D0 lp:FT lp:PT lp:NB lp:X lp:H }} Hs1 P,
+  coq.mk-app {{ @nanois_sound lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:NB lp:FT lp:PT lp:X _ lp:H }}
+    Hs1 P,
   refine P G GL.
