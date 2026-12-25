@@ -13,12 +13,16 @@
    formulas over two atoms [kt], [kf]); [nanof_sound] gives [g] from a
    certificate that [fcheck] accepts for [nanof kt kf g].
 
-   Several types (sorts) [S i]: the domain is [{i & S i}], each
-   quantifier over [S i] guarded by the predicate "of sort i" ([relf]);
-   [nanos_sound] gives the many-sorted meaning [sholds] of [g] from a
-   certificate for its relativisation; the typing axioms of the function
-   symbols are premises, proved by [erefl].  The same reading is used
-   when no element of the only type is known (the sort [unit] is added).
+   Several types (sorts) [S i] (the reading: prep/types.elpi): the domain
+   is [{i & S i}]; a sort with an element known has no guard (its symbols
+   read their arguments through [cast]), the quantifiers over the others
+   are guarded by the predicate "of sort i" ([relm]), and the function
+   symbols into them have typing axioms, premises proved by [erefl];
+   [nanom_sound] gives the many-sorted meaning [sholds] of [g] from a
+   certificate for [relm g] when [g] is well sorted ([wsf], computed).
+   The same reading is used when no element of the only type is known
+   (the sort [unit] is added).  ([relf], all sorts guarded, is the
+   reading of nanoi: MesonNanoI.v.)
    Equality on a sort: the equality axioms (reflexivity, symmetry and
    transitivity, congruences) are premises, Rocq lemmas with their
    proofs, as in [meson].
@@ -202,15 +206,188 @@ Qed.
 
 End Sorted.
 
-(* A certificate that fcheck accepts for nano's reading of the
-   relativisation of [g] proves [g] in every many-sorted interpretation. *)
-Theorem nanos_sound kt kf base g o c : fcheck (nanof kt kf (relf base g)) o c ->
-  forall (S : nat -> Type) (d0 : {j & S j}) (F : nat -> seq {j & S j} -> {j & S j})
-    (P0 : nat -> seq {j & S j} -> Prop),
-  sholds d0 F (guardP d0 base P0) [::] g.
+(* ----------------------------------------- several types, light guards *)
+
+(* The sorts with an element in the list [E] (the monotone sorts:
+   prep/types.elpi) are read without guard: their quantifiers range over
+   the whole sum, and the symbols read their arguments through [cast s],
+   which sends an element of another sort to the element of [E] of the
+   sort s.  The other sorts keep their guards.  For a well-sorted formula
+   ([wsf], computed) the two readings agree ([relm_agree]). *)
+Section Mono.
+
+Variable S : nat -> Type.
+Variables (d0 : {j & S j}) (E : seq {j & S j}).
+
+Definition mono s := has (fun x => projT1 x == s) E.
+
+Definition cast s (d : {j & S j}) :=
+  if mono s then (if projT1 d == s then d else nth d0 E (find (fun x => projT1 x == s) E))
+  else d.
+
+Lemma cast_mono s d : mono s -> projT1 (cast s d) = s.
 Proof.
-move=> Hc S d0 F P0; apply/(relf_holds d0 F (guardP_spec d0 base P0)).
-exact: (nanof_sound Hc d0 F).
+rewrite /cast => Hm; rewrite Hm; case: eqP => // _.
+by have /eqP := nth_find d0 Hm.
+Qed.
+
+Lemma cast_id s d : projT1 d = s -> cast s d = d.
+Proof. by rewrite /cast => ->; rewrite eqxx; case: ifP. Qed.
+
+Lemma cast_nmono s d : ~~ mono s -> cast s d = d.
+Proof. by rewrite /cast => /negbTE ->. Qed.
+
+Lemma sig_of s (d : {j & S j}) : projT1 d = s -> exists x, d = existT S s x.
+Proof. by case: d => j x /= <-; exists x. Qed.
+
+Variables (ps fs : seq (seq nat)) (fo : seq nat).
+
+(* The sort of a term in a context of sorts. *)
+Fixpoint tsort (G : seq nat) t : option nat :=
+  match t with
+  | TVar v => if v < size G then Some (nth 0 G v) else None
+  | TFun k ts =>
+      let fix args ts ss :=
+        match ts, ss with
+        | [::], [::] => true
+        | u :: us, s :: ss => (tsort G u == Some s) && args us ss
+        | _, _ => false
+        end in
+      if args ts (nth [::] fs k) then Some (nth 0 fo k) else None
+  end.
+
+Definition tsorts G ts ss := all2 (fun t s => tsort G t == Some s) ts ss.
+
+Lemma tsortE G k ts : tsort G (TFun k ts) =
+  if tsorts G ts (nth [::] fs k) then Some (nth 0 fo k) else None.
+Proof.
+rewrite /= /tsorts; congr (if _ then _ else _).
+Qed.
+
+Variable base : nat.
+
+(* Well-sorted formulas: the guard atoms (base + o) are on a term of the
+   sort o, a sort that is not monotone. *)
+Fixpoint wsf G g :=
+  match g with
+  | XAtom k ts =>
+      if k < base then tsorts G ts (nth [::] ps k)
+      else if ts is [:: t] then (tsort G t == Some (k - base)) && ~~ mono (k - base)
+      else false
+  | XTop | XBot => true
+  | XNot a => wsf G a
+  | XAnd a b | XOr a b | XImp a b | XIff a b => wsf G a && wsf G b
+  | XAll i a | XEx i a => wsf (i :: G) a
+  end.
+
+(* The relativisation with the guards of the sorts that are not monotone only. *)
+Fixpoint relm g :=
+  match g with
+  | XAtom k ts => XAtom k ts
+  | XTop => XTop
+  | XBot => XBot
+  | XNot a => XNot (relm a)
+  | XAnd a b => XAnd (relm a) (relm b)
+  | XOr a b => XOr (relm a) (relm b)
+  | XImp a b => XImp (relm a) (relm b)
+  | XIff a b => XIff (relm a) (relm b)
+  | XAll i a => if mono i then XAll 0 (relm a)
+                else XAll 0 (XImp (XAtom (base + i) [:: TVar 0]) (relm a))
+  | XEx i a => if mono i then XEx 0 (relm a)
+               else XEx 0 (XAnd (XAtom (base + i) [:: TVar 0]) (relm a))
+  end.
+
+Definition castl ss (ds : seq {j & S j}) := [seq cast sd.1 sd.2 | sd <- zip ss ds].
+
+Variables (Fc : nat -> seq {j & S j} -> {j & S j}) (Pc : nat -> seq {j & S j} -> Prop).
+
+Definition Fw k ds := cast (nth 0 fo k) (Fc k (castl (nth [::] fs k) ds)).
+Definition Pw k ds := Pc k (castl (nth [::] ps k) ds).
+
+Definition agree G (e' e : seq {j & S j}) :=
+  forall v, v < size G -> cast (nth 0 G v) (nth d0 e' v) = cast (nth 0 G v) (nth d0 e v).
+
+(* A well-sorted term has, read through the cast to its sort, the same
+   value in two environments that agree on the sorts. *)
+Lemma teval_agree G e' e t s : agree G e' e -> tsort G t = Some s ->
+  cast s (teval d0 Fw e' t) = cast s (teval d0 Fw e t).
+Proof.
+move=> Ha; elim/term_ind': t s => [v|k ts IH] s.
+  by rewrite /=; case: ifP => // Hv [<-]; exact: Ha.
+rewrite tsortE; case: ifP => // Hts [<-] /=; rewrite /Fw; congr (cast _ (cast _ (Fc _ _))).
+rewrite /castl; elim: ts (nth [::] fs k) IH Hts => [|t ts IHl] [|s' ss] //= [Ht Hts'] /andP [/eqP Hs Hr].
+by rewrite (Ht _ Hs) (IHl _ Hts' Hr).
+Qed.
+
+Lemma castl_agree G e' e ts ss : agree G e' e -> tsorts G ts ss ->
+  castl ss (map (teval d0 Fw e') ts) = castl ss (map (teval d0 Fw e) ts).
+Proof.
+move=> Ha; rewrite /castl; elim: ts ss => [|t ts IH] [|s ss] //= /andP [/eqP Hs Hr].
+by rewrite (teval_agree Ha Hs) (IH _ Hr).
+Qed.
+
+Lemma agree_cons G i d' d e' e : cast i d' = cast i d -> agree G e' e ->
+  agree (i :: G) (d' :: e') (d :: e).
+Proof. by move=> H Ha [|v] //= Hv; exact: Ha. Qed.
+
+Hypothesis HP : forall i d, guardP d0 base Pw (base + i) [:: d] <-> projT1 d = i.
+
+(* The many-sorted meaning of a well-sorted formula is the meaning in the
+   sum of its relativisation [relm], in agreeing environments. *)
+Lemma relm_agree G e' e g : wsf G g -> agree G e' e ->
+  sholds d0 Fw (guardP d0 base Pw) e g <-> xholds d0 Fw (guardP d0 base Pw) e' (relm g).
+Proof.
+elim: g G e' e => [k ts|||a IH|a IHa b IHb|a IHa b IHb|a IHa b IHb|a IHa b IHb|i a IH|i a IH]
+  G e' e /=.
+- move=> Hw Ha; rewrite /guardP; case: ifP => Hk.
+    move: Hw; rewrite ltnNge Hk /=; case: ts => [|t [|]] //= /andP [/eqP Ht Hm].
+    have := teval_agree Ha Ht; rewrite !cast_nmono // => ->; by [].
+  move: Hw; rewrite ltnNge Hk /= => Hts.
+  by rewrite /Pw (castl_agree Ha Hts).
+- by [].
+- by [].
+- by move=> Hw Ha; rewrite (IH _ _ _ Hw Ha).
+- by move=> /andP [Ha' Hb'] Ha; rewrite (IHa _ _ _ Ha' Ha) (IHb _ _ _ Hb' Ha).
+- by move=> /andP [Ha' Hb'] Ha; rewrite (IHa _ _ _ Ha' Ha) (IHb _ _ _ Hb' Ha).
+- by move=> /andP [Ha' Hb'] Ha; rewrite (IHa _ _ _ Ha' Ha) (IHb _ _ _ Hb' Ha).
+- by move=> /andP [Ha' Hb'] Ha; rewrite (IHa _ _ _ Ha' Ha) (IHb _ _ _ Hb' Ha).
+- move=> Hw Ha.
+  have IHc d' d (Hd : cast i d' = cast i d) := IH (i :: G) (d' :: e') (d :: e) Hw (agree_cons Hd Ha).
+  case: ifP => Hm /=; split=> H.
+  + move=> d; have [x Hx] := sig_of (cast_mono d Hm).
+    by apply/(IHc d (existT S i x) _).1; [rewrite Hx cast_id | exact: H].
+  + by move=> x; apply/(IHc _ _ (erefl _)).2; exact: H.
+  + move=> d /HP Hd; have [x Hx] := sig_of Hd; subst d.
+    by apply/(IHc _ _ (erefl _)).1; exact: H.
+  + by move=> x; apply/(IHc _ _ (erefl _)).2; apply: H; exact/HP.
+- move=> Hw Ha.
+  have IHc d' d (Hd : cast i d' = cast i d) := IH (i :: G) (d' :: e') (d :: e) Hw (agree_cons Hd Ha).
+  case: ifP => Hm /=; split.
+  + by case=> x Hx; exists (existT S i x); apply/(IHc _ _ (erefl _)).1.
+  + case=> d Hd; have [y Hy] := sig_of (cast_mono d Hm); exists y.
+    by apply/(IHc d (existT S i y) _).2; [rewrite Hy cast_id | exact: Hd].
+  + case=> x Hx; exists (existT S i x); split; first exact/HP.
+    exact/(IHc _ _ (erefl _)).1.
+  + case=> d [/HP Hd Hx]; have [y Hy] := sig_of Hd; subst d.
+    by exists y; apply/(IHc _ _ (erefl _)).2.
+Qed.
+
+End Mono.
+
+(* A certificate that fcheck accepts for nano's reading of [relm g], [g]
+   well sorted, proves the many-sorted meaning of [g]: the sorts with an
+   element in [E] have no guard, their symbols read their arguments
+   through [cast]. *)
+Theorem nanom_sound kt kf ps fs fo base g o c (S : nat -> Type) (d0 : {j & S j})
+    (E : seq {j & S j}) (Fc : nat -> seq {j & S j} -> {j & S j})
+    (Pc : nat -> seq {j & S j} -> Prop) :
+  wsf E ps fs fo base [::] g && fcheck (nanof kt kf (relm E base g)) o c ->
+  sholds d0 (Fw d0 E fs fo Fc) (guardP d0 base (Pw d0 E ps Pc)) [::] g.
+Proof.
+case/andP=> Hw Hc.
+have Ha : agree d0 E [::] [::] [::] by [].
+apply/(@relm_agree S d0 E ps fs fo base Fc Pc (guardP_spec d0 base _) [::] [::] [::] g Hw Ha).
+exact: (nanof_sound Hc).
 Qed.
 
 (* ------------------------------------------------------------------ tactic *)
@@ -240,10 +417,10 @@ rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, rf A S0 FA S1, rf B S1 FB S.
 rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rf A S0 FA S1, rf B S1 FB S.
 rf {{ @ex lp:T lp:P }} S0 (ex G) S :- !, in-domain T,
   (P = fun _ _ B, ! ; B = x\ app [P, x]),
-  (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rf (B x) S0 (F y) S), guard-ex T F G.
+  (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rf (B x) S0 (F y) S), ts-guard-ex T F G.
 rf (prod N A (_\ B)) S0 (imp FA FB) S :- is-prop A, !, rf A S0 FA S1, rf B S1 FB S.
 rf (prod N T B) S0 (all G) S :- !, in-domain T,
-  (@pi-decl N T x\ pi y\ rq-bnd x y ==> rf (B x) S0 (F y) S), guard-all T F G.
+  (@pi-decl N T x\ pi y\ rq-bnd x y ==> rf (B x) S0 (F y) S), ts-guard-all T F G.
 rf A (rsyms Ps0 Fs0) (pa K Ts) (rsyms Ps Fs) :-
   rq-sym-of A Hd As, !, std.length As N, rq-add-sym (rsym Hd N) Ps0 K Ps,
   rts As Fs0 Ts Fs.
@@ -314,7 +491,7 @@ element Ctx D _ X :- std.mem Ctx (decl X _ T), coq.unify-eq T D ok, !.
 element _ D _ (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
   coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
 element _ _ Fs X :- std.mem Fs (rsym X 0), !.
-element _ D _ X :- constant-constructor D X.
+element _ D _ X :- ts-constant-constructor D X.
 
 % --------------------------------------------------------- equality axioms
 
@@ -391,142 +568,9 @@ replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
 
 % ---------------------------------------------------------- several types
 
-% [domains-of A Ds0 Ds]: Ds is Ds0 with the types of the quantified
-% variables and of the equalities of A (the sorts), in order of
-% appearance.
-pred domains-of term, list term -> list term.
-domains-of {{ @eq lp:T _ _ }} L0 L :- !, add-domain T L0 L.
-domains-of {{ ~ lp:A }} L0 L :- !, domains-of A L0 L.
-domains-of {{ lp:A /\ lp:B }} L0 L :- !, domains-of A L0 L1, domains-of B L1 L.
-domains-of {{ lp:A \/ lp:B }} L0 L :- !, domains-of A L0 L1, domains-of B L1 L.
-domains-of {{ lp:A <-> lp:B }} L0 L :- !, domains-of A L0 L1, domains-of B L1 L.
-domains-of {{ @ex lp:T lp:P }} L0 L :- !, add-domain T L0 L1,
-  (P = fun N _ B, ! ; N = `x`, B = x\ app [P, x]),
-  @pi-decl N T x\ domains-of (B x) L1 L.
-domains-of (prod N A B) L0 L :- (is-prop A ; sort? A), !,
-  domains-of A L0 L1, @pi-decl N A x\ domains-of (B x) L1 L.
-domains-of (prod N T B) L0 L :- !, add-domain T L0 L1,
-  @pi-decl N T x\ domains-of (B x) L1 L.
-domains-of _ L L.
-
-pred add-domain term, list term -> list term.
-add-domain T L L :- sort? T, !.
-add-domain T L L :- std.exists L (d\ coq.unify-eq T d ok), !.
-add-domain T L L1 :- std.append L [T] L1.
-
-% [sort-idx Ds T I]: T is the sort I of Ds.
-pred sort-idx list term, term -> int.
-sort-idx Ds T I :- index-of-by Ds T 0 I.
-
-pred index-of-by list term, term, int -> int.
-index-of-by [D|_] T N N :- coq.unify-eq T D ok, !.
-index-of-by [_|L] T N K :- N1 is N + 1, index-of-by L T N1 K.
-
-% With several sorts ([sorts Ds] assumed), the reification of a
-% quantifier over the sort I adds the guard [pa I [x]] (I: the number of
-% the guard predicate, the first predicates of the table): [forall x : T,
-% A] is [all x\ imp (pa I [x]) A], [exists x : T, A] is [ex x\ and (pa I
-% [x]) A].
-pred sorts -> list term.
-
-pred guard-all term, (ind -> form) -> (ind -> form).
-guard-all T F (x\ imp (pa I [x]) (F x)) :- sorts Ds, !, sort-idx Ds T I.
-guard-all _ F F.
-
-pred guard-ex term, (ind -> form) -> (ind -> form).
-guard-ex T F (x\ and (pa I [x]) (F x)) :- sorts Ds, !, sort-idx Ds T I.
-guard-ex _ F F.
-
-% [typing-axiom Ds K S A P]: A (nano's formula) and P (its Rocq proof) of
-% the typing axiom of the function symbol S, number K: [forall x1 : S
-% s1, .., forall xn : S sn, guard o (f x1 .. xn)], o the sort of its
-% value; Sm the Rocq table of the sorts.
-pred typing-axiom list term, term, int, rsym -> pair form term.
-typing-axiom Ds Sm K (rsym Hd N) (pr A P) :-
-  hd-types Hd N Tys, std.map Tys (sort-idx Ds) Ss,
-  coq.typecheck Hd Ty ok, out-type Ty N R, sort-idx Ds R O,
-  typing-form Ss [] K O A, rq-nat O NO, typing-proof Sm Ss {{ @Logic.eq_refl nat lp:NO }} P.
-
-pred out-type term, int -> term.
-out-type R 0 R :- !.
-out-type Ty N R :- coq.reduction.lazy.whd Ty (prod _ _ F), N1 is N - 1,
-  pi x\ out-type (F x) N1 R.
-
-pred typing-form list int, list ind, int, int -> form.
-typing-form [] Xs K O (pa O [fa K Args]) :- std.rev Xs Args.
-typing-form [S|Ss] Xs K O (all x\ imp (pa S [x]) (F x)) :-
-  pi x\ typing-form Ss [x|Xs] K O (F x).
-
-pred typing-proof term, list int, term -> term.
-typing-proof _ [] P P.
-typing-proof Sm [S|Ss] P (fun `x` (app [Sm, NS]) _\ Q) :- rq-nat S NS, typing-proof Sm Ss P Q.
-
-pred imps list form, form -> form.
-imps [] F F.
-imps [A|As] F (imp A G) :- imps As F G.
-
-% [xrs M B C F Ps Fs X]: X the many-sorted xform of the nano formula F
-% (as [rq-x]): the guards (the predicates below M) of the quantifiers give
-% the sorts, the other guards are the predicates [B + I].
-pred xrs int, int, list ind, form, list string, list string -> term.
-xrs M B C (all (x\ imp (pa I [x]) (A x))) Ps Fs {{ XAll lp:NI lp:X }} :- I < M, !,
-  rq-nat I NI, pi x\ xrs M B [x|C] (A x) Ps Fs X.
-xrs M B C (ex (x\ and (pa I [x]) (A x))) Ps Fs {{ XEx lp:NI lp:X }} :- I < M, !,
-  rq-nat I NI, pi x\ xrs M B [x|C] (A x) Ps Fs X.
-xrs M B C (pa I Ts) _ Fs {{ XAtom lp:N lp:L }} :- I < M, !,
-  K is B + I, rq-nat K N, std.map Ts (rq-t C Fs) Us, rq-list {{ term }} (x\y\ y = x) Us L.
-xrs M B C (neg A) Ps Fs {{ XNot lp:X }} :- !, xrs M B C A Ps Fs X.
-xrs M B C (and A1 A2) Ps Fs {{ XAnd lp:X lp:Y }} :- !, xrs M B C A1 Ps Fs X, xrs M B C A2 Ps Fs Y.
-xrs M B C (or A1 A2) Ps Fs {{ XOr lp:X lp:Y }} :- !, xrs M B C A1 Ps Fs X, xrs M B C A2 Ps Fs Y.
-xrs M B C (imp A1 A2) Ps Fs {{ XImp lp:X lp:Y }} :- !, xrs M B C A1 Ps Fs X, xrs M B C A2 Ps Fs Y.
-xrs M B C (iff A1 A2) Ps Fs {{ XIff lp:X lp:Y }} :- !, xrs M B C A1 Ps Fs X, xrs M B C A2 Ps Fs Y.
-xrs _ _ C A Ps Fs X :- rq-x C A Ps Fs X.
-
-% [rtable-s Sm D D0 Ty Def Syms G Pre Names Tab]: the table of the symbols
-% Names for several sorts (as [rq-table]): a symbol reads its arguments in
-% their sorts with [sbind], Def if one is not; the guards (the first G
-% symbols) and the other names give Def.
-pred rtable-s term, list term, term, term, term, term, list rsym, int, string, list string -> term.
-rtable-s Sm Ds D D0 Ty Def Syms G Pre Names {{ fun k : nat => nth lp:Def lp:L k }} :-
-  std.map Names (rsym-s Sm Ds D D0 Ty Def Syms G Pre) Es,
-  rq-list {{ seq lp:D -> lp:Ty }} (x\y\ y = x) Es L.
-
-pred rsym-s term, list term, term, term, term, term, list rsym, int, string, string -> term.
-rsym-s Sm Ds D D0 Ty Def Syms G Pre Name (fun `ds` {{ seq lp:D }} B) :-
-  rq-sym-named Syms Pre Name 0 (rsym Hd N), rq-index Syms (rsym Hd N) 0 K, K >= G, !,
-  hd-types Hd N Tys, std.map Tys (sort-idx Ds) Ss,
-  if (Ty = {{ Prop }}) (Z = {{ False }}, Mk = (x\ y\ y = x))
-     (coq.typecheck Hd HTy ok, out-type HTy N R, sort-idx Ds R O, rq-nat O NO,
-      Z = D0, Mk = (x\ y\ y = {{ @existT nat lp:Sm lp:NO lp:x }})),
-  pi ds\ sbinds Sm D0 ds Ty Z Ss 0 Hd [] Mk (B ds).
-rsym-s _ _ _ _ _ Def _ _ _ _ Def.
-
-% [sbinds Sm D0 Ds Ty Z Ss J Hd Xs Mk B]: B reads the arguments J.. of the
-% list Ds in the sorts Ss, then gives Mk of Hd applied to them (Z if one
-% is not in its sort).
-pred sbinds term, term, term, term, term, list int, int, term, list term, (term -> term -> prop) -> term.
-sbinds _ _ _ _ _ [] _ Hd Xs Mk B :- std.rev Xs Args, beta Hd Args A, Mk A B.
-sbinds Sm D0 Ds Ty Z [S|Ss] J Hd Xs Mk
-    {{ @sbind lp:Sm lp:Ty lp:NS (nth lp:D0 lp:Ds lp:NJ) lp:K lp:Z }} :-
-  rq-nat S NS, rq-nat J NJ, J1 is J + 1,
-  K = fun `x` (app [Sm, NS]) Kb,
-  pi x\ sbinds Sm D0 Ds Ty Z Ss J1 Hd [x|Xs] Mk (Kb x).
-
-% [sorted-element Ctx Ds Fs I X]: X an element of the sort I.
-pred sorted-element goal-ctx, list term, list rsym -> int, term.
-sorted-element Ctx Ds _ I X :- std.mem Ctx (decl X _ T), sort-idx Ds T I, !.
-sorted-element _ Ds _ I (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
-  coq.env.typeof (const C) T, sort-idx Ds T I, !.
-sorted-element _ Ds Fs I X :- std.mem Fs (rsym X 0), coq.typecheck X T ok, sort-idx Ds T I, !.
-sorted-element _ Ds _ I X :- std.mem Ds T, constant-constructor T X, !, sort-idx Ds T I.
-
-% [constant-constructor T X]: X is a constructor of the inductive type T
-% without argument (O, true, nil): an element of T.
-pred constant-constructor term -> term.
-constant-constructor T X :-
-  coq.safe-dest-app {coq.reduction.lazy.whd T} (global (indt Ind)) Ps,
-  coq.env.indt Ind _ _ _ _ Ks _, std.mem Ks K,
-  coq.mk-app (global (indc K)) Ps X, coq.typecheck X T ok, !.
+% The reading in the sum of the sorts is in prep/types.elpi (the
+% preprocessor shared with nanoi); nano gives it its terms.
+ts-mk-term K Ts (fa K Ts).
 
 % ------------------------------------------------------- the tactic
 
@@ -538,32 +582,26 @@ intro-solve A (goal _ _ _ _ Args as G) GL :-
   coq.ltac.set-goal-arguments Args G G1 G2,
   coq.ltac.open solve G2 GL.
 
-pred sort? term.
-sort? A :- coq.reduction.lazy.whd A (sort _).
-
-pred domain-clauses list term -> list prop.
-domain-clauses Ds Cs :- std.map Ds (d\ c\ c = rq-domain d) Cs.
-
 % One type with an element: nano-prove; several types, or one type with
 % no element known: nano-prove-sorted, the many-sorted reading, where a
 % sort may be empty (if no sort has an element known, the sort unit is
 % added for the element d0 of the domain).
 solve (goal _ _ Ty _ _ as G) GL :-
-  coq.reduction.lazy.whd Ty (prod _ A _), sort? A, !, intro-solve A G GL.
+  coq.reduction.lazy.whd Ty (prod _ A _), ts-sort? A, !, intro-solve A G GL.
 solve (goal Ctx _ Ty _ Args as G) GL :-
   std.map Args (a\ h\ a = trm h) Hs0,
   std.map Hs0 (h\ a\ coq.typecheck h a ok) As0,
   rq-premises As0 Ty Form0,
-  domains-of Form0 [] Ds0,
+  ts-domains-of tt Form0 [] Ds0,
   (Ds0 = [] , Ds = [{{ unit }}] ; Ds = Ds0), !,
-  domain-clauses Ds Cs,
+  ts-domain-clauses Ds Cs,
   (Cs => rf Form0 (rsyms [] []) _ (rsyms PSyms0 FSyms0)),
   % the equality axioms, when the goal or the facts have [@eq D]
   all-eq-axioms Ds PSyms0 FSyms0 Axs,
   std.map Axs (p\ h\ p = pr h _) EHs, std.map Axs (p\ a\ p = pr _ a) EAs,
   std.append Hs0 EHs Hs, std.append As0 EAs As,
   if (Ds = [D], element Ctx D FSyms0 D0) (nano-prove G D D0 Hs As GL)
-  (if (sorted-element Ctx Ds FSyms0 I X0) (nano-prove-sorted G Ds I X0 Hs As GL)
+  (if (ts-sorted-element Ctx Ds FSyms0 I X0) (nano-prove-sorted G Ds I X0 Hs As GL)
       (std.length Ds M, std.append Ds [{{ unit }}] Ds1,
        nano-prove-sorted G Ds1 M {{ tt }} Hs As GL)).
 
@@ -584,31 +622,36 @@ nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
 
 % [nano-prove-sorted G Ds I X0 Hs As GL]: the same over the sorts Ds (X0
 % an element of the sort I): the domain is [{i & Sm i}], Sm the table of
-% the sorts; nano proves the relativised formula, with the typing axioms
-% of the function symbols as premises (nanos_sound).
+% the sorts; nano proves the relativised formula (prep/types.elpi): the
+% quantifiers over the sorts with an element known (the monotone sorts
+% Ms) have no guard, the others the guard "of sort i"; the typing axioms
+% of the function symbols into the sorts not in Ms are premises
+% (nanom_sound).
 pred nano-prove-sorted goal, list term, int, term, list term, list term -> list sealed-goal.
-nano-prove-sorted (goal _ _ Ty _ _ as G) Ds I X0 Hs As GL :-
+nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds I X0 Hs As GL :-
   rq-premises As Ty Form,
-  std.length Ds M, std.map {std.iota M} (i\ s\ sigma N\ rq-nat i N, s = rsym N 1) GSyms,
-  coq.univ.new U, TyU = sort (typ U), rq-list TyU (x\y\ y = x) Ds LDs,
-  Sm = {{ fun i : nat => @nth lp:TyU unit lp:LDs i }},
-  D = {{ @sigT nat lp:Sm }},
+  std.length Ds M, ts-guard-syms M GSyms,
+  ts-sort-table Ds Sm, D = {{ @sigT nat lp:Sm }},
   rq-nat I NI, D0 = {{ @existT nat lp:Sm lp:NI lp:X0 }},
-  domain-clauses Ds Cs,
-  (sorts Ds => Cs => rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
-  std.length FSyms NF,
-  std.map2 {std.iota NF} FSyms (k\ s\ t\ typing-axiom Ds Sm k s t) TAs,
+  ts-domain-clauses Ds Cs,
+  (ts-sorts Ds => Cs => rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
+  ts-mono-sorts Ctx Ds FSyms Ms, std.map Ms (p\ i\ p = pr i _) MIs,
+  ts-typing-axioms Ds Sm MIs FSyms TAs,
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs,
-  imps TAFs F0 F,
+  ts-imps TAFs F0 F1, ts-erase MIs F1 F,
   std.assert! (nano F C) "nano: no proof found",
   std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
   std.length Ps B, rq-nat B NB,
-  std.assert! (xrs M B [] F Ps Fs X, rq-list {{ pos }} rq-pos O OT, rfc Objs T CT) "nano: internal error (xrs, rcert)",
+  std.assert! (ts-xrs M B [] F1 Ps Fs X, rq-list {{ pos }} rq-pos O OT, rfc Objs T CT)
+    "nano: internal error (ts-xrs, rcert)",
   kindex Ps "true___" KT, kindex Ps "false___" KF,
-  std.assert! (rtable-s Sm Ds D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms M "p:" Ps PT,
-    rtable-s Sm Ds D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms 0 "f:" Fs FT) "nano: internal error (rtable-s)",
+  std.assert! (ts-rtable-s Sm Ds D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms M "p:" Ps PT,
+    ts-rtable-s Sm Ds D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms 0 "f:" Fs FT,
+    ts-arg-sorts Ds PSyms "p:" Ps PS, ts-arg-sorts Ds FSyms "f:" Fs FS,
+    ts-out-sorts Ds FSyms Fs FO, ts-elements Sm Ms E) "nano: internal error (ts-rtable-s)",
   std.append TAHs Hs Hs1,
-  coq.mk-app {{ @nanos_sound lp:KT lp:KF lp:NB lp:X lp:OT lp:CT _ lp:Sm lp:D0 lp:FT lp:PT }} Hs1 P,
+  coq.mk-app {{ @nanom_sound lp:KT lp:KF lp:PS lp:FS lp:FO lp:NB lp:X lp:OT lp:CT lp:Sm lp:D0 lp:E lp:FT lp:PT _ }}
+    Hs1 P,
   refine P G GL.
 
 }}.

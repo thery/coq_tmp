@@ -20,9 +20,14 @@
 %   ts-rtable-s ..                  the Rocq tables of the symbols in the sum
 %   ts-sort-table Ds Sm             the Rocq table of the sorts
 %   ts-element-or-unit ..          an element of one sort (or the sort unit)
-% Hook given by the prover: ts-mk-term (its terms).  Users: nanoi and
-% nanoi_kripke (nanocheck/nanoi-sorts.elpi).  meson does not use it: its
-% first-order level (MesonFO.v) searches with Elpi variables typed by Rocq
+%   ts-mono-sorts Ctx Ds Fs Ms      the monotone sorts (an element known)
+%   ts-typing-axioms Ds Sm Ms Fs As  the typing axioms into the other sorts
+%   ts-erase Ms F G                 F without the guards of the sorts Ms
+%   ts-arg-sorts, ts-out-sorts, ts-elements   the signature in Rocq
+% Hook given by the prover: ts-mk-term (its terms).  Users: nano (all the
+% guards of the monotone sorts erased: MesonNano.v, nanom_sound), nanoi
+% and nanoi_kripke (all the guards: nanocheck/nanoi-sorts.elpi).  meson does
+% not use it: its first-order level (MesonFO.v) searches with Elpi variables typed by Rocq
 % (constraint [typed]) and gives Rocq the instances of the lemmas, so it
 % is many-sorted already.
 %
@@ -245,3 +250,90 @@ pred ts-element-or-unit goal-ctx, list term, list rsym -> list term, int, term.
 ts-element-or-unit Ctx Ds Fs Ds I X0 :- ts-sorted-element Ctx Ds Fs I X0, !.
 ts-element-or-unit _ Ds0 _ Ds M {{ tt }} :- std.length Ds0 M, std.append Ds0 [{{ unit }}] Ds.
 
+% ------------------------------------------- monotone sorts: lighter guards
+
+% Monotonicity (Claessen, Lillieström, Smallbone, CADE 2011; Blanchette
+% et al., LMCS 2016, section 5): a sort whose models can be enlarged at
+% will needs no guard.  In nano and nanoi equality is not built in (it is
+% a predicate with its axioms), so every sort is monotone in their sense:
+% their calculus looks for variables "naked" in positive equalities and
+% finds none.  What is left is the emptiness of a sort, which the
+% many-sorted reading allows: a sort with an element known (in the
+% context, a constant of the goal, a constructor) is read without guard,
+% its symbols taking their arguments through a cast to the sort (in Rocq:
+% [cast], [relm], nanom_sound in MesonNano.v); the others keep their guards
+% and the typing axioms of the functions into them.
+
+% [ts-mono-sorts Ctx Ds Fs Ms]: Ms the pairs (I, X) of the sorts I of Ds
+% with an element X known (Fs: the function symbols of the goal).
+pred ts-mono-sorts goal-ctx, list term, list rsym -> list (pair int term).
+ts-mono-sorts Ctx Ds Fs Ms :- std.length Ds N,
+  std.map-filter {std.iota N} (i\ m\ sigma X\ ts-sort-element Ctx Ds Fs i X, m = pr i X) Ms.
+
+% [ts-sort-element Ctx Ds Fs I X]: X an element of the sort I of Ds.
+pred ts-sort-element goal-ctx, list term, list rsym, int -> term.
+ts-sort-element Ctx Ds _ I X :- std.nth I Ds T,
+  std.mem Ctx (decl X _ T1), coq.unify-eq T1 T ok, !.
+ts-sort-element _ Ds _ I (global (const C)) :- std.nth I Ds T,
+  coq.env.section-variables Vs, std.mem Vs C, coq.env.typeof (const C) T1, coq.unify-eq T1 T ok, !.
+ts-sort-element _ Ds Fs I X :- std.nth I Ds T,
+  std.mem Fs (rsym X 0), coq.typecheck X T1 ok, coq.unify-eq T1 T ok, !.
+ts-sort-element _ Ds _ I X :- std.nth I Ds T, ts-constant-constructor T X.
+
+% [ts-typing-axioms Ds Sm Ms FSyms TAs]: the typing axioms (formula,
+% proof) of the functions FSyms whose value is in a sort not in Ms.
+pred ts-typing-axioms list term, term, list int, list rsym -> list (pair form term).
+ts-typing-axioms Ds Sm Ms FSyms TAs :- std.length FSyms NF,
+  std.map-filter {std.zip {std.iota NF} FSyms}
+    (p\ t\ sigma K S O\ p = pr K S, ts-out-sort Ds S O, not (std.mem Ms O),
+       ts-typing-axiom Ds Sm K S t) TAs.
+
+% [ts-out-sort Ds S O]: the value of the function symbol S is in the sort O.
+pred ts-out-sort list term, rsym -> int.
+ts-out-sort Ds (rsym Hd N) O :- coq.typecheck Hd Ty ok, ts-out-type Ty N R, ts-sort-idx Ds R O.
+
+% [ts-erase Ms F G]: G is the guarded formula F without the guards of the
+% sorts Ms.
+pred ts-erase list int, form -> form.
+ts-erase Ms (all (x\ imp (pa I [x]) (A x))) (all B) :- std.mem Ms I, !,
+  pi x\ ts-erase Ms (A x) (B x).
+ts-erase Ms (ex (x\ and (pa I [x]) (A x))) (ex B) :- std.mem Ms I, !,
+  pi x\ ts-erase Ms (A x) (B x).
+ts-erase Ms (all A) (all B) :- !, pi x\ ts-erase Ms (A x) (B x).
+ts-erase Ms (ex A) (ex B) :- !, pi x\ ts-erase Ms (A x) (B x).
+ts-erase Ms (neg A) (neg B) :- !, ts-erase Ms A B.
+ts-erase Ms (and A1 A2) (and B1 B2) :- !, ts-erase Ms A1 B1, ts-erase Ms A2 B2.
+ts-erase Ms (or A1 A2) (or B1 B2) :- !, ts-erase Ms A1 B1, ts-erase Ms A2 B2.
+ts-erase Ms (imp A1 A2) (imp B1 B2) :- !, ts-erase Ms A1 B1, ts-erase Ms A2 B2.
+ts-erase Ms (iff A1 A2) (iff B1 B2) :- !, ts-erase Ms A1 B1, ts-erase Ms A2 B2.
+ts-erase _ A A.
+
+% [ts-arg-sorts Ds Syms Pre Names L]: L the Rocq list ([seq (seq nat)])
+% of the sorts of the arguments of the symbols Names (Pre^K: the element
+% K of Syms; the guards and the other names: [::]), in the order of the
+% table.
+pred ts-arg-sorts list term, list rsym, string, list string -> term.
+ts-arg-sorts Ds Syms Pre Names L :-
+  std.map Names (ts-arg-sorts1 Ds Syms Pre) Ls, rq-list {{ seq nat }} (x\y\ y = x) Ls L.
+
+pred ts-arg-sorts1 list term, list rsym, string, string -> term.
+ts-arg-sorts1 Ds Syms Pre Name L :- rq-sym-named Syms Pre Name 0 (rsym Hd N),
+  ts-hd-types Hd N Tys, std.map Tys (ts-sort-idx Ds) Ss, !, rq-list {{ nat }} rq-nat Ss L.
+ts-arg-sorts1 _ _ _ _ {{ @nil nat }}.
+
+% [ts-out-sorts Ds FSyms Names L]: L the Rocq list ([seq nat]) of the
+% sorts of the values of the functions Names ("f:K"; others: 0).
+pred ts-out-sorts list term, list rsym, list string -> term.
+ts-out-sorts Ds FSyms Names L :-
+  std.map Names (ts-out-sort1 Ds FSyms) Os, rq-list {{ nat }} rq-nat Os L.
+
+pred ts-out-sort1 list term, list rsym, string -> int.
+ts-out-sort1 Ds FSyms Name O :- rq-sym-named FSyms "f:" Name 0 S, ts-out-sort Ds S O, !.
+ts-out-sort1 _ _ _ 0.
+
+% [ts-elements Sm Ms E]: E the Rocq list of the elements of Ms in the
+% sum, [existT I X].
+pred ts-elements term, list (pair int term) -> term.
+ts-elements Sm Ms E :-
+  std.map Ms (p\ t\ sigma I X NI\ p = pr I X, rq-nat I NI, t = {{ @existT nat lp:Sm lp:NI lp:X }}) Es,
+  rq-list {{ @sigT nat lp:Sm }} (x\y\ y = x) Es E.

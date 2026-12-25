@@ -280,7 +280,7 @@ analogy, not measurements.
   `A1 -> .. -> An -> G` = `xholds d0 F P [::] g` (unfolding `xholds`,
   `teval` and the tables), `fcheck` (by `vm_compute`), the proofs of
   `nanof_sound`, `nanof_holds`, `fcheck_sound` (several types:
-  `sholds`, `nanos_sound`, `relf_holds`).  `Print Assumptions`
+  `sholds`, `nanom_sound`, `relm_agree`).  `Print Assumptions`
   (drinker, Pelletier 48): `Classical_Prop.classic` only.  Not trusted:
   the reification, nano's search, the translation.  Trusted: the
   kernel, its virtual machine (`vm_compute`) and the axiom `classic`.
@@ -307,7 +307,7 @@ analogy, not measurements.
   proof; tried up to 300 s and 120 s, not a test).  Times (rocq compile
   -time, load about 9): `nano` 8.6 s (p48; 0.46 s with the two facts
   `eq_sym`, `eq_trans` alone), 0.16-0.95 s for the others.
-- Several types (MesonNano.v, `relf`, `sholds`, `nanos_sound`): the
+- Several types (MesonNano.v, `relf`, `sholds`; until 25 December `nanos_sound`): the
   sorts are the types of the quantifiers and of the equalities; the
   domain is `{i & S i}` (`S` the table of the sorts), a quantifier over
   `S i` is guarded by the predicate `base + i` ("of sort i", `guardP`),
@@ -322,6 +322,20 @@ analogy, not measurements.
   (tests/Nano.v): 6 goals over 2-3 types (A and B, nat and bool, lists
   and their elements, equality on nat and bool, a left inverse with no
   element known).
+- Lighter guards (MesonNano.v, `relm`, `cast`, `wsf`, `nanom_sound`,
+  `relm_agree`; reading in prep/types.elpi): a sort with an element in
+  the list `E` (an element known) has no guard; its symbols read their
+  arguments through `cast s`, which sends an element of another sort to
+  the element of `E` of sort s; only the functions into the other sorts
+  keep typing axioms.  This erasure needs the formula to be well sorted
+  (a variable of sort i only at argument positions of sort i, a guard
+  atom only on a term of a sort without element): `wsf`, a boolean
+  computed with `fcheck` (`wsf .. && fcheck ..`).  `relm_agree`: for a
+  well-sorted formula, the many-sorted meaning is the meaning of `relm`
+  in environments that agree up to `cast`; no axiom (the axiom of
+  `nanom_sound` is `fcheck_sound`'s `classic`).  `nanos_sound` (every
+  sort guarded) is removed; `relf_holds` is used by nanoi
+  (MesonNanoI.v: `nanois_sound`).
 - The element `d0` (one type): a variable of the context or of the
   section, a constant of the goal, a constructor without argument;
   variables over a sort at the head of the goal (`forall P Q : Prop`)
@@ -469,7 +483,7 @@ analogy, not measurements.
     check that the δ entries of the environments they compute are in the
     table (`gok`).  Soundness: the entries get their values one after the
     other (`witness` over the indices, `Wobj`).  `fcheck_sound`,
-    `nanof_sound`, `nanos_sound`: `Print Assumptions` shows `classic`
+    `nanof_sound`, `nanom_sound`: `Print Assumptions` shows `classic`
     only.
   - tofcheck.elpi: the table is an open list extended in place (entries
     of abandoned branches go away on backtracking), terms are interned
@@ -516,7 +530,7 @@ analogy, not measurements.
   nano-equality (08c20424).  What Rocq checks, per route, with
   `Print Assumptions`:
   - nano (classical): `fcheck` of the certificate by `vm_compute`, then
-    `fcheck_sound` / `nanof_sound` / `nanos_sound`: `classic` only.
+    `fcheck_sound` / `nanof_sound` / `nanom_sound`: `classic` only.
   - nanoi, propositional: `icheckp` of the certificate by `vm_compute`
     (with the positions of its `IBetaS` nodes), then `icheckp_sound` and
     `fmp_complete` (`nanoi_propp_sound`): no axiom.

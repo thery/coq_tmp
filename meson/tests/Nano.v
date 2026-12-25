@@ -114,8 +114,9 @@ Lemma constant_element : exists n : nat, n = 0.
 Proof. nano. Qed.
 
 (* Several types: the goal is read over the sum of its types (the
-   sorts), each quantifier guarded by "of sort i" (nanos_sound); the
-   function symbols come with their typing axioms. *)
+   sorts), each quantifier over a sort without element known guarded by
+   "of sort i" (nanom_sound); the function symbols into such a sort come
+   with their typing axioms. *)
 Lemma sorts2 (A B : Type) (a : A) (R : A -> B -> Prop) :
   (forall x, exists y, R x y) -> exists y, R a y.
 Proof. nano. Qed.

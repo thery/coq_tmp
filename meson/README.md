@@ -412,12 +412,30 @@ Proof. nano. Qed.
 - Variables over a sort (`forall P Q : Prop`, `forall T : Type`) at the
   head of the goal are introduced first (mathcomp's `contra_not`).
 - Several types: the goal is read over the sum `{i & S i}` of its types
-  `S i` (those of its quantifiers and equalities), each quantifier over
-  `S i` guarded by a predicate "of sort i"; the function symbols come
-  with their typing axioms (`f x` of the sort of its value), premises
-  proved by `erefl`; `nanos_sound` gives the goal from a certificate of
-  this relativised formula (tests: nat and bool, lists and their
-  elements, equality on two types).
+  `S i` (those of its quantifiers, of its equalities and of the terms with
+  a bound variable in its atoms), by the preprocessor
+  [prep/types.elpi](prep/types.elpi) (shared with `nanoi`).  A sort with
+  an element known (in the context, a constant, a constructor) has no
+  guard: its quantifiers range over the whole sum and the symbols read
+  their arguments through a cast to their sort (`cast`, `relm`); each
+  quantifier over another sort (maybe empty) is guarded by a predicate
+  "of sort i", and the function symbols into it come with their typing
+  axioms (`f x` of the sort of its value, premises proved by `erefl`).
+  This is the lightweight guard encoding of Blanchette et al. (LMCS
+  2016) with monotonicity (Claessen et al., CADE 2011): equality is not
+  built in for nano (axioms), so every sort is monotone in their sense
+  and only the possibly empty ones need guards.  `nanom_sound` gives the
+  goal from a certificate of this formula when the formula is well
+  sorted (`wsf`, computed with the certificate check; `relm_agree`).
+  On the 6 goals over several types of tests/Nano.v, against the guards
+  on every sort (main, 25 December): literals given to nano 6, 6, 15, 26
+  become 4, 2, 9, 12 and certificate nodes 8, 7, 17, 13 become 5, 3, 11,
+  8; the 2 goals with no element known are unchanged (5 and 34
+  literals).  Two goals of [tests/NanoTypes.v](tests/NanoTypes.v) that
+  the old reading did not prove are proved: an existential over a sort
+  with an element of the context but not of the goal (no axiom "the
+  sort is not empty" in the old reading), and a sort met only as the
+  type of an inner term (`h (g x)`).
 - The element `d0`: a variable of the context or of the section, a
   constant of the goal, or a constructor without argument (`O`, `true`,
   `nil`).  When none is known, the many-sorted reading is used, where a
@@ -434,7 +452,7 @@ Proof. nano. Qed.
   (several types: `sholds`) (`g`
   the reified formula, `F`, `P` the tables of the symbols), `fcheck` of
   nano's certificate by `vm_compute`, and the proofs of `nanof_sound`
-  (`nanos_sound`, `relf_holds`) and
+  (`nanom_sound`, `relm_agree`) and
   `fcheck_sound`.  Axiom: `Classical_Prop.classic`.  The reification,
   nano's search and the translation of its certificate
   (`nanocheck/tofcheck.elpi`) are not trusted.  Every step of nano's
