@@ -1,5 +1,6 @@
-% nanoi-reify: a first-order Rocq goal as a formula of nanoi, and nanoi's
-% search with the settings given to the tactic.  Shared by the two
+% nanoi-reify: nanoi's atoms and terms for the first-order reification
+% of a Rocq goal (rq-rf, rocq-terms.elpi), its domain and element, and
+% nanoi's search with the settings given to the tactic.  Shared by the two
 % first-order routes of nanoi: the rebuilt proof term (nanoi-rebuild.elpi,
 % tactic nanoi of MesonNanoI.v) and the Kripke checker ficheck
 % (nano/toficheck.elpi, tactic nanoi_kripke of MesonNanoIKripke.v).  Not

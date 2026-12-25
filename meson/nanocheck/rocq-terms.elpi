@@ -1,7 +1,14 @@
 % rocq-terms: the Rocq-Elpi code shared by the tactics nano (MesonNano.v),
 % nanoi (MesonNanoI.v) and nanoi_kripke (MesonNanoIKripke.v): Rocq terms
-% of Elpi data, the symbols of a reified goal and their tables (the
-% formula: rocq-xform.elpi).  Not trusted: Rocq checks the terms built.
+% of Elpi data, the first-order reification of a goal (rq-rf), its
+% symbols and their tables (the formula: rocq-xform.elpi).  Not trusted:
+% Rocq checks the terms built.
+%
+% Interface: rq-nat, rq-bool, rq-list, rq-pos (Rocq terms); rq-premises,
+% rq-is-prop, rq-ctx-element (the goal); rq-rf with the domains
+% rq-domain (reification); rq-table (tables of the symbols).  Hooks given
+% by each tactic: rq-who (the prefix of its errors), rq-mk-term (its
+% terms).
 
 % ------------------------------------------------------------ Rocq terms
 

@@ -9,8 +9,10 @@
 % (relf_holds, a proof without axiom that the guarded formula in the sum
 % means the goal).
 %
-% Accumulated after nanoi-reify.elpi, sorts.elpi, rocq-terms.elpi and
-% rocq-xform.elpi.
+% With the sorted route of nanoi (nanoi-sorts-rebuild.elpi), the only
+% calls of the two tactics into the type encoding of the preprocessor.
+% Needs nanoi-reify.elpi, rocq-terms.elpi, rocq-xform.elpi and
+% prep/types.elpi.
 
 % nanoi's terms (nanoi-reify.elpi) for the typing axioms.
 ts-mk-term K Ts T :- fa K Ts T.

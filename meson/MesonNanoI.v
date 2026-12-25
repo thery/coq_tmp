@@ -170,8 +170,10 @@ ni-env As Tab Env :-
 
 % ------------------------------------------------------- the tactic
 
-% The facts with type parameters are replaced by their instances
-% (prep/mono.elpi).
+% nanoi calls the preprocessor (prep/) here (the facts with type
+% parameters replaced by their instances, prep/mono.elpi), in the guards
+% of the reification (rq-rf, rocq-terms.elpi) and, for several types, in
+% ni-fo (nanocheck/nanoi-sorts.elpi, nanoi-sorts-rebuild.elpi).
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
   prep-mono-facts "nanoi:" Ty Hs0 Hs As,
