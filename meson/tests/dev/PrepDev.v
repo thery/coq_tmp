@@ -126,11 +126,11 @@ Proof. dev [(@mem_cat T); orbC]. Qed.
 
 (* 24 *)
 Lemma mem_take (T : eqType) (n : nat) (s : seq T) (x : T) : x \in take n s -> x \in s.
-Proof. dev [(@cat_take_drop T); (@mem_cat T); orTb]. Qed.
+Proof. dev [(fun k => @cat_take_drop k T); (@mem_cat T); orTb]. Qed.
 
 (* 25 *)
 Lemma mem_drop (T : eqType) (n : nat) (s : seq T) (x : T) : x \in drop n s -> x \in s.
-Proof. dev [(@cat_take_drop T); (@mem_cat T); orbT]. Qed.
+Proof. dev [(fun k => @cat_take_drop k T); (@mem_cat T); orbT]. Qed.
 
 (* 26 *)
 Lemma mem_last (T : eqType) (x : T) (s : seq T) : last x s \in x :: s.
