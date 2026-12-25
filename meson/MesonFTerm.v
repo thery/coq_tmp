@@ -1,11 +1,10 @@
-(* First-order terms with Skolem terms, and the choice of Skolem witnesses
-   (step 1 of FO-CHECK.md).
+(* First-order terms and the choice of Skolem witnesses (step 1 of
+   FO-CHECK.md).
 
-   A term is a variable (a de Bruijn index), a function symbol applied to
-   terms, or a Skolem term [TSk q ts]: [q] the position of a δ node of
-   the formula, [ts] the values of the γ variables above it.  The
-   certificates of the first-order checker (MesonFCheck.v) hold finitely
-   many ground terms.
+   A term is a variable (a de Bruijn index) or a function symbol applied to
+   terms.  The Skolem terms of the first-order checkers (MesonFCheck.v,
+   MesonFICheck.v) are entries of their tables of ground terms, which are
+   finite.
 
    [witness] is the lemma that gives the Skolem terms an interpretation
    without a choice axiom: for a finite list of terms and a property [W]
@@ -27,8 +26,7 @@ Definition pos := seq bool.
 
 Inductive term :=
 | TVar of nat
-| TFun of nat & seq term
-| TSk of pos & seq term.
+| TFun of nat & seq term.
 
 (* Induction on terms, through the lists of arguments. *)
 Section TermInd.
@@ -38,8 +36,7 @@ Variable P : term -> Prop.
 Definition all_P (ts : seq term) := foldr (fun t A => P t /\ A) True ts.
 
 Hypotheses (HV : forall i, P (TVar i))
-  (HF : forall f ts, all_P ts -> P (TFun f ts))
-  (HS : forall q ts, all_P ts -> P (TSk q ts)).
+  (HF : forall f ts, all_P ts -> P (TFun f ts)).
 
 Fixpoint term_ind' t : P t :=
   let fix args ts : all_P ts :=
@@ -47,17 +44,15 @@ Fixpoint term_ind' t : P t :=
   match t with
   | TVar i => HV i
   | TFun f ts => HF f (args ts)
-  | TSk q ts => HS q (args ts)
   end.
 
 End TermInd.
 
 (* Terms have a decidable equality, through generic trees. *)
-Fixpoint tenc t : GenTree.tree (nat + pos) :=
+Fixpoint tenc t : GenTree.tree nat :=
   match t with
-  | TVar i => GenTree.Leaf (inl i)
-  | TFun f ts => GenTree.Node 0 (GenTree.Leaf (inl f) :: map tenc ts)
-  | TSk q ts => GenTree.Node 1 (GenTree.Leaf (inr q) :: map tenc ts)
+  | TVar i => GenTree.Leaf i
+  | TFun f ts => GenTree.Node 0 (GenTree.Leaf f :: map tenc ts)
   end.
 
 Lemma tenc_inj : injective tenc.
@@ -65,28 +60,12 @@ Proof.
 have Hmap ts us : all_P (fun t => forall u, tenc t = tenc u -> t = u) ts ->
     map tenc ts = map tenc us -> ts = us.
   elim: ts us => [|t ts IH] [|u us] //= [Ht Hts] [] /Ht -> /(IH _ Hts) -> //.
-elim/term_ind' => [i|f ts IH|q ts IH] [j|g us|r us] //=.
+elim/term_ind' => [i|f ts IH] [j|g us] //=.
 - by case=> ->.
-- by case=> -> /(Hmap _ _ IH) ->.
 - by case=> -> /(Hmap _ _ IH) ->.
 Qed.
 
 HB.instance Definition _ := Equality.copy term (inj_type tenc_inj).
-
-(* The size of a term; a Skolem term also counts the length of its
-   position, so that the Skolem terms of the δ nodes above are smaller. *)
-Fixpoint tsize t :=
-  match t with
-  | TVar _ => 1
-  | TFun _ ts => (sumn (map tsize ts)).+1
-  | TSk q ts => (size q + sumn (map tsize ts)).+1
-  end.
-
-Lemma tsize_arg t ts : t \in ts -> tsize t <= sumn (map tsize ts).
-Proof.
-elim: ts => //= u ts IH; rewrite inE => /orP[/eqP->|/IH H]; first exact: leq_addr.
-by rewrite (leq_trans H) // leq_addl.
-Qed.
 
 (* The choice of witnesses. *)
 Section Witness.

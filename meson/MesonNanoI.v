@@ -48,20 +48,18 @@ Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
-(* A certificate that [icheck] accepts for [f] proves the proposition of
-   [f], whatever the propositions of its atoms. *)
-Theorem nanoi_prop_sound env f t : icheck (flat false f) t -> fsem env [::] f.
-Proof. exact: icheck_fsem. Qed.
-
-(* The same for [icheckp], with the positions [rs] of the [IBetaS] nodes
-   of the certificate. *)
+(* A certificate that [icheckp] accepts for [f], with the positions [rs]
+   of its [IBetaS] nodes, proves the proposition of [f], whatever the
+   propositions of its atoms. *)
 Theorem nanoi_propp_sound env f rs t : icheckp (flat false f) rs t -> fsem env [::] f.
 Proof. exact: icheckp_fsem. Qed.
 
 (* ------------------------------------------------------------------ tactic *)
 
-(* nanoi and the translations, one file built by make from nanoi's sources
-   (nanoi-core.elpi, nanoi.elpi) and nano/toicheck.elpi. *)
+(* nanoi, the translation toicheck, the reification of the goal, the
+   rebuild and the code shared by the tactics, one file built by make
+   (nanoi-core.elpi, nanoi.elpi, toicheck.elpi, nanocheck/nanoi-reify.elpi,
+   nanocheck/nanoi-rebuild.elpi, nanocheck/rocq-terms.elpi). *)
 From Meson Extra Dependency "nanocheck/nanoi-rocq.elpi" as nanoi_rocq.
 
 Elpi Tactic nanoi.
@@ -107,29 +105,14 @@ ni-index [_|L] A N K :- N1 is N + 1, ni-index L A N1 K.
 
 % ------------------------------------------------------- Rocq terms
 
-pred ni-nat int -> term.
-ni-nat 0 {{ O }} :- !.
-ni-nat N {{ S lp:M }} :- N1 is N - 1, ni-nat N1 M.
-
-pred ni-bool bool -> term.
-ni-bool ff {{ false }}.
-ni-bool tt {{ true }}.
-
-pred ni-list term, (pred A -> term), list A -> term.
-ni-list T _ [] {{ @nil lp:T }}.
-ni-list T P [X|Xs] {{ @cons lp:T lp:Y lp:Ys }} :- P X Y, ni-list T P Xs Ys.
-
-pred ni-pos list bool -> term.
-ni-pos X T :- ni-list {{ bool }} ni-bool X T.
-
 pred ni-gstr list (list bool) -> term.
-ni-gstr G T :- ni-list {{ seq bool }} ni-pos G T.
+ni-gstr G T :- rq-list {{ seq bool }} rq-pos G T.
 
 pred ni-binding pair (list bool) (list (list bool)) -> term.
-ni-binding (pr Q G) {{ (lp:P, lp:H) }} :- ni-pos Q P, ni-gstr G H.
+ni-binding (pr Q G) {{ (lp:P, lp:H) }} :- rq-pos Q P, ni-gstr G H.
 
 pred ni-form rform -> term.
-ni-form (fatom K) {{ FAtom lp:N }} :- ni-nat K N.
+ni-form (fatom K) {{ FAtom lp:N }} :- rq-nat K N.
 ni-form ftop {{ FTop }}.
 ni-form fbot {{ FBot }}.
 ni-form (fand A B) {{ FAnd lp:X lp:Y }} :- ni-form A X, ni-form B Y.
@@ -139,7 +122,7 @@ ni-form (fimp A B) {{ FImp lp:X lp:Y }} :- ni-form A X, ni-form B Y.
 pred ni-icert icert -> term.
 ni-icert itrue {{ ITrue }}.
 ni-icert ilem {{ ILem }}.
-ni-icert (ialpha D T) {{ IAlpha lp:B lp:C }} :- ni-bool D B, ni-icert T C.
+ni-icert (ialpha D T) {{ IAlpha lp:B lp:C }} :- rq-bool D B, ni-icert T C.
 ni-icert (ibeta G T0 T1) {{ IBeta lp:V lp:C0 lp:C1 }} :-
   ni-gstr G V, ni-icert T0 C0, ni-icert T1 C1.
 ni-icert (ibetar G T0 T1) {{ IBetaR lp:V lp:C0 lp:C1 }} :-
@@ -149,14 +132,14 @@ ni-icert (ibetaf _ G T0 T1) {{ IBetaF lp:V lp:C0 lp:C1 }} :-
 ni-icert (ibetas _ G T0 T1) {{ IBetaS lp:V lp:C0 lp:C1 }} :-
   ni-gstr G V, ni-icert T0 C0, ni-icert T1 C1.
 ni-icert (iconn G Y SY Ts) {{ IConn lp:V lp:P lp:S lp:L }} :-
-  ni-gstr G V, ni-pos Y P, ni-list {{ (pos * gstr)%type }} ni-binding SY S, ni-icerts Ts L.
+  ni-gstr G V, rq-pos Y P, rq-list {{ (pos * gstr)%type }} ni-binding SY S, ni-icerts Ts L.
 ni-icert (iconnl G Y SY Ts) {{ IConnL lp:V lp:P lp:S lp:L }} :-
-  ni-gstr G V, ni-pos Y P, ni-list {{ (pos * gstr)%type }} ni-binding SY S, ni-icerts Ts L.
+  ni-gstr G V, rq-pos Y P, rq-list {{ (pos * gstr)%type }} ni-binding SY S, ni-icerts Ts L.
 
 pred ni-icerts list icert -> term.
 ni-icerts [] {{ IDone }}.
 ni-icerts [inth I T|Ts] {{ INth lp:N lp:C lp:L }} :- !,
-  ni-nat I N, ni-icert T C, ni-icerts Ts L.
+  rq-nat I N, ni-icert T C, ni-icerts Ts L.
 ni-icerts [T|Ts] {{ INext lp:C lp:L }} :- ni-icert T C, ni-icerts Ts L.
 
 % [ni-env As Tab Env]: Env is the Rocq list of the propositions of the
@@ -164,26 +147,19 @@ ni-icerts [T|Ts] {{ INext lp:C lp:L }} :- ni-icert T C, ni-icerts Ts L.
 pred ni-env list form, list term -> term.
 ni-env As Tab Env :-
   std.map As (a\ p\ sigma K\ a = patom K, std.nth K Tab p) Ps,
-  ni-list {{ Prop }} (x\ y\ y = x) Ps Env.
-
-pred ni-premises list term, term -> term.
-ni-premises [] G G.
-ni-premises [A|As] G (prod `_` A (_\ R)) :- ni-premises As G R.
+  rq-list {{ Prop }} (x\ y\ y = x) Ps Env.
 
 % ------------------------------------------------------- the tactic
 
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
-  (Args0 = [str Stage|Args], !,
-   std.assert! (rb-schedule Stage Set) "nanoi: unknown stage", Sets = [rb-set Set]
-  ; Args = Args0, Sets = []),
-  Sets => ni-solve Ctx Ty Args G GL.
+  rb-stage Args0 Args Sets, Sets => ni-solve Ctx Ty Args G GL.
 
 % [ni-solve Ctx Ty Args G GL]: the goal Ty, the facts Args.
 pred ni-solve goal-ctx, term, list argument, goal -> list sealed-goal.
 ni-solve Ctx Ty Args G GL :-
   std.map Args (a\ h\ a = trm h) Hs,
   std.map Hs (h\ a\ coq.typecheck h a ok) As,
-  ni-premises As Ty Form,
+  rq-premises As Ty Form,
   if (ni-rf Form [] F Tab) (ni-prop F Tab Hs G GL) (ni-fo Ctx Form Hs G GL).
 
 % Propositional goals: icheckp (with the positions of the IBetaS of the
@@ -194,7 +170,7 @@ ni-prop F Tab Hs G GL :-
   std.assert! (icert F C T, atoms F [] Ats, reify Ats F R)
     "nanoi: the certificate is not translated",
   std.assert! (ni-form R RF, ni-icert T CT, ni-env Ats Tab Env,
-               ni-list {{ pos }} ni-pos {ibetas-positions T} RS) "nanoi: internal error",
+               rq-list {{ pos }} rq-pos {ibetas-positions T} RS) "nanoi: internal error",
   coq.mk-app {{ @nanoi_propp_sound lp:Env lp:RF lp:RS lp:CT _ }} Hs P,
   refine P G GL.
 

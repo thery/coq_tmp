@@ -1,0 +1,35 @@
+% rocq-xform: the formula [xform] (MesonNano.v) of a formula of nano or
+% nanoi, shared by the tactics nano (MesonNano.v) and nanoi_kripke
+% (MesonNanoIKripke.v), with rocq-terms.elpi.  Not trusted: Rocq checks
+% the conversion of the goal with the meaning of the term built.
+
+% [rq-term-sym T K Ts]: the term T of the prover is the function symbol K
+% applied to Ts (each tactic gives its encoding).
+pred rq-term-sym ind -> int, list ind.
+
+% [rq-x C F Ps Fs X]: X the xform (MesonNano.v) of the formula F (C: the
+% bound variables, innermost first); the predicate K is the element
+% "p:K" of the name table Ps, the function K the element "f:K" of Fs.
+pred rq-x list ind, form, list string, list string -> term.
+rq-x _ top _ _ {{ XTop }}.
+rq-x _ bot _ _ {{ XBot }}.
+rq-x C (neg A) Ps Fs {{ XNot lp:X }} :- rq-x C A Ps Fs X.
+rq-x C (and A B) Ps Fs {{ XAnd lp:X lp:Y }} :- rq-x C A Ps Fs X, rq-x C B Ps Fs Y.
+rq-x C (or A B) Ps Fs {{ XOr lp:X lp:Y }} :- rq-x C A Ps Fs X, rq-x C B Ps Fs Y.
+rq-x C (imp A B) Ps Fs {{ XImp lp:X lp:Y }} :- rq-x C A Ps Fs X, rq-x C B Ps Fs Y.
+rq-x C (iff A B) Ps Fs {{ XIff lp:X lp:Y }} :- rq-x C A Ps Fs X, rq-x C B Ps Fs Y.
+rq-x C (all B) Ps Fs {{ XAll 0 lp:X }} :- pi x\ rq-x [x|C] (B x) Ps Fs X.
+rq-x C (ex B) Ps Fs {{ XEx 0 lp:X }} :- pi x\ rq-x [x|C] (B x) Ps Fs X.
+rq-x C (pa K Ts) Ps Fs {{ XAtom lp:N lp:L }} :-
+  rq-sym-index Ps "p:" K N, std.map Ts (rq-t C Fs) Us, rq-list {{ term }} (x\y\ y = x) Us L.
+
+pred rq-t list ind, list string, ind -> term.
+rq-t C _ X {{ TVar lp:N }} :- name X, !, rq-index C X 0 I, rq-nat I N.
+rq-t C Fs T {{ TFun lp:N lp:L }} :- rq-term-sym T K Ts,
+  rq-sym-index Fs "f:" K N, std.map Ts (rq-t C Fs) Us, rq-list {{ term }} (x\y\ y = x) Us L.
+
+% [rq-sym-index Names Pre K N]: Pre^K is the element N (a Rocq nat) of
+% Names.
+pred rq-sym-index list string, string, int -> term.
+rq-sym-index Names Pre K N :- rq-index Names {calc (Pre ^ {std.any->string K})} 0 I, rq-nat I N.
+

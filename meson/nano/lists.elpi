@@ -1,0 +1,17 @@
+% lists: the list helpers shared by nano-core.elpi and nanoi-core.elpi.
+
+% [fewer-first NA A NB B L]: A then B, B first if A has more paths
+% (nanoCoP l. 135, 146).
+% No occurs check: binds only its fresh output, to the input elements.
+:nooc
+func fewer-first float, list X, float, list X -> list X.
+fewer-first NA A NB B L :- if (NA > NB) (app-list B A L) (app-list A B L).
+
+% [app-list A B L]: L is A then B.  std.append keeps the occurs check, and its
+% clause append [] L L walks B: in a loop, appending each part to the rest
+% walks the rest at each step.
+% No occurs check: binds only its fresh output, to the input elements.
+:nooc
+func app-list list X, list X -> list X.
+app-list [] L L.
+app-list [X|A] B [X|L] :- app-list A B L.

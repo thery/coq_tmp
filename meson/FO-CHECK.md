@@ -199,6 +199,9 @@ analogy, not measurements.
   reads the interpretation only at smaller terms, one interpretation
   satisfies it at all the terms of the list.  No axiom (induction on the
   size bound, the terms of one size updated one after the other).
+  `TSk` and the size were later dropped (25 December): the Skolem terms
+  are entries of the checkers' tables, the lemma `witness` is applied to
+  the entries; MesonFTerm.v is now 114 lines.
 - **Classical checker done.** MesonFCheck.v (665 lines at this step): first-order
   formulas `fform` (de Bruijn variables), the walk of MesonNC.v with γ
   and δ nodes (one child each), instances `(position, substitution of the

@@ -17,23 +17,13 @@
 % node one of whose children holds a literal of the path gets FBetaOne
 % when proving both children fails (nanoCoP's step into a one-clause
 % matrix that is not a whole child of the beta node).
-
+% The formulas, their tree, the symbol tables and the Rocq syntax of
+% formulas are shared with toficheck (nano/fform.elpi).
 accumulate "../nano/nano".
+accumulate "../nano/fform".
 
-% ------------------------------------------------------------- Rocq syntax
+% ------------------------------------------------------------- Rocq data
 
-data rterm.
-symb tvar : int -> rterm.
-symb tfun : int -> list rterm -> rterm.
-symb tsk : list bool -> list rterm -> rterm.
-
-data rform.
-symb qatom : int -> list rterm -> rform.
-symb qtop, qbot : rform.
-symb qand, qor, qimp : rform -> rform -> rform.
-symb qall, qex : rform -> rform.
-
-typeabbrev rpos (list bool).
 % Ground terms are shared in a table, as in fcheck: a value is the default
 % or an entry, an entry the Skolem term of a δ node (the values of the
 % quantifiers above it) or a function symbol applied to entries.
@@ -102,10 +92,6 @@ collect-term (fa K Args) F0 F :- !,
 collect-term T F0 F :- constant T H Args, !,
   add-name {std.any->string H} F0 F1, std.fold Args F1 collect-term F.
 
-pred add-name string, list string -> list string.
-add-name N L L :- std.mem! L N, !.
-add-name N L R :- std.append L [N] R.
-
 % [symbols Fs Ps Hs]: the clauses fsym, psym and ndefault of the symbols.
 pred symbols list string, list string -> list (pred).
 symbols Fs Ps Hs :-
@@ -139,10 +125,6 @@ rterm C T (tvar I) :- name T, !, var-index C T 0 I.
 rterm C (fa K Args) (tfun N Ts) :- !, fsym {fname K} N, std.map Args (rterm C) Ts.
 rterm C T (tfun N Ts) :- constant T H Args, fsym {std.any->string H} N,
   std.map Args (rterm C) Ts.
-
-pred var-index list any, any, int -> int.
-var-index [X|_] T N N :- X == T, !.
-var-index [_|C] T N M :- N1 is N + 1, var-index C T N1 M.
 
 % ------------------------------------------------------- the table
 
@@ -239,63 +221,10 @@ pred pol-bool pol -> bool.
 pol-bool p0 ff.
 pol-bool p1 tt.
 
-pred flipb bool -> bool.
-flipb ff tt.
-flipb tt ff.
-
-% ------------------------------------------------------------------ tree
-
-% The formula being checked (the root has polarity 0).
-pred tree -> rform.
-
-% [at X P R]: the node at X is R^P (fcheck's sub).
-pred at rpos -> bool, rform.
-at X P R :- tree T, at-from ff T X P R.
-
-pred at-from bool, rform, rpos -> bool, rform.
-at-from P R [] P R.
-at-from P R [D|X] P' R' :- child P R D Q S, at-from Q S X P' R'.
-
-% [child P R D Q S]: the child D of R^P is S^Q.
-pred child bool, rform, bool -> bool, rform.
-child P (qand A _) ff P A.
-child P (qand _ B) tt P B.
-child P (qor A _) ff P A.
-child P (qor _ B) tt P B.
-child P (qimp A _) ff Q A :- flipb P Q.
-child P (qimp _ B) tt P B.
-child P (qall A) ff P A.
-child P (qex A) ff P A.
-
-data nk.
-symb k-lit, k-true, k-none, k-alpha, k-beta, k-gamma, k-delta : nk.
-
-% fcheck's kind_of.
-pred kind-of bool, rform -> nk.
-kind-of _ (qatom _ _) k-lit :- !.
-kind-of ff qtop k-true :- !.
-kind-of tt qbot k-true :- !.
-kind-of tt (qand _ _) k-alpha :- !.
-kind-of ff (qor _ _) k-alpha :- !.
-kind-of ff (qimp _ _) k-alpha :- !.
-kind-of ff (qand _ _) k-beta :- !.
-kind-of tt (qor _ _) k-beta :- !.
-kind-of tt (qimp _ _) k-beta :- !.
-kind-of tt (qall _) k-gamma :- !.
-kind-of ff (qex _) k-gamma :- !.
-kind-of ff (qall _) k-delta :- !.
-kind-of tt (qex _) k-delta :- !.
-kind-of _ _ k-none.
-
-pred kind-at rpos -> nk.
-kind-at X K :- at X P R, kind-of P R K.
+% ------------------------------------------------------------ nodes
 
 pred snoc rpos, bool -> rpos.
 snoc X D Y :- std.append X [D] Y.
-
-pred pref rpos, rpos.
-pref [] _.
-pref [D|X] [D|Y] :- pref X Y.
 
 % Node classes of nano's matrix (nano reads ¬A as A with the other
 % polarity; fcheck has ¬A = A ⇒ ⊥).
@@ -787,39 +716,6 @@ pred walk rpos, list any, list cert -> fcert.
 walk Y Vs Cs T :- down [] Y [] Vs [] Cs T, !.
 
 % ------------------------------------------------------------- printing
-
-pred out string.
-out S :- output std_out S.
-
-pred out-list (pred A), list A.
-out-list _ [] :- out "[::]".
-out-list P [X|Xs] :- out "[:: ", P X, std.forall Xs (out-next P), out "]".
-
-% [out-next P X]: prints X with P, after a separator.
-pred out-next (pred A), A.
-out-next P X :- out "; ", P X.
-
-pred out-bool bool.
-out-bool ff :- out "false".
-out-bool tt :- out "true".
-
-pred out-int int.
-out-int N :- out {std.any->string N}.
-
-pred out-term rterm.
-out-term (tvar I) :- out "(TVar ", out-int I, out ")".
-out-term (tfun F Ts) :- out "(TFun ", out-int F, out " ", out-list out-term Ts, out ")".
-out-term (tsk Q Ts) :- out "(TSk ", out-list out-bool Q, out " ", out-list out-term Ts, out ")".
-
-pred out-form rform.
-out-form (qatom K Ts) :- out "(QAtom ", out-int K, out " ", out-list out-term Ts, out ")".
-out-form qtop :- out "QTop".
-out-form qbot :- out "QBot".
-out-form (qand A B) :- out "(QAnd ", out-form A, out " ", out-form B, out ")".
-out-form (qor A B) :- out "(QOr ", out-form A, out " ", out-form B, out ")".
-out-form (qimp A B) :- out "(QImp ", out-form A, out " ", out-form B, out ")".
-out-form (qall A) :- out "(QAll ", out-form A, out ")".
-out-form (qex A) :- out "(QEx ", out-form A, out ")".
 
 pred out-gt gt.
 out-gt gdef :- out "GDef".

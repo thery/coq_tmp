@@ -85,22 +85,6 @@ Inductive fform :=
 | QAll of fform
 | QEx of fform.
 
-(* No Skolem term in a formula: they only come from the δ nodes. *)
-Fixpoint tskfree t :=
-  match t with
-  | TVar _ => true
-  | TFun _ ts => all tskfree ts
-  | TSk _ _ => false
-  end.
-
-Fixpoint fskfree f :=
-  match f with
-  | QAtom _ ts => all tskfree ts
-  | QAnd a b | QOr a b | QImp a b => fskfree a && fskfree b
-  | QAll a | QEx a => fskfree a
-  | _ => true
-  end.
-
 (* A node: a polarity (true for 1, a hypothesis) and a subformula. *)
 Definition node := (bool * fform)%type.
 
@@ -217,7 +201,6 @@ Fixpoint gsubst (e : seq gterm) t : option gterm :=
         let j := index (OApp g us) objs in
         if j < size objs then Some (GObj j) else None
       else None
-  | TSk _ _ => None
   end.
 
 (* The same ground atom: all the terms are in the table and equal. *)
@@ -366,7 +349,7 @@ End Check.
    (the leaves of the derivation check that their environments are in it). *)
 Definition fcheck f o (c : seq oent * fcert) :=
   let: (objs, t) := c in
-  fskfree f && all (wf_obj objs) (iota 0 (size objs)) &&
+  all (wf_obj objs) (iota 0 (size objs)) &&
   fcheck_el objs (false, f) o [::] [::] [::] t.
 
 (* Positions and environments. *)
@@ -424,7 +407,6 @@ Fixpoint teval (e : seq D) t :=
   match t with
   | TVar i => nth d0 e i
   | TFun f ts => F f (map (teval e) ts)
-  | TSk _ _ => d0
   end.
 
 Fixpoint holds (e : seq D) f : Prop :=
@@ -503,6 +485,27 @@ Qed.
 
 End Sem.
 
+(* [onw stepF s pre x]: each step from [pre] down along [x] satisfies
+   [stepF s]: the walks of fcheck and ficheck (MesonFICheck.v) stay on
+   their path. *)
+Section OnPath.
+
+Variables (S : Type) (stepF : S -> pos -> bool -> Prop).
+
+Fixpoint onw s pre x : Prop :=
+  if x is d :: x then stepF s pre d /\ onw s (rcons pre d) x else True.
+
+Lemma onw_rcons s pre x d : onw s pre (rcons x d) <-> onw s pre x /\ stepF s (pre ++ x) d.
+Proof.
+elim: x pre => [|e x IH] pre /=; first by rewrite cats0; tauto.
+by rewrite IH -cat_rcons; tauto.
+Qed.
+
+Lemma onw_cat s pre x y : onw s pre (x ++ y) -> onw s pre x.
+Proof. by elim: x pre => //= d x IH pre [H /IH]; split. Qed.
+
+End OnPath.
+
 (* The path and its invariant. *)
 Section Path.
 
@@ -512,7 +515,6 @@ Hypothesis HW : forall j, j < size objs -> Wobj d0 F P objs n f j.
 Hypothesis Hwf : forall j, j < size objs -> wf_obj objs j.
 Local Notation L := (gok objs : pred gterm).
 Let HL u : u \in L -> gok objs u. Proof. by []. Qed.
-Hypothesis n_skfree : fskfree n.2.
 Hypothesis root_realised : realised d0 F P n [::].
 
 Local Notation realised := (realised d0 F P).
@@ -534,24 +536,10 @@ Definition stepF s x d : Prop :=
   | _ => False
   end.
 
-Fixpoint onw s pre x : Prop :=
-  if x is d :: x then stepF s pre d /\ onw s (rcons pre d) x else True.
-
-Definition onF s x := onw s [::] x.
-
-Lemma onw_rcons s pre x d : onw s pre (rcons x d) <-> onw s pre x /\ stepF s (pre ++ x) d.
-Proof.
-elim: x pre => [|e x IH] pre /=; first by rewrite cats0; tauto.
-by rewrite IH -cat_rcons; tauto.
-Qed.
+Definition onF s x := onw stepF s [::] x.
 
 Lemma onF_rcons s x d : onF s (rcons x d) <-> onF s x /\ stepF s x d.
 Proof. exact: onw_rcons. Qed.
-
-Lemma onw_cat s pre x y : onw s pre (x ++ y) -> onw s pre x.
-Proof.
-by elim: x pre => //= d x IH pre [H /IH]; split.
-Qed.
 
 Lemma stepF_ext s s' x d : genv s x = genv s' x -> stepF s x d <-> stepF s' x d.
 Proof. by rewrite /stepF /evf => ->. Qed.
@@ -568,13 +556,6 @@ Qed.
 (* Giving a value to the γ node at [x] does not move [x]. *)
 Lemma onF_cons s x u : onF ((x, u) :: s) x <-> onF s x.
 Proof. by apply: onF_ext => r Hr; apply: look_cons. Qed.
-
-Lemma skfree_sub x m : sub n x = Some m -> fskfree m.2.
-Proof.
-elim/last_ind: x m => [|x d IH] m; first by case=> <-.
-rewrite sub_rcons; case: (sub n x) (IH) => //= m' /(_ m' erefl).
-by case: m' => [[] [k ts||| a b| a b| a b| a| a]] //=; case: d => //= H [<-] //; case/andP: H.
-Qed.
 
 (* A realised beta node has a realised child (classically). *)
 Lemma beta_other m c0 c1 e : kind_of m = KBeta c0 c1 -> realised m e ->
@@ -635,37 +616,30 @@ exact: realised_child Hm Hr HLx Hd.
 Qed.
 
 (* A ground term found by [gsubst] has the value of the term. *)
-Lemma gsubst_eval e t u : gsubst objs e t = Some u -> tskfree t ->
+Lemma gsubst_eval e t u : gsubst objs e t = Some u ->
   geval u = teval d0 F (map geval e) t.
 Proof.
-elim/term_ind': t u => [i|g ts IH|//] u /=.
-  move=> [<-] _; case: (ltnP i (size e)) => Hi; first by rewrite (nth_map GDef).
+elim/term_ind': t u => [i|g ts IH] u /=.
+  move=> [<-]; case: (ltnP i (size e)) => Hi; first by rewrite (nth_map GDef).
   by rewrite !nth_default ?size_map.
-case Hs: (oseq _) => [us|//]; case: ifP => // Hj [<-] Hts.
+case Hs: (oseq _) => [us|//]; case: ifP => // Hj [<-].
 have Hk : key objs (index (OApp g us) objs) = OApp g us.
   by rewrite /key nth_index // -index_mem.
 move: (HW Hj (Hwf Hj)); rewrite Hk /= => ->; congr F.
-elim: ts us IH Hs Hts {Hk Hj} => [|t ts IHts] us /=; first by move=> _ [<-].
+elim: ts us IH Hs {Hk Hj} => [|t ts IHts] us /=; first by move=> _ [<-].
 case Ht: (gsubst objs e t) => [v|] //= [Hv Hvs].
-case Hs: (oseq _) => [vs|] //= [<-] /andP[Ht' Hts] /=.
-by rewrite (Hv _ erefl Ht') (IHts _ Hvs Hs Hts).
+case Hs: (oseq _) => [vs|] //= [<-] /=.
+by rewrite (Hv _ erefl) (IHts _ Hvs Hs).
 Qed.
 
 (* The same ground atom has the same value. *)
-Lemma gsame_eval e us e' vs : gsame objs e us e' vs -> all tskfree us -> all tskfree vs ->
+Lemma gsame_eval e us e' vs : gsame objs e us e' vs ->
   map (teval d0 F (map geval e)) us = map (teval d0 F (map geval e')) vs.
 Proof.
 move=> /andP[/eqP]; elim: us vs => [|u us IH] [|v vs] //= [Huv Huvs] /andP[Hu Hus].
-move=> /andP[Hu' Hus'] /andP[Hv' Hvs']; rewrite (IH vs) //; congr cons.
+rewrite (IH vs) //; congr cons.
 case Hg: (gsubst objs e u) Hu Huv => [g|] // _ Hg'.
-by rewrite -(gsubst_eval Hg Hu') -(gsubst_eval (esym Hg') Hv').
-Qed.
-
-(* The terms of a literal have no Skolem term. *)
-Lemma lit_skfree x p k us : kind_at n x = KLit p k us -> all tskfree us.
-Proof.
-rewrite /kind_at; case Hx: (sub n x) => [m|] //; move: (skfree_sub Hx).
-by case: m Hx => [[] [k' ts||| a b| a b| a b| a| a]] //= _ H [_ _ <-].
+by rewrite -(gsubst_eval Hg) -(gsubst_eval (esym Hg')).
 Qed.
 
 (* A literal on the path is realised. *)
@@ -728,7 +702,7 @@ Lemma onF_cov path sy pre d :
 Proof.
 move=> Hpath /hasP[[p sp] /Hpath /= Hp /andP[/eqP Hpre /eqP Hg]].
 move: Hp; rewrite /onF -(cat_take_drop (size (rcons pre d)) p) Hpre.
-by move=> /onw_cat /onw_rcons [_]; rewrite (@stepF_ext _ sy).
+by move=> /(@onw_cat _ stepF) /onw_rcons [_]; rewrite (@stepF_ext _ sy).
 Qed.
 
 (* A lemma is sound: when the instance [(x, s)] and the entry [e] are
@@ -743,7 +717,7 @@ case Eb: (kind_at n b) => [||||c0 c1||]; rewrite ?andbF ?andFb //=.
 move=> /andP[/andP[/andP[/andP[/andP[/andP[/andP[/eqP Hq /eqP Hl] /allP HLx] Hxz] _]
   /eqP Hdir] Hpref] Hup].
 move=> Hx He.
-have Hxz' := gsame_eval Hxz (lit_skfree Ex) (lit_skfree Ez).
+have Hxz' := gsame_eval Hxz.
 have Hlit := onF_lit Hx HLx Ex; rewrite /= /evf Hxz' -Hl -Hq in Hlit.
 have [mz Hmz Hrz] := lit_realised Ez Hlit.
 have Hj : j < size z.
@@ -759,7 +733,7 @@ have Hrco : realised co (ev e.2 (rcons b ob)).
 have Hev : ev e.2 (rcons b ob) = ev e.2 b.
   by rewrite /evf genv_rcons_eq /estep Eb.
 move: He; rewrite /onF -(cat_take_drop (size (rcons b (~~ ob))) e.1) (eqP Hpref).
-move=> /onw_cat /onw_rcons [_] /=; rewrite /stepF Eb -/ob.
+move=> /(@onw_cat _ stepF) /onw_rcons [_] /=; rewrite /stepF Eb -/ob.
 have -> : (~~ ob == ob) = false by case: (ob).
 by rewrite -Hev -/co => /(_ Hrco).
 Qed.
@@ -824,7 +798,7 @@ apply: fcert_fcerts_ind =>
     by move=> e; rewrite inE => /orP[/eqP->|/Hpath].
   have Hsub : sub n ([::] ++ y) by move: Ey; rewrite /kind_at; case: (sub n y).
   case: (isibs_on Hsub (I : onF sy [::]) Hpath') => [/= Hy|]; last exact: IH Hts Hpath'.
-  have Hxy' := gsame_eval Hxy (lit_skfree Ex) (lit_skfree Ey).
+  have Hxy' := gsame_eval Hxy.
   move: (onF_lit Hx HLx Ex) (onF_lit Hy HLy Ey); rewrite /= /evf Hxy' Hq Hl.
   by case: (p) => /= H1 H2; [apply: H2|apply: H1].
 - move=> x s; case Ex: (kind_at n x) => [||| c0 c1 | c0 c1 | c | c] // Ht Hpath Hx.
@@ -861,7 +835,7 @@ Theorem fcheck_sound f o c : fcheck f o c ->
   forall (D : Type) (d0 : D) (F : nat -> seq D -> D) (P : nat -> seq D -> Prop),
   holds d0 F P [::] f.
 Proof.
-case: c => objs t /andP[/andP[Hf Hwf] Ht] D d0 F P; apply: NNPP => Hn.
+case: c => objs t /andP[Hwf Ht] D d0 F P; apply: NNPP => Hn.
 set n := (false, f).
 have [g Hg] := @witness nat D id (Wobj d0 F P objs n) (@Wobj_local D d0 F P objs n)
   (@Wobj_ex D d0 F P objs n) (fun=> d0) (iota 0 (size objs)).
@@ -870,6 +844,6 @@ have HW j : j < size objs -> Wobj d0 F P objs n g j.
 have Hwf' j : j < size objs -> wf_obj objs j.
   by move=> Hj; apply: (allP Hwf); rewrite mem_iota.
 have Hroot : realised d0 F P n [::] by [].
-have [H _] := fcheck_onF o HW Hwf' Hf Hroot.
+have [H _] := fcheck_onF o HW Hwf' Hroot.
 by apply: (H t [::] [::] [::] Ht).
 Qed.

@@ -87,9 +87,10 @@ Proof. by move=> Hc D d0 F P; apply/(fixf_holds d0 F P); exact: (ficheck_holds H
 
 (* ------------------------------------------------------------------ tactic *)
 
-(* nanoi, the translation toficheck and the reification of the goal, one
-   file built by make (nanoi-core.elpi, nanoi.elpi, toficheck.elpi,
-   nanocheck/nanoi-reify.elpi). *)
+(* nanoi, the translation toficheck, the reification of the goal and the
+   code shared by the tactics, one file built by make (nanoi-core.elpi,
+   nanoi.elpi, toficheck.elpi, nanocheck/nanoi-reify.elpi,
+   nanocheck/rocq-terms.elpi, nanocheck/rocq-xform.elpi). *)
 From Meson Extra Dependency "nanocheck/nanoi-kripke-rocq.elpi" as nanoi_kripke_rocq.
 
 Elpi Tactic nanoi_kripke.
@@ -105,44 +106,31 @@ sym-app T H Ts :- not (var T), T = pa K Ts, !, H is "p:" ^ {std.any->string K}.
 :before "sym-app-constant"
 sym-app T H Ts :- not (var T), unfa T K Ts, !, H is "f:" ^ {std.any->string K}.
 
+rq-term-sym T K Ts :- unfa T K Ts.
+
 % ------------------------------------------------------- Rocq terms
-
-pred kr-nat int -> term.
-kr-nat 0 {{ O }} :- !.
-kr-nat N {{ S lp:M }} :- N1 is N - 1, kr-nat N1 M.
-
-pred kr-bool bool -> term.
-kr-bool ff {{ false }}.
-kr-bool tt {{ true }}.
-
-pred kr-list term, (pred A -> term), list A -> term.
-kr-list T _ [] {{ @nil lp:T }}.
-kr-list T P [X|Xs] {{ @cons lp:T lp:Y lp:Ys }} :- P X Y, kr-list T P Xs Ys.
-
-pred kr-pos list bool -> term.
-kr-pos X T :- kr-list {{ bool }} kr-bool X T.
 
 pred kr-gterm gterm -> term.
 kr-gterm gdef {{ GDef }}.
-kr-gterm (gobj J) {{ GObj lp:N }} :- kr-nat J N.
+kr-gterm (gobj J) {{ GObj lp:N }} :- rq-nat J N.
 
 pred kr-wref wref -> term.
 kr-wref wroot {{ @None nat }}.
-kr-wref (wobj J) {{ @Some nat lp:N }} :- kr-nat J N.
+kr-wref (wobj J) {{ @Some nat lp:N }} :- rq-nat J N.
 
 pred kr-okey okey -> term.
 kr-okey (obj X E W) {{ OSk lp:P lp:L lp:R }} :-
-  kr-pos X P, kr-list {{ gterm }} kr-gterm E L, kr-wref W R.
-kr-okey (oapp F Gs) {{ OApp lp:N lp:L }} :- kr-nat F N, kr-list {{ gterm }} kr-gterm Gs L.
+  rq-pos X P, rq-list {{ gterm }} kr-gterm E L, kr-wref W R.
+kr-okey (oapp F Gs) {{ OApp lp:N lp:L }} :- rq-nat F N, rq-list {{ gterm }} kr-gterm Gs L.
 
 pred kr-binding binding -> term.
-kr-binding (bnd X U W) {{ (lp:P, (lp:G, lp:R)) }} :- kr-pos X P, kr-gterm U G, kr-wref W R.
+kr-binding (bnd X U W) {{ (lp:P, (lp:G, lp:R)) }} :- rq-pos X P, kr-gterm U G, kr-wref W R.
 
 pred kr-cert ficert -> term.
 kr-cert ftrue {{ FITrue }}.
 kr-cert (fconn Y SY Ts) {{ FIConn lp:P lp:S lp:L }} :-
-  kr-pos Y P, kr-list {{ (pos * (gterm * option nat))%type }} kr-binding SY S, kr-certs Ts L.
-kr-cert (falpha D T) {{ FIAlpha lp:B lp:C }} :- kr-bool D B, kr-cert T C.
+  rq-pos Y P, rq-list {{ (pos * (gterm * option nat))%type }} kr-binding SY S, kr-certs Ts L.
+kr-cert (falpha D T) {{ FIAlpha lp:B lp:C }} :- rq-bool D B, kr-cert T C.
 kr-cert (fbeta V T0 T1) {{ FIBeta lp:R lp:C0 lp:C1 }} :- kr-wref V R, kr-cert T0 C0, kr-cert T1 C1.
 kr-cert (fgamma U V T) {{ FIGamma lp:G lp:R lp:C }} :- kr-gterm U G, kr-wref V R, kr-cert T C.
 kr-cert (fdelta T) {{ FIDelta lp:C }} :- kr-cert T C.
@@ -151,80 +139,27 @@ pred kr-certs list ficert -> term.
 kr-certs [] {{ FIDone }}.
 kr-certs [T|Ts] {{ FINext lp:C lp:L }} :- kr-cert T C, kr-certs Ts L.
 
-% [kr-x C F Ps Fs X]: X the xform of nanoi's formula F (C: the bound
-% variables, innermost first), symbols numbered by the name tables Ps, Fs
-% of toficheck.
-pred kr-x list ind, form, list string, list string -> term.
-kr-x _ top _ _ {{ XTop }}.
-kr-x _ bot _ _ {{ XBot }}.
-kr-x C (neg A) Ps Fs {{ XNot lp:X }} :- kr-x C A Ps Fs X.
-kr-x C (and A B) Ps Fs {{ XAnd lp:X lp:Y }} :- kr-x C A Ps Fs X, kr-x C B Ps Fs Y.
-kr-x C (or A B) Ps Fs {{ XOr lp:X lp:Y }} :- kr-x C A Ps Fs X, kr-x C B Ps Fs Y.
-kr-x C (imp A B) Ps Fs {{ XImp lp:X lp:Y }} :- kr-x C A Ps Fs X, kr-x C B Ps Fs Y.
-kr-x C (iff A B) Ps Fs {{ XIff lp:X lp:Y }} :- kr-x C A Ps Fs X, kr-x C B Ps Fs Y.
-kr-x C (all B) Ps Fs {{ XAll 0 lp:X }} :- pi x\ kr-x [x|C] (B x) Ps Fs X.
-kr-x C (ex B) Ps Fs {{ XEx 0 lp:X }} :- pi x\ kr-x [x|C] (B x) Ps Fs X.
-kr-x C (pa K Ts) Ps Fs {{ XAtom lp:N lp:L }} :-
-  index-of Ps {calc ("p:" ^ {std.any->string K})} I, kr-nat I N,
-  std.map Ts (kr-t C Fs) Us, kr-list {{ term }} (x\y\ y = x) Us L.
-
-pred kr-t list ind, list string, ind -> term.
-kr-t C _ X {{ TVar lp:N }} :- name X, !, var-index C X 0 I, kr-nat I N.
-kr-t C Fs T {{ TFun lp:N lp:L }} :- unfa T K Ts,
-  index-of Fs {calc ("f:" ^ {std.any->string K})} I, kr-nat I N,
-  std.map Ts (kr-t C Fs) Us, kr-list {{ term }} (x\y\ y = x) Us L.
-
-% ------------------------------------------------------- interpretation
-
-% [kr-table D D0 Ty Def Syms Pre Names Tab]: Tab the table of the symbols
-% Names, as [fun k => nth Def [:: ..] k] (functions of [seq D] to Ty): the
-% name Pre^K is the element K of Syms, applied to the elements of the
-% list; Def for the other indices (the constant of the variables left
-% free by the search, after the function symbols).
-pred kr-table term, term, term, term, list rsym, string, list string -> term.
-kr-table D D0 Ty Def Syms Pre Names {{ fun k : nat => nth lp:Def lp:L k }} :-
-  std.map Names (kr-sym D D0 Syms Pre) Es, kr-list {{ seq lp:D -> lp:Ty }} (x\y\ y = x) Es L.
-
-pred kr-sym term, term, list rsym, string, string -> term.
-kr-sym D D0 Syms Pre Name (fun `ds` {{ seq lp:D }} B) :-
-  P is size Pre, size Name > P, Pre is substring Name 0 P, !,
-  K is string_to_int (substring Name P (size Name - P)),
-  std.nth K Syms (rsym Hd N),
-  pi ds\ kr-args D0 ds N 0 (As ds), coq.mk-app Hd (As ds) (B ds).
-
-pred kr-args term, term, int, int -> list term.
-kr-args _ _ N N [] :- !.
-kr-args D0 Ds N I [{{ nth lp:D0 lp:Ds lp:J }}|As] :-
-  kr-nat I J, I1 is I + 1, kr-args D0 Ds N I1 As.
-
-pred kr-premises list term, term -> term.
-kr-premises [] G G.
-kr-premises [A|As] G (prod `_` A (_\ R)) :- kr-premises As G R.
-
 % ------------------------------------------------------- the tactic
 
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
-  (Args0 = [str Stage|Args], !,
-   std.assert! (rb-schedule Stage Set) "nanoi_kripke: unknown stage", Sets = [rb-set Set]
-  ; Args = Args0, Sets = []),
-  Sets => kr-solve Ctx Ty Args G GL.
+  rb-stage Args0 Args Sets, Sets => kr-solve Ctx Ty Args G GL.
 
 % [kr-solve Ctx Ty Args G GL]: the goal Ty, the facts Args.
 pred kr-solve goal-ctx, term, list argument, goal -> list sealed-goal.
 kr-solve Ctx Ty Args G GL :-
   std.map Args (a\ h\ a = trm h) Hs,
   std.map Hs (h\ a\ coq.typecheck h a ok) As,
-  kr-premises As Ty Form,
+  rq-premises As Ty Form,
   (rb-find-domain Form D, !, rb-element Ctx D D0 ; D = {{ unit }}, D0 = {{ tt }}),
-  (rb-domain D => rb-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
+  (rq-domain D => rb-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
   std.assert! (rb-search F C) "nanoi_kripke: no proof found",
   std.assert! (fi-cert F C _ Objs T) "nanoi_kripke: the certificate is not translated",
   collect F [] [] Fs Ps,
-  std.assert! (kr-x [] F Ps Fs X, kr-list {{ oent }} kr-okey Objs OT, kr-cert T CT)
-    "nanoi_kripke: internal error (kr-x, kr-cert)",
-  std.assert! (kr-table D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
-    kr-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT)
-    "nanoi_kripke: internal error (kr-table)",
+  std.assert! (rq-x [] F Ps Fs X, rq-list {{ oent }} kr-okey Objs OT, kr-cert T CT)
+    "nanoi_kripke: internal error (rq-x, kr-cert)",
+  std.assert! (rq-table D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
+    rq-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT)
+    "nanoi_kripke: internal error (rq-table)",
   coq.mk-app {{ @nanoik_sound lp:X (lp:OT, lp:CT) _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
   refine P G GL.
 

@@ -290,3 +290,53 @@ nanoCoP does not prove in 60 s either, left out):
   both versions) and 49 nanoi stages, identical (md5) before and after;
   their step counts equal those of results/nano-trace-pilot.txt (nano)
   and of the pilot run after the three extension-clause fixes (nanoi).
+
+## Cleaning pass of 25 December, part B (Rocq side, translators, docs)
+
+On nano-complete after the merge of clean-elpi (5cbd79a2).  Theorem
+statements and their `Print Assumptions` are unchanged (`classic` for
+fcheck_sound, ficheck_sound, ficheck_holds, nanof_sound, nanos_sound,
+nanoik_sound; closed for icheckp_fsem, nanoi_propp_sound, fmp_complete,
+witness).
+
+- Dead code (Rocq): the Skolem constructor `TSk` of MesonFTerm.v's terms
+  (never built: the Skolem terms are entries of the checkers' tables),
+  with `tsize`, `tsize_arg` (unused) and what only served it: `tskfree`,
+  `fskfree` (a conjunct of `fcheck` and `ficheck`, so both checkers now
+  test one thing less), `skfree_sub`, `lit_skfree`, the Skolem-free
+  premises of `gsubst_eval`, `gsame_eval`, `gatoms_eval`;
+  `icheck_fsem` (IPCFmp.v) and `nanoi_prop_sound` (MesonNanoI.v), used
+  nowhere.  Dead code (Elpi): tofcheck's `tsk` term (never built); no
+  unused predicate found otherwise (every predicate of the translators,
+  the tactics and the drivers has a caller).
+- One copy (Rocq): MesonFICheck.v had its own `gterm`, `genc`, `oseq`,
+  identical to MesonFCheck.v's, which it imports: removed.  The path
+  predicate `onw` with `onw_rcons`, `onw_cat` is one section of
+  MesonFCheck.v, over the step predicate of each checker.
+- One copy (translators): nano/fform.elpi holds what tofcheck.elpi and
+  toficheck.elpi both defined (the checkers' formulas, the tree: `at`,
+  `child`, `kind-of`, `pref`; `var-index`, `add-name`; the printing of
+  terms and formulas).  toficheck now prints by `out` as tofcheck does,
+  instead of building strings: its Rocq files differ from the old ones
+  by layout only (the same text once blanks are removed).
+- One copy (tactics): nanocheck/rocq-terms.elpi (Rocq terms of
+  naturals, booleans, lists, positions; premises; the symbols of a
+  reified goal, `rsym`, and their tables) is accumulated by nano, nanoi
+  and nanoi_kripke; nanocheck/rocq-xform.elpi (the formula `xform` of a
+  formula) by nano and nanoi_kripke, each giving its term encoding by
+  one clause of `rq-term-sym`.  nanoi-reify.elpi uses them and gives
+  `rb-stage` (the stage argument of nanoi and nanoi_kripke).
+- One copy (provers): nano/lists.elpi (`fewer-first`, `app-list`),
+  accumulated by nano-core.elpi and nanoi-core.elpi.  The code counts of
+  nano/README.md (core, lists and front file) are unchanged.
+- lemma-test.elpi: signature of `lemma-problem` in Elpi 4 syntax.
+- Docs: README.md (the Elpi files of each tactic), nano/README.md (file
+  tables, test results with the step budget), FO-CHECK.md (TSk dropped),
+  nanobench/README.md (the results of nano before the faithful port and
+  the merge of the two translators moved to nanobench/LOG.md).
+
+Lines: MesonFTerm.v 135 → 114, MesonFCheck.v 875 → 849, MesonFICheck.v
+892 → 855, MesonNano.v 723 → 621, MesonNanoI.v 218 → 194,
+MesonNanoIKripke.v 242 → 177, IPCFmp.v 435 → 430, tofcheck.elpi
+868 → 764, toficheck.elpi 646 → 535, nanoi-reify.elpi 178 → 147; new:
+fform.elpi 123, rocq-terms.elpi 103, rocq-xform.elpi 35, lists.elpi 17.

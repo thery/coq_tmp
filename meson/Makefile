@@ -1,4 +1,4 @@
-# NANO: nano's sources (nano-core.elpi, nano.elpi), from meson-nanofaith.
+# NANO: the directory of the sources of nano and nanoi (default nano/).
 NANO ?= nano
 
 all: Makefile.rocq nanocheck/nano-rocq.elpi nanocheck/nanoi-rocq.elpi nanocheck/nanoi-kripke-rocq.elpi
@@ -8,20 +8,29 @@ Makefile.rocq: _RocqProject
 	rocq makefile -f _RocqProject -o Makefile.rocq
 
 # One Elpi file for the tactic nano (MesonNano.v): Rocq-Elpi does not
-# resolve nano's accumulate directives, the files are put together.
-nanocheck/nano-rocq.elpi: $(NANO)/nano-core.elpi $(NANO)/nano.elpi nanocheck/tofcheck.elpi
+# resolve nano's accumulate directives, the files are put together: nano
+# (with lists, shared with nanoi), the translation tofcheck (with fform,
+# shared with toficheck) and the Rocq-Elpi code shared by the tactics
+# (rocq-terms, rocq-xform).
+nanocheck/nano-rocq.elpi: $(NANO)/lists.elpi $(NANO)/nano-core.elpi $(NANO)/nano.elpi \
+  $(NANO)/fform.elpi nanocheck/tofcheck.elpi nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # The same for the tactic nanoi (MesonNanoI.v): nanoi, the translation of
 # its propositional certificates (toicheck), the reification of the goal
-# (nanoi-reify) and the rebuild of its first-order proofs (nanoi-rebuild).
-nanocheck/nanoi-rocq.elpi: $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi $(NANO)/toicheck.elpi nanocheck/nanoi-reify.elpi nanocheck/nanoi-rebuild.elpi
+# (nanoi-reify), the rebuild of its first-order proofs (nanoi-rebuild) and
+# the Rocq-Elpi code shared by the three tactics (rocq-terms).
+nanocheck/nanoi-rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
+  $(NANO)/toicheck.elpi nanocheck/nanoi-reify.elpi nanocheck/nanoi-rebuild.elpi nanocheck/rocq-terms.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # The same for the tactic nanoi_kripke (MesonNanoIKripke.v): nanoi, the
-# translation of its first-order certificates for ficheck (toficheck) and
-# the reification of the goal (nanoi-reify, shared with nanoi).
-nanocheck/nanoi-kripke-rocq.elpi: $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi $(NANO)/toficheck.elpi nanocheck/nanoi-reify.elpi
+# translation of its first-order certificates for ficheck (toficheck), the
+# reification of the goal (nanoi-reify, shared with nanoi), rocq-terms and
+# the formula xform (rocq-xform, shared with nano).
+nanocheck/nanoi-kripke-rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
+  $(NANO)/fform.elpi $(NANO)/toficheck.elpi nanocheck/nanoi-reify.elpi \
+  nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # nano-search.elpi and nanoi-search.elpi, the searches alone, are

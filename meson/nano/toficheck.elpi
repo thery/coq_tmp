@@ -23,25 +23,15 @@
 % checks the result.  The walk is that of toicheck.elpi (icheck,
 % propositional), with quantifiers, terms and objects.
 %
-% Sections: Rocq data; symbols and formulas; the tree; objects and
+% Sections: Rocq data; symbols and formulas; positions; objects and
 % states; nanoi's values; certificates; lemmas; the walk; Rocq syntax.
-% Each predicate names its counterpart in MesonFICheck.v / MesonFCheck.v.
+% Each predicate names its counterpart in MesonFICheck.v / MesonFCheck.v;
+% the formulas, their tree and the symbol tables are fform.elpi's.
 
 accumulate nanoi.
+accumulate fform.
 
 % ---------------------------------------------------------------- Rocq data
-
-data rterm.                                % term (MesonFTerm.v)
-symb tvar : int -> rterm.
-symb tfun : int -> list rterm -> rterm.
-
-data rform.                                % fform (MesonFCheck.v)
-symb qatom : int -> list rterm -> rform.
-symb qtop, qbot : rform.
-symb qand, qor, qimp : rform -> rform -> rform.
-symb qall, qex : rform -> rform.
-
-typeabbrev rpos (list bool).               % pos
 
 data gterm.                                % gterm
 symb gdef : gterm.
@@ -108,10 +98,6 @@ pred sym-app any -> string, list any.
 :name "sym-app-constant"
 sym-app T H Args :- constant T C Args, H is {std.any->string C}.
 
-pred add-name string, list string -> list string.
-add-name N L L :- std.mem! L N, !.
-add-name N L R :- std.append L [N] R.
-
 pred index-of list string, string -> int.
 index-of [A|_] A 0 :- !.
 index-of [_|As] A N :- index-of As A M, N is M + 1.
@@ -141,65 +127,7 @@ rterm C T (tvar I) :- name T, !, var-index C T 0 I.
 rterm C T (tfun N Rs) :- sym-app T H Args,
   index-of {fsyms} H N, rterms C Args Rs.
 
-pred var-index list any, any, int -> int.
-var-index [X|_] T N N :- X == T, !.
-var-index [_|C] T N M :- N1 is N + 1, var-index C T N1 M.
-
-% ------------------------------------------------------------------- tree
-
-% The formula being checked (the root has polarity 0, ff).
-pred tree -> rform.
-
-% [at X P R]: the node at X is R^P (sub).
-pred at rpos -> bool, rform.
-at X P R :- tree T, at-from ff T X P R.
-
-pred at-from bool, rform, rpos -> bool, rform.
-at-from P R [] P R.
-at-from P R [D|X] P' R' :- child P R D Q S, at-from Q S X P' R'.
-
-% [child P R D Q S]: the child D of R^P is S^Q (child).
-pred child bool, rform, bool -> bool, rform.
-child P (qand A _) ff P A.
-child P (qand _ B) tt P B.
-child P (qor A _) ff P A.
-child P (qor _ B) tt P B.
-child P (qimp A _) ff Q A :- flipb P Q.
-child P (qimp _ B) tt P B.
-child P (qall A) ff P A.
-child P (qex A) ff P A.
-
-pred flipb bool -> bool.
-flipb ff tt.
-flipb tt ff.
-
-data nk.
-symb k-lit, k-true, k-none, k-alpha, k-beta, k-gamma, k-delta : nk.
-
-% [kind-of P R K]: kind_of.
-pred kind-of bool, rform -> nk.
-kind-of _ (qatom _ _) k-lit :- !.
-kind-of ff qtop k-true :- !.
-kind-of tt qbot k-true :- !.
-kind-of tt (qand _ _) k-alpha :- !.
-kind-of ff (qor _ _) k-alpha :- !.
-kind-of ff (qimp _ _) k-alpha :- !.
-kind-of ff (qand _ _) k-beta :- !.
-kind-of tt (qor _ _) k-beta :- !.
-kind-of tt (qimp _ _) k-beta :- !.
-kind-of tt (qall _) k-gamma :- !.
-kind-of ff (qex _) k-gamma :- !.
-kind-of ff (qall _) k-delta :- !.
-kind-of tt (qex _) k-delta :- !.
-kind-of _ _ k-none.
-
-pred kind-at rpos -> nk.
-kind-at X K :- at X P R, kind-of P R K1, K = K1.
-
-% [prefix-of X E]: the position X is above E (pref).
-pred prefix-of rpos, rpos.
-prefix-of [] _.
-prefix-of [D|X] [D|E] :- prefix-of X E.
+% -------------------------------------------------------------- positions
 
 % [rpos Q X]: nanoi's position Q (leaf first) as a ficheck position.
 pred rpos pos -> rpos.
@@ -415,7 +343,7 @@ groups Y Cs [Os|Gs] :- split-way Y Cs Os Gs.
 
 pred split-way rpos, list xcert -> list xcert, list (list xcert).
 split-way _ [] [] [].
-split-way Y [xmat J _ _ Ps|Cs] Os Gs :- prefix-of J Y, !,
+split-way Y [xmat J _ _ Ps|Cs] Os Gs :- pref J Y, !,
   split-way Y Cs Os Gs1, std.append {groups Y Ps} Gs1 Gs.
 split-way Y [C|Cs] [C|Os] Gs :- split-way Y Cs Os Gs.
 
@@ -540,7 +468,7 @@ isw Path SY Pre P R [D|Y] Xs :-
 % the instance SY at X (icov).
 pred covered list pstep, isubst, rpos.
 covered Path SY X :-
-  std.mem Path (pstep E SE), prefix-of X E, state SE X St, state SY X St1,
+  std.mem Path (pstep E SE), pref X E, state SE X St, state SY X St1,
   St1 = St, !.
 
 % [fi-cert F C R Objs T]: R is F for Rocq, (Objs, T) the ficheck
@@ -556,91 +484,52 @@ fi-cert F (c-start (cc I Vs _ Cs)) R Objs T :-
 
 % ------------------------------------------------------------- Rocq syntax
 
-pred rocq-list list string -> string.
-rocq-list [] "[::]".
-rocq-list [S|Ss] R :- std.fold Ss S add-item R0, R is "[:: " ^ R0 ^ "]".
+pred out-gterm gterm.
+out-gterm gdef :- out "GDef".
+out-gterm (gobj J) :- out "(GObj ", out-int J, out ")".
 
-pred add-item string, string -> string.
-add-item X L L1 :- L1 is L ^ "; " ^ X.
+pred out-wref wref.
+out-wref wroot :- out "None".
+out-wref (wobj J) :- out "(Some ", out-int J, out ")".
 
-pred rocq-int int -> string.
-rocq-int N S :- S is {std.any->string N}.
+pred out-okey okey.
+out-okey (obj X E W) :-
+  out "(OSk ", out-list out-bool X, out " ", out-list out-gterm E, out " ", out-wref W, out ")".
+out-okey (oapp F Gs) :- out "(OApp ", out-int F, out " ", out-list out-gterm Gs, out ")".
 
-pred rocq-bool bool -> string.
-rocq-bool ff "false".
-rocq-bool tt "true".
+pred out-binding binding.
+out-binding (bnd X U W) :-
+  out "(", out-list out-bool X, out ", (", out-gterm U, out ", ", out-wref W, out "))".
 
-pred rocq-pos rpos -> string.
-rocq-pos X S :- std.map X rocq-bool Ss, rocq-list Ss S.
+pred out-cert ficert.
+out-cert ftrue :- out "FITrue".
+out-cert (fconn Y SY Ts) :-
+  out "(FIConn ", out-list out-bool Y, out " ", out-list out-binding SY, out " ",
+  out-certs Ts, out ")".
+out-cert (falpha D T) :- out "(FIAlpha ", out-bool D, out " ", out-cert T, out ")".
+out-cert (fbeta V T0 T1) :-
+  out "(FIBeta ", out-wref V, out " ", out-cert T0, out " ", out-cert T1, out ")".
+out-cert (fgamma U V T) :-
+  out "(FIGamma ", out-gterm U, out " ", out-wref V, out " ", out-cert T, out ")".
+out-cert (fdelta T) :- out "(FIDelta ", out-cert T, out ")".
 
-pred rocq-rterm rterm -> string.
-rocq-rterm (tvar I) S :- S is "(TVar " ^ {rocq-int I} ^ ")".
-rocq-rterm (tfun F Ts) S :-
-  S is "(TFun " ^ {rocq-int F} ^ " " ^ {rocq-list {std.map Ts rocq-rterm}} ^ ")".
-
-pred rocq-form rform -> string.
-rocq-form (qatom K Ts) S :-
-  S is "(QAtom " ^ {rocq-int K} ^ " " ^ {rocq-list {std.map Ts rocq-rterm}} ^ ")".
-rocq-form qtop "QTop".
-rocq-form qbot "QBot".
-rocq-form (qand A B) S :- rocq-bin "QAnd" A B S.
-rocq-form (qor A B) S :- rocq-bin "QOr" A B S.
-rocq-form (qimp A B) S :- rocq-bin "QImp" A B S.
-rocq-form (qall A) S :- S is "(QAll " ^ {rocq-form A} ^ ")".
-rocq-form (qex A) S :- S is "(QEx " ^ {rocq-form A} ^ ")".
-
-pred rocq-bin string, rform, rform -> string.
-rocq-bin C A B S :- S is "(" ^ C ^ " " ^ {rocq-form A} ^ " " ^ {rocq-form B} ^ ")".
-
-pred rocq-gterm gterm -> string.
-rocq-gterm gdef "GDef".
-rocq-gterm (gobj J) S :- S is "(GObj " ^ {rocq-int J} ^ ")".
-
-pred rocq-wref wref -> string.
-rocq-wref wroot "None".
-rocq-wref (wobj J) S :- S is "(Some " ^ {rocq-int J} ^ ")".
-
-pred rocq-okey okey -> string.
-rocq-okey (obj X E W) S :-
-  S is "(OSk " ^ {rocq-pos X} ^ " " ^ {rocq-list {std.map E rocq-gterm}} ^ " "
-       ^ {rocq-wref W} ^ ")".
-rocq-okey (oapp F Gs) S :-
-  S is "(OApp " ^ {rocq-int F} ^ " " ^ {rocq-list {std.map Gs rocq-gterm}} ^ ")".
-
-pred rocq-binding binding -> string.
-rocq-binding (bnd X U W) S :-
-  S is "(" ^ {rocq-pos X} ^ ", (" ^ {rocq-gterm U} ^ ", " ^ {rocq-wref W} ^ "))".
-
-pred rocq-cert ficert -> string.
-rocq-cert ftrue "FITrue".
-rocq-cert (fconn Y SY Ts) S :-
-  S is "(FIConn " ^ {rocq-pos Y} ^ " " ^ {rocq-list {std.map SY rocq-binding}}
-       ^ " " ^ {rocq-certs Ts} ^ ")".
-rocq-cert (falpha D T) S :-
-  S is "(FIAlpha " ^ {rocq-bool D} ^ " " ^ {rocq-cert T} ^ ")".
-rocq-cert (fbeta V T0 T1) S :-
-  S is "(FIBeta " ^ {rocq-wref V} ^ " " ^ {rocq-cert T0} ^ " " ^ {rocq-cert T1} ^ ")".
-rocq-cert (fgamma U V T) S :-
-  S is "(FIGamma " ^ {rocq-gterm U} ^ " " ^ {rocq-wref V} ^ " " ^ {rocq-cert T} ^ ")".
-rocq-cert (fdelta T) S :- S is "(FIDelta " ^ {rocq-cert T} ^ ")".
-
-pred rocq-certs list ficert -> string.
-rocq-certs [] "FIDone".
-rocq-certs [T|Ts] S :- S is "(FINext " ^ {rocq-cert T} ^ " " ^ {rocq-certs Ts} ^ ")".
+pred out-certs list ficert.
+out-certs [] :- out "FIDone".
+out-certs [T|Ts] :- out "(FINext ", out-cert T, out " ", out-certs Ts, out ")".
 
 % [rocq-header]: prints the Requires of a Rocq file of examples.
 pred rocq-header.
 rocq-header :-
-  print "From mathcomp Require Import ssreflect ssrbool seq.",
-  print "From Meson Require Import MesonFTerm MesonFCheck MesonFICheck.".
+  out "From mathcomp Require Import ssreflect ssrbool seq.\n",
+  out "From Meson Require Import MesonFTerm MesonFCheck MesonFICheck.\n".
 
 % [rocq-example Name F C]: prints a Rocq example checking with ficheck the
 % certificate C of F.
 pred rocq-example string, form, cert.
 rocq-example Name F C :-
   fi-cert F C R Objs T,
-  print "Definition" {calc ("f_" ^ Name)} ":=" {rocq-form R} ".",
-  print "Definition" {calc ("c_" ^ Name)} ": seq oent * ficert := (" {rocq-list {std.map Objs rocq-okey}} ","
-    {rocq-cert T} ").",
-  print "Example" Name ": ficheck" {calc ("f_" ^ Name)} {calc ("c_" ^ Name)} ".",
-  print "Proof. by vm_compute. Qed.".
+  out "Definition f_", out Name, out " := ", out-form R, out ".\n",
+  out "Definition c_", out Name, out " : seq oent * ficert := (",
+  out-list out-okey Objs, out ",\n  ", out-cert T, out ").\n",
+  out "Example ", out Name, out " : ficheck f_", out Name, out " c_", out Name, out ".\n",
+  out "Proof. by vm_compute. Qed.\n".

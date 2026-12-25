@@ -9,7 +9,7 @@ accumulate toicheck.
 
 symb b, c, x, y, z : form.
 
-pred lemma-problem o:string, o:form.
+pred lemma-problem -> string, form.
 % The lemma is in the same clause as the literal it reuses: the proof
 % moves to the lemma (IConnL), the literal is then closed by its fact
 % (ILem).  Totals 4 and 4.

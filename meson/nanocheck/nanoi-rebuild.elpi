@@ -53,8 +53,8 @@ symb salld, sexd : list dir -> list gt -> (term -> sf) -> sf.        % δ
 symb skip : sf -> sf.                % a subformula the proof does not use
 
 % The default element of the domain, the function symbols (Rocq functions
-% of their arguments in the domain); the domain is rb-domain
-% (nanoi-reify.elpi).
+% of their arguments in the domain); the domain is rq-domain
+% (rocq-terms.elpi).
 pred rb-d0 -> term.
 pred rb-fsym -> int, term.
 
@@ -141,14 +141,14 @@ rt sbot {{ False }}.
 rt (sand A B) {{ lp:X /\ lp:Y }} :- rt A X, rt B Y.
 rt (sor A B) {{ lp:X \/ lp:Y }} :- rt A X, rt B Y.
 rt (simp A B) (prod `_` X (_\ Y)) :- rt A X, rt B Y.
-rt (sallg _ _ B) (prod `x` D X) :- rb-domain D, pi x\ rt (B gd0 x) (X x).
-rt (salld _ _ B) (prod `x` D X) :- rb-domain D, pi x\ rt (B x) (X x).
-rt (sexg _ _ B) {{ @ex lp:D lp:Pr }} :- rb-domain D, rt-fun (x\ B gd0 x) Pr.
-rt (sexd _ _ B) {{ @ex lp:D lp:Pr }} :- rb-domain D, rt-fun B Pr.
+rt (sallg _ _ B) (prod `x` D X) :- rq-domain D, pi x\ rt (B gd0 x) (X x).
+rt (salld _ _ B) (prod `x` D X) :- rq-domain D, pi x\ rt (B x) (X x).
+rt (sexg _ _ B) {{ @ex lp:D lp:Pr }} :- rq-domain D, rt-fun (x\ B gd0 x) Pr.
+rt (sexd _ _ B) {{ @ex lp:D lp:Pr }} :- rq-domain D, rt-fun B Pr.
 
 % [rt-fun B Pr]: Pr is the Rocq predicate fun x => B x.
 pred rt-fun (term -> sf) -> term.
-rt-fun B (fun `x` D X) :- rb-domain D, pi x\ rt (B x) (X x).
+rt-fun B (fun `x` D X) :- rq-domain D, pi x\ rt (B x) (X x).
 
 % ------------------------------------------------- candidates (certificate)
 
@@ -364,7 +364,7 @@ prove N S [] (sand A B) {{ @conj lp:X lp:Y lp:P1 lp:P2 }} :- !,
   rt A X, rt B Y, prove N S [] A P1, prove N S [] B P2.
 prove N S [] (simp A B) (fun `h` X P) :- !,
   rt A X, @pi-decl `h` X h\ prove N S [hyp h A] B (P h).
-prove N (st Es Ats Imps Alls) [] (salld Q Sc B) (fun `x` D P) :- !, rb-domain D,
+prove N (st Es Ats Imps Alls) [] (salld Q Sc B) (fun `x` D P) :- !, rq-domain D,
   @pi-decl `x` D x\ prove N (st [eig Q Sc x|Es] Ats Imps Alls) [] (B x) (P x).
 % The rest: saturation of the γ hypotheses, then the other rules.
 prove N S [] G P :- saturate N S G P.
@@ -382,7 +382,7 @@ left N S H (sor A B) Todo G
   (@pi-decl `b` Y b\ prove N S [hyp b B|Todo] G (P2 b)).
 left N (st Es Ats Imps Alls) H (sexd Q Sc B) Todo G
      (app [{{ @ex_ind }}, D, Pr, T, fun `x` D (x\ fun `h` (X x) (P1 x)), H]) :- !,
-  rb-domain D, rt-fun B Pr, rt G T, (pi x\ rt (B x) (X x)),
+  rq-domain D, rt-fun B Pr, rt G T, (pi x\ rt (B x) (X x)),
   @pi-decl `x` D x\ @pi-decl `h` (X x) h\
     prove N (st [eig Q Sc x|Es] Ats Imps Alls) [hyp h (B x)|Todo] G (P1 x h).
 left N (st Es Ats Imps Alls) H (sallg Q Sc B) Todo G P :- !,
@@ -403,7 +403,7 @@ left-imp N S H (sand C D) B Todo G P :- !, rt C X, rt D Y,
 left-imp N S H (sor C D) B Todo G P :- !, rt C X, rt D Y,
   prove N S [hyp (fun `c` X c\ app [H, app [{{ @or_introl }}, X, Y, c]]) (simp C B),
              hyp (fun `d` Y d\ app [H, app [{{ @or_intror }}, X, Y, d]]) (simp D B)|Todo] G P.
-left-imp N S H (sexg Q Sc C) B Todo G P :- !, rb-domain Dm, rt-fun (x\ C gd0 x) Pr,
+left-imp N S H (sexg Q Sc C) B Todo G P :- !, rq-domain Dm, rt-fun (x\ C gd0 x) Pr,
   (pi x\ rt (C gd0 x) (Y x)),
   prove N S [hyp (fun `x` Dm x\ fun `c` (Y x) c\ app [H, app [{{ @ex_intro }}, Dm, Pr, x, c]])
                  (sallg Q Sc (g\ x\ simp (C g x) B))|Todo] G P.
@@ -460,7 +460,7 @@ choice N S (sor A B) {{ @or_introl lp:X lp:Y lp:P1 }} :-
 choice N S (sor A B) {{ @or_intror lp:X lp:Y lp:P1 }} :-
   rt A X, rt B Y, prove N S [] B P1.
 choice N (st Es Ats Imps Alls) (sexg Q Sc B) {{ @ex_intro lp:D lp:Pr lp:X lp:P1 }} :-
-  rb-domain D, cand-for Q Sc T, rterm Es T X,
+  rq-domain D, cand-for Q Sc T, rterm Es T X,
   rt-fun (x\ B T x) Pr, prove N (st Es Ats Imps Alls) [] (B T X) P1.
 
 pred pick-hyp-step int, state, sf -> term.
@@ -517,9 +517,9 @@ pred rb-prove goal-ctx, term, int -> term.
 rb-prove Ctx Form Max P :-
   (rb-find-domain Form D, ! ; coq.error "nanoi: no quantifier"),
   rb-element Ctx D D0,
-  (rb-domain D => rb-rf Form (rsyms [] []) F (rsyms _ Fs)),
+  (rq-domain D => rb-rf Form (rsyms [] []) F (rsyms _ Fs)),
   std.assert! (rb-search F C) "nanoi: no proof found",
   rb-fsyms 0 Fs Syms,
-  rb-domain D => rb-d0 D0 => Syms => 
+  rq-domain D => rb-d0 D0 => Syms => 
     std.assert! (rebuild F C Form Max P) "nanoi: the proof is not rebuilt".
 
