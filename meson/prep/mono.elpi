@@ -117,14 +117,24 @@ mono-poly? (prod N T B) :- not (prep-is-prop T), @pi-decl N T x\ mono-poly? (B x
 % parameters stay binders: [fun n0 => H n0 ?T], the holes taken from a
 % list made outside the binders (a hole does not depend on n0).
 pred mono-open term, term -> term.
-mono-open H S HX :- mono-open-in H S _ HX.
+mono-open H S HX :- mono-mask S M, mono-open-in M H S _ HX.
 
-pred mono-open-in term, term, list term -> term.
-mono-open-in H (prod _ T B) Vs HX :- prep-mono-param? T B, !, Vs = [X|Vs1],
-  coq.mk-app H [X] HX1, mono-open-in HX1 (B X) Vs1 HX.
-mono-open-in H (prod N T B) Vs (fun N T HX) :- not (prep-is-prop T), mono-poly? (prod N T B), !,
-  @pi-decl N T x\ sigma Hx\ coq.mk-app H [x] Hx, mono-open-in Hx (B x) Vs (HX x).
-mono-open-in H _ _ H.
+% [mono-mask S M]: for each binder of the prefix of S up to its last type
+% parameter, tt if it is a type parameter, ff otherwise; computed on S
+% itself, before any hole is put in it (Rocq's typechecker is not called
+% on a statement with holes).
+pred mono-mask term -> list bool.
+mono-mask (prod _ T B) [tt|M] :- prep-mono-param? T B, !, @pi-decl `x` T x\ mono-mask (B x) M.
+mono-mask (prod N T B) [ff|M] :- not (prep-is-prop T), mono-poly? (prod N T B), !,
+  @pi-decl N T x\ mono-mask (B x) M.
+mono-mask _ [].
+
+pred mono-open-in list bool, term, term, list term -> term.
+mono-open-in [tt|M] H (prod _ _ B) Vs HX :- !, Vs = [X|Vs1],
+  coq.mk-app H [X] HX1, mono-open-in M HX1 (B X) Vs1 HX.
+mono-open-in [ff|M] H (prod N T B) Vs (fun N T HX) :- !,
+  @pi-decl N T x\ sigma Hx\ coq.mk-app H [x] Hx, mono-open-in M Hx (B x) Vs (HX x).
+mono-open-in [] H _ _ H.
 
 % ---------------------------------------------------------------- symbols
 
