@@ -615,6 +615,8 @@ start-clause M C :- setting scut, !, first-start M C, !.
 start-clause (split MC _) C :- !, std.mem MC C.
 start-clause (plain M) C :- std.mem M C0, positive C0 C.
 
+% [first-start M C]: the candidates for the start clause of scut, the
+% first one being taken.
 pred first-start mtx -> clause.
 first-start (split [C|_] _) C.
 first-start M C :- clauses M Cs, std.mem Cs C0, positive C0 C.
@@ -629,16 +631,20 @@ search Set N G :-
   new_safe S,
   ( with Set (hits S ==> path-limit {nat N} ==> G) ; next Set N S G ).
 
+% [next Set N S G]: the search at limit N ended without proof (flag S): the
+% next limit, or the complete search of comp.
 pred next list setting, int, safe, (pred).
 next Set N S G :- open_safe S [_|_], !, not (bound N),
   if (std.mem! Set (comp N)) (search [] 1 G) (N1 is N + 1, search Set N1 G).
 next Set _ _ G :- std.mem! Set (comp _), !, search [] 1 G.
 
+% [bound N]: the search stops at the path limit N (tests).
 pred bound -> int.
 
 % [path-limit B]: the start clause has B path extensions left (search).
 pred path-limit -> nat.
 
+% [nat N B]: B is N in unary.
 func nat int -> nat.
 nat 0 z :- !.
 nat N (s M) :- N1 is N - 1, nat N1 M.
