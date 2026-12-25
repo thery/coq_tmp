@@ -3,9 +3,9 @@
 // fresh one is started (it reloads the Elpi files, about a second).
 // The query boxes are Monaco editors (monaco/monaco.js, loaded after the page:
 // until then they are plain text areas), checked by Elpi's language server (lsp.js).
-import { highlight, withLines } from './hl.js?v=6b3303e81b';
-import { buildTrees, stepper } from './draw.js?v=6b3303e81b';
-import * as lsp from './lsp.js?v=6b3303e81b';
+import { highlight, withLines } from './hl.js?v=e74daee2db';
+import { buildTrees, stepper } from './draw.js?v=e74daee2db';
+import * as lsp from './lsp.js?v=e74daee2db';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -33,7 +33,7 @@ function setStatus(text, cls) {
 let worker, ready, nextId = 1, current = null;
 const queue = [];
 function startWorker() {
-  worker = new Worker('worker.js?v=6b3303e81b');
+  worker = new Worker('worker.js?v=e74daee2db');
   setStatus('Starting Elpi (WebAssembly)…', 'busy');
   ready = new Promise((res, rej) => {
     worker.onmessage = ev => {
@@ -117,20 +117,27 @@ function makeRunner(el) {
   if (!ta.parentNode) el.append(ta);
   const box = document.createElement('div'); box.className = 'result'; el.append(box);
   const runB = $('.run', bar), stopB = $('.stop', bar);
-  let busy = false, editor = null, example = null;
+  // gen: the number of set() calls; a run whose query was replaced meanwhile (a gallery
+  // showing another example) does not write its result in the box; idle: the end of the run
+  let busy = false, editor = null, example = null, gen = 0, idle = Promise.resolve(), endRun = null;
   const value = () => editor ? editor.getValue() : ta.value;
   async function run(limit) {
     if (busy) return null;
     if (typeof limit !== "number") limit = undefined;
     busy = true; runB.disabled = true; stopB.disabled = false;
+    idle = new Promise(res => { endRun = res; });
+    const mine = gen;
     box.innerHTML = `<div class="head"><span class="chip wait">waiting</span></div>`; box.classList.add('show');
     const goal = value().trim().replace(/\.$/, '');
     // a gallery example, as shown: its run goal (the query, then the comparison with the expected values)
     const ex = example && goal === example.query.trim() ? example : null;
-    const r = await query(main, ex ? ex.run : unicode ? `pp-unicode => (${goal})` : goal, () => { box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; }, limit);
+    const r = await query(main, ex ? ex.run : unicode ? `pp-unicode => (${goal})` : goal, () => { if (mine === gen) box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; }, limit);
     if (!ex && check) r.edited = true;
-    showResult(box, r, ex);
+    if (mine === gen) showResult(box, r, ex);
     busy = false; runB.disabled = false; stopB.disabled = true;
+    // a gallery records the result of its example (el.onresult)
+    if (ex) el.onresult?.(r, ex);
+    endRun();
     return r;
   }
   runB.onclick = run;
@@ -163,8 +170,8 @@ function makeRunner(el) {
     editor.onDidChangeModelContent(() => checker.update(editor.getValue()));
     editor.onDidFocusEditorText(() => checker.update(editor.getValue()));
   });
-  const set = (g, e = null) => { example = e; if (editor) editor.setValue(g); else { ta.value = g; fit(); } };
-  el._runner = { run, set, value, box };
+  const set = (g, e = null) => { gen++; example = e; if (editor) editor.setValue(g); else { ta.value = g; fit(); } };
+  el._runner = { run, set, value, box, busy: () => busy, idle: () => idle };
   return el._runner;
 }
 
@@ -320,44 +327,95 @@ function verdict(r, e) {
 }
 // The values of the variables of a gallery query, as Prolog shows them ("true" when it has none).
 const values = r => r.bindings.length ? r.bindings.join("\n") : r.ok ? "true" : "";
-// The gallery of the test examples of a file: one line per example (a block: the
-// whole query, the whole answer, the mark, one under the other; style.css), with its
-// query in Prolog style (tools/queries.mjs: the results are variables) and,
-// once it has run, the values of its variables, then the mark in words: the
-// page compares the values with Harrison's results (kept in data/examples.json,
-// the expected values of the test), after the query. The question in plain
-// words (q, from assets/questions.json; why, a sentence on what it shows, for
-// some) is only the title of the line (on hover).
-// A click on a line runs it in the box under the list, which shows the whole
-// output and the query (it can be changed and run again). An example that
-// takes more than SLOW seconds natively (Elpi compiled, data/examples.json from the
-// logs of the tests) is shown in red with that time, and Run all leaves it out: in
-// the browser it is several times slower. A click shows a warning and a "Run
-// anyway" button (time limit LONG_LIMIT). An example of tests/NAME-slow.elpi (not run by
-// the sources' test.sh) has its own words: e.line on the line, e.note in the warning,
-// and its own time limit, e.limit minutes. The examples named in the attribute
-// data-nobrowser="NAME|NAME" of the gallery give a wrong result or an error in the
-// browser only (data-why says why), and those of data-nojs (data-why-js) in the
-// JavaScript build of Elpi only: they are shown the same way, with that reason.
+// The gallery of the test examples of a file: one example at a time, the current
+// one, chosen in a pull-down list of all of them (or with Previous and Next). Above
+// it, its place and name ("Example 12 / 57: integer_qelim 21"); then its query in
+// Prolog style (tools/queries.mjs: the results are variables), whole; once it has
+// run, the values of its variables, then the mark in words: the page compares the
+// values with Harrison's results (kept in data/examples.json, the expected values
+// of the test), after the query. The question in plain words (q, from
+// assets/questions.json; why, a sentence on what it shows, for some) is the title
+// of the example (on hover). Choosing an example runs it in the box under it, which
+// shows the whole output and the query (it can be changed and run again); an
+// example that has already run shows its last result. Run all runs every example;
+// the entries of the list then start with their mark (✓ or ✗), and a summary is
+// shown ("57/57 correct, 2 not run"). The address #ex/FILE/NAME shows an example
+// (it becomes the page's address when the reader chooses one).
+// An example that takes more than SLOW seconds natively (Elpi compiled,
+// data/examples.json from the logs of the tests) is shown in red with that time
+// (in the list too), and Run all leaves it out: in the browser it is several times
+// slower. Choosing it shows a warning and a "Run anyway" button (time limit
+// LONG_LIMIT). An example of tests/NAME-slow.elpi (not run by the sources' test.sh)
+// has its own words: e.line on the example, e.note in the warning, and its own time
+// limit, e.limit minutes. The examples named in the attribute data-nobrowser="NAME|NAME"
+// of the gallery give a wrong result or an error in the browser only (data-why says
+// why), and those of data-nojs (data-why-js) in the JavaScript build of Elpi only:
+// they are shown the same way, with that reason.
+const galleries = new Map();   // file -> choose(name): shows that example of the gallery
 async function examples(el) {
   EXAMPLES ??= await fetch("data/examples.json").then(r => r.json());
   const js = await ready.then(b => b === "js", () => false);
   const names = a => (a || "").split("|").filter(Boolean);
-  const { main, examples: list } = EXAMPLES[el.dataset.file];
+  const file = el.dataset.file;
+  const { main, examples: list } = EXAMPLES[file];
   const nojs = new Set(js ? names(el.dataset.nojs) : []), nob = new Set([...names(el.dataset.nobrowser), ...nojs]);
   const why = e => nojs.has(e.name) ? el.dataset.whyJs : el.dataset.why;
   const isNob = e => nob.has(e.name), isSlow = e => e.native > SLOW && !isNob(e), left = e => isSlow(e) || isNob(e);
   const slow = list.filter(isSlow).length, notRun = slow + nob.size;
   el.innerHTML = `<div class="eh"><h4>All ${list.length} test examples</h4><span class="score"></span><span class="sp"></span>` +
     `<button class="iconbtn runall">Run all</button></div>` +
-    `<p class="explain">${el.dataset.intro} Each line is the Elpi query of an example, its results as variables; run it (click it, or <b>Run all</b>) to see their values after the query. Then the page compares them with the results of Harrison\x27s programs: <i>✓ succeeds, the answer is correct</i>, or <i>✗ wrong answer</i> with the expected values, or <i>✗ fails</i> when the query has no solution. A query with no variable is a question: its answer is <i>yes (the query succeeds)</i> or <i>no (the query fails)</i>, compared with Harrison's result (<i>✓ fails, as Harrison's result false</i>) or with what Harrison's code does. A click also opens the example in a box under the list, with what it printed, which you can change and run again.` +
-    (slow ? ` <span class="slowrule">${slow === 1 ? "One example, in red, takes" : `${slow} examples, in red, take`} more than ${SLOW} s natively (compiled Elpi; the time is on the line). In the browser they would take several times longer, so <b>Run all</b> leaves them out; click one, then run it anyway if you wish.</span>` : "") +
+    `<p class="explain">${el.dataset.intro} Choose an example in the list (or with <b>Previous</b> and <b>Next</b>): its Elpi query is shown, its results as variables, and it runs at once; the values of the variables appear under it. Then the page compares them with the results of Harrison\x27s programs: <i>✓ succeeds, the answer is correct</i>, or <i>✗ wrong answer</i> with the expected values, or <i>✗ fails</i> when the query has no solution. A query with no variable is a question: its answer is <i>yes (the query succeeds)</i> or <i>no (the query fails)</i>, compared with Harrison's result (<i>✓ fails, as Harrison's result false</i>) or with what Harrison's code does. The box under the example shows what it printed; you can change the query and run it again. <b>Run all</b> runs every example and marks each one in the list with ✓ or ✗.` +
+    (slow ? ` <span class="slowrule">${slow === 1 ? "One example, in red, takes" : `${slow} examples, in red, take`} more than ${SLOW} s natively (compiled Elpi; the time is shown with it). In the browser they would take several times longer, so <b>Run all</b> leaves them out; choose one, then run it anyway if you wish.</span>` : "") +
     [...new Set(list.filter(isNob).map(why))].map(w => { const k = list.filter(e => isNob(e) && why(e) === w).length;
       return ` <span class="slowrule">${k === 1 ? "One example, in red, does" : `${k} examples, in red, do`} not run here: ${w} <b>Run all</b> leaves ${k === 1 ? "it" : "them"} out.</span>`; }).join("") +
-    `</p><div class="exlist ${list.length > 12 ? "long" : ""}"></div>` +
-    `<div class="runner" data-main="${main}" data-title="Example" hidden><textarea></textarea></div>`;
-  const lines = $(".exlist", el), rb = $(".runner", el), r = makeRunner(rb), score = $(".score", el);
-  r.set(list[0].query);
+    `</p><div class="expick"><button class="iconbtn prev" aria-label="Previous example">‹<span class="w"> Previous</span></button>` +
+    `<select class="exsel" aria-label="The example shown"></select>` +
+    `<button class="iconbtn next" aria-label="Next example"><span class="w">Next </span>›</button></div>` +
+    `<div class="excur"><div class="expos"></div><div class="ex"><code class="exq"></code><span class="exr"></span><span class="exm"></span></div></div>` +
+    `<div class="runner" data-main="${main}" data-title="Example"><textarea></textarea></div>`;
+  const sel = $(".exsel", el), prevB = $(".prev", el), nextB = $(".next", el), pos = $(".expos", el), block = $(".ex", el);
+  const rb = $(".runner", el), r = makeRunner(rb), score = $(".score", el);
+  const limit = e => e.limit ? e.limit * 60000 : LONG_LIMIT;
+  const slowText = e => isNob(e) ? "not run here" : e.line ?? secs(e.native) + " natively";
+  // the last result of each example (null: not run), and the ones running
+  const results = list.map(() => null), running = new Set();
+  // the entries of the list: number, name, and in front the mark of the last run (✓ ✗, … while it runs);
+  // a red example has its time (or "not run here") after its name
+  const opts = list.map((e, i) => {
+    const o = document.createElement("option");
+    o.value = i; o.dataset.name = e.name;
+    if (left(e)) o.className = "slow";
+    sel.append(o);
+    return o;
+  });
+  function label(i) {
+    const e = list[i], res = results[i], o = opts[i];
+    const v = res && verdict(res, e);
+    o.classList.toggle("pass", !!v?.ok); o.classList.toggle("fail", !!v && !v.ok);
+    o.textContent = `${running.has(i) ? "… " : v ? (v.ok ? "✓ " : "✗ ") : ""}${i + 1}. ${e.name}${left(e) ? ` (${slowText(e)})` : ""}`;
+  }
+  list.forEach((e, i) => label(i));
+  let cur = 0;
+  // the current example: its place and name, its query, and its last result (values, mark, time)
+  function block1() {
+    const e = list[cur], res = results[cur];
+    pos.textContent = `Example ${cur + 1} / ${list.length}: ${e.name}`;
+    block.className = "ex" + (left(e) ? " slow" : "") + (running.has(cur) ? " running" : "");
+    block.dataset.name = e.name;
+    block.title = [e.name, e.q, e.why].filter(Boolean).join("\n");
+    $(".exq", block).textContent = e.query;
+    const exr = $(".exr", block), exm = $(".exm", block);
+    exr.textContent = running.has(cur) ? "running…" : "";
+    exm.innerHTML = left(e) ? `<span class="nt">${esc(slowText(e))}</span>` : "";
+    if (!res || running.has(cur)) return;
+    const v = verdict(res, e);
+    block.classList.add(v.ok ? "pass" : "fail");
+    exr.textContent = values(res);
+    exm.innerHTML = `<span class="chip ${v.ok ? "ok" : "err"}"></span>` +
+      (res.stopped ? "" : `<span class="time">${res.ms < 1000 ? res.ms.toFixed(0) + " ms" : (res.ms / 1000).toFixed(1) + " s"}</span>`);
+    $(".chip", exm).textContent = v.text;
+    if (res.msg) $(".chip", exm).title = res.msg;
+  }
   function warn(e) {
     r.box.innerHTML = isNob(e) ? `<div class="note slownote">This example does not run here: ${why(e)} <button class="iconbtn anyway">Run anyway</button></div>` :
       e.note ? `<div class="note slownote">${e.note} If you run it anyway, the page waits for it up to ${limit(e) / 60000} minutes (Stop ends it). <button class="iconbtn anyway">Run anyway</button></div>` :
@@ -365,38 +423,39 @@ async function examples(el) {
     r.box.dataset.status = "slow"; r.box.classList.add("show");
     return $(".anyway", r.box);
   }
-  const limit = e => e.limit ? e.limit * 60000 : LONG_LIMIT;
-  const rows = list.map(e => {
-    const row = document.createElement("div");
-    row.className = "ex" + (left(e) ? " slow" : ""); row.dataset.name = e.name;
-    row.innerHTML = `<code class="exq"></code><span class="exr"></span><span class="exm"></span>`;
-    $(".exq", row).textContent = e.query;
-    row.title = [e.name + ": click to run it", e.q, e.why].filter(Boolean).join("\n");
-    if (isSlow(e)) $(".exm", row).innerHTML = `<span class="nt">${esc(e.line ?? secs(e.native) + " natively")}</span>`;
-    if (isNob(e)) $(".exm", row).innerHTML = `<span class="nt">not run here</span>`;
-    row.onclick = async () => {
-      rows.forEach(x => x.classList.remove("sel")); row.classList.add("sel");
-      rb.hidden = false; r.set(e.query, e);
-      if (left(e)) warn(e).onclick = async () => { running(row); fill(row, await r.run(isSlow(e) ? limit(e) : undefined), e); };
-      else { running(row); fill(row, await r.run(), e); }
-    };
-    lines.append(row);
-    return row;
-  });
-  const running = row => { row.classList.add("running"); $(".exr", row).textContent = "running…"; };
-  // the line of an example after a run (res judged): the values, the mark in words, the time
-  function fill(row, res, e) {
-    row.classList.remove("running");
-    if (!res || res.edited) return;
-    const v = verdict(res, e);
-    row.classList.remove("pass", "fail"); row.classList.add(v.ok ? "pass" : "fail");
-    const got = values(res), exr = $(".exr", row);
-    exr.textContent = got;
-    $(".exm", row).innerHTML = `<span class="chip ${v.ok ? "ok" : "err"}"></span>` +
-      (res.stopped ? "" : `<span class="time">${res.ms < 1000 ? res.ms.toFixed(0) + " ms" : (res.ms / 1000).toFixed(1) + " s"}</span>`);
-    $(".exm .chip", row).textContent = v.text;
-    if (res.msg) $(".exm .chip", row).title = res.msg;
+  // the result of a run of example I (in the box, or by Run all)
+  function record(i, res) {
+    running.delete(i);
+    if (res && !res.edited) results[i] = res;
+    label(i);
+    if (i === cur) block1();
   }
+  rb.onresult = (res, e) => record(list.indexOf(e), res);
+  // runs example I in the box (after the run in progress there, if any)
+  async function runInBox(i, lim) {
+    running.add(i); label(i); if (i === cur) block1();
+    if (r.busy()) await r.idle();
+    if (cur !== i) { running.delete(i); label(i); return; }
+    if (!await r.run(lim)) { running.delete(i); label(i); block1(); }
+  }
+  // shows example I; run: runs it too (a fast one, not yet run), or shows its warning (a red one)
+  function choose(i, run = true) {
+    const e = list[cur = i];
+    sel.value = i; prevB.disabled = i === 0; nextB.disabled = i === list.length - 1;
+    sel.classList.toggle("slow", left(e));
+    r.set(e.query, e);
+    block1();
+    if (results[i]) showResult(r.box, results[i], e);
+    else if (left(e)) warn(e).onclick = () => runInBox(i, isSlow(e) ? limit(e) : undefined);
+    else if (run && !running.has(i)) runInBox(i);
+    else { r.box.innerHTML = ""; r.box.classList.remove("show"); delete r.box.dataset.status; }
+  }
+  const pick = i => { choose(i); history.replaceState(history.state, "", `#ex/${file}/${encodeURIComponent(list[i].name)}`); };
+  sel.onchange = () => pick(+sel.value);
+  prevB.onclick = () => cur > 0 && pick(cur - 1);
+  nextB.onclick = () => cur < list.length - 1 && pick(cur + 1);
+  choose(0, false);
+  galleries.set(file, name => { const i = list.findIndex(e => e.name === name); if (i >= 0) choose(i); return i >= 0; });
   let stopAll = false;
   const runAll = $(".runall", el);
   runAll.onclick = async () => {
@@ -406,11 +465,12 @@ async function examples(el) {
     for (const [i, e] of list.entries()) {
       if (stopAll) break;
       if (left(e)) continue;
-      running(rows[i]);
+      running.add(i); label(i); if (i === cur) block1();
       const res = await query(main, e.run);
-      if (res.stopped && stopAll) { rows[i].classList.remove("running"); $(".exr", rows[i]).textContent = ""; break; }
-      fill(rows[i], res, e); done++; if (res.correct) pass++;
-      score.textContent = `${pass}/${done} passed` + (notRun ? `, ${notRun} not run` : "");
+      if (res.stopped && stopAll) { running.delete(i); label(i); if (i === cur) block1(); break; }
+      record(i, res); done++; if (res.correct) pass++;
+      if (i === cur && r.value().trim().replace(/\.$/, "") === e.query.trim() && !r.busy()) showResult(r.box, res, e);
+      score.textContent = `${pass}/${done} correct` + (notRun ? `, ${notRun} not run` : "");
     }
     delete runAll.dataset.on; runAll.textContent = "Run all";
   };
@@ -690,9 +750,13 @@ for (const f of $$('figure.stepper')) stepper(f);
 const hero = $('.hero-art');
 if (hero) stepper(hero, { auto: true, loop: true, delay: 2200, capEl: $('.cap', hero), dim: true });
 $$('.runner').forEach(makeRunner);
-$$('.examples').forEach(examples);
+const galleryMade = new Map($$('.examples').map(el => [el.dataset.file, examples(el)]));
+const whenGallery = f => (galleryMade.get(f) ?? Promise.resolve()).then(() => galleries.get(f));
 $$('details.src').forEach(source);
 toc();
 namesInText();
 // an address #code/FILE/LINE shows that line of the full code of FILE
 { const p = codePlace(location.hash); if (p && sources.has(p.file)) { history.replaceState({ code: p }, ''); show(p.file, p.line); } }
+// an address #ex/FILE/NAME shows that example of the gallery of FILE
+{ const m = /^#ex\/([^/]+)\/(.+)$/.exec(location.hash);
+  if (m) whenGallery(m[1]).then(choose => { if (choose?.(decodeURIComponent(m[2]))) $(`.examples[data-file="${m[1]}"]`).scrollIntoView({ block: "start" }); }); }

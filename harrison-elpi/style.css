@@ -290,15 +290,22 @@ details.src + .editor-note { margin-top: .5rem; }
 .examples .eh h4 { margin: 0; }
 .examples .eh .sp { flex: 1; }
 .examples .score { font: 600 .8rem "Mono"; color: var(--muted); }
-/* the gallery: one block per example, one under the other: the whole query, the
-   whole answer (a long one scrolls in a block of its own), then the mark and the time */
-.exlist { display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
-.exlist.long { max-height: 40rem; overflow: auto; }
-.ex { display: flex; flex-direction: column; gap: 3px; flex: none;
-  padding: .5em .8em; border-top: 1px solid var(--rule); background: var(--bg); color: var(--ink2); cursor: pointer; font-size: .86rem; transition: background .15s; }
-.ex:first-child { border-top: 0; }
-.ex:hover { background: var(--sub-bg); }
-.ex.sel { box-shadow: inset 3px 0 0 var(--sub); }
+/* the gallery: one example at a time, chosen in a pull-down list (or with Previous and
+   Next); above it, its place and name; then the whole query, the whole answer (a long one
+   scrolls in a block of its own), then the mark and the time; the box to run it again under it */
+.expick { display: flex; align-items: center; gap: 8px; margin-bottom: .6rem; }
+.expick .exsel { flex: 1; min-width: 0; font: 500 .84rem "Text"; color: var(--ink); background: var(--card); border: 1px solid var(--rule);
+  border-radius: 8px; padding: .42em .6em; cursor: pointer; }
+.expick .exsel:hover { border-color: var(--muted); }
+.expick .exsel:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 1px; }
+.expick .exsel option { font: inherit; color: var(--ink); }
+.expick .exsel option.slow, .expick .exsel.slow { color: var(--bad); }
+.expick .exsel option.fail { color: var(--neg); }
+.expick .iconbtn { flex: none; white-space: nowrap; }
+.expick .iconbtn:disabled { opacity: .45; cursor: default; }
+.excur { border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.expos { padding: .4em .8em; background: var(--bg2); border-bottom: 1px solid var(--rule); font: 600 .78rem "Text"; color: var(--ink2); overflow-wrap: anywhere; }
+.ex { display: flex; flex-direction: column; gap: 3px; padding: .5em .8em; background: var(--bg); color: var(--ink2); font-size: .86rem; }
 .ex .exq { font: .8rem "Mono", ui-monospace, monospace; background: none; padding: 0; border-radius: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ex .exr { font: 500 .8rem "Mono"; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9.5rem; overflow: auto; }
 .ex .exr:empty { display: none; }
@@ -307,6 +314,7 @@ details.src + .editor-note { margin-top: .5rem; }
 .ex .exm .chip { overflow-wrap: anywhere; border-radius: 10px; }
 .ex .exm .time { white-space: nowrap; }
 .ex .exm .time { font: .72rem "Mono"; color: var(--muted); }
+.examples .runner { margin-top: .8rem; }
 .examples .runner[hidden] { display: none; }
 .ex.running .exr { color: var(--sub); animation: pulse 1s infinite; }
 
@@ -342,6 +350,9 @@ footer .card { background: var(--card); border-radius: var(--radius); box-shadow
   /* the bar of a gallery box is too narrow for the file name and both buttons */
   .examples .runner .bar .prog { display: none; }
   .runner .bar { gap: 8px; }
+  /* Previous and Next keep only their arrows */
+  .expick .iconbtn { padding: .35em .75em; }
+  .expick .iconbtn .w { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 /* discreet links to Wikipedia, for further reading only */
