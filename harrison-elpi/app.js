@@ -3,9 +3,9 @@
 // fresh one is started (it reloads the Elpi files, about a second).
 // The query boxes are Monaco editors (monaco/monaco.js, loaded after the page:
 // until then they are plain text areas), checked by Elpi's language server (lsp.js).
-import { highlight, withLines } from './hl.js?v=e5a70a4140';
-import { buildTrees, stepper } from './draw.js?v=e5a70a4140';
-import * as lsp from './lsp.js?v=e5a70a4140';
+import { highlight, withLines } from './hl.js?v=6b3303e81b';
+import { buildTrees, stepper } from './draw.js?v=6b3303e81b';
+import * as lsp from './lsp.js?v=6b3303e81b';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -33,7 +33,7 @@ function setStatus(text, cls) {
 let worker, ready, nextId = 1, current = null;
 const queue = [];
 function startWorker() {
-  worker = new Worker('worker.js?v=e5a70a4140');
+  worker = new Worker('worker.js?v=6b3303e81b');
   setStatus('Starting Elpi (WebAssembly)…', 'busy');
   ready = new Promise((res, rej) => {
     worker.onmessage = ev => {
@@ -304,6 +304,14 @@ const secs = t => t < 10 ? t.toFixed(1) + " s" : t < 120 ? Math.round(t) + " s" 
 // expected ones (Harrison's results, e.expect), which the page makes after the query.
 function verdict(r, e) {
   if (r.stopped) return { ok: false, text: r.msg || "stopped" };
+  // a query that succeeds or fails (e.harrison: "true" when Harrison's function
+  // returns true, kind "bool", or when Harrison's code succeeds, kind "run")
+  if (e.harrison && !r.msg && r.verdict) {
+    const did = (r.bindings[0] || "").startsWith("yes") ? "succeeds" : "fails";
+    const his = e.kind === "run" ? `Harrison's code ${e.harrison === "true" ? "succeeds" : "fails"}` : `Harrison's result ${e.harrison}`;
+    return r.correct ? { ok: true, text: e.kind === "run" ? `✓ ${did}, as Harrison's code does` : `✓ ${did}, as ${his}` }
+                     : { ok: false, text: `✗ ${did}, but ${his}` };
+  }
   if (r.correct) return { ok: true, text: "✓ succeeds, the answer is correct" };
   if (r.msg) return { ok: false, text: "✗ error" };
   if (r.verdict === "wrong") return { ok: false, text: "✗ wrong answer, expected " + e.expect };
@@ -311,8 +319,9 @@ function verdict(r, e) {
   return { ok: false, text: "✗ fails" };
 }
 // The values of the variables of a gallery query, as Prolog shows them ("true" when it has none).
-const values = r => r.bindings.length ? r.bindings.join(",  ") : r.ok ? "true" : "";
-// The gallery of the test examples of a file: one line per example, with its
+const values = r => r.bindings.length ? r.bindings.join("\n") : r.ok ? "true" : "";
+// The gallery of the test examples of a file: one line per example (a block: the
+// whole query, the whole answer, the mark, one under the other; style.css), with its
 // query in Prolog style (tools/queries.mjs: the results are variables) and,
 // once it has run, the values of its variables, then the mark in words: the
 // page compares the values with Harrison's results (kept in data/examples.json,
@@ -324,7 +333,9 @@ const values = r => r.bindings.length ? r.bindings.join(",  ") : r.ok ? "true" :
 // takes more than SLOW seconds natively (Elpi compiled, data/examples.json from the
 // logs of the tests) is shown in red with that time, and Run all leaves it out: in
 // the browser it is several times slower. A click shows a warning and a "Run
-// anyway" button (time limit LONG_LIMIT). The examples named in the attribute
+// anyway" button (time limit LONG_LIMIT). An example of tests/NAME-slow.elpi (not run by
+// the sources' test.sh) has its own words: e.line on the line, e.note in the warning,
+// and its own time limit, e.limit minutes. The examples named in the attribute
 // data-nobrowser="NAME|NAME" of the gallery give a wrong result or an error in the
 // browser only (data-why says why), and those of data-nojs (data-why-js) in the
 // JavaScript build of Elpi only: they are shown the same way, with that reason.
@@ -339,7 +350,7 @@ async function examples(el) {
   const slow = list.filter(isSlow).length, notRun = slow + nob.size;
   el.innerHTML = `<div class="eh"><h4>All ${list.length} test examples</h4><span class="score"></span><span class="sp"></span>` +
     `<button class="iconbtn runall">Run all</button></div>` +
-    `<p class="explain">${el.dataset.intro} Each line is the Elpi query of an example, its results as variables; run it (click it, or <b>Run all</b>) to see their values after the query. Then the page compares them with the results of Harrison\x27s programs: <i>✓ succeeds, the answer is correct</i>, or <i>✗ wrong answer</i> with the expected values, or <i>✗ fails</i> when the query has no solution. A click also opens the example in a box under the list, with what it printed, which you can change and run again.` +
+    `<p class="explain">${el.dataset.intro} Each line is the Elpi query of an example, its results as variables; run it (click it, or <b>Run all</b>) to see their values after the query. Then the page compares them with the results of Harrison\x27s programs: <i>✓ succeeds, the answer is correct</i>, or <i>✗ wrong answer</i> with the expected values, or <i>✗ fails</i> when the query has no solution. A query with no variable is a question: its answer is <i>yes (the query succeeds)</i> or <i>no (the query fails)</i>, compared with Harrison's result (<i>✓ fails, as Harrison's result false</i>) or with what Harrison's code does. A click also opens the example in a box under the list, with what it printed, which you can change and run again.` +
     (slow ? ` <span class="slowrule">${slow === 1 ? "One example, in red, takes" : `${slow} examples, in red, take`} more than ${SLOW} s natively (compiled Elpi; the time is on the line). In the browser they would take several times longer, so <b>Run all</b> leaves them out; click one, then run it anyway if you wish.</span>` : "") +
     [...new Set(list.filter(isNob).map(why))].map(w => { const k = list.filter(e => isNob(e) && why(e) === w).length;
       return ` <span class="slowrule">${k === 1 ? "One example, in red, does" : `${k} examples, in red, do`} not run here: ${w} <b>Run all</b> leaves ${k === 1 ? "it" : "them"} out.</span>`; }).join("") +
@@ -349,22 +360,24 @@ async function examples(el) {
   r.set(list[0].query);
   function warn(e) {
     r.box.innerHTML = isNob(e) ? `<div class="note slownote">This example does not run here: ${why(e)} <button class="iconbtn anyway">Run anyway</button></div>` :
+      e.note ? `<div class="note slownote">${e.note} If you run it anyway, the page waits for it up to ${limit(e) / 60000} minutes (Stop ends it). <button class="iconbtn anyway">Run anyway</button></div>` :
       `<div class="note slownote">This example takes ${secs(e.native)} natively (compiled Elpi). In the browser it is several times slower: it may take minutes, and the page waits for it (up to ${LONG_LIMIT / 60000} minutes; Stop ends it). <button class="iconbtn anyway">Run anyway</button></div>`;
     r.box.dataset.status = "slow"; r.box.classList.add("show");
     return $(".anyway", r.box);
   }
+  const limit = e => e.limit ? e.limit * 60000 : LONG_LIMIT;
   const rows = list.map(e => {
     const row = document.createElement("div");
     row.className = "ex" + (left(e) ? " slow" : ""); row.dataset.name = e.name;
     row.innerHTML = `<code class="exq"></code><span class="exr"></span><span class="exm"></span>`;
     $(".exq", row).textContent = e.query;
     row.title = [e.name + ": click to run it", e.q, e.why].filter(Boolean).join("\n");
-    if (isSlow(e)) $(".exm", row).innerHTML = `<span class="nt">${secs(e.native)} natively</span>`;
+    if (isSlow(e)) $(".exm", row).innerHTML = `<span class="nt">${esc(e.line ?? secs(e.native) + " natively")}</span>`;
     if (isNob(e)) $(".exm", row).innerHTML = `<span class="nt">not run here</span>`;
     row.onclick = async () => {
       rows.forEach(x => x.classList.remove("sel")); row.classList.add("sel");
       rb.hidden = false; r.set(e.query, e);
-      if (left(e)) warn(e).onclick = async () => { running(row); fill(row, await r.run(isSlow(e) ? LONG_LIMIT : undefined), e); };
+      if (left(e)) warn(e).onclick = async () => { running(row); fill(row, await r.run(isSlow(e) ? limit(e) : undefined), e); };
       else { running(row); fill(row, await r.run(), e); }
     };
     lines.append(row);
@@ -378,7 +391,7 @@ async function examples(el) {
     const v = verdict(res, e);
     row.classList.remove("pass", "fail"); row.classList.add(v.ok ? "pass" : "fail");
     const got = values(res), exr = $(".exr", row);
-    exr.textContent = got; exr.title = got;
+    exr.textContent = got;
     $(".exm", row).innerHTML = `<span class="chip ${v.ok ? "ok" : "err"}"></span>` +
       (res.stopped ? "" : `<span class="time">${res.ms < 1000 ? res.ms.toFixed(0) + " ms" : (res.ms / 1000).toFixed(1) + " s"}</span>`);
     $(".exm .chip", row).textContent = v.text;

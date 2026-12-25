@@ -8,8 +8,8 @@
 <link rel="preload" href="fonts/NotoSerif-VF.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="fonts/NotoSans-VF.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233b4cca%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22serif%22%3E%CE%BB%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=e5a70a4140">
-<script type="module" src="app.js?v=e5a70a4140"></script>
+<link rel="stylesheet" href="style.css?v=6b3303e81b">
+<script type="module" src="app.js?v=6b3303e81b"></script>
 </head>
 <body>
 
@@ -451,7 +451,7 @@
 <pre class="elpi" data-src="prop.elpi:176,182-184"></pre>
   <p>Clauses are kept as sets, and the CNF is simplified in two ways. A clause that contains both p and ¬p, such as {p, ¬p, q}, is always true: it is dropped. A clause that contains another clause of the set, such as {p, q} when {p} is there, says less than it: it is dropped too.</p>
   <div class="runner" data-main="prop-examples.elpi"><textarea>equivalent-forms [nnf, cnf, dnf] "¬(p ∧ (q ⇒ r))"</textarea></div>
-  <div class="examples" data-file="prop" data-intro="Truth tables decide whether small formulas are tautologies. The other examples print a formula, then its simplified form, its negation normal form, its disjunctive normal form or its conjunctive normal form."></div>
+  <div class="examples" data-file="prop" data-intro="Truth tables decide whether small formulas are tautologies. The other examples print a formula, then its simplified form, its negation normal form, its disjunctive normal form or its conjunctive normal form. <code>ascii-reads-as</code> and <code>equivalent-forms</code> are checks of the test file: they hold when the query succeeds."></div>
   <details class="src" data-file="prop.elpi"></details>
 </section>
 
@@ -599,7 +599,7 @@
   <p>The split is an Elpi "or" (<code>;</code>): first assume P, and if that fails, assume its negation. The second case runs only if the first one fails.</p>
   <div class="runner" data-main="dp-examples.elpi"><textarea>dpll-on [["p", "q"], ["¬p", "q"], ["p", "¬q"], ["¬p", "¬q"]]</textarea></div>
   <p class="explain"><code>dpll Cls</code> succeeds when some valuation makes all the clauses Cls true, and fails otherwise. <code>dpll-on</code> takes the clauses as lists of literals, prints them and runs <code>dpll</code>. The four clauses of the drawing are unsatisfiable. Remove one of them to get a satisfiable set. <code>dplltaut F</code> proves that F is a tautology by showing that the definitional CNF of ¬F is unsatisfiable; the examples below use it on the formula that says that 11 is prime.</p>
-  <div class="examples" data-file="dp" data-nojs="dptaut (ramsey 3 3 6)" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="First definitional CNF: each example prints the clauses, with the new variables named p_1, p_2, … Then the Davis–Putnam and DPLL procedures decide whether formulas are tautologies, among them the prime and Ramsey formulas of chapter 3."></div>
+  <div class="examples" data-file="dp" data-nojs="dptaut (ramsey 3 3 6)" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="First definitional CNF: each example prints the clauses, with the new variables named p_1, p_2, … Then the Davis–Putnam and DPLL procedures decide whether formulas are tautologies, among them the prime and Ramsey formulas of chapter 3. The lines on lists of formulas (<code>dp-tautologies</code>, <code>same-satisfiability</code>…) are checks of the test file: they hold when the query succeeds."></div>
   <details class="src" data-file="dp.elpi"></details>
 </section>
 
@@ -848,7 +848,7 @@
 <pre class="elpi" data-src="unif.elpi:17,21"></pre>
   <div class="runner" data-main="unif-examples.elpi"><textarea>unifier [pr "f(x, g(y))" "f(f(z), w)"]</textarea></div>
   <p class="explain">This is the first table. <code>unifier</code> takes the pairs of terms to make equal, turns their variables into Elpi variables and runs <code>unify</code>. It prints the unifier: x := f(z) and w := g(y). Replace the right side by <code>"f(y, x)"</code> to see the occurs check fail, as in the second table.</p>
-  <div class="examples" data-file="unif" data-intro="Systems of equations between terms. Each example prints the most general unifier, or says that there is none, for example when a variable would have to contain itself (occurs check)."></div>
+  <div class="examples" data-file="unif" data-intro="Systems of equations between terms. Each example prints the most general unifier, or says that there is none, for example when a variable would have to contain itself (occurs check). <code>unifier-of Ps U Ts</code>, a predicate of this page, unifies the pairs Ps and gives the unifier U as text (x := t, …) and the unified terms."></div>
   <details class="src" data-file="unif.elpi"></details>
 </section>
 
@@ -908,7 +908,7 @@
 <pre class="elpi" data-src="tableaux.elpi:69-73"></pre>
   <div class="runner" data-main="tableaux-examples.elpi"><textarea>proved-by tab "(∀x. P(x) ∨ Q(x)) ⇒ ∃x. P(x) ∨ Q(x)"</textarea></div>
   <p class="explain"><code>proved-by tab</code> reads the formula F and runs <code>tab F N</code>, which proves F and gives N, the number of ∀ rules used: 2, as in the drawing. The file also has Prawitz's procedure, an older method: it makes more and more copies of the formula, and looks for one unifier that makes them contradictory.</p>
-  <div class="examples" data-file="tableaux" data-intro="Problems from Pelletier's list and others, proved by tableaux. <code>prawitz</code> prints the number of copies of the formula it needed; <code>tab</code> prints the bound on ∀ rules that was enough; <code>splittab</code> first splits the negation into parts, each refuted on its own."></div>
+  <div class="examples" data-file="tableaux" data-intro="Problems from Pelletier's list and others, proved by tableaux. <code>prawitz</code> prints the number of copies of the formula it needed; <code>tab</code> prints the bound on ∀ rules that was enough; <code>splittab</code> first splits the negation into parts, each refuted on its own. The search depth: <code>splittab</code> tries the bounds 0, 1, 2, … on the number of ∀ rules (fresh variables) and stops at the first that works; its answer says, for each part, at which bound it was refuted."></div>
   <details class="src" data-file="tableaux.elpi"></details>
 </section>
 
@@ -1039,7 +1039,7 @@ elpi-prolog Rs G E2, show-equations "Elpi itself" E2</textarea></div>
   <p>Clause 1 fails when the budget is used up. Clause 2 fails when the goal G is the same as one of its ancestors: that path would go round in a loop. Clause 3 is the ancestor rule: G is proved if an ancestor A is its opposite, after unification (<code>complementary G A</code>). Clause 4 is a Prolog step: take a rule <code>contra G Asms K</code>, take K from the budget (one unit for each condition), add G as an ancestor, and prove the conditions Asms. <code>mexpands</code> proves a list of goals, sharing the budget between the two halves of the list.</p>
   <div class="runner" data-main="meson-examples.elpi"><textarea>proved-by meson "(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)"</textarea></div>
   <p class="explain"><code>proved-by meson</code> reads the formula F and runs <code>meson F Ns</code>, which proves F. The negation of F may split into several independent parts, each refuted on its own; Ns lists, for each part, the smallest budget (depth) that is enough to refute it. Here there is one part, refuted with a budget of 2.</p>
-  <div class="examples" data-file="meson" data-intro="Problems proved by MESON (model elimination). Each example prints, for each part of its negation, the size of the proof that refutes it."></div>
+  <div class="examples" data-file="meson" data-intro="Problems proved by MESON (model elimination). The search depth: MESON tries the bounds 0, 1, 2, … on the number of steps of the proof and stops at the first that works; the answer says, for each part of its negation, at which bound its proof was found."></div>
   <details class="src" data-file="meson.elpi"></details>
 </section>
 
@@ -1077,7 +1077,7 @@ elpi-prolog Rs G E2, show-equations "Elpi itself" E2</textarea></div>
   <div class="runner" data-main="equal-examples.elpi"><textarea>F = {parse "a = b ⇒ f(a) = f(b)"}, G = {equalitize F},
 show-formula "equalitize" G, meson G Ds</textarea></div>
   <p class="explain">The query prints the formula with its equality axioms in front: reflexivity, transitivity and the congruence of f. Then MESON proves it, with a proof of size Ds = [2]. Try <code>function-congruence (pr "g" 3) As</code>: the congruence axiom of a function g with three arguments.</p>
-  <div class="examples" data-file="equal" data-intro="The congruence axioms of a few symbols, then equalitize on three problems with equality (one from Dijkstra's notes, ewd; Wishnu's problem; and a congruence-closure problem), each proved by MESON with the proof sizes of Harrison's program, and a formula without equality, which is left as it is."></div>
+  <div class="examples" data-file="equal" data-intro="The congruence axioms of a few symbols, then equalitize on three problems with equality (one from Dijkstra's notes, ewd; Wishnu's problem; and a congruence-closure problem), each proved by MESON with the proof sizes of Harrison's program, and a formula without equality, which is left as it is. The search depth: MESON tries the bounds 0, 1, 2, … on the number of steps of the proof and stops at the first that works; the answer says, for each case of the negation, at which bound its proof was found."></div>
   <details class="src" data-file="equal.elpi"></details>
 </section>
 
@@ -1284,7 +1284,7 @@ show-formula "equalitize" G, meson G Ds</textarea></div>
   <p class="explain">The query prints the critical pairs of the equation with itself, then the input, the order of the symbols (g &lt; f: f is the bigger one) and the completed system. The first critical pair is the one of the drawing, written the other way round and with x1 for x. The second one has the same term on both sides: it comes from the rule overlapping itself at the top.</p>
   <p>The best-known example: the three axioms of groups (1 * x = x, i(x) * x = 1, and associativity) complete to ten rules. Rewriting with these ten rules decides every equation between group expressions: two expressions are equal exactly when they have the same normal form.</p>
   <div class="runner" data-main="completion-examples.elpi"><textarea>completion-of ["1", "*", "i"] ["1 * x = x", "i(x) * x = 1", "(x * y) * z = x * y * z"]</textarea></div>
-  <div class="examples" data-file="completion" data-intro="The path order on terms, critical pairs, and Knuth–Bendix completion. Each completion example prints the input equations, the order of the symbols, and the rules obtained."></div>
+  <div class="examples" data-file="completion" data-intro="The path order on terms, critical pairs, and Knuth–Bendix completion. Each completion example prints the input equations, the order of the symbols, and the rules obtained. <code>lpo-greater-with Ws S T</code>, <code>unreduced-completion</code> and <code>rewrites-with</code> are predicates of this page: the lexicographic path order with the symbols Ws (smallest first), completion without interreduction, and rewriting with a list of rules, as the tests use them."></div>
   <details class="src" data-file="completion.elpi"></details>
 </section>
 
@@ -1307,7 +1307,7 @@ show-formula "equalitize" G, meson G Ds</textarea></div>
 <pre class="elpi" data-src="eqelim.elpi:80-82,97-100"></pre>
   <div class="runner" data-main="eqelim-examples.elpi"><textarea>proves "bmeson" bmeson "(∀x. f(x) ⇒ g(x)) ∧ (∃x. f(x)) ∧ (∀x y. g(x) ∧ g(y) ⇒ x = y) ⇒ ∀y. g(y) ⇒ f(y)" Ns</textarea></div>
   <p class="explain">Dijkstra's small problem ewd: if every f is a g, some f exists, and there is at most one g, then every g is an f. <code>proves</code> prints the formula, and Ns is the list of the MESON depths, one per part of the negation: here [9], as with Harrison's code. Replace <code>bmeson</code> by <code>emeson</code> (MESON with the equality axioms of chapter 17): it needs depth 6.</p>
-  <div class="examples" data-file="eqelim" data-intro="The E-, S- and T-modifications and Brand's transformation of one clause, then MESON on Brand's clauses (bmeson) and on the equality axioms (emeson); each example prints the depths found."></div>
+  <div class="examples" data-file="eqelim" data-intro="The E-, S- and T-modifications and Brand's transformation of one clause, then MESON on Brand's clauses (bmeson) and on the equality axioms (emeson); each answer says the depths found. The search depth: MESON tries the bounds 0, 1, 2, … on the number of steps of the proof and stops at the first that works; the answer says, for each case of the negation, at which bound its proof was found."></div>
   <details class="src" data-file="eqelim.elpi"></details>
 </section>
 
@@ -1348,7 +1348,7 @@ show-formula "equalitize" G, meson G Ds</textarea></div>
 <pre class="elpi" data-src="decidable.elpi:184-185,189-192,199-203"></pre>
   <div class="runner" data-main="decidable-examples.elpi"><textarea>decides decide-fmp "(∀x y z. R(x,y) ∧ R(y,z) ⇒ R(x,z)) ⇒ ∀x. R(x,x)" ff</textarea></div>
   <p class="explain">A transitive relation need not be reflexive. MESON finds no proof at depth 1, and the search finds a countermodel with one element, where R is false: the query prints that the formula is not valid. Change <code>ff</code> to <code>tt</code> and the formula to <code>"(∀x y. R(x,y) ∨ R(y,x)) ⇒ ∀x. R(x,x)"</code>: MESON proves it.</p>
-  <div class="examples" data-file="decidable" data-intro="The Skolemised negation of Łoś's example, the AE fragment (one formula not valid), miniscoping and Wang's procedure, the valid syllogisms printed in English, decide_fmp and decide_monadic, and MESON on three equivalences of the book."></div>
+  <div class="examples" data-file="decidable" data-intro="The Skolemised negation of Łoś's example, the AE fragment (one formula not valid), miniscoping and Wang's procedure, the valid syllogisms printed in English, decide_fmp and decide_monadic, and MESON on three equivalences of the book. The search depth: MESON tries the bounds 0, 1, 2, … on the number of steps of the proof and stops at the first that works; the answer says, for each case of the negation, at which bound its proof was found. <code>los-skolem</code> is a check of the test file: the Skolemised negation of Łoś's formula has 4 constants and no other function."></div>
   <details class="src" data-file="decidable.elpi"></details>
 </section>
 
@@ -1438,7 +1438,7 @@ print {pp {integer-qelim {parse "∃x. 2 * x = y + 1"}}}</textarea></div>
   <p>A case split runs the two goals Kz and Kn, each under its own assumption, and joins the two results.</p>
 <pre class="elpi" data-src="complex.elpi:172-175"></pre>
   <div class="runner" data-main="complex-examples.elpi"><textarea>print {pp {complex-qelim {parse "∀a x. a^2 = 2 ∧ x^2 + a * x + 1 = 0 ⇒ x^4 + c = 0"}}}</textarea></div>
-  <div class="examples" data-file="complex" data-nojs="complex_qelim 31|complex_qelim 42" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="The examples of complex.ml: formulas about complex numbers, each with the formula without quantifiers that it is equivalent to; polytest checks identities of polynomials; the last two (big 1 and big 3) need numbers of 72 and 67 bits, past even the 63 bits of Elpi on a computer, computed exactly with the big integers of chapter 26."></div>
+  <div class="examples" data-file="complex" data-nojs="complex_qelim 31|complex_qelim 42" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="The examples of complex.ml: formulas about complex numbers, each with the formula without quantifiers that it is equivalent to; polytest checks identities of polynomials; the last three (big 1, big 2 and big 3, the second and third inspired by Cardano's formula) need numbers of 72, 635 and 67 bits, past even the 63 bits of Elpi on a computer, computed exactly with the big integers of chapter 26; big 2 (tests/complex-slow.elpi) is too slow for the test run of the sources, but you can run it here. <code>poly-normal S N</code>, a predicate of this page, gives the normal form N of the difference of the two sides of the identity S (Harrison's polytest checks that it is 0)."></div>
   <details class="src" data-file="complex.elpi"></details>
 </section>
 
@@ -1455,7 +1455,7 @@ print {pp {integer-qelim {parse "∃x. 2 * x = y + 1"}}}</textarea></div>
   <p>One cost of Elpi met here: while a choice point is left, Elpi keeps every binding on its trail, so all intermediate results stay in memory. The case split is indexed so that no clause is left to try: the largest example then takes 63 MB instead of more than 4 GB.</p>
   <div class="runner" data-main="real-examples.elpi"><textarea>print {pp {real-qelim {parse "∃x. x^3 - x^2 + x - 1 = 0"}}},
 print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
-  <div class="examples" data-file="real" data-nojs="real_qelim 6" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="The examples of real.ml: formulas about real numbers, each with the formula without quantifiers that it is equivalent to; the last one is the largest, a property of groups (grp)."></div>
+  <div class="examples" data-file="real" data-nojs="real_qelim 6" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="The examples of real.ml: formulas about real numbers, each with the formula without quantifiers that it is equivalent to; the last one is the largest, a property of groups (grp). <code>grp-example</code> is a check of the test file: real_qelim on the axioms of groups completed by Knuth-Bendix gives true."></div>
   <details class="src" data-file="real.elpi"></details>
 </section>
 
@@ -1560,7 +1560,7 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
   <p>Formulas use Elpi binders, so the kernel works up to the names of bound variables: modus ponens compares formulas with <code>==</code>, which does not look at those names. The axioms with a quantifier take the body as a function, so Harrison's side conditions on names (x does not occur in p, in p ⇒ ∀x. p) hold by construction.</p>
   <div class="runner" data-main="lcf-examples.elpi"><textarea>lcf (sigma Th\ modusponens {axiom-iffimp1 top (bot --> bot)} {axiom-true} Th, print {pp-thm Th})</textarea></div>
   <p class="explain">The query runs inside <code>lcf</code>, and the theorem Th is a variable made there (<code>sigma Th\</code>): a variable of the query itself, made outside, could not hold it. It prints <code>|- ⊤ ⇒ ⊥ ⇒ ⊥</code>, the example above. Try <code>lcf (sigma Th\ modusponens {axiom-addimp top bot} {axiom-eqrefl (fvar "x")} Th)</code>: the second theorem, x = x, is not the antecedent ⊤ of the first, so the rule fails and there is no solution. And <code>lcf (sigma T Mk Th\ axiom-eqrefl (fvar "x") T, name T Mk [_], name Th Mk [bot], print {pp-thm Th})</code> prints <code>|- ⊥</code>: the loophole.</p>
-  <div class="examples" data-file="lcf" data-intro="lcf.ml has no examples: these are each rule of the kernel on an instance, checked against the conclusion written in Harrison's comment, then what the kernel refuses (a theorem that does not match, a variable for a theorem, an unknown in an axiom, a rule used outside lcf, a theorem bound outside lcf), and last a test that the loophole of name is there."></div>
+  <div class="examples" data-file="lcf" data-intro="lcf.ml has no examples: these are each rule of the kernel on an instance, checked against the conclusion written in Harrison's comment, then what the kernel refuses (a theorem that does not match, a variable for a theorem, an unknown in an axiom, a rule used outside lcf, a theorem bound outside lcf), and last a test that the loophole of name is there. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel. <code>outside-fails</code> and <code>escape-fails</code> are checks of the test file: no theorem can be made, or kept, outside the kernel."></div>
   <details class="src" data-file="lcf.elpi"></details>
 </section>
 
@@ -1578,7 +1578,7 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 <pre class="elpi" data-src="lcfprop.elpi:272-274"></pre>
   <div class="runner" data-main="lcfprop-examples.elpi"><textarea>lcf (sigma Th\ lcftaut {parse "(p ⇒ q) ∨ (q ⇒ p)"} Th, print {pp-thm Th})</textarea></div>
   <p class="explain">The query prints the theorem <code>|- (p ⇒ q) ∨ (q ⇒ p)</code>, made by the kernel inside <code>lcf</code>. Try <code>lcf (sigma Th\ imp-refl {parse "p ∧ q"} Th, print {pp-thm Th})</code> for one derived rule on its own; with a formula that is not a tautology, <code>lcftaut</code> fails.</p>
-  <div class="examples" data-file="lcfprop" data-intro="The three lcftaut examples of lcfprop.ml: each gives a theorem whose conclusion is the formula. The 17 propositional problems of lcffol.ml are in the gallery of chapter 37."></div>
+  <div class="examples" data-file="lcfprop" data-intro="The three lcftaut examples of lcfprop.ml: each gives a theorem whose conclusion is the formula. The 17 propositional problems of lcffol.ml are in the gallery of chapter 37. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel."></div>
   <details class="src" data-file="lcfprop.elpi"></details>
 </section>
 
@@ -1594,7 +1594,7 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 <pre class="elpi" data-src="folderived.elpi:123-125,135-138"></pre>
   <div class="runner" data-main="folderived-examples.elpi"><textarea>lcf (sigma Th\ ispec {parset "f(a)"} {parse "∀x. P(x) ⇒ Q(x, y)"} Th, print {pp-thm Th})</textarea></div>
   <p class="explain">The query prints <code>|- (∀x1. P(x1) ⇒ Q(x1,y)) ⇒ P(f(a)) ⇒ Q(f(a),y)</code>, the example above (the printer names the bound variable x1). Try <code>lcf (sigma Th\ eq-sym {parset "s"} {parset "t"} Th, print {pp-thm Th})</code>, the symmetry of equality.</p>
-  <div class="examples" data-file="folderived" data-intro="The examples of folderived.ml: congruence, isubst and ispec, some where a bound variable must be renamed. Each gives a theorem whose conclusion is Harrison's, up to the names of bound variables."></div>
+  <div class="examples" data-file="folderived" data-intro="The examples of folderived.ml: congruence, isubst and ispec, some where a bound variable must be renamed. Each gives a theorem whose conclusion is Harrison's, up to the names of bound variables. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel."></div>
   <details class="src" data-file="folderived.elpi"></details>
 </section>
 
@@ -1611,7 +1611,7 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 <pre class="elpi" data-src="lcffol.elpi:115-118,307-309"></pre>
   <div class="runner" data-main="lcffol-examples.elpi"><textarea>lcf (sigma Th\ lcffol-depth {parse "∃y. ∀x. P(y) ⇒ P(x)"} N Th, print "depth" N ":" {pp-thm Th})</textarea></div>
   <p class="explain">The query prints the depth, 2, and the theorem. The depth N is a number, so it can leave <code>lcf</code>; the theorem cannot. Try <code>(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)</code> in its place.</p>
-  <div class="examples" data-file="lcffol" data-intro="All the examples of lcffol.ml: the 17 propositional problems of Pelletier's list by lcftaut (chapter 35), then the first-order ones by lcffol, from p18 to p60, Gilmore's examples and others. Each gives a theorem with the input as conclusion, found at Harrison's depth."></div>
+  <div class="examples" data-file="lcffol" data-intro="All the examples of lcffol.ml: the 17 propositional problems of Pelletier's list by lcftaut (chapter 35), then the first-order ones by lcffol, from p18 to p60, Gilmore's examples and others. Each gives a theorem with the input as conclusion, found at Harrison's depth. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel. <code>lcffol-proves S Depth Proved</code>, a predicate of this page, runs <code>lcffol-depth</code> on S in the kernel and gives the depth of the search and the conclusion of the theorem."></div>
   <details class="src" data-file="lcffol.elpi"></details>
 </section>
 
@@ -1630,7 +1630,7 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
   <p>The tactics are <code>pred</code>, not <code>func</code>: Elpi's determinacy checker does not follow functions stored in data. Harrison's interactive commands (set a goal, apply a tactic, go back) keep the current goal in a global variable; Elpi has none, and they are not ported.</p>
   <div class="runner" data-main="tactics-examples.elpi"><textarea>lcf (sigma Th\ prove {parse "p ∧ q ⇒ q ∧ p"} [imp-intro-tac "a", conj-intro-tac, auto-tac by ["a"], auto-tac by ["a"]] Th, print {pp-thm Th})</textarea></div>
   <p class="explain">The example above, with four tactics. The query prints the theorem <code>|- p ∧ q ⇒ q ∧ p</code>. A declarative proof of the same kind: <code>lcf (sigma Th\ prove {parse "(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)"} [assume [pr "h" {parse "∀x. P(x) ⇒ Q(x)"}, pr "pa" {parse "P(a)"}], conclude {parse "Q(a)"} by ["h", "pa"], qed] Th, print {pp-thm Th})</code>.</p>
-  <div class="examples" data-file="tactics" data-intro="The proofs of tactics.ml: the goal-by-goal example, the same as a packaged proof, Dijkstra's ewd954 as a declarative proof, then further examples (nested proofs, lemma, cases, consider). Each gives a theorem whose conclusion is the goal."></div>
+  <div class="examples" data-file="tactics" data-intro="The proofs of tactics.ml: the goal-by-goal example, the same as a packaged proof, Dijkstra's ewd954 as a declarative proof, then further examples (nested proofs, lemma, cases, consider). Each gives a theorem whose conclusion is the goal. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel."></div>
   <details class="src" data-file="tactics.elpi"></details>
 </section>
 
@@ -1653,7 +1653,7 @@ Claim = {pp F_}, Depths = {meson F_},
 Sentence = {diag-string "the diagonal of x is not provable"},
 Prime31 = {dholds [] {prime-form 31}}, Prime33 = {dholds [] {prime-form 33}}</textarea></div>
   <p class="note"><b>Claim</b> is the core of Gödel's first theorem, as the book states it: if G says "G is not provable" (True(G) ⇔ ¬|--(G), where |-- reads "is provable"), G is a Π<sub>1</sub> sentence, a Σ<sub>1</sub> sentence is provable exactly when it is true, and the negation of a Π<sub>1</sub> sentence is Σ<sub>1</sub>, then G is provable exactly when its negation is. <b>Depths</b> = [5, 5] says that MESON (chapter 15) proved it, both directions at depth 5: so a consistent system, which cannot prove both G and ¬G, proves neither, and G, which says it is not provable, is true. <b>Sentence</b> is such a G built by diagonalisation: it speaks of the diagonal of the quoted text, which is the sentence itself; <b>Prime31</b> and <b>Prime33</b> are the decision procedure for bounded sentences at work ("31 is prime" is true, "33 is prime" is false): bounded sentences can be decided by computation, which is why the true Σ<sub>1</sub> sentences are provable in Robinson arithmetic.
-  <div class="examples" data-file="limitations" data-intro="The examples of limitations.ml, in order: Gödel numbers, diagonalisation, the evaluation of bounded sentences (is 101 prime?), the classes Σ and Π, Turing machines, Robinson arithmetic with proofs checked by the kernel of chapter 32, and the two incompleteness theorems as the book states them."></div>
+  <div class="examples" data-file="limitations" data-intro="The examples of limitations.ml, in order: Gödel numbers, diagonalisation, the evaluation of bounded sentences (is 101 prime?), the classes Σ and Π, Turing machines, Robinson arithmetic with proofs checked by the kernel of chapter 32, and the two incompleteness theorems as the book states them. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel. The robinson line is a check of the test file: in the kernel, it proves robinson_thm, three inequalities (rob_ne) and a sigma_prove example, and compares them with Harrison's theorems."></div>
   <details class="src" data-file="limitations.elpi"></details>
 </section>
 

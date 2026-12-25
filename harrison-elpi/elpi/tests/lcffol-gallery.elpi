@@ -4,10 +4,39 @@ accumulate lcffol-examples.
 % Predicates of the gallery queries (Prolog style: the results are variables),
 % added to every test file by tools/extract.mjs (tests/NAME-gallery.elpi).
 
-% R is tt when the goal G succeeds, ff when it fails (in a search of its own,
-% as the tests' alone-test and answers).
-pred succeeds (pred) -> bool.
-succeeds G R :- std.findall (G, !) L, if (L = []) (R = ff) (R = tt).
+% The list of search bounds returned by a prover that refutes each case of the
+% negation of its goal separately by iterative deepening (meson, splittab,
+% bmeson...), in words: [] when simplification alone proves the goal, else the
+% number of cases and the bound at which each one was found.
+func depths->string list int -> string.
+depths->string [] "proved by simplification alone, no search" :- !.
+depths->string [N] S :- !, S is "proved: 1 case, found at search depth " ^ {std.any->string N}.
+depths->string Ns S :- std.length Ns K, std.map Ns std.any->string Ts, std.rev Ts [Last | Rs],
+  std.string.concat ", " {std.rev Rs} Init,
+  S is "proved: " ^ {std.any->string K} ^ " cases, found at search depths " ^ Init ^ " and " ^ Last.
+
+% Numbers of the answers in words.
+% "N thing" or "N things"
+func count->string int, string, string -> string.
+count->string 1 One _ S :- !, S is "1 " ^ One.
+count->string N _ Many S :- S is {std.any->string N} ^ " " ^ Many.
+% Harrison's printed booleans: true, false
+func bool->string bool -> string.
+bool->string tt "true" :- !.
+bool->string ff "false".
+% gilmore, davisputnam...: the number of ground instances tried
+func tried->string int -> string.
+tried->string N S :- S is "proved after trying " ^ {count->string N "ground instance" "ground instances"}.
+% the bound of an iterative deepening search (tab, hornprove, lcffol)
+func depth->string int -> string.
+depth->string N S :- S is "proved, found at search depth " ^ {std.any->string N}.
+% prawitz: the number of copies of the formula
+func copies->string int -> string.
+copies->string N S :- S is "proved with " ^ {count->string N "copy" "copies"} ^ " of the formula".
+% Stålmarck's method: the saturation level (-1: simplification alone)
+func level->string int -> string.
+level->string N "proved by simplification alone" :- N < 0, !.
+level->string N S :- S is "proved by " ^ {std.any->string N} ^ "-saturation".
 
 % F is the conclusion of the theorem made by the rule R in the kernel (as the
 % tests' thm-of; the theorem itself cannot leave lcf, its conclusion can).
