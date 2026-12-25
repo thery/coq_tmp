@@ -41,6 +41,7 @@ tests/IConnProp.v
 tests/FCheck.v
 tests/Nano.v
 tests/NanoPelletier.v
+tests/NanoMono.v
 tests/NanoI.v
 tests/NanoIProblems.v
 tests/NanoIFO.v

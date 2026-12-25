@@ -11,9 +11,11 @@ Makefile.rocq: _RocqProject
 # resolve nano's accumulate directives, the files are put together: nano
 # (with lists, shared with nanoi), the translation tofcheck (with fform,
 # shared with toficheck) and the Rocq-Elpi code shared by the tactics
-# (rocq-terms, rocq-xform).
+# (rocq-terms, rocq-xform), and the monomorphisation of the facts
+# (prep/mono, shared with meson).
 nanocheck/nano_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nano-core.elpi $(NANO)/nano.elpi \
-  $(NANO)/fform.elpi nanocheck/tofcheck.elpi nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi
+  $(NANO)/fform.elpi nanocheck/tofcheck.elpi nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi \
+  prep/mono.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # The same for the tactic nanoi (MesonNanoI.v): nanoi, the translation of

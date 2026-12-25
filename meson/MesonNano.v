@@ -393,21 +393,41 @@ replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
 
 % [domains-of A Ds0 Ds]: Ds is Ds0 with the types of the quantified
 % variables and of the equalities of A (the sorts), in order of
-% appearance.
+% appearance, and the types of the arguments of its atoms that have a
+% bound variable and are not one ([[:: s]], [mem s] for a bound s: an
+% instance of a polymorphic fact, prep/mono.elpi, may have them).
 pred domains-of term, list term -> list term.
-domains-of {{ @eq lp:T _ _ }} L0 L :- !, add-domain T L0 L.
-domains-of {{ ~ lp:A }} L0 L :- !, domains-of A L0 L.
-domains-of {{ lp:A /\ lp:B }} L0 L :- !, domains-of A L0 L1, domains-of B L1 L.
-domains-of {{ lp:A \/ lp:B }} L0 L :- !, domains-of A L0 L1, domains-of B L1 L.
-domains-of {{ lp:A <-> lp:B }} L0 L :- !, domains-of A L0 L1, domains-of B L1 L.
-domains-of {{ @ex lp:T lp:P }} L0 L :- !, add-domain T L0 L1,
+domains-of A L0 L :- domains-in [] A L0 L.
+
+% [domains-in Bs A Ds0 Ds]: the same, Bs the variables bound in A.
+pred domains-in list term, term, list term -> list term.
+domains-in Bs {{ @eq lp:T lp:X lp:Y }} L0 L :- !, add-domain T L0 L1, arg-domains Bs [X, Y] L1 L.
+domains-in Bs {{ ~ lp:A }} L0 L :- !, domains-in Bs A L0 L.
+domains-in Bs {{ lp:A /\ lp:B }} L0 L :- !, domains-in Bs A L0 L1, domains-in Bs B L1 L.
+domains-in Bs {{ lp:A \/ lp:B }} L0 L :- !, domains-in Bs A L0 L1, domains-in Bs B L1 L.
+domains-in Bs {{ lp:A <-> lp:B }} L0 L :- !, domains-in Bs A L0 L1, domains-in Bs B L1 L.
+domains-in Bs {{ @ex lp:T lp:P }} L0 L :- !, add-domain T L0 L1,
   (P = fun N _ B, ! ; N = `x`, B = x\ app [P, x]),
-  @pi-decl N T x\ domains-of (B x) L1 L.
-domains-of (prod N A B) L0 L :- (is-prop A ; sort? A), !,
-  domains-of A L0 L1, @pi-decl N A x\ domains-of (B x) L1 L.
-domains-of (prod N T B) L0 L :- !, add-domain T L0 L1,
-  @pi-decl N T x\ domains-of (B x) L1 L.
-domains-of _ L L.
+  @pi-decl N T x\ domains-in [x|Bs] (B x) L1 L.
+domains-in Bs (prod N A B) L0 L :- (is-prop A ; sort? A), !,
+  domains-in Bs A L0 L1, @pi-decl N A x\ domains-in Bs (B x) L1 L.
+domains-in Bs (prod N T B) L0 L :- !, add-domain T L0 L1,
+  @pi-decl N T x\ domains-in [x|Bs] (B x) L1 L.
+domains-in Bs (app [_|As]) L0 L :- !, arg-domains Bs As L0 L.
+domains-in _ _ L L.
+
+% [arg-domains Bs As Ds0 Ds]: Ds0 with the types of the arguments As (and
+% of their arguments) that have a variable of Bs and are not one.
+pred arg-domains list term, list term, list term -> list term.
+arg-domains Bs As L0 L :- std.fold As L0 (arg-domain Bs) L.
+
+pred arg-domain list term, term, list term -> list term.
+arg-domain Bs A L L :- not (std.exists Bs (b\ occurs b A)), !.
+arg-domain Bs (app [_|As] as A) L0 L :- coq.typecheck A T ok,
+  not (is-prop T ; coq.reduction.lazy.whd T (prod _ _ _)),
+  not (std.exists Bs (b\ occurs b T)), !,
+  add-domain T L0 L1, arg-domains Bs As L1 L.
+arg-domain _ _ L L.
 
 pred add-domain term, list term -> list term.
 add-domain T L L :- sort? T, !.
@@ -530,6 +550,25 @@ constant-constructor T X :-
 
 % ------------------------------------------------------- the tactic
 
+% [nano-no-instance H]: the fact H has type parameters and no instance
+% (prep/mono.elpi): an error naming its first parameter.
+pred nano-no-instance term.
+nano-no-instance H :- coq.typecheck H S ok, prep-mono-first-param S N T,
+  coq.error "nano: no instance found for the parameter" {coq.name->id N} ":" {coq.term->string T}
+    "of the fact" {coq.term->string H} "(no type of the goal or of the other facts matches it)".
+
+% [nano-inner-param Who S]: S (the goal or a fact, described by Who) has no
+% type parameter left (a [forall T : Type] or a structure under a
+% connective or after a binder): an error naming it otherwise.
+pred nano-inner-param string, term.
+nano-inner-param Who S :- prep-mono-inner-param S N T, !,
+  coq.error "nano:" Who "quantifies over" {coq.name->id N} ":" {coq.term->string T}
+    "(a type parameter, not a first-order quantifier); only the type parameters at the head of a fact are instantiated".
+nano-inner-param _ _.
+
+pred nano-inner-param-fact term, term.
+nano-inner-param-fact H A :- coq.term->string H SH, nano-inner-param {calc ("the fact " ^ SH)} A.
+
 % A goal [forall x : S, A] with S a sort ([forall p : Prop, ..], [forall
 % T : Type, ..]) is not first order: x is introduced first.
 pred intro-solve term, goal -> list sealed-goal.
@@ -551,8 +590,11 @@ domain-clauses Ds Cs :- std.map Ds (d\ c\ c = rq-domain d) Cs.
 solve (goal _ _ Ty _ _ as G) GL :-
   coq.reduction.lazy.whd Ty (prod _ A _), sort? A, !, intro-solve A G GL.
 solve (goal Ctx _ Ty _ Args as G) GL :-
-  std.map Args (a\ h\ a = trm h) Hs0,
+  std.map Args (a\ h\ a = trm h) Hs00,
+  % the facts with type parameters replaced by their instances (prep/mono.elpi)
+  prep-mono Ty Hs00 Hs0 Ms, std.forall Ms nano-no-instance,
   std.map Hs0 (h\ a\ coq.typecheck h a ok) As0,
+  nano-inner-param "the goal" Ty, std.forall2 Hs0 As0 nano-inner-param-fact,
   rq-premises As0 Ty Form0,
   domains-of Form0 [] Ds0,
   (Ds0 = [] , Ds = [{{ unit }}] ; Ds = Ds0), !,

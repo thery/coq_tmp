@@ -12,7 +12,9 @@ From Meson Require Export MesonCore MesonDec.
    [nounfold] (no constant unfolded to expose a product; [unfold c1 .. cn]:
    only these), [noviews] ([reflect P b] not read as [P <-> b]), [noconv]
    (atoms compared up to α, not by Rocq's unification), [noeq] (in
-   [meson [..]], no second search with the equality axioms), [budget N]
+   [meson [..]], no second search with the equality axioms), [mono] (in
+   [meson [..]], the lemmas with type parameters replaced by their
+   instances at the types of the goal, prep/mono.elpi), [budget N]
    (the inference steps of a search, default 5000; Rocq's [timeout] can be
    lost inside Rocq's unification), [size N] (in [meson [..]], an atom
    with more than N nodes is not refuted, default 2000), [time N] (the
@@ -46,6 +48,8 @@ read-tags [str "noconv"|As] (settings U V _ E B Z) S R :- !,
   read-tags As (settings U V ff E B Z) S R.
 read-tags [str "noeq"|As] (settings U V C _ B Z) S R :- !,
   read-tags As (settings U V C ff B Z) S R.
+% [mono]: the lemmas of [meson [..]] replaced by their instances (MesonFO.v).
+read-tags [str "mono"|As] S0 S R :- !, read-tags As S0 S R.
 read-tags [str "budget", int B|As] (settings U V C E _ Z) S R :- !,
   read-tags As (settings U V C E B Z) S R.
 read-tags [str "size", int Z|As] (settings U V C E B _) S R :- !,
@@ -56,7 +60,7 @@ read-tags As S S As.
 % [unfold-names Args Cs Rest]: the constants named after the tag [unfold].
 pred unfold-names list argument -> list constant, list argument.
 unfold-names [str N|As] [C|Cs] R :-
-  not (std.mem! ["nounfold", "unfold", "noviews", "noconv", "noeq", "budget", "size", "time"] N), !,
+  not (std.mem! ["nounfold", "unfold", "noviews", "noconv", "noeq", "mono", "budget", "size", "time"] N), !,
   if (coq.locate N (const C)) true (coq.ltac.fail _ "meson: unfold:" N "is not a constant"),
   unfold-names As Cs R.
 unfold-names As [] As.

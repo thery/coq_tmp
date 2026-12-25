@@ -227,6 +227,7 @@ written after `meson` and before the lemma list (read by `read-tags` in
 | `noviews` | `reflect P b` not read as `P <-> b` | views on |
 | `noconv` | atoms compared up to α (syntactic comparison) | Rocq's unification |
 | `noeq` | no search with equality (Brand's method, equality axioms) | searches with equality, when `=` occurs |
+| `mono` | in `meson [..]`, the lemmas with type parameters replaced by their instances at the types of the goal ([prep/mono.elpi](prep/mono.elpi), as for nano below; a lemma without instance is kept) | the lemmas as given (meson instantiates the types by unification) |
 | `budget N` | N inference steps | 5000 |
 | `size N` | atoms of more than N nodes not refuted | 2000 |
 | `time N` | the searches fail after N seconds (Rocq's `timeout` can be lost, bench/BOOSTFIX.md) | no limit |
@@ -411,6 +412,31 @@ Proof. nano. Qed.
   written in parentheses).
 - Variables over a sort (`forall P Q : Prop`, `forall T : Type`) at the
   head of the goal are introduced first (mathcomp's `contra_not`).
+- Facts with type parameters (monomorphisation, [prep/mono.elpi](prep/mono.elpi),
+  shared with `meson mono [..]`): a fact `forall (T : Type) .., B` or
+  `forall (T : eqType) (x : T) .., B` (its first binders are sorts or
+  are used in the types of the binders after them) is replaced by its
+  instances, the Rocq terms `(H t1 .. tk)`, at the types of the goal and
+  of the other facts, as Sledgehammer does (Blanchette, Böhme, Popescu,
+  Smallbone, "Encoding monomorphic and polymorphic types", LMCS 2016,
+  §7.1; Sniper's `instantiate_state.v` for `Type`/`Set` only): the types
+  of the fact that have a parameter (`seq ?T`, `Equality.sort ?T`) are
+  unified with the ground types of the problem, a structure instance
+  (`nat`'s eqType) is found by Rocq's unification through the canonical
+  structures, and an instance is kept if it typechecks. The types of the
+  instances are used again, at most 3 rounds (setting `prep-mono-rounds`,
+  Sledgehammer's K) and 200 instances (`prep-mono-max`, Sledgehammer's
+  Δ); to change them for a file: `Elpi Accumulate nano lp:{{ :before
+  "prep-mono-rounds" prep-mono-rounds 5 :- !. }}`. Facts are given with
+  `@` (`nano [@catA; @cats0]`), as for `meson`. A fact with parameters
+  and no instance, and a type parameter that is not at the head of a fact
+  (or one in the goal under a connective), are refused with a message
+  naming the parameter. The arguments of atoms that have a bound variable
+  and a type that is not yet a sort (`[:: s]`, `mem s`) add their type as
+  a sort. Nothing new is trusted: Rocq typechecks the instances and checks
+  the proof with them. Incomplete (Bobot, Paskevich, FroCoS 2011): an
+  instance at a type that no type of the problem suggests is not tried.
+  Tests: [tests/NanoMono.v](tests/NanoMono.v).
 - Several types: the goal is read over the sum `{i & S i}` of its types
   `S i` (those of its quantifiers and equalities), each quantifier over
   `S i` guarded by a predicate "of sort i"; the function symbols come

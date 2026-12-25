@@ -1,0 +1,263 @@
+% prep/mono: monomorphisation of the facts given to a prover, a
+% preprocessing step shared by the tactics nano (MesonNano.v) and meson
+% (MesonFO.v, tag [mono]), independent of the prover and of its reading
+% of formulas.
+%
+% Interface:  [prep-mono Goal Hs Hs1 Ms]
+%   in:  Goal, the goal (a Rocq term); Hs, the facts (Rocq terms, proofs);
+%   out: Hs1, the facts, each fact with type parameters replaced by its
+%        instances (Rocq terms [H t1 .. tk]); Ms, the facts with type
+%        parameters and no instance (kept as they are in Hs1; the caller
+%        decides: an error for nano, nothing for meson).
+% Not trusted: an instance is a Rocq term, typechecked here and checked
+% again by Rocq with the proof of the goal.
+%
+% A fact [H : forall (p1 : T1) .. (pk : Tk), B] has type parameters when
+% its first binders are sorts ([A : Type]) or are used in the types of the
+% binders after them ([T : eqType] in [forall (T : eqType) (x : T), ..]: a
+% structure; also [n : nat] in [forall n (i : 'I_n), ..]).  A first-order
+% prover reads formulas over fixed types, so such a fact is replaced by
+% its instances at the types of the problem (heuristic monomorphisation).
+%
+% The procedure is Sledgehammer's (Blanchette, Böhme, Popescu, Smallbone,
+% "Encoding monomorphic and polymorphic types", LMCS 12(4), 2016, section
+% 7.1), with the matching of symbols done on types and by Rocq's
+% unification:
+% 1. the ground types: the types of the subterms and binders of the goal
+%    and of the facts without parameters, and their subterms that are
+%    types ([nat] in [@nil nat]);
+% 2. for a fact with parameters, the parameters are holes, and each type
+%    of the fact that has a hole (a pattern: [seq ?A], [Equality.sort ?T];
+%    a hole alone, the type of [x : A], is not a pattern) is unified with a
+%    ground type, until no hole is left; a structure parameter ([T :
+%    eqType]) is found by the unification itself, through the canonical
+%    structures ([Equality.sort ?T] against [nat] gives nat's eqType
+%    instance), as in meson when it unifies a lemma with the goal; the
+%    instances that typecheck are kept;
+% 3. the types of the new instances join the ground types and step 2 is
+%    repeated, at most [prep-mono-rounds] rounds (Sledgehammer: K = 3),
+%    keeping at most [prep-mono-max] instances in all (Sledgehammer:
+%    Δ = 200).
+% Sniper's [elimination_polymorphism] (theories/transformations/
+% instantiate_state.v) is the same idea for parameters of sort Type/Set,
+% with one round.  Monomorphisation is incomplete (Bobot, Paskevich,
+% FroCoS 2011): a proof may need an instance that no type of the problem
+% suggests; then the prover finds no proof.
+
+% ------------------------------------------------------------- settings
+
+% The number of rounds (K) and the largest number of instances (Δ).  To
+% change them for a tactic, e.g. nano: Elpi Accumulate nano lp:{{ :before
+% "prep-mono-rounds" prep-mono-rounds 5 :- !. }}.
+pred prep-mono-rounds -> int.
+:name "prep-mono-rounds"
+prep-mono-rounds 3.
+
+pred prep-mono-max -> int.
+:name "prep-mono-max"
+prep-mono-max 200.
+
+% ------------------------------------------------------------ parameters
+
+% [mono-sort? T]: T is a sort other than Prop, SProp.
+pred mono-sort? term.
+mono-sort? T :- coq.reduction.lazy.whd T (sort S), not (S = prop ; S = sprop).
+
+% [prep-mono-param? T B]: the binder [x : T] in front of [B x] is a type
+% parameter: T is a sort (not Prop), or x occurs in the type of a binder
+% of the prefix of products of [B x] (a binder, not a premise in Prop).
+pred prep-mono-param? term, (term -> term).
+prep-mono-param? T _ :- mono-sort? T, !.
+prep-mono-param? T B :- not (coq.typecheck T (sort prop) ok), @pi-decl `x` T x\ mono-in-binder x (B x).
+
+pred mono-in-binder term, term.
+mono-in-binder X (prod _ A _) :- occurs X A, not (coq.typecheck A (sort prop) ok), !.
+mono-in-binder X (prod N A B) :- @pi-decl N A y\ mono-in-binder X (B y).
+
+% [mono-poly? S]: the statement S has type parameters.
+pred mono-poly? term.
+mono-poly? (prod _ T B) :- prep-mono-param? T B.
+
+% [mono-open H S HX]: HX is H applied to holes for its type parameters
+% (S its statement).
+pred mono-open term, term -> term.
+mono-open H (prod _ T B) HX :- prep-mono-param? T B, !, coq.mk-app H [X] HX1, mono-open HX1 (B X) HX.
+mono-open H _ H.
+
+% ----------------------------------------------------------------- types
+
+% [mono-types Bs T L0 L]: L is L0 with the types in T: the types of its
+% binders, of its subterms (variables of the context too), and its
+% subterms that are types (not looked into: [seq nat] gives itself, not
+% [nat]); neither sorts nor products, nor with a variable of Bs (bound in
+% T), nor twice.  A hole is skipped.
+pred mono-types list term, term, list term -> list term.
+mono-types Bs (prod N A B) L0 L :- !, mono-types Bs A L0 L1,
+  @pi-decl N A x\ mono-types [x|Bs] (B x) L1 L.
+mono-types Bs (fun N A B) L0 L :- !, mono-types Bs A L0 L1,
+  @pi-decl N A x\ mono-types [x|Bs] (B x) L1 L.
+mono-types _ T L L :- var T, !.
+mono-types Bs T L0 L :- coq.typecheck T Ty ok, mono-sort? Ty, !, mono-add Bs T L0 L.
+mono-types Bs (app [H|As] as T) L0 L :- !, mono-type-of Bs T L0 L1,
+  std.fold [H|As] L1 (mono-types Bs) L.
+mono-types Bs T L0 L :- mono-type-of Bs T L0 L.
+
+% [mono-type-of Bs T L0 L]: L is L0 with the type of T.
+pred mono-type-of list term, term, list term -> list term.
+mono-type-of Bs T L0 L :- coq.typecheck T Ty ok, !, mono-add Bs Ty L0 L.
+mono-type-of _ _ L L.
+
+pred mono-add list term, term, list term -> list term.
+mono-add _ T L L :- var T, !.
+mono-add Bs T L L :- (coq.reduction.lazy.whd T (sort _) ; coq.reduction.lazy.whd T (prod _ _ _) ;
+  std.exists Bs (b\ occurs b T) ; std.exists L (x\ x == T)), !.
+mono-add _ T L [T|L].
+
+% ------------------------------------------------------------- instances
+
+% [mono-instances Gs H S Is]: Is the instances of the fact H (statement
+% S) at the ground types Gs, each once: H applied to holes, the holes
+% filled by unifying the patterns of the fact (its types with a hole) with
+% elements of Gs, one pattern after another, until no hole is left; an
+% instance is kept if it typechecks.  The search is a walk of the plans
+% (lists of pairs pattern number, ground type, the pattern numbers
+% increasing), each plan replayed on a fresh copy of the holes (no
+% findall: the holes are Rocq evars, which findall does not copy).
+pred mono-instances list term, term, term -> list term.
+mono-instances Gs H S Is :- mono-explore Gs H S [] 0 [] Is0, mono-undup {std.rev Is0} [] Is.
+
+% [mono-replay H S Plan HX Pats]: HX is H applied to fresh holes, Pats
+% its patterns, after the unifications of Plan.
+pred mono-replay term, term, list (pair int term) -> term, list term.
+mono-replay H S Plan HX Pats :-
+  mono-open H S HX, coq.typecheck HX SX ok,
+  mono-types [] SX [] Ts, std.filter Ts mono-pattern? Pats,
+  std.forall Plan (mono-unify Pats).
+
+pred mono-pattern? term.
+mono-pattern? T :- not (ground_term T).
+
+pred mono-unify list term, pair int term.
+mono-unify Pats (pr I G) :- std.nth I Pats P, coq.unify-eq P G ok.
+
+% [mono-explore Gs H S Plan I Acc0 Acc]: Acc is Acc0 with the instances
+% of the plans that extend Plan with patterns numbered I or more.
+pred mono-explore list term, term, term, list (pair int term), int, list term -> list term.
+mono-explore Gs H S Plan I Acc0 Acc :-
+  if (mono-replay H S Plan HX Pats)
+     (if (ground_term HX)
+         (if (coq.typecheck HX _ ok) (Acc = [HX|Acc0]) (Acc = Acc0))
+         (std.length Pats N, mono-explore-from Gs H S Plan Pats I N Acc0 Acc))
+     (Acc = Acc0).
+
+% [mono-explore-from Gs H S Plan Pats I N Acc0 Acc]: the plans that extend
+% Plan with a pattern numbered I .. N - 1 that still has a hole.
+pred mono-explore-from list term, term, term, list (pair int term), list term, int, int, list term -> list term.
+mono-explore-from _ _ _ _ _ N N Acc Acc :- !.
+mono-explore-from Gs H S Plan Pats I N Acc0 Acc :-
+  I1 is I + 1,
+  if (std.nth I Pats P, mono-pattern? P)
+     (std.fold Gs Acc0 (mono-explore-with H S Plan I Gs) Acc1)
+     (Acc1 = Acc0),
+  mono-explore-from Gs H S Plan Pats I1 N Acc1 Acc.
+
+pred mono-explore-with term, term, list (pair int term), int, list term, term, list term -> list term.
+mono-explore-with H S Plan I Gs G Acc0 Acc :-
+  std.append Plan [pr I G] Plan1, mono-explore Gs H S Plan1 I Acc0 Acc.
+
+pred mono-undup list term, list term -> list term.
+mono-undup [] Acc L :- std.rev Acc L.
+mono-undup [I|Is] Acc L :- std.exists Acc (x\ x == I), !, mono-undup Is Acc L.
+mono-undup [I|Is] Acc L :- mono-undup Is [I|Acc] L.
+
+% ------------------------------------------------------------- the rounds
+
+% [prep-mono Goal Hs Hs1 Ms]: see the head of this file.
+pred prep-mono term, list term -> list term, list term.
+prep-mono Goal Hs Hs1 Ms :-
+  std.map Hs mono-fact Fs,
+  std.filter Fs mono-poly-fact? Poly,
+  if (Poly = []) (Hs1 = Hs, Ms = []) (
+    std.filter Fs mono-mono-fact? Mono,
+    std.fold Mono {mono-types [] Goal []} mono-fact-types Gs,
+    prep-mono-rounds K, prep-mono-max Max,
+    mono-rounds K Max Poly Gs [] Insts,
+    std.map Fs (mono-replace Insts) Hss, std.flatten Hss Hs1,
+    std.filter Poly (mono-missing Insts) MFs,
+    std.map MFs fst Ms).
+
+% A fact and its statement.
+pred mono-fact term -> pair term term.
+mono-fact H (pr H S) :- coq.typecheck H S ok.
+
+pred mono-poly-fact? pair term term.
+mono-poly-fact? (pr _ S) :- mono-poly? S.
+
+pred mono-mono-fact? pair term term.
+mono-mono-fact? (pr _ S) :- not (mono-poly? S).
+
+pred mono-fact-types pair term term, list term -> list term.
+mono-fact-types (pr _ S) L0 L :- mono-types [] S L0 L.
+
+% [mono-rounds K Max Poly Gs Is0 Is]: Is is Is0 with the instances of the
+% facts Poly found in at most K rounds (at most Max in all), each round on
+% the ground types Gs and those of the instances of the rounds before.
+pred mono-rounds int, int, list (pair term term), list term, list (pair term term) -> list (pair term term).
+mono-rounds 0 _ _ _ Is Is :- !.
+mono-rounds K Max Poly Gs Is0 Is :-
+  std.map Poly (mono-fact-instances Gs) Iss,
+  std.flatten Iss New0,
+  std.filter New0 (mono-new Is0) New1,
+  std.length Is0 N0, Room is Max - N0, mono-take Room New1 New,
+  if (New = []) (Is = Is0) (
+    std.map New mono-fact NewFs,
+    std.append Is0 NewFs Is1,
+    std.fold NewFs Gs mono-fact-types Gs1,
+    K1 is K - 1, mono-rounds K1 Max Poly Gs1 Is1 Is).
+
+pred mono-fact-instances list term, pair term term -> list term.
+mono-fact-instances Gs (pr H S) Is :- mono-instances Gs H S Is.
+
+% [mono-new Is I]: I is not one of the instances Is.
+pred mono-new list (pair term term), term.
+mono-new Is I :- not (std.exists Is (f\ sigma J\ f = pr J _, J == I)).
+
+pred mono-take int, list A -> list A.
+mono-take N _ [] :- N =< 0, !.
+mono-take _ [] [] :- !.
+mono-take N [X|Xs] [X|Ys] :- N1 is N - 1, mono-take N1 Xs Ys.
+
+% [mono-replace Is F Hs]: Hs is the fact F if it has no parameter, its
+% instances in Is otherwise (F itself if there is none).
+pred mono-replace list (pair term term), pair term term -> list term.
+mono-replace _ (pr H S) [H] :- not (mono-poly? S), !.
+mono-replace Is (pr H _) Hs :- std.map-filter Is (mono-instance-of H) Hs, not (Hs = []), !.
+mono-replace _ (pr H _) [H].
+
+pred mono-instance-of term, pair term term -> term.
+mono-instance-of H (pr I _) I :- mono-head I H.
+
+% [mono-missing Is F]: the fact F (with parameters) has no instance in Is.
+pred mono-missing list (pair term term), pair term term.
+mono-missing Is (pr H _) :- not (std.exists Is (i\ sigma I\ i = pr I _, mono-head I H)).
+
+% [mono-head I H]: I is H applied to arguments.
+pred mono-head term, term.
+mono-head I H :- coq.safe-dest-app I F AsI, coq.safe-dest-app H F AsH, std.append AsH [_|_] AsI.
+
+% ------------------------------------------------------- for the messages
+
+% [prep-mono-first-param S N T]: the first binder of S is [N : T].
+pred prep-mono-first-param term -> name, term.
+prep-mono-first-param (prod N T _) N T.
+
+% [prep-mono-inner-param S N T]: S has a type parameter [N : T] that is
+% not at its head (under a connective or after another binder), which
+% monomorphisation does not instantiate.
+pred prep-mono-inner-param term -> name, term.
+prep-mono-inner-param (prod N T B) N T :- prep-mono-param? T B, !.
+prep-mono-inner-param (prod _ T _) M U :- prep-mono-inner-param T M U, !.
+prep-mono-inner-param (prod N T B) M U :- !, @pi-decl N T x\ prep-mono-inner-param (B x) M U.
+prep-mono-inner-param (app [{{ @ex }}, T, fun N _ B]) M U :- !,
+  @pi-decl N T x\ prep-mono-inner-param (B x) M U.
+prep-mono-inner-param (app [_|As]) M U :- std.exists As (a\ prep-mono-inner-param a M U).
