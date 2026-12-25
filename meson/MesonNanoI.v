@@ -85,6 +85,9 @@ Elpi Tactic nanoi.
 Elpi Accumulate File nanoi_rocq.
 Elpi Accumulate lp:{{
 
+% The prefix of the error messages of the reification (rocq-terms.elpi).
+rq-who "nanoi:".
+
 % ----------------------------------------------------------- reification
 
 % A propositional atom: [patom K] stands for the element K of the table.

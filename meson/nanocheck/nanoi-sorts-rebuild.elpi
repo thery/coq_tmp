@@ -13,9 +13,6 @@
 % (relf_holds) gives the goal.  The kernel checks the whole term; no
 % axiom.  Not trusted: this code only proposes the term.
 
-% nanoi's terms for rq-x (rocq-xform.elpi).
-rq-term-sym T K Ts :- unfa T K Ts.
-
 % [ts-var Y X]: the variable Y of F is the Rocq variable X.
 pred ts-var ind -> term.
 

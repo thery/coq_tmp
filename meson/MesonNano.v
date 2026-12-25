@@ -113,42 +113,10 @@ Elpi Accumulate lp:{{
 
 % ----------------------------------------------------------- reification
 
-% [rf A S0 F S]: F is the nano formula of the Rocq formula A, S0 and S
-% the symbol tables before and after.
-pred rf term, rsyms -> form, rsyms.
-rf {{ True }} S top S :- !.
-rf {{ False }} S bot S :- !.
-rf {{ ~ lp:A }} S0 (neg F) S :- !, rf A S0 F S.
-rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, rf A S0 FA S1, rf B S1 FB S.
-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, rf A S0 FA S1, rf B S1 FB S.
-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rf A S0 FA S1, rf B S1 FB S.
-rf {{ @ex lp:T lp:P }} S0 (ex G) S :- !, in-domain T,
-  (P = fun _ _ B, ! ; B = x\ app [P, x]),
-  (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rf (B x) S0 (F y) S), ts-guard-ex T F G.
-rf (prod N A (_\ B)) S0 (imp FA FB) S :- prep-is-prop A, !, rf A S0 FA S1, rf B S1 FB S.
-rf (prod N T B) S0 (all G) S :- !, in-domain T,
-  (@pi-decl N T x\ pi y\ rq-bnd x y ==> rf (B x) S0 (F y) S), ts-guard-all T F G.
-rf A (rsyms Ps0 Fs0) (pa K Ts) (rsyms Ps Fs) :-
-  rq-sym-of A Hd As, !, std.length As N, rq-add-sym (rsym Hd N) Ps0 K Ps,
-  rts As Fs0 Ts Fs.
-rf A _ _ _ :- coq.error "nano: not a first-order formula:" {coq.term->string A}.
-
-pred in-domain term.
-in-domain T :- rq-domain D, coq.unify-eq T D ok, !.
-in-domain T :- coq.error "nano: a quantifier over" {coq.term->string T} "(not a sort)".
-
-pred rts list term, list rsym -> list ind, list rsym.
-rts [] F [] F.
-rts [A|As] F0 [T|Ts] F :- rt A F0 T F1, rts As F1 Ts F.
-
-% [rt A Fs0 T Fs]: T is the nano term of the Rocq term A.
-pred rt term, list rsym -> ind, list rsym.
-rt X F Y F :- rq-bnd X Y, !.
-rt A F0 (fa K Ts) F :- rq-sym-of A Hd As, !, std.length As N,
-  rq-add-sym (rsym Hd N) F0 K F1, rts As F1 Ts F.
-rt A _ _ _ :- coq.error "nano: not a first-order term:" {coq.term->string A}.
-
-% nano's terms: the function K applied to Ts is [fa K Ts] (tofcheck).
+% The reification is rq-rf (rocq-terms.elpi), with nano's terms: the
+% function K applied to Ts is [fa K Ts] (tofcheck).
+rq-who "nano:".
+rq-mk-term K Ts (fa K Ts).
 rq-term-sym (fa K Ts) K Ts.
 
 % ------------------------------------------------------- Rocq terms
@@ -295,7 +263,7 @@ solve (goal Ctx _ Ty _ Args as G) GL :-
   ts-domains-of tt Form0 [] Ds0,
   (Ds0 = [] , Ds = [{{ unit }}] ; Ds = Ds0), !,
   ts-domain-clauses Ds Cs,
-  (Cs => rf Form0 (rsyms [] []) _ (rsyms PSyms0 FSyms0)),
+  (Cs => rq-rf Form0 (rsyms [] []) _ (rsyms PSyms0 FSyms0)),
   % the equality axioms, when the goal or the facts have [@eq D]
   all-eq-axioms Ds PSyms0 FSyms0 Axs,
   std.map Axs (p\ h\ p = pr h _) EHs, std.map Axs (p\ a\ p = pr _ a) EAs,
@@ -318,7 +286,7 @@ nano-refine P (goal _ _ Ty _ _) _ :- coq.typecheck P T D, !,
 pred nano-prove goal, term, term, list term, list term -> list sealed-goal.
 nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
   rq-premises As Ty Form,
-  (rq-domain D => rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
+  (rq-domain D => rq-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
   std.assert! (nano F C) "nano: no proof found",
   std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
   std.assert! (rq-x [] F Ps Fs X, rq-list {{ pos }} rq-pos O OT, rfc Objs T CT) "nano: internal error (rq-x, rcert)",
@@ -342,7 +310,7 @@ nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds I X0 Hs As GL :-
   ts-sort-table Ds Sm, D = {{ @sigT nat lp:Sm }},
   rq-nat I NI, D0 = {{ @existT nat lp:Sm lp:NI lp:X0 }},
   ts-domain-clauses Ds Cs,
-  (ts-sorts Ds => Cs => rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
+  (ts-sorts Ds => Cs => rq-rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
   ts-mono-sorts Ctx Ds FSyms Ms, std.map Ms (p\ i\ p = pr i _) MIs,
   ts-typing-axioms Ds Sm MIs FSyms TAs,
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs,

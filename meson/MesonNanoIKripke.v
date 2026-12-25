@@ -122,7 +122,8 @@ sym-app T H Ts :- not (var T), T = pa K Ts, !, H is "p:" ^ {std.any->string K}.
 :before "sym-app-constant"
 sym-app T H Ts :- not (var T), unfa T K Ts, !, H is "f:" ^ {std.any->string K}.
 
-rq-term-sym T K Ts :- unfa T K Ts.
+% The prefix of the error messages of the reification (rocq-terms.elpi).
+rq-who "nanoi_kripke:".
 
 % ------------------------------------------------------- Rocq terms
 
@@ -185,7 +186,7 @@ kr-solve Ctx Ty Hs As G GL :-
 kr-solve Ctx Ty Hs As G GL :-
   rq-premises As Ty Form,
   (rb-find-domain Form D, !, rb-element Ctx D D0 ; D = {{ unit }}, D0 = {{ tt }}),
-  (rq-domain D => rb-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
+  (rq-domain D => rq-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
   std.assert! (rb-search F C) "nanoi_kripke: no proof found",
   std.assert! (fi-cert F C _ Objs T) "nanoi_kripke: the certificate is not translated",
   collect F [] [] Fs Ps,

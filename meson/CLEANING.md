@@ -58,3 +58,10 @@ Not changed (listed for later):
 (One commit each; see `git log`.)
 - Problems 2, 3: `rq-ctx-element` and `rq-is-prop` in
   nanocheck/rocq-terms.elpi, used by the three tactics.
+- Problems 1, 4: one reification `rq-rf`, `rq-rt` in
+  nanocheck/rocq-terms.elpi; each tactic gives its terms (`rq-mk-term`,
+  `rq-term-sym`, once for nanoi and nanoi_kripke in nanoi-reify.elpi) and
+  the prefix of its errors (`rq-who`). Changes, on goals that are not
+  propositions or not first order only: nanoi_kripke's errors start with
+  "nanoi_kripke:" (was "nanoi:"), nanoi's quantifier error says "(not a
+  sort)" (was "(one domain only)", wrong since nanoi reads several sorts).

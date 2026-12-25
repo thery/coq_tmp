@@ -36,12 +36,12 @@ symb ts-reified : list term -> term -> term -> term -> int -> form -> list rsym 
 pred ts-reify goal-ctx, term, list term -> ts-reified.
 ts-reify Ctx Form Ds0 (ts-reified Ds Sm D D0 M F PSyms FSyms TAHs) :-
   ts-domain-clauses Ds0 Cs0,
-  (Cs0 => rb-rf Form (rsyms [] []) _ (rsyms _ FSyms0)),
+  (Cs0 => rq-rf Form (rsyms [] []) _ (rsyms _ FSyms0)),
   ts-element-or-unit Ctx Ds0 FSyms0 Ds I X0,
   ts-sort-table Ds Sm, D = {{ @sigT nat lp:Sm }},
   rq-nat I NI, D0 = {{ @existT nat lp:Sm lp:NI lp:X0 }},
   std.length Ds M, ts-guard-syms M GSyms, ts-domain-clauses Ds Cs,
-  (ts-sorts Ds => Cs => rb-rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
+  (ts-sorts Ds => Cs => rq-rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
   std.length FSyms NF,
   std.map2 {std.iota NF} FSyms (k\ s\ t\ ts-typing-axiom Ds Sm k s t) TAs,
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs,

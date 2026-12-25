@@ -64,43 +64,10 @@ rb-find-domain (prod N A B) T :- rq-is-prop A, !,
   (rb-find-domain A T ; @pi-decl N A x\ rb-find-domain (B x) T).
 rb-find-domain (prod _ T _) T.
 
-% [rb-rf A S0 F S]: F is the nanoi formula of the Rocq formula A, S0 and S
-% the symbol tables before and after.  With several sorts, the
-% quantifiers get their guards (ts-guard-all, ts-guard-ex: prep/types.elpi;
-% without [ts-sorts] in the context, none).
-pred rb-rf term, rsyms -> form, rsyms.
-rb-rf {{ True }} S top S :- !.
-rb-rf {{ False }} S bot S :- !.
-rb-rf {{ ~ lp:A }} S0 (neg F) S :- !, rb-rf A S0 F S.
-rb-rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
-rb-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
-rb-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
-rb-rf {{ @ex lp:T lp:P }} S0 (ex G) S :- !, rb-in-domain T,
-  (P = fun _ _ B, ! ; B = x\ app [P, x]),
-  (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rb-rf (B x) S0 (F y) S), ts-guard-ex T F G.
-rb-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- rq-is-prop A, rq-is-prop B, !,
-  rb-rf A S0 FA S1, rb-rf B S1 FB S.
-rb-rf (prod N T B) S0 (all G) S :- !, rb-in-domain T,
-  (@pi-decl N T x\ pi y\ rq-bnd x y ==> rb-rf (B x) S0 (F y) S), ts-guard-all T F G.
-rb-rf A (rsyms Ps0 Fs0) (pa K Ts) (rsyms Ps Fs) :-
-  rq-sym-of A Hd As, !, std.length As N, rq-add-sym (rsym Hd N) Ps0 K Ps,
-  rb-rts As Fs0 Ts Fs.
-rb-rf A _ _ _ :- coq.error "nanoi: not a first-order formula:" {coq.term->string A}.
-
-pred rb-in-domain term.
-rb-in-domain T :- rq-domain D, coq.unify-eq T D ok, !.
-rb-in-domain T :- coq.error "nanoi: a quantifier over" {coq.term->string T} "(one domain only)".
-
-pred rb-rts list term, list rsym -> list ind, list rsym.
-rb-rts [] F [] F.
-rb-rts [A|As] F0 [T|Ts] F :- rb-rterm A F0 T F1, rb-rts As F1 Ts F.
-
-% [rb-rterm A Fs0 T Fs]: T is the nanoi term of the Rocq term A.
-pred rb-rterm term, list rsym -> ind, list rsym.
-rb-rterm X F Y F :- rq-bnd X Y, !.
-rb-rterm A F0 T F :- rq-sym-of A Hd As, !, std.length As N,
-  rq-add-sym (rsym Hd N) F0 K F1, rb-rts As F1 Ts F, fa K Ts T.
-rb-rterm A _ _ _ :- coq.error "nanoi: not a first-order term:" {coq.term->string A}.
+% The reification is rq-rf (rocq-terms.elpi), with nanoi's terms (above):
+% the function K applied to Ts is the T of [fa K Ts T].
+rq-mk-term K Ts T :- fa K Ts T.
+rq-term-sym T K Ts :- unfa T K Ts.
 
 % [rb-element Ctx D X]: X is a variable of type D of the context (or of
 % the section), an error if there is none.
