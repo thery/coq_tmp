@@ -537,8 +537,8 @@ Proof. nanoi. Qed.
   term, no axiom. `nanoi_kripke` uses the same reading with `ficheck`
   (`nanoiks_sound`). Equality: the equality axioms of the
   preprocessor, as for nano. Tests:
-  [tests/NanoITypes.v](tests/NanoITypes.v) (11 proved, 3 goals refused by
-  both tactics), [tests/NanoPrep.v](tests/NanoPrep.v).
+  [tests/NanoITypes.v](tests/NanoITypes.v) (16 proved, 3 goals refused by
+  both tactics: false on an empty type, or classical), [tests/NanoPrep.v](tests/NanoPrep.v).
 - What Rocq checks: for propositional goals the certificate and the
   soundness lemma; for first-order goals the whole proof term. No axiom:
   `Print Assumptions` is closed. Not trusted (and not needed for
