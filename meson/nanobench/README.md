@@ -15,7 +15,7 @@ libraries are not in the repository.
 | [run.sh](run.sh) | 129 | runs a list with nanoCoP's strategy schedule (or one setting), one line per problem |
 | [summary.sh](summary.sh) | 17 | results table of a run |
 | [lib.sh](lib.sh) | 28 | what the scripts share (sourced): the opam switch, the translator built in WORK, a problem translated for a driver, time and memory of a run, Print Assumptions read from a Rocq log |
-| [benchi.elpi](benchi.elpi), [benchi-search.elpi](benchi-search.elpi), [benchi-driver.elpi](benchi-driver.elpi) | 29, 8, 40 | drivers of nanoi and nanoi-search: a stage of the schedule (shared), `steps` fingerprint, `rocq` certificate (nanoi only) |
+| [benchi.elpi](benchi.elpi), [benchi-search.elpi](benchi-search.elpi), [benchi-driver.elpi](benchi-driver.elpi) | 29, 8, 41 | drivers of nanoi and nanoi-search: a stage of the schedule (shared), `steps` fingerprint, `rocq` certificate (nanoi only) |
 | [runi.sh](runi.sh) | 63 | runs nanoi on a list with nanoCoP-i's 12-stage schedule (same columns as run.sh, last: the stage) |
 | [rocqi.sh](rocqi.sh) | 33 | proves with Rocq (icheckp + fmp_complete, lemma by `nanoi_propp_sound`, no axiom) the propositional problems proved in a runi.sh result file, from their certificates; last column: `closed` or `axioms:NAMES` (Print Assumptions of the lemma) |
 | [rocqfo.sh](rocqfo.sh), [rocqfo.elpi](rocqfo.elpi) | 33, 103 | states each problem proved in a runi.sh result file as a Rocq lemma (one type `T`, the symbols as section variables) and proves it with the tactic `nanoi stage "S"`, S its stage (first order: proof term rebuilt, no axiom); one line `path ok|FAIL|none secs MB closed|axioms:NAMES cause` (Print Assumptions of the lemma) |
