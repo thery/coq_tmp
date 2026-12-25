@@ -28,53 +28,53 @@ Proof. Fail nano [@cats1; @size_cat; @addnC]. Abort.
 (* last_rcons: by rewrite -cats1 last_cat. *)
 Lemma dev_last_rcons (T : Type) (x : T) (s : seq T) (z : T) :
   last x (rcons s z) = z.
-Proof. Fail nano [@cats1; @last_cat]. Abort.
+Proof. nano [@cats1; @last_cat]. Qed.
 
 (* cat_rcons: by rewrite -cats1 -catA (cat1s: the computation step). *)
 Lemma dev_cat_rcons (T : Type) (x : T) (s1 s2 : seq T) :
   rcons s1 x ++ s2 = s1 ++ x :: s2.
-Proof. Fail nano [@cats1; @catA; @cat1s]. Abort.
+Proof. nano [@cats1; @catA; @cat1s]. Qed.
 
 (* rcons_cat: by rewrite -!cats1 catA. *)
 Lemma dev_rcons_cat (T : Type) (x : T) (s1 s2 : seq T) :
   rcons (s1 ++ s2) x = s1 ++ rcons s2 x.
-Proof. Fail nano [@cats1; @catA]. Abort.
+Proof. nano [@cats1; @catA]. Qed.
 
 (* count_cat: by rewrite -!size_filter filter_cat size_cat. *)
 Lemma dev_count_cat (T : Type) (a : pred T) (s1 s2 : seq T) :
   count a (s1 ++ s2) = count a s1 + count a s2.
-Proof. Fail nano [@size_filter; @filter_cat; @size_cat]. Abort.
+Proof. nano [@size_filter; @filter_cat; @size_cat]. Qed.
 
 (* has_rcons: by rewrite -cats1 has_cat has_seq1 orbC. *)
 Lemma dev_has_rcons (T : Type) (a : pred T) (s : seq T) (x : T) :
   has a (rcons s x) = a x || has a s.
-Proof. Fail nano [@cats1; @has_cat; @has_seq1; @orbC]. Abort.
+Proof. nano [@cats1; @has_cat; @has_seq1; @orbC]. Qed.
 
 (* all_rcons: by rewrite -cats1 all_cat all_seq1 andbC. *)
 Lemma dev_all_rcons (T : Type) (a : pred T) (s : seq T) (x : T) :
   all a (rcons s x) = a x && all a s.
-Proof. Fail nano [@cats1; @all_cat; @all_seq1; @andbC]. Abort.
+Proof. nano [@cats1; @all_cat; @all_seq1; @andbC]. Qed.
 
 (* count_predT: by rewrite -size_filter filter_predT. *)
 Lemma dev_count_predT (T : Type) (s : seq T) : count predT s = size s.
-Proof. Fail nano [@size_filter; @filter_predT]. Abort.
+Proof. nano [@size_filter; @filter_predT]. Qed.
 
 (* has_pred0: by rewrite has_count count_pred0 (ltnn: the computation
    step 0 < 0 = false). *)
 Lemma dev_has_pred0 (T : Type) (s : seq T) : has pred0 s = false.
-Proof. Fail nano [@has_count; @count_pred0; @ltnn]. Abort.
+Proof. nano [@has_count; @count_pred0; @ltnn]. Qed.
 
 (* all_predT: by rewrite all_count count_predT (eqxx: the step n == n). *)
 Lemma dev_all_predT (T : Type) (s : seq T) : all predT s.
-Proof. Fail nano [@all_count; @count_predT; @eqxx]. Abort.
+Proof. nano [@all_count; @count_predT; @eqxx]. Qed.
 
 (* rot0: by rewrite /rot drop0 take0 cats0. *)
 Lemma dev_rot0 (T : Type) (s : seq T) : rot 0 s = s.
-Proof. Fail nano [@drop0; @take0; @cats0]. Abort.
+Proof. nano [@drop0; @take0; @cats0]. Qed.
 
 (* size_rot: by rewrite -[s in RHS]cat_take_drop /rot !size_cat addnC. *)
 Lemma dev_size_rot (T : Type) (n0 : nat) (s : seq T) : size (rot n0 s) = size s.
-Proof. Fail nano [@cat_take_drop; @size_cat; @addnC]. Abort.
+Proof. nano [@cat_take_drop; @size_cat; @addnC]. Qed.
 
 (* rot_size_cat: by rewrite /rot take_size_cat ?drop_size_cat. *)
 Lemma dev_rot_size_cat (T : Type) (s1 s2 : seq T) :
@@ -92,15 +92,15 @@ Proof. Fail nano [@cats1; @rev_cat]. Abort.
 
 (* count_rev: by rewrite -!size_filter filter_rev size_rev. *)
 Lemma dev_count_rev (T : Type) (a : pred T) (s : seq T) : count a (rev s) = count a s.
-Proof. Fail nano [@size_filter; @filter_rev; @size_rev]. Abort.
+Proof. nano [@size_filter; @filter_rev; @size_rev]. Qed.
 
 (* has_rev: by rewrite !has_count count_rev. *)
 Lemma dev_has_rev (T : Type) (a : pred T) (s : seq T) : has a (rev s) = has a s.
-Proof. Fail nano [@has_count; @count_rev]. Abort.
+Proof. nano [@has_count; @count_rev]. Qed.
 
 (* all_rev: by rewrite !all_count count_rev size_rev. *)
 Lemma dev_all_rev (T : Type) (a : pred T) (s : seq T) : all a (rev s) = all a s.
-Proof. Fail nano [@all_count; @count_rev; @size_rev]. Abort.
+Proof. nano [@all_count; @count_rev; @size_rev]. Qed.
 
 (* mem_seq1: by rewrite in_cons orbF (in_nil: the step x \in [::]). *)
 Lemma dev_mem_seq1 (T : eqType) (x y : T) : (x \in [:: y]) = (x == y).
@@ -122,7 +122,7 @@ Proof. Fail nano [@lastI; @mem_rcons; @mem_head]. Abort.
 (* size_filter_gt0: by rewrite size_filter -has_count. *)
 Lemma dev_size_filter_gt0 (T : Type) (a : pred T) (s : seq T) :
   (size (filter a s) > 0) = has a s.
-Proof. Fail nano [@size_filter; @has_count]. Abort.
+Proof. nano [@size_filter; @has_count]. Qed.
 
 (* map_rcons: by rewrite -!cats1 map_cat. *)
 Lemma dev_map_rcons (T1 T2 : Type) (f : T1 -> T2) (s : seq T1) (x : T1) :
@@ -133,72 +133,72 @@ Proof. Fail nano [@cats1; @map_cat]. Abort.
 
 (* addnCAC: by rewrite addnC addnA addnAC. *)
 Lemma dev_addnCAC (m n p : nat) : m + n + p = p + n + m.
-Proof. Fail nano [@addnC; @addnA; @addnAC]. Abort.
+Proof. nano [@addnC; @addnA; @addnAC]. Qed.
 
 (* addnACl: by rewrite (addnC m) addnC addnCA. *)
 Lemma dev_addnACl (m n p : nat) : m + n + p = n + (p + m).
-Proof. Fail nano [@addnC; @addnCA]. Abort.
+Proof. nano [@addnC; @addnCA]. Qed.
 
 (* eqn_add2r: by rewrite -!(addnC p) eqn_add2l. *)
 Lemma dev_eqn_add2r (p m n : nat) : (m + p == n + p) = (m == n).
-Proof. Fail nano [@addnC; @eqn_add2l]. Abort.
+Proof. nano [@addnC; @eqn_add2l]. Qed.
 
 (* subnDr: by rewrite -!(addnC p) subnDl. *)
 Lemma dev_subnDr (p m n : nat) : (m + p) - (n + p) = m - n.
-Proof. Fail nano [@addnC; @subnDl]. Abort.
+Proof. nano [@addnC; @subnDl]. Qed.
 
 (* subnS: by rewrite -addn1 subnDA subn1. *)
 Lemma dev_subnS (m n : nat) : m - n.+1 = (m - n).-1.
-Proof. Fail nano [@addn1; @subnDA; @subn1]. Abort.
+Proof. nano [@addn1; @subnDA; @subn1]. Qed.
 
 (* leq_subLR: by rewrite -subn_eq0 -subnDA. *)
 Lemma dev_leq_subLR (m n p : nat) : (m - n <= p) = (m <= n + p).
-Proof. Fail nano [@subn_eq0; @subnDA]. Abort.
+Proof. nano [@subn_eq0; @subnDA]. Qed.
 
 (* leq_subr: by rewrite leq_subLR leq_addl. *)
 Lemma dev_leq_subr (m n : nat) : n - m <= n.
-Proof. Fail nano [@leq_subLR; @leq_addl]. Abort.
+Proof. nano [@leq_subLR; @leq_addl]. Qed.
 
 (* ltnn: by rewrite ltnNge leqnn. *)
 Lemma dev_ltnn (n : nat) : (n < n) = false.
-Proof. Fail nano [@ltnNge; @leqnn]. Abort.
+Proof. nano [@ltnNge; @leqnn]. Qed.
 
 (* subnDAC: by rewrite addnC subnDA. *)
 Lemma dev_subnDAC (m n p : nat) : m - (n + p) = m - p - n.
-Proof. Fail nano [@addnC; @subnDA]. Abort.
+Proof. nano [@addnC; @subnDA]. Qed.
 
 (* mulnSr: by rewrite addnC mulnS. *)
 Lemma dev_mulnSr (m n : nat) : m * n.+1 = m * n + m.
-Proof. Fail nano [@addnC; @mulnS]. Abort.
+Proof. nano [@addnC; @mulnS]. Qed.
 
 (* leq_mul2r: by rewrite -!(mulnC m) leq_mul2l. *)
 Lemma dev_leq_mul2r (m n1 n2 : nat) : (n1 * m <= n2 * m) = (m == 0) || (n1 <= n2).
-Proof. Fail nano [@mulnC; @leq_mul2l]. Abort.
+Proof. nano [@mulnC; @leq_mul2l]. Qed.
 
 (* eqn_mul2l: by rewrite eqn_leq !leq_mul2l -orb_andr -eqn_leq. *)
 Lemma dev_eqn_mul2l (m n1 n2 : nat) : (m * n1 == m * n2) = (m == 0) || (n1 == n2).
-Proof. Fail nano [@eqn_leq; @leq_mul2l; @orb_andr]. Abort.
+Proof. nano [@eqn_leq; @leq_mul2l; @orb_andr]. Qed.
 
 (* ltn_mul2l: by rewrite lt0n !ltnNge leq_mul2l negb_or. *)
 Lemma dev_ltn_mul2l (m n1 n2 : nat) : (m * n1 < m * n2) = (0 < m) && (n1 < n2).
-Proof. Fail nano [@lt0n; @ltnNge; @leq_mul2l; @negb_or]. Abort.
+Proof. nano [@lt0n; @ltnNge; @leq_mul2l; @negb_or]. Qed.
 
 (* expnAC: by rewrite -!expnM mulnC. *)
 Lemma dev_expnAC (m n1 n2 : nat) : (m ^ n1) ^ n2 = (m ^ n2) ^ n1.
-Proof. Fail nano [@expnM; @mulnC]. Abort.
+Proof. nano [@expnM; @mulnC]. Qed.
 
 (* neq_ltn: by rewrite eqn_leq negb_and orbC -!ltnNge. *)
 Lemma dev_neq_ltn (m n : nat) : (m != n) = (m < n) || (n < m).
-Proof. Fail nano [@eqn_leq; @negb_and; @orbC; @ltnNge]. Abort.
+Proof. nano [@eqn_leq; @negb_and; @orbC; @ltnNge]. Qed.
 
 (* addn_gt0: by rewrite !lt0n -negb_and addn_eq0. *)
 Lemma dev_addn_gt0 (m n : nat) : (0 < m + n) = (0 < m) || (0 < n).
-Proof. Fail nano [@lt0n; @negb_and; @addn_eq0]. Abort.
+Proof. nano [@lt0n; @negb_and; @addn_eq0]. Qed.
 
 (* ltn_subRL: by rewrite !ltnNge leq_subLR. *)
 Lemma dev_ltn_subRL (m n p : nat) : (n < p - m) = (m + n < p).
-Proof. Fail nano [@ltnNge; @leq_subLR]. Abort.
+Proof. nano [@ltnNge; @leq_subLR]. Qed.
 
 (* leq_subCl: by rewrite !leq_subLR // addnC. *)
 Lemma dev_leq_subCl (m n p : nat) : (m - n <= p) = (m - p <= n).
-Proof. Fail nano [@leq_subLR; @addnC]. Abort.
+Proof. nano [@leq_subLR; @addnC]. Qed.
