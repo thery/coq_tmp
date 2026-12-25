@@ -419,24 +419,34 @@ Proof. nano. Qed.
   instances, the Rocq terms `(H t1 .. tk)`, at the types of the goal and
   of the other facts, as Sledgehammer does (Blanchette, Böhme, Popescu,
   Smallbone, "Encoding monomorphic and polymorphic types", LMCS 2016,
-  §7.1; Sniper's `instantiate_state.v` for `Type`/`Set` only): the types
-  of the fact that have a parameter (`seq ?T`, `Equality.sort ?T`) are
-  unified with the ground types of the problem, a structure instance
-  (`nat`'s eqType) is found by Rocq's unification through the canonical
-  structures, and an instance is kept if it typechecks. The types of the
-  instances are used again, at most 3 rounds (setting `prep-mono-rounds`,
+  §7.1; Sniper's `instantiate_state.v` does it for `Type`/`Set` only, in
+  one round): the constants of the fact applied to their parameters
+  (`@cat ?T`, `@eq_op ?T`) and its binder types (`seq ?T`) are unified
+  with those of the goal and of the other facts that have the same head
+  (Sledgehammer's "mono-symbols"); a structure instance (`nat`'s eqType)
+  comes from Rocq's unification through the canonical structures; an
+  instance is kept if it typechecks. The symbols of the instances are
+  used again, at most 3 rounds (setting `prep-mono-rounds`,
   Sledgehammer's K) and 200 instances (`prep-mono-max`, Sledgehammer's
   Δ); to change them for a file: `Elpi Accumulate nano lp:{{ :before
   "prep-mono-rounds" prep-mono-rounds 5 :- !. }}`. Facts are given with
-  `@` (`nano [@catA; @cats0]`), as for `meson`. A fact with parameters
-  and no instance, and a type parameter that is not at the head of a fact
-  (or one in the goal under a connective), are refused with a message
-  naming the parameter. The arguments of atoms that have a bound variable
+  `@` (`nano [@catA; @cats0]`), as for `meson`, or as functions
+  (`nano [(fun (A : Type) (l : seq A) => revK l)]`). A fact with
+  parameters and no instance, and a type parameter that is not at the
+  head of a fact (or one in the goal under a connective), are refused
+  with a message naming the parameter. For the instances, nano's reading
+  has two additions: the arguments of atoms that have a bound variable
   and a type that is not yet a sort (`[:: s]`, `mem s`) add their type as
-  a sort. Nothing new is trusted: Rocq typechecks the instances and checks
-  the proof with them. Incomplete (Bobot, Paskevich, FroCoS 2011): an
-  instance at a type that no type of the problem suggests is not tried.
-  Tests: [tests/NanoMono.v](tests/NanoMono.v).
+  a sort, and two symbols equal up to conversion are one symbol (an
+  instance writes `in_mem (Equality.sort T)` where the goal writes
+  `in_mem nat`). Nothing new is trusted: Rocq typechecks the instances
+  and checks the proof with them. Limits: incomplete (Bobot, Paskevich,
+  FroCoS 2011: an instance at a type that no symbol of the problem
+  suggests is not tried); a sort above the universe of nano's sort table
+  (`mem_pred nat` of `mem_cat`) is refused with Rocq's universe error;
+  closed subterms of a type that is not a sort (`size s` with `nat` not
+  a sort) are constants, so the facts about them do not apply.
+  Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano and `meson mono`).
 - Several types: the goal is read over the sum `{i & S i}` of its types
   `S i` (those of its quantifiers and equalities), each quantifier over
   `S i` guarded by a predicate "of sort i"; the function symbols come
@@ -475,7 +485,8 @@ Proof. nano. Qed.
   entries, so neither the translation nor the check walks the tree.
 - `make` puts nano's files, the translation and the Rocq-Elpi code
   shared by the three tactics (`nanocheck/rocq-terms.elpi`,
-  `nanocheck/rocq-xform.elpi`) in one Elpi file
+  `nanocheck/rocq-xform.elpi`) and the monomorphisation
+  (`prep/mono.elpi`, also loaded by `meson`) in one Elpi file
   (`nanocheck/nano_rocq.elpi`, NANO: the directory of nano, default
   [nano/](nano/) of this tree).  The tactics load these generated files
   with `From Meson.nanocheck Extra Dependency "nano_rocq.elpi"`: rocqdep
