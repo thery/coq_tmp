@@ -60,7 +60,7 @@ Proof. exact: icheckp_fsem. Qed.
    rebuild and the code shared by the tactics, one file built by make
    (nanoi-core.elpi, nanoi.elpi, toicheck.elpi, nanocheck/nanoi-reify.elpi,
    nanocheck/nanoi-rebuild.elpi, nanocheck/rocq-terms.elpi). *)
-From Meson Extra Dependency "nanocheck/nanoi-rocq.elpi" as nanoi_rocq.
+From Meson.nanocheck Extra Dependency "nanoi_rocq.elpi" as nanoi_rocq.
 
 Elpi Tactic nanoi.
 Elpi Accumulate File nanoi_rocq.

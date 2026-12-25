@@ -274,7 +274,7 @@ analogy, not measurements.
   `g` as nano reads its input (¬A = A ⇒ ⊥, A ⇔ B = (A ⇒ B) ∧ (B ⇒ A),
   ⊤ = kt ⇒ kt, ⊥ = kf ∧ ¬kf), `nanof_holds`: same meaning in every
   interpretation.  `make` puts nano's files and tofcheck.elpi in one
-  file (nanocheck/nano-rocq.elpi): Rocq-Elpi does not resolve nano's
+  file (nanocheck/nano_rocq.elpi): Rocq-Elpi does not resolve nano's
   `accumulate nano-core.`
 - What the kernel checks, at `Qed`: the goal is convertible to
   `A1 -> .. -> An -> G` = `xholds d0 F P [::] g` (unfolding `xholds`,

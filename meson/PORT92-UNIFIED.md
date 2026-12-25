@@ -104,7 +104,7 @@ accumulated twice is loaded once (checked). So:
   tests/NanoPelletier.v).
 
 The Rocq-Elpi side is unchanged: MesonNano.v loads nano with `From Meson
-Extra Dependency "nanocheck/nano-rocq.elpi"` and `Elpi Accumulate File`,
+Extra Dependency "nanocheck/nano_rocq.elpi"` and `Elpi Accumulate File`,
 one file that the Makefile concatenates from nano-core, nano and tofcheck
 without their `accumulate` lines (rocq-elpi does not follow `accumulate`
 inside an accumulated file). The other Rocq-Elpi programs are inline

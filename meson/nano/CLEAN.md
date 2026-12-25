@@ -210,7 +210,7 @@ icheck-test file (18) are accepted.
 Rocq 9.2 (switch rocq92-tofix, rocq-elpi 3.7.0 on Elpi 4.1.1): `make`
 stops in MesonFCheck.v line 371 ("Cannot apply lemma leq_addl",
 mathcomp 2.6), before and after the cleaning, so tests/Nano.v could not be
-built there (fixed by the port to Rocq 9.2: PORT92-UNIFIED.md). A scratch file accumulating nanocheck/nano-rocq.elpi in an
+built there (fixed by the port to Rocq 9.2: PORT92-UNIFIED.md). A scratch file accumulating nanocheck/nano_rocq.elpi in an
 `Elpi Command` and running nano on three formulas gives the same
 certificates and the same 5 warnings before and after.
 

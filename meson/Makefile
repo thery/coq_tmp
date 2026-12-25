@@ -1,7 +1,7 @@
 # NANO: the directory of the sources of nano and nanoi (default nano/).
 NANO ?= nano
 
-all: Makefile.rocq nanocheck/nano-rocq.elpi nanocheck/nanoi-rocq.elpi nanocheck/nanoi-kripke-rocq.elpi
+all: Makefile.rocq nanocheck/nano_rocq.elpi nanocheck/nanoi_rocq.elpi nanocheck/nanoi_kripke_rocq.elpi
 	$(MAKE) -f Makefile.rocq
 
 Makefile.rocq: _RocqProject
@@ -12,7 +12,7 @@ Makefile.rocq: _RocqProject
 # (with lists, shared with nanoi), the translation tofcheck (with fform,
 # shared with toficheck) and the Rocq-Elpi code shared by the tactics
 # (rocq-terms, rocq-xform).
-nanocheck/nano-rocq.elpi: $(NANO)/lists.elpi $(NANO)/nano-core.elpi $(NANO)/nano.elpi \
+nanocheck/nano_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nano-core.elpi $(NANO)/nano.elpi \
   $(NANO)/fform.elpi nanocheck/tofcheck.elpi nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
@@ -20,7 +20,7 @@ nanocheck/nano-rocq.elpi: $(NANO)/lists.elpi $(NANO)/nano-core.elpi $(NANO)/nano
 # its propositional certificates (toicheck), the reification of the goal
 # (nanoi-reify), the rebuild of its first-order proofs (nanoi-rebuild) and
 # the Rocq-Elpi code shared by the three tactics (rocq-terms).
-nanocheck/nanoi-rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
+nanocheck/nanoi_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
   $(NANO)/toicheck.elpi nanocheck/nanoi-reify.elpi nanocheck/nanoi-rebuild.elpi nanocheck/rocq-terms.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
@@ -28,7 +28,7 @@ nanocheck/nanoi-rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/na
 # translation of its first-order certificates for ficheck (toficheck), the
 # reification of the goal (nanoi-reify, shared with nanoi), rocq-terms and
 # the formula xform (rocq-xform, shared with nano).
-nanocheck/nanoi-kripke-rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
+nanocheck/nanoi_kripke_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
   $(NANO)/fform.elpi $(NANO)/toficheck.elpi nanocheck/nanoi-reify.elpi \
   nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi
 	cat $^ | grep -v '^accumulate ' > $@

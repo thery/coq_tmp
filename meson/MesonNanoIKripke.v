@@ -91,7 +91,7 @@ Proof. by move=> Hc D d0 F P; apply/(fixf_holds d0 F P); exact: (ficheck_holds H
    code shared by the tactics, one file built by make (nanoi-core.elpi,
    nanoi.elpi, toficheck.elpi, nanocheck/nanoi-reify.elpi,
    nanocheck/rocq-terms.elpi, nanocheck/rocq-xform.elpi). *)
-From Meson Extra Dependency "nanocheck/nanoi-kripke-rocq.elpi" as nanoi_kripke_rocq.
+From Meson.nanocheck Extra Dependency "nanoi_kripke_rocq.elpi" as nanoi_kripke_rocq.
 
 Elpi Tactic nanoi_kripke.
 Elpi Accumulate File nanoi_kripke_rocq.

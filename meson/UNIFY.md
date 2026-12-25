@@ -134,7 +134,7 @@ rule (`icheck_sound` keeps its statement).
 
 Checks:
 
-- Build (incremental): exit 0; `nanocheck/nano-rocq.elpi` made from
+- Build (incremental): exit 0; `nanocheck/nano_rocq.elpi` made from
   `nano/` is byte-identical to the one the branch makes from the
   meson-nanofaith worktree.
 - tests/NonClausal.v, IConn.v, IConnProp.v, FCheck.v, Nano.v,
@@ -225,7 +225,7 @@ reading through existential eliminations). Conflicts:
 
 Checks:
 
-- Build (incremental): exit 0. The only warning, `nanocheck/nano-rocq.elpi
+- Build (incremental): exit 0. The only warning, `nanocheck/nano_rocq.elpi
   ... has not been found in the loadpath` from `rocq dep`, is also in
   meson-sound's own build.
 - BENCH2 (same command as above): 258 solved = the 257 above +
@@ -254,8 +254,8 @@ Checks:
 - Build from scratch: meson/ 100 s (38 files), epistemic-logic/ 114 s
   (load 6-7), exit 0. Warnings: the same as in the merged branches
   (Elpi flexible-clause and linear-variable warnings of MesonFO.v,
-  MesonNano.v and nano-rocq.elpi, two redundant canonical projections in
-  MesonFTerm.v, `rocq dep` not finding the generated nano-rocq.elpi).
+  MesonNano.v and nano_rocq.elpi, two redundant canonical projections in
+  MesonFTerm.v, `rocq dep` not finding the generated nano_rocq.elpi).
 - tests/*.v (Step0, Int, NonClausal, IConn, IntConn, IConnProp, FCheck,
   Nano, NanoPelletier): the outputs recorded above, unchanged.
 - BENCH level 1: 82/82, same status, certificate sizes and axioms per

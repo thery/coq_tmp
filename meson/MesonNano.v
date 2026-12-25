@@ -218,7 +218,7 @@ Qed.
 (* nano, the translation tofcheck and the code shared by the tactics, one
    file built by make (nano-core.elpi, nano.elpi, nanocheck/tofcheck.elpi,
    nanocheck/rocq-terms.elpi, nanocheck/rocq-xform.elpi). *)
-From Meson Extra Dependency "nanocheck/nano-rocq.elpi" as nano_rocq.
+From Meson.nanocheck Extra Dependency "nano_rocq.elpi" as nano_rocq.
 
 Elpi Tactic nano.
 Elpi Accumulate File nano_rocq.
