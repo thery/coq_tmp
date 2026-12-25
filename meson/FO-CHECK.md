@@ -521,7 +521,8 @@ analogy, not measurements.
     by the kernel: no axiom (closed for each lemma below).
   - nanoi, first order, `ficheck`: `ficheck` by `vm_compute`, then
     `ficheck_sound` / `ficheck_holds`: `classic` only.  The checked
-    formula is the printed one: no tactic ties it to a Rocq goal.
+    formula is the printed one: no tactic ties it to a Rocq goal (since
+    then: the tactic `nanoi_kripke`, below).
   - Not checked on any route (untrusted, they can only make a check
     fail): the searches, the TPTP translation, the reification, the
     translations (tofcheck, toicheck, toficheck) and the rebuild.
@@ -546,3 +547,19 @@ analogy, not measurements.
   nano-core and nanoi-core clashed with Rocq-Elpi's term constructor
   `app` in MesonNano.v (renamed `app-list`); the tactic `nanoi` used
   `icheck`, now `icheckp` (new constructors of nanoi-speed).
+- **Tactic nanoi_kripke (25 December).**  MesonNanoIKripke.v: the goal
+  is reified as for `nanoi` (nanocheck/nanoi-reify.elpi, split out of
+  nanoi-rebuild.elpi and shared) into `g : xform` and symbol tables,
+  nanoi searches, nano/toficheck.elpi translates (symbols named through
+  the new hook `sym-app`), and `nanoik_sound` (from `ficheck_holds`)
+  closes `xholds d0 F P [::] g` from `ficheck (fixf g) c` by
+  `vm_compute`.  What Rocq checks: the conversion of the goal, `ficheck`,
+  the soundness proofs; axiom `classic` alone.  Not checked: the
+  reification, the search, toficheck.  Tests: tests/NanoIKripke.v (13
+  lemmas: f01-f10, facts, a propositional goal, the shared-term witness
+  with k = 12; d01-d07 refused), each `classic` alone.  ILTP sample (the
+  153 nanoi proofs of nanobench/results/nanoi-fo-sample.txt), rocqfo.sh
+  with `TACTIC=nanoi_kripke`, one run, not pinned, load 9 to 12: 153/153
+  accepted, `classic` alone for each, median 1.4 s, at most 31 s
+  (SYJ002+1.019), 454 s in all (nanobench/results/nanoi-fo-kripke.txt);
+  SYJ018+1 5.5 s against 27 s by the tactic `nanoi`.

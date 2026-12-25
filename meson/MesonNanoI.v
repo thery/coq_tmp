@@ -29,8 +29,13 @@
    certificate whose proof is not rebuilt (search bound reached) makes
    the tactic fail with "the proof is not rebuilt".
 
-   Nothing of the Elpi side is trusted: the reification, nanoi's search,
-   the translation and the rebuild only propose the proof term.
+   Nothing of the Elpi side is trusted: the reification
+   (nanocheck/nanoi-reify.elpi), nanoi's search, the translation and the
+   rebuild only propose the proof term.
+
+   The tactic [nanoi_kripke] (MesonNanoIKripke.v) proves first-order
+   goals the other way: nanoi's certificate is checked by reflection with
+   the Kripke checker [ficheck] (MesonFICheck.v), axiom [classic].
 
    [elpi nanoi "S"] runs nanoi with the settings of the stage S of Otten's
    schedule (as nanobench/benchi.elpi) and without the path limit 12. *)

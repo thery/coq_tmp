@@ -51,7 +51,13 @@
    the first child that is realised; all the literals of the path are
    realised, and a connection would give a world that forces an atom and
    one above it that does not.  The one-world model gives the meaning of
-   the formula in Prop ([ficheck_holds]). *)
+   the formula in Prop ([ficheck_holds]).
+
+   Use: the tactic [nanoi_kripke] (MesonNanoIKripke.v) reifies a
+   first-order Rocq goal, runs nanoi, translates its certificate with
+   nano/toficheck.elpi and closes the goal with [ficheck_holds]
+   ([nanoik_sound]): [Print Assumptions] of a lemma proved so shows
+   [classic] only.  nanobench/rocqfi.sh checks printed certificates. *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From HB Require Import structures.

@@ -529,6 +529,48 @@ Proof. nanoi. Qed.
   at that stage included
   (`nanobench/results/nanoi-rocqfo-sample.txt`).
 
+## The tactic nanoi_kripke (first order, Kripke checker)
+
+`nanoi_kripke` ([MesonNanoIKripke.v](MesonNanoIKripke.v)) proves the
+same first-order goals as `nanoi` (same reification,
+`nanocheck/nanoi-reify.elpi`, same search) by reflection: nanoi's
+certificate is translated by `nano/toficheck.elpi` into a certificate of
+the Kripke checker `ficheck` ([MesonFICheck.v](MesonFICheck.v)), checked
+by `vm_compute`, and `nanoik_sound` closes the goal.
+
+```
+Lemma f02 (T : Type) (t0 : T) (s : T -> T -> Prop) :
+  (exists x, forall y, s x y) -> forall y, exists x, s x y.
+Proof. nanoi_kripke. Qed.
+```
+
+- What Rocq checks: the conversion of the goal with
+  `xholds d0 F P [::] g` (`g` the reified formula, `F`, `P` the tables
+  of its symbols), `ficheck (fixf g) c` by `vm_compute`, and the proofs
+  of `nanoik_sound`, `ficheck_holds`, `ficheck_sound`.  Axiom:
+  `classic` (in `ficheck_sound`): `Print Assumptions` shows it alone.
+  Not trusted: the reification, nanoi's search and toficheck.
+- Unlike `nanoi`, no proof search follows nanoi's: the check is linear in
+  the certificate and its table of shared terms (a witness with 2^k
+  nodes as a tree is k entries).  `nanoi_kripke [h1; ..; hn]` and
+  `nanoi_kripke stage "S"` as for `nanoi`; a goal with no quantifier is
+  read over `unit`.
+- Tests: [tests/NanoIKripke.v](tests/NanoIKripke.v): f01-f10 of
+  `nano/problems-i.elpi` proved, d01-d07 refused ("nanoi_kripke: no proof
+  found"), facts, a function symbol, a propositional goal and the
+  shared-term witness with k = 12; `Print Assumptions`: `classic` only for
+  each of the 13 lemmas.
+- ILTP: the 153 problems nanoi proves among the 200 of
+  `nanobench/lists/iltp-fo-sample.list` (145 first order, 8
+  propositional), each stated as a Rocq lemma and proved by
+  `nanoi_kripke stage "S"` (`TACTIC=nanoi_kripke nanobench/rocqfo.sh`,
+  `make tptp-kripke`; 25 December, one run, 4 GB, not pinned, load 9 to
+  12): 153 of 153 accepted, `Print Assumptions` `classic` alone for each;
+  whole `rocq compile` runs (search included) median 1.4 s, at most 31 s
+  (SYJ002+1.019), 130 under 5 s, 454 s in all; SYJ018+1 5.5 s (27 s by
+  `nanoi` in its run of 25 December)
+  ([nanobench/results/nanoi-fo-kripke.txt](nanobench/results/nanoi-fo-kripke.txt)).
+
 ## Benchmarks
 
 Level 1: `sh bench/run.sh` (from this directory) rebuilds and runs
@@ -775,7 +817,6 @@ now reuses the search, the clausal form and the reification of level 1
 - First-order intuitionistic proofs: done in two ways (FO-CHECK.md,
   section 9): the tactic `nanoi` rebuilds a Rocq proof term from nanoi's
   certificate (no axiom; the rebuild is a bounded search and may fail on
-  a certificate, none of the 153 ILTP sample proofs does), and `ficheck`
-  (MesonFICheck.v) checks the certificate by reflection (axiom `classic`;
-  not used by a tactic, the certificates are printed by
-  nano/toficheck.elpi).
+  a certificate, none of the 153 ILTP sample proofs does), and the
+  tactic `nanoi_kripke` checks the certificate by reflection with
+  `ficheck` (MesonFICheck.v, axiom `classic`).

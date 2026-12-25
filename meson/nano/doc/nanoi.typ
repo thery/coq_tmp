@@ -26,7 +26,8 @@ Rocq checker `icheck` (`../MesonIConn.v`) and checked by Rocq; a checked
 certificate gives a Rocq proof of the formula without axiom (@results).
 The first-order ones give Rocq proof terms rebuilt from the certificate
 (tactic `nanoi`, no axiom) or are translated into certificates of
-`ficheck` (`../MesonFICheck.v`, @ficheck, axiom `classic`).
+`ficheck` (`../MesonFICheck.v`, @ficheck, axiom `classic`; tactic
+`nanoi_kripke`).
 
 Source read: `nanocopi20_swi.pl` and `nanocopi.sh` (nanoCoP-i 2.0,
 #link("http://www.leancop.de/nanocop-i/")[leancop.de/nanocop-i], GPL); no
@@ -490,6 +491,22 @@ untrusted (a wrong output is rejected, not believed); that `f` is the
 TPTP problem (no reification of a Rocq goal here). Trusted: the kernel,
 its virtual machine and the axiom `classic`.
 
+*Tactic.* `nanoi_kripke` (`../MesonNanoIKripke.v`) ties the check to a
+Rocq goal: the goal is reified as for `nanoi`
+(`../nanocheck/nanoi-reify.elpi`) into a formula `g` of `xform`
+(`../MesonNano.v`) and tables `F`, `P` of its symbols, nanoi searches,
+`toficheck.elpi` translates (symbols named through its hook `sym-app`:
+the reified atom `pa K ts` is the predicate `p:K`, the term of the
+function `K` is `f:K`), and `nanoik_sound` (from `ficheck_holds`) gives
+`xholds d0 F P [::] g`, the goal up to conversion, from
+`ficheck (fixf g) c` checked by `vm_compute` (`fixf`: nanoi's reading,
+¬A as A ⇒ ⊥, A ⇔ B as two implications). Rocq checks the conversion,
+`ficheck` and the soundness proofs; axiom `classic` only. On the 153
+ILTP sample proofs (`TACTIC=nanoi_kripke nanobench/rocqfo.sh`, 25
+December, one run, not pinned, load 9 to 12): 153/153 accepted, `classic`
+alone for each lemma, median 1.4 s, at most 31 s (SYJ002+1.019), SYJ018+1
+5.5 s (`nanobench/results/nanoi-fo-kripke.txt`).
+
 *Checked.* `ficheck-test.elpi` prints a Rocq file for the first-order
 problems of `problems-i.elpi`: f01–f10 (valid) are all translated and
 all accepted by Rocq (`by vm_compute`), and f01 with one prefix value
@@ -893,7 +910,8 @@ Rocq rejected the certificate; free variables are now bound first.
   rebuild is a bounded search guided by the certificate, not a
   translation: it may fail on a certificate (none of the 28 valid tests
   and 153 ILTP proofs does).
-- First-order: `ficheck` checks all 153 sample proofs (@results); the
+- First-order: `ficheck` checks all 153 sample proofs (@results), also as
+  Rocq goals with the tactic `nanoi_kripke`; the
   slowest are now SYJ002+1.019 (29 s in Rocq) and SYJ002+1.017 (17 s).
 - The entry `_:_` that nanoCoP-i writes in `MI` when it takes a matrix for
   the way is not modelled (see The extension clause): no difference in
