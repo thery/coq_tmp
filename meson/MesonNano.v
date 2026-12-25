@@ -113,9 +113,6 @@ Elpi Accumulate lp:{{
 
 % ----------------------------------------------------------- reification
 
-pred is-prop term.
-is-prop A :- coq.typecheck A (sort prop) ok.
-
 % [rf A S0 F S]: F is the nano formula of the Rocq formula A, S0 and S
 % the symbol tables before and after.
 pred rf term, rsyms -> form, rsyms.
@@ -128,7 +125,7 @@ rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rf A S0 FA S1, rf B S1 FB S.
 rf {{ @ex lp:T lp:P }} S0 (ex G) S :- !, in-domain T,
   (P = fun _ _ B, ! ; B = x\ app [P, x]),
   (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rf (B x) S0 (F y) S), ts-guard-ex T F G.
-rf (prod N A (_\ B)) S0 (imp FA FB) S :- is-prop A, !, rf A S0 FA S1, rf B S1 FB S.
+rf (prod N A (_\ B)) S0 (imp FA FB) S :- prep-is-prop A, !, rf A S0 FA S1, rf B S1 FB S.
 rf (prod N T B) S0 (all G) S :- !, in-domain T,
   (@pi-decl N T x\ pi y\ rq-bnd x y ==> rf (B x) S0 (F y) S), ts-guard-all T F G.
 rf A (rsyms Ps0 Fs0) (pa K Ts) (rsyms Ps Fs) :-
@@ -246,7 +243,7 @@ hd-types (fun _ T F) N [T|Ts] :- N1 is N - 1, pi x\ hd-types (F x) N1 Ts.
 pred cong-axiom term, bool, term, list term, int, list term -> pair term term.
 cong-axiom D Pred Hd [] J Xs (pr P S) :- !,
   std.rev Xs Args, std.nth J Args X,
-  beta Hd Args L, (pi z\ sigma As\ replace-nth J z Args As, beta Hd As (Lz z)),
+  ts-beta Hd Args L, (pi z\ sigma As\ replace-nth J z Args As, ts-beta Hd As (Lz z)),
   F = fun `z` D Lz,
   if (Pred = tt)
      (S = prod `y` D (y\ prod `_` {{ @eq lp:D lp:X lp:y }} (_\ prod `_` L (_\ Lz y))),
@@ -265,12 +262,6 @@ pred all-eq-axioms list term, list rsym, list rsym -> list (pair term term).
 all-eq-axioms Ds Ps Fs Axs :-
   std.filter Ds (d\ std.exists Ps (eq-sym? d)) Es,
   std.map Es (d\ a\ eq-axioms d Ps Fs a) Axss, std.flatten Axss Axs.
-
-% [beta H As R]: R is H applied to As, beta-reduced.
-pred beta term, list term -> term.
-beta (fun _ _ F) [A|As] R :- !, beta (F A) As R.
-beta T [] T :- !.
-beta T As R :- coq.mk-app T As R.
 
 pred replace-nth int, term, list term -> list term.
 replace-nth 0 Z [_|Xs] [Z|Xs] :- !.
@@ -297,10 +288,11 @@ intro-solve A (goal _ _ _ _ Args as G) GL :-
 % sort may be empty (if no sort has an element known, the sort unit is
 % added for the element d0 of the domain).
 solve (goal _ _ Ty _ _ as G) GL :-
-  coq.reduction.lazy.whd Ty (prod _ A _), ts-sort? A, !, intro-solve A G GL.
+  coq.reduction.lazy.whd Ty (prod _ A _), prep-sort? A, !, intro-solve A G GL.
 solve (goal Ctx _ Ty _ Args as G) GL :-
-  std.map Args (a\ h\ a = trm h) Hs0,
-  std.map Hs0 (h\ a\ coq.typecheck h a ok) As0,
+  std.map Args (a\ h\ a = trm h) Hs00,
+  % the facts with type parameters replaced by their instances (prep/mono.elpi)
+  prep-mono-facts "nano:" Ty Hs00 Hs0 As0,
   rq-premises As0 Ty Form0,
   ts-domains-of tt Form0 [] Ds0,
   (Ds0 = [] , Ds = [{{ unit }}] ; Ds = Ds0), !,
@@ -315,6 +307,14 @@ solve (goal Ctx _ Ty _ Args as G) GL :-
       (std.length Ds M, std.append Ds [{{ unit }}] Ds1,
        nano-prove-sorted G Ds1 M {{ tt }} Hs As GL)).
 
+% [nano-refine P G GL]: the goal G refined by the proof term P, an error
+% (with Rocq's diagnostic) if it does not typecheck or does not prove G.
+pred nano-refine term, goal -> list sealed-goal.
+nano-refine P G GL :- refine P G GL, !.
+nano-refine P (goal _ _ Ty _ _) _ :- coq.typecheck P T D, !,
+  if (D = ok) (coq.unify-leq T Ty D1, coq.error "nano: internal error (the proof term does not prove the goal):" D1)
+     (coq.error "nano: internal error (the proof term does not typecheck):" D).
+
 % [nano-prove G D D0 Hs As GL]: G proved by nano with the facts Hs (of
 % statements As), D the domain and D0 an element.
 pred nano-prove goal, term, term, list term, list term -> list sealed-goal.
@@ -328,7 +328,7 @@ nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
   std.assert! (rq-table D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
     rq-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT) "nano: internal error (rq-table)",
   coq.mk-app {{ @nanof_sound lp:KT lp:KF lp:X lp:OT lp:CT _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
-  refine P G GL.
+  nano-refine P G GL.
 
 % [nano-prove-sorted G Ds I X0 Hs As GL]: the same over the sorts Ds (X0
 % an element of the sort I): the domain is [{i & Sm i}], Sm the table of
@@ -362,7 +362,7 @@ nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds I X0 Hs As GL :-
   std.append TAHs Hs Hs1,
   coq.mk-app {{ @nanom_sound lp:KT lp:KF lp:PS lp:FS lp:FO lp:NB lp:X lp:OT lp:CT lp:Sm lp:D0 lp:E lp:FT lp:PT _ }}
     Hs1 P,
-  refine P G GL.
+  nano-refine P G GL.
 
 }}.
 

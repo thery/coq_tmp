@@ -138,9 +138,13 @@ solve (goal _ _ G _ Args as Goal) GL :- with-tags Args (unfold-prod G G1) _, !, 
 solve _ _ :- coq.ltac.fail _ "meson: nothing to unfold".
 }}.
 
+(* The monomorphisation of the facts (tag [mono]), shared with nano. *)
+From Meson.prep Extra Dependency "mono.elpi" as prep_mono.
+
 Elpi Tactic meson_fo.
 Elpi Accumulate Db meson.db.
 Elpi Accumulate Db meson.readings.
+Elpi Accumulate File prep_mono.
 Elpi Accumulate lp:{{
 
 % A statement [forall x1 .. xn, A1 -> .. -> Am -> B] (variables and
@@ -805,7 +809,18 @@ prove Ctx G Hs N SSs T :-
 % equality axioms and with Brand's method ([solve-eq]); each method proves
 % problems that the others do not (bench/BOOSTFIX.md).  All but the last
 % search fail quietly.
-solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args (solve-goal Goal Lemmas GL) Lemmas.
+solve (goal _ _ _ _ Args as Goal) GL :-
+  if (std.exists Args (a\ a = str "mono")) (M = tt) (M = ff),
+  with-tags Args (solve-goal-mono M Goal Lemmas GL) Lemmas.
+
+% [solve-goal-mono M Goal Args GL]: [solve-goal], the lemmas Args
+% replaced by their instances (prep/mono.elpi) if M is tt (tag [mono]): a
+% lemma with type parameters and no instance is kept as it is.
+pred solve-goal-mono bool, goal, list argument -> list sealed-goal.
+solve-goal-mono ff Goal Args GL :- solve-goal Goal Args GL.
+solve-goal-mono tt (goal _ _ G _ _ as Goal) Args GL :-
+  std.map Args (a\ t\ a = trm t) Ts, prep-mono G Ts Ts1 _,
+  std.map Ts1 (t\ a\ a = trm t) Args1, solve-goal Goal Args1 GL.
 
 % [stmt-hyps Ctx Hs]: the hypotheses of the context in Prop, and the
 % others with a reading in Prop (a view [reflect P b], in Set).

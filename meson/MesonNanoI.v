@@ -170,14 +170,16 @@ ni-env As Tab Env :-
 
 % ------------------------------------------------------- the tactic
 
+% The facts with type parameters are replaced by their instances
+% (prep/mono.elpi).
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
-  rb-stage Args0 Args Sets, Sets => ni-solve Ctx Ty Args G GL.
+  rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
+  prep-mono-facts "nanoi:" Ty Hs0 Hs As,
+  Sets => ni-solve Ctx Ty Hs As G GL.
 
-% [ni-solve Ctx Ty Args G GL]: the goal Ty, the facts Args.
-pred ni-solve goal-ctx, term, list argument, goal -> list sealed-goal.
-ni-solve Ctx Ty Args G GL :-
-  std.map Args (a\ h\ a = trm h) Hs,
-  std.map Hs (h\ a\ coq.typecheck h a ok) As,
+% [ni-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As.
+pred ni-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
+ni-solve Ctx Ty Hs As G GL :-
   rq-premises As Ty Form,
   if (ni-rf Form [] F Tab) (ni-prop F Tab Hs G GL) (ni-fo Ctx Form Hs G GL).
 

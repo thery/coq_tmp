@@ -157,16 +157,18 @@ kr-certs [T|Ts] {{ FINext lp:C lp:L }} :- kr-cert T C, kr-certs Ts L.
 
 % ------------------------------------------------------- the tactic
 
+% The facts with type parameters are replaced by their instances
+% (prep/mono.elpi).
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
-  rb-stage Args0 Args Sets, Sets => kr-solve Ctx Ty Args G GL.
+  rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
+  prep-mono-facts "nanoi_kripke:" Ty Hs0 Hs As,
+  Sets => kr-solve Ctx Ty Hs As G GL.
 
-% [kr-solve Ctx Ty Args G GL]: the goal Ty, the facts Args.
-pred kr-solve goal-ctx, term, list argument, goal -> list sealed-goal.
+% [kr-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As.
+pred kr-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
 % Several types, or one type without an element in the context: the
 % guarded reading in the sum of the types (nanocheck/nanoi-sorts.elpi).
-kr-solve Ctx Ty Args G GL :-
-  std.map Args (a\ h\ a = trm h) Hs,
-  std.map Hs (h\ a\ coq.typecheck h a ok) As,
+kr-solve Ctx Ty Hs As G GL :-
   rq-premises As Ty Form,
   ts-sorted-goal Ctx Form Ds0, !,
   ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F _ _ TAHs,
@@ -180,9 +182,7 @@ kr-solve Ctx Ty Args G GL :-
   std.append TAHs Hs Hs1,
   coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) _ lp:Sm lp:D0 lp:FT lp:PT }} Hs1 P,
   refine P G GL.
-kr-solve Ctx Ty Args G GL :-
-  std.map Args (a\ h\ a = trm h) Hs,
-  std.map Hs (h\ a\ coq.typecheck h a ok) As,
+kr-solve Ctx Ty Hs As G GL :-
   rq-premises As Ty Form,
   (rb-find-domain Form D, !, rb-element Ctx D D0 ; D = {{ unit }}, D0 = {{ tt }}),
   (rq-domain D => rb-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),

@@ -64,12 +64,22 @@ rq-abstract H Done [A|Args] (fun `x` D F) [A|As] :- rq-domain D, coq.typecheck A
   @pi-decl `x` D x\ rq-abstract H [x|Done] Args (F x) As.
 rq-abstract H Done [A|Args] Hd As :- rq-no-bound A, rq-abstract H [A|Done] Args Hd As.
 
+% [rq-index-conv L S N K]: the element K of L (counting from N) has the
+% arity of S and a head convertible with that of S.
+pred rq-index-conv list rsym, rsym, int -> int.
+rq-index-conv [rsym H N|_] (rsym H1 N) I I :- coq.unify-eq H H1 ok, !.
+rq-index-conv [_|L] S I K :- I1 is I + 1, rq-index-conv L S I1 K.
+
 pred rq-no-bound term.
 rq-no-bound A :- not (rq-bnd X _, occurs X A).
 
-% [rq-add-sym S L K L1]: S is the element K of L1, L extended if needed.
+% [rq-add-sym S L K L1]: S is the element K of L1, L extended if needed;
+% an element of L convertible with S is S (an instance of a fact,
+% prep/mono.elpi, may write [in_mem (Equality.sort T)] where the goal
+% writes [in_mem nat]).
 pred rq-add-sym rsym, list rsym -> int, list rsym.
 rq-add-sym S L K L :- rq-index L S 0 K, !.
+rq-add-sym S L K L :- rq-index-conv L S 0 K, !.
 rq-add-sym S L K L1 :- std.length L K, std.append L [S] L1.
 
 % ------------------------------------------------------------ the tables

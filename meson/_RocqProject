@@ -42,8 +42,12 @@ tests/IConnProp.v
 tests/FCheck.v
 tests/Nano.v
 tests/NanoPelletier.v
+tests/NanoTypes.v
+tests/NanoMono.v
+tests/NanoPrep.v
 tests/NanoI.v
 tests/NanoIProblems.v
 tests/NanoIFO.v
 tests/NanoIKripke.v
+tests/NanoITypes.v
 bench/Level2Inst.v

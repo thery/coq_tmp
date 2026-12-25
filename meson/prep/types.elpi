@@ -1,5 +1,7 @@
-% prep/types: the type encoding, a preprocessor of first-order goals over
-% several types (sorts) for the untyped provers nano and nanoi.  The goal
+% prep/types: the type encoding, the second step of the preprocessor
+% (prep/mono.elpi, then prep/types.elpi, then the prover), for the first-
+% order goals over several types (sorts) of the untyped provers nano and
+% nanoi (its facts already monomorphic: prep/mono.elpi).  The goal
 % is read in one domain, the sum {i & S i} of its sorts, each quantifier
 % guarded by the predicate "of sort i", the function symbols with their
 % typing axioms (the traditional guard encoding of Blanchette et al.,
@@ -25,6 +27,8 @@
 %   ts-typing-axioms Ds Sm Ms Fs As  the typing axioms into the other sorts
 %   ts-erase Ms F G                 F without the guards of the sorts Ms
 %   ts-arg-sorts, ts-out-sorts, ts-elements   the signature in Rocq
+%   ts-sorted-element, ts-imps, ts-beta   an element of a sort, premises,
+%                                   beta-reduced applications
 % Hook given by the prover: ts-mk-term (its terms).  Users: nano (all the
 % guards of the monotone sorts erased: MesonNano.v, nanom_sound), nanoi
 % and nanoi_kripke (all the guards: nanocheck/nanoi-sorts.elpi).  meson does
@@ -32,26 +36,24 @@
 % (constraint [typed]) and gives Rocq the instances of the lemmas, so it
 % is many-sorted already.
 %
-% Needs rocq-terms.elpi and rocq-xform.elpi (rq-x).
+% Needs prep/mono.elpi (prep-is-prop, prep-sort?), rocq-terms.elpi and
+% rocq-xform.elpi (rq-x).
 
 % [ts-mk-term K Ts T]: T is the prover's term of the function symbol K
 % applied to Ts (nano: fa K Ts; nanoi: its unary encoding).
 pred ts-mk-term int, list ind -> ind.
-
-pred ts-is-prop term.
-ts-is-prop A :- coq.typecheck A (sort prop) ok.
-
-pred ts-sort? term.
-ts-sort? A :- coq.reduction.lazy.whd A (sort _).
 
 % ---------------------------------------------------------- the sorts
 
 % [ts-domains-of WithEq A Ds0 Ds]: Ds is Ds0 with the types of the
 % quantified variables of A (and of its equalities if WithEq is tt), in
 % order of appearance, then the types of the terms with a bound variable
-% in its atoms (g x in h (g x), g : A -> B, h : B -> C: the sort B).
+% in its atoms (g x in h (g x), g : A -> B, h : B -> C: the sort B; [[::
+% x]], [mem s] for a bound s, in an instance of a polymorphic fact,
+% prep/mono.elpi).
 pred ts-domains-of bool, term, list term -> list term.
-ts-domains-of tt {{ @eq lp:T _ _ }} L0 L :- !, ts-add-domain T L0 L.
+ts-domains-of tt {{ @eq lp:T lp:X lp:Y }} L0 L :- !, ts-add-domain T L0 L1,
+  std.fold [X, Y] L1 ts-arg-domains L.
 ts-domains-of E {{ ~ lp:A }} L0 L :- !, ts-domains-of E A L0 L.
 ts-domains-of E {{ lp:A /\ lp:B }} L0 L :- !, ts-domains-of E A L0 L1, ts-domains-of E B L1 L.
 ts-domains-of E {{ lp:A \/ lp:B }} L0 L :- !, ts-domains-of E A L0 L1, ts-domains-of E B L1 L.
@@ -59,7 +61,7 @@ ts-domains-of E {{ lp:A <-> lp:B }} L0 L :- !, ts-domains-of E A L0 L1, ts-domai
 ts-domains-of E {{ @ex lp:T lp:P }} L0 L :- !, ts-add-domain T L0 L1,
   (P = fun N _ B, ! ; N = `x`, B = x\ app [P, x]),
   @pi-decl N T x\ ts-bound x ==> ts-domains-of E (B x) L1 L.
-ts-domains-of E (prod N A B) L0 L :- (ts-is-prop A ; ts-sort? A), !,
+ts-domains-of E (prod N A B) L0 L :- (prep-is-prop A ; prep-sort? A), !,
   ts-domains-of E A L0 L1, @pi-decl N A x\ ts-domains-of E (B x) L1 L.
 ts-domains-of E (prod N T B) L0 L :- !, ts-add-domain T L0 L1,
   @pi-decl N T x\ ts-bound x ==> ts-domains-of E (B x) L1 L.
@@ -69,18 +71,21 @@ ts-domains-of _ A L0 L :- ts-term-domains A L0 L.
 pred ts-bound -> term.
 
 % [ts-term-domains A Ds0 Ds]: Ds is Ds0 with the types of the arguments
-% of A that have a bound variable, and of theirs.
+% of A that have a bound variable, and of theirs; not the arguments whose
+% type is a proposition, a product or has a bound variable (no sort).
 pred ts-term-domains term, list term -> list term.
 ts-term-domains (app [_|Args]) L0 L :- !, std.fold Args L0 ts-arg-domains L.
 ts-term-domains _ L L.
 
 pred ts-arg-domains term, list term -> list term.
 ts-arg-domains A L0 L :- ts-bound X, occurs X A, !,
-  coq.typecheck A T ok, ts-add-domain T L0 L1, ts-term-domains A L1 L.
+  coq.typecheck A T ok,
+  if (prep-is-prop T ; coq.reduction.lazy.whd T (prod _ _ _) ; ts-bound Y, occurs Y T) (L = L0)
+     (ts-add-domain T L0 L1, ts-term-domains A L1 L).
 ts-arg-domains _ L L.
 
 pred ts-add-domain term, list term -> list term.
-ts-add-domain T L L :- ts-sort? T, !.
+ts-add-domain T L L :- prep-sort? T, !.
 ts-add-domain T L L :- std.exists L (d\ coq.unify-eq T d ok), !.
 ts-add-domain T L L1 :- std.append L [T] L1.
 
