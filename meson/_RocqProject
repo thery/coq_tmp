@@ -16,6 +16,7 @@ MesonFCheck.v
 MesonFICheck.v
 MesonNano.v
 MesonNanoI.v
+MesonNanoIKripke.v
 IMeson.v
 IMesonConn.v
 bench/Problems.v
@@ -43,4 +44,5 @@ tests/NanoPelletier.v
 tests/NanoI.v
 tests/NanoIProblems.v
 tests/NanoIFO.v
+tests/NanoIKripke.v
 bench/Level2Inst.v

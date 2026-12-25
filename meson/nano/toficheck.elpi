@@ -57,7 +57,7 @@ typeabbrev isubst (list binding).
 
 data okey.                                 % oent
 symb obj : rpos -> list gterm -> wref -> okey.  % OSk
-symb app : int -> list gterm -> okey.            % OApp
+symb oapp : int -> list gterm -> okey.           % OApp
 
 data fstate.                               % a state that exists
 symb st : list gterm -> wref -> fstate.
@@ -89,15 +89,24 @@ collect (imp A B) F0 P0 F P :- !, collect A F0 P0 F1 P1, collect B F1 P1 F P.
 collect (iff A B) F0 P0 F P :- !, collect A F0 P0 F1 P1, collect B F1 P1 F P.
 collect (all B) F0 P0 F P :- !, pi x\ collect (B x) F0 P0 F P.
 collect (ex B) F0 P0 F P :- !, pi x\ collect (B x) F0 P0 F P.
-collect A F0 P0 F P :- constant A H Args, !,
-  add-name {std.any->string H} P0 P, collect-terms Args F0 F.
+collect A F0 P0 F P :- sym-app A H Args, !,
+  add-name H P0 P, collect-terms Args F0 F.
 
 pred collect-terms list any, list string -> list string.
 collect-terms [] F F.
 collect-terms [T|Ts] F0 F :- name T, !, collect-terms Ts F0 F.
-collect-terms [T|Ts] F0 F :- constant T H Args,
-  add-name {std.any->string H} F0 F1, collect-terms Args F1 F2,
+collect-terms [T|Ts] F0 F :- sym-app T H Args,
+  add-name H F0 F1, collect-terms Args F1 F2,
   collect-terms Ts F2 F.
+
+% [sym-app T H Args]: T is the symbol named H (predicate or function)
+% applied to Args: a global constant of Elpi, applied to its arguments,
+% for the problems of problems-i.elpi and the TPTP translations.  The
+% tactic nanoi_kripke (MesonNanoIKripke.v) adds a clause before this one
+% for its encoding of atoms and terms (nanocheck/nanoi-reify.elpi).
+pred sym-app any -> string, list any.
+:name "sym-app-constant"
+sym-app T H Args :- constant T C Args, H is {std.any->string C}.
 
 pred add-name string, list string -> list string.
 add-name N L L :- std.mem! L N, !.
@@ -120,8 +129,8 @@ reify C (or A B) (qor RA RB) :- !, reify C A RA, reify C B RB.
 reify C (imp A B) (qimp RA RB) :- !, reify C A RA, reify C B RB.
 reify C (all B) (qall R) :- !, pi x\ reify [x|C] (B x) R.
 reify C (ex B) (qex R) :- !, pi x\ reify [x|C] (B x) R.
-reify C A (qatom N Ts) :- constant A H Args, !,
-  index-of {psyms} {std.any->string H} N, rterms C Args Ts.
+reify C A (qatom N Ts) :- sym-app A H Args, !,
+  index-of {psyms} H N, rterms C Args Ts.
 
 pred rterms list any, list any -> list rterm.
 rterms _ [] [].
@@ -129,8 +138,8 @@ rterms C [T|Ts] [R|Rs] :- rterm C T R, rterms C Ts Rs.
 
 pred rterm list any, any -> rterm.
 rterm C T (tvar I) :- name T, !, var-index C T 0 I.
-rterm C T (tfun N Rs) :- constant T H Args,
-  index-of {fsyms} {std.any->string H} N, rterms C Args Rs.
+rterm C T (tfun N Rs) :- sym-app T H Args,
+  index-of {fsyms} H N, rterms C Args Rs.
 
 pred var-index list any, any, int -> int.
 var-index [X|_] T N N :- X == T, !.
@@ -218,12 +227,12 @@ obj-index [K|_] K N N :- !.
 obj-index [_|L] K N J :- N1 is N + 1, obj-index L K N1 J.
 
 % Ground terms are hash-consed in the same table: an application is the
-% entry [app F Gs] (OApp), its arguments earlier entries, so a ground term
+% entry [oapp F Gs] (OApp), its arguments earlier entries, so a ground term
 % is [gdef] or [gobj J] and equal terms are equal indices (nanoi's terms
 % are DAGs whose trees can be exponential: SYJ018+1 has values of 2^16
 % nodes; ficheck never walks them as trees either).
 pred mk-fun int, list gterm -> gterm.
-mk-fun F Gs (gobj J) :- obj-get (app F Gs) J.
+mk-fun F Gs (gobj J) :- obj-get (oapp F Gs) J.
 
 % [oprev J W]: the ground prefix before the object J (oprev).
 pred oprev int -> wref.
@@ -302,8 +311,8 @@ gterm-m T M G M :- (var T ; T = fvc), !, std.length {fsyms} N, mk-fun N [] G.
 gterm-m T M G M :- gmemo-find M T G, !.
 gterm-m (sk Q Vs _ as T) M (gobj J) [gm T (gobj J)|M] :- !,
   rpos Q X, scope X {std.rev Vs} (st E W), obj-get (obj X E W) J.
-gterm-m T M G [gm T G|M1] :- constant T H Args,
-  index-of {fsyms} {std.any->string H} N, gterm-ms Args M Gs M1, mk-fun N Gs G.
+gterm-m T M G [gm T G|M1] :- sym-app T H Args,
+  index-of {fsyms} H N, gterm-ms Args M Gs M1, mk-fun N Gs G.
 
 pred gterm-ms list any, list gmemo -> list gterm, list gmemo.
 gterm-ms [] M [] M.
@@ -595,7 +604,7 @@ pred rocq-okey okey -> string.
 rocq-okey (obj X E W) S :-
   S is "(OSk " ^ {rocq-pos X} ^ " " ^ {rocq-list {std.map E rocq-gterm}} ^ " "
        ^ {rocq-wref W} ^ ")".
-rocq-okey (app F Gs) S :-
+rocq-okey (oapp F Gs) S :-
   S is "(OApp " ^ {rocq-int F} ^ " " ^ {rocq-list {std.map Gs rocq-gterm}} ^ ")".
 
 pred rocq-binding binding -> string.

@@ -1,0 +1,178 @@
+% nanoi-reify: a first-order Rocq goal as a formula of nanoi, and nanoi's
+% search with the settings given to the tactic.  Shared by the two
+% first-order routes of nanoi: the rebuilt proof term (nanoi-rebuild.elpi,
+% tactic nanoi of MesonNanoI.v) and the Kripke checker ficheck
+% (nano/toficheck.elpi, tactic nanoi_kripke of MesonNanoIKripke.v).  Not
+% trusted: Rocq checks what the routes build from it.
+%
+% Sections: atoms and terms; reification of the goal; the search.
+
+% ------------------------------------------------------- atoms and terms
+
+% Atoms of the problem in nanoi's formulas: symbol K applied to terms.
+% A term: the function symbol K (fn, K in unary) applied to its arguments
+% one at a time (fapp); nanoi's domain condition (addco) walks terms
+% through their arguments, which must be terms.
+symb pa : int -> list ind -> form.
+symb fz : ind.
+symb fsuc, fn : ind -> ind.
+symb fapp : ind -> ind -> ind.
+
+% nanoi indexes its database by the predicate of a literal (key): here the
+% number K of [pa K Ts], not the head [pa] shared by all atoms.
+:before "key-symbol"
+key (pa K _) K :- !.
+
+% [fa K Ts T]: T is the term of the symbol K applied to Ts.
+pred fa int, list ind -> ind.
+fa K Ts T :- unary K N, fapps (fn N) Ts T.
+
+pred unary int -> ind.
+unary 0 fz :- !.
+unary K (fsuc N) :- K1 is K - 1, unary K1 N.
+
+pred fapps ind, list ind -> ind.
+fapps H [] H.
+fapps H [T|Ts] R :- fapps (fapp H T) Ts R.
+
+% [unfa T K Ts]: T is the symbol K applied to Ts.
+pred unfa ind -> int, list ind.
+unfa T K Ts :- unfa-acc T [] K Ts.
+
+pred unfa-acc ind, list ind -> int, list ind.
+unfa-acc (fapp H T) Acc K Ts :- !, unfa-acc H [T|Acc] K Ts.
+unfa-acc (fn N) Acc K Acc :- ununary N K.
+
+pred ununary ind -> int.
+ununary fz 0 :- !.
+ununary (fsuc N) K :- ununary N K1, K is K1 + 1.
+
+% The domain of the quantifiers (in the context).
+pred rb-domain -> term.
+
+pred rb-is-prop term.
+rb-is-prop A :- coq.typecheck A (sort prop) ok.
+
+% ------------------------------------------- reification of the goal (FO)
+
+% As the tactic nano (MesonNano.v): one domain (the type of the quantified
+% variables), a symbol is a head with its arguments outside the domain,
+% applied to its arguments in the domain.
+
+% A symbol: a Rocq term (head with the arguments outside the domain) and
+% its number of arguments in the domain.
+data rsym.
+symb rsym : term -> int -> rsym.
+
+% The tables: predicates, functions.
+data rsyms.
+symb rsyms : list rsym -> list rsym -> rsyms.
+
+% [rb-bnd X Y]: the Rocq variable X is the nanoi variable Y.
+pred rb-bnd -> term, ind.
+
+% [rb-find-domain A T]: T is the type of a quantified variable of A.
+pred rb-find-domain term -> term.
+rb-find-domain {{ ~ lp:A }} T :- !, rb-find-domain A T.
+rb-find-domain {{ lp:A /\ lp:B }} T :- !, (rb-find-domain A T ; rb-find-domain B T).
+rb-find-domain {{ lp:A \/ lp:B }} T :- !, (rb-find-domain A T ; rb-find-domain B T).
+rb-find-domain {{ lp:A <-> lp:B }} T :- !, (rb-find-domain A T ; rb-find-domain B T).
+rb-find-domain {{ @ex lp:T _ }} T :- !.
+rb-find-domain (prod N A B) T :- rb-is-prop A, !,
+  (rb-find-domain A T ; @pi-decl N A x\ rb-find-domain (B x) T).
+rb-find-domain (prod _ T _) T.
+
+% [rb-rf A S0 F S]: F is the nanoi formula of the Rocq formula A, S0 and S
+% the symbol tables before and after.
+pred rb-rf term, rsyms -> form, rsyms.
+rb-rf {{ True }} S top S :- !.
+rb-rf {{ False }} S bot S :- !.
+rb-rf {{ ~ lp:A }} S0 (neg F) S :- !, rb-rf A S0 F S.
+rb-rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
+rb-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
+rb-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rb-rf A S0 FA S1, rb-rf B S1 FB S.
+rb-rf {{ @ex lp:T lp:P }} S0 (ex F) S :- !, rb-in-domain T,
+  (P = fun _ _ B, ! ; B = x\ app [P, x]),
+  @pi-decl `x` T x\ pi y\ rb-bnd x y ==> rb-rf (B x) S0 (F y) S.
+rb-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- rb-is-prop A, rb-is-prop B, !,
+  rb-rf A S0 FA S1, rb-rf B S1 FB S.
+rb-rf (prod N T B) S0 (all F) S :- !, rb-in-domain T,
+  @pi-decl N T x\ pi y\ rb-bnd x y ==> rb-rf (B x) S0 (F y) S.
+rb-rf A (rsyms Ps0 Fs0) (pa K Ts) (rsyms Ps Fs) :-
+  rb-sym-of A Hd As, !, std.length As N, rb-add-sym (rsym Hd N) Ps0 K Ps,
+  rb-rts As Fs0 Ts Fs.
+rb-rf A _ _ _ :- coq.error "nanoi: not a first-order formula:" {coq.term->string A}.
+
+pred rb-in-domain term.
+rb-in-domain T :- rb-domain D, coq.unify-eq T D ok, !.
+rb-in-domain T :- coq.error "nanoi: a quantifier over" {coq.term->string T} "(one domain only)".
+
+% [rb-sym-of A Hd As]: A is Hd applied to As, the arguments of A in the
+% domain (the head and the other arguments have no bound variable).
+pred rb-sym-of term -> term, list term.
+rb-sym-of (app [H|Args]) Hd As :- rb-no-bound H, !, rb-abstract H [] Args Hd As.
+rb-sym-of A A [] :- rb-no-bound A.
+
+pred rb-abstract term, list term, list term -> term, list term.
+rb-abstract H Done [] Hd [] :- std.rev Done L, coq.mk-app H L Hd.
+rb-abstract H Done [A|Args] (fun `x` D F) [A|As] :- rb-domain D, coq.typecheck A D ok, !,
+  @pi-decl `x` D x\ rb-abstract H [x|Done] Args (F x) As.
+rb-abstract H Done [A|Args] Hd As :- rb-no-bound A, rb-abstract H [A|Done] Args Hd As.
+
+pred rb-no-bound term.
+rb-no-bound A :- not (rb-bnd X _, occurs X A).
+
+% [rb-add-sym S L K L1]: S is the element K of L1, L extended if needed.
+pred rb-add-sym rsym, list rsym -> int, list rsym.
+rb-add-sym S L K L :- rb-index L S 0 K, !.
+rb-add-sym S L K L1 :- std.length L K, std.append L [S] L1.
+
+pred rb-index list rsym, rsym, int -> int.
+rb-index [X|_] X N N :- !.
+rb-index [_|L] X N K :- N1 is N + 1, rb-index L X N1 K.
+
+pred rb-rts list term, list rsym -> list ind, list rsym.
+rb-rts [] F [] F.
+rb-rts [A|As] F0 [T|Ts] F :- rb-rterm A F0 T F1, rb-rts As F1 Ts F.
+
+% [rb-rterm A Fs0 T Fs]: T is the nanoi term of the Rocq term A.
+pred rb-rterm term, list rsym -> ind, list rsym.
+rb-rterm X F Y F :- rb-bnd X Y, !.
+rb-rterm A F0 T F :- rb-sym-of A Hd As, !, std.length As N,
+  rb-add-sym (rsym Hd N) F0 K F1, rb-rts As F1 Ts F, fa K Ts T.
+rb-rterm A _ _ _ :- coq.error "nanoi: not a first-order term:" {coq.term->string A}.
+
+% [rb-element Ctx D X]: X is a variable of type D of the context (or of
+% the section).
+pred rb-element goal-ctx, term -> term.
+rb-element Ctx D X :- std.mem Ctx (decl X _ T), coq.unify-eq T D ok, !.
+rb-element _ D (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
+  coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
+rb-element _ D _ :- coq.error "nanoi: no element of" {coq.term->string D} "in the context".
+
+% ------------------------------------------------------------- the search
+
+% [rb-set Set]: the settings of nanoi given to the tactic (a stage of
+% Otten's schedule), in the context; without it, the default settings
+% with the path limit 12.
+pred rb-set -> list setting.
+
+% [rb-search F C]: nanoi proves F, certificate C.
+pred rb-search form -> cert.
+rb-search F C :- rb-set Set, !, nanoi-with Set F C.
+rb-search F C :- bound 12 ==> nanoi F C.
+
+% [rb-schedule Stage Set]: the stages of nanocopi.sh (as nanobench/benchi.elpi).
+pred rb-schedule string -> list setting.
+rb-schedule "1" [cut, comp 6].
+rb-schedule "2" [scut].
+rb-schedule "3" [scut, cut].
+rb-schedule "4" [noeq, scut].
+rb-schedule "5" [reo 20, conj, cut].
+rb-schedule "6" [reo 22, conj, cut].
+rb-schedule "7" [reo 33, conj, scut, cut].
+rb-schedule "8" [reo 2, cut].
+rb-schedule "9" [reo 5, cut].
+rb-schedule "10" [reo 6, scut].
+rb-schedule "11" [noeq, reo 64, cut].
+rb-schedule "12" [].

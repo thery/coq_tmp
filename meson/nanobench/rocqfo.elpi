@@ -3,9 +3,12 @@
 % lemma over a type T with an element t0, its symbols as section
 % variables, proved by the tactic nanoi at the stage Stage (MesonNanoI.v:
 % nanoi's proof, then the proof term rebuilt from its certificate for a
-% first-order problem, icheck for a propositional one).  Used by rocqfo.sh.
-%   elpi -exec rocqfo PROBLEM.elpi -- Stage    (PROBLEM.elpi accumulates
-%   benchi, rocqfo.elpi accumulated first with -I)
+% first-order problem, icheck for a propositional one), or by the tactic
+% nanoi_kripke (MesonNanoIKripke.v: nanoi's certificate checked by
+% ficheck).  Used by rocqfo.sh.
+%   elpi -exec rocqfo PROBLEM.elpi -- Stage [Tactic]   (Tactic: nanoi, the
+%   default, or nanoi_kripke; PROBLEM.elpi accumulates benchi, rocqfo.elpi
+%   accumulated first with -I)
 
 accumulate benchi.
 
@@ -82,12 +85,20 @@ pt T :- constant T H Args, out "(", out {rname H},
 pred out-arg any.
 out-arg T :- out " ", pt T.
 
+% [tactic-file Tactic File]: the file of the tactic.
+pred tactic-file string -> string.
+tactic-file "nanoi" "MesonNanoI".
+tactic-file "nanoi_kripke" "MesonNanoIKripke".
+
 pred rocqfo list string.
-rocqfo [Stage] :-
+rocqfo [Stage] :- rocqfo [Stage, "nanoi"].
+rocqfo [Stage, Tactic] :-
+  tactic-file Tactic File,
   schedule Stage Set, problem-for Set Name F, !,
-  out "(* ", out Name, out ", stage ", out Stage, out " (nanobench/rocqfo.elpi) *)\n",
-  out "From elpi Require Import elpi.\nFrom Meson Require Import MesonNanoI.\n\n",
+  out "(* ", out Name, out ", stage ", out Stage, out ", tactic ", out Tactic,
+  out " (nanobench/rocqfo.elpi) *)\n",
+  out "From elpi Require Import elpi.\nFrom Meson Require Import ", out File, out ".\n\n",
   out "Section Problem.\nVariable T : Type.\nVariable t0 : T.\n",
   std.forall {syms F []} out-sym,
   out "\nLemma ok :\n  ", pf 0 F, out ".\n",
-  out "Proof. nanoi stage \"", out Stage, out "\". Qed.\n\nEnd Problem.\n".
+  out "Proof. ", out Tactic, out " stage \"", out Stage, out "\". Qed.\n\nEnd Problem.\n".

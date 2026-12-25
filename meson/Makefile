@@ -1,7 +1,7 @@
 # NANO: nano's sources (nano-core.elpi, nano.elpi), from meson-nanofaith.
 NANO ?= nano
 
-all: Makefile.rocq nanocheck/nano-rocq.elpi nanocheck/nanoi-rocq.elpi
+all: Makefile.rocq nanocheck/nano-rocq.elpi nanocheck/nanoi-rocq.elpi nanocheck/nanoi-kripke-rocq.elpi
 	$(MAKE) -f Makefile.rocq
 
 Makefile.rocq: _RocqProject
@@ -13,9 +13,15 @@ nanocheck/nano-rocq.elpi: $(NANO)/nano-core.elpi $(NANO)/nano.elpi nanocheck/tof
 	cat $^ | grep -v '^accumulate ' > $@
 
 # The same for the tactic nanoi (MesonNanoI.v): nanoi, the translation of
-# its propositional certificates (toicheck) and the rebuild of its
-# first-order proofs (nanoi-rebuild).
-nanocheck/nanoi-rocq.elpi: $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi $(NANO)/toicheck.elpi nanocheck/nanoi-rebuild.elpi
+# its propositional certificates (toicheck), the reification of the goal
+# (nanoi-reify) and the rebuild of its first-order proofs (nanoi-rebuild).
+nanocheck/nanoi-rocq.elpi: $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi $(NANO)/toicheck.elpi nanocheck/nanoi-reify.elpi nanocheck/nanoi-rebuild.elpi
+	cat $^ | grep -v '^accumulate ' > $@
+
+# The same for the tactic nanoi_kripke (MesonNanoIKripke.v): nanoi, the
+# translation of its first-order certificates for ficheck (toficheck) and
+# the reification of the goal (nanoi-reify, shared with nanoi).
+nanocheck/nanoi-kripke-rocq.elpi: $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi $(NANO)/toficheck.elpi nanocheck/nanoi-reify.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # nano-search.elpi and nanoi-search.elpi, the searches alone, are
@@ -84,4 +90,15 @@ tptp-ficheck: all
 	mv $(FICHECK_OUT).tmp $(FICHECK_OUT)
 	@echo "$$(grep -c ' ok ' $(FICHECK_OUT)) accepted of $$(wc -l < $(FICHECK_OUT))"
 
-.PHONY: tptp-check tptp-nanoi tptp-ficheck
+# make tptp-kripke: the tactic nanoi_kripke (MesonNanoIKripke.v) proves
+# as Rocq lemmas the first-order problems nanoi proves in NANOI_OUT
+# (nanobench/rocqfo.sh with TACTIC=nanoi_kripke); one line per problem in
+# KRIPKE_OUT.
+KRIPKE_OUT ?= nanobench/results/nanoi-fo-kripke.txt
+tptp-kripke: all
+	TACTIC=nanoi_kripke sh nanobench/with-tptp.sh $(ILTP_FO_TGZ) $(NANOI_OUT) $(TPTP_TMP) \
+	  nanobench/rocqfo.sh $(CURDIR)/$(NANOI_OUT) > $(KRIPKE_OUT).tmp
+	mv $(KRIPKE_OUT).tmp $(KRIPKE_OUT)
+	@echo "$$(grep -c ' ok ' $(KRIPKE_OUT)) accepted of $$(wc -l < $(KRIPKE_OUT))"
+
+.PHONY: tptp-check tptp-nanoi tptp-ficheck tptp-kripke
