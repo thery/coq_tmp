@@ -80,3 +80,18 @@ lines L S :- std.string.concat "\n" L S.
 pred indent int, string -> string.
 indent 0 S S :- !.
 indent D S S' :- D1 is D - 1, indent D1 {calc ("   " ^ S)} S'.
+
+% ------------------------------------------------------------------- JSON
+
+% For the page's drawings (draw.js): [jstr S J] the JSON string of S (S
+% has no quote or backslash, else it fails), [jarr L J] a JSON array of
+% the JSON texts L, [jobj L J] an object of the pairs key-text.
+func jstr string -> string.
+jstr S J :- not (rex.match "[\"\\\\]" S), J is "\"" ^ S ^ "\"".
+
+func jarr list string -> string.
+jarr L J :- std.string.concat "," L S, J is "[" ^ S ^ "]".
+
+func jobj list (pair string string) -> string.
+jobj L J :- std.map L (p\ s\ sigma K V\ p = pr K V, s is "\"" ^ K ^ "\":" ^ V) Ss,
+  std.string.concat "," Ss S, J is "{" ^ S ^ "}".

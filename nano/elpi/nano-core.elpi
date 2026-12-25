@@ -12,6 +12,8 @@
 % search predicates keep the occurs check: it makes their unification
 % sound, as nanoCoP's unify_with_occurs_check.
 
+accumulate lists.
+
 % ------------------------------------------------------------------ formulas
 
 data ind.                       % individuals
@@ -122,22 +124,6 @@ bm-shape (s-lit P A) _ I I1 I [cl I2 (done [lit P A])] 1.0 :- % l. 148-152
 func bind (ind -> list clause) -> list clause.
 bind (x\ []) [] :- !.
 bind (x\ [cl I (B x) | Cs x]) [cl I (ab B) | Bs] :- bind Cs Bs.
-
-% [fewer-first NA A NB B L]: A then B, B first if A has more paths
-% (l. 135, 146).
-% No occurs check: binds only its fresh output, to the input elements.
-:nooc
-func fewer-first float, list X, float, list X -> list X.
-fewer-first NA A NB B L :- if (NA > NB) (app-list B A L) (app-list A B L).
-
-% [app-list A B L]: L is A then B.  std.append keeps the occurs check, and its
-% clause append [] L L walks B: in a loop, appending each part to the rest
-% walks the rest at each step.
-% No occurs check: binds only its fresh output, to the input elements.
-:nooc
-func app-list list X, list X -> list X.
-app-list [] L L.
-app-list [X|A] B [X|L] :- app-list A B L.
 
 % [elems J Cs Es]: the matrix J as elements of a clause (l. 145).
 % No occurs check: binds only its fresh output, to the input clauses.

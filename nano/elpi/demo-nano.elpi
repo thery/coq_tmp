@@ -112,3 +112,142 @@ pred judge string, string.
 judge Name Answer :- problem Name E _,
   if ((E = valid, Answer = "proved") ; (E = invalid, Answer = "no proof"))
      (print "@@correct") (print "@@wrong").
+
+% --------------------------------------------------------------- drawings
+
+% [draw F D]: D is a JSON text for the page's drawings (draw.js): the
+% matrix of F (settings []), each literal with an id I.K (the element K of
+% the clause I), and nano's certificate (null if no proof), each literal
+% of a step with the id of the matrix literal it is a copy of.  That
+% literal is found by unification among the literals of the clause copy
+% of the step (with its nested matrices); "n" counts the candidates.
+pred draw form -> string.
+draw F D :-
+  matrix [] F M, clauses M Cs,
+  std.map Cs (j-clause 0) Js,
+  if (nano F C) (j-step Cs [] C JC) (JC = "null"),
+  jobj [pr "matrix" {jarr Js}, pr "cert" JC] D.
+
+pred j-clause int, clause -> string.
+j-clause N (cl I A) S :- j-abs N [] I A S.
+
+pred j-abs int, list string, int, abs (list elem) -> string.
+j-abs N Xs I (ab B) S :- !, vname N X, N1 is N + 1,
+  pi x\ named x X => j-abs N1 [X|Xs] I (B x) S.
+j-abs N Xs I (done L) S :-
+  std.map {std.rev Xs} jstr Vs, j-elems N I 0 L Es,
+  jobj [pr "i" {jstr {calc (int_to_string I)}}, pr "v" {jarr Vs}, pr "e" {jarr Es}] S.
+
+pred j-elems int, int, int, list elem -> list string.
+j-elems _ _ _ [] [].
+j-elems N I K [E|Es] [S|Ss] :- j-elem N I K E S, K1 is K + 1, j-elems N I K1 Es Ss.
+
+pred j-elem int, int, int, elem -> string.
+j-elem _ I K (lit P A) S :- jobj [pr "id" {jstr {lid I K}}, pr "l" {jstr {show-lit P A}}] S.
+j-elem N _ _ (mat J Cs) S :- std.map Cs (j-clause N) Ss,
+  jobj [pr "m" {jstr {calc (int_to_string J)}}, pr "c" {jarr Ss}] S.
+
+func lid int, int -> string.
+lid I K S :- S is (int_to_string I) ^ "." ^ (int_to_string K).
+
+% The steps of the certificate are matched with the elements of the clause
+% copies, in order, as nano's prove takes them: a clause (start, or one of
+% a nested matrix) gives a step per element; an extension into the clause
+% I, through nested matrices J1 ... down to the clause of the connected
+% literal, gives nanoCoP's β-clause (beta, nano-core.elpi): the clause of
+% the next level first, then the other elements of I.  The connected
+% literal is the one, among those of the clause I that unify with it, for
+% which the steps match ("tn": how many do).
+
+% An element of a clause copy: [el Id E], or [via I To] the clause I of a
+% nested matrix on the way to the literal To.
+data rel.
+symb el : string -> elem -> rel.
+symb via : int -> string -> rel.
+
+% [els-of Cs I Vs Es]: the elements of the clause I of Cs, variables Vs.
+pred els-of list clause, int, list ind -> list rel.
+els-of Cs I Vs Es :- find-cl Cs I (cl _ A), !, inst A Vs L, number-els I 0 L Es.
+
+pred find-cl list clause, int -> clause.
+find-cl Cs I C :- std.mem Cs C0, find-in C0 I C.
+
+pred find-in clause, int -> clause.
+find-in (cl I A) I (cl I A).
+find-in (cl _ A) I C :- inst A _ Es, std.mem Es (mat _ Cs), find-cl Cs I C.
+
+pred number-els int, int, list elem -> list rel.
+number-els _ _ [] [].
+number-els I K [E|Es] [el {lid I K} E|Rs] :- K1 is K + 1, number-els I K1 Es Rs.
+
+% [lits-in Es L]: the literals of Es (nested matrices included) as
+% el Id (lit P A).
+pred lits-in list rel -> list rel.
+lits-in [] [].
+lits-in [el Id (lit P A)|Es] [el Id (lit P A)|L] :- !, lits-in Es L.
+lits-in [el _ (mat _ Cls)|Es] L :- !,
+  std.map Cls (c\ l\ sigma J B Fs Rs\ c = cl J B, inst B _ Fs, number-els J 0 Fs Rs, lits-in Rs l) L1,
+  lits-in Es L2, std.flatten [{std.flatten L1}, L2] L.
+
+% [toward Es To Es']: the elements Es once the literal To is taken: without
+% To if it is one of them, else the matrix holding it replaced by the
+% clause of that matrix on the way to it, first.
+pred toward list rel, string -> list rel.
+toward Es To Es' :- std.mem Es (el To _), !, std.filter Es (e\ not (e = el To _)) Es'.
+toward Es To [via J To|Es'] :-
+  std.mem Es (el Id (mat _ Cls)), std.mem Cls (cl J B),
+  inst B _ Fs, number-els J 0 Fs Rs, std.mem {lits-in Rs} (el To _), !,
+  std.filter Es (e\ not (e = el Id _)) Es'.
+
+% [j-step Cs Path C S]: S the JSON of the step C, a start; Path: the
+% literals on the path, as el Id (lit P A).
+pred j-step list clause, list rel, cert -> string.
+j-step Cs Path (c-start I Vs Ch) S :-
+  els-of Cs I Vs Es, j-align Cs Path Es Ch Ss,
+  jobj [pr "k" "\"start\"", pr "i" {jstr {calc (int_to_string I)}},
+        pr "v" {jstr {show-vars Vs}}, pr "s" {jarr Ss}] S.
+
+% [j-align Cs Path Es Ch Ss]: the steps Ch match the elements Es.
+pred j-align list clause, list rel, list rel, list cert -> list string.
+j-align _ _ [] [] [].
+j-align Cs Path [E|Es] [C|Ch] [S|Ss] :- j-elem-step Cs Path E C S, j-align Cs Path Es Ch Ss.
+
+pred j-elem-step list clause, list rel, rel, cert -> string.
+j-elem-step Cs Path (el _ (mat _ Cls)) (c-dec I Vs Ch) S :-
+  std.mem Cls (cl I _), !, els-of Cs I Vs Es, j-dec Cs Path I Vs Es Ch S.
+j-elem-step Cs Path (via I To) (c-dec I Vs Ch) S :-
+  els-of Cs I Vs Es0, toward Es0 To Es, j-dec Cs Path I Vs Es Ch S.
+j-elem-step _ _ (el Id (lit P B)) (c-lem P A) S :- not (not (A = B)),
+  jobj [pr "k" "\"lem\"", pr "id" {jstr Id}, pr "l" {jstr {show-lit P A}}] S.
+j-elem-step _ Path (el Id (lit P B)) (c-red Q A) S :- flip Q P, not (not (A = B)),
+  on-path Path Q A To,
+  jobj [pr "k" "\"red\"", pr "id" {jstr Id}, pr "l" {jstr {show-lit P A}},
+        pr "to" {jstr To}, pr "q" {jstr {show-lit Q A}}] S.
+j-elem-step Cs Path (el Id (lit P B)) (c-ext Q A I K Vs Ch) S :- flip Q P, not (not (A = B)),
+  els-of Cs I Vs Es, lits-in Es Ls,
+  std.filter Ls (l\ sigma C\ l = el _ (lit Q C), not (not (C = A))) Cands,
+  j-tries Cs [el Id (lit P A)|Path] Es Ch Cands Ok,
+  Ok = [pr To Ss|_], std.length Ok N,
+  jobj [pr "k" "\"ext\"", pr "id" {jstr Id}, pr "l" {jstr {show-lit P A}},
+        pr "to" {jstr To}, pr "tn" {calc (int_to_string N)},
+        pr "q" {jstr {show-lit Q A}}, pr "i" {jstr {calc (int_to_string I)}},
+        pr "v" {jstr {show-vars Vs}}, pr "c" {calc (int_to_string K)}, pr "s" {jarr Ss}] S.
+
+pred j-dec list clause, list rel, int, list ind, list rel, list cert -> string.
+j-dec Cs Path I Vs Es Ch S :- j-align Cs Path Es Ch Ss,
+  jobj [pr "k" "\"dec\"", pr "i" {jstr {calc (int_to_string I)}},
+        pr "v" {jstr {show-vars Vs}}, pr "s" {jarr Ss}] S.
+
+% [j-tries Cs Path Es Ch Cands Ok]: the candidates To for which the steps
+% Ch match the β-clause of Es toward To, with their JSON steps.
+pred j-tries list clause, list rel, list rel, list cert, list rel -> list (pair string (list string)).
+j-tries _ _ _ _ [] [].
+j-tries Cs Path Es Ch [el To _|L] R :-
+  if (toward Es To Es', j-align Cs Path Es' Ch Ss) (R = [pr To Ss|R']) (R = R'),
+  j-tries Cs Path Es Ch L R'.
+
+% [on-path Path Q A Id]: Id, the literal A^Q of the path ("?" if none).
+pred on-path list rel, pol, form -> string.
+on-path [] _ _ "?".
+on-path [el Id (lit Q B)|_] Q A Id :- A == B, !.
+on-path [_|L] Q A Id :- on-path L Q A Id.

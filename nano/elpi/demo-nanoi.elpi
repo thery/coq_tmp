@@ -257,3 +257,103 @@ pred word-char pre -> string.
 word-char X "_" :- var X, !.
 word-char (pc _ [tv (word W)]) W :- !.
 word-char _ "?".
+
+% --------------------------------------------------------------- drawings
+
+% [draw F D]: D is a JSON text for the page's drawings (draw.js): the
+% matrix of F (settings []), each literal with its node number as id and
+% its prefix, and nanoi's certificate (as proof: path limit 12), whose
+% steps name their literals by node.  With no proof, "pairs": each pair of
+% literals of opposite signs whose atoms unify, and whether their prefixes
+% unify, the pair taken alone ([check], as nanoi tries a connection).
+pred draw form -> string.
+draw F D :- numbered F (draw-n F D).
+
+pred draw-n form -> string.
+draw-n F D :-
+  with [] (matrix-of F M), clauses M Cs, std.map Cs (j-clause 0) Js,
+  if (bound 12 ==> nanoi F C)
+     (j-step F C JC, jobj [pr "matrix" {jarr Js}, pr "cert" JC] D)
+     (all-lits Cs Ls, j-pairs Ls Ls Ps,
+      jobj [pr "matrix" {jarr Js}, pr "cert" "null", pr "pairs" {jarr Ps}] D).
+
+pred j-clause int, clause -> string.
+j-clause N (cla Q B) S :- j-body N [] Q B S.
+
+pred j-body int, list string, pos, body -> string.
+j-body N Xs Q (bx _ B) S :- !, vname N X, N1 is N + 1,
+  pi x\ named x X => j-body N1 [X|Xs] Q (B x) S.
+j-body N Xs Q (bv R B) S :- !, V is "V" ^ {num R},
+  pi v\ named-pre v V => j-body N [V|Xs] Q (B v) S.
+j-body N Xs Q (bd L) S :-
+  std.map {std.rev Xs} jstr Vs, std.map L (j-elem N) Es,
+  jobj [pr "i" {jstr {num Q}}, pr "v" {jarr Vs}, pr "e" {jarr Es}] S.
+
+pred j-elem int, elem -> string.
+j-elem _ (lit P A Pre Q) S :-
+  jobj [pr "id" {jstr {num Q}}, pr "l" {jstr {show-lit P A}}, pr "pre" {jstr {show-pre Pre}}] S.
+j-elem N (mat Q Cs) S :- std.map Cs (j-clause N) Ss,
+  jobj [pr "m" {jstr {num Q}}, pr "c" {jarr Ss}] S.
+
+% [j-step F C S]: S the JSON of the step C of the certificate of F.
+pred j-step form, cert -> string.
+j-step F (c-start (cc I Vs _ Ch)) S :- std.map Ch (j-step F) Ss,
+  jobj [pr "k" "\"start\"", pr "i" {jstr {num I}}, pr "v" {jstr {show-vals-all Vs}}, pr "s" {jarr Ss}] S.
+j-step F (c-mat _ (cc I Vs _ Ch)) S :- std.map Ch (j-step F) Ss,
+  jobj [pr "k" "\"dec\"", pr "i" {jstr {num I}}, pr "v" {jstr {show-vals-all Vs}}, pr "s" {jarr Ss}] S.
+j-step F (c-lem Q _) S :-
+  jobj [pr "k" "\"lem\"", pr "id" {jstr {num Q}}, pr "l" {jstr {lit-at F Q}}] S.
+j-step F (c-red Q Q' E) S :-
+  jobj [pr "k" "\"red\"", pr "id" {jstr {num Q}}, pr "l" {jstr {lit-at F Q}},
+        pr "to" {jstr {num Q'}}, pr "q" {jstr {lit-at F Q'}}, pr "eq" {jstr {show-eq E}}] S.
+j-step F (c-ext Q Q' (cc I Vs _ Ch) E _) S :- std.map Ch (j-step F) Ss,
+  jobj [pr "k" "\"ext\"", pr "id" {jstr {num Q}}, pr "l" {jstr {lit-at F Q}},
+        pr "to" {jstr {num Q'}}, pr "q" {jstr {lit-at F Q'}}, pr "i" {jstr {num I}},
+        pr "v" {jstr {show-vals-all Vs}}, pr "eq" {jstr {show-eq E}}, pr "s" {jarr Ss}] S.
+
+% [show-eq E S]: S·W = T, as in show-eqn.
+pred show-eq eqn -> string.
+show-eq (eqn S W T) R :-
+  R is "[" ^ {show-pre S} ^ "] · [" ^ {show-pre [W]} ^ "] = [" ^ {show-pre T} ^ "]".
+
+% [show-vals-all Vs S]: the values of the variables of a clause copy,
+% term variables and prefix variables (V3 = its value).
+pred show-vals-all list val -> string.
+show-vals-all Vs S :- std.map Vs show-val Ss,
+  if (Ss = []) (S = "") (std.string.concat ", " Ss V, S is "{" ^ V ^ "}").
+
+pred show-val val -> string.
+show-val (tv X) S :- show-term X S.
+show-val (pv Q P) S :- S is "V" ^ {num Q} ^ " = " ^ {show-pre [P]}.
+
+% The literals of the matrix, each clause with fresh variables.
+data lq.
+symb lq : string -> pol -> form -> pstr -> lq.
+
+pred all-lits list clause -> list lq.
+all-lits Cs L :- std.map Cs cl-lits L1, std.flatten L1 L.
+
+pred cl-lits clause -> list lq.
+cl-lits (cla _ B) L :- open-body B Es, std.map Es el-lits L1, std.flatten L1 L.
+
+pred open-body body -> list elem.
+open-body (bx _ B) Es :- open-body (B _) Es.
+open-body (bv _ B) Es :- open-body (B _) Es.
+open-body (bd Es) Es.
+
+pred el-lits elem -> list lq.
+el-lits (lit P A Pre Q) [lq {num Q} P A Pre].
+el-lits (mat _ Cs) L :- all-lits Cs L.
+
+% [j-pairs Ls Ls Ps]: the pairs A^1, B^0 of Ls whose atoms unify.
+pred j-pairs list lq, list lq -> list string.
+j-pairs [] _ [].
+j-pairs [lq I p1 A S|L] All Ps :- !,
+  std.map-filter All (j-pair I A S) P1, j-pairs L All P2, std.append P1 P2 Ps.
+j-pairs [_|L] All Ps :- j-pairs L All Ps.
+
+pred j-pair string, form, pstr, lq -> string.
+j-pair I A S (lq J p0 B T) R :- not (not (A = B)),
+  if (check p1 S T) (Ok = "true") (Ok = "false"),
+  jobj [pr "a" {jstr I}, pr "b" {jstr J}, pr "ok" Ok,
+        pr "eq" {jstr {calc ("[" ^ {show-pre S} ^ "] · W = [" ^ {show-pre T} ^ "]")}}] R.

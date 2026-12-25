@@ -11,6 +11,10 @@
 //    tests (not the page) match against that text (resultText).
 //  - Galleries (<div class="gallery" data-gallery="ID">) list the problems of
 //    data/galleries.json: query, answer, mark, time, one under the other.
+//  - A box whose query binds Draw (the query `draw F Draw`) shows, instead of
+//    that value, the drawings of draw.js built from it; the pipeline figure
+//    is built from its JSON in the page.
+import { proofFigure, pipelineFigure } from './draw.js';
 const GUARD_S = 60, RED_GUARD_S = 600, RED_NATIVE_S = 5;
 const useJs = new URLSearchParams(location.search).has('js');
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -117,7 +121,14 @@ function showResult(panel, r) {
   if (r.stopped) panel.append(h('div', { class: 'mark stop' }, r.stopped === 'guard'
     ? `stopped by the page after ${(r.ms / 1000).toFixed(0)} s (the page's time guard; the query did not finish)`
     : 'stopped'));
-  else if (r.ok) panel.append(h('div', { class: 'mark good' }, `✓ succeeds  (${t})`), showBindings(r.bindings));
+  else if (r.ok) {
+    const d = r.bindings.find(([x]) => x === 'Draw');
+    panel.append(h('div', { class: 'mark good' }, `✓ succeeds  (${t})`), showBindings(r.bindings.filter(([x]) => x !== 'Draw')));
+    if (d) {
+      const fig = proofFigure(JSON.parse(d[1]), panel.closest('.runner').dataset.main.includes('nanoi') ? 'nanoi' : 'nano');
+      panel.append(fig, h('details', { class: 'drawdata' }, h('summary', {}, 'Draw = the data of the drawing (JSON)'), h('pre', { class: 'value long' }, d[1])));
+    }
+  }
   else panel.append(h('div', { class: 'mark bad' }, `✗ fails  (${t})`), r.msg ? h('pre', { class: 'msg' }, r.msg) : null);
   if (r.out && r.out.trim()) panel.append(h('div', { class: 'outlabel' }, 'printed:'), h('pre', { class: 'out' }, r.out));
   if (r.err && r.err.trim()) panel.append(h('pre', { class: 'err' }, r.err));
@@ -199,5 +210,8 @@ async function makeGallery(div, data) {
 // ------------------------------------------------------------------- start
 startWorker();
 fillExcerpts();
+for (const sc of $$('script.pipeline')) sc.insertAdjacentHTML('afterend', pipelineFigure(JSON.parse(sc.textContent)));
 for (const div of $$('.runner')) makeBox(div);
+// the boxes with drawings run at once, so that the drawings are there
+ready.then(() => { for (const div of $$(".runner[data-auto]")) div.runBox(); });
 fetch('data/galleries.json').then(r => r.json()).then(data => { for (const div of $$('.gallery')) makeGallery(div, data); document.body.dataset.galleries = 'ready'; });

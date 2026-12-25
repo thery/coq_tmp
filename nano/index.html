@@ -100,8 +100,15 @@ are exponentially many); it builds a proof that closes them all:</p>
 <p>In first-order logic a clause may be <i>copied</i>, with new variables, and the
 two atoms of a connection must be made equal by unification. This is the proof nano
 finds, read from its certificate:</p>
-<div class="runner" data-main="demo-nano.elpi" data-expect="Answer = proved"><textarea>F = imp (and p (imp p q)) q, proof F Answer Proof</textarea></div>
-<p>Each line is a step, indented under the step that needs it: the start clause 10;
+<div class="runner" data-main="demo-nano.elpi" data-auto data-expect="Answer = proved"><textarea>F = imp (and p (imp p q)) q, proof F Answer Proof, draw F Draw</textarea></div>
+<p>The drawing is made from the value <code>Draw</code>, which <code>draw</code> (in
+the page's <code>demo-nano.elpi</code>) computes from nano's matrix and certificate:
+the matrix in Otten's notation, each clause a column; the connections as arcs,
+numbered in the order of the certificate; below, the same proof as a connection
+tableau, where each extension hangs the connected clause under its literal.
+<b>Next step</b> follows the certificate: the clause of the step is shaded, the active
+path outlined in yellow.</p>
+<p>In the text of <code>Proof</code>, each line is a step, indented under the step that needs it: the start clause 10;
 its literal <code>q</code> closed by an extension into clause 4, whose remaining
 literal <code>p</code> is closed by an extension into clause 2. The copy number is
 the length of the active path once the connected literal is on it. The certificate itself is a term (the λProlog type
@@ -143,7 +150,7 @@ ways to close a literal are three clauses of <code>close</code>, tried in Otten'
 order. <code>restricted</code> is Otten's <code>(member(cut,Set) -&gt; ! ; true)</code>,
 restricted backtracking: with the setting <code>cut</code>, a literal closed once is not
 closed again another way.</p>
-<pre class="code" data-src="elpi/nano-core.elpi:340-348"></pre>
+<pre class="code" data-src="elpi/nano-core.elpi:326-334"></pre>
 <p>The certificate is built by the same rules, one term per element of the clause
 (nanoCoP itself returns its proof as nested lists that no tool checks):</p>
 <pre class="code" data-src="elpi/nano.elpi:19-28"></pre>
@@ -156,12 +163,12 @@ binder to new variables (<code>inst</code>). The matrix is built under the
 quantifiers with <code>pi</code>; a γ formula (∀ assumed, ∃ to be proved) gives a
 variable, a δ formula a Skolem term <code>sk I Xs</code>, Otten's
 <code>I^FreeV</code>:</p>
-<pre class="code" data-src="elpi/nano-core.elpi:46-66,92-95,103-109"></pre>
+<pre class="code" data-src="elpi/nano-core.elpi:48-68,94-97,105-111"></pre>
 <p>The drinker (Pelletier 18), ∃x. ∀y. f(x) → f(y): clause 5 has a variable
 <code>x</code> and a Skolem term <code>sk1(x)</code>; clause 3 is copied once, with
 <code>x</code> set to <code>sk1(_)</code>. An <code>_</code> is a variable left free: any
 term will do.</p>
-<div class="runner" data-main="demo-nano.elpi" data-expect="Answer = proved"><textarea>problem "p18" _ F, show-form F Formula, show-matrix F Matrix, proof F Answer Proof</textarea></div>
+<div class="runner" data-main="demo-nano.elpi" data-auto data-expect="Answer = proved"><textarea>problem "p18" _ F, show-form F Formula, show-matrix F Matrix, proof F Answer Proof, draw F Draw</textarea></div>
 
 <h3>The extension clause</h3>
 <p>The subtle part of the calculus: when a literal is connected to a literal deep
@@ -172,7 +179,7 @@ down; elsewhere it makes a new copy of the clause, unless that copy is on the pa
 with the same variables. The extension clause is what is left of that clause.</p>
 <div class="pair">
   <div><div class="who">nanoCoP 2.0</div><pre class="code" data-src="otten/nanocop20_swi.pl:76-87"></pre></div>
-  <div><div class="who">nano</div><pre class="code" data-src="elpi/nano-core.elpi:372-399"></pre></div>
+  <div><div class="who">nano</div><pre class="code" data-src="elpi/nano-core.elpi:358-385"></pre></div>
 </div>
 <p>The second clause of <code>ext</code> copies a detail of Otten's code: the test
 <code>ClaB=[J^K:[ClaB2]|_]</code> of line 79 also matches a clause whose first
@@ -187,7 +194,7 @@ limit could help. In Prolog the flag is asserted (<code>assert(pathlim)</code>);
 survive the backtracking that follows. Elpi has a store for this, the <i>safe</i>:</p>
 <div class="pair">
   <div><div class="who">nanoCoP 2.0</div><pre class="code" data-src="otten/nanocop20_swi.pl:33-45"></pre></div>
-  <div><div class="who">nano</div><pre class="code" data-src="elpi/nano-core.elpi:350-368,448-465"></pre></div>
+  <div><div class="who">nano</div><pre class="code" data-src="elpi/nano-core.elpi:336-354,434-451"></pre></div>
 </div>
 <p>The default settings are Otten's, <code>[cut, comp 7]</code>: restricted
 backtracking, and from limit 7 a complete search without it.</p>
@@ -209,22 +216,27 @@ equal.</p>
 <i>variable</i> (a world the proof may choose). Below, <code>a3</code> is the constant
 made at the node 3 of the formula (nodes numbered from the root, in preorder),
 <code>V3</code> the variable made at node 3, <code>ε</code> the empty prefix:</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-expect="Answer = no proof"><textarea>F = or p (neg p), show-matrix F Matrix, proof F Answer Proof</textarea></div>
+<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = no proof"><textarea>F = or p (neg p), show-matrix F Matrix, proof F Answer Proof, draw F Draw</textarea></div>
 <p>The connection p/¬p needs the prefix of the assumed literal, <code>a3</code>,
 followed by some string W, to equal the prefix of the other one, <code>ε</code>:
 <code>a3·W = ε</code> has no solution. In Kripke terms: to prove ¬p, p is assumed in a later world a3, and an
 assumption made in a later world says nothing about the current world ε, where p
 must be proved. So nanoi finds no proof. With two negations in
 front, the assumed ¬ nodes give variables, and the equation can be solved:</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-expect="Answer = proved"><textarea>F = neg (neg (or p (neg p))), show-matrix F Matrix, proof F Answer Proof</textarea></div>
-<p>(An <code>_</code> in a solved prefix is a variable that the unification left free.)</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = proved"><textarea>F = neg (neg (or p (neg p))), show-matrix F Matrix, proof F Answer Proof, draw F Draw</textarea></div>
+<p>(An <code>_</code> in a solved prefix is a variable that the unification left free.)
+In the drawings each literal carries its prefix; with no proof, <code>draw</code> shows
+each pair of literals that a connection could join, with its equation checked by
+nanoi's own <code>check</code>. A larger valid formula, with nested matrices, the
+problem <code>i05</code> of the tests, (p ∨ q → r) ↔ (p → r) ∧ (q → r):</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = proved"><textarea>problem "i05" _ F, proof F Answer Proof, draw F Draw</textarea></div>
 
 <h3>Where the prefixes are made</h3>
 <p>nanoi's matrix carries the prefix of each literal, and a clause binds prefix
 variables (<code>bv</code>) as it binds term variables (<code>bx</code>):</p>
 <div class="pair">
   <div><div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:131-146"></pre></div>
-  <div><div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi-core.elpi:103-118"></pre></div>
+  <div><div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi-core.elpi:105-120"></pre></div>
 </div>
 
 <h3>Connections check the prefixes; the proof solves them at the end</h3>
@@ -252,7 +264,7 @@ as Otten's <code>tunify</code>. A prefix equation <code>S·W = T</code> may have
 solutions; the search tries them on backtracking:</p>
 <div class="pair">
   <div><div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:216-237"></pre></div>
-  <div><div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi-core.elpi:408-456"></pre></div>
+  <div><div class="who">nanoi</div><pre class="code" data-src="elpi/nanoi-core.elpi:395-443"></pre></div>
 </div>
 <p>Try it: <code>tu S T Sols</code> lists the solutions of nanoi's
 <code>prefix-unify</code> for <code>S·W = T</code>, words with a lower-case initial
@@ -265,7 +277,7 @@ variable can see (Otten's <code>domain_cond</code>, the second half of the start
 above). (∃x. ∀y. s(x, y)) → (∀y. ∃x. s(x, y)) is intuitionistically valid; in the
 certificate below, a variable of the formula is named after the node of its
 quantifier (<code>x6</code>), a Skolem term after its δ node (<code>sk2</code>):</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-expect="Answer = proved"><textarea>problem "f02" _ F, show-form F Formula, show-matrix F Matrix, proof F Answer Proof</textarea></div>
+<div class="runner" data-main="demo-nanoi.elpi" data-expect="Answer = proved"><textarea>problem "f02" _ F, show-form F Formula, show-matrix F Matrix, proof F Answer Proof, draw F Draw</textarea></div>
 <p>Its converse is not, nor is the drinker (the problems <code>d07</code> and
 <code>d02</code> of the test file; the answer is <code>no proof</code>):</p>
 <div class="runner" data-main="demo-nanoi.elpi" data-expect="Answer = no proof"><textarea>problem "d02" _ F, show-form F Formula, proof F Answer Proof</textarea></div>
@@ -322,13 +334,17 @@ SYN040+1 and SYN047+1 are Pelletier's problems 1 and 17, which nano proves above
 Rocq goal, nor the translations of the certificates. Rocq checks the result; if any of
 them is wrong, the check fails, and no false goal is proved. There are three
 checkers and one proof-term rebuild, all in the meson project.</p>
+<p>The whole way, from a goal to <code>Qed</code>. Dashed: Elpi code, not checked (a
+mistake there can only make the check fail); green: checked by Rocq. The file names
+are those of the meson project, and the build checks that they exist.</p>
+<script type="application/json" class="pipeline">{"steps":[{"t":"A first-order or propositional Rocq goal","k":"goal"},{"a":"read into a formula (reification)","t":"reading the goal (the Elpi code of the tactics)","f":"MesonNano.v, nanocheck/nanoi-reify.elpi, nanocheck/rocq-terms.elpi, nanocheck/rocq-xform.elpi","k":"elpi"},{"a":"the formula","t":"search: nano or nanoi","f":"nano/nano.elpi, nano/nanoi.elpi","k":"elpi"},{"a":"a certificate","t":"translation for a checker","f":"nanocheck/tofcheck.elpi, nano/toicheck.elpi, nano/toficheck.elpi","k":"elpi"}],"fork":"one route per tactic and logic","routes":[{"t":"nano: fcheck by vm_compute, then nanof_sound","f":"MesonFCheck.v, MesonNano.v","ax":"classic","k":"rocq"},{"t":"nanoi, propositional: icheckp by vm_compute, then nanoi_propp_sound","f":"MesonIConn.v, IPCFmp.v, MesonNanoI.v","ax":"none","k":"rocq"},{"t":"nanoi, first order: a proof term rebuilt from the certificate (Elpi, not checked: the kernel checks the term)","f":"nanocheck/nanoi-rebuild.elpi","ax":"none","k":"elpi"},{"t":"nanoi_kripke: ficheck by vm_compute, then nanoik_sound","f":"MesonFICheck.v, MesonNanoIKripke.v","ax":"classic","k":"rocq"}],"end":{"a":"a proof term","t":"Qed: Rocq's kernel checks the proof term","k":"rocq"}}</script>
 
 <h3>Classical: <code>fcheck</code>, with the axiom <code>classic</code></h3>
 <p>The tactic <code>nano</code> reads a first-order Rocq goal, runs nano, translates its
 certificate for the checker <code>fcheck</code> (ground terms shared in a table) and
 checks it by <code>vm_compute</code>. The soundness theorem says that a checked
 certificate proves the formula in every interpretation:</p>
-<pre class="code" data-src="meson/MesonFCheck.v:858-862"></pre>
+<pre class="code" data-src="meson/MesonFCheck.v:832-836"></pre>
 <pre class="code" data-src="meson/MesonNano.v:111-115"></pre>
 <p><code>Print Assumptions</code> of these theorems: <code>classic</code> only
 (<code>meson/FO-CHECK.md</code>, the section on the merged branch nano-complete). The
@@ -340,8 +356,8 @@ tactic in use, from the project's tests:</p>
 Kripke model; a constructive proof of finite-model completeness (after Hagemeier and
 Kirst) then gives the formula in <code>Prop</code>:</p>
 <pre class="code" data-src="meson/MesonIConn.v:735-740"></pre>
-<pre class="code" data-src="meson/IPCFmp.v:412-418"></pre>
-<pre class="code" data-src="meson/MesonNanoI.v:56-58"></pre>
+<pre class="code" data-src="meson/IPCFmp.v:411-417"></pre>
+<pre class="code" data-src="meson/MesonNanoI.v:51-54"></pre>
 <p><code>Print Assumptions</code>: closed, no axiom. Here is the whole way for problem
 i05, run in your browser by the translation <code>toicheck.elpi</code> of the project
 (as its <code>icheck-test.elpi</code> does for all 18 propositional theorems): the goal,
@@ -368,7 +384,7 @@ ILTP proofs does, <code>meson/README.md</code>).</p>
 <code>ficheck</code> proves the formula forced in every Kripke model with cumulative
 domains, and so true in <code>Prop</code> (the model with one world). Its soundness
 proof uses <code>classic</code>.</p>
-<pre class="code" data-src="meson/MesonFICheck.v:841-853,884-888"></pre>
+<pre class="code" data-src="meson/MesonFICheck.v:804-816,847-851"></pre>
 <p>The tactic <code>nanoi_kripke</code> (<code>meson/MesonNanoIKripke.v</code>) uses this
 checker on a Rocq goal. It reads the goal into a formula <code>g</code> and symbol tables
 <code>F</code>, <code>P</code>, as the tactic <code>nanoi</code> does, runs nanoi,
@@ -387,8 +403,8 @@ of that file that are not intuitionistically valid are refused; <code>meson/FO-C
 <!-- ============================================================= RESULTS -->
 <section id="results">
 <h2>6. Results</h2>
-<p>Each figure below is counted from a results file of the meson project (branch
-nano-complete, commit 5cbd79a2), named next to it, and on the set named there; the
+<p>Each figure below is counted from a results file of the meson project (coq_tmp,
+branch main, commit 1c8bb611), named next to it, and on the set named there; the
 page's build recounts them (<code>tools/check-figures.mjs</code>). They are single runs
 on a shared machine, unless said otherwise.</p>
 <table class="figs">
@@ -444,8 +460,8 @@ clause (<code>meson/nano/doc/nanoi.typ</code>, "The extension clause").</p>
 <section id="sources">
 <h2>Sources</h2>
 <ul>
-  <li>nano, nanoi, their tests and the Rocq files: the meson project, branch
-    nano-complete, commit 5cbd79a2; the page copies <code>meson/nano/*.elpi</code> and
+  <li>nano, nanoi, their tests and the Rocq files: the meson project (coq_tmp), branch
+    main, commit 1c8bb611; the page copies <code>meson/nano/*.elpi</code> and
     quotes the other files at that commit.</li>
   <li>Otten's provers: nanoCoP 2.0 and nanoCoP-i 2.0,
     <a href="http://www.leancop.de/nanocop/">leancop.de/nanocop</a>,

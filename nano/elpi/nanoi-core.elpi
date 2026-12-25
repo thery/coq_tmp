@@ -13,6 +13,8 @@
 % search and the prefix unification keep the occurs check: it makes them
 % sound, as nanoCoP-i's unify_with_occurs_check.
 
+accumulate lists.
+
 % ------------------------------------------------------------------ formulas
 
 data ind.                       % individuals
@@ -141,21 +143,6 @@ beta Vs Q PA A PB B Pre N Es :-
   matrix Vs [left|Q] PA A Pre NA MA, matrix Vs [right|Q] PB B Pre NB MB,
   N is NA + NB, elements [left|Q] MA EA, elements [right|Q] MB EB,
   fewer-first NA EA NB EB Es.
-
-% [fewer-first NA A NB B L]: A then B, B first if A has more paths.
-% No occurs check: binds only its fresh output, to the input lists.
-:nooc
-func fewer-first float, list A, float, list A -> list A.
-fewer-first NA A NB B L :- if (NA > NB) (app-list B A L) (app-list A B L).
-
-% [app-list A B L]: L is A then B.  std.append keeps the occurs check, and its
-% clause append [] L L walks B: in a loop, appending each part to the rest
-% walks the rest at each step.
-% No occurs check: binds only its fresh output, to the input elements.
-:nooc
-func app-list list X, list X -> list X.
-app-list [] L L.
-app-list [X|A] B [X|L] :- app-list A B L.
 
 % [elements Q M Es]: the matrix M of the child Q as elements of a clause:
 % one clause without variables is spliced in, any other matrix nested
