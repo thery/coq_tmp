@@ -273,6 +273,20 @@ replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
 % preprocessor shared with nanoi); nano gives it its terms.
 ts-mk-term K Ts (fa K Ts).
 
+% [nano-search F C]: nano proves F, certificate C, within the step budget
+% [nano-budget] (the calls of close, as nano/test.elpi counts them; 0, the
+% default: no bound).  A file sets it with [Elpi Accumulate nano lp:{{
+% :before "nano-budget" nano-budget 20000. }}].
+pred nano-search form -> cert.
+nano-search F C :- nano-budget Max, Max > 0, !, new_int N0,
+  (pi D P A Ct\ close D P A Ct :- new_int N, N - N0 > Max, !, fail) ==> nano F C.
+nano-search F C :- nano F C.
+
+% [nano-budget Max]: the step budget of the search (0: no bound).
+pred nano-budget o:int.
+:name "nano-budget"
+nano-budget 0.
+
 % ------------------------------------------------------- the tactic
 
 % A goal [forall x : S, A] with S a sort ([forall p : Prop, ..], [forall
@@ -321,7 +335,7 @@ pred nano-prove goal, term, term, list term, list term -> list sealed-goal.
 nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
   rq-premises As Ty Form,
   (rq-domain D => rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
-  std.assert! (nano F C) "nano: no proof found",
+  std.assert! (nano-search F C) "nano: no proof found",
   std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
   std.assert! (rq-x [] F Ps Fs X, rq-list {{ pos }} rq-pos O OT, rfc Objs T CT) "nano: internal error (rq-x, rcert)",
   kindex Ps "true___" KT, kindex Ps "false___" KF,
@@ -349,7 +363,7 @@ nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds I X0 Hs As GL :-
   ts-typing-axioms Ds Sm MIs FSyms TAs,
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs,
   ts-imps TAFs F0 F1, ts-erase MIs F1 F,
-  std.assert! (nano F C) "nano: no proof found",
+  std.assert! (nano-search F C) "nano: no proof found",
   std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
   std.length Ps B, rq-nat B NB,
   std.assert! (ts-xrs M B [] F1 Ps Fs X, rq-list {{ pos }} rq-pos O OT, rfc Objs T CT)
