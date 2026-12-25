@@ -7,7 +7,7 @@
    as for the tactic nanoi (nanocheck/nanoi-reify.elpi: one domain [D],
    the type of the quantified variables, an element [d0] of [D] in the
    context; a symbol is a head with its arguments outside [D], applied
-   to its arguments in [D]) into a formula [g] of [xform] (MesonNano.v)
+   to its arguments in [D]) into a formula [g] of [xform] (MesonPrep.v)
    and tables [F] and [P] of the function and predicate symbols, so that
    the goal is [xholds d0 F P [::] g] up to conversion.  A goal without
    quantifier is read with [D := unit].  nanoi's certificate is
@@ -89,7 +89,7 @@ Theorem nanoik_sound g c : ficheck (fixf g) c ->
 Proof. by move=> Hc D d0 F P; apply/(fixf_holds d0 F P); exact: (ficheck_holds Hc). Qed.
 
 (* Several types (sorts): a certificate that ficheck accepts for the
-   guarded formula [relf base g] (MesonNano.v) proves the many-sorted
+   guarded formula [relf base g] (MesonPrep.v) proves the many-sorted
    meaning of [g] (axiom: classic, in ficheck_sound; [relf_holds] has
    none). *)
 Theorem nanoiks_sound base g c : ficheck (fixf (relf base g)) c ->

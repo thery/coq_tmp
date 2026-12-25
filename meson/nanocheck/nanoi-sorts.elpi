@@ -1,6 +1,6 @@
 % nanoi-sorts: the goals over several types for the tactics nanoi and
 % nanoi_kripke (MesonNanoI.v, MesonNanoIKripke.v), read as nano reads
-% them (MesonNano.v, section "several types"; the code: prep/types.elpi): in
+% them (MesonPrep.v; the code: prep/types.elpi): in
 % one domain, the sum {i & S i} of the sorts S i, each quantifier over S i
 % guarded by the predicate "of sort i", the function symbols with their
 % typing axioms (premises of the formula, proved by erefl).  The guarded

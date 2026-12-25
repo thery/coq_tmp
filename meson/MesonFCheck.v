@@ -403,11 +403,8 @@ Section Sem.
 
 Variables (D : Type) (d0 : D) (F : nat -> seq D -> D) (P : nat -> seq D -> Prop).
 
-Fixpoint teval (e : seq D) t :=
-  match t with
-  | TVar i => nth d0 e i
-  | TFun f ts => F f (map (teval e) ts)
-  end.
+(* [teval] is in MesonFTerm.v (shared with MesonPrep.v). *)
+Local Notation teval := (teval d0 F).
 
 Fixpoint holds (e : seq D) f : Prop :=
   match f with

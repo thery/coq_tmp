@@ -67,6 +67,20 @@ Qed.
 
 HB.instance Definition _ := Equality.copy term (inj_type tenc_inj).
 
+(* The value of a term in a domain [D]: the variable [i] is the element
+   [i] of [e] ([d0] beyond its end), [F f] the function symbol [f]. *)
+Section TEval.
+
+Variables (D : Type) (d0 : D) (F : nat -> seq D -> D).
+
+Fixpoint teval (e : seq D) t :=
+  match t with
+  | TVar i => nth d0 e i
+  | TFun f ts => F f (map (teval e) ts)
+  end.
+
+End TEval.
+
 (* The choice of witnesses. *)
 Section Witness.
 

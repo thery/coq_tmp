@@ -5,7 +5,8 @@
 % typing axioms (the traditional guard encoding of Blanchette et al.,
 % LMCS 2016; ~/claudeExp/nano-types/LITERATURE.md).  Only the reading of
 % the goal is here; each prover's checker has its own soundness lemma
-% (MesonNano.v: relf_holds, nanos_sound; MesonNanoI.v: nanois_sound;
+% (MesonPrep.v: relf_holds, relm_agree; MesonNano.v: nanom_sound;
+% MesonNanoI.v: nanois_sound;
 % MesonNanoIKripke.v: nanoiks_sound).  Not trusted: Rocq checks the
 % terms built.
 %
@@ -261,7 +262,7 @@ ts-element-or-unit _ Ds0 _ Ds M {{ tt }} :- std.length Ds0 M, std.append Ds0 [{{
 % many-sorted reading allows: a sort with an element known (in the
 % context, a constant of the goal, a constructor) is read without guard,
 % its symbols taking their arguments through a cast to the sort (in Rocq:
-% [cast], [relm], nanom_sound in MesonNano.v); the others keep their guards
+% [cast], [relm]: MesonPrep.v; nanom_sound: MesonNano.v); the others keep their guards
 % and the typing axioms of the functions into them.
 
 % [ts-mono-sorts Ctx Ds Fs Ms]: Ms the pairs (I, X) of the sorts I of Ds

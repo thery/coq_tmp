@@ -544,6 +544,11 @@ Proof. nanoi. Qed.
   empty, and the relativisation is proved in Rocq without axiom, so no
   argument about non-empty domains in Kripke models is needed.
   `nanoi_kripke` uses the same reading with `ficheck` (`nanoiks_sound`).
+  The meaning of these formulas (`xform`, `sholds`, `relf`, `relm`) is in
+  [MesonPrep.v](MesonPrep.v), which nano and nanoi import: nanoi does not
+  load nano's checker (loading MesonNanoI: 257 MB, 0.58 s, against 252
+  MB, 0.56 s before the several types and 329 MB, 0.70 s when it imported
+  MesonNano; one core, 5 runs, medians).
   Equality is an ordinary predicate for nanoi (no equality axioms).
   Tests: [tests/NanoITypes.v](tests/NanoITypes.v) (11 proved, 3 goals refused by both tactics).
 - What Rocq checks: for propositional goals the certificate and the

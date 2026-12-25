@@ -49,9 +49,9 @@
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
-(* MesonNano first: its names ([pos], [form] of MesonFCheck) are then
-   hidden by those of the propositional checker. *)
-From Meson Require Import MesonFTerm MesonNano.
+(* MesonPrep first (the reading of goals over several types): the name
+   [pos] of MesonFTerm is then hidden by the propositional checker's. *)
+From Meson Require Import MesonFTerm MesonPrep.
 From Meson Require Import MesonCore MesonLJ MesonIConn IPCFmp.
 
 Set Implicit Arguments.
@@ -65,7 +65,7 @@ Theorem nanoi_propp_sound env f rs t : icheckp (flat false f) rs t -> fsem env [
 Proof. exact: icheckp_fsem. Qed.
 
 (* Several types (sorts): the meaning in the sum of the sorts of the
-   guarded formula [relf base g] (MesonNano.v) gives the many-sorted
+   guarded formula [relf base g] (MesonPrep.v) gives the many-sorted
    meaning of [g]; [relf_holds], no axiom.  The tactic proves the guarded
    formula by the rebuilt proof term (nanocheck/nanoi-sorts-rebuild.elpi). *)
 Theorem nanois_sound (S : nat -> Type) d0 F P0 base g :

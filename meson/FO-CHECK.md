@@ -307,7 +307,7 @@ analogy, not measurements.
   proof; tried up to 300 s and 120 s, not a test).  Times (rocq compile
   -time, load about 9): `nano` 8.6 s (p48; 0.46 s with the two facts
   `eq_sym`, `eq_trans` alone), 0.16-0.95 s for the others.
-- Several types (MesonNano.v, `relf`, `sholds`; until 25 December `nanos_sound`): the
+- Several types (MesonPrep.v, `relf`, `sholds`; until 25 December `nanos_sound` in MesonNano.v): the
   sorts are the types of the quantifiers and of the equalities; the
   domain is `{i & S i}` (`S` the table of the sorts), a quantifier over
   `S i` is guarded by the predicate `base + i` ("of sort i", `guardP`),
@@ -322,8 +322,8 @@ analogy, not measurements.
   (tests/Nano.v): 6 goals over 2-3 types (A and B, nat and bool, lists
   and their elements, equality on nat and bool, a left inverse with no
   element known).
-- Lighter guards (MesonNano.v, `relm`, `cast`, `wsf`, `nanom_sound`,
-  `relm_agree`; reading in prep/types.elpi): a sort with an element in
+- Lighter guards (MesonPrep.v: `relm`, `cast`, `wsf`, `relm_agree`;
+  MesonNano.v: `nanom_sound`; reading in prep/types.elpi): a sort with an element in
   the list `E` (an element known) has no guard; its symbols read their
   arguments through `cast s`, which sends an element of another sort to
   the element of `E` of sort s; only the functions into the other sorts

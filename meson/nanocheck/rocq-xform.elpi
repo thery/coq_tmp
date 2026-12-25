@@ -1,4 +1,4 @@
-% rocq-xform: the formula [xform] (MesonNano.v) of a formula of nano or
+% rocq-xform: the formula [xform] (MesonPrep.v) of a formula of nano or
 % nanoi, shared by the tactics nano (MesonNano.v), nanoi_kripke
 % (MesonNanoIKripke.v) and nanoi on several types (MesonNanoI.v), with
 % rocq-terms.elpi.  Not trusted: Rocq checks
@@ -8,7 +8,7 @@
 % applied to Ts (each tactic gives its encoding).
 pred rq-term-sym ind -> int, list ind.
 
-% [rq-x C F Ps Fs X]: X the xform (MesonNano.v) of the formula F (C: the
+% [rq-x C F Ps Fs X]: X the xform (MesonPrep.v) of the formula F (C: the
 % bound variables, innermost first); the predicate K is the element
 % "p:K" of the name table Ps, the function K the element "f:K" of Fs.
 pred rq-x list ind, form, list string, list string -> term.
