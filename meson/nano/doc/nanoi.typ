@@ -147,11 +147,17 @@ matrix Vs Q p1 (imp A B) Pre N [cla Q (bv Q v\ bd (Es v))] :-
 
 == Database, copies, path
 
-The database is a list of clauses `literal P K X` given to the search with
-`==>`. `X` is the literal's way, abstracted over the variables of all the
-clauses on it (`ax`, `av` binders); a database copy is `fresh X`, an
-application to new variables. `K` is the predicate symbol: Elpi indexes
-the first two arguments, as SWI-Prolog indexes the literal of `lit/4`.
+The database is a list of clauses `literal P K H X` given to the search
+with `==>`. `H` is the literal's head (atom, prefix, position, ground
+flag) and `X` its way, both abstracted over the variables of all the
+clauses on the way (`ax`, `av` binders). A database copy is an
+application to new variables: `fresh H Ws` copies the head, with the new
+variables `Ws`, and `inst X Ws` the way, only once the candidate has
+passed the path limit and the prefix check. Otten's `lit/4` copies the
+whole entry at once; on SYJ206+1.006 about 90 % of the candidates fail
+one of the two tests, and copying their way made nanoi 4 times slower
+(*Speed*). `K` is the predicate symbol: Elpi indexes the first
+two arguments, as SWI-Prolog indexes the literal of `lit/4`.
 
 Clause copies (Otten's `I^K`) are numbered by their nesting: `root`, then
 `cp N` for a copy made inside a copy of depth `N - 1` (`next-copy`;
@@ -166,8 +172,9 @@ variables) are added with `==>`, as are the path (`on-path`) and the lemmas
 
 ```
 close B K P A Pre Q QA XA (c-ext Q Q' (cc I Vs Ds Cs) E Way) [E|Qs] Xs :-
-  literal {flip P} {key A} X, fresh X (entry A Pre' Q' L G), within B G B',
-  check P Pre Pre', e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
+  literal {flip P} {key A} H X, fresh H Ws (hd A Pre' Q' G), within B G B',
+  check P Pre Pre', inst X Ws L,
+  e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
   way L Way,
   next-copy K K1,
   on-path P A Pre Q ==> on-clause I K1 ==> instance Parent I K1 Vs ==>
@@ -770,6 +777,39 @@ same E-core, 24 December); naive
 reverse of 300 elements, 300 times, takes 1.0 s on SWI-Prolog and 12.2 s
 on Elpi. On SYJ203+1.003 the final unifications are about 85 % of nanoi's
 time (instrumented run: 22 of 26 s) and the same 23920 of them in both provers.
+
+*Head-first copies* (25 December, branch nanoi-copyfix). A database
+copy used to copy the whole entry of each extension candidate, way
+included, before the path-limit and prefix tests; most candidates fail
+them (about 90 % on SYJ206+1.006, measured on branch alg201-debug), so
+the copies of their ways were
+wasted. The database now holds the head and the way of an entry apart
+(*Database, copies, path*). Same verdicts, steps and certificates on
+the 46 tests (both modes), same traces on the 38 pilot stages and the
+55 random runs, same Rocq files for the 21 propositional proofs, and the
+153 first-order proofs of the sample still accepted by Rocq with both
+tactics. Time, before (1c8bb611) against after, median of 5 rounds
+alternating the two, pinned on one P-core (CPU 2), load below 10:
+
+#table(
+  columns: 6,
+  [*set*], [*time, total before / after*], [*median ratio after / before*], [*range*], [*slower by > 3 %*], [*sign test (slower / faster)*],
+  [46 tests (search seconds)], [0.215 / 0.216], [1.010], [0.98-1.04], [3], [32 / 12, p = 0.004],
+  [22 problems of *Speed*, stage 1], [18.80 / 18.67], [1.005], [0.77-1.08], [5], [12 / 10, p = 0.83],
+  [153 FO proofs of the sample, their stage], [21.77 / 17.73], [0.984], [0.58-1.11], [23], [57 / 94, p = 0.003],
+  [SYJ206+1.006, stage 12, 20,000 candidates (process CPU)], [25.6 / 6.2], [0.24], [], [], [],
+)
+
+The search is faster where many candidates fail the tests (SYJ206+1.006
+4 times, AGT002+2 and AGT004+2 by a third, SYJ205+1.0xx by a fifth) and
+up to 10 % slower elsewhere, probably where most candidates pass (one that
+passes walks
+the binders twice, head then way; not measured): SYJ204+1.011 0.53 / 0.57 s,
+SYJ202+1.005 0.325 / 0.335 s, SYJ204+1.012 1.04 / 1.07 s (also slower
+with the first version below); on the 46 tests (0.3 to 190 ms) the cost is about
+1 %. A first version, which kept the whole entry next to the head,
+copied the atom and the prefix twice for such candidates: NUM301+1 took
+0.83 s instead of 0.60 s (0.61 s now).
 
 *Conversion.* The conversion to `icheck` (`toicheck.elpi`) was rewritten
 on 24 December. Causes found: the formula was given to the context with

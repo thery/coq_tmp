@@ -340,3 +340,12 @@ Lines: MesonFTerm.v 135 → 114, MesonFCheck.v 875 → 849, MesonFICheck.v
 MesonNanoIKripke.v 242 → 177, IPCFmp.v 435 → 430, tofcheck.elpi
 868 → 764, toficheck.elpi 646 → 535, nanoi-reify.elpi 178 → 147; new:
 fform.elpi 123, rocq-terms.elpi 103, rocq-xform.elpi 35, lists.elpi 17.
+
+## Head-first database copies (25 December, branch nanoi-copyfix)
+
+nanoi's database holds each entry as its head (atom, prefix, position,
+ground flag) and its way, both abstracted over the same variables; an
+extension candidate copies its way only after the path-limit and prefix
+tests (`literal P K H L`, `split`, `fresh`, `inst` in nanoi-core.elpi).
+Checks and timings: doc/nanoi.typ, *Head-first copies*. Code counts in
+README.md updated (nanoi 431 → 442 lines).

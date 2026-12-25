@@ -151,8 +151,8 @@ types `cert`, `clause-cert`, `way-vars`) and committed. Code lines and
 non-blank code characters (comments and blank lines excluded, core,
 lists.elpi and front file; merged branch nano-complete, 25 December, with the
 extension-clause fixes of nanoi-faithful and the speed changes of
-nanoi-speed): nanoCoP-i 2.0 180 / 7,609; nanoi 431 / 13,063;
-nanoi-search 416 / 12,482 (method and earlier counts: [CLEAN.md](CLEAN.md)). Same outcomes on `testi.sh`
+nanoi-speed; head-first copies, 25 December): nanoCoP-i 2.0 180 / 7,609; nanoi 442 / 13,419;
+nanoi-search 427 / 12,838 (method and earlier counts: [CLEAN.md](CLEAN.md)). Same outcomes on `testi.sh`
 (46) and, with the 12-stage schedule at 10 s, on the 40-problem ILTP
 sample (21 proved, same stage, except SYJ204+1.012: stage 1 for
 nanoi-search, stage 12 for nanoi, whose stage-1 search takes 1.9 s CPU
