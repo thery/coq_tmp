@@ -654,40 +654,84 @@ connective), are refused with a message naming the parameter; `meson`
 keeps such a lemma as it is.
 
 **Step 2, the type encoding** ([prep/types.elpi](prep/types.elpi),
-prefix `ts-`). The goal is read over the sum `{i & S i}` of its types
-`S i`: those of its quantifiers, of its equalities (nano) and of the
-terms with a bound variable in its atoms (`h (g x)`; in an instance,
-`[:: s]`, `mem s`). Each quantifier over `S i` is guarded by a
-predicate "of sort i", the function symbols into `S i` come with their
-typing axioms (`f x` of the sort of its value, premises proved by
-`erefl`): the traditional guard encoding of Blanchette et al. (LMCS
-2016, §4). nano uses the lighter version with monotonicity (Claessen,
-Lillieström, Smallbone, "Sort it out with monotonicity", CADE 2011;
-Blanchette et al. §5): equality is not built in for nano (axioms), so
-every sort is monotone in their sense and only the sorts that may be
-empty keep guards; a sort with an element known (in the context, a
-constant, a constructor) has none, its symbols reading their arguments
-through a cast to the sort (`cast`, `relm`). nanoi and nanoi_kripke keep
-all the guards. Only the sum needs an element (one of a sort, or the
-sort `unit` added); the sorts may be empty. The table of the sorts is a
-match on the number of the sort (`ts-sort-table`), so a sort may be in
-any universe (`pred T`, `mem_pred T`). Two symbols equal up to
-conversion are one symbol (an instance writes `in_mem (Equality.sort
-T)` where the goal writes `in_mem nat`). The meaning of the encoded
-formulas (`xform`, `sholds`, `relf`, `relm`) is in
-[MesonPrep.v](MesonPrep.v), shared by nano and nanoi: nanoi does not
-load nano's checker. Loading cost of the preprocessor (`From Meson
-Require Import ..`, `taskset -c 2`, 5 runs, medians, load under 2, 25
-December): MesonNano 0.57 s, 275 MB (main before it: 0.57 s, 274 MB),
-MesonNanoI 0.56 s, 257 MB (main: 0.53 s, 251 MB).
+prefix `ts-`; its interface is at the top of the file, with no code of a
+prover: each prover gives its terms, `ts-mk-term`, and calls it from its
+own glue: MesonNano.v, nanocheck/nanoi-sorts.elpi). In order:
+
+1. *The formula* (`ts-formula`): the goal with the facts as premises;
+   local definitions are replaced by their values (`(b == 0 :> nat)`),
+   and an atom that is a definition of a proposition is unfolded when
+   its normal form is a quantifier, a connective or an equality
+   (`commutative addn`, `{subset s1 <= s2}`, `s1 =i s2`, `injective f`,
+   `is_true b`, which is `b = true`). The result is convertible with the
+   goal, so nothing has to be proved for it.
+2. *The sorts* (`ts-domains-of`): the types of the quantifiers and of the
+   equalities, then the type of every argument of an atom that has a
+   bound variable or a subterm of a sort already found (`size s` gives
+   the sort `nat` as soon as `seq T` is a sort), until no sort is added.
+   A sort may be a function type (`pred T`) and may be in any universe
+   (`mem_pred T`): the table of the sorts is a match on the number of
+   the sort, not a list of seq.v. A head whose type is a sort (`a` in
+   `a x`, `a : pred T`, also used in `has a s`) is an argument of the
+   explicit application `fun f x => f x` (the "hAPP" of Meng and
+   Paulson, JAR 40(1), 2008; Blanchette et al., LMCS 12(4), 2016, §2),
+   in nanocheck/rocq-terms.elpi.
+3. *The equality axioms* (`ts-eq-axioms`, moved here from MesonNano.v,
+   now used by nanoi and nanoi_kripke too): reflexivity, `x = y -> x =
+   z -> y = z` and the congruences, for the sorts whose equality occurs,
+   and for the sorts of the values of the functions from these (the
+   congruence of `leq` in `nat` gives an equality in `bool`, used under
+   `is_true`). They are Rocq lemmas with their proofs.
+4. *The guards*. The goal is read in one domain, the sum `{i & S i}` of
+   its sorts; a quantifier over a sort without element known is guarded
+   by "of sort i", and the functions into such a sort have their typing
+   axioms (premises proved by `erefl`): the guard encoding of Blanchette
+   et al. (§4). A sort with an element known has no guard: its symbols
+   read their arguments through a cast to the sort (`cast`, `relm`,
+   `relm_agree` in [MesonPrep.v](MesonPrep.v), for well-sorted formulas,
+   `wsf`, computed). An element is known when it is in the context, a
+   constant of the goal, a constructor without argument, or a function
+   of the goal applied to elements of the sorts of its arguments
+   (`ts-inhabit`, a fixpoint: the inference of nonempty sorts). This is
+   the "lightweight" encoding of Blanchette et al. (§5) with the
+   monotonicity of Claessen, Lillieström and Smallbone (CADE 2011):
+   their inference looks for variables "naked" in positive equalities,
+   and nano and nanoi do not build equality in (it is a predicate with
+   its axioms), so it finds none and every sort is monotone; what is
+   left to decide is the emptiness of a sort, which their models exclude
+   and Rocq's types allow. nano, nanoi and nanoi_kripke use the same
+   reading (`relm`); the proof of `relm_agree` has no axiom, so nanoi
+   keeps no axiom. Only the sum needs an element (one of a sort, or the
+   sort `unit` added); the sorts may be empty. Two symbols equal up to
+   conversion are one symbol (an instance writes `in_mem (Equality.sort
+   T)` where the goal writes `in_mem nat`).
+
+A guard dropped on a positive universal quantifier over a sort that may
+be empty would also be sound (the many-sorted meaning only needs its
+instances in the sort), and was tried: it loses the guard as a
+hypothesis, which a proof needs when the variable instantiates a guarded
+quantifier (tests/Nano.v, tests/NanoTypes.v `middle_sort` were no longer
+proved), so it is not done. nanoi and nanoi_kripke refuse three goals of
+tests/NanoITypes.v: they are not valid there (`empty_sort` is false for
+an empty `U`, `drinker2` and `em2` are classical), so nothing is to fix.
+
+The meaning of the encoded formulas (`xform`, `sholds`, `relm`, `Fw`,
+`Pw`) is in [MesonPrep.v](MesonPrep.v), shared by nano and nanoi: nanoi
+does not load nano's checker. Loading cost of the preprocessor (`From
+Meson Require Import ..`, `taskset -c 2`, 5 runs, medians, load under 2,
+25 December): MesonNano 0.57 s, 275 MB (main before it: 0.57 s, 274
+MB), MesonNanoI 0.56 s, 257 MB (main: 0.53 s, 251 MB) (measured before
+the changes above).
 
 **What Rocq checks, and what it does not.** Neither step is trusted.
 The instances are Rocq terms, typechecked by Rocq with the proof that
 uses them. The type encoding is checked by the soundness lemmas: for
 nano, `nanom_sound` (`relm_agree`, with the well-sortedness `wsf` of the
 encoded formula computed by `vm_compute`); for nanoi, `nanois_sound`
-(`relf_holds`, the guarded formula in the sum means the goal, proved
-without axiom); for nanoi_kripke, `nanoiks_sound`. `Print Assumptions`
+(`relm_agree` again, `wsf` computed by `vm_compute`, proved without
+axiom); for nanoi_kripke, `nanoiks_sound` (the same). The unfolding of
+the definitions is checked by conversion, the equality axioms and the
+typing axioms are Rocq proofs (`eq_ind`, `f_equal`, `erefl`). `Print Assumptions`
 is the same as without the preprocessor: `classic` for nano and
 nanoi_kripke, closed for nanoi. Not checked: that the preprocessor
 finds the instances or the sorts a proof needs (a miss is a failure,
