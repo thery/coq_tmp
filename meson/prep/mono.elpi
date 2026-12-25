@@ -123,9 +123,10 @@ mono-npars Ty [A|As] [A|Ps] Rest :- coq.reduction.lazy.whd Ty (prod _ T B),
 mono-npars _ As [] As.
 
 % [mono-add-type Bs T L0 L]: L0 with the type T, unless T is a sort, a
-% product or a hole.
+% product, a proposition (the type of a hypothesis) or a hole.
 pred mono-add-type list term, term, list term -> list term.
 mono-add-type _ T L L :- var T, !.
+mono-add-type _ T L L :- coq.typecheck T (sort prop) ok, !.
 mono-add-type _ T L L :- (coq.reduction.lazy.whd T (sort _) ; coq.reduction.lazy.whd T (prod _ _ _)), !.
 mono-add-type Bs T L0 L :- mono-add Bs T L0 L.
 
@@ -136,12 +137,12 @@ mono-add _ T L [T|L].
 % ------------------------------------------------------------- instances
 
 % [mono-instances Gs H S Is]: Is the instances of the fact H (statement
-% S) at the ground types Gs, each once: H applied to holes, the holes
+% S) at the ground symbols Gs, each once: H applied to holes, the holes
 % filled by unifying the patterns of the fact (its symbols with a hole) with
 % elements of Gs, one pattern after another, until no hole is left; an
 % instance is kept if it typechecks.  A pattern is tried only against the
 % ground symbols of the same head.  The search is a walk of the plans
-% (lists of pairs pattern number, ground type, the pattern numbers
+% (lists of pairs pattern number, ground symbol, the pattern numbers
 % increasing), each plan replayed on a fresh copy of the holes (no
 % findall: the holes are Rocq evars, which findall does not copy).
 pred mono-instances list term, term, term -> list term.
