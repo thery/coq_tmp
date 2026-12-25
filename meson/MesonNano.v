@@ -200,73 +200,6 @@ element _ D _ (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
 element _ _ Fs X :- std.mem Fs (rsym X 0), !.
 element _ D _ X :- ts-constant-constructor D X.
 
-% --------------------------------------------------------- equality axioms
-
-% [eq-sym? D S]: S is the predicate [@eq D] (equality on the domain).
-pred eq-sym? term, rsym.
-eq-sym? D (rsym (fun _ _ x\ fun _ _ y\ app [{{ @eq }}, D1, x, y]) 2) :- coq.unify-eq D D1 ok.
-
-% [eq-axioms D Ps Fs Axs]: the equality axioms of the type D, as HOL
-% Light's MESON (create_equality_axioms in meson.ml, also MesonFO.v):
-% reflexivity, [x = y -> x = z -> y = z] (symmetry and transitivity) and,
-% for each symbol of Ps (predicates) and Fs (functions) and each of its
-% arguments of type D, the congruence axiom; each axiom is a pair (proof,
-% statement).
-pred eq-axioms term, list rsym, list rsym -> list (pair term term).
-eq-axioms D Ps Fs [Refl, Trans|Congs] :-
-  Refl = pr {{ fun x : lp:D => @Logic.eq_refl lp:D x }} {{ forall x : lp:D, @eq lp:D x x }},
-  Trans = pr {{ fun (x y z : lp:D) (e1 : @eq lp:D x y) (e2 : @eq lp:D x z) =>
-                  @eq_ind lp:D x (fun w : lp:D => @eq lp:D w z) e2 y e1 }}
-             {{ forall x y z : lp:D, @eq lp:D x y -> @eq lp:D x z -> @eq lp:D y z }},
-  std.filter Ps (s\ not (eq-sym? D s)) Ps1,
-  std.map Ps1 (cong-axioms D tt) CPs, std.map Fs (cong-axioms D ff) CFs,
-  std.flatten {std.append CPs CFs} Congs.
-
-% [cong-axioms D Pred S Axs]: the congruence axioms of the symbol S (a
-% predicate if Pred is tt), one for each argument of type D.
-pred cong-axioms term, bool, rsym -> list (pair term term).
-cong-axioms D Pred (rsym Hd N) Axs :-
-  hd-types Hd N Tys,
-  std.map-filter {std.iota N} (j\ a\ std.nth j Tys TJ, coq.unify-eq TJ D ok,
-    cong-axiom D Pred Hd Tys j [] a) Axs.
-
-% [hd-types Hd N Tys]: Tys the types of the N arguments of Hd.
-pred hd-types term, int -> list term.
-hd-types _ 0 [] :- !.
-hd-types (fun _ T F) N [T|Ts] :- N1 is N - 1, pi x\ hd-types (F x) N1 Ts.
-
-% [cong-axiom D Pred Hd Tys J Xs A]: A is the congruence axiom of Hd for
-% the argument J, [forall x1 .. xn y, xj = y -> Hd x1 .. xn -> Hd x1 .. y
-% .. xn] for a predicate, [.. -> Hd x1 .. xn = Hd x1 .. y .. xn] for a
-% function (Xs the variables already bound, reversed, Tys the types of
-% the others).
-pred cong-axiom term, bool, term, list term, int, list term -> pair term term.
-cong-axiom D Pred Hd [] J Xs (pr P S) :- !,
-  std.rev Xs Args, std.nth J Args X,
-  ts-beta Hd Args L, (pi z\ sigma As\ replace-nth J z Args As, ts-beta Hd As (Lz z)),
-  F = fun `z` D Lz,
-  if (Pred = tt)
-     (S = prod `y` D (y\ prod `_` {{ @eq lp:D lp:X lp:y }} (_\ prod `_` L (_\ Lz y))),
-      P = fun `y` D (y\ fun `e` {{ @eq lp:D lp:X lp:y }} (e\ fun `h` L (h\
-            {{ @eq_ind lp:D lp:X lp:F lp:h lp:y lp:e }}))))
-     (coq.typecheck L R ok,
-      S = prod `y` D (y\ prod `_` {{ @eq lp:D lp:X lp:y }} (_\ app [{{ @eq }}, R, L, Lz y])),
-      P = fun `y` D (y\ fun `e` {{ @eq lp:D lp:X lp:y }} (e\
-            {{ @f_equal lp:D lp:R lp:F lp:X lp:y lp:e }}))).
-cong-axiom D Pred Hd [T|Ts] J Xs (pr (fun `x` T P) (prod `x` T S)) :-
-  @pi-decl `x` T x\ cong-axiom D Pred Hd Ts J [x|Xs] (pr (P x) (S x)).
-
-% [all-eq-axioms Ds Ps Fs Axs]: the equality axioms of the types of Ds
-% whose equality is in Ps.
-pred all-eq-axioms list term, list rsym, list rsym -> list (pair term term).
-all-eq-axioms Ds Ps Fs Axs :-
-  std.filter Ds (d\ std.exists Ps (eq-sym? d)) Es,
-  std.map Es (d\ a\ eq-axioms d Ps Fs a) Axss, std.flatten Axss Axs.
-
-pred replace-nth int, term, list term -> list term.
-replace-nth 0 Z [_|Xs] [Z|Xs] :- !.
-replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
-
 % ---------------------------------------------------------- several types
 
 % The reading in the sum of the sorts is in prep/types.elpi (the
@@ -307,13 +240,13 @@ solve (goal Ctx _ Ty _ Args as G) GL :-
   std.map Args (a\ h\ a = trm h) Hs00,
   % the facts with type parameters replaced by their instances (prep/mono.elpi)
   prep-mono-facts "nano:" Ty Hs00 Hs0 As0,
-  rq-premises As0 Ty Form0,
+  ts-formula As0 Ty Form0,
   ts-domains-of tt Form0 [] Ds0,
   (Ds0 = [] , Ds = [{{ unit }}] ; Ds = Ds0), !,
   ts-domain-clauses Ds Cs,
   (Cs => rf Form0 (rsyms [] []) _ (rsyms PSyms0 FSyms0)),
   % the equality axioms, when the goal or the facts have [@eq D]
-  all-eq-axioms Ds PSyms0 FSyms0 Axs,
+  ts-eq-axioms Ds PSyms0 FSyms0 Axs,
   std.map Axs (p\ h\ p = pr h _) EHs, std.map Axs (p\ a\ p = pr _ a) EAs,
   std.append Hs0 EHs Hs, std.append As0 EAs As,
   if (Ds = [D], element Ctx D FSyms0 D0) (nano-prove G D D0 Hs As GL)
@@ -333,7 +266,7 @@ nano-refine P (goal _ _ Ty _ _) _ :- coq.typecheck P T D, !,
 % statements As), D the domain and D0 an element.
 pred nano-prove goal, term, term, list term, list term -> list sealed-goal.
 nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
-  rq-premises As Ty Form,
+  ts-formula As Ty Form,
   (rq-domain D => rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
   std.assert! (nano-search F C) "nano: no proof found",
   std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
@@ -353,7 +286,7 @@ nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
 % (nanom_sound).
 pred nano-prove-sorted goal, list term, int, term, list term, list term -> list sealed-goal.
 nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds I X0 Hs As GL :-
-  rq-premises As Ty Form,
+  ts-formula As Ty Form,
   std.length Ds M, ts-guard-syms M GSyms,
   ts-sort-table Ds Sm, D = {{ @sigT nat lp:Sm }},
   rq-nat I NI, D0 = {{ @existT nat lp:Sm lp:NI lp:X0 }},

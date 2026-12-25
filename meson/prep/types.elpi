@@ -47,42 +47,60 @@ pred ts-mk-term int, list ind -> ind.
 
 % [ts-domains-of WithEq A Ds0 Ds]: Ds is Ds0 with the types of the
 % quantified variables of A (and of its equalities if WithEq is tt), in
-% order of appearance, then the types of the terms with a bound variable
-% in its atoms (g x in h (g x), g : A -> B, h : B -> C: the sort B; [[::
-% x]], [mem s] for a bound s, in an instance of a polymorphic fact,
-% prep/mono.elpi).
+% order of appearance, then the types of the terms of its atoms that have
+% a bound variable or a subterm of a sort (g x in h (g x), g : A -> B, h :
+% B -> C: the sort B; [size s], s : seq T, when seq T is a sort: the sort
+% nat; [[:: x]], [mem s] for a bound s, in an instance of a polymorphic
+% fact, prep/mono.elpi), until no sort is added: a term of the goal is
+% read in the sorts as soon as it has a subterm of a sort, so that the
+% facts about it apply.
 pred ts-domains-of bool, term, list term -> list term.
-ts-domains-of tt {{ @eq lp:T lp:X lp:Y }} L0 L :- !, ts-add-domain T L0 L1,
+ts-domains-of E A L0 L :- ts-domains-of1 E A L0 L1,
+  if (std.length L0 N, std.length L1 N) (L = L1) (ts-domains-of E A L1 L).
+
+pred ts-domains-of1 bool, term, list term -> list term.
+ts-domains-of1 tt {{ @eq lp:T lp:X lp:Y }} L0 L :- !, ts-add-domain T L0 L1,
   std.fold [X, Y] L1 ts-arg-domains L.
-ts-domains-of E {{ ~ lp:A }} L0 L :- !, ts-domains-of E A L0 L.
-ts-domains-of E {{ lp:A /\ lp:B }} L0 L :- !, ts-domains-of E A L0 L1, ts-domains-of E B L1 L.
-ts-domains-of E {{ lp:A \/ lp:B }} L0 L :- !, ts-domains-of E A L0 L1, ts-domains-of E B L1 L.
-ts-domains-of E {{ lp:A <-> lp:B }} L0 L :- !, ts-domains-of E A L0 L1, ts-domains-of E B L1 L.
-ts-domains-of E {{ @ex lp:T lp:P }} L0 L :- !, ts-add-domain T L0 L1,
+ts-domains-of1 E {{ ~ lp:A }} L0 L :- !, ts-domains-of1 E A L0 L.
+ts-domains-of1 E {{ lp:A /\ lp:B }} L0 L :- !, ts-domains-of1 E A L0 L1, ts-domains-of1 E B L1 L.
+ts-domains-of1 E {{ lp:A \/ lp:B }} L0 L :- !, ts-domains-of1 E A L0 L1, ts-domains-of1 E B L1 L.
+ts-domains-of1 E {{ lp:A <-> lp:B }} L0 L :- !, ts-domains-of1 E A L0 L1, ts-domains-of1 E B L1 L.
+ts-domains-of1 E {{ @ex lp:T lp:P }} L0 L :- !, ts-add-domain T L0 L1,
   (P = fun N _ B, ! ; N = `x`, B = x\ app [P, x]),
-  @pi-decl N T x\ ts-bound x ==> ts-domains-of E (B x) L1 L.
-ts-domains-of E (prod N A B) L0 L :- (prep-is-prop A ; prep-sort? A), !,
-  ts-domains-of E A L0 L1, @pi-decl N A x\ ts-domains-of E (B x) L1 L.
-ts-domains-of E (prod N T B) L0 L :- !, ts-add-domain T L0 L1,
-  @pi-decl N T x\ ts-bound x ==> ts-domains-of E (B x) L1 L.
-ts-domains-of _ A L0 L :- ts-term-domains A L0 L.
+  @pi-decl N T x\ ts-bound x ==> ts-domains-of1 E (B x) L1 L.
+ts-domains-of1 E (prod N A B) L0 L :- (prep-is-prop A ; prep-sort? A), !,
+  ts-domains-of1 E A L0 L1, @pi-decl N A x\ ts-domains-of1 E (B x) L1 L.
+ts-domains-of1 E (prod N T B) L0 L :- !, ts-add-domain T L0 L1,
+  @pi-decl N T x\ ts-bound x ==> ts-domains-of1 E (B x) L1 L.
+ts-domains-of1 _ A L0 L :- ts-term-domains A L0 L.
 
 % [ts-bound X]: X is a variable bound by a quantifier of the goal.
 pred ts-bound -> term.
 
 % [ts-term-domains A Ds0 Ds]: Ds is Ds0 with the types of the arguments
-% of A that have a bound variable, and of theirs; not the arguments whose
-% type is a proposition, a product or has a bound variable (no sort).
+% of A that have a bound variable or a subterm of a sort of Ds0, and of
+% theirs; not the arguments whose type is a proposition, a sort or has a
+% bound variable.
 pred ts-term-domains term, list term -> list term.
 ts-term-domains (app [_|Args]) L0 L :- !, std.fold Args L0 ts-arg-domains L.
 ts-term-domains _ L L.
 
 pred ts-arg-domains term, list term -> list term.
-ts-arg-domains A L0 L :- ts-bound X, occurs X A, !,
+ts-arg-domains A L0 L :- ts-sorted-term A L0, !,
   coq.typecheck A T ok,
-  if (prep-is-prop T ; coq.reduction.lazy.whd T (prod _ _ _) ; ts-bound Y, occurs Y T) (L = L0)
+  if (prep-is-prop T ; ts-bound Y, occurs Y T) (L = L0)
      (ts-add-domain T L0 L1, ts-term-domains A L1 L).
 ts-arg-domains _ L L.
+
+% [ts-sorted-term A Ds]: A has a bound variable, or an argument (at any
+% depth) whose type is a sort of Ds.
+pred ts-sorted-term term, list term.
+ts-sorted-term A _ :- ts-bound X, occurs X A, !.
+ts-sorted-term (app [_|Args]) L :- std.exists Args (a\ ts-sorted-arg a L).
+
+pred ts-sorted-arg term, list term.
+ts-sorted-arg A L :- coq.typecheck A T ok, std.exists L (d\ coq.unify-eq T d ok), !.
+ts-sorted-arg A L :- ts-sorted-term A L.
 
 pred ts-add-domain term, list term -> list term.
 ts-add-domain T L L :- prep-sort? T, !.
@@ -100,6 +118,137 @@ ts-sort-idx Ds T I :- ts-index-of-by Ds T 0 I.
 pred ts-index-of-by list term, term, int -> int.
 ts-index-of-by [D|_] T N N :- coq.unify-eq T D ok, !.
 ts-index-of-by [_|L] T N K :- N1 is N + 1, ts-index-of-by L T N1 K.
+
+
+% ----------------------------------------------- definitions of propositions
+
+% [ts-unfold A B]: B is A with its atoms that are definitions of
+% propositions unfolded ([commutative addn], [{subset s1 <= s2}], [s1 =i
+% s2], [injective f], [cancel f g]: their weak head normal form is a
+% quantifier, an implication or a connective), recursively; the other
+% atoms are kept ([is_true b], whose normal form is an equality, [P x]).
+% B is convertible with A (delta and beta steps), so the proofs built for
+% B prove A.  As meson's unfolding of the hypotheses (MesonReify.v), or
+% the definitional unfolding of the facts in Sledgehammer's preprocessing.
+pred ts-unfold term -> term.
+ts-unfold {{ ~ lp:A }} {{ ~ lp:B }} :- !, ts-unfold A B.
+ts-unfold {{ lp:A /\ lp:B }} {{ lp:C /\ lp:D }} :- !, ts-unfold A C, ts-unfold B D.
+ts-unfold {{ lp:A \/ lp:B }} {{ lp:C \/ lp:D }} :- !, ts-unfold A C, ts-unfold B D.
+ts-unfold {{ lp:A <-> lp:B }} {{ lp:C <-> lp:D }} :- !, ts-unfold A C, ts-unfold B D.
+ts-unfold {{ @ex lp:T lp:P }} {{ @ex lp:T lp:Q }} :- !,
+  (P = fun N _ F, ! ; N = `x`, F = x\ app [P, x]),
+  Q = fun N T G, @pi-decl N T x\ ts-unfold (F x) (G x).
+ts-unfold (prod N T F) (prod N T G) :- !, @pi-decl N T x\ ts-unfold (F x) (G x).
+ts-unfold A B :- ts-prop-definition A A1, !, ts-unfold A1 B.
+ts-unfold A A.
+
+% [ts-prop-definition A B]: the atom A, a constant applied, unfolds (weak
+% head) to B, a quantifier, an implication or a connective.
+pred ts-prop-definition term -> term.
+ts-prop-definition A B :-
+  (A = global (const _) ; A = app [global (const _)|_] ; A = pglobal (const _) _ ;
+   A = app [pglobal (const _) _|_]),
+  coq.reduction.lazy.whd A B, ts-connective B.
+
+pred ts-connective term.
+ts-connective (prod _ _ _).
+ts-connective {{ ~ _ }}.
+ts-connective {{ _ /\ _ }}.
+ts-connective {{ _ \/ _ }}.
+ts-connective {{ _ <-> _ }}.
+ts-connective {{ @ex _ _ }}.
+ts-connective {{ True }}.
+ts-connective {{ False }}.
+
+% [ts-formula As G F]: F is [A1 -> .. -> An -> G] (the facts As as
+% premises of the goal G), its local definitions and its definitions of
+% propositions unfolded.
+pred ts-formula list term, term -> term.
+ts-formula As G F :- rq-premises As G F0, ts-zeta F0 F1, ts-unfold F1 F.
+
+% [ts-zeta A B]: B is A with its local definitions replaced by their
+% values ([(b == 0 :> nat)] of ssrnat.v is [let _ : nat := b in ..]).
+pred ts-zeta term -> term.
+ts-zeta A B :- (pi N T V F R\ copy (let N T V F) R :- !, copy (F V) R) => copy A B.
+
+% --------------------------------------------------------- equality axioms
+
+% [ts-eq-sym? D S]: S is the predicate [@eq D] (equality on the domain).
+pred ts-eq-sym? term, rsym.
+ts-eq-sym? D (rsym (fun _ _ x\ fun _ _ y\ app [{{ @eq }}, D1, x, y]) 2) :- coq.unify-eq D D1 ok.
+
+% [ts-eq-axioms1 D Ps Fs Axs]: the equality axioms of the type D, as HOL
+% Light's MESON (create_equality_axioms in meson.ml, also MesonFO.v):
+% reflexivity, [x = y -> x = z -> y = z] (symmetry and transitivity) and,
+% for each symbol of Ps (predicates) and Fs (functions) and each of its
+% arguments of type D, the congruence axiom; each axiom is a pair (proof,
+% statement).
+pred ts-eq-axioms1 term, list rsym, list rsym -> list (pair term term).
+ts-eq-axioms1 D Ps Fs [Refl, Trans|Congs] :-
+  Refl = pr {{ fun x : lp:D => @Logic.eq_refl lp:D x }} {{ forall x : lp:D, @eq lp:D x x }},
+  Trans = pr {{ fun (x y z : lp:D) (e1 : @eq lp:D x y) (e2 : @eq lp:D x z) =>
+                  @eq_ind lp:D x (fun w : lp:D => @eq lp:D w z) e2 y e1 }}
+             {{ forall x y z : lp:D, @eq lp:D x y -> @eq lp:D x z -> @eq lp:D y z }},
+  std.filter Ps (s\ not (ts-eq-sym? D s)) Ps1,
+  std.map Ps1 (ts-cong-axioms D tt) CPs, std.map Fs (ts-cong-axioms D ff) CFs,
+  std.flatten {std.append CPs CFs} Congs.
+
+% [ts-cong-axioms D Pred S Axs]: the congruence axioms of the symbol S (a
+% predicate if Pred is tt), one for each argument of type D.
+pred ts-cong-axioms term, bool, rsym -> list (pair term term).
+ts-cong-axioms D Pred (rsym Hd N) Axs :-
+  ts-hd-types Hd N Tys,
+  std.map-filter {std.iota N} (j\ a\ std.nth j Tys TJ, coq.unify-eq TJ D ok,
+    ts-cong-axiom D Pred Hd Tys j [] a) Axs.
+
+% [ts-cong-axiom D Pred Hd Tys J Xs A]: A is the congruence axiom of Hd for
+% the argument J, [forall x1 .. xn y, xj = y -> Hd x1 .. xn -> Hd x1 .. y
+% .. xn] for a predicate, [.. -> Hd x1 .. xn = Hd x1 .. y .. xn] for a
+% function (Xs the variables already bound, reversed, Tys the types of
+% the others).
+pred ts-cong-axiom term, bool, term, list term, int, list term -> pair term term.
+ts-cong-axiom D Pred Hd [] J Xs (pr P S) :- !,
+  std.rev Xs Args, std.nth J Args X,
+  ts-beta Hd Args L, (pi z\ sigma As\ ts-replace-nth J z Args As, ts-beta Hd As (Lz z)),
+  F = fun `z` D Lz,
+  if (Pred = tt)
+     (S = prod `y` D (y\ prod `_` {{ @eq lp:D lp:X lp:y }} (_\ prod `_` L (_\ Lz y))),
+      P = fun `y` D (y\ fun `e` {{ @eq lp:D lp:X lp:y }} (e\ fun `h` L (h\
+            {{ @eq_ind lp:D lp:X lp:F lp:h lp:y lp:e }}))))
+     (coq.typecheck L R ok,
+      S = prod `y` D (y\ prod `_` {{ @eq lp:D lp:X lp:y }} (_\ app [{{ @eq }}, R, L, Lz y])),
+      P = fun `y` D (y\ fun `e` {{ @eq lp:D lp:X lp:y }} (e\
+            {{ @f_equal lp:D lp:R lp:F lp:X lp:y lp:e }}))).
+ts-cong-axiom D Pred Hd [T|Ts] J Xs (pr (fun `x` T P) (prod `x` T S)) :-
+  @pi-decl `x` T x\ ts-cong-axiom D Pred Hd Ts J [x|Xs] (pr (P x) (S x)).
+
+% [ts-eq-axioms Ds Ps Fs Axs]: the equality axioms of the types of Ds
+% whose equality is in Ps, or is in the congruence axioms of the others
+% (a function of Fs from such a type to a type of Ds: [leq x z = leq y z]
+% from [x = y] needs the equality of bool, for [is_true (leq x z)]).
+pred ts-eq-axioms list term, list rsym, list rsym -> list (pair term term).
+ts-eq-axioms Ds Ps Fs Axs :-
+  std.filter Ds (d\ std.exists Ps (ts-eq-sym? d)) Es0,
+  ts-eq-types Ds Fs Es0 Es,
+  std.map Es (d\ a\ ts-eq-axioms1 d Ps Fs a) Axss, std.flatten Axss Axs.
+
+% [ts-eq-types Ds Fs Es0 Es]: Es is Es0 with the types of Ds of the
+% values of the functions of Fs that have an argument of a type of Es0,
+% until no type is added.
+pred ts-eq-types list term, list rsym, list term -> list term.
+ts-eq-types Ds Fs Es0 Es :-
+  std.mem Fs (rsym Hd N), N > 0, ts-hd-types Hd N Tys,
+  std.exists Tys (t\ std.exists Es0 (e\ coq.unify-eq t e ok)),
+  coq.typecheck Hd Ty ok, ts-out-type Ty N R,
+  std.exists Ds (d\ coq.unify-eq R d ok),
+  not (std.exists Es0 (e\ coq.unify-eq R e ok)), !,
+  std.append Es0 [R] Es1, ts-eq-types Ds Fs Es1 Es.
+ts-eq-types _ _ Es Es.
+
+pred ts-replace-nth int, term, list term -> list term.
+ts-replace-nth 0 Z [_|Xs] [Z|Xs] :- !.
+ts-replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, ts-replace-nth J1 Z Xs Ys.
+
 
 % ----------------------------------------------------------- the guards
 
@@ -283,7 +432,24 @@ ts-element-or-unit _ Ds0 _ Ds M {{ tt }} :- std.length Ds0 M, std.append Ds0 [{{
 % with an element X known (Fs: the function symbols of the goal).
 pred ts-mono-sorts goal-ctx, list term, list rsym -> list (pair int term).
 ts-mono-sorts Ctx Ds Fs Ms :- std.length Ds N,
-  std.map-filter {std.iota N} (i\ m\ sigma X\ ts-sort-element Ctx Ds Fs i X, m = pr i X) Ms.
+  std.map-filter {std.iota N} (i\ m\ sigma X\ ts-sort-element Ctx Ds Fs i X, m = pr i X) Ms0,
+  ts-inhabit Ds Fs Ms0 Ms.
+
+% [ts-inhabit Ds Fs Ms0 Ms]: Ms is Ms0 with the sorts that a function of
+% Fs reaches from sorts with an element: [f x1 .. xn] is an element of
+% the sort of its value when x1 .. xn are elements of the sorts of its
+% arguments (until no sort is added).  The inference of nonempty sorts of
+% the many-sorted logics (a sort is nonempty if a ground term has it), the
+% part of Claessen et al.'s and Blanchette et al.'s monotonicity analysis
+% that our encoding needs: see "monotone sorts" above.
+pred ts-inhabit list term, list rsym, list (pair int term) -> list (pair int term).
+ts-inhabit Ds Fs Ms0 Ms :-
+  std.mem Fs (rsym Hd N), N > 0, ts-out-sort Ds (rsym Hd N) O,
+  not (std.lookup Ms0 O _),
+  ts-hd-types Hd N Tys, std.map Tys (ts-sort-idx Ds) Ss,
+  std.map Ss (s\ x\ std.lookup Ms0 s x) Xs, !,
+  ts-beta Hd Xs X, std.append Ms0 [pr O X] Ms1, ts-inhabit Ds Fs Ms1 Ms.
+ts-inhabit _ _ Ms Ms.
 
 % [ts-sort-element Ctx Ds Fs I X]: X an element of the sort I of Ds.
 pred ts-sort-element goal-ctx, list term, list rsym, int -> term.
@@ -308,7 +474,10 @@ pred ts-out-sort list term, rsym -> int.
 ts-out-sort Ds (rsym Hd N) O :- coq.typecheck Hd Ty ok, ts-out-type Ty N R, ts-sort-idx Ds R O.
 
 % [ts-erase Ms F G]: G is the guarded formula F without the guards of the
-% sorts Ms.
+% sorts Ms ([relm], MesonPrep.v).  The guards of the other sorts are
+% kept everywhere, also on the positive universal quantifiers: there the
+% guard is a hypothesis of the formula, that the proof may need (the
+% variable is used to instantiate a guarded quantifier).
 pred ts-erase list int, form -> form.
 ts-erase Ms (all (x\ imp (pa I [x]) (A x))) (all B) :- std.mem Ms I, !,
   pi x\ ts-erase Ms (A x) (B x).

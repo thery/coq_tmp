@@ -180,7 +180,7 @@ solve (goal Ctx _ Ty _ Args0 as G) GL :-
 % [ni-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As.
 pred ni-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
 ni-solve Ctx Ty Hs As G GL :-
-  rq-premises As Ty Form,
+  ts-formula As Ty Form,
   if (ni-rf Form [] F Tab) (ni-prop F Tab Hs G GL) (ni-fo Ctx Form Hs G GL).
 
 % Propositional goals: icheckp (with the positions of the IBetaS of the

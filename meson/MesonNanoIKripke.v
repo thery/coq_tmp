@@ -169,7 +169,7 @@ pred kr-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
 % Several types, or one type without an element in the context: the
 % guarded reading in the sum of the types (nanocheck/nanoi-sorts.elpi).
 kr-solve Ctx Ty Hs As G GL :-
-  rq-premises As Ty Form,
+  ts-formula As Ty Form,
   ts-sorted-goal Ctx Form Ds0, !,
   ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F _ _ TAHs,
   std.assert! (rb-search F C) "nanoi_kripke: no proof found",
@@ -183,7 +183,7 @@ kr-solve Ctx Ty Hs As G GL :-
   coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) _ lp:Sm lp:D0 lp:FT lp:PT }} Hs1 P,
   refine P G GL.
 kr-solve Ctx Ty Hs As G GL :-
-  rq-premises As Ty Form,
+  ts-formula As Ty Form,
   (rb-find-domain Form D, !, rb-element Ctx D D0 ; D = {{ unit }}, D0 = {{ tt }}),
   (rq-domain D => rb-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
   std.assert! (rb-search F C) "nanoi_kripke: no proof found",
