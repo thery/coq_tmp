@@ -3,8 +3,8 @@
 % elements, op(I,J) = e0 | ... | op(I,J) = e6 for all I, J < N (the shape of
 % the ILTP problems ALG199+1 and ALG200+1), the conclusion p -> p.  With
 % N = 14: 196 disjunctions, 1374 literals.  Building the database must take
-% a time linear in the size of the matrix: it took 24 s on ALG200+1 when
-% std.findall copied the whole matrix once per literal, 0.15 s since.
+% a time linear in the size of the matrix (a copy of the matrix per
+% literal would make it quadratic).
 % elpi -exec main index-test.elpi prints "index-test ok" when the database
 % is built and the problem proved within 2 s of CPU, "index-test SLOW"
 % otherwise.

@@ -17,15 +17,15 @@ lemma-problem "moved" (imp (and x b) (and (and (and b b) b) b)).
 % The lemma is inside the proof of an extension in the first child of a
 % beta node, the literal it reuses is the second child: the certificate
 % proves the second child first (IBetaR, nanoi's order), whose fact then
-% closes the lemma.  Totals 5 and 5 (5 and 6 before IBetaR).
+% closes the lemma.  Totals 5 and 5.
 lemma-problem "reordered" (imp (and (or x x) (or b y)) (and (or b (and x y)) x)).
-% Random formulas (nanoi's fuzz of 24 December, seed 11) where the reused
+% Random formulas (nanoi's fuzz, seed 11) where the reused
 % literal needs itself on the path (IConn, no lemma fact): the literal is
 % the first child of a beta node, its fact (not realised) goes to the
 % second child (IBetaF); the same with the second child proved first, at a
 % position where the path of the model prefers the second child (IBetaS,
 % icheckp); the lemma and the literal in two elements of an extension
-% clause, the second proved first (INth).  Each was proved twice before.
+% clause, the second proved first (INth).
 lemma-problem "first_fact" (imp (and (or (or (and (and c z) (or c z)) (or (or y y) (and c x))) c) (and (or x (or y y)) (or b y))) (and (and (or (or c y) (or y y)) (or (and y y) (and x x))) (or (or (or y z) b) y))).
 lemma-problem "second_fact" (imp (and (and (or c b) (and (and (and c c) (or b c)) (and c c))) (and (or (or (or z (or b x)) c) (and (or (and x c) (and y y)) x)) (and (and x (or (and b c) (and b z))) c))) (and (and (or (and x b) (and x b)) (and (or c b) (or b y))) (or (and (and b c) b) (and (or x c) (and z x))))).
 lemma-problem "clause_order" (imp (and (or (or (and (and c b) b) y) (or (and (and y z) (or z y)) y)) (and (or y z) (and (and (and (and x x) (or z c)) x) (and (and (or z z) x) b)))) (and (and (or c (and y z)) z) (or (or (and x x) (or c c)) (and y (or b y))))).

@@ -286,7 +286,7 @@ symb first : pstr -> next.                 % the same, and it is the first eleme
                                            % of the clause (its prefix)
 symb inside : pos -> level -> next.        % it is in this nested matrix
 
-% gr: the clause of the literal has no variable (Grnd, l. 112).
+% gr: the clause of the literal has no variable and no matrix (Grnd, l. 112).
 data grnd.
 symb gr, ng : grnd.
 
@@ -369,16 +369,16 @@ occurs-in Es (pv _ V) :- occurs V Es.
 
 % [with-index M G]: G with the facts [literal P K E] of the matrix M in
 % the context, in Otten's database order; K is the predicate symbol
-% (first-argument indexing, as Prolog's on lit/4). std.findall returns
+% (first-argument indexing, as Prolog's on lit/4).  std.findall returns
 % copies of its goal: the goal [leaf-in P E] does not hold the clauses Cs,
-% which [leaf-of Cs P E] would copy once per literal (time quadratic in the
-% size of the problem: 24 s for the 1428 literals of ALG200+1).
+% which [leaf-of Cs P E] would copy once per literal (quadratic time).
 pred with-index mtx, (pred).
 with-index M G :-
   clauses M Cs,
   ((pi P E\ leaf-in P E :- leaf-of Cs P E) ==> std.findall (leaf-in _ _) Ls),
   with-literals {std.rev Ls} G.
 
+% [leaf-in P E]: the goal of with-index's findall, [leaf-of Cs P E].
 pred leaf-in -> pol, abs entry.
 
 % [with-literals Ls G]: G with the literals Ls in the context; ==> puts a
