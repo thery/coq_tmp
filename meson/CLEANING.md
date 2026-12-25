@@ -1,0 +1,58 @@
+# Cleaning of the provers nano, nanoi, nanoi_kripke and meson (25 December 2026)
+
+Branch `prover-clean` (from main 0cc883c0). Goal: make the code of the
+provers readable, so that the preprocessor (prep/) can later be a
+separate tool with one interface. The behaviour stays the same. prep/*,
+MesonPrep.v and MesonFTerm.v are not touched (other branches change
+them).
+
+## Problems found
+
+Duplicated code (the three Rocq tactics nano, nanoi, nanoi_kripke):
+
+1. Two copies of the first-order reification of a Rocq goal: `rf`, `rt`,
+   `rts`, `in-domain` in MesonNano.v and `rb-rf`, `rb-rterm`, `rb-rts`,
+   `rb-in-domain` in nanocheck/nanoi-reify.elpi. They differ only in the
+   term of a function symbol (nano: the constructor `fa K Ts`; nanoi: its
+   unary encoding, the predicate `fa K Ts T`), in the test of an
+   implication (nanoi also checks that the conclusion is a proposition,
+   always true there) and in the error messages.
+2. Three copies of "a variable of type D in the context or in the
+   section": nano's `element` (its first clauses), `rb-element`
+   (nanoi-reify.elpi) and `ts-ctx-element` (nanoi-sorts.elpi).
+3. Three copies of "A is a proposition": `ni-is-prop` (MesonNanoI.v),
+   `rb-is-prop` (nanoi-reify.elpi) and `prep-is-prop` (prep/mono.elpi, used
+   by nano's reifier: the prover depends on a preprocessor helper).
+4. The rule `rq-term-sym T K Ts :- unfa T K Ts` (nanoi's terms for
+   rocq-xform.elpi) is written twice (MesonNanoIKripke.v,
+   nanoi-sorts-rebuild.elpi), and nanoi's `ts-mk-term` is apart from it
+   (nanoi-sorts.elpi).
+5. nano: `nano-prove` and `nano-prove-sorted` repeat the search, the
+   translation of the certificate and the refinement; nanoi_kripke: the
+   two clauses of `kr-solve` repeat the search, the translation and the
+   reification of the formula.
+6. nano's `solve` rewrites `ts-element-or-unit` (prep/types.elpi) by hand
+   (an element of a sort, else the sort `unit` added).
+
+Unclear interfaces:
+
+7. The calls to the preprocessor are spread over each tactic: nano's
+   `solve` calls prep-mono-facts, ts-domains-of, ts-domain-clauses,
+   ts-sorted-element; its reifier calls ts-guard-all, ts-guard-ex;
+   nano-prove-sorted calls ten ts-* predicates. There is no place that
+   says "here the prover calls the preprocessor".
+8. MesonNanoIKripke.v imports MesonNano.v (the tactic nano and its
+   Elpi program) though it only needs MesonFCheck.v and MesonPrep.v.
+
+Not changed (listed for later):
+
+- nanocheck/tofcheck.elpi (nano, fcheck) and nano/toficheck.elpi (nanoi,
+  ficheck) have about 20 predicates of the same names with similar code
+  (the memo of ground terms `gmemo`, `gterm-m`, the object table, `isw`,
+  `collect`), but over different types (`gt` and `gterm`, `oent` and
+  `okey`) for different checkers; sharing them needs a common term type
+  in fform.elpi, a larger change of the two translators.
+
+## Fixes
+
+(One commit each; see `git log`.)
