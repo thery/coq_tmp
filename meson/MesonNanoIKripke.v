@@ -42,7 +42,7 @@
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
-From Meson Require Import MesonFTerm MesonFCheck MesonFICheck MesonNano.
+From Meson Require Import MesonFTerm MesonFCheck MesonFICheck MesonPrep.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

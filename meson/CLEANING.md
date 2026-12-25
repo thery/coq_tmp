@@ -73,3 +73,5 @@ Not changed (listed for later):
 - Problems 5, 7 for nanoi_kripke (MesonNanoIKripke.v): `kr-search`
   shared by `kr-prove` (one type) and `kr-prove-sorted` (several types,
   in a section "the preprocessor"); `solve` chooses between them.
+- Problem 8: MesonNanoIKripke.v imports MesonPrep.v instead of
+  MesonNano.v.
