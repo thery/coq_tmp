@@ -51,10 +51,22 @@ pred rq-bnd -> term, ind.
 
 % [rq-sym-of A Hd As]: A is Hd applied to As: As the arguments of A in
 % the domain, Hd the function of them that gives A (the other arguments
-% and the head of A must not have bound variables).
+% must not have bound variables).  A head in the domain (a variable or a
+% constant whose type is a sort, as [a] in [a x], [a : pred T]) is an
+% argument of the explicit application [fun f x => f x] (the "hAPP" of
+% Meng and Paulson, "Translating higher-order clauses to first-order
+% clauses", JAR 40(1), 2008; Sledgehammer's encoding of higher-order
+% application, Blanchette et al., LMCS 2016, section 2), so that [a x] and
+% [has a s] use the same [a].
 pred rq-sym-of term -> term, list term.
+rq-sym-of (app [H|Args]) (fun `f` HT Hd) [H|As] :- rq-head-in-domain H HT, !,
+  @pi-decl `f` HT f\ rq-abstract f [] Args (Hd f) As.
 rq-sym-of (app [H|Args]) Hd As :- rq-no-bound H, !, rq-abstract H [] Args Hd As.
 rq-sym-of A A [] :- rq-no-bound A.
+
+% [rq-head-in-domain H HT]: the head H is of the type HT, a domain.
+pred rq-head-in-domain term -> term.
+rq-head-in-domain H HT :- coq.typecheck H HT ok, rq-domain D, coq.unify-eq HT D ok, !.
 
 % [rq-abstract H Done Args Hd As]: Hd is the function of the arguments in
 % the domain of [H Done Args] (Done reversed).
