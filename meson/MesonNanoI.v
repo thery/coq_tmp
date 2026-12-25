@@ -30,8 +30,9 @@
    the tactic fail with "the proof is not rebuilt".
 
    Several types (or one type without an element in the context): the
-   goal is read in the sum of its types, with guards and typing axioms
-   (prep/types.elpi, nanocheck/nanoi-sorts.elpi); the guarded formula,
+   goal is read in the sum of its types, with guards on the sorts
+   without element known and typing axioms for the functions into them
+   (prep/types.elpi, nanocheck/nanoi-sorts.elpi); the formula,
    stated over fresh symbols, is proved as above, then instantiated with
    the symbols of the goal read in the sum, and [nanois_sound] gives the
    goal (nanocheck/nanoi-sorts-rebuild.elpi).  No axiom.
@@ -64,14 +65,21 @@ Unset Printing Implicit Defensive.
 Theorem nanoi_propp_sound env f rs t : icheckp (flat false f) rs t -> fsem env [::] f.
 Proof. exact: icheckp_fsem. Qed.
 
-(* Several types (sorts): the meaning in the sum of the sorts of the
-   guarded formula [relf base g] (MesonPrep.v) gives the many-sorted
-   meaning of [g]; [relf_holds], no axiom.  The tactic proves the guarded
-   formula by the rebuilt proof term (nanocheck/nanoi-sorts-rebuild.elpi). *)
-Theorem nanois_sound (S : nat -> Type) d0 F P0 base g :
-  xholds d0 F (guardP d0 base P0) [::] (relf base g) ->
-  @sholds S d0 F (guardP d0 base P0) [::] g.
-Proof. by move=> H; apply/(relf_holds d0 F (guardP_spec d0 base P0)). Qed.
+(* Several types (sorts): the meaning in the sum of the sorts of [relm E
+   base g] (MesonPrep.v: the guards of the sorts with an element in [E]
+   dropped, the symbols reading their arguments through [cast]) gives the
+   many-sorted meaning of [g], when [g] is well sorted ([wsf], computed);
+   [relm_agree], no axiom.  The tactic proves [relm E base g] by the
+   rebuilt proof term (nanocheck/nanoi-sorts-rebuild.elpi). *)
+Theorem nanois_sound (S : nat -> Type) (d0 : {j & S j}) (E : seq {j & S j}) ps fs fo base
+    (Fc : nat -> seq {j & S j} -> {j & S j}) (Pc : nat -> seq {j & S j} -> Prop) g :
+  wsf E ps fs fo base [::] g ->
+  xholds d0 (Fw d0 E fs fo Fc) (guardP d0 base (Pw d0 E ps Pc)) [::] (relm E base g) ->
+  sholds d0 (Fw d0 E fs fo Fc) (guardP d0 base (Pw d0 E ps Pc)) [::] g.
+Proof.
+move=> Hw H; have Ha : agree d0 E [::] [::] [::] by [].
+by apply/(@relm_agree S d0 E ps fs fo base Fc Pc (guardP_spec d0 base _) [::] [::] [::] g Hw Ha).
+Qed.
 
 (* ------------------------------------------------------------------ tactic *)
 

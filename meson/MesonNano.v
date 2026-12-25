@@ -21,8 +21,7 @@
    [nanom_sound] gives the many-sorted meaning [sholds] of [g] from a
    certificate for [relm g] when [g] is well sorted ([wsf], computed).
    The same reading is used when no element of the only type is known
-   (the sort [unit] is added).  ([relf], all sorts guarded, is the
-   reading of nanoi: MesonNanoI.v.)
+   (the sort [unit] is added).
    Equality on a sort: the equality axioms (reflexivity, symmetry and
    transitivity, congruences) are premises, Rocq lemmas with their
    proofs, as in [meson].

@@ -88,17 +88,19 @@ Theorem nanoik_sound g c : ficheck (fixf g) c ->
   xholds d0 F P [::] g.
 Proof. by move=> Hc D d0 F P; apply/(fixf_holds d0 F P); exact: (ficheck_holds Hc). Qed.
 
-(* Several types (sorts): a certificate that ficheck accepts for the
-   guarded formula [relf base g] (MesonPrep.v) proves the many-sorted
-   meaning of [g] (axiom: classic, in ficheck_sound; [relf_holds] has
-   none). *)
-Theorem nanoiks_sound base g c : ficheck (fixf (relf base g)) c ->
-  forall (S : nat -> Type) (d0 : {j & S j}) (F : nat -> seq {j & S j} -> {j & S j})
-    (P0 : nat -> seq {j & S j} -> Prop),
-  sholds d0 F (guardP d0 base P0) [::] g.
+(* Several types (sorts): a certificate that ficheck accepts for [relm E
+   base g] (MesonPrep.v: the guards of the sorts with an element in [E]
+   dropped, the symbols reading their arguments through [cast]), [g] well
+   sorted, proves the many-sorted meaning of [g] (axiom: classic, in
+   ficheck_sound; [relm_agree] has none). *)
+Theorem nanoiks_sound base g c (S : nat -> Type) (d0 : {j & S j}) (E : seq {j & S j})
+    ps fs fo (Fc : nat -> seq {j & S j} -> {j & S j}) (Pc : nat -> seq {j & S j} -> Prop) :
+  wsf E ps fs fo base [::] g && ficheck (fixf (relm E base g)) c ->
+  sholds d0 (Fw d0 E fs fo Fc) (guardP d0 base (Pw d0 E ps Pc)) [::] g.
 Proof.
-move=> Hc S d0 F P0; apply/(relf_holds d0 F (guardP_spec d0 base P0)).
-exact: (nanoik_sound Hc d0 F).
+case/andP=> Hw Hc; have Ha : agree d0 E [::] [::] [::] by [].
+apply/(@relm_agree S d0 E ps fs fo base Fc Pc (guardP_spec d0 base _) [::] [::] [::] g Hw Ha).
+exact: (nanoik_sound Hc d0).
 Qed.
 
 (* ------------------------------------------------------------------ tactic *)
@@ -171,16 +173,17 @@ pred kr-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
 kr-solve Ctx Ty Hs As G GL :-
   ts-formula As Ty Form,
   ts-sorted-goal Ctx Form Ds0, !,
-  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F _ _ TAHs,
+  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F GF _ _ TAHs _,
   std.assert! (rb-search F C) "nanoi_kripke: no proof found",
   std.assert! (fi-cert F C _ Objs T) "nanoi_kripke: the certificate is not translated",
   collect F [] [] Fs Ps,
   std.length Ps B, rq-nat B NB,
-  std.assert! (ts-xrs M B [] F Ps Fs X, rq-list {{ oent }} kr-okey Objs OT, kr-cert T CT,
-               ts-tables R Ps Fs PT FT)
+  std.assert! (ts-xrs M B [] GF Ps Fs X, rq-list {{ oent }} kr-okey Objs OT, kr-cert T CT,
+               ts-tables R Ps Fs PT FT PS FS FO E)
     "nanoi_kripke: internal error (ts-xrs, kr-cert, ts-tables)",
   std.append TAHs Hs Hs1,
-  coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) _ lp:Sm lp:D0 lp:FT lp:PT }} Hs1 P,
+  coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:FT lp:PT _ }}
+    Hs1 P,
   refine P G GL.
 kr-solve Ctx Ty Hs As G GL :-
   ts-formula As Ty Form,

@@ -7,13 +7,16 @@
 % typing axioms (the traditional guard encoding of Blanchette et al.,
 % LMCS 2016; README.md, "The preprocessor (prep/)").  Only the reading of
 % the goal is here; each prover's checker has its own soundness lemma
-% (MesonPrep.v: relf_holds, relm_agree; MesonNano.v: nanom_sound;
+% (MesonPrep.v: relm_agree; MesonNano.v: nanom_sound;
 % MesonNanoI.v: nanois_sound;
 % MesonNanoIKripke.v: nanoiks_sound).  Not trusted: Rocq checks the
 % terms built.
 %
-% Interface (prefix ts-):
+% Interface (prefix ts-), in the order of use:
+%   ts-formula As G F              the goal G with the facts As, its
+%                                   definitions of propositions unfolded
 %   ts-domains-of WithEq A [] Ds   the sorts of the Rocq formula A
+%   ts-eq-axioms Ds Ps Fs Axs      the equality axioms (proof, statement)
 %   ts-domain-clauses Ds Cs        the clauses [rq-domain D] (rocq-terms.elpi)
 %   ts-sorts Ds => ..              in the context: the reifier calls
 %   ts-guard-all, ts-guard-ex       to guard its quantifiers
@@ -23,7 +26,8 @@
 %   ts-rtable-s ..                  the Rocq tables of the symbols in the sum
 %   ts-sort-table Ds Sm             the Rocq table of the sorts
 %   ts-element-or-unit ..          an element of one sort (or the sort unit)
-%   ts-mono-sorts Ctx Ds Fs Ms      the monotone sorts (an element known)
+%   ts-mono-sorts Ctx Ds Fs Ms      the sorts with an element known (in the
+%                                   context, or a ground term)
 %   ts-typing-axioms Ds Sm Ms Fs As  the typing axioms into the other sorts
 %   ts-erase Ms F G                 F without the guards of the sorts Ms
 %   ts-arg-sorts, ts-out-sorts, ts-elements   the signature in Rocq
@@ -422,15 +426,21 @@ ts-element-or-unit _ Ds0 _ Ds M {{ tt }} :- std.length Ds0 M, std.append Ds0 [{{
 
 % Monotonicity (Claessen, Lillieström, Smallbone, CADE 2011; Blanchette
 % et al., LMCS 2016, section 5): a sort whose models can be enlarged at
-% will needs no guard.  In nano and nanoi equality is not built in (it is
-% a predicate with its axioms), so every sort is monotone in their sense:
-% their calculus looks for variables "naked" in positive equalities and
-% finds none.  What is left is the emptiness of a sort, which the
-% many-sorted reading allows: a sort with an element known (in the
-% context, a constant of the goal, a constructor) is read without guard,
+% will needs no guard.  Their inference looks for the variables "naked"
+% in positive equalities; in nano and nanoi equality is not built in (it
+% is a predicate with its axioms, ts-eq-axioms), so it finds none and
+% every sort is monotone in their sense: there is nothing left to infer.
+% What is left is the emptiness of a sort, which the many-sorted reading
+% allows and their models do not: a sort with an element known (in the
+% context, a constant of the goal, a constructor, or a function applied
+% to elements of its argument sorts: ts-inhabit) is read without guard,
 % its symbols taking their arguments through a cast to the sort (in Rocq:
-% [cast], [relm]: MesonPrep.v; nanom_sound: MesonNano.v); the others keep their guards
-% and the typing axioms of the functions into them.
+% [cast], [relm], relm_agree, MesonPrep.v, proved without axiom); the
+% others keep their guards and the typing axioms of the functions into
+% them.  The guard of a quantifier over a sort that may be empty is kept
+% even where the many-sorted meaning would allow to drop it (a positive
+% universal quantifier): there it is a hypothesis that the proof may
+% need, to use the variable in a guarded quantifier.
 
 % [ts-mono-sorts Ctx Ds Fs Ms]: Ms the pairs (I, X) of the sorts I of Ds
 % with an element X known (Fs: the function symbols of the goal).
