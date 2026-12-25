@@ -223,11 +223,20 @@ ts-beta (fun _ _ F) [A|As] R :- !, ts-beta (F A) As R.
 ts-beta T [] T :- !.
 ts-beta T As R :- coq.mk-app T As R.
 
-% [ts-sort-table Ds U Sm]: Sm the Rocq table of the sorts Ds, [fun i =>
-% nth unit [:: ..] i], of type [nat -> Type@{U}].
+% [ts-sort-table Ds Sm]: Sm the Rocq table of the sorts Ds, [fun i : nat
+% => match i with 0 => D0 | 1 => D1 | .. | _ => unit end], of type [nat ->
+% Type@{U}], U a fresh universe: a match, not [nth] of seq.v, so that a
+% sort may be in any universe (mem_pred T, pred T are above the universe
+% of seq.v's lists).
 pred ts-sort-table list term -> term.
-ts-sort-table Ds {{ fun i : nat => @nth lp:TyU unit lp:LDs i }} :-
-  coq.univ.new U, TyU = sort (typ U), rq-list TyU (x\y\ y = x) Ds LDs.
+ts-sort-table Ds (fun `i` {{ nat }} B) :-
+  coq.univ.new U, TyU = sort (typ U),
+  pi i\ ts-sort-match TyU Ds i (B i).
+
+pred ts-sort-match term, list term, term -> term.
+ts-sort-match _ [] _ {{ unit }}.
+ts-sort-match TyU [D|Ds] I (match I (fun `n` {{ nat }} _\ TyU) [D, fun `j` {{ nat }} R]) :-
+  pi j\ ts-sort-match TyU Ds j (R j).
 
 % ---------------------------------------------------------- the elements
 

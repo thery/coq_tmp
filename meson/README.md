@@ -669,7 +669,9 @@ empty keep guards; a sort with an element known (in the context, a
 constant, a constructor) has none, its symbols reading their arguments
 through a cast to the sort (`cast`, `relm`). nanoi and nanoi_kripke keep
 all the guards. Only the sum needs an element (one of a sort, or the
-sort `unit` added); the sorts may be empty. Two symbols equal up to
+sort `unit` added); the sorts may be empty. The table of the sorts is a
+match on the number of the sort (`ts-sort-table`), so a sort may be in
+any universe (`pred T`, `mem_pred T`). Two symbols equal up to
 conversion are one symbol (an instance writes `in_mem (Equality.sort
 T)` where the goal writes `in_mem nat`). The meaning of the encoded
 formulas (`xform`, `sholds`, `relf`, `relm`) is in
@@ -698,10 +700,6 @@ never a wrong proof).
   suggests is not tried, nor one that needs more rounds than
   `prep-mono-rounds`; a type parameter under a connective is not
   instantiated.
-- A sort above the universe of the table of the sorts is refused with
-  Rocq's universe error: `mem_cat` has an instance at `nat`, but its
-  terms `mem s` are of type `mem_pred nat` (tests/NanoMono.v,
-  `mono_mem_cat`).
 - Closed subterms of a type that is not a sort (`size s` when `nat` is
   not a sort of the goal) are read as constants, so the facts about
   them do not apply.
