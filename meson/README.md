@@ -744,9 +744,13 @@ never a wrong proof).
   suggests is not tried, nor one that needs more rounds than
   `prep-mono-rounds`; a type parameter under a connective is not
   instantiated.
-- Closed subterms of a type that is not a sort (`size s` when `nat` is
-  not a sort of the goal) are read as constants, so the facts about
-  them do not apply.
+- A closed term none of whose subterms is of a sort is a constant (its
+  type is not made a sort): enough for the facts that only pass it
+  along, not for the ones about its parts.
+- No computation: a goal that needs a step of evaluation that no fact
+  states (`behead (x :: s) = s` in `mem_belast`) is not proved.
+- An element known only through a function of the context that does
+  not occur in the goal does not remove the guard of a sort.
 
 Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano, `meson mono`),
 [tests/NanoTypes.v](tests/NanoTypes.v) (nano),
