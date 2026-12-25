@@ -233,12 +233,6 @@ pred replace-nth int, term, list term -> list term.
 replace-nth 0 Z [_|Xs] [Z|Xs] :- !.
 replace-nth J Z [X|Xs] [X|Ys] :- J1 is J - 1, replace-nth J1 Z Xs Ys.
 
-% ---------------------------------------------------------- several types
-
-% The reading in the sum of the sorts is in prep/types.elpi (the
-% preprocessor shared with nanoi); nano gives it its terms.
-ts-mk-term K Ts (fa K Ts).
-
 % ------------------------------------------------------- the tactic
 
 % A goal [forall x : S, A] with S a sort ([forall p : Prop, ..], [forall
@@ -249,19 +243,16 @@ intro-solve A (goal _ _ _ _ Args as G) GL :-
   coq.ltac.set-goal-arguments Args G G1 G2,
   coq.ltac.open solve G2 GL.
 
-% One type with an element: nano-prove; several types, or one type with
-% no element known: nano-prove-sorted, the many-sorted reading, where a
-% sort may be empty (if no sort has an element known, the sort unit is
-% added for the element d0 of the domain).
+% The facts and the sorts Ds of the goal given by the preprocessor
+% (nano-prep), the equality axioms added, then: one sort with an element
+% known, nano-prove; otherwise nano-prove-sorted, the reading in the sum
+% of the sorts.
 solve (goal _ _ Ty _ _ as G) GL :-
   coq.reduction.lazy.whd Ty (prod _ A _), prep-sort? A, !, intro-solve A G GL.
 solve (goal Ctx _ Ty _ Args as G) GL :-
   std.map Args (a\ h\ a = trm h) Hs00,
-  % the facts with type parameters replaced by their instances (prep/mono.elpi)
-  prep-mono-facts "nano:" Ty Hs00 Hs0 As0,
+  nano-prep Ty Hs00 Hs0 As0 Ds,
   rq-premises As0 Ty Form0,
-  ts-domains-of tt Form0 [] Ds0,
-  (Ds0 = [] , Ds = [{{ unit }}] ; Ds = Ds0), !,
   ts-domain-clauses Ds Cs,
   (Cs => rq-rf Form0 (rsyms [] []) _ (rsyms PSyms0 FSyms0)),
   % the equality axioms, when the goal or the facts have [@eq D]
@@ -269,9 +260,7 @@ solve (goal Ctx _ Ty _ Args as G) GL :-
   std.map Axs (p\ h\ p = pr h _) EHs, std.map Axs (p\ a\ p = pr _ a) EAs,
   std.append Hs0 EHs Hs, std.append As0 EAs As,
   if (Ds = [D], element Ctx D FSyms0 D0) (nano-prove G D D0 Hs As GL)
-  (if (ts-sorted-element Ctx Ds FSyms0 I X0) (nano-prove-sorted G Ds I X0 Hs As GL)
-      (std.length Ds M, std.append Ds [{{ unit }}] Ds1,
-       nano-prove-sorted G Ds1 M {{ tt }} Hs As GL)).
+     (nano-prove-sorted G Ds FSyms0 Hs As GL).
 
 % [nano-refine P G GL]: the goal G refined by the proof term P, an error
 % (with Rocq's diagnostic) if it does not typecheck or does not prove G.
@@ -281,30 +270,60 @@ nano-refine P (goal _ _ Ty _ _) _ :- coq.typecheck P T D, !,
   if (D = ok) (coq.unify-leq T Ty D1, coq.error "nano: internal error (the proof term does not prove the goal):" D1)
      (coq.error "nano: internal error (the proof term does not typecheck):" D).
 
+% [nano-search F Ps Fs OT CT KT KF]: nano proves F; OT and CT, its
+% certificate for fcheck (the β nodes where the path takes the second
+% child; the table and the walk), Ps and Fs the names of the predicate
+% and function symbols, KT and KF the numbers of nano's atoms true___ and
+% false___.
+pred nano-search form -> list string, list string, term, term, term, term.
+nano-search F Ps Fs OT CT KT KF :-
+  std.assert! (nano F C) "nano: no proof found",
+  std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
+  std.assert! (rq-list {{ pos }} rq-pos O OT, rfc Objs T CT) "nano: internal error (rcert)",
+  kindex Ps "true___" KT, kindex Ps "false___" KF.
+
 % [nano-prove G D D0 Hs As GL]: G proved by nano with the facts Hs (of
-% statements As), D the domain and D0 an element.
+% statements As), D the domain and D0 an element (nanof_sound).
 pred nano-prove goal, term, term, list term, list term -> list sealed-goal.
 nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
   rq-premises As Ty Form,
   (rq-domain D => rq-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
-  std.assert! (nano F C) "nano: no proof found",
-  std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
-  std.assert! (rq-x [] F Ps Fs X, rq-list {{ pos }} rq-pos O OT, rfc Objs T CT) "nano: internal error (rq-x, rcert)",
-  kindex Ps "true___" KT, kindex Ps "false___" KF,
+  nano-search F Ps Fs OT CT KT KF,
+  std.assert! (rq-x [] F Ps Fs X) "nano: internal error (rq-x)",
   std.assert! (rq-table D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
     rq-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT) "nano: internal error (rq-table)",
   coq.mk-app {{ @nanof_sound lp:KT lp:KF lp:X lp:OT lp:CT _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
   nano-refine P G GL.
 
-% [nano-prove-sorted G Ds I X0 Hs As GL]: the same over the sorts Ds (X0
-% an element of the sort I): the domain is [{i & Sm i}], Sm the table of
-% the sorts; nano proves the relativised formula (prep/types.elpi): the
-% quantifiers over the sorts with an element known (the monotone sorts
-% Ms) have no guard, the others the guard "of sort i"; the typing axioms
-% of the function symbols into the sorts not in Ms are premises
-% (nanom_sound).
-pred nano-prove-sorted goal, list term, int, term, list term, list term -> list sealed-goal.
-nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds I X0 Hs As GL :-
+% ------------------------------------------------------ the preprocessor
+
+% nano calls the preprocessor (prep/) here only, and in the guards of the
+% reification (rq-rf, rocq-terms.elpi).
+
+% nano's terms for the typing axioms (prep/types.elpi).
+ts-mk-term K Ts (fa K Ts).
+
+% [nano-prep Ty Hs0 Hs As Ds]: Hs (of statements As) the facts Hs0 with
+% type parameters replaced by their instances (prep/mono.elpi), Ds the
+% sorts of the goal Ty and of the facts ([unit] if none, prep/types.elpi).
+pred nano-prep term, list term -> list term, list term, list term.
+nano-prep Ty Hs0 Hs As Ds :-
+  prep-mono-facts "nano:" Ty Hs0 Hs As,
+  rq-premises As Ty Form,
+  ts-domains-of tt Form [] Ds0,
+  (Ds0 = [], Ds = [{{ unit }}] ; Ds = Ds0), !.
+
+% [nano-prove-sorted G Ds0 Fs Hs As GL]: G proved by nano over the sorts
+% Ds0 (Fs the function symbols of the goal), with the facts Hs (of
+% statements As): the domain is [{i & Sm i}], Sm the table of the sorts
+% Ds (Ds0, and unit if no sort has an element known); nano proves the
+% relativised formula (prep/types.elpi): the quantifiers over the sorts
+% with an element known (the monotone sorts Ms) have no guard, the others
+% the guard "of sort i"; the typing axioms of the function symbols into
+% the sorts not in Ms are premises (nanom_sound).
+pred nano-prove-sorted goal, list term, list rsym, list term, list term -> list sealed-goal.
+nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds0 Fs0 Hs As GL :-
+  ts-element-or-unit Ctx Ds0 Fs0 Ds I X0,
   rq-premises As Ty Form,
   std.length Ds M, ts-guard-syms M GSyms,
   ts-sort-table Ds Sm, D = {{ @sigT nat lp:Sm }},
@@ -315,12 +334,9 @@ nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds I X0 Hs As GL :-
   ts-typing-axioms Ds Sm MIs FSyms TAs,
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs,
   ts-imps TAFs F0 F1, ts-erase MIs F1 F,
-  std.assert! (nano F C) "nano: no proof found",
-  std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
+  nano-search F Ps Fs OT CT KT KF,
   std.length Ps B, rq-nat B NB,
-  std.assert! (ts-xrs M B [] F1 Ps Fs X, rq-list {{ pos }} rq-pos O OT, rfc Objs T CT)
-    "nano: internal error (ts-xrs, rcert)",
-  kindex Ps "true___" KT, kindex Ps "false___" KF,
+  std.assert! (ts-xrs M B [] F1 Ps Fs X) "nano: internal error (ts-xrs)",
   std.assert! (ts-rtable-s Sm Ds D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms M "p:" Ps PT,
     ts-rtable-s Sm Ds D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms 0 "f:" Fs FT,
     ts-arg-sorts Ds PSyms "p:" Ps PS, ts-arg-sorts Ds FSyms "f:" Fs FS,

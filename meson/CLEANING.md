@@ -65,3 +65,8 @@ Not changed (listed for later):
   propositions or not first order only: nanoi_kripke's errors start with
   "nanoi_kripke:" (was "nanoi:"), nanoi's quantifier error says "(not a
   sort)" (was "(one domain only)", wrong since nanoi reads several sorts).
+- Problems 5, 6, 7 for nano (MesonNano.v): `nano-search` (search,
+  translation of the certificate) shared by `nano-prove` and
+  `nano-prove-sorted`; one section "the preprocessor" with the only calls
+  into prep/ (`nano-prep`: the facts and the sorts; `nano-prove-sorted`,
+  which takes its element by `ts-element-or-unit`).
