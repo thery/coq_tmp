@@ -6,15 +6,16 @@
    premises) is reified into a formula [f] of [form] (MesonCore.v) and a
    list [env] of its atoms, so that the goal is [fsem env [::] f] up to
    conversion.  nanoi's certificate is translated by nano/toicheck.elpi
-   into an [icert] (MesonIConn.v) and the goal is refined with
-   [icheck_fsem env [::] f t] (IPCFmp.v): [icheck] accepts [t] for [f],
-   so [f] is forced in every finite Kripke model ([icheck_sound]), so it
-   is provable in a cut-free sequent calculus ([fmp_complete]), so it
-   holds in [Prop].
+   into an [icert] (MesonIConn.v), with the list [rs] of the positions of
+   its [IBetaS] nodes, and the goal is refined with
+   [nanoi_propp_sound env f rs t] ([icheckp_fsem], IPCFmp.v): [icheckp]
+   accepts [t] for [f], so [f] is forced in every finite Kripke model
+   ([icheckp_sound]), so it is provable in a cut-free sequent calculus
+   ([fmp_complete]), so it holds in [Prop].
 
    What the kernel checks: the conversion of the goal with
-   [fsem env [::] f], [icheck] (by [vm_compute]), the proofs of
-   [icheck_sound], [fmp_complete] and [prv_sound].  No axiom.
+   [fsem env [::] f], [icheckp] (by [vm_compute]), the proofs of
+   [icheckp_sound], [fmp_complete] and [prv_sound].  No axiom.
 
    First-order goals (quantifiers over one type [D], with an element [d0]
    in the context, symbols as in the tactic nano): no checker by

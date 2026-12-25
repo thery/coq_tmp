@@ -6,8 +6,9 @@
    implication), hence true in [Prop] ([prv_sound]), or refuted by a
    finite Kripke model ([countermodel]).  So a formula forced in every
    world of every finite Kripke model holds in [Prop] ([fmp_complete]),
-   and with [icheck_sound] (MesonIConn.v) a checked intuitionistic
-   connection proof proves its goal ([icheck_fsem]).  No axiom.
+   and with [icheckp_sound] (MesonIConn.v) a checked intuitionistic
+   connection proof proves its goal ([icheckp_fsem], and [icheck_fsem]
+   for [icheck = icheckp f [::]]).  No axiom.
 
    The method follows C. Hagemeier and D. Kirst, "Constructive and
    Mechanised Meta-Theory of IEL and Similar Modal Logics" (decision of a

@@ -1,6 +1,7 @@
 % toicheck: propositional certificates of nanoi as certificates of the
-% Rocq checker icheck (MesonIConn.v), printed as Rocq terms or built as
-% Rocq terms by the tactic nanoi (MesonNanoI.v).
+% Rocq checker icheckp (MesonIConn.v; icheck when there is no IBetaS),
+% printed as Rocq lemmas (nanoi_propp_sound) or built as Rocq terms by the
+% tactic nanoi (MesonNanoI.v).
 %
 % icheck names a node by its position (a list of booleans, root first,
 % false for the first child), a prefix constant by the position of its

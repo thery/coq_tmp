@@ -488,9 +488,11 @@ Proof. nanoi. Qed.
 - The search is bounded (path limit 12, as `nano/testi.sh`): on a
   formula that is not intuitionistically valid the tactic fails.
 - Propositional goals: the goal is converted to `fsem env [::] f` (`f`
-  the reified formula, `env` its atoms), `icheck (flat false f) t` of the
-  translated certificate `t` is checked by `vm_compute`, and
-  `nanoi_prop_sound` (`icheck_sound` in MesonIConn.v: `f` is forced in
+  the reified formula, `env` its atoms), `icheckp (flat false f) rs t` of
+  the translated certificate `t` (`rs`: the positions of its `IBetaS`
+  nodes, where the path of the model takes the second child) is checked
+  by `vm_compute`, and `nanoi_propp_sound` (`icheckp_sound` in
+  MesonIConn.v: `f` is forced in
   every finite Kripke model; `fmp_complete` in IPCFmp.v: then `f` is
   provable in a cut-free sequent calculus, so true in Prop) closes it.
 - First-order goals: `nanocheck/nanoi-rebuild.elpi` turns nanoi's
@@ -518,10 +520,11 @@ Proof. nanoi. Qed.
   (`nanobench/results/nanoi-fo-sample.txt`): `nanobench/rocqfo.sh` states
   each one as a Rocq lemma and proves it with `nanoi stage "S"` (S the
   stage nanoi used), 120 s per problem:
-  153 of 153 proved, no failure (24 December, one run each, 4 GB, not
-  pinned, load 7 to 13): the 145 first-order ones (proof terms) median
-  1.0 s, at most 25 s (SYJ018+1) and 1.5 GB, 127 under 5 s; the 8
-  propositional ones median 0.9 s, at most 22 s (SYJ204+1.010). Times are
+  153 of 153 proved, no failure, `Print Assumptions` closed for each of
+  the 153 lemmas (25 December, merged branch nano-complete, one run each,
+  4 GB, not pinned, load 7 to 13): the 145 first-order ones (proof terms)
+  median 1.1 s, at most 27 s (SYJ018+1) and 1.6 GB, 127 under 5 s; the 8
+  propositional ones median 1.6 s, at most 19 s (SYJ204+1.010). Times are
   whole `rocq compile` runs (the smallest take 0.6 s), nanoi's search
   at that stage included
   (`nanobench/results/nanoi-rocqfo-sample.txt`).
@@ -769,5 +772,10 @@ now reuses the search, the clausal form and the reification of level 1
 
 - The intuitionistic version: DESIGN-INT.md (plan) and the section
   "imeson" above (what is done).
-- First-order intuitionistic proofs: nanoi's certificates are not
-  checked (FO-CHECK.md: the checker `ficheck` is designed, not written).
+- First-order intuitionistic proofs: done in two ways (FO-CHECK.md,
+  section 9): the tactic `nanoi` rebuilds a Rocq proof term from nanoi's
+  certificate (no axiom; the rebuild is a bounded search and may fail on
+  a certificate, none of the 153 ILTP sample proofs does), and `ficheck`
+  (MesonFICheck.v) checks the certificate by reflection (axiom `classic`;
+  not used by a tactic, the certificates are printed by
+  nano/toficheck.elpi).

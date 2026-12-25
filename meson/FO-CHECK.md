@@ -1,10 +1,14 @@
 # A first-order checker for nano and nanoi certificates (design, 23 December 2026)
 
-Status (section 9): the classical part is done (`fcheck`, MesonFCheck.v,
-with all the steps of nano's certificates; the translation
-nanocheck/tofcheck.elpi; the tactic `nano`, MesonNano.v).  nanoi first
-order: Rocq proof terms rebuilt from the certificates, no axiom (tactic
-`nanoi`, MesonNanoI.v, end of section 9).
+Status (section 9; branch nano-complete, 25 December): the classical part
+is done (`fcheck`, MesonFCheck.v, all the steps of nano's certificates,
+shared ground terms; the translation nanocheck/tofcheck.elpi; the tactic
+`nano`, MesonNano.v, with equality axioms and several types; axiom
+`classic`).  nanoi first order has two routes: Rocq proof terms rebuilt
+from the certificates (tactic `nanoi`, MesonNanoI.v, no axiom) and the
+Kripke checker `ficheck` (MesonFICheck.v, nano/toficheck.elpi, axiom
+`classic`).  What Rocq checks on each route, and the checks of the
+merged branch: end of section 9.
 
 Goal: every first-order proof found by `nano` (classical,
 `nano/nano.elpi`) and by `nanoi` (intuitionistic, `nano/nanoi.elpi`) is
@@ -99,7 +103,9 @@ Plainly, about axioms:
   validity in every Kripke model, checked by the kernel, and (b) a
   Rocq proof of the goal with `classic` (the one-world corollary). A Rocq
   proof without axioms needs the conversion to a sequent proof term
-  (DESIGN-INT.md), which this design does not provide.
+  (DESIGN-INT.md); it is not part of this checker, and was built apart:
+  nanocheck/nanoi-rebuild.elpi, used by the tactic `nanoi` (section 9,
+  "nanoi first order: proof terms").
 
 ## 4. Soundness argument
 
@@ -501,3 +507,42 @@ analogy, not measurements.
   - nanocheck/tptp-check.txt rerun with this version (nanocheck/rocq.sh
     pinned to CPU 8, wall seconds): 140 of 140 accepted, conversion
     307 s, Rocq 334 s in all, at most 47 s (CSR050+2).
+- **Merged branch nano-complete (25 December).**  nanoi-regress,
+  nano-perf, nano-fcheck-gaps, nano-erase, nano-docs, then nanoi-fcheck,
+  nanoi-ficheck, nanoi-faithful, nanoi-speed (a0387c56) and
+  nano-equality (08c20424).  What Rocq checks, per route, with
+  `Print Assumptions`:
+  - nano (classical): `fcheck` of the certificate by `vm_compute`, then
+    `fcheck_sound` / `nanof_sound` / `nanos_sound`: `classic` only.
+  - nanoi, propositional: `icheckp` of the certificate by `vm_compute`
+    (with the positions of its `IBetaS` nodes), then `icheckp_sound` and
+    `fmp_complete` (`nanoi_propp_sound`): no axiom.
+  - nanoi, first order, tactic `nanoi`: the rebuilt proof term, checked
+    by the kernel: no axiom (closed for each lemma below).
+  - nanoi, first order, `ficheck`: `ficheck` by `vm_compute`, then
+    `ficheck_sound` / `ficheck_holds`: `classic` only.  The checked
+    formula is the printed one: no tactic ties it to a Rocq goal.
+  - Not checked on any route (untrusted, they can only make a check
+    fail): the searches, the TPTP translation, the reification, the
+    translations (tofcheck, toicheck, toficheck) and the rebuild.
+  Checks of the merged branch (one run each, not pinned, load 7 to 13):
+  nano/test.sh 57 ok and p38 out of its 60 s, the same with SEARCH=1;
+  nano/testi.sh 46/46, the same with SEARCH=1; nanocheck/test.sh 48/48;
+  tests/NanoI.v, NanoIFO.v, NanoIProblems.v: 41 lemmas by the tactic, all
+  closed (including the 5 formulas of nano/lemma-test.elpi, whose
+  certificates use `IBetaR`, `IBetaF`, `IBetaS` and `INth`);
+  icheck-test.elpi (18) and lemma-test.elpi (5) Rocq files accepted;
+  ficheck-test.elpi: f01-f10 accepted; ILTP v1.1.2: the 21 propositional
+  sample proofs by rocqi.sh 21/21, each lemma closed; the 153
+  first-order sample proofs by rocqfo.sh 153/153, each lemma closed, and
+  by rocqfi.sh (ficheck) 153/153; TPTP: the 140 nano proofs of the FOF
+  sample by nanocheck/rocq.sh 140/140 (conversion 344 s, Rocq 319 s in
+  all, at most 45 s, CSR050+2); nanobench/tracei-tests.sh 55 runs SAME,
+  JNKS1751+1 stage 3 a prefix of nanoCoP-i's trace (both stopped by the
+  120 s limit, as expected there).
+  Fixes needed by the merge itself: toficheck.elpi called the two-argument
+  `flat` of nanoi-core that nanoi-speed made three-argument (all 153
+  ficheck conversions failed before the fix); the list append `app` of
+  nano-core and nanoi-core clashed with Rocq-Elpi's term constructor
+  `app` in MesonNano.v (renamed `app-list`); the tactic `nanoi` used
+  `icheck`, now `icheckp` (new constructors of nanoi-speed).

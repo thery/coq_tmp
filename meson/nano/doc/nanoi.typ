@@ -152,19 +152,25 @@ clauses on it (`ax`, `av` binders); a database copy is `fresh X`, an
 application to new variables. `K` is the predicate symbol: Elpi indexes
 the first two arguments, as SWI-Prolog indexes the literal of `lit/4`.
 
-Clause copies (Otten's `I^K`) are eigenvariables `pi k\`; the facts
+Clause copies (Otten's `I^K`) are numbered by their nesting: `root`, then
+`cp N` for a copy made inside a copy of depth `N - 1` (`next-copy`;
+Otten's `K = length(PI)`); the copies in the context are those of the
+current branch, so their numbers differ. They were eigenvariables
+(`pi k\`) before 24 December (*Speed* below: Elpi's `var` costs the
+depth of binders). The facts
 `on-clause I K` (`PI`), `entered J K` (`PI`, nested matrices) and
 `instance Parent I K Vs` (`MI`, the latest copy of a clause and its
 variables) are added with `==>`, as are the path (`on-path`) and the lemmas
 (`lemma`). The extension:
 
 ```
-close B P A Pre Q (c-ext Q Q' (cc I Vs Ds Cs) E Way) :-
+close B K P A Pre Q QA XA (c-ext Q Q' (cc I Vs Ds Cs) E Way) [E|Qs] Xs :-
   literal {flip P} {key A} X, fresh X (entry A Pre' Q' L G), within B G B',
   check P Pre Pre', e-clause root L Parent I Vs Ds Es, equation P Pre Pre' E,
   way L Way,
-  pi k\ on-path P A Pre Q ==> on-clause I k ==> instance Parent I k Vs ==>
-        prove B' k Es Cs.
+  next-copy K K1,
+  on-path P A Pre Q ==> on-clause I K1 ==> instance Parent I K1 Vs ==>
+  prove B' K1 Es QA {rev-onto Ds XA} Cs Qs Xs.
 ```
 
 `within` is the path-limit test: `B` is the number of extensions left, a
@@ -237,8 +243,8 @@ The lists are solved once the proof is found:
 start M C :-
   path-limit B, start-clause M (cla I Bd), open Bd Vs Ds Es,
   C = c-start (cc I Vs Ds Cs),
-  (pi k\ on-clause I k ==> instance root I k Vs ==>
-         prove B k Es [] {rev-onto Ds []} Cs Qs Xs),
+  next-copy root K,
+  (on-clause I K ==> instance root I K Vs ==> prove B K Es [] {rev-onto Ds []} Cs Qs Xs),
   domain-all Xs, unify-all Qs.
 ```
 
@@ -263,7 +269,7 @@ solutions).
   [*nanoCoP-i (Prolog)*], [*nanoi (λProlog / Elpi)*],
   [`copy_term`, database retrieval for copies], [binders, copy = application to new variables],
   [`lit/4` asserted, first-argument indexing], [`literal P K X` given with `==>`, `:index(1 1)` on polarity and predicate symbol],
-  [clause indices and instance numbers `I^K`], [eigenvariables `pi k\`],
+  [clause indices and instance numbers `I^K`], [numbered copies `root`, `cp N` (`N`: the nesting)],
   [`PI`, `MI` lists searched with `member`], [facts `on-clause`, `entered`, `instance` given with `==>`],
   [`Path`, `Lem` arguments], [facts `on-path`, `lemma` given with `==>`],
   [`assert(pathlim)`, `retract`], [a safe opened per path limit],
@@ -588,7 +594,9 @@ and was proved at stage 12 (1.71 s since 24 December, *Speed* below).
 
 *Rocq.* `nanobench/rocqi.sh` on the 21 proofs of the sample (23 December, after
 the two fixes below; 4 GB per run, 1 job, load about 8): all 21
-certificates are accepted by Rocq (`nanobench/results/nanoi-rocq-sample21.txt`).
+certificates are accepted by Rocq (the times below are those of that run;
+`nanobench/results/nanoi-rocq-sample21.txt` now holds the run of 25
+December, see below).
 Rerun after the cleaning pass (same day, load 8 to 10): again 21/21, with
 the same Rocq files and times within 10 %.
 Rerun on 24 December after the rewrite of the conversion (*Conversion*
@@ -613,7 +621,13 @@ model) and `fmp_complete` (IPCFmp.v, constructive: then it holds in
 `Prop`); no axiom. Rerun that way on these 21 proofs (24 December, load
 about 5, 4 GB per run; 9 problem files from the first-order ILTP archive,
 12 from the propositional one): 21/21 accepted, Rocq at most 78 s and
-2.3 GB (SYJ204+1.012), 17 of the 21 under 5 s. The tactic `nanoi` does
+2.3 GB (SYJ204+1.012), 17 of the 21 under 5 s. Rerun on 25 December on
+the merged branch nano-complete (lemmas by `nanoi_propp_sound`, i.e.
+`icheckp`; all 21 files from the propositional archive, which holds the
+same 9 files as the first-order one; load about 10, not pinned): 21/21
+accepted, `Print Assumptions` closed for each, Rocq at most 80 s and 2.4
+GB (SYJ204+1.012), 17 under 5 s
+(`nanobench/results/nanoi-rocq-sample21.txt`). The tactic `nanoi` does
 the same on Rocq goals. The conversion
 times above are those of 23 December; for those of 24 December, after the
 conversion no longer walks from the root, see *Conversion* below.
@@ -632,10 +646,12 @@ are dropped. The kernel checks the term; nothing of the Elpi side is
 trusted. On the 153 problems nanoi proves among the 200 of
 `nanobench/lists/iltp-fo-sample.list` (`nanobench/rocqfo.sh`, each
 problem a Rocq lemma over a type `T`, proved by `nanoi stage "S"` with
-nanoi's stage; 24 December, one run each, 4 GB, 120 s, not pinned, load 7
-to 13): 153/153 proved; the 145 first-order ones median 1.0 s, at most
-25 s and 1.5 GB (SYJ018+1), 127 under 5 s
-(`nanobench/results/nanoi-rocqfo-sample.txt`). Problems fixed on the way,
+nanoi's stage; 25 December, merged branch nano-complete, one run each, 4
+GB, 120 s, not pinned, load 7 to 13): 153/153 proved, `Print Assumptions`
+closed for each lemma; the 145 first-order ones median 1.1 s, at most 27 s
+and 1.6 GB (SYJ018+1), 127 under 5 s
+(`nanobench/results/nanoi-rocqfo-sample.txt`; a run of 24 December gave
+median 1.0 s, at most 25 s). Problems fixed on the way,
 each found on this set: terms with term arguments only (nanoi's domain
 condition walks term arguments), a Skolem term whose δ node is on another
 branch (replaced by the element `d0`), candidates of a γ node taken from

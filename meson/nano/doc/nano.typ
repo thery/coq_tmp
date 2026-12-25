@@ -308,9 +308,11 @@ symb c-ext : pol -> form -> int -> int -> list ind -> list cert -> cert.
 
 One certificate per element of a clause, in order. Rocq checks them:
 `../nanocheck/tofcheck.elpi` translates a certificate for the checker
-`fcheck` (`../MesonFCheck.v`, sound with the axiom `classic`), and the
-tactic `nano` (`../MesonNano.v`) does the same on a Rocq goal
-(`../FO-CHECK.md`).
+`fcheck` (`../MesonFCheck.v`, sound with the axiom `classic`; ground
+terms are shared: a table of Skolem and application entries, a term is
+an index), and the tactic `nano` (`../MesonNano.v`) does the same on a
+Rocq goal, adding equality axioms when `=` occurs and reading goals over
+several types (`../FO-CHECK.md`, section 9).
 
 *Step count.* `extended` is called at each extension (the step
 nanoCoP counts as `prove_ec` succeeding); it does nothing, and

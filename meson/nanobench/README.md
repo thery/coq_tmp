@@ -8,7 +8,7 @@ libraries are not in the repository.
 | file | lines | content |
 |---|---|---|
 | [tptp.ml](tptp.ml) | 434 | TPTP/ILTP fof+cnf parser, nanoCoP's formula and equality axioms (OCaml) |
-| [nanorun.ml](nanorun.ml) | 108 | runs `nano` with one setting on a problem given to Elpi as a term (OCaml, Elpi API) |
+| [nanorun.ml](nanorun.ml) | 113 | runs `nano` with one setting on a problem given to Elpi as a term (OCaml, Elpi API) |
 | [tptp2elpi.ml](tptp2elpi.ml) | 84 | translator TPTP/ILTP → λProlog problem file (OCaml); `-i`: input of nanoCoP-i, for nanoi |
 | [bench.elpi](bench.elpi), [bench-search.elpi](bench-search.elpi), [bench-driver.elpi](bench-driver.elpi) | 16, 7, 15 | drivers of nano and nano-search (`nanorun -search`): run with a setting on the problem; what they share |
 | [select.sh](select.sh) | 55 | builds the problem lists of [lists/](lists) |
@@ -16,8 +16,9 @@ libraries are not in the repository.
 | [summary.sh](summary.sh) | 17 | results table of a run |
 | [benchi.elpi](benchi.elpi), [benchi-search.elpi](benchi-search.elpi), [benchi-driver.elpi](benchi-driver.elpi) | 30, 8, 40 | drivers of nanoi and nanoi-search: a stage of the schedule (shared), `steps` fingerprint, `rocq` certificate (nanoi only) |
 | [runi.sh](runi.sh) | 65 | runs nanoi on a list with nanoCoP-i's 12-stage schedule (same columns as run.sh, last: the stage) |
-| [rocqi.sh](rocqi.sh) | 30 | proves with Rocq (icheck + fmp_complete, no axiom) the propositional problems proved in a runi.sh result file, from their certificates |
-| [rocqfo.sh](rocqfo.sh), [rocqfo.elpi](rocqfo.elpi) | 31, 93 | states each problem proved in a runi.sh result file as a Rocq lemma (one type `T`, the symbols as section variables) and proves it with the tactic `nanoi stage "S"`, S its stage (first order: proof term rebuilt, no axiom); one line `path ok|FAIL|none secs MB cause` |
+| [rocqi.sh](rocqi.sh) | 34 | proves with Rocq (icheckp + fmp_complete, lemma by `nanoi_propp_sound`, no axiom) the propositional problems proved in a runi.sh result file, from their certificates; last column: `closed` or `axioms:NAMES` (Print Assumptions of the lemma) |
+| [rocqfo.sh](rocqfo.sh), [rocqfo.elpi](rocqfo.elpi) | 35, 93 | states each problem proved in a runi.sh result file as a Rocq lemma (one type `T`, the symbols as section variables) and proves it with the tactic `nanoi stage "S"`, S its stage (first order: proof term rebuilt, no axiom); one line `path ok|FAIL|none secs MB closed|axioms:NAMES cause` (Print Assumptions of the lemma) |
+| [rocqfi.sh](rocqfi.sh), [benchfi.elpi](benchfi.elpi) | 39, 40 | checks with Rocq (`ficheck`, ../MesonFICheck.v, sound with the axiom `classic`) the first-order certificates of the problems proved in a runi.sh result file, translated by ../nano/toficheck.elpi; one line `path ok|FAIL|none|nocert conversion secs MB rocq secs MB` |
 | [tracei.sh](tracei.sh), [tracei.elpi](tracei.elpi) | 51, 27 | compares nanoi and nanoCoP-i line by line on one stage of a problem (traced nanoCoP-i: [results/nanocopi-trace.diff](results/nanocopi-trace.diff), on the step-limited copy) |
 | [tracei-tests.sh](tracei-tests.sh), [trace-tests/](trace-tests) | 19 | tracei.sh on 8 random propositional problems where nanoCoP-i reads its `_:_` MI entry (generator trace-tests/genp.pl, reporting copy: [results/nanocopi-junk.diff](results/nanocopi-junk.diff)) |
 | [with-tptp.sh](with-tptp.sh) | 41 | runs a command on problems extracted from a TPTP/ILTP archive (make tptp-check, tptp-nanoi) |

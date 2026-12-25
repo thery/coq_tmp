@@ -12,9 +12,10 @@ clauses used and their variables), our addition: nanoCoP itself only
 prints a proof. Rocq checks it: [../nanocheck/tofcheck.elpi](../nanocheck/tofcheck.elpi)
 translates it into a certificate of the checker `fcheck`
 ([../MesonFCheck.v](../MesonFCheck.v), axiom `classic`), all steps included
-(lemmata, nanoCoP's step into a one-clause matrix); the tactic `nano`
-([../MesonNano.v](../MesonNano.v)) runs nano on a first-order Rocq goal
-and checks its certificate. See [../FO-CHECK.md](../FO-CHECK.md).
+(lemmata, nanoCoP's step into a one-clause matrix; ground terms shared in
+a table); the tactic `nano` ([../MesonNano.v](../MesonNano.v)) runs nano
+on a first-order Rocq goal (equality axioms added when `=` occurs, goals
+over several types) and checks its certificate. See [../FO-CHECK.md](../FO-CHECK.md).
 
 The design, the Prolog device → λProlog feature table, how the port was
 checked against nanoCoP (identical extension traces), the certificate
@@ -75,7 +76,8 @@ nano.elpi by elpi-erase (`make search` in ..; the certificate has the
 type `cert`, the hook the type `stat`) and committed. Code lines and
 non-blank code characters (comments and blank lines excluded; the
 `.elpi` figures include nano-core.elpi): nanoCoP 2.0 138 / 5,367; nano
-287 / 8,257; nano-search 278 / 7,887. Same outcomes on `test.sh`
+287 / 8,292; nano-search 278 / 7,922 (merged branch nano-complete, 25
+December). Same outcomes on `test.sh`
 (58 problems) and, with nanoCoP's schedule at 10 s, on 60 problems of the
 FOF sample: 51 end with the same result at the same entry; the 9 others
 differ only by the time budget of an entry (2 to 3 CPU s, loading
@@ -118,7 +120,7 @@ Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 | [tunify-test.elpi](tunify-test.elpi) | T-string unification against Otten's `tunify` (solution counts) |
 | [index-test.elpi](index-test.elpi) | literal database on a large matrix (1374 literals): built and proved within 2 s (`elpi -exec main index-test.elpi`) |
 | [lemma-test.elpi](lemma-test.elpi) | lemmas met by `icheck`'s default order before the literal they reuse: each literal proved once (moved proof, `IBetaR`, `IBetaF`, `IBetaS`, `INth`) (`elpi -exec counts lemma-test.elpi`; `-exec rocq` prints the Rocq file) |
-| [../nanobench](../nanobench) | ILTP runs with Otten's 12-stage schedule (`runi.sh`), Rocq checks (`rocqi.sh`), search fingerprint (`benchi.elpi`, `steps`) |
+| [../nanobench](../nanobench) | ILTP runs with Otten's 12-stage schedule (`runi.sh`), Rocq checks (`rocqi.sh`: propositional, icheckp; `rocqfo.sh`: the tactic `nanoi`; `rocqfi.sh`: ficheck), search fingerprint (`benchi.elpi`, `steps`), step-by-step comparison with nanoCoP-i (`tracei.sh`) |
 
 **Search alone.** [nanoi-search.elpi](nanoi-search.elpi) is nanoi without
 the certificate (answer: proved or not); as nanoCoP-i, the prove rules of
@@ -127,8 +129,10 @@ Both accumulate [nanoi-core.elpi](nanoi-core.elpi). It is generated from
 nanoi.elpi by elpi-erase (`make search` in ..; the certificate has the
 types `cert`, `clause-cert`, `way-vars`) and committed. Code lines and
 non-blank code characters (comments and blank lines excluded, core +
-front file): nanoCoP-i 2.0 180 / 7,609; nanoi 400 / 12,217;
-nanoi-search 386 / 11,659 (see [CLEAN.md](CLEAN.md)). Same outcomes on `testi.sh`
+front file; merged branch nano-complete, 25 December, with the
+extension-clause fixes of nanoi-faithful and the speed changes of
+nanoi-speed): nanoCoP-i 2.0 180 / 7,609; nanoi 431 / 13,063;
+nanoi-search 416 / 12,482 (method and earlier counts: [CLEAN.md](CLEAN.md)). Same outcomes on `testi.sh`
 (46) and, with the 12-stage schedule at 10 s, on the 40-problem ILTP
 sample (21 proved, same stage, except SYJ204+1.012: stage 1 for
 nanoi-search, stage 12 for nanoi, whose stage-1 search takes 1.9 s CPU
