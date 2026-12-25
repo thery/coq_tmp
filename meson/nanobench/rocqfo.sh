@@ -17,19 +17,17 @@ WORK=${WORK:-$HOME/claudeExp/tptp/work-nanoi-fcheck}
 MESON=${MESON:-$here/..}
 MEM=${MEM:-4000000}
 TLIM=${TLIM:-300}
-eval "$(opam env --root=$HOME/opam-rocq.9.1.0 --switch=${SWITCH:-rocq92-tofix} --set-switch 2>/dev/null)"
+. "$here/lib.sh"
 root=$(cd "$1" && pwd)
 mkdir -p "$WORK/rocqfo"
+build_translator
 grep ' proved ' "$2" | while read -r p _ _ _ _ stage _; do
   n=$(basename "$p" .p); e=$WORK/rocqfo/$n.elpi; v=$WORK/rocqfo/$(echo "$n" | tr '+.-' '___').v
-  (ulimit -s unlimited; ulimit -v "$MEM"; "$WORK/tptp2elpi" -i -root "$root" "$root/$p") |
-    sed 's/^accumulate benchi\./accumulate rocqfo./' > "$e"
+  translate "$root" "$p" rocqfo > "$e"
   (ulimit -v "$MEM"; cd "$here" && timeout 120 nice -n 19 elpi -I . -exec rocqfo "$e" -- "$stage" 2>/dev/null) > "$v"
   if ! grep -q 'Qed\.' "$v"; then echo "$p none"; continue; fi
   echo "Print Assumptions ok." >> "$v"
   if (ulimit -v "$MEM"; /usr/bin/time -f '%e %M' -o "$v.time" timeout "$TLIM" nice -n 19 rocq compile -Q "$MESON" Meson "$v" > "$v.log" 2>&1)
   then r=ok; cause=; else r=FAIL; cause=$(grep -m1 -A1 '^Error' "$v.log" | tr '\n' ' ' | cut -c1-160); fi
-  if grep -q "Closed under the global context" "$v.log"; then ax=closed
-  else ax="axioms:$(sed -n "/^Axioms:/,\$p" "$v.log" | grep -o "^[A-Za-z_][A-Za-z0-9_.]* :" | tr -d " :" | tr "\n" " ")"; fi
-  echo "$p $r $(tail -1 "$v.time" | awk '{printf "%s s %d MB", $1, $2/1024}') $ax $cause"
+  echo "$p $r $(usage "$v.time") $(assumptions "$v.log") $cause"
 done

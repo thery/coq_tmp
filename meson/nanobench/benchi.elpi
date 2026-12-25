@@ -8,13 +8,12 @@ accumulate benchi-driver.
 
 proves Set F :- nanoi-with Set F _.
 
-% [steps Stage]: as [run] for a proved problem, and prints "STEPS Name
-% Closes Candidates": the literals the search tried to close and the
+% [steps Stage]: for a problem proved at the stage Stage, prints "STEPS
+% Name Closes Candidates": the literals the search tried to close and the
 % extension candidates it took from the database, a fingerprint of the
 % search (equal counts before and after a change that must not alter it).
-% The two counting rules are chained (H1 ==> H2 ==> G): the list form
-% [H1, H2] ==> G is refused by Elpi 4.1.1's determinacy check ("Invalid
-% determinacy of output term pi B ...").
+% The counting rules are chained (H1 ==> H2 ==> G): Elpi 4.1.1's
+% determinacy check refuses the list form [H1, H2] ==> G here.
 pred steps list string.
 steps [Stage] :-
   schedule Stage Set, problem-for Set Name F, new_safe Cl, new_safe Ca,
