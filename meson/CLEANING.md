@@ -141,3 +141,16 @@ For the user (each removes a concept, each changes behaviour):
    names, `rq-sym-index`, `kindex`, `collect`) would go. Changes the
    certificates (the numbers of the symbols), and the drivers outside
    Rocq (nanocheck/test.elpi, nanobench) that use the names.
+
+## Checks of the cleaning (commits up to 99200a6a)
+
+After each step: `make` (incremental), the outputs of the 17 files
+tests/*.v (Print Assumptions included), nano/test.sh, nano/testi.sh and
+nanocheck/test.sh identical to main 0cc883c0 (times removed). At the end
+(25 December, one run each, 4 GB, load 2 to 8, not pinned): rocqi.sh
+21/21 closed; rocqfo.sh 153/153 closed with `nanoi` (median 1.1 s, at
+most 23 s); 153/153 with `nanoi_kripke`, `classic` alone (median 1.6 s,
+at most 36 s). Loading (`From Meson Require Import X`, taskset -c 4, 5
+runs, medians, main / this branch): MesonNano 0.92 s 268 MB / 0.92 s 268
+MB; MesonNanoI 0.89 s 251 MB / 0.91 s 251 MB; MesonNanoIKripke 0.95 s
+274 MB / 0.93 s 268 MB (it no longer loads nano).
