@@ -94,3 +94,50 @@ Similar but not shared: the equality axioms of meson (MesonFO.v: one
 polymorphic reflexivity and transitivity, the congruences of every
 symbol) and of nano (MesonNano.v: for each sort, over the symbols of the
 reified goal); sharing them would change the facts given to nano.
+
+## Simplified design (proposal, 25 December)
+
+What a reader must learn today for nano, nanoi, nanoi_kripke, and what
+the proposal keeps. "Done" items keep the behaviour and are made on this
+branch; "for the user" items change behaviour (proof terms, the formula
+given to a search, or a theorem statement) and are only proposed.
+
+| Piece | Today | Proposed |
+|---|---|---|
+| Reification of a first-order goal | two copies (nano, nanoi) | one, `rq-rf` (done) |
+| Calls into prep/ | spread over each tactic | one marked place per tactic (done) |
+| Search + translation of a certificate | written twice in nano and in nanoi_kripke | `nano-search`, `kr-search` (done) |
+| Routes per tactic | nano: one sort / sorts; nanoi: propositional / one sort / sorts; nanoi_kripke: one sort / sorts | for the user: see 1, 2 below |
+| Readings of `xform` for the checkers | `nanof` (⊤, ⊥ as atoms kt, kf) and `fixf` | for the user: see 3 |
+| Choice "one sort or sorts" | nano: an element in the context, a constant or a constructor; nanoi, nanoi_kripke: an element in the context | for the user: see 4 |
+| Symbol numbering | the translators number symbols by name ("p:K", "f:K"), the tables map names back to the reifier's numbers | for the user: see 5 |
+
+For the user (each removes a concept, each changes behaviour):
+
+1. **One route for sorts.** The one-sort route is the sorted route with
+   one sort: nano would always call `nano-prove-sorted` (a sort with an
+   element known has no guard there), nanoi_kripke always
+   `kr-prove-sorted`. Removes `nano-prove`, `kr-prove` and the choice
+   between routes. Changes: the domain becomes `{i & S i}` for every goal,
+   the proof terms change, nanoi's guards are added on one-sort goals
+   (nanoi keeps all guards: its search gets harder; to be measured on the
+   153 ILTP problems before deciding).
+2. **nanoi without its propositional route.** Propositional goals would
+   go through the first-order route (rebuilt proof term), over `unit` as
+   nanoi_kripke does. Removes from nanoi `ni-rf`, `ni-icert`, `ni-env`,
+   `nanoi_propp_sound` and the use of nano/toicheck.elpi (925 lines) and
+   IPCFmp.v (they stay for imeson_conn). Changes: the proof terms of
+   propositional goals; the rocqi.sh benchmark (21 problems) measures this
+   route and would go.
+3. **One reading of `xform`.** `nanof` codes ⊤ and ⊥ by two atoms because
+   nano has no ⊤, ⊥; `fixf` keeps them. One reading would need nano to
+   read ⊤, ⊥ (a change of nano's input) or ficheck to accept the atoms
+   (a change of `nanoik_sound`'s statement).
+4. **One rule "one sort or sorts"** for the three tactics (nano's, the
+   more permissive). Changes which goals nanoi and nanoi_kripke read with
+   guards.
+5. **Symbols numbered once.** If the translators (tofcheck, toficheck)
+   numbered the symbols as the reifier does, the name tables (`rq-table`'s
+   names, `rq-sym-index`, `kindex`, `collect`) would go. Changes the
+   certificates (the numbers of the symbols), and the drivers outside
+   Rocq (nanocheck/test.elpi, nanobench) that use the names.
