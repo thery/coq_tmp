@@ -184,7 +184,7 @@ kr-solve Ctx Ty Hs As G GL :-
   std.append TAHs Hs Hs1,
   coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:FT lp:PT _ }}
     Hs1 P,
-  refine P G GL.
+  ts-report F P, refine P G GL.
 kr-solve Ctx Ty Hs As G GL :-
   ts-formula As Ty Form,
   (rb-find-domain Form D, !, rb-element Ctx D D0 ; D = {{ unit }}, D0 = {{ tt }}),
@@ -198,7 +198,7 @@ kr-solve Ctx Ty Hs As G GL :-
     rq-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT)
     "nanoi_kripke: internal error (rq-table)",
   coq.mk-app {{ @nanoik_sound lp:X (lp:OT, lp:CT) _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
-  refine P G GL.
+  ts-report F P, refine P G GL.
 
 }}.
 

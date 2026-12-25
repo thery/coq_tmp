@@ -99,4 +99,4 @@ ts-nanoi-fo Ctx Form Ds0 Hs G GL :-
   std.append TAHs Hs Hs1,
   coq.mk-app {{ @nanois_sound lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:NB lp:FT lp:PT lp:X _ lp:H }}
     Hs1 P,
-  refine P G GL.
+  ts-report F P, refine P G GL.

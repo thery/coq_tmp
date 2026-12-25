@@ -274,7 +274,7 @@ nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
   std.assert! (rq-table D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
     rq-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT) "nano: internal error (rq-table)",
   coq.mk-app {{ @nanof_sound lp:KT lp:KF lp:X lp:OT lp:CT _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
-  nano-refine P G GL.
+  ts-report F P, nano-refine P G GL.
 
 % [nano-prove-sorted G Ds I X0 Hs As GL]: the same over the sorts Ds (X0
 % an element of the sort I): the domain is [{i & Sm i}], Sm the table of
@@ -308,7 +308,7 @@ nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds I X0 Hs As GL :-
   std.append TAHs Hs Hs1,
   coq.mk-app {{ @nanom_sound lp:KT lp:KF lp:PS lp:FS lp:FO lp:NB lp:X lp:OT lp:CT lp:Sm lp:D0 lp:E lp:FT lp:PT _ }}
     Hs1 P,
-  nano-refine P G GL.
+  ts-report F P, nano-refine P G GL.
 
 }}.
 
