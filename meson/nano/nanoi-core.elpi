@@ -286,11 +286,31 @@ symb ax : (ind -> abs A) -> abs A.
 symb av : (pre -> abs A) -> abs A.
 symb done : A -> abs A.
 
-% [fresh E E']: E' is E with fresh variables (a database copy).
-func fresh abs A -> A.
-fresh (ax F) E :- fresh (F _) E.
-fresh (av F) E :- fresh (F _) E.
-fresh (done E) E.
+% The head of an entry: its atom, prefix, position and ground flag, all an
+% extension candidate needs before its clause.  The database holds it next
+% to the entry, abstracted over the same variables, so that a candidate
+% copies its head first, and the rest of the entry (the way down to its
+% clause) only once it passed the path limit and the prefix check.
+data head.
+symb hd : form -> pstr -> pos -> grnd -> head.
+
+func head-of abs entry -> abs head.
+head-of (ax F) (ax H) :- pi x\ head-of (F x) (H x).
+head-of (av F) (av H) :- pi v\ head-of (F v) (H v).
+head-of (done (entry A Pre Q _ G)) (done (hd A Pre Q G)).
+
+% [fresh E Xs E']: E' is E with fresh variables Xs (a database copy).
+func fresh abs A -> list any, A.
+fresh (ax F) [X|Xs] E :- fresh (F X) Xs E.
+fresh (av F) [X|Xs] E :- fresh (F X) Xs E.
+fresh (done E) [] E.
+
+% [inst E Xs E']: E' is E with the variables Xs, those of a copy of its
+% head.
+func inst abs A, list any -> A.
+inst (ax F) [X|Xs] E :- inst (F X) Xs E.
+inst (av F) [X|Xs] E :- inst (F X) Xs E.
+inst (done E) [] E.
 
 % The clauses above a literal: position, variables, domains, other
 % elements, nested matrix entered.
@@ -354,7 +374,7 @@ pred occurs-in list elem, val.
 occurs-in Es (tv X) :- occurs X Es.
 occurs-in Es (pv _ V) :- occurs V Es.
 
-% [with-index M G]: G with the facts [literal P K E] of the matrix M in
+% [with-index M G]: G with the facts [literal P K H E] of the matrix M in
 % the context, in Otten's database order; K is the predicate symbol
 % (first-argument indexing, as Prolog's on lit/4).  std.findall returns
 % copies of its goal: the goal [leaf-in P E] does not hold the clauses Cs,
@@ -373,16 +393,16 @@ pred leaf-in -> pol, abs entry.
 pred with-literals list (pred), (pred).
 with-literals [] G :- G.
 with-literals [leaf-in P E|Ls] G :-
-  entry-key E K, (literal P K E ==> with-literals Ls G).
+  head-of E H, head-key H K, (literal P K H E ==> with-literals Ls G).
 
 pred leaf-of list clause -> pol, abs entry.              % assert_matrix, l. 100-102
 leaf-of Cs P E :- std.mem Cs C, leaf C [] [] P E.
 
-% [entry-key E K]: K is the predicate symbol of the literal of E.
-func entry-key abs entry -> any.
-entry-key (ax F) K :- pi x\ entry-key (F x) K.
-entry-key (av F) K :- pi v\ entry-key (F v) K.
-entry-key (done (entry A _ _ _ _)) K :- key A K.
+% [head-key H K]: K is the predicate symbol of the atom of H.
+func head-key abs head -> any.
+head-key (ax F) K :- pi x\ head-key (F x) K.
+head-key (av F) K :- pi v\ head-key (F v) K.
+head-key (done (hd A _ _ _)) K :- key A K.
 
 % [key A K]: K is the predicate symbol of the atom A (a file that encodes
 % predicates as data, as the tactic nanoi, adds its clause before this one).
@@ -506,7 +526,7 @@ next-copy (cp N) (cp M) :- M is N + 1.
 
 % The search context, extended with ==> and so undone on backtracking.
 :index(1 1)
-pred literal -> pol, any, abs entry.      % the database (lit/4)
+pred literal -> pol, any, abs head, abs entry.  % the database (lit/4)
 pred on-path -> pol, form, pstr, pos.      % Path
 pred lemma -> pol, form, pstr.             % Lem
 pred entered -> pos, copy.                 % PI: a matrix entered in an instance
