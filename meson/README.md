@@ -531,10 +531,12 @@ Proof. nanoi. Qed.
   -> Prop) .. (f0 : D -> D) .., F`, D the sum), proved by the one-type
   route above (proof term rebuilt from nanoi's certificate,
   `nanocheck/nanoi-sorts-rebuild.elpi`), applied to the symbols of the
-  goal read in the sum, and `nanois_sound` (`relf_holds`) gives the
-  goal. The kernel checks the whole term, no axiom. `nanoi_kripke` uses
-  the same reading with `ficheck` (`nanoiks_sound`). Equality is an
-  ordinary predicate for nanoi (no equality axioms). Tests:
+  goal read in the sum through the casts to the sorts with an element
+  known, and `nanois_sound` (`relm_agree`, the formula well sorted,
+  `wsf`, by `vm_compute`) gives the goal. The kernel checks the whole
+  term, no axiom. `nanoi_kripke` uses the same reading with `ficheck`
+  (`nanoiks_sound`). Equality: the equality axioms of the
+  preprocessor, as for nano. Tests:
   [tests/NanoITypes.v](tests/NanoITypes.v) (11 proved, 3 goals refused by
   both tactics), [tests/NanoPrep.v](tests/NanoPrep.v).
 - What Rocq checks: for propositional goals the certificate and the
