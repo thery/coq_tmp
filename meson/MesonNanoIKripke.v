@@ -157,12 +157,13 @@ kr-certs [T|Ts] {{ FINext lp:C lp:L }} :- kr-cert T C, kr-certs Ts L.
 
 % ------------------------------------------------------- the tactic
 
-% The facts with type parameters are replaced by their instances
-% (prep/mono.elpi).
+% The preprocessor (prep/): the goal Ty1 (convertible to Ty: the proof
+% term built for Ty1 is checked against Ty), the facts Hs (instances of the facts with type
+% parameters, helper facts) of statements As.
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
-  prep-mono-facts "nanoi_kripke:" Ty Hs0 Hs As,
-  Sets => kr-solve Ctx Ty Hs As G GL.
+  prep-problem "nanoi_kripke:" Ty Hs0 Ty1 Hs As,
+  Sets => kr-solve Ctx Ty1 Hs As G GL.
 
 % [kr-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As.
 pred kr-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
