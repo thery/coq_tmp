@@ -1,0 +1,624 @@
+[
+ {
+  "id": "why-false",
+  "sec": "why",
+  "file": "tutorial/Tut6_radcan.v",
+  "ctx": "5-9",
+  "lines": "30,35-36",
+  "tactic": "Fail radcan.",
+  "kind": "refused",
+  "ctxText": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.",
+  "text": "Local Open Scope R_scope.\nGoal sqrt 2 + sqrt 3 = sqrt 5.\nProof. radcan_Rstd. Fail radcan. Abort.",
+  "endText": "",
+  "script": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope R_scope.\nGoal sqrt 2 + sqrt 3 = sqrt 5.\nProof. radcan_Rstd. Fail radcan. Abort.\n",
+  "tac": {
+   "line": 8,
+   "character": 32
+  }
+ },
+ {
+  "id": "why-x",
+  "sec": "why",
+  "file": "tutorial/Tut22_lra.v",
+  "ctx": "7-10",
+  "lines": "32-33",
+  "tactic": "radcan_lra.",
+  "kind": "open",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct RootR Syntax Radcan Tactic RootRstd.\nLocal Open Scope R_scope.",
+  "text": "Goal forall x : R, sqrt (x ^ 2) = x.\nProof. move=> x. radcan_lra. Show. Abort.",
+  "endText": "",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct RootR Syntax Radcan Tactic RootRstd.\nLocal Open Scope R_scope.\n\nGoal forall x : R, sqrt (x ^ 2) = x.\nProof. move=> x. radcan_lra. Show. Abort.\n",
+  "tac": {
+   "line": 6,
+   "character": 28
+  }
+ },
+ {
+  "id": "roots-sqrt2sqrt3",
+  "sec": "roots",
+  "file": "tutorial/Tut1_roots.v",
+  "ctx": "6-14",
+  "end": "End Tutorial1.",
+  "lines": "22-23",
+  "tactic": "by rewrite -prootM // -natrM.",
+  "kind": "proved",
+  "ctxText": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR.\nImport Order.TTheory GRing.Theory Num.Theory.\nLocal Open Scope ring_scope.\n\nSection Tutorial1.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma sqrt2_sqrt3 : \\sqrt 2 * \\sqrt 3 = \\sqrt 6.\nProof. by rewrite -prootM // -natrM. Qed.",
+  "endText": "End Tutorial1.",
+  "script": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR.\nImport Order.TTheory GRing.Theory Num.Theory.\nLocal Open Scope ring_scope.\n\nSection Tutorial1.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma sqrt2_sqrt3 : \\sqrt 2 * \\sqrt 3 = \\sqrt 6.\nProof. by rewrite -prootM // -natrM. Qed.\nEnd Tutorial1.\n",
+  "tac": {
+   "line": 11,
+   "character": 36
+  }
+ },
+ {
+  "id": "roots-sqrt4",
+  "sec": "roots",
+  "file": "tutorial/Tut1_roots.v",
+  "ctx": "6-14",
+  "end": "End Tutorial1.",
+  "lines": "25-26",
+  "tactic": "by apply: proot_eq => //; rewrite expr2 -natrM.",
+  "kind": "proved",
+  "ctxText": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR.\nImport Order.TTheory GRing.Theory Num.Theory.\nLocal Open Scope ring_scope.\n\nSection Tutorial1.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma sqrt4 : \\sqrt 4 = 2.\nProof. by apply: proot_eq => //; rewrite expr2 -natrM. Qed.",
+  "endText": "End Tutorial1.",
+  "script": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR.\nImport Order.TTheory GRing.Theory Num.Theory.\nLocal Open Scope ring_scope.\n\nSection Tutorial1.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma sqrt4 : \\sqrt 4 = 2.\nProof. by apply: proot_eq => //; rewrite expr2 -natrM. Qed.\nEnd Tutorial1.\n",
+  "tac": {
+   "line": 11,
+   "character": 54
+  }
+ },
+ {
+  "id": "roots-4x",
+  "sec": "roots",
+  "file": "tutorial/Tut9_cond.v",
+  "ctx": "6-16",
+  "end": "End Generic.",
+  "lines": "21-22",
+  "tactic": "radcan_raw.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma c2 : 0 <= x -> \\sqrt (4 * x) = 2 * \\sqrt x.\nProof. move=> x_ge0. radcan_raw. exact: x_ge0. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma c2 : 0 <= x -> \\sqrt (4 * x) = 2 * \\sqrt x.\nProof. move=> x_ge0. radcan_raw. exact: x_ge0. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 13,
+   "character": 32
+  }
+ },
+ {
+  "id": "roots-xy",
+  "sec": "roots",
+  "file": "tutorial/Tut9_cond.v",
+  "ctx": "6-16",
+  "end": "End Generic.",
+  "lines": "27-28",
+  "tactic": "radcan_raw.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma c4 : 0 <= x -> 0 <= y -> \\sqrt (x * y) = \\sqrt x * \\sqrt y.\nProof. move=> x_ge0 y_ge0. radcan_raw. Show. all: by []. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma c4 : 0 <= x -> 0 <= y -> \\sqrt (x * y) = \\sqrt x * \\sqrt y.\nProof. move=> x_ge0 y_ge0. radcan_raw. Show. all: by []. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 13,
+   "character": 38
+  }
+ },
+ {
+  "id": "nf-g3",
+  "sec": "nf",
+  "file": "tutorial/Tut6_radcan.v",
+  "ctx": "5-15",
+  "end": "End Generic.",
+  "lines": "18",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma g3 : \\sqrt 8 = 2 * \\sqrt 2. Proof. radcan. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma g3 : \\sqrt 8 = 2 * \\sqrt 2. Proof. radcan. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 12,
+   "character": 48
+  }
+ },
+ {
+  "id": "nf-g4",
+  "sec": "nf",
+  "file": "tutorial/Tut6_radcan.v",
+  "ctx": "5-15",
+  "end": "End Generic.",
+  "lines": "19",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma g4 : 3.-proot 2 * \\sqrt 2 = 6.-proot 32. Proof. radcan. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma g4 : 3.-proot 2 * \\sqrt 2 = 6.-proot 32. Proof. radcan. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 12,
+   "character": 61
+  }
+ },
+ {
+  "id": "nf-g5",
+  "sec": "nf",
+  "file": "tutorial/Tut6_radcan.v",
+  "ctx": "5-15",
+  "end": "End Generic.",
+  "lines": "20",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma g5 : \\sqrt 12 - \\sqrt 3 = \\sqrt 3. Proof. radcan. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma g5 : \\sqrt 12 - \\sqrt 3 = \\sqrt 3. Proof. radcan. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 12,
+   "character": 55
+  }
+ },
+ {
+  "id": "nf-s3",
+  "sec": "nf",
+  "file": "tutorial/Tut6_radcan.v",
+  "ctx": "5-9",
+  "lines": "30,33",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.",
+  "text": "Local Open Scope R_scope.\nLemma s3 : sqrt 12 - sqrt 3 = sqrt 3. Proof. radcan_Rstd. radcan. Qed.",
+  "endText": "",
+  "script": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope R_scope.\nLemma s3 : sqrt 12 - sqrt 3 = sqrt 3. Proof. radcan_Rstd. radcan. Qed.\n",
+  "tac": {
+   "line": 7,
+   "character": 65
+  }
+ },
+ {
+  "id": "nf-simp",
+  "sec": "nf",
+  "file": "tutorial/Tut21_simplify.v",
+  "ctx": "1-27",
+  "end": "End Simplify.",
+  "lines": "29-34",
+  "tactic": "radcan_simplify.",
+  "kind": "open",
+  "ctxText": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot RootC RootR Syntax Radcan.\nFrom Radcan Require Import RealRoot Refine Tactic Simplify SimplifyTac.\nImport Order.TTheory GRing.Theory Num.Theory.\n\n(* Part 21: radcan_simplify, the analogue of ring_simplify (milestone M17). *)\n(* Each side of the goal is replaced by its normal form, printed back as a *)\n(* mathcomp expression; the side conditions come after the main goal.     *)\n\nUnset Printing Implicit Defensive.\nLocal Open Scope ring_scope.\n\n(* simplifying the goal again leaves it unchanged *)\nLtac check_stable :=\n  lazymatch goal with\n  | |- ?g =>\n      radcan_simplify;\n      [lazymatch goal with\n       | |- g => idtac\n       | |- ?h => fail 0 \"radcan_simplify is not stable:\" g h\n       end|..]\n  end.\n\nSection Simplify.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma s1 : \\sqrt 12 - \\sqrt 3 = y.\nProof.\nradcan_simplify.\nShow. (* \\sqrt 3 = y *)\ncheck_stable.\nAbort.",
+  "endText": "End Simplify.",
+  "script": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot RootC RootR Syntax Radcan.\nFrom Radcan Require Import RealRoot Refine Tactic Simplify SimplifyTac.\nImport Order.TTheory GRing.Theory Num.Theory.\n\n(* Part 21: radcan_simplify, the analogue of ring_simplify (milestone M17). *)\n(* Each side of the goal is replaced by its normal form, printed back as a *)\n(* mathcomp expression; the side conditions come after the main goal.     *)\n\nUnset Printing Implicit Defensive.\nLocal Open Scope ring_scope.\n\n(* simplifying the goal again leaves it unchanged *)\nLtac check_stable :=\n  lazymatch goal with\n  | |- ?g =>\n      radcan_simplify;\n      [lazymatch goal with\n       | |- g => idtac\n       | |- ?h => fail 0 \"radcan_simplify is not stable:\" g h\n       end|..]\n  end.\n\nSection Simplify.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma s1 : \\sqrt 12 - \\sqrt 3 = y.\nProof.\nradcan_simplify.\nShow. (* \\sqrt 3 = y *)\ncheck_stable.\nAbort.\nEnd Simplify.\n",
+  "tac": {
+   "line": 30,
+   "character": 16
+  }
+ },
+ {
+  "id": "nf-s4",
+  "sec": "nf",
+  "file": "tutorial/Tut7_vars.v",
+  "ctx": "5-9",
+  "lines": "32-34",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.",
+  "text": "Local Open Scope R_scope.\nLemma s4 (x y : R) : (x - y * sqrt 3) * (x + y * sqrt 3) = x ^ 2 - 3 * y ^ 2.\nProof. radcan_Rstd. radcan. Qed.",
+  "endText": "",
+  "script": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope R_scope.\nLemma s4 (x y : R) : (x - y * sqrt 3) * (x + y * sqrt 3) = x ^ 2 - 3 * y ^ 2.\nProof. radcan_Rstd. radcan. Qed.\n",
+  "tac": {
+   "line": 8,
+   "character": 27
+  }
+ },
+ {
+  "id": "reflect-reify",
+  "sec": "reflect",
+  "file": "tutorial/Tut4_reify.v",
+  "ctx": "5-9",
+  "lines": "11-13",
+  "tactic": "let r := radcan_find_root in radcan_reify r.",
+  "kind": "open",
+  "ctxText": "From Stdlib Require Import BinNums BinPos BinInt.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot RootC RootR Syntax Tactic.\nImport Order.TTheory GRing.Theory Num.Theory.\nLocal Open Scope ring_scope.",
+  "text": "Goal forall (F : numFieldType) (r : posroot F),\n  (1 + proot r 2 2) ^+ 2 - 3 = 2 * proot r 2 2.\nProof. move=> F r. let r := radcan_find_root in radcan_reify r. Show. Abort.",
+  "endText": "",
+  "script": "From Stdlib Require Import BinNums BinPos BinInt.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot RootC RootR Syntax Tactic.\nImport Order.TTheory GRing.Theory Num.Theory.\nLocal Open Scope ring_scope.\n\nGoal forall (F : numFieldType) (r : posroot F),\n  (1 + proot r 2 2) ^+ 2 - 3 = 2 * proot r 2 2.\nProof. move=> F r. let r := radcan_find_root in radcan_reify r. Show. Abort.\n",
+  "tac": {
+   "line": 8,
+   "character": 63
+  }
+ },
+ {
+  "id": "reflect-reify-std",
+  "sec": "reflect",
+  "file": "tutorial/Tut5_reify_std.v",
+  "ctx": "5-9",
+  "lines": "11-12",
+  "tactic": "let r := radcan_find_root in radcan_reify r.",
+  "kind": "open",
+  "ctxText": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Tactic RootRstd.\n\nOpen Scope R_scope.",
+  "text": "Goal sqrt 2 * sqrt 3 = sqrt 6.\nProof. radcan_Rstd. let r := radcan_find_root in radcan_reify r. Show. Abort.",
+  "endText": "",
+  "script": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Tactic RootRstd.\n\nOpen Scope R_scope.\n\nGoal sqrt 2 * sqrt 3 = sqrt 6.\nProof. radcan_Rstd. let r := radcan_find_root in radcan_reify r. Show. Abort.\n",
+  "tac": {
+   "line": 7,
+   "character": 64
+  }
+ },
+ {
+  "id": "div-d2",
+  "sec": "div",
+  "file": "tutorial/Tut8_div.v",
+  "ctx": "5-15",
+  "lines": "17",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "end": "End Generic.",
+  "ctxText": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma d2 : 1 / (1 + \\sqrt 2) = \\sqrt 2 - 1. Proof. radcan. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma d2 : 1 / (1 + \\sqrt 2) = \\sqrt 2 - 1. Proof. radcan. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 12,
+   "character": 58
+  }
+ },
+ {
+  "id": "div-d5",
+  "sec": "div",
+  "file": "tutorial/Tut8_div.v",
+  "ctx": "5-15",
+  "lines": "23-25",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "end": "End Generic.",
+  "ctxText": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma d5 :\n  1 / (1 + \\sqrt 2 + \\sqrt 3) = (2 + \\sqrt 2 - \\sqrt 6) / 4.\nProof. radcan. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma d5 :\n  1 / (1 + \\sqrt 2 + \\sqrt 3) = (2 + \\sqrt 2 - \\sqrt 6) / 4.\nProof. radcan. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 14,
+   "character": 14
+  }
+ },
+ {
+  "id": "div-q1",
+  "sec": "div",
+  "file": "tutorial/Tut18_rational.v",
+  "ctx": "1-15",
+  "end": "End Rational.",
+  "lines": "19-21",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan.\nFrom Radcan Require Import Refine Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\n(* Part 18: denominators mixing variables and roots (milestone M11).        *)\n(* 1 / d = u / E with d * u = E checked by normalisation, E root-free;     *)\n(* the new condition is E != 0.                                            *)\n\nLocal Open Scope ring_scope.\nSection Rational.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma q1 : 0 <= x -> 0 <= y -> x != y ->\n  (x - y) / (\\sqrt x + \\sqrt y) = \\sqrt x - \\sqrt y.\nProof. move=> hx hy hxy. radcan. all: by []. Qed.",
+  "endText": "End Rational.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan.\nFrom Radcan Require Import Refine Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\n(* Part 18: denominators mixing variables and roots (milestone M11).        *)\n(* 1 / d = u / E with d * u = E checked by normalisation, E root-free;     *)\n(* the new condition is E != 0.                                            *)\n\nLocal Open Scope ring_scope.\nSection Rational.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma q1 : 0 <= x -> 0 <= y -> x != y ->\n  (x - y) / (\\sqrt x + \\sqrt y) = \\sqrt x - \\sqrt y.\nProof. move=> hx hy hxy. radcan. all: by []. Qed.\nEnd Rational.\n",
+  "tac": {
+   "line": 18,
+   "character": 32
+  }
+ },
+ {
+  "id": "div-q3",
+  "sec": "div",
+  "file": "tutorial/Tut18_rational.v",
+  "ctx": "1-15",
+  "end": "End Rational.",
+  "lines": "28-29",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan.\nFrom Radcan Require Import Refine Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\n(* Part 18: denominators mixing variables and roots (milestone M11).        *)\n(* 1 / d = u / E with d * u = E checked by normalisation, E root-free;     *)\n(* the new condition is E != 0.                                            *)\n\nLocal Open Scope ring_scope.\nSection Rational.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma q3 : x ^+ 2 != 2 -> 1 / (x + \\sqrt 2) = (x - \\sqrt 2) / (x ^+ 2 - 2).\nProof. move=> h. radcan. exact: h. Qed.",
+  "endText": "End Rational.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan.\nFrom Radcan Require Import Refine Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\n(* Part 18: denominators mixing variables and roots (milestone M11).        *)\n(* 1 / d = u / E with d * u = E checked by normalisation, E root-free;     *)\n(* the new condition is E != 0.                                            *)\n\nLocal Open Scope ring_scope.\nSection Rational.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma q3 : x ^+ 2 != 2 -> 1 / (x + \\sqrt 2) = (x - \\sqrt 2) / (x ^+ 2 - 2).\nProof. move=> h. radcan. exact: h. Qed.\nEnd Rational.\n",
+  "tac": {
+   "line": 17,
+   "character": 24
+  }
+ },
+ {
+  "id": "div-l5",
+  "sec": "div",
+  "file": "tutorial/Tut22_lra.v",
+  "ctx": "7-10",
+  "lines": "27-29",
+  "tactic": "radcan_lra.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct RootR Syntax Radcan Tactic RootRstd.\nLocal Open Scope R_scope.",
+  "text": "Lemma l5 (x : R) : 0 <= x -> x <> 1 ->\n  1 / (1 + sqrt x) = (1 - sqrt x) / (1 - x).\nProof. move=> h1 h2. radcan_lra. Qed.",
+  "endText": "",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct RootR Syntax Radcan Tactic RootRstd.\nLocal Open Scope R_scope.\n\nLemma l5 (x : R) : 0 <= x -> x <> 1 ->\n  1 / (1 + sqrt x) = (1 - sqrt x) / (1 - x).\nProof. move=> h1 h2. radcan_lra. Qed.\n",
+  "tac": {
+   "line": 7,
+   "character": 32
+  }
+ },
+ {
+  "id": "cond-c5",
+  "sec": "cond",
+  "file": "tutorial/Tut9_cond.v",
+  "ctx": "6-16",
+  "end": "End Generic.",
+  "lines": "31-38",
+  "tactic": "radcan_raw.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma c5 : 1 < x ->\n  \\sqrt (x ^+ 2 - 1) / \\sqrt (x - 1) = \\sqrt (x + 1).\nProof.\nmove=> x_gt1. radcan_raw. Show.\n- by rewrite addr_ge0 // ltW // (lt_trans ltr01 x_gt1).\n- by rewrite subr_ge0 ltW.\n- by rewrite subr_eq0 gt_eqF.\nQed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma c5 : 1 < x ->\n  \\sqrt (x ^+ 2 - 1) / \\sqrt (x - 1) = \\sqrt (x + 1).\nProof.\nmove=> x_gt1. radcan_raw. Show.\n- by rewrite addr_ge0 // ltW // (lt_trans ltr01 x_gt1).\n- by rewrite subr_ge0 ltW.\n- by rewrite subr_eq0 gt_eqF.\nQed.\nEnd Generic.\n",
+  "tac": {
+   "line": 15,
+   "character": 25
+  }
+ },
+ {
+  "id": "cond-f1",
+  "sec": "cond",
+  "file": "tutorial/Tut10_refine.v",
+  "ctx": "5-15",
+  "end": "End Generic.",
+  "lines": "18-20",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Refine.\nFrom Radcan Require Import Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma f1 : 1 < x ->\n  \\sqrt (x ^+ 2 - 1) / \\sqrt (x - 1) = \\sqrt (x + 1).\nProof. move=> x_gt1. radcan. Show. exact: x_gt1. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Refine.\nFrom Radcan Require Import Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma f1 : 1 < x ->\n  \\sqrt (x ^+ 2 - 1) / \\sqrt (x - 1) = \\sqrt (x + 1).\nProof. move=> x_gt1. radcan. Show. exact: x_gt1. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 14,
+   "character": 28
+  }
+ },
+ {
+  "id": "cond-c8",
+  "sec": "cond",
+  "file": "tutorial/Tut9_cond.v",
+  "ctx": "6-16",
+  "end": "End Generic.",
+  "lines": "47-48",
+  "tactic": "radcan_raw.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma c8 : x != 0 -> x / x = 1.\nProof. move=> h. radcan_raw. exact: h. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Tactic.\nFrom Radcan Require Import RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma c8 : x != 0 -> x / x = 1.\nProof. move=> h. radcan_raw. exact: h. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 13,
+   "character": 28
+  }
+ },
+ {
+  "id": "cond-l1",
+  "sec": "cond",
+  "file": "tutorial/Tut22_lra.v",
+  "ctx": "7-10",
+  "lines": "12-13",
+  "tactic": "radcan_lra.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct RootR Syntax Radcan Tactic RootRstd.\nLocal Open Scope R_scope.",
+  "text": "Lemma l1 (x : R) : 1 < x -> sqrt (x ^ 2 - 1) / sqrt (x - 1) = sqrt (x + 1).\nProof. move=> h. radcan_lra. Qed.",
+  "endText": "",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct RootR Syntax Radcan Tactic RootRstd.\nLocal Open Scope R_scope.\n\nLemma l1 (x : R) : 1 < x -> sqrt (x ^ 2 - 1) / sqrt (x - 1) = sqrt (x + 1).\nProof. move=> h. radcan_lra. Qed.\n",
+  "tac": {
+   "line": 6,
+   "character": 28
+  }
+ },
+ {
+  "id": "factor-g1",
+  "sec": "factor",
+  "file": "tutorial/Tut14_gcd.v",
+  "ctx": "8-18",
+  "end": "End Generic.",
+  "lines": "21-22",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Refine.\nFrom Radcan Require Import Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma g1 : -1 <= x -> \\sqrt (x ^+ 2 + 2 * x + 1) = x + 1.\nProof. move=> h. radcan. Show. exact: h. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Refine.\nFrom Radcan Require Import Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma g1 : -1 <= x -> \\sqrt (x ^+ 2 + 2 * x + 1) = x + 1.\nProof. move=> h. radcan. Show. exact: h. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 13,
+   "character": 24
+  }
+ },
+ {
+  "id": "factor-f1",
+  "sec": "factor",
+  "file": "tutorial/Tut23_factor.v",
+  "ctx": "13-23",
+  "end": "End Generic.",
+  "lines": "26-27",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Refine.\nFrom Radcan Require Import Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma f1 : 1 <= x -> \\sqrt (x ^+ 2 - 1) = \\sqrt (x - 1) * \\sqrt (x + 1).\nProof. move=> h. radcan. Show. exact: h. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Refine.\nFrom Radcan Require Import Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma f1 : 1 <= x -> \\sqrt (x ^+ 2 - 1) = \\sqrt (x - 1) * \\sqrt (x + 1).\nProof. move=> h. radcan. Show. exact: h. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 13,
+   "character": 24
+  }
+ },
+ {
+  "id": "factor-f3",
+  "sec": "factor",
+  "file": "tutorial/Tut23_factor.v",
+  "ctx": "13-23",
+  "end": "End Generic.",
+  "lines": "35-37",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Refine.\nFrom Radcan Require Import Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma f3 : y <= x -> 0 <= x + y ->\n  \\sqrt (x ^+ 2 - y ^+ 2) = \\sqrt (x - y) * \\sqrt (x + y).\nProof. move=> h1 h2. radcan. Show. all: by []. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Refine.\nFrom Radcan Require Import Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma f3 : y <= x -> 0 <= x + y ->\n  \\sqrt (x ^+ 2 - y ^+ 2) = \\sqrt (x - y) * \\sqrt (x + y).\nProof. move=> h1 h2. radcan. Show. all: by []. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 14,
+   "character": 28
+  }
+ },
+ {
+  "id": "factor-f6",
+  "sec": "factor",
+  "file": "tutorial/Tut23_factor.v",
+  "ctx": "13-23",
+  "end": "End Generic.",
+  "lines": "50-53",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Refine.\nFrom Radcan Require Import Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma f6 : -1 <= x ->\n  \\sqrt (x ^+ 4 + 9 * x ^+ 3 + 29 * x ^+ 2 + 39 * x + 18) =\n  (x + 3) * \\sqrt (x + 1) * \\sqrt (x + 2).\nProof. move=> h. radcan. Show. exact: h. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import Reals Lra.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import Rstruct PosRoot RootC RootR Syntax Radcan Refine.\nFrom Radcan Require Import Tactic RootRstd.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma f6 : -1 <= x ->\n  \\sqrt (x ^+ 4 + 9 * x ^+ 3 + 29 * x ^+ 2 + 39 * x + 18) =\n  (x + 3) * \\sqrt (x + 1) * \\sqrt (x + 2).\nProof. move=> h. radcan. Show. exact: h. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 15,
+   "character": 24
+  }
+ },
+ {
+  "id": "abs-a1",
+  "sec": "abs",
+  "file": "tutorial/Tut20_abs.v",
+  "ctx": "13-18,37-38",
+  "end": "End Real.",
+  "lines": "41-42",
+  "tactic": "Time by radcan.",
+  "kind": "proved",
+  "ctxText": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR RealRoot Syntax.\nFrom Radcan Require Import Radcan Refine Tactic NegRootC AbsRoot.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Real.\nVariables (R : rcfType) (x y : R).",
+  "text": "Lemma a1 : rootR 2 ((x - 2) ^+ 2) = `|x - 2|.\nProof. Time by radcan. Qed.",
+  "endText": "End Real.",
+  "script": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR RealRoot Syntax.\nFrom Radcan Require Import Radcan Refine Tactic NegRootC AbsRoot.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Real.\nVariables (R : rcfType) (x y : R).\n\nLemma a1 : rootR 2 ((x - 2) ^+ 2) = `|x - 2|.\nProof. Time by radcan. Qed.\nEnd Real.\n",
+  "tac": {
+   "line": 10,
+   "character": 22
+  }
+ },
+ {
+  "id": "abs-a5",
+  "sec": "abs",
+  "file": "tutorial/Tut20_abs.v",
+  "ctx": "13-18,37-38",
+  "end": "End Real.",
+  "lines": "54-55",
+  "tactic": "by radcan.",
+  "kind": "proved",
+  "ctxText": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR RealRoot Syntax.\nFrom Radcan Require Import Radcan Refine Tactic NegRootC AbsRoot.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Real.\nVariables (R : rcfType) (x y : R).",
+  "text": "Lemma a5 : rootR 2 (x ^+ 2 - 4 * x + 4) = `|x - 2|.\nProof. by radcan. Qed.",
+  "endText": "End Real.",
+  "script": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR RealRoot Syntax.\nFrom Radcan Require Import Radcan Refine Tactic NegRootC AbsRoot.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Real.\nVariables (R : rcfType) (x y : R).\n\nLemma a5 : rootR 2 (x ^+ 2 - 4 * x + 4) = `|x - 2|.\nProof. by radcan. Qed.\nEnd Real.\n",
+  "tac": {
+   "line": 10,
+   "character": 17
+  }
+ },
+ {
+  "id": "abs-o2",
+  "sec": "abs",
+  "file": "tutorial/Tut20_abs.v",
+  "ctx": "13-18,37-38",
+  "end": "End Real.",
+  "lines": "75-76",
+  "tactic": "by radcan.",
+  "kind": "proved",
+  "ctxText": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR RealRoot Syntax.\nFrom Radcan Require Import Radcan Refine Tactic NegRootC AbsRoot.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Real.\nVariables (R : rcfType) (x y : R).",
+  "text": "Lemma o2 : rootR 3 (- 8 * x ^+ 3) = - 2 * x.\nProof. by radcan. Qed.",
+  "endText": "End Real.",
+  "script": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR RealRoot Syntax.\nFrom Radcan Require Import Radcan Refine Tactic NegRootC AbsRoot.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Real.\nVariables (R : rcfType) (x y : R).\n\nLemma o2 : rootR 3 (- 8 * x ^+ 3) = - 2 * x.\nProof. by radcan. Qed.\nEnd Real.\n",
+  "tac": {
+   "line": 10,
+   "character": 17
+  }
+ },
+ {
+  "id": "abs-a9",
+  "sec": "abs",
+  "file": "tutorial/Tut20_abs.v",
+  "ctx": "13-18,37-38",
+  "end": "End Real.",
+  "lines": "68-69",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR RealRoot Syntax.\nFrom Radcan Require Import Radcan Refine Tactic NegRootC AbsRoot.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Real.\nVariables (R : rcfType) (x y : R).",
+  "text": "Lemma a9 : 0 <= x -> rootR 2 (x ^+ 2) = x.\nProof. move=> h. radcan. Show. exact: h. Qed.",
+  "endText": "End Real.",
+  "script": "From mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC RootR RealRoot Syntax.\nFrom Radcan Require Import Radcan Refine Tactic NegRootC AbsRoot.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Real.\nVariables (R : rcfType) (x y : R).\n\nLemma a9 : 0 <= x -> rootR 2 (x ^+ 2) = x.\nProof. move=> h. radcan. Show. exact: h. Qed.\nEnd Real.\n",
+  "tac": {
+   "line": 10,
+   "character": 24
+  }
+ },
+ {
+  "id": "denest-d0",
+  "sec": "denest",
+  "file": "tutorial/Tut25_denest.v",
+  "ctx": "14-19,56-59",
+  "end": "End Denest.",
+  "lines": "63-64",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import BinNums BinPos BinInt.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot RootR Syntax Radcan Refine Tactic Denest.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Denest.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma d0 : \\sqrt (3 + 2 * \\sqrt 2) = 1 + \\sqrt 2.\nProof. radcan. Qed.",
+  "endText": "End Denest.",
+  "script": "From Stdlib Require Import BinNums BinPos BinInt.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot RootR Syntax Radcan Refine Tactic Denest.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Denest.\nVariables (F : numFieldType) (r : posroot F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma d0 : \\sqrt (3 + 2 * \\sqrt 2) = 1 + \\sqrt 2.\nProof. radcan. Qed.\nEnd Denest.\n",
+  "tac": {
+   "line": 12,
+   "character": 14
+  }
+ },
+ {
+  "id": "denest-v0",
+  "sec": "denest",
+  "file": "tutorial/Tut25_denest.v",
+  "ctx": "14-19,158-161",
+  "end": "End DenestVar.",
+  "lines": "166-168",
+  "tactic": "radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import BinNums BinPos BinInt.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot RootR Syntax Radcan Refine Tactic Denest.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection DenestVar.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).",
+  "text": "Lemma v0 (hx : 1 <= x) :\n  \\sqrt (x + 2 * \\sqrt (x - 1)) = 1 + \\sqrt (x - 1).\nProof. radcan. exact: hx. Qed.",
+  "endText": "End DenestVar.",
+  "script": "From Stdlib Require Import BinNums BinPos BinInt.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot RootR Syntax Radcan Refine Tactic Denest.\nImport GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection DenestVar.\nVariables (F : numFieldType) (r : posroot F) (x y : F).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\n\nLemma v0 (hx : 1 <= x) :\n  \\sqrt (x + 2 * \\sqrt (x - 1)) = 1 + \\sqrt (x - 1).\nProof. radcan. exact: hx. Qed.\nEnd DenestVar.\n",
+  "tac": {
+   "line": 13,
+   "character": 14
+  }
+ },
+ {
+  "id": "unity-g3",
+  "sec": "unity",
+  "file": "tutorial/Tut37_gauss.v",
+  "ctx": "25-32,39-44",
+  "end": "End Generic.",
+  "lines": "56-57",
+  "tactic": "Time radcan.",
+  "kind": "proved",
+  "ctxText": "From Stdlib Require Import BinNums BinPos.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC Syntax.\nFrom Radcan Require Import Radcan Refine Tactic OmegaRoot2 Cyclo GaussMode.\nFrom Radcan Require Import GaussC.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (w : negroot r).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\nHypotheses (cy : cycroot w) (cp : cycprim w) (gs : gaussroot w).\nLocal Notation \"\\w_ n\" := (n.-proot (-1)) (at level 3, n at level 2).",
+  "text": "Lemma g3 : \\w_5 + (\\w_5)^-1 = (\\sqrt 5 + 1) / 2.\nProof. Time radcan. Qed.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import BinNums BinPos.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC Syntax.\nFrom Radcan Require Import Radcan Refine Tactic OmegaRoot2 Cyclo GaussMode.\nFrom Radcan Require Import GaussC.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (w : negroot r).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\nHypotheses (cy : cycroot w) (cp : cycprim w) (gs : gaussroot w).\nLocal Notation \"\\w_ n\" := (n.-proot (-1)) (at level 3, n at level 2).\n\nLemma g3 : \\w_5 + (\\w_5)^-1 = (\\sqrt 5 + 1) / 2.\nProof. Time radcan. Qed.\nEnd Generic.\n",
+  "tac": {
+   "line": 16,
+   "character": 19
+  }
+ },
+ {
+  "id": "unity-false",
+  "sec": "unity",
+  "file": "tutorial/Tut37_gauss.v",
+  "ctx": "25-32,39-44",
+  "end": "End Generic.",
+  "lines": "65-66",
+  "tactic": "Fail radcan.",
+  "kind": "refused",
+  "ctxText": "From Stdlib Require Import BinNums BinPos.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC Syntax.\nFrom Radcan Require Import Radcan Refine Tactic OmegaRoot2 Cyclo GaussMode.\nFrom Radcan Require Import GaussC.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (w : negroot r).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\nHypotheses (cy : cycroot w) (cp : cycprim w) (gs : gaussroot w).\nLocal Notation \"\\w_ n\" := (n.-proot (-1)) (at level 3, n at level 2).",
+  "text": "Goal \\sqrt 7 = \\w_14 ^+ 21 + 2 * \\w_14 ^+ 25 + 2 * \\w_14 ^+ 9 + \\w_14.\nProof. Fail radcan. Abort.",
+  "endText": "End Generic.",
+  "script": "From Stdlib Require Import BinNums BinPos.\nFrom mathcomp Require Import all_boot all_order all_algebra.\nFrom Radcan Require Import PosRoot PosRootFacts RootC Syntax.\nFrom Radcan Require Import Radcan Refine Tactic OmegaRoot2 Cyclo GaussMode.\nFrom Radcan Require Import GaussC.\nImport Order.TTheory GRing.Theory Num.Theory.\n\nLocal Open Scope ring_scope.\nSection Generic.\nVariables (F : numFieldType) (r : posroot F) (w : negroot r).\nLocal Notation \"n .-proot\" := (proot r n) (at level 2, format \"n .-proot\").\nLocal Notation \"\\sqrt a\" := (proot r 2 a) (at level 10).\nHypotheses (cy : cycroot w) (cp : cycprim w) (gs : gaussroot w).\nLocal Notation \"\\w_ n\" := (n.-proot (-1)) (at level 3, n at level 2).\n\nGoal \\sqrt 7 = \\w_14 ^+ 21 + 2 * \\w_14 ^+ 25 + 2 * \\w_14 ^+ 9 + \\w_14.\nProof. Fail radcan. Abort.\nEnd Generic.\n",
+  "tac": {
+   "line": 16,
+   "character": 19
+  }
+ }
+]

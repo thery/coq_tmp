@@ -1,0 +1,56 @@
+[
+ {
+  "file": "tests/Examples.v",
+  "line": 772,
+  "command": "Print Assumptions radcan_eq_cond.",
+  "output": "Closed under the global context"
+ },
+ {
+  "file": "tests/Examples.v",
+  "line": 773,
+  "command": "Print Assumptions radcan_eq_cond0.",
+  "output": "Closed under the global context"
+ },
+ {
+  "file": "tests/Examples.v",
+  "line": 774,
+  "command": "Print Assumptions radcan_eq_cond_odd.",
+  "output": "Closed under the global context"
+ },
+ {
+  "file": "tests/Examples.v",
+  "line": 775,
+  "command": "Print Assumptions radcan_eq_cond_neg.",
+  "output": "Closed under the global context"
+ },
+ {
+  "file": "tutorial/Tut8_div.v",
+  "line": 43,
+  "command": "Print Assumptions d5.",
+  "output": "Closed under the global context"
+ },
+ {
+  "file": "tutorial/Tut8_div.v",
+  "line": 44,
+  "command": "Print Assumptions sd2.",
+  "output": "Axioms:\nClassicalDedekindReals.sig_not_dec : forall P : Prop, {~ ~ P} + {~ P}\nClassicalDedekindReals.sig_forall_dec :\n  forall P : nat -> Prop,\n  (forall n : nat, {P n} + {~ P n}) ->\n  {n : nat | ~ P n} + {forall n : nat, P n}\nFunctionalExtensionality.functional_extensionality_dep :\n  forall (A : Type) (B : A -> Type) (f g : forall x : A, B x),\n  (forall x : A, f x = g x) -> f = g\nEpsilon.epsilon_statement :\n  forall (A : Type) (P : A -> Prop),\n  inhabited A -> {x : A | (exists x0 : A, P x0) -> P x}"
+ },
+ {
+  "file": "tutorial/Tut24_denom.v",
+  "line": 61,
+  "command": "Print Assumptions t6.",
+  "output": "Closed under the global context"
+ },
+ {
+  "file": "tutorial/Tut37_gauss.v",
+  "line": 83,
+  "command": "Print Assumptions radcan_eq_cond_gauss.",
+  "output": "Closed under the global context"
+ },
+ {
+  "file": "tutorial/Tut37_gauss.v",
+  "line": 84,
+  "command": "Print Assumptions rootC_gaussroot.",
+  "output": "Closed under the global context"
+ }
+]

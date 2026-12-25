@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simplifying radicals, with proofs: RADCAN in Rocq</title>
+<meta name="description" content="A step-by-step lesson on the simplification of expressions with roots (radicals), after Caviness and Fateman's RADCAN, with a Rocq tactic that proves each simplification.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="kicker">A lesson · algebra with roots · Rocq</div>
+    <h1>Simplifying radicals, with proofs</h1>
+    <p class="lead">Is √12 − √3 the same number as √3? Is (x − y)/(√x + √y) the same as √x − √y?
+    This page explains, step by step, how a program decides such questions: it brings both sides
+    to a <em>normal form</em> and compares them. It follows the RADCAN algorithm of Caviness and
+    Fateman (1976) and a Rocq development, <code>radcan</code>, that also <em>proves</em> each
+    answer. Every example is worked by hand first, then given to Rocq.</p>
+    <div class="status-line" id="rocq-status"><span class="dot"></span><span class="txt">Rocq: not started.</span></div>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="brand">RADCAN, step by step</div>
+  <ol>
+    <li><a href="#about"><span class="n">·</span>How to read this page</a></li>
+    <li><a href="#same"><span class="n">1</span>One number, many names</a></li>
+    <li><a href="#roots"><span class="n">2</span>The rules for roots</a></li>
+    <li><a href="#nf"><span class="n">3</span>Normal forms</a></li>
+    <li><a href="#reflect"><span class="n">4</span>How Rocq proves it</a></li>
+    <li><a href="#div"><span class="n">5</span>Fractions</a></li>
+    <li><a href="#cond"><span class="n">6</span>Conditions on the variables</a></li>
+    <li><a href="#factor"><span class="n">7</span>Factoring under the root</a></li>
+    <li><a href="#abs"><span class="n">8</span>Real numbers: |x|</a></li>
+    <li><a href="#denest"><span class="n">9</span>Roots inside roots</a></li>
+    <li><a href="#unity"><span class="n">10</span>Complex numbers</a></li>
+    <li><a href="#proved"><span class="n">11</span>What is proved</a></li>
+    <li><a href="#limits"><span class="n">12</span>Limits</a></li>
+    <li><a href="#live"><span class="n">13</span>Why the answers are recorded</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ============================================================ ABOUT -->
+<section id="about">
+<h2>How to read this page</h2>
+<p>Each section has the same parts:</p>
+<ol class="parts">
+  <li><b>The idea</b>, in plain words.</li>
+  <li><b>By hand</b>: a numeric example and an example with variables, worked out.</li>
+  <li><b>In the code</b>: the definition or lemma that does this step, quoted from the Rocq files with
+  its file and line numbers.</li>
+  <li><b>Examples</b>: the Rocq lines of the tutorial of the development, with the answer Rocq gives.
+  An example reads like a Prolog query: first the lemma and its proof as they are in the file, then,
+  below, what Rocq answers after the tactic (the goals that are left: <i>No more goals</i> when the
+  tactic proved everything), then the mark <span class="ok">✓ succeeds, the answer is correct</span>.
+  The answers were recorded with Rocq on a computer; section 13 says why Rocq does not run in the page.</li>
+  <li><b>Check your understanding</b>: a question to answer before opening its answer.</li>
+</ol>
+<p>The development is in Rocq with the Mathematical Components library. You do not need to read Rocq to
+follow the lesson; the code is there for those who want to see where each idea lives. Above the examples
+of a section, a grey block gives the lines that start their file (the libraries it loads, the variables);
+an example is checked as those lines followed by its own.</p>
+<p class="small">Sources: the paper, B. F. Caviness and R. J. Fateman, <i>Simplification of Radical
+Expressions</i>, SYMSAC 1976, pp. 329–338 (transcribed in <code>radcan.md</code>); the development
+<code>radcan/</code> of <code>github.com/thery/coq_tmp</code>: <code>README.md</code>, <code>TUTORIAL.md</code>,
+the files of <code>rocq/</code> and <code>tutorial/</code>.</p>
+</section>
+
+<!-- ============================================================ 1 SAME -->
+<section id="same">
+<h2><span class="secno">1</span>One number, many names</h2>
+<h3>The idea</h3>
+<p>The same number can be written in many ways: √12 − √3 and √3 are equal, and so are 1/(1 + √2) and √2 − 1.
+To decide whether two expressions are equal, a program chooses <b>one</b> way of writing each value, its
+<em>normal form</em>, and puts both sides into it. If the normal forms are the same, the expressions are
+equal. This is what the paper's program RADCAN does for expressions built from numbers, variables,
++ − × /, powers and n-th roots (the paper's <i>radical expressions</i>).</p>
+<p>Roots need care, because the familiar rules are not always true:</p>
+<div class="hand">
+<p class="title">Two wrong simplifications</p>
+<p>√(a·b) = √a·√b looks safe. With a = b = −1 (and √−1 = i):<br>
+1 = √1 = √((−1)(−1)) = √−1 · √−1 = i·i = −1.<br>
+The rule is only true when a ≥ 0 and b ≥ 0.</p>
+<p>√(x²) = x looks safe too. With x = −2: √((−2)²) = √4 = 2, not −2.
+The rule is only true when x ≥ 0.</p>
+</div>
+<p>So, with variables, the answer is not just "equal" or "not equal": it is "equal <b>when</b> these
+conditions hold". The paper fixes these choices once and for all by rules; in a proof the conditions
+must be explicit. The Rocq tactic <code>radcan</code> gives them back as goals for the user to prove.</p>
+<h3>Examples</h3>
+<p>A false equation is refused: √2 + √3 and √5 have different normal forms
+(√2 + √3 ≈ 3.15, √5 ≈ 2.24).</p>
+<div class="ex" data-id="why-false"></div>
+<h3>Check your understanding</h3>
+<details class="check"><summary>For which numbers x is √(x²) = x false? What is √(x²) for those x?</summary>
+<p>For every x &lt; 0. Then √(x²) = −x (the absolute value |x|). Section 8 shows how the tactic writes
+√(x²) = |x| on the real numbers.</p></details>
+</section>
+
+<!-- ============================================================ 2 ROOTS -->
+<section id="roots">
+<h2><span class="secno">2</span>The rules for roots</h2>
+<h3>The idea</h3>
+<p>Everything rests on three facts about the n-th root of a number a ≥ 0 (n ≥ 1): the root is ≥ 0, its
+n-th power is a, and the root of a product is the product of the roots. Each fact is stated only for
+nonnegative numbers, which is exactly what the counter-example of section 1 needs.</p>
+<div class="hand">
+<p class="title">By hand, with numbers</p>
+<p>√2 · √3 = √(2·3) = √6, by the third fact.</p>
+<p>√4 = 2: the number 2 is ≥ 0 and 2² = 4, and the nonnegative square root is unique.</p>
+<p class="title">By hand, with a variable</p>
+<p>√(4x) = √4 · √x = 2√x. The third fact applies only if 4 ≥ 0 <b>and x ≥ 0</b>:
+the result needs the condition 0 ≤ x.</p>
+</div>
+<h3>In the code</h3>
+<p>The tactic works for the real numbers and for the complex numbers, which do not have the same roots.
+So the development starts with an interface: a <em>root structure</em> on a field F is a function
+<code>proot n a</code> with the three facts (<code>proot_ge0</code>, <code>prootK</code>,
+<code>prootM</code>), each for 0 &lt; n and 0 ≤ a. Everything else is proved from them.</p>
+<pre class="code" data-src="rocq/PosRoot.v:22-28"></pre>
+<p>Uniqueness, used for √4 = 2, is the first derived lemma:</p>
+<pre class="code" data-src="rocq/PosRootFacts.v:30"></pre>
+<p>There are instances for the complex numbers (mathcomp's <code>n.-root</code>, file <code>RootC.v</code>),
+for real closed fields (<code>rootR</code>, file <code>RootR.v</code>) and for the real numbers of
+Rocq's standard library (<code>sqrt</code>, files <code>Rstruct.v</code>, <code>RootRstd.v</code>).</p>
+<h3>Examples</h3>
+<p>First by hand, with the rewriting rules (<code>-prootM</code> is the third fact used from right to left):</p>
+<div class="ex" data-id="roots-sqrt2sqrt3"></div>
+<div class="ex" data-id="roots-sqrt4"></div>
+<p>Then with the tactic. <code>radcan_raw</code> proves the equation and leaves the conditions it used,
+here 0 ≤ x, which the hypothesis <code>x_ge0</code> closes:</p>
+<div class="ex" data-id="roots-4x"></div>
+<h3>Check your understanding</h3>
+<details class="check"><summary>√(x·y) = √x·√y: which conditions does <code>radcan_raw</code> leave?</summary>
+<p>Two: 0 ≤ x and 0 ≤ y, one for each factor, as the third fact asks. The example below is line 27 of
+<code>tutorial/Tut9_cond.v</code>; its <code>Show.</code> prints them.</p>
+<div class="ex" data-id="roots-xy"></div></details>
+</section>
+
+<!-- ============================================================ 3 NF -->
+<section id="nf">
+<h2><span class="secno">3</span>Normal forms</h2>
+<h3>The idea</h3>
+<p>For numbers, the normal form is a sum of terms c · (product of roots of primes), where each prime p
+appears as a root ⁿ√(pᵉ) with 0 &lt; e &lt; n and e, n without common factor. Squares come out of square
+roots, and roots of the same prime are merged over a common index. With variables, the normal form is a
+polynomial in the variables whose coefficients are such sums.</p>
+<div class="hand">
+<p class="title">By hand, with numbers</p>
+<p>√8 = √(2² · 2) = 2√2.</p>
+<p>√12 − √3 = √(2² · 3) − √3 = 2√3 − √3 = √3.</p>
+<p>∛2 · √2 = 2<sup>1/3</sup> · 2<sup>1/2</sup> = 2<sup>5/6</sup> = ⁶√32.</p>
+<p class="title">By hand, with variables</p>
+<p>(x − y√3)(x + y√3) = x² + xy√3 − xy√3 − 3y² = x² − 3y²: expand, and use √3·√3 = 3.</p>
+</div>
+<h3>In the code</h3>
+<p>Numbers under roots are factored into primes by trial division (by the primes below 1000, then a test for
+perfect powers). The factoring program is not proved correct. Instead, its result is <b>checked</b>: the
+product of the factors must give back the number, otherwise the number is kept whole. Only the check needs
+a proof:</p>
+<pre class="code" data-src="rocq/Factor.v:106-109"></pre>
+<pre class="code" data-src="rocq/Factor.v:165-170"></pre>
+<p>This "compute, then check" pattern comes back at every step of this lesson: searches are free to be
+clever, since only the check has to be proved.</p>
+<h3>Examples</h3>
+<div class="ex" data-id="nf-g3"></div>
+<div class="ex" data-id="nf-g5"></div>
+<div class="ex" data-id="nf-g4"></div>
+<p>The same on the real numbers of the standard library, with <code>sqrt</code>
+(<code>radcan_Rstd</code> first rewrites the goal into mathcomp's notation):</p>
+<div class="ex" data-id="nf-s3"></div>
+<div class="ex" data-id="nf-s4"></div>
+<p><code>radcan_simplify</code> shows the normal form itself: it rewrites the left side √12 − √3 into √3.</p>
+<div class="ex" data-id="nf-simp"></div>
+<h3>Check your understanding</h3>
+<details class="check"><summary>What is the normal form of √18 + √2?</summary>
+<p>√18 = √(3² · 2) = 3√2, so √18 + √2 = 4√2.</p></details>
+</section>
+
+<!-- ============================================================ 4 REFLECT -->
+<section id="reflect">
+<h2><span class="secno">4</span>How Rocq proves it</h2>
+<h3>The idea</h3>
+<p>The tactic does not rewrite the goal step by step. It works by <em>reflection</em>, in three steps:</p>
+<ol>
+  <li>it reads each side of the goal and builds a syntax tree for it (<em>reification</em>);</li>
+  <li>a function written in Rocq computes the normal form of each tree, with integer arithmetic only,
+  and compares them (Rocq runs it with <code>vm_compute</code>);</li>
+  <li>it applies a theorem proved once and for all: if the normal forms are equal, the two expressions
+  are equal.</li>
+</ol>
+<p>The checking is done by the computation; the proof of step 3 covers every goal.</p>
+<h3>In the code</h3>
+<p>The syntax trees (<code>RVar i</code> is the i-th variable, <code>RRoot n p</code> the n-th root of
+a positive number p, <code>RRootE n e</code> the root of any expression):</p>
+<pre class="code" data-src="rocq/Syntax.v:31-41"></pre>
+<p>The theorem of step 3, for goals that need no condition:</p>
+<pre class="code" data-src="rocq/Cond.v:157-159"></pre>
+<p>and the tactic, which reifies, computes, then applies the theorem (or fails with "the normal forms
+differ"):</p>
+<pre class="code" data-src="rocq/Tactic.v:268-287"></pre>
+<h3>Examples</h3>
+<p>Step 1 alone: the goal (1 + √2)² − 3 = 2√2 read as two trees.</p>
+<div class="ex" data-id="reflect-reify"></div>
+<p>The same on the standard reals, after <code>radcan_Rstd</code>:</p>
+<div class="ex" data-id="reflect-reify-std"></div>
+<h3>Check your understanding</h3>
+<details class="check"><summary>The factoring program of section 3 is not proved. Why can a bug in it not
+make the tactic prove a false equation?</summary>
+<p>Its result is used only after the check <code>fprod l = p</code>, computed by Rocq; the soundness
+lemma <code>cfactor_sound</code> needs only that check. A wrong factorisation is replaced by the trivial
+one, so a bug can only make the tactic fail, never prove something false.</p></details>
+</section>
+
+<!-- ============================================================ 5 DIV -->
+<section id="div">
+<h2><span class="secno">5</span>Fractions</h2>
+<h3>The idea</h3>
+<p>A normal form has no root in a denominator. To remove one, multiply the fraction above and below by a
+well-chosen factor ("rationalising the denominator"). In general the factor u with d·u = 1 is found by
+linear algebra, then <b>checked</b>: d·u must have the normal form 1. With variables, the program finds u
+and a polynomial E with no root such that d·u = E, and then 1/d = u/E. This needs E ≠ 0.</p>
+<div class="hand">
+<p class="title">By hand, with numbers</p>
+<p>(1 + √2)(√2 − 1) = √2 − 1 + 2 − √2 = 1, so 1/(1 + √2) = √2 − 1.</p>
+<p class="title">By hand, with variables</p>
+<p>(√x + √y)(√x − √y) = x − y. So (x − y)/(√x + √y) = (x − y)(√x − √y)/(x − y) = √x − √y.</p>
+<p>Conditions: 0 ≤ x and 0 ≤ y (for √x · √x = x), and <b>x ≠ y</b>, to cancel x − y. At x = y = 1 the
+left side is 0/2 = 0 and the equation still holds, but the calculation divides by 0: the condition
+belongs to the method (TUTORIAL Part 18).</p>
+</div>
+<h3>In the code</h3>
+<p>The inverse found by linear algebra is used only if the product checks:</p>
+<pre class="code" data-src="rocq/Inverse.v:341-342"></pre>
+<p>With variables (file <code>Ratio.v</code>), the only new lemma is the one used in the hand calculation:</p>
+<pre class="code" data-src="rocq/Ratio.v:35-36"></pre>
+<h3>Examples</h3>
+<div class="ex" data-id="div-d2"></div>
+<div class="ex" data-id="div-d5"></div>
+<p>With variables: the paper's equation (1). <code>radcan</code> leaves the three conditions, closed here by
+the hypotheses:</p>
+<div class="ex" data-id="div-q1"></div>
+<div class="ex" data-id="div-q3"></div>
+<p>On the standard reals, <code>radcan_lra</code> also closes the conditions that follow from the
+hypotheses with the decision procedure <code>lra</code>:</p>
+<div class="ex" data-id="div-l5"></div>
+<h3>Check your understanding</h3>
+<details class="check"><summary>By which factor do you multiply 1/(x + √2) above and below? Which condition
+appears?</summary>
+<p>By x − √2: (x + √2)(x − √2) = x² − 2. So 1/(x + √2) = (x − √2)/(x² − 2), under x² ≠ 2: that is
+the hypothesis of example <code>q3</code> above.</p></details>
+</section>
+
+<!-- ============================================================ 6 COND -->
+<section id="cond">
+<h2><span class="secno">6</span>Conditions on the variables</h2>
+<h3>The idea</h3>
+<p>Each time the normaliser uses a rule that is only true under a condition, it records the condition:</p>
+<ul>
+  <li><b>0 ≤ B</b> when it splits the root of a product into roots of its factors, or turns √(B²) into B;</li>
+  <li><b>D ≠ 0</b> when it cancels D · D⁻¹ into 1.</li>
+</ul>
+<p>The theorem says: if the normal forms agree and all recorded conditions hold, the two sides are equal.
+The raw list is then made readable: duplicates and true conditions are dropped, and conditions on one
+variable are merged into bounds (0 ≤ x − 1 becomes 1 ≤ x; 1 ≤ x and x ≠ 1 become 1 &lt; x). A proved
+checker makes sure that the short list implies the raw one.</p>
+<div class="hand">
+<p class="title">By hand, with a variable</p>
+<p>√(x² − 1)/√(x − 1) = √(x + 1)?</p>
+<p>x² − 1 = (x − 1)(x + 1), so √(x² − 1) = √(x − 1)·√(x + 1): conditions 0 ≤ x − 1 and 0 ≤ x + 1.<br>
+Then √(x − 1)·√(x + 1)/√(x − 1) = √(x + 1): cancelling needs √(x − 1) ≠ 0, recorded as x − 1 ≠ 0.<br>
+Raw list: 0 ≤ x + 1, 0 ≤ x − 1, x − 1 ≠ 0. Together: <b>1 &lt; x</b>.</p>
+<p class="title">With numbers</p>
+<p>Conditions on numbers are decided at once: 0 ≤ 3 is dropped. A condition such as
+0 ≤ 3 − 2√2 is proved by rational bounds on √2 (file <code>SignCert.v</code>).</p>
+</div>
+<h3>In the code</h3>
+<p>The two kinds of conditions, and the theorem with conditions:</p>
+<pre class="code" data-src="rocq/Syntax.v:102-104"></pre>
+<pre class="code" data-src="rocq/Cond.v:75-78"></pre>
+<p>The refined list implies the raw one:</p>
+<pre class="code" data-src="rocq/Refine.v:317-318"></pre>
+<h3>Examples</h3>
+<p>The raw conditions (<code>radcan_raw</code>), each closed by hand:</p>
+<div class="ex" data-id="cond-c5"></div>
+<p>The refined condition (<code>radcan</code>): only 1 &lt; x is left.</p>
+<div class="ex" data-id="cond-f1"></div>
+<div class="ex" data-id="cond-c8"></div>
+<p>On the standard reals, <code>radcan_lra</code> closes 1 &lt; x from the hypothesis:</p>
+<div class="ex" data-id="cond-l1"></div>
+<h3>Check your understanding</h3>
+<details class="check"><summary>Without a hypothesis, what does <code>radcan_lra</code> leave for
+√(x²) = x on the reals?</summary>
+<p>The goal 0 ≤ x (in mathcomp's notation, <code>0 &lt;= x</code>): the condition of turning √(x²) into x,
+which <code>lra</code> cannot prove without a hypothesis.</p>
+<div class="ex" data-id="why-x"></div></details>
+</section>
+
+<!-- ============================================================ 7 FACTOR -->
+<section id="factor">
+<h2><span class="secno">7</span>Factoring under the root</h2>
+<h3>The idea</h3>
+<p>A polynomial under a root may hide a square, or factors that appear elsewhere in the goal. The program
+looks for them: square-free decomposition (a square factor of P is also a factor of its derivative P′, so
+it shows in gcd(P, P′)), a common basis of all the radicands of the goal, and, as a last resort, the
+irreducible factors over ℤ, in one or several variables. As with numbers, none of these searches is
+proved: every factorisation is checked by multiplying it out.</p>
+<div class="hand">
+<p class="title">By hand, one variable</p>
+<p>x² + 2x + 1 = (x + 1)², so √(x² + 2x + 1) = x + 1, under the condition 0 ≤ x + 1, that is −1 ≤ x.</p>
+<p class="title">By hand, two variables</p>
+<p>x² − y² = (x − y)(x + y), so √(x² − y²) = √(x − y)·√(x + y), under 0 ≤ x − y and 0 ≤ x + y.</p>
+<p class="title">With numbers</p>
+<p>The paper's example: x⁴ + 9x³ + 29x² + 39x + 18 = (x + 3)²(x + 1)(x + 2) (expand to check), so its
+square root is (x + 3)√(x + 1)√(x + 2), under −1 ≤ x.</p>
+</div>
+<h3>In the code</h3>
+<p>Yun's square-free decomposition, through the gcd of P and its derivative:</p>
+<pre class="code" data-src="rocq/Poly.v:244-260"></pre>
+<p>The files <code>Poly.v</code>, <code>IrrFactor.v</code>, <code>MFactor.v</code>,
+<code>MFactorEEZ.v</code> and <code>MGcd.v</code> contain no lemma at all: they only compute. Their results
+are trusted only after the normaliser has checked them.</p>
+<h3>Examples</h3>
+<div class="ex" data-id="factor-g1"></div>
+<div class="ex" data-id="factor-f1"></div>
+<div class="ex" data-id="factor-f3"></div>
+<div class="ex" data-id="factor-f6"></div>
+<h3>Check your understanding</h3>
+<details class="check"><summary>√(x² − 2x + 1) = x − 1: which condition?</summary>
+<p>x² − 2x + 1 = (x − 1)², so the condition is 0 ≤ x − 1, refined into 1 ≤ x.</p></details>
+</section>
+
+<!-- ============================================================ 8 ABS -->
+<section id="abs">
+<h2><span class="secno">8</span>Real numbers: absolute values and odd roots</h2>
+<h3>The idea</h3>
+<p>On the real numbers two more facts hold, and they remove conditions: an even root of an even power is an
+absolute value, √(B²) = |B| for every B; and odd roots exist for negative numbers too, ∛(−a) = −∛a. The
+tactic uses them when the field is real (with <code>rootR</code>, or a record <code>realroot</code> in the
+context). They are false on the complex numbers, so they are not part of the general interface.</p>
+<div class="hand">
+<p class="title">By hand, with numbers</p>
+<p>∛(−8) = −2, since (−2)³ = −8.</p>
+<p class="title">By hand, with variables</p>
+<p>√((x − 2)²) = |x − 2|, for every real x.</p>
+<p>∛(−8x³) = ∛((−2x)³) = −2x, for every real x: no condition.</p>
+<p>x² − 4x + 4 = (x − 2)², so √(x² − 4x + 4) = |x − 2|.</p>
+</div>
+<h3>In the code</h3>
+<pre class="code" data-src="rocq/RealRoot.v:25-28"></pre>
+<h3>Examples</h3>
+<div class="ex" data-id="abs-a1"></div>
+<div class="ex" data-id="abs-a5"></div>
+<div class="ex" data-id="abs-o2"></div>
+<h3>Check your understanding</h3>
+<details class="check"><summary>On the reals, √(x²) = x: does the tactic prove it?</summary>
+<p>Only with the condition 0 ≤ x. With |x| the normal forms differ (|x| is not x), so the tactic tries again
+with x and the condition 0 ≤ x (TUTORIAL Part 20):</p>
+<div class="ex" data-id="abs-a9"></div></details>
+</section>
+
+<!-- ============================================================ 9 DENEST -->
+<section id="denest">
+<h2><span class="secno">9</span>Roots inside roots</h2>
+<h3>The idea</h3>
+<p>Some nested roots can be written without nesting ("denesting"). For √(a + b√c), look for a number d with
+a² − b²c = d². If there is one, √(a + b√c) = √((a + d)/2) + √((a − d)/2) (for b &gt; 0; with a minus sign for
+b &lt; 0). The paper leaves denesting out; the development adds it, in the same "compute, then check" way:
+the candidate is found by this formula, then its square is checked by the normaliser, and its sign by rational
+bounds on the roots. Then uniqueness of the nonnegative root (section 2) gives the equation.</p>
+<div class="hand">
+<p class="title">By hand, with numbers</p>
+<p>√(3 + 2√2): a = 3, b = 2, c = 2, a² − b²c = 9 − 8 = 1 = 1², so d = 1.<br>
+Candidate: √((3 + 1)/2) + √((3 − 1)/2) = √2 + 1.<br>
+Check: (1 + √2)² = 1 + 2√2 + 2 = 3 + 2√2, and 1 + √2 ≥ 0. So √(3 + 2√2) = 1 + √2.</p>
+<p class="title">By hand, with a variable</p>
+<p>√(x + 2√(x − 1)): a = x, b = 2, c = x − 1, a² − b²c = x² − 4x + 4 = (x − 2)², d = x − 2.<br>
+Candidate: √((x + x − 2)/2) + √((x − x + 2)/2) = √(x − 1) + 1.<br>
+Check: (1 + √(x − 1))² = 1 + 2√(x − 1) + x − 1 = x + 2√(x − 1), under 0 ≤ x − 1, that is <b>1 ≤ x</b>.</p>
+</div>
+<h3>In the code</h3>
+<pre class="code" data-src="rocq/Denest.v:795-801"></pre>
+<h3>Examples</h3>
+<div class="ex" data-id="denest-d0"></div>
+<div class="ex" data-id="denest-v0"></div>
+<h3>Check your understanding</h3>
+<details class="check"><summary>Denest √(5 + 2√6).</summary>
+<p>a = 5, b = 2, c = 6: 25 − 24 = 1, d = 1. Candidate √3 + √2; check (√2 + √3)² = 5 + 2√6
+(TUTORIAL Part 25, lemma <code>d2</code>).</p></details>
+</section>
+
+<!-- ============================================================ 10 UNITY -->
+<section id="unity">
+<h2><span class="secno">10</span>Complex numbers</h2>
+<h3>The idea</h3>
+<p>On ℂ, the principal cube root of −8 is not −2 but 1 + √3·i. The tactic writes roots of negative numbers
+with the roots of −1, ω_n = ⁿ√(−1) (the paper's ω), and needs facts about them: how roots of different indices
+fit together, and that ω_n is a primitive 2n-th root of unity, so that sums of powers of ω_n can be reduced
+modulo the cyclotomic polynomial. Square roots of integers can also be written as sums of roots of unity
+(Gauss sums), which proves identities such as the golden ratio below.</p>
+<div class="hand">
+<p class="title">By hand</p>
+<p>ω₅ = e^(iπ/5), so ω₅ + ω₅⁻¹ = 2 cos(π/5) = (1 + √5)/2, the golden ratio.</p>
+</div>
+<h3>In the code</h3>
+<p>Two facts proved on ℂ without trigonometry (file <code>UnitArc.v</code>):</p>
+<pre class="code" data-src="rocq/UnitArc.v:250-251"></pre>
+<pre class="code" data-src="rocq/UnitArc.v:279-280"></pre>
+<p>and Gauss's theorem on the sign of the quadratic Gauss sum, for every odd n:</p>
+<pre class="code" data-src="rocq/GaussSum.v:342"></pre>
+<h3>Examples</h3>
+<p>Here <code>\w_ n</code> is ω_n, in a field with any root structure with the facts above as hypotheses:</p>
+<div class="ex" data-id="unity-g3"></div>
+<div class="ex" data-id="unity-false"></div>
+<h3>Check your understanding</h3>
+<details class="check"><summary>Why is ∛(−8) = −2 refused on ℂ but proved on ℝ?</summary>
+<p>On ℂ mathcomp's <code>3.-root</code> is the principal root, 1 + √3·i, not −2; the rule ∛(−a) = −∛a
+holds only for the real cube root (section 8). TUTORIAL Part 12, the last goal of its script.</p></details>
+</section>
+
+<!-- ============================================================ 11 PROVED -->
+<section id="proved">
+<h2><span class="secno">11</span>What is proved</h2>
+<p>What Rocq checks: for each example above that ends with <code>Qed</code>, Rocq's kernel has checked
+the whole proof, the computation of the normal forms included (the others, which end with <code>Abort</code>,
+only show a step or a refusal). The theorems that turn a computation into a proof
+are proved once: <code>radcan_eq</code> and <code>radcan_eq_cond</code> (section 4 and 6),
+<code>refine_sound</code> (section 6), <code>cfactor_sound</code> (section 3), <code>denest_sound</code>
+(section 9).</p>
+<p>What Rocq does not check: the searches (factoring, gcds, inverses, denesting candidates) are not proved;
+only their results are, by the checks. A bad search makes the tactic fail; it cannot make it prove a false
+equation. Nothing is proved about failures: when the tactic fails, the equation may still be true.</p>
+<p>Axioms, as Rocq prints them (<code>Print Assumptions</code>, recorded from the compiled scripts):</p>
+<div id="assumptions"></div>
+</section>
+
+<!-- ============================================================ 12 LIMITS -->
+<section id="limits">
+<h2><span class="secno">12</span>Limits</h2>
+<ul>
+  <li><b>Not complete.</b> When the tactic fails, the equation may still be true (README). For example
+  √(1 − x)·√(x − 1) = 0 is not proved: it needs x = 1 (TUTORIAL, "What does not work yet").</li>
+  <li><b>Conditions can be stronger than needed</b> (section 5: x ≠ y for √x − √y), and rationalisation adds
+  a condition E ≠ 0 that can be a large polynomial.</li>
+  <li><b>Absolute values</b> only on real fields; on a general field √((x − 2)²) = x − 2 needs 2 ≤ x.</li>
+  <li><b>Speed</b> (native Rocq, figures of TUTORIAL.md): a normal form takes a few milliseconds
+  (Part 6) to about 0.01 s with variables (Part 9); inverting 1/(∛2 + √3 + ⁵√7) needs a 30-dimensional
+  basis and about 0.5 s (Part 8); the composed pre-pass is slow on denesting with variables, about 4 s per
+  goal ("What does not work yet").</li>
+  <li><b>Beyond the paper</b>, the development also has <code>radcan_trig</code> (cos, sin, tan, through ℂ;
+  81 of the 88 standard identities of its catalogue, PLAN.md) and <code>explog</code> (exp and ln, after
+  Theorem 5.7 of Epstein and Caviness). They need the package <code>rocq-mathcomp-real-closed</code>, and they are
+  left out of this lesson.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 13 LIVE -->
+<section id="live">
+<h2><span class="secno">13</span>Why the answers are recorded</h2>
+<div id="live-text"></div>
+<div id="static-text">
+<p>Every answer on this page was produced by Rocq 9.1.1 compiling the tutorial file, with the
+development as it is. The page does not run Rocq itself yet. What was tried, and what stopped it:</p>
+<ul>
+  <li>Rocq 9.2 runs in a browser (rocq-web, WebAssembly), but its build has only part of mathcomp.
+  RADCAN also needs mathcomp <code>field</code> and <code>solvable</code> (complex algebraic numbers,
+  for the roots of unity of section 10) and <code>mczify</code>.</li>
+  <li>RADCAN was ported to Rocq 9.2 and mathcomp 2.6: four proof lines change, and every file sets
+  <code>SsrOldRewriteGoalsOrder</code>. The port compiles, and the 35 examples give the same answers.</li>
+  <li>The missing libraries and RADCAN would then have to be compiled by the browser itself: 76 files. The first 19 took
+  17 minutes; the 20th, <code>algebraics_fundamentals.v</code> of mathcomp <code>field</code>, ran out of
+  the 4 GB the test allows, twice.</li>
+</ul>
+<p>A browser build of Rocq that includes mathcomp <code>field</code>, <code>solvable</code> and
+<code>mczify</code> would remove this obstacle; the page has the code to run its examples then, not yet tested.</p>
+</div>
+<div class="box" id="tryit">
+  <p class="title">Try it: write your own goal</p>
+  <textarea id="try-src" spellcheck="false" rows="14"></textarea>
+  <div class="box-bar"><button id="try-run" disabled>Run</button><span class="box-note"></span></div>
+  <pre class="box-out" id="try-out"></pre>
+</div>
+</section>
+
+</main>
+</div>
+<footer><p>Built from <code>radcan/</code> of <code>thery/coq_tmp</code> and Rocq 9.2 in WebAssembly
+(<code>rocq-web</code>, by Rayane Boudrouss). Local build, not published.</p></footer>
+</body>
+</html>

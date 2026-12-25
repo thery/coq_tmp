@@ -1,0 +1,326 @@
+{
+ "why-x": {
+  "id": "why-x",
+  "ok": true,
+  "goals": [
+   "(0 <= x)%R"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  x : R\n  ============================\n  (0 <= x)%R\n1 goal\n  \n  x : R\n  ============================\n  (0 <= x)%R",
+  "secs": 21.369
+ },
+ "roots-sqrt2sqrt3": {
+  "id": "roots-sqrt2sqrt3",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 15.481
+ },
+ "why-false": {
+  "id": "why-false",
+  "ok": true,
+  "goals": [
+   "(rootR (R:=RbaseSymbolsImpl_R__canonical__Num_RealClosedField) 2 (pos2F R 2) + rootR (R:=RbaseSymbolsImpl_R__canonical__Num_RealClosedField) 2 (pos2F R 3))%R = rootR (R:=RbaseSymbolsImpl_R__canonical__Num_RealClosedField) 2 (pos2F R 5)"
+  ],
+  "message": "No applicable tactic.",
+  "output": "1 goal\n  \n  ============================\n  (rootR (R:=RbaseSymbolsImpl_R__canonical__Num_RealClosedField) 2\n     (pos2F R 2) +\n   rootR (R:=RbaseSymbolsImpl_R__canonical__Num_RealClosedField) 2\n     (pos2F R 3))%R =\n  rootR (R:=RbaseSymbolsImpl_R__canonical__Num_RealClosedField) 2 (pos2F R 5)",
+  "secs": 21.449
+ },
+ "roots-sqrt4": {
+  "id": "roots-sqrt4",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 14.161
+ },
+ "roots-4x": {
+  "id": "roots-4x",
+  "ok": true,
+  "goals": [
+   "0 <= x"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  x_ge0 : 0 <= x\n  ============================\n  0 <= x",
+  "secs": 21.253
+ },
+ "roots-xy": {
+  "id": "roots-xy",
+  "ok": true,
+  "goals": [
+   "0 <= x",
+   "0 <= y"
+  ],
+  "message": null,
+  "output": "2 goals\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  x_ge0 : 0 <= x\n  y_ge0 : 0 <= y\n  ============================\n  0 <= x\n\ngoal 2 is:\n 0 <= y\n2 goals\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  x_ge0 : 0 <= x\n  y_ge0 : 0 <= y\n  ============================\n  0 <= x\n\ngoal 2 is:\n 0 <= y",
+  "secs": 17.158
+ },
+ "nf-g3": {
+  "id": "nf-g3",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 22.084
+ },
+ "nf-g4": {
+  "id": "nf-g4",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 21.557
+ },
+ "nf-g5": {
+  "id": "nf-g5",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 14.275
+ },
+ "nf-s3": {
+  "id": "nf-s3",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 21.853
+ },
+ "nf-simp": {
+  "id": "nf-simp",
+  "ok": true,
+  "goals": [
+   "\\sqrt 3 = y"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  ============================\n  \\sqrt 3 = y\n1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  ============================\n  \\sqrt 3 = y",
+  "secs": 18.638
+ },
+ "nf-s4": {
+  "id": "nf-s4",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 21.456
+ },
+ "reflect-reify": {
+  "id": "reflect-reify",
+  "ok": true,
+  "goals": [
+   "rinterp r [::] (RAdd (RPow (RAdd (RCst 1) (RRoot 2 2)) 2) (ROpp (RCst 3))) = rinterp r [::] (RMul (RCst 2) (RRoot 2 2))"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  ============================\n  rinterp r [::] (RAdd (RPow (RAdd (RCst 1) (RRoot 2 2)) 2) (ROpp (RCst 3))) =\n  rinterp r [::] (RMul (RCst 2) (RRoot 2 2))\n1 goal\n  \n  F : numFieldType\n  r : posroot F\n  ============================\n  rinterp r [::] (RAdd (RPow (RAdd (RCst 1) (RRoot 2 2)) 2) (ROpp (RCst 3))) =\n  rinterp r [::] (RMul (RCst 2) (RRoot 2 2))",
+  "secs": 14.255
+ },
+ "reflect-reify-std": {
+  "id": "reflect-reify-std",
+  "ok": true,
+  "goals": [
+   "rinterp (rootR_posroot RbaseSymbolsImpl_R__canonical__Num_RealClosedField) [::] (RMul (RRoot 2 2) (RRoot 2 3)) = rinterp (rootR_posroot RbaseSymbolsImpl_R__canonical__Num_RealClosedField) [::] (RRoot 2 6)"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  ============================\n  rinterp (rootR_posroot RbaseSymbolsImpl_R__canonical__Num_RealClosedField)\n    [::] (RMul (RRoot 2 2) (RRoot 2 3)) =\n  rinterp (rootR_posroot RbaseSymbolsImpl_R__canonical__Num_RealClosedField)\n    [::] (RRoot 2 6)\n1 goal\n  \n  ============================\n  rinterp (rootR_posroot RbaseSymbolsImpl_R__canonical__Num_RealClosedField)\n    [::] (RMul (RRoot 2 2) (RRoot 2 3)) =\n  rinterp (rootR_posroot RbaseSymbolsImpl_R__canonical__Num_RealClosedField)\n    [::] (RRoot 2 6)",
+  "secs": 21.452
+ },
+ "div-d2": {
+  "id": "div-d2",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 22.214
+ },
+ "div-q1": {
+  "id": "div-q1",
+  "ok": true,
+  "goals": [
+   "0 <= x",
+   "0 <= y",
+   "x != y"
+  ],
+  "message": null,
+  "output": "3 goals\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  hx : 0 <= x\n  hy : 0 <= y\n  hxy : x != y\n  ============================\n  0 <= x\n\ngoal 2 is:\n 0 <= y\ngoal 3 is:\n x != y",
+  "secs": 20.814
+ },
+ "div-d5": {
+  "id": "div-d5",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 22.198
+ },
+ "div-q3": {
+  "id": "div-q3",
+  "ok": true,
+  "goals": [
+   "x ^+ 2 != 2"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  h : x ^+ 2 != 2\n  ============================\n  x ^+ 2 != 2",
+  "secs": 21.5
+ },
+ "div-l5": {
+  "id": "div-l5",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 21.801
+ },
+ "cond-f1": {
+  "id": "cond-f1",
+  "ok": true,
+  "goals": [
+   "1 < x"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  x_gt1 : 1 < x\n  ============================\n  1 < x\n1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  x_gt1 : 1 < x\n  ============================\n  1 < x",
+  "secs": 21.801
+ },
+ "cond-c5": {
+  "id": "cond-c5",
+  "ok": true,
+  "goals": [
+   "0 <= x + 1",
+   "0 <= x - 1",
+   "x - 1 != 0"
+  ],
+  "message": null,
+  "output": "3 goals\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  x_gt1 : 1 < x\n  ============================\n  0 <= x + 1\n\ngoal 2 is:\n 0 <= x - 1\ngoal 3 is:\n x - 1 != 0\n3 goals\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  x_gt1 : 1 < x\n  ============================\n  0 <= x + 1\n\ngoal 2 is:\n 0 <= x - 1\ngoal 3 is:\n x - 1 != 0",
+  "secs": 22.578
+ },
+ "cond-l1": {
+  "id": "cond-l1",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 21.827
+ },
+ "cond-c8": {
+  "id": "cond-c8",
+  "ok": true,
+  "goals": [
+   "x != 0"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  h : x != 0\n  ============================\n  x != 0",
+  "secs": 23.719
+ },
+ "factor-f1": {
+  "id": "factor-f1",
+  "ok": true,
+  "goals": [
+   "1 <= x"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  h : 1 <= x\n  ============================\n  1 <= x\n1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  h : 1 <= x\n  ============================\n  1 <= x",
+  "secs": 17.863
+ },
+ "factor-g1": {
+  "id": "factor-g1",
+  "ok": true,
+  "goals": [
+   "-1 <= x"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  h : -1 <= x\n  ============================\n  -1 <= x\n1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  h : -1 <= x\n  ============================\n  -1 <= x",
+  "secs": 21.308
+ },
+ "factor-f3": {
+  "id": "factor-f3",
+  "ok": true,
+  "goals": [
+   "0 <= x + y",
+   "y <= x"
+  ],
+  "message": null,
+  "output": "2 goals\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  h1 : y <= x\n  h2 : 0 <= x + y\n  ============================\n  0 <= x + y\n\ngoal 2 is:\n y <= x\n2 goals\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  h1 : y <= x\n  h2 : 0 <= x + y\n  ============================\n  0 <= x + y\n\ngoal 2 is:\n y <= x",
+  "secs": 20.399
+ },
+ "factor-f6": {
+  "id": "factor-f6",
+  "ok": true,
+  "goals": [
+   "-1 <= x"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  h : -1 <= x\n  ============================\n  -1 <= x\n1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  h : -1 <= x\n  ============================\n  -1 <= x",
+  "secs": 21.963
+ },
+ "abs-a1": {
+  "id": "abs-a1",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "Finished transaction in 0.044 secs (0.04u,0.002s) (successful)\nNo more goals.",
+  "secs": 17.924
+ },
+ "abs-a5": {
+  "id": "abs-a5",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 18.326
+ },
+ "abs-o2": {
+  "id": "abs-o2",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 17.928
+ },
+ "abs-a9": {
+  "id": "abs-a9",
+  "ok": true,
+  "goals": [
+   "0 <= x"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  R : rcfType\n  x, y : R\n  h : 0 <= x\n  ============================\n  0 <= x\n1 goal\n  \n  R : rcfType\n  x, y : R\n  h : 0 <= x\n  ============================\n  0 <= x",
+  "secs": 19.612
+ },
+ "denest-d0": {
+  "id": "denest-d0",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "No more goals.",
+  "secs": 20.182
+ },
+ "denest-v0": {
+  "id": "denest-v0",
+  "ok": true,
+  "goals": [
+   "1 <= x"
+  ],
+  "message": null,
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  x, y : F\n  hx : 1 <= x\n  ============================\n  1 <= x",
+  "secs": 21.21
+ },
+ "unity-g3": {
+  "id": "unity-g3",
+  "ok": true,
+  "goals": [],
+  "message": null,
+  "output": "Finished transaction in 0.047 secs (0.043u,0.003s) (successful)\nNo more goals.",
+  "secs": 17.784
+ },
+ "unity-false": {
+  "id": "unity-false",
+  "ok": true,
+  "goals": [
+   "\\sqrt 7 = \\w_ 14 ^+ 21 + 2 * \\w_ 14 ^+ 25 + 2 * \\w_ 14 ^+ 9 + \\w_ 14"
+  ],
+  "message": "No applicable tactic.",
+  "output": "1 goal\n  \n  F : numFieldType\n  r : posroot F\n  w : negroot r\n  cy : cycroot w\n  cp : cycprim w\n  gs : gaussroot w\n  ============================\n  \\sqrt 7 = \\w_ 14 ^+ 21 + 2 * \\w_ 14 ^+ 25 + 2 * \\w_ 14 ^+ 9 + \\w_ 14",
+  "secs": 17.929
+ }
+}
