@@ -1,11 +1,13 @@
-% Test driver of nanoi (./testi.sh): test-driver.elpi's [one Name] and
-% [problems], path limit 12; [show Name] prints the certificate.
+% Test driver of nanoi (./testi.sh): test-driver.elpi's [one Name Budget]
+% and [problems], path limit 12; [show Name] prints the certificate.
 
 accumulate nanoi.
 accumulate problems-i.
 accumulate test-driver.
 
-proves F :- bound 12 ==> nanoi F _.
+proves F :-
+  (pi B K P A Pre Q QA XA C Qs Xs\ close B K P A Pre Q QA XA C Qs Xs :- not step, !, fail) ==>
+  bound 12 ==> nanoi F _.
 
 pred show list string.
 show [Name] :- problem Name _ F, nanoi F C, !, print C.

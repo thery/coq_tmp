@@ -1,11 +1,11 @@
-% Test driver of nano (./test.sh): test-driver.elpi's [one Name] and
-% [problems]; [show Name] prints the certificate.
+% Test driver of nano (./test.sh): test-driver.elpi's [one Name Budget]
+% and [problems]; [show Name] prints the certificate.
 
 accumulate nano.
 accumulate problems.
 accumulate test-driver.
 
-proves F :- nano F _.
+proves F :- (pi D P A C\ close D P A C :- not step, !, fail) ==> nano F _.
 
 pred show list string.
 show [Name] :- problem Name _ F, nano F C, !, print C.

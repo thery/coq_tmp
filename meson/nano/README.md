@@ -33,11 +33,26 @@ format and the results are in [doc/nano.typ](doc/nano.typ)
 ## Running
 
 ```
-./test.sh                 # every problem, 60 s each: name, verdict, seconds
-./test.sh p38 x06         # some problems
-TIMEOUT=600 ./test.sh p43 # another time limit
-./test.sh show p18        # the certificate of p18
+./test.sh                  # every problem: name, verdict, seconds, steps
+./test.sh p38 x06          # some problems
+BUDGET=30000000 ./test.sh p38  # another step budget (default 1000000)
+./test.sh show p18         # the certificate of p18
 ```
+
+**Step budgets, not time limits.** Each problem runs with a budget of
+steps (`BUDGET`, default 10^6; 0: none), a step being a literal the
+prover tries to close (test-driver.elpi): the same count on every
+machine, and the same in the prover and in its search alone (`SEARCH=1`
+gives the same counts on the 57 problems that end). A problem that
+reaches it is reported `BUDGET N`, not a verdict. A wall-clock cap (`CAP`,
+default 1800 s) only protects the machine: a run stopped by it is
+reported `CAP S (not a verdict)`. testi.sh works the same way.
+Results (25 December, this machine, not pinned): test.sh 57 ok and p38
+`BUDGET 1000000`, the same with `SEARCH=1` and the same step counts (at
+most 1,495 steps, p46); testi.sh 46 ok, the same with `SEARCH=1` and the
+same counts (at most 195, i08). p38 alone with a budget of 3·10^7 steps:
+still `BUDGET` (2,814 s, 22 MB); a larger budget would run over an hour
+here. Before the budgets, p38 was reported TIMEOUT at 60 s.
 
 From Elpi: `accumulate nano.` then `nano F C` (nanoCoP's `prove/2`,
 settings `[cut, comp 7]`) or `nano-set [reo 22, conj, cut] F C`.
@@ -104,7 +119,9 @@ either; the kernel checks the term); they are also translated into
 certificates of `ficheck` (`../MesonFICheck.v`, [toficheck.elpi](toficheck.elpi)),
 which proves the formula forced in every Kripke model with cumulative
 domains (`ficheck_sound`) and true in Prop (`ficheck_holds`), with the
-axiom `classic`.
+axiom `classic`: the tactic `nanoi_kripke` (`../MesonNanoIKripke.v`)
+does so on Rocq goals (Rocq checks the certificate by `vm_compute` of
+`ficheck`; `Print Assumptions` shows `classic` alone).
 Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 
 | file | content |
@@ -120,7 +137,7 @@ Design, deviations and measurements: [doc/nanoi.typ](doc/nanoi.typ).
 | [tunify-test.elpi](tunify-test.elpi) | T-string unification against Otten's `tunify` (solution counts) |
 | [index-test.elpi](index-test.elpi) | literal database on a large matrix (1374 literals): built and proved within 2 s (`elpi -exec main index-test.elpi`) |
 | [lemma-test.elpi](lemma-test.elpi) | lemmas met by `icheck`'s default order before the literal they reuse: each literal proved once (moved proof, `IBetaR`, `IBetaF`, `IBetaS`, `INth`) (`elpi -exec counts lemma-test.elpi`; `-exec rocq` prints the Rocq file) |
-| [../nanobench](../nanobench) | ILTP runs with Otten's 12-stage schedule (`runi.sh`), Rocq checks (`rocqi.sh`: propositional, icheckp; `rocqfo.sh`: the tactic `nanoi`; `rocqfi.sh`: ficheck), search fingerprint (`benchi.elpi`, `steps`), step-by-step comparison with nanoCoP-i (`tracei.sh`) |
+| [../nanobench](../nanobench) | ILTP runs with Otten's 12-stage schedule (`runi.sh`), Rocq checks (`rocqi.sh`: propositional, icheckp; `rocqfo.sh`: the tactic `nanoi`, or `nanoi_kripke` with `TACTIC=nanoi_kripke`; `rocqfi.sh`: ficheck on printed certificates), search fingerprint (`benchi.elpi`, `steps`), step-by-step comparison with nanoCoP-i (`tracei.sh`) |
 
 **Search alone.** [nanoi-search.elpi](nanoi-search.elpi) is nanoi without
 the certificate (answer: proved or not); as nanoCoP-i, the prove rules of
