@@ -290,8 +290,9 @@ out of <b>Run all</b>.</p>
 <h3>nano: Pelletier's problems and invalid formulas</h3>
 <p>Problems 1-46 of Pelletier's <i>Seventy-five problems for testing automatic theorem
 provers</i> (JAR 1986) and 12 invalid formulas, the file <code>problems.elpi</code> of
-nano. Problem 38 is not proved within 60 s by nano, nor by nanoCoP 2.0 with any of its
-settings (<code>meson/nano/doc/nano.typ</code>, "Tests and results").</p>
+nano. Problem 38 is not proved by nano within a budget of 3·10<sup>7</sup> steps (2,814 s;
+a step is a literal the prover tries to close), nor by nanoCoP 2.0 within 60 s with any
+of its settings (<code>meson/nano/README.md</code>).</p>
 <div class="gallery" data-gallery="nano" data-main="demo-nano.elpi" data-from="problems.elpi" data-prover="nano"></div>
 
 <h3>nano: a few TPTP problems</h3>
@@ -340,7 +341,7 @@ Kripke model; a constructive proof of finite-model completeness (after Hagemeier
 Kirst) then gives the formula in <code>Prop</code>:</p>
 <pre class="code" data-src="meson/MesonIConn.v:735-740"></pre>
 <pre class="code" data-src="meson/IPCFmp.v:412-418"></pre>
-<pre class="code" data-src="meson/MesonNanoI.v:51-53"></pre>
+<pre class="code" data-src="meson/MesonNanoI.v:56-58"></pre>
 <p><code>Print Assumptions</code>: closed, no axiom. Here is the whole way for problem
 i05, run in your browser by the translation <code>toicheck.elpi</code> of the project
 (as its <code>icheck-test.elpi</code> does for all 18 propositional theorems): the goal,
@@ -366,16 +367,28 @@ ILTP proofs does, <code>meson/README.md</code>).</p>
 <p>The second route checks nanoi's first-order certificate itself: the checker
 <code>ficheck</code> proves the formula forced in every Kripke model with cumulative
 domains, and so true in <code>Prop</code> (the model with one world). Its soundness
-proof uses <code>classic</code>; the checked formula is the one printed by the
-translation, with no tactic tying it to a Rocq goal (<code>meson/FO-CHECK.md</code>).</p>
-<pre class="code" data-src="meson/MesonFICheck.v:835-847,878-882"></pre>
+proof uses <code>classic</code>.</p>
+<pre class="code" data-src="meson/MesonFICheck.v:841-853,884-888"></pre>
+<p>The tactic <code>nanoi_kripke</code> (<code>meson/MesonNanoIKripke.v</code>) uses this
+checker on a Rocq goal. It reads the goal into a formula <code>g</code> and symbol tables
+<code>F</code>, <code>P</code>, as the tactic <code>nanoi</code> does, runs nanoi,
+translates the certificate (<code>nano/toficheck.elpi</code>) and closes the goal with
+this theorem, by <code>vm_compute</code> on <code>ficheck</code>:</p>
+<pre class="code" data-src="meson/MesonNanoIKripke.v:81-86"></pre>
+<p>The reading of the goal, the search and the translation are not checked; a mistake
+in them can only make the check fail. <code>Print Assumptions</code>: <code>classic</code>
+only, for each of the 13 lemmas of <code>meson/tests/NanoIKripke.v</code> (the 7 formulas
+of that file that are not intuitionistically valid are refused; <code>meson/FO-CHECK.md</code>), for example:</p>
+<pre class="code" data-src="meson/tests/NanoIKripke.v:85-90"></pre>
+<p>On the 153 ILTP problems of the results below, the tactic closes each lemma, with
+<code>classic</code> only (<code>nanobench/results/nanoi-fo-kripke.txt</code>, one run).</p>
 </section>
 
 <!-- ============================================================= RESULTS -->
 <section id="results">
 <h2>6. Results</h2>
 <p>Each figure below is counted from a results file of the meson project (branch
-nano-complete, commit 1868dcf0), named next to it, and on the set named there; the
+nano-complete, commit 5cbd79a2), named next to it, and on the set named there; the
 page's build recounts them (<code>tools/check-figures.mjs</code>). They are single runs
 on a shared machine, unless said otherwise.</p>
 <table class="figs">
@@ -387,11 +400,12 @@ on a shared machine, unless said otherwise.</p>
 <tr><td>nanoi proves, with nanoCoP-i's 12-stage schedule</td><td>a sample of 200 first-order ILTP v1.1.2 problems (171 theorems, 29 non-theorems)</td><td><span class="fig" data-check="iltp-proved">153</span> of 200; no non-theorem proved</td><td><code>nanobench/results/nanoi-fo-sample.txt</code></td></tr>
 <tr><td>proved in Rocq by the tactic <code>nanoi</code>, <code>Print Assumptions</code> closed</td><td>those 153 problems</td><td><span class="fig" data-check="rocqfo-closed">153</span> of 153</td><td><code>nanobench/results/nanoi-rocqfo-sample.txt</code></td></tr>
 <tr><td>Rocq accepts the <code>ficheck</code> certificate (axiom <code>classic</code>)</td><td>those 153 problems</td><td><span class="fig" data-check="ficheck-ok">153</span> of 153</td><td><code>nanobench/results/nanoi-fo-ficheck.txt</code></td></tr>
+<tr><td>proved in Rocq by the tactic <code>nanoi_kripke</code>, <code>Print Assumptions</code> <code>classic</code> only</td><td>those 153 problems</td><td><span class="fig" data-check="kripke-classic">153</span> of 153</td><td><code>nanobench/results/nanoi-fo-kripke.txt</code></td></tr>
 <tr><td>proved in Rocq from the <code>icheckp</code> certificate, <code>Print Assumptions</code> closed</td><td>the 21 propositional problems nanoi proves in a 40-problem ILTP sample</td><td><span class="fig" data-check="rocq21-closed">21</span> of 21</td><td><code>nanobench/results/nanoi-rocq-sample21.txt</code></td></tr>
 </tbody>
 </table>
 <p>The Pelletier tests of nano (45 of the 46 proved, all 12 invalid formulas refused,
-problem 38 not proved within 60 s) and the 46 tests of nanoi (all as expected) are
+problem 38 not proved within its step budget) and the 46 tests of nanoi (all as expected) are
 in the galleries above, and their native times in <code>assets/</code>.</p>
 </section>
 
@@ -431,7 +445,7 @@ clause (<code>meson/nano/doc/nanoi.typ</code>, "The extension clause").</p>
 <h2>Sources</h2>
 <ul>
   <li>nano, nanoi, their tests and the Rocq files: the meson project, branch
-    nano-complete, commit 1868dcf0; the page copies <code>meson/nano/*.elpi</code> and
+    nano-complete, commit 5cbd79a2; the page copies <code>meson/nano/*.elpi</code> and
     quotes the other files at that commit.</li>
   <li>Otten's provers: nanoCoP 2.0 and nanoCoP-i 2.0,
     <a href="http://www.leancop.de/nanocop/">leancop.de/nanocop</a>,

@@ -286,7 +286,7 @@ symb first : pstr -> next.                 % the same, and it is the first eleme
                                            % of the clause (its prefix)
 symb inside : pos -> level -> next.        % it is in this nested matrix
 
-% gr: the clause of the literal has no variable (Grnd, l. 112).
+% gr: the clause of the literal has no variable and no matrix (Grnd, l. 112).
 data grnd.
 symb gr, ng : grnd.
 
@@ -369,16 +369,16 @@ occurs-in Es (pv _ V) :- occurs V Es.
 
 % [with-index M G]: G with the facts [literal P K E] of the matrix M in
 % the context, in Otten's database order; K is the predicate symbol
-% (first-argument indexing, as Prolog's on lit/4). std.findall returns
+% (first-argument indexing, as Prolog's on lit/4).  std.findall returns
 % copies of its goal: the goal [leaf-in P E] does not hold the clauses Cs,
-% which [leaf-of Cs P E] would copy once per literal (time quadratic in the
-% size of the problem: 24 s for the 1428 literals of ALG200+1).
+% which [leaf-of Cs P E] would copy once per literal (quadratic time).
 pred with-index mtx, (pred).
 with-index M G :-
   clauses M Cs,
   ((pi P E\ leaf-in P E :- leaf-of Cs P E) ==> std.findall (leaf-in _ _) Ls),
   with-literals {std.rev Ls} G.
 
+% [leaf-in P E]: the goal of with-index's findall, [leaf-of Cs P E].
 pred leaf-in -> pol, abs entry.
 
 % [with-literals Ls G]: G with the literals Ls in the context; ==> puts a
@@ -615,6 +615,8 @@ start-clause M C :- setting scut, !, first-start M C, !.
 start-clause (split MC _) C :- !, std.mem MC C.
 start-clause (plain M) C :- std.mem M C0, positive C0 C.
 
+% [first-start M C]: the candidates for the start clause of scut, the
+% first one being taken.
 pred first-start mtx -> clause.
 first-start (split [C|_] _) C.
 first-start M C :- clauses M Cs, std.mem Cs C0, positive C0 C.
@@ -629,16 +631,20 @@ search Set N G :-
   new_safe S,
   ( with Set (hits S ==> path-limit {nat N} ==> G) ; next Set N S G ).
 
+% [next Set N S G]: the search at limit N ended without proof (flag S): the
+% next limit, or the complete search of comp.
 pred next list setting, int, safe, (pred).
 next Set N S G :- open_safe S [_|_], !, not (bound N),
   if (std.mem! Set (comp N)) (search [] 1 G) (N1 is N + 1, search Set N1 G).
 next Set _ _ G :- std.mem! Set (comp _), !, search [] 1 G.
 
+% [bound N]: the search stops at the path limit N (tests).
 pred bound -> int.
 
 % [path-limit B]: the start clause has B path extensions left (search).
 pred path-limit -> nat.
 
+% [nat N B]: B is N in unary.
 func nat int -> nat.
 nat 0 z :- !.
 nat N (s M) :- N1 is N - 1, nat N1 M.

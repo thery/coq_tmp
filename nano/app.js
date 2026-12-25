@@ -91,7 +91,7 @@ async function fillExcerpts() {
     if (!lines) { pre.textContent = `(no excerpt ${src})`; continue; }
     const file = src.replace(/:.*/, '');
     const hl = /\.pl$/.test(file) ? hlProlog : /\.v$/.test(file) ? hlRocq : hlElpi;
-    pre.innerHTML = lines.map(([n, t]) => `<span class="ln">${n || ''}</span>${n ? hl(t) : '<span class="c">' + t + '</span>'}`).join('\n');
+    pre.innerHTML = lines.map(([n, t]) => `<span class="line"><span class="ln">${n || ''}</span><span class="tx">${n ? hl(t) : '<span class="c">' + t + '</span>'}</span></span>`).join('');
     const where = file.replace(/^elpi\//, '').replace(/^otten\//, "Otten's ").replace(/^meson\//, 'meson/');
     const cap = h('div', { class: 'excerpt-cap' }, where + ', lines ' + src.replace(/^.*:/, '').replace(/,/g, ', '));
     if (/^elpi\//.test(file)) cap.append(' · ', h('a', { href: file, target: '_blank' }, 'whole file'));
