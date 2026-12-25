@@ -630,6 +630,25 @@ top.
 [..]`): its first-order level is many-sorted already (Elpi variables
 typed by Rocq).
 
+**Where the provers call it.** The three tactics share one first-order
+reification, `rq-rf` in
+[nanocheck/rocq-terms.elpi](nanocheck/rocq-terms.elpi) (each tactic
+gives its terms, `rq-mk-term`); with several sorts it asks
+prep/types.elpi for the guards of the quantifiers (`ts-guard-all`,
+`ts-guard-ex`). Apart from these guards, each prover calls the
+preprocessor in one place:
+- `meson`: `solve-goal-mono` (MesonFO.v), step 1 only;
+- `nano`: the section "the preprocessor" of MesonNano.v: `nano-prep`
+  (step 1 and the sorts of the goal) and `nano-prove-sorted` (step 2);
+- `nanoi`: `solve` (step 1) and, for several sorts, `ni-fo` with
+  [nanocheck/nanoi-sorts.elpi](nanocheck/nanoi-sorts.elpi) and
+  [nanocheck/nanoi-sorts-rebuild.elpi](nanocheck/nanoi-sorts-rebuild.elpi);
+- `nanoi_kripke`: `solve` (step 1) and the section "the preprocessor" of
+  MesonNanoIKripke.v (`kr-prove-sorted`, with nanoi-sorts.elpi).
+
+The cleaning of this code, and what is left (helpers of prep/ that
+the provers use), is in [CLEANING.md](CLEANING.md).
+
 **Step 1, monomorphisation** ([prep/mono.elpi](prep/mono.elpi),
 `prep-mono`, `prep-mono-facts`). A fact `forall (T : Type) .., B` or
 `forall (T : eqType) (x : T) .., B` (its first binders are sorts or are

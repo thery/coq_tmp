@@ -75,3 +75,22 @@ Not changed (listed for later):
   in a section "the preprocessor"); `solve` chooses between them.
 - Problem 8: MesonNanoIKripke.v imports MesonPrep.v instead of
   MesonNano.v.
+- README.md: "Where the provers call it", in the section on the
+  preprocessor.
+
+## Left for the separation of the preprocessor
+
+The provers still use a few helpers of prep/ for their own code; when
+prep/ becomes a tool of its own, these move to rocq-terms.elpi (prep/
+can then use them from there):
+- `prep-sort?` (prep/mono.elpi): nano's `solve` introduces the
+  variables over a sort first;
+- `ts-beta` and `ts-hd-types` (prep/types.elpi): nano's equality axioms
+  (`ts-beta`; `hd-types` in MesonNano.v is a copy of `ts-hd-types`);
+- `ts-constant-constructor` (prep/types.elpi): nano's `element`;
+- `ts-domain-clauses` (prep/types.elpi): the clauses `rq-domain D`.
+
+Similar but not shared: the equality axioms of meson (MesonFO.v: one
+polymorphic reflexivity and transitivity, the congruences of every
+symbol) and of nano (MesonNano.v: for each sort, over the symbols of the
+reified goal); sharing them would change the facts given to nano.
