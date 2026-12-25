@@ -1,8 +1,10 @@
 % prep/mono: monomorphisation of the facts given to a prover, the first
-% step of the preprocessor (prep/mono.elpi, then prep/types.elpi, then
-% the prover), shared by the tactics nano (MesonNano.v), nanoi
+% step of the preprocessor (prep/mono.elpi, then prep/ho.elpi, then
+% prep/types.elpi, then the prover; prep/ho.elpi's prep-problems runs
+% the first two), shared by the tactics nano (MesonNano.v), nanoi
 % (MesonNanoI.v), nanoi_kripke (MesonNanoIKripke.v) and meson (MesonFO.v,
-% tag [mono]), independent of the prover and of its reading of formulas.
+% tag [mono], this step alone), independent of the prover and of its
+% reading of formulas.
 %
 % Interface:
 %   [prep-mono Goal Hs Hs1 Ms]
@@ -21,9 +23,13 @@
 % again by Rocq with the proof of the goal.
 %
 % A fact [H : forall (p1 : T1) .. (pk : Tk), B] has type parameters when
-% its first binders are sorts ([A : Type]) or are used in the types of the
-% binders after them ([T : eqType] in [forall (T : eqType) (x : T), ..]: a
-% structure; also [n : nat] in [forall n (i : 'I_n), ..]).  A first-order
+% binders of its prefix of products are sorts ([A : Type]) or are used in
+% the types of the binders after them ([T : eqType] in [forall (T : eqType) (x : T), ..]: a
+% structure; also [n : nat] in [forall n (i : 'I_n), ..]); the binders
+% before them that are not parameters stay binders of the instances
+% ([cat_take_drop : forall (n0 : nat) (T : Type) (s : seq T), ..], the
+% order of the variables of its section, has the instance [fun n0 =>
+% cat_take_drop n0 nat]).  A first-order
 % prover reads formulas over fixed types, so such a fact is replaced by
 % its instances at the types of the problem (heuristic monomorphisation).
 %
@@ -70,17 +76,22 @@ prep-mono-max 200.
 
 % Shared with prep/types.elpi and the tactics that load the prep files.
 
+% A hole (an Elpi variable: the type parameter of an instance not yet
+% found) is never a proposition, a sort or a product: the tests below
+% must not instantiate it (Rocq's reduction would return the hole, and
+% the pattern would bind it).
+
 % [prep-is-prop A]: A is a proposition.
 pred prep-is-prop term.
-prep-is-prop A :- coq.typecheck A (sort prop) ok.
+prep-is-prop A :- not (var A), coq.typecheck A (sort prop) ok.
 
 % [prep-sort? T]: T is a sort (Prop, Type, ..).
 pred prep-sort? term.
-prep-sort? T :- coq.reduction.lazy.whd T (sort _).
+prep-sort? T :- not (var T), coq.reduction.lazy.whd T (sort _).
 
 % [mono-sort? T]: T is a sort other than Prop, SProp.
 pred mono-sort? term.
-mono-sort? T :- coq.reduction.lazy.whd T (sort S), not (S = prop ; S = sprop).
+mono-sort? T :- not (var T), coq.reduction.lazy.whd T (sort S), not (S = prop ; S = sprop).
 
 % [prep-mono-param? T B]: the binder [x : T] in front of [B x] is a type
 % parameter: T is a sort (not Prop), or x occurs in the type of a binder
@@ -90,18 +101,30 @@ prep-mono-param? T _ :- mono-sort? T, !.
 prep-mono-param? T B :- not (prep-is-prop T), @pi-decl `x` T x\ mono-in-binder x (B x).
 
 pred mono-in-binder term, term.
-mono-in-binder X P :- coq.reduction.lazy.whd P (prod N A B),
+mono-in-binder X P :- not (var P), coq.reduction.lazy.whd P (prod N A B),
   if (occurs X A, not (prep-is-prop A)) true (@pi-decl N A y\ mono-in-binder X (B y)).
 
-% [mono-poly? S]: the statement S has type parameters.
+% [mono-poly? S]: the statement S has type parameters: a binder of the
+% prefix of products of S (not a premise in Prop) is a type parameter
+% ([cat_take_drop : forall (n0 : nat) (T : Type) (s : seq T), ..], the
+% order of the variables of its section).
 pred mono-poly? term.
-mono-poly? (prod _ T B) :- prep-mono-param? T B.
+mono-poly? (prod _ T B) :- prep-mono-param? T B, !.
+mono-poly? (prod N T B) :- not (prep-is-prop T), @pi-decl N T x\ mono-poly? (B x).
 
 % [mono-open H S HX]: HX is H applied to holes for its type parameters
-% (S its statement).
+% (S its statement); the binders before a type parameter that are not
+% parameters stay binders: [fun n0 => H n0 ?T], the holes taken from a
+% list made outside the binders (a hole does not depend on n0).
 pred mono-open term, term -> term.
-mono-open H (prod _ T B) HX :- prep-mono-param? T B, !, coq.mk-app H [X] HX1, mono-open HX1 (B X) HX.
-mono-open H _ H.
+mono-open H S HX :- mono-open-in H S _ HX.
+
+pred mono-open-in term, term, list term -> term.
+mono-open-in H (prod _ T B) Vs HX :- prep-mono-param? T B, !, Vs = [X|Vs1],
+  coq.mk-app H [X] HX1, mono-open-in HX1 (B X) Vs1 HX.
+mono-open-in H (prod N T B) Vs (fun N T HX) :- not (prep-is-prop T), mono-poly? (prod N T B), !,
+  @pi-decl N T x\ sigma Hx\ coq.mk-app H [x] Hx, mono-open-in Hx (B x) Vs (HX x).
+mono-open-in H _ _ H.
 
 % ---------------------------------------------------------------- symbols
 
@@ -136,7 +159,7 @@ mono-binder Bs A L0 L :- mono-add-type Bs A L0 L.
 % binders after them), Rest the others.
 pred mono-npars term, list term -> list term, list term.
 mono-npars _ [] [] [] :- !.
-mono-npars Ty [A|As] [A|Ps] Rest :- coq.reduction.lazy.whd Ty (prod _ T B),
+mono-npars Ty [A|As] [A|Ps] Rest :- not (var Ty), coq.reduction.lazy.whd Ty (prod _ T B),
   prep-mono-param? T B, !, mono-npars (B A) As Ps Rest.
 mono-npars _ As [] As.
 
