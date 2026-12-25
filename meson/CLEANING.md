@@ -177,3 +177,8 @@ choice to make; 5: see the end).
   with `icheckp_fsem`, IPCFmp.v). tests/*.v: same outputs (the
   propositional goals of tests/NanoI.v proved, `Print Assumptions`
   closed). Measures: below.
+- 1 (and 4), nano: one route, the reading in the sum of the sorts, for
+  every goal (one sort with an element known included: it has no guard,
+  its symbols read their arguments through `cast`). Removed from
+  MesonNano.v: `element`, `nano-prove` and the choice in `solve`.
+  tests/*.v: same outputs.

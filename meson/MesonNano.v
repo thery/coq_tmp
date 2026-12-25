@@ -2,34 +2,30 @@
    nano/nano.elpi) on a first-order Rocq goal, its certificate
    checked by Rocq with [fcheck] (MesonFCheck.v).  Step 3 of FO-CHECK.md.
 
-   The goal (with the facts given to the tactic as premises) is reified
-   into a formula [g] of [xform] (the connectives of Rocq: also ¬, ⇔, ⊤,
-   ⊥) and an interpretation: a domain [D] (the type of the quantified
-   variables), an element [d0] (of the context, a constant of the goal or
-   a constructor without argument),
-   tables [F] and [P] of the function and predicate symbols.  The goal is
-   [xholds d0 F P [::] g] up to conversion.  [nanof] reads [g] as nano
-   reads its input (¬A is A ⇒ ⊥, A ⇔ B is (A ⇒ B) ∧ (B ⇒ A), ⊤ and ⊥ are
-   formulas over two atoms [kt], [kf]); [nanof_sound] gives [g] from a
-   certificate that [fcheck] accepts for [nanof kt kf g].
-
-   Several types (sorts) [S i] (the reading: prep/types.elpi): the domain
-   is [{i & S i}]; a sort with an element known has no guard (its symbols
-   read their arguments through [cast]), the quantifiers over the others
-   are guarded by the predicate "of sort i" ([relm]), and the function
-   symbols into them have typing axioms, premises proved by [erefl];
-   [nanom_sound] gives the many-sorted meaning [sholds] of [g] from a
-   certificate for [relm g] when [g] is well sorted ([wsf], computed).
-   The same reading is used when no element of the only type is known
-   (the sort [unit] is added).  ([relf], all sorts guarded, is the
-   reading of nanoi: MesonNanoI.v.)
+   The goal (with the facts given to the tactic as premises) is read in
+   the sum [{i & S i}] of its types (sorts) [S i], one type included (the
+   reading: prep/types.elpi): it is reified into a formula [g] of [xform]
+   (the connectives of Rocq: also ¬, ⇔, ⊤, ⊥) and tables of the function
+   and predicate symbols.  A sort with an element known (in the context,
+   a constant of the goal, a constructor without argument) has no guard
+   (its symbols read their arguments through [cast]), the quantifiers
+   over the others are guarded by the predicate "of sort i" ([relm]), and
+   the function symbols into them have typing axioms, premises proved by
+   [erefl]; if no sort has an element known, the sort [unit] is added.
+   [nanof] reads a formula as nano reads its input (¬A is A ⇒ ⊥, A ⇔ B is
+   (A ⇒ B) ∧ (B ⇒ A), ⊤ and ⊥ are formulas over two atoms [kt], [kf]);
+   [nanof_sound] gives a formula from a certificate that [fcheck] accepts
+   for its reading, and [nanom_sound] gives the many-sorted meaning
+   [sholds] of [g] from a certificate for [relm g] when [g] is well sorted
+   ([wsf], computed).  ([relf], all sorts guarded, is the reading of
+   nanoi: MesonNanoI.v.)
    Equality on a sort: the equality axioms (reflexivity, symmetry and
    transitivity, congruences) are premises, Rocq lemmas with their
    proofs, as in [meson].
 
-   What the kernel checks: the conversion of the goal with
-   [xholds d0 F P [::] g], [fcheck] (by [vm_compute]), the proofs of
-   [nanof_sound] and [fcheck_sound].  Axiom: [classic] (in
+   What the kernel checks: the conversion of the goal with its
+   many-sorted meaning, [wsf] and [fcheck] (by [vm_compute]), the proofs
+   of [nanom_sound], [relm_agree], [nanof_sound] and [fcheck_sound].  Axiom: [classic] (in
    [fcheck_sound]).  Nothing of the Elpi side is trusted: the reification,
    nano's search and the translation of its certificate only propose the
    proof term. *)
@@ -133,14 +129,6 @@ pred kindex list string, string -> term.
 kindex Ps S K :- rq-index Ps S 0 I, !, rq-nat I K.
 kindex _ _ {{ O }}.
 
-% [element Ctx D Fs X]: X is an element of D: a variable of type D of the
-% context (or of the section), or a constant of the goal (a function
-% symbol of Fs without argument in the domain).
-pred element goal-ctx, term, list rsym -> term.
-element _ {{ unit }} _ {{ tt }} :- !.
-element Ctx D _ X :- rq-ctx-element Ctx D X, !.
-element _ _ Fs X :- std.mem Fs (rsym X 0), !.
-element _ D _ X :- ts-constant-constructor D X.
 
 % --------------------------------------------------------- equality axioms
 
@@ -220,9 +208,8 @@ intro-solve A (goal _ _ _ _ Args as G) GL :-
   coq.ltac.open solve G2 GL.
 
 % The facts and the sorts Ds of the goal given by the preprocessor
-% (nano-prep), the equality axioms added, then: one sort with an element
-% known, nano-prove; otherwise nano-prove-sorted, the reading in the sum
-% of the sorts.
+% (nano-prep), the equality axioms added, then nano-prove-sorted, the
+% reading in the sum of the sorts (one sort included).
 solve (goal _ _ Ty _ _ as G) GL :-
   coq.reduction.lazy.whd Ty (prod _ A _), prep-sort? A, !, intro-solve A G GL.
 solve (goal Ctx _ Ty _ Args as G) GL :-
@@ -235,8 +222,7 @@ solve (goal Ctx _ Ty _ Args as G) GL :-
   all-eq-axioms Ds PSyms0 FSyms0 Axs,
   std.map Axs (p\ h\ p = pr h _) EHs, std.map Axs (p\ a\ p = pr _ a) EAs,
   std.append Hs0 EHs Hs, std.append As0 EAs As,
-  if (Ds = [D], element Ctx D FSyms0 D0) (nano-prove G D D0 Hs As GL)
-     (nano-prove-sorted G Ds FSyms0 Hs As GL).
+  nano-prove-sorted G Ds FSyms0 Hs As GL.
 
 % [nano-refine P G GL]: the goal G refined by the proof term P, an error
 % (with Rocq's diagnostic) if it does not typecheck or does not prove G.
@@ -257,19 +243,6 @@ nano-search F Ps Fs OT CT KT KF :-
   std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
   std.assert! (rq-list {{ pos }} rq-pos O OT, rfc Objs T CT) "nano: internal error (rcert)",
   kindex Ps "true___" KT, kindex Ps "false___" KF.
-
-% [nano-prove G D D0 Hs As GL]: G proved by nano with the facts Hs (of
-% statements As), D the domain and D0 an element (nanof_sound).
-pred nano-prove goal, term, term, list term, list term -> list sealed-goal.
-nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
-  rq-premises As Ty Form,
-  (rq-domain D => rq-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
-  nano-search F Ps Fs OT CT KT KF,
-  std.assert! (rq-x [] F Ps Fs X) "nano: internal error (rq-x)",
-  std.assert! (rq-table D D0 {{ Prop }} {{ fun _ : seq lp:D => True }} PSyms "p:" Ps PT,
-    rq-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT) "nano: internal error (rq-table)",
-  coq.mk-app {{ @nanof_sound lp:KT lp:KF lp:X lp:OT lp:CT _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
-  nano-refine P G GL.
 
 % ------------------------------------------------------ the preprocessor
 
