@@ -4,7 +4,7 @@
 // Elpi is the API of the npm package elpi-webrunner (elpi-webrunner/elpi-api.js,
 // WebAssembly inlined, or web_api.bc.js next to it when WebAssembly cannot be used).
 self.elpiApiUrl = new URL('elpi-webrunner/elpi-api.js', self.location.href).href;
-importScripts('elpi-webrunner/elpi-api.js', 'runner.js?v=c6210f3731');
+importScripts('elpi-webrunner/elpi-api.js', 'runner.js?v=e5a70a4140');
 const get = f => fetch('elpi/' + f).then(r => { if (!r.ok) throw new Error('cannot load elpi/' + f); return r.text(); });
 const t0 = performance.now();
 const ready = HRunner.init(elpiApi.load, get).then(
@@ -13,6 +13,6 @@ const ready = HRunner.init(elpiApi.load, get).then(
 onmessage = async ev => {
   await ready;
   const { id, main, goal } = ev.data;
-  try { postMessage({ id, ...HRunner.run(main, goal) }); }
-  catch (e) { postMessage({ id, ok: false, out: '', err: '', msg: String(e.message || e), answer: '', ms: 0 }); }
+  try { postMessage({ id, ...HRunner.judge(HRunner.run(main, goal)) }); }
+  catch (e) { postMessage({ id, ok: false, out: '', err: '', msg: String(e.message || e), answer: '', ms: 0, bindings: [], verdict: null, correct: false }); }
 };

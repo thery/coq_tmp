@@ -8,8 +8,8 @@
 <link rel="preload" href="fonts/NotoSerif-VF.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="fonts/NotoSans-VF.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233b4cca%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22serif%22%3E%CE%BB%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=c6210f3731">
-<script type="module" src="app.js?v=c6210f3731"></script>
+<link rel="stylesheet" href="style.css?v=e5a70a4140">
+<script type="module" src="app.js?v=e5a70a4140"></script>
 </head>
 <body>
 
@@ -340,7 +340,7 @@
   <p>The types of terms and formulas are declared once. <code>data</code> declares a type; <code>symb</code> declares a constructor, and its type after the colon. The quantifiers <code>all</code> and <code>ex</code> take a function of type <code>term -&gt; form</code>:</p>
 <pre class="elpi" data-src="formulas.elpi:12-24"></pre>
   <p>The parser reads text such as <code>forall x. P(x)</code>, cut into a list of words. The clause below handles the variable names after a quantifier. Its arguments: Q is the quantifier (<code>all</code> or <code>ex</code>); E is the list of names already bound, each as <code>bnd Name Constant</code>; <code>[X|I]</code> is the input, whose first word X is a variable name; O is the input left at the end; <code>Q G</code> is the formula read. The clause makes a new constant x with <code>pi</code>, adds <code>bnd X x</code> to E, and reads the rest. The body read for this x is <code>G x</code>, so G is the body as a function of x. On <code>forall x. P(x)</code>, G is <code>x\ atom "P" [x]</code>.</p>
-<pre class="elpi" data-src="formulas.elpi:145"></pre>
+<pre class="elpi" data-src="formulas.elpi:163"></pre>
   <p>An opening parenthesis may start a term, as in (x + 1) &lt; y, or a formula, as in (p ∧ q). The parser has one clause for each case. If the first clause fails, backtracking tries the second one. The printer gives the bound variables the names x1, x2… in order of depth: entering a quantifier, it adds a local fact such as <code>name-of x "x1"</code> with <code>==&gt;</code>.</p>
   <div class="runner" data-main="tour.elpi"><textarea>F = {parse "∀x. ∃y. x < y ⇒ P(f(x), y)"}, print {pp F}</textarea></div>
   <p class="explain">The answer F is the Elpi term, <code>all c0 \ ex c1 \ …</code>, where c0 and c1 are the bound variables. The printed line is the same formula in Harrison's ASCII notation, with the names x1 and x2 for the bound variables.</p>
@@ -908,7 +908,7 @@
 <pre class="elpi" data-src="tableaux.elpi:69-73"></pre>
   <div class="runner" data-main="tableaux-examples.elpi"><textarea>proved-by tab "(∀x. P(x) ∨ Q(x)) ⇒ ∃x. P(x) ∨ Q(x)"</textarea></div>
   <p class="explain"><code>proved-by tab</code> reads the formula F and runs <code>tab F N</code>, which proves F and gives N, the number of ∀ rules used: 2, as in the drawing. The file also has Prawitz's procedure, an older method: it makes more and more copies of the formula, and looks for one unifier that makes them contradictory.</p>
-  <div class="examples" data-file="tableaux" data-nojs="splittab p55|tab p55" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="Problems from Pelletier's list and others, proved by tableaux. <code>prawitz</code> prints the number of copies of the formula it needed; <code>tab</code> prints the bound on ∀ rules that was enough; <code>splittab</code> first splits the negation into parts, each refuted on its own."></div>
+  <div class="examples" data-file="tableaux" data-intro="Problems from Pelletier's list and others, proved by tableaux. <code>prawitz</code> prints the number of copies of the formula it needed; <code>tab</code> prints the bound on ∀ rules that was enough; <code>splittab</code> first splits the negation into parts, each refuted on its own."></div>
   <details class="src" data-file="tableaux.elpi"></details>
 </section>
 
@@ -1039,7 +1039,7 @@ elpi-prolog Rs G E2, show-equations "Elpi itself" E2</textarea></div>
   <p>Clause 1 fails when the budget is used up. Clause 2 fails when the goal G is the same as one of its ancestors: that path would go round in a loop. Clause 3 is the ancestor rule: G is proved if an ancestor A is its opposite, after unification (<code>complementary G A</code>). Clause 4 is a Prolog step: take a rule <code>contra G Asms K</code>, take K from the budget (one unit for each condition), add G as an ancestor, and prove the conditions Asms. <code>mexpands</code> proves a list of goals, sharing the budget between the two halves of the list.</p>
   <div class="runner" data-main="meson-examples.elpi"><textarea>proved-by meson "(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)"</textarea></div>
   <p class="explain"><code>proved-by meson</code> reads the formula F and runs <code>meson F Ns</code>, which proves F. The negation of F may split into several independent parts, each refuted on its own; Ns lists, for each part, the smallest budget (depth) that is enough to refute it. Here there is one part, refuted with a budget of 2.</p>
-  <div class="examples" data-file="meson" data-nojs="meson p55" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="Problems proved by MESON (model elimination). Each example prints, for each part of its negation, the size of the proof that refutes it."></div>
+  <div class="examples" data-file="meson" data-intro="Problems proved by MESON (model elimination). Each example prints, for each part of its negation, the size of the proof that refutes it."></div>
   <details class="src" data-file="meson.elpi"></details>
 </section>
 
@@ -1438,7 +1438,7 @@ print {pp {integer-qelim {parse "∃x. 2 * x = y + 1"}}}</textarea></div>
   <p>A case split runs the two goals Kz and Kn, each under its own assumption, and joins the two results.</p>
 <pre class="elpi" data-src="complex.elpi:172-175"></pre>
   <div class="runner" data-main="complex-examples.elpi"><textarea>print {pp {complex-qelim {parse "∀a x. a^2 = 2 ∧ x^2 + a * x + 1 = 0 ⇒ x^4 + c = 0"}}}</textarea></div>
-  <div class="examples" data-file="complex" data-nojs="complex_qelim 31|complex_qelim 42|complex_qelim 55|complex_qelim 61|polytest 2|polytest 4" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-nobrowser="polytest 7" data-why="its formula, a long sum of squares, makes Elpi go deeper than the call stack that a browser gives to a page (the error: Maximum call stack size exceeded in WebAssembly, Stack overflow in JavaScript). Elpi on a computer gives the expected result, in 0.8 s." data-intro="The examples of complex.ml: formulas about complex numbers, each with the formula without quantifiers that it is equivalent to; polytest checks identities of polynomials; the last two (big 1 and big 3) need numbers of 72 and 67 bits, past even the 63 bits of Elpi on a computer, computed exactly with the big integers of chapter 26."></div>
+  <div class="examples" data-file="complex" data-nojs="complex_qelim 31|complex_qelim 42" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="The examples of complex.ml: formulas about complex numbers, each with the formula without quantifiers that it is equivalent to; polytest checks identities of polynomials; the last two (big 1 and big 3) need numbers of 72 and 67 bits, past even the 63 bits of Elpi on a computer, computed exactly with the big integers of chapter 26."></div>
   <details class="src" data-file="complex.elpi"></details>
 </section>
 

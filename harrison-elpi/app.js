@@ -3,9 +3,9 @@
 // fresh one is started (it reloads the Elpi files, about a second).
 // The query boxes are Monaco editors (monaco/monaco.js, loaded after the page:
 // until then they are plain text areas), checked by Elpi's language server (lsp.js).
-import { highlight, withLines } from './hl.js?v=c6210f3731';
-import { buildTrees, stepper } from './draw.js?v=c6210f3731';
-import * as lsp from './lsp.js?v=c6210f3731';
+import { highlight, withLines } from './hl.js?v=e5a70a4140';
+import { buildTrees, stepper } from './draw.js?v=e5a70a4140';
+import * as lsp from './lsp.js?v=e5a70a4140';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -33,7 +33,7 @@ function setStatus(text, cls) {
 let worker, ready, nextId = 1, current = null;
 const queue = [];
 function startWorker() {
-  worker = new Worker('worker.js?v=c6210f3731');
+  worker = new Worker('worker.js?v=e5a70a4140');
   setStatus('Starting Elpi (WebAssembly)…', 'busy');
   ready = new Promise((res, rej) => {
     worker.onmessage = ev => {
@@ -73,21 +73,22 @@ startWorker();
 
 // --------------------------------------------------------------- runners
 // The result panel: what the query printed comes first, then the answer (the
-// values of its variables), then a small status line. For a test example
-// (check = true) the printed lines are the result, the answer is folded, and
-// the status says whether the result is the expected one written in the goal.
+// values of its variables), then a small status line. For a gallery example run
+// as shown (ex), the values are those of its query, and the status line is the
+// mark in words (verdict): whether they are Harrison's results.
 // The status is also in data-status (success, failure, error, stopped).
-function showResult(box, r, check) {
+function showResult(box, r, ex) {
   let status, cls, mark;
   if (r.stopped) { status = 'stopped'; cls = 'err'; mark = r.msg || 'stopped'; }
   else if (r.msg && !r.ok) { status = 'error'; cls = 'err'; mark = 'error'; }
+  else if (ex) { const v = verdict(r, ex); status = v.ok ? 'success' : 'failure'; cls = v.ok ? 'ok' : 'no'; mark = v.text; }
   else if (r.ok) { status = 'success'; cls = 'ok'; mark = '✓ success'; }
-  else { status = 'failure'; cls = 'no'; mark = check ? '✗ not the expected result' : 'no solution'; }
+  else { status = 'failure'; cls = 'no'; mark = 'no solution'; }
   let h = '';
-  if (r.out) h += `<pre class="out">${esc(r.out.trimEnd())}</pre>`;
-  if (!r.stopped && !r.msg && !r.ok && !check) h += `<div class="note">The query has no solution: Elpi tried every possibility.</div>`;
-  if (r.answer) h += check ? `<details class="ansd"><summary>values of the goal's variables</summary><pre class="ans">${esc(r.answer.trimEnd())}</pre></details>`
-                           : `<pre class="ans">${esc(r.answer.trimEnd())}</pre>`;
+  if (r.out && r.out.trim()) h += `<pre class="out">${esc(r.out.trimEnd())}</pre>`;
+  if (!r.stopped && !r.msg && !r.ok) h += `<div class="note">The query has no solution: Elpi tried every possibility.</div>`;
+  const ans = ex ? (r.bindings || []).join("\n") : r.answer;
+  if (ans) h += `<pre class="ans">${esc(ans.trimEnd())}</pre>`;
   if (r.msg && !r.stopped) h += `<pre class="msg">${esc(r.msg)}</pre>`;
   if (r.err && !r.ok) h += `<pre class="msg">${esc(r.err.trimEnd())}</pre>`;
   h += `<div class="head"><span class="chip ${cls}">${esc(mark)}</span>`;
@@ -100,7 +101,7 @@ function showResult(box, r, check) {
 
 function makeRunner(el) {
   const main = el.dataset.main, ta = $('textarea', el) || document.createElement('textarea');
-  // a test example of a chapter gallery: its expected result is written in the goal
+  // a test example of a chapter gallery
   const check = el.dataset.title === "Example";
   // the page's own queries print formulas with symbols (pp-unicode, see formulas.elpi); the test
   // examples keep Harrison's ASCII, since their expected results are those of his OCaml code
@@ -116,7 +117,7 @@ function makeRunner(el) {
   if (!ta.parentNode) el.append(ta);
   const box = document.createElement('div'); box.className = 'result'; el.append(box);
   const runB = $('.run', bar), stopB = $('.stop', bar);
-  let busy = false, editor = null;
+  let busy = false, editor = null, example = null;
   const value = () => editor ? editor.getValue() : ta.value;
   async function run(limit) {
     if (busy) return null;
@@ -124,8 +125,11 @@ function makeRunner(el) {
     busy = true; runB.disabled = true; stopB.disabled = false;
     box.innerHTML = `<div class="head"><span class="chip wait">waiting</span></div>`; box.classList.add('show');
     const goal = value().trim().replace(/\.$/, '');
-    const r = await query(main, unicode ? `pp-unicode => (${goal})` : goal, () => { box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; }, limit);
-    showResult(box, r, check);
+    // a gallery example, as shown: its run goal (the query, then the comparison with the expected values)
+    const ex = example && goal === example.query.trim() ? example : null;
+    const r = await query(main, ex ? ex.run : unicode ? `pp-unicode => (${goal})` : goal, () => { box.innerHTML = `<div class="head"><span class="chip wait">running…</span></div>`; }, limit);
+    if (!ex && check) r.edited = true;
+    showResult(box, r, ex);
     busy = false; runB.disabled = false; stopB.disabled = true;
     return r;
   }
@@ -159,7 +163,7 @@ function makeRunner(el) {
     editor.onDidChangeModelContent(() => checker.update(editor.getValue()));
     editor.onDidFocusEditorText(() => checker.update(editor.getValue()));
   });
-  const set = g => { if (editor) editor.setValue(g); else { ta.value = g; fit(); } };
+  const set = (g, e = null) => { example = e; if (editor) editor.setValue(g); else { ta.value = g; fit(); } };
   el._runner = { run, set, value, box };
   return el._runner;
 }
@@ -295,34 +299,28 @@ const monacoReady = (async () => {
 // ------------------------------------------------------------- examples
 let EXAMPLES;
 const secs = t => t < 10 ? t.toFixed(1) + " s" : t < 120 ? Math.round(t) + " s" : (t / 60).toFixed(1) + " min";
-// What a run computed, for the line of a test example: its printed lines without
-// those that only repeat the question (the input, the problem, the rules, the
-// timings, the progress of the searches; after a header that ends with ":", the
-// indented lines that follow it), and without the label of "LABEL : VALUE" (tt
-// and ff become true and false); if it
-// printed nothing, the values of its variables, or "yes" when it succeeded. The
-// expected result of Harrison's programs is in the query, never shown here.
-const echo = /^\s*(time\b|time of\b|\*\*\* |Input( equations)?:|Problem |Formula:|Clause:|Symbol |Equations assumed:|Goal:|Rules\b|Term:|Unify:|[pq]: |Order of the symbols:|\d+ basis elements and \d+ pairs$)/;
-function computed(r) {
-  if (r.stopped) return r.msg || "stopped";
-  if (r.msg && !r.ok) return r.msg;
-  const lines = [];
-  let block = false;
-  for (const l of (r.out || "").split("\n")) {
-    if (!l.trim() || block && /^\s/.test(l)) continue;
-    block = echo.test(l) && /:\s*$/.test(l);
-    if (!echo.test(l) && !/^[^:]* :$/.test(l.trim())) lines.push(l.trim().replace(/^[^:]* : /, ""));
-  }
-  if (lines.length === 1 && /^(tt|ff)$/.test(lines[0])) return lines[0] === "tt" ? "true" : "false";
-  return lines.length ? lines.join("\n") : (r.answer || "").trim() || (r.ok ? "yes" : "no solution");
+// The words of the mark of a gallery query, after its run (r judged by
+// HRunner.judge): the comparison of the values of its variables with the
+// expected ones (Harrison's results, e.expect), which the page makes after the query.
+function verdict(r, e) {
+  if (r.stopped) return { ok: false, text: r.msg || "stopped" };
+  if (r.correct) return { ok: true, text: "✓ succeeds, the answer is correct" };
+  if (r.msg) return { ok: false, text: "✗ error" };
+  if (r.verdict === "wrong") return { ok: false, text: "✗ wrong answer, expected " + e.expect };
+  if (r.verdict === "unbound") return { ok: false, text: "✗ succeeds, without a value for a variable" };
+  return { ok: false, text: "✗ fails" };
 }
+// The values of the variables of a gallery query, as Prolog shows them ("true" when it has none).
+const values = r => r.bindings.length ? r.bindings.join(",  ") : r.ok ? "true" : "";
 // The gallery of the test examples of a file: one line per example, with its
-// question in plain words (q, from assets/questions.json; why, a sentence on what
-// it shows, for some) and, once it has run, what the run computed, then its mark:
-// ✓ success when the result is the one of Harrison's programs, which the query
-// checks. A click on a line runs it in the box under the list, which shows the
-// whole output and the Elpi query (it can be changed and run again); the box is
-// hidden until then, since the query contains the expected result. An example that
+// query in Prolog style (tools/queries.mjs: the results are variables) and,
+// once it has run, the values of its variables, then the mark in words: the
+// page compares the values with Harrison's results (kept in data/examples.json,
+// the expected values of the test), after the query. The question in plain
+// words (q, from assets/questions.json; why, a sentence on what it shows, for
+// some) is only the title of the line (on hover).
+// A click on a line runs it in the box under the list, which shows the whole
+// output and the query (it can be changed and run again). An example that
 // takes more than SLOW seconds natively (Elpi compiled, data/examples.json from the
 // logs of the tests) is shown in red with that time, and Run all leaves it out: in
 // the browser it is several times slower. A click shows a warning and a "Run
@@ -341,14 +339,14 @@ async function examples(el) {
   const slow = list.filter(isSlow).length, notRun = slow + nob.size;
   el.innerHTML = `<div class="eh"><h4>All ${list.length} test examples</h4><span class="score"></span><span class="sp"></span>` +
     `<button class="iconbtn runall">Run all</button></div>` +
-    `<p class="explain">${el.dataset.intro} Each line asks a question; run it (click it, or <b>Run all</b>) to see what Elpi computes. ✓ success means that it is the result of Harrison\x27s programs, which the query checks. A click also opens the example in a box under the list, with its whole output and its query, which you can change and run again.` +
+    `<p class="explain">${el.dataset.intro} Each line is the Elpi query of an example, its results as variables; run it (click it, or <b>Run all</b>) to see their values after the query. Then the page compares them with the results of Harrison\x27s programs: <i>✓ succeeds, the answer is correct</i>, or <i>✗ wrong answer</i> with the expected values, or <i>✗ fails</i> when the query has no solution. A click also opens the example in a box under the list, with what it printed, which you can change and run again.` +
     (slow ? ` <span class="slowrule">${slow === 1 ? "One example, in red, takes" : `${slow} examples, in red, take`} more than ${SLOW} s natively (compiled Elpi; the time is on the line). In the browser they would take several times longer, so <b>Run all</b> leaves them out; click one, then run it anyway if you wish.</span>` : "") +
     [...new Set(list.filter(isNob).map(why))].map(w => { const k = list.filter(e => isNob(e) && why(e) === w).length;
       return ` <span class="slowrule">${k === 1 ? "One example, in red, does" : `${k} examples, in red, do`} not run here: ${w} <b>Run all</b> leaves ${k === 1 ? "it" : "them"} out.</span>`; }).join("") +
     `</p><div class="exlist ${list.length > 12 ? "long" : ""}"></div>` +
     `<div class="runner" data-main="${main}" data-title="Example" hidden><textarea></textarea></div>`;
   const lines = $(".exlist", el), rb = $(".runner", el), r = makeRunner(rb), score = $(".score", el);
-  r.set(list[0].goal);
+  r.set(list[0].query);
   function warn(e) {
     r.box.innerHTML = isNob(e) ? `<div class="note slownote">This example does not run here: ${why(e)} <button class="iconbtn anyway">Run anyway</button></div>` :
       `<div class="note slownote">This example takes ${secs(e.native)} natively (compiled Elpi). In the browser it is several times slower: it may take minutes, and the page waits for it (up to ${LONG_LIMIT / 60000} minutes; Stop ends it). <button class="iconbtn anyway">Run anyway</button></div>`;
@@ -358,31 +356,33 @@ async function examples(el) {
   const rows = list.map(e => {
     const row = document.createElement("div");
     row.className = "ex" + (left(e) ? " slow" : ""); row.dataset.name = e.name;
-    row.innerHTML = `<span class="exq"></span><span class="exr"></span><span class="exm"></span>` + (e.why ? `<span class="exwhy"></span>` : "");
-    $(".exq", row).textContent = e.q || e.name;
-    if (e.why) $(".exwhy", row).textContent = e.why;
-    row.title = `${e.name}: click to run it`;
+    row.innerHTML = `<code class="exq"></code><span class="exr"></span><span class="exm"></span>`;
+    $(".exq", row).textContent = e.query;
+    row.title = [e.name + ": click to run it", e.q, e.why].filter(Boolean).join("\n");
     if (isSlow(e)) $(".exm", row).innerHTML = `<span class="nt">${secs(e.native)} natively</span>`;
     if (isNob(e)) $(".exm", row).innerHTML = `<span class="nt">not run here</span>`;
     row.onclick = async () => {
       rows.forEach(x => x.classList.remove("sel")); row.classList.add("sel");
-      rb.hidden = false; r.set(e.goal);
-      if (left(e)) warn(e).onclick = async () => { running(row); fill(row, await r.run(isSlow(e) ? LONG_LIMIT : undefined)); };
-      else { running(row); fill(row, await r.run()); }
+      rb.hidden = false; r.set(e.query, e);
+      if (left(e)) warn(e).onclick = async () => { running(row); fill(row, await r.run(isSlow(e) ? LONG_LIMIT : undefined), e); };
+      else { running(row); fill(row, await r.run(), e); }
     };
     lines.append(row);
     return row;
   });
   const running = row => { row.classList.add("running"); $(".exr", row).textContent = "running…"; };
-  // the line of an example after a run: what it computed, the mark, the time
-  function fill(row, res) {
+  // the line of an example after a run (res judged): the values, the mark in words, the time
+  function fill(row, res, e) {
     row.classList.remove("running");
-    if (!res) return;
-    row.classList.remove("pass", "fail"); row.classList.add(res.ok ? "pass" : "fail");
-    const got = computed(res), exr = $(".exr", row);
-    exr.textContent = got.replace(/\n/g, "  ·  "); exr.title = got;
-    $(".exm", row).innerHTML = `<span class="chip ${res.ok ? "ok" : "err"}">${res.ok ? "✓ success" : res.stopped ? "stopped" : res.msg ? "error" : "✗ not the expected result"}</span>` +
+    if (!res || res.edited) return;
+    const v = verdict(res, e);
+    row.classList.remove("pass", "fail"); row.classList.add(v.ok ? "pass" : "fail");
+    const got = values(res), exr = $(".exr", row);
+    exr.textContent = got; exr.title = got;
+    $(".exm", row).innerHTML = `<span class="chip ${v.ok ? "ok" : "err"}"></span>` +
       (res.stopped ? "" : `<span class="time">${res.ms < 1000 ? res.ms.toFixed(0) + " ms" : (res.ms / 1000).toFixed(1) + " s"}</span>`);
+    $(".exm .chip", row).textContent = v.text;
+    if (res.msg) $(".exm .chip", row).title = res.msg;
   }
   let stopAll = false;
   const runAll = $(".runall", el);
@@ -394,9 +394,9 @@ async function examples(el) {
       if (stopAll) break;
       if (left(e)) continue;
       running(rows[i]);
-      const res = await query(main, e.goal);
+      const res = await query(main, e.run);
       if (res.stopped && stopAll) { rows[i].classList.remove("running"); $(".exr", rows[i]).textContent = ""; break; }
-      fill(rows[i], res); done++; if (res.ok) pass++;
+      fill(rows[i], res, e); done++; if (res.correct) pass++;
       score.textContent = `${pass}/${done} passed` + (notRun ? `, ${notRun} not run` : "");
     }
     delete runAll.dataset.on; runAll.textContent = "Run all";

@@ -5,6 +5,7 @@
 //                                file of files.json into a virtual file system
 //   HRunner.run(main, goal)      compiles main (once) and runs goal against it
 //     -> {ok, out, err, msg, answer, ms, loadMs}
+//   HRunner.judge(result)        reads the values and the verdict of a gallery query
 // The files are at /elpi/PATH, PATH as in files.json (e.g. prop.elpi,
 // tests/prop-examples.elpi). accumulate looks for a file next to the file that
 // accumulates it (so relative paths work), then in /elpi/, as `elpi -I .` does.
@@ -87,7 +88,23 @@
       return res(false, e.text || e.message || String(e));
     }
   }
-  const api = { init, run, program };
+  // The result of a gallery query (the goal written by tools/queries.mjs): its lines
+  // "@@Var = value" are the values of the query's variables (bindings), "@@correct" or
+  // "@@wrong" the comparison with the expected values (verdict; "@@unbound": a variable
+  // was left without a value); they are taken out of the output.
+  //   -> the result with {bindings, verdict, correct}
+  function judge(r) {
+    const bindings = [], keep = [];
+    let verdict = null;
+    for (const l of (r.out || "").split("\n")) {
+      const m = /^@@(.*)$/.exec(l);
+      if (!m) keep.push(l);
+      else if (/^(correct|wrong|unbound)$/.test(m[1])) verdict = m[1];
+      else bindings.push(m[1]);
+    }
+    return { ...r, out: keep.join("\n"), bindings, verdict, correct: r.ok && verdict === "correct" };
+  }
+  const api = { init, run, program, judge };
   globalThis.HRunner = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

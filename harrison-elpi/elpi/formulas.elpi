@@ -81,6 +81,11 @@ lex.tok "p" C CS [C|TS] :- !, lex CS TS.
 lex.tok K C CS [T|TS] :- lex.run K CS Run Rest, std.string.concat "" [C|Run] T, lex Rest TS.
 
 % Longest prefix of characters of class K.
+% No occurs check: binds only its fresh outputs, Rest to a suffix of the
+% ground input list (with the check, Elpi copies and walks that suffix one
+% stack frame per character: a 2 000-character text, polytest 7, overflowed
+% the stack of the browser).
+:nooc
 func lex.run string, list string -> list string, list string.
 lex.run K [C|CS] [C|R] Rest :- char-class C K, !, lex.run K CS R Rest.
 lex.run _ CS [] CS.
@@ -88,6 +93,16 @@ lex.run _ CS [] CS.
 % ---------------------------------------------------------------------------
 % Parser: recursive descent on token lists, with an environment E mapping the
 % names of bound variables to Elpi variables.
+%
+% The parsing predicates below are :nooc (no occurs check, see lib.elpi):
+% their input I is a suffix of the ground token list; their output O is a
+% fresh variable of the caller, or [Tok|O'] with O' fresh, and is bound to a
+% suffix of I, which is ground; their result (form or term) is a fresh
+% variable of the caller, bound to a term made of tokens, pi-constants and
+% the results of earlier calls, which never contain that variable. So no
+% binding can be cyclic. With the check, each binding of O copies and walks
+% the rest of the tokens, one stack frame per token (779 tokens in polytest 7
+% overflowed the stack of the browser).
 
 data binding.
 symb bnd : string -> term -> binding.
@@ -121,11 +136,13 @@ form-op 2 "\\/" (||).
 form-op 3 "/\\" (&&).
 
 % Formula at precedence level L.
+:nooc
 pred form int, list binding, list string -> list string, form.
 form 4 E I O F :- !, form.atomic E I O F.
 form L E I O F :- L1 is L + 1, form L1 E I I1 A, form-op L Op C,
   if (I1 = [Op|I2]) (form L E I2 O B, F = C A B) (O = I1, F = A).
 
+:nooc
 pred form.atomic list binding, list string -> list string, form.
 form.atomic _ ["false"|I] I bot :- !.
 form.atomic _ ["true"|I] I top :- !.
@@ -140,11 +157,13 @@ form.atomic E [P, "("|I] O (atom P Args) :- !, terms E I [")"|O] Args.
 form.atomic _ [P|O] O (atom P []) :- not (P = "(").
 
 % Body of a quantifier binding the variables up to ".".
+:nooc
 pred quant ((term -> form) -> form), list binding, list string -> list string, form.
 quant _ E ["."|I] O F :- !, form 0 E I O F.
 quant Q E [X|I] O (Q G) :- pi x\ quant Q [bnd X x|E] I O (G x).
 
 % Infix relation between two terms.
+:nooc
 pred infix-atom list binding, list string -> list string, form.
 infix-atom E I O (atom R [A, B]) :-
   term 0 E I [R|I1] A, std.mem! ["=", "<", "<=", ">", ">="] R, term 0 E I1 O B.
@@ -159,17 +178,20 @@ term-op 4 "/" "l".
 term-op 5 "^" "l".
 
 % Term at precedence level L.
+:nooc
 pred term int, list binding, list string -> list string, term.
 term 6 E I O T :- !, term.atomic E I O T.
 term L E I O T :- L1 is L + 1, term L1 E I I1 A, term-op L Op As, term.infix As L Op E A I1 O T.
 
 % Rest of an infix expression with left operand A.
+:nooc
 pred term.infix string, int, string, list binding, term, list string -> list string, term.
 term.infix "r" L Op E A [Op|I] O (fn Op [A, B]) :- !, term L E I O B.
 term.infix "l" L Op E A [Op|I] O T :- !, L1 is L + 1, term L1 E I I1 B,
   term.infix "l" L Op E (fn Op [A, B]) I1 O T.
 term.infix _ _ _ _ A I I A.
 
+:nooc
 pred term.atomic list binding, list string -> list string, term.
 term.atomic E ["("|I] O T :- !, term 0 E I [")"|O] T.
 term.atomic E ["-"|I] O (fn "-" [T]) :- !, term.atomic E I O T.
@@ -185,6 +207,7 @@ const-name "nil" :- !.
 const-name S :- rex.match "^[0-9]+$" S.
 
 % Comma separated list of terms.
+:nooc
 pred terms list binding, list string -> list string, list term.
 terms E I O [T|TS] :- term 0 E I I1 T, if (I1 = [","|I2]) (terms E I2 O TS) (O = I1, TS = []).
 

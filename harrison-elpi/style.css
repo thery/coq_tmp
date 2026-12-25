@@ -293,16 +293,17 @@ details.src + .editor-note { margin-top: .5rem; }
 /* the gallery: one line per example, question | what the run computed | mark and time */
 .exlist { display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
 .exlist.long { max-height: 26rem; overflow: auto; }
-.ex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 8.6rem; gap: 4px 14px; align-items: baseline;
+.ex { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(8.6rem, 15rem); gap: 4px 14px; align-items: baseline;
   padding: .42em .8em; border-top: 1px solid var(--rule); background: var(--bg); color: var(--ink2); cursor: pointer; font-size: .86rem; transition: background .15s; }
 .ex:first-child { border-top: 0; }
 .ex:hover { background: var(--sub-bg); }
 .ex.sel { box-shadow: inset 3px 0 0 var(--sub); }
-.ex .exq { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.ex .exq { font: .8rem "Mono", ui-monospace, monospace; background: none; padding: 0; border-radius: 0; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .ex .exr { font: 500 .8rem "Mono"; color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
-.ex .exm { display: flex; gap: 8px; align-items: baseline; justify-self: end; white-space: nowrap; }
+.ex .exm { display: flex; gap: 8px; align-items: baseline; justify-self: end; }
+.ex .exm .chip { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; border-radius: 10px; }
+.ex .exm .time { white-space: nowrap; }
 .ex .exm .time { font: .72rem "Mono"; color: var(--muted); }
-.ex .exwhy { grid-column: 1 / -1; font-size: .8rem; font-style: italic; color: var(--muted); }
 .examples .runner[hidden] { display: none; }
 @media (max-width: 640px) { .ex { grid-template-columns: minmax(0, 1fr) auto; } .ex .exq { grid-column: 1 / -1; } }
 .ex.running .exr { color: var(--sub); animation: pulse 1s infinite; }
