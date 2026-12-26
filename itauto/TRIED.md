@@ -273,3 +273,67 @@ The bare search on PH5 (0.081 s) is now below itauto's checker (its
 Qed, 0.129 s).  The tactic on PH5 is 1.5x itauto's: `itp_bool` 0.016 to
 0.05 s, `itp read` 0.11 s, the cast 0.09 s (phase5.v); on PH4 it is
 2.2x.  The Qed is below itauto's on PH5.
+
+## Theory clause minimisation (branch itauto-feat, commit cc1cabe3)
+
+Set: the theory set `bench/thy` (28 goals, 7 families: the paper's
+examples, itauto's test-suite arith.v, cases, or, split, arith; README
+there).  `bench/thy/runs.sh 3`, one goal per process, pinned on CPU 9,
+load 8 to 10, medians of 3 runs (2026-12-26, 18:07 to 18:25).  Before:
+the commit 0cb898f0 (whole leaf clause), with a line printed per theory
+clause; after: cc1cabe3.  Theory clauses are counted exactly (they do
+not depend on the machine).  lia's cache file is warm in all runs but
+the first.
+
+Theory clauses before -> after, and tactic / Qed seconds:
+
+| goal | clauses | tactic before | after | Qed before | after | itauto tactic / Qed |
+|------|--------:|------:|------:|------:|------:|------:|
+| ex1 | 1 -> 1 | 0.04 | 0.04 | 0.004 | 0.004 | 0.01 / 0.007 |
+| ex2 | 1 -> 1 | 0.043 | 0.045 | 0.003 | 0.002 | 0.009 / 0.005 |
+| ex3 | 2 -> 1 | 0.243 | 0.048 | 0.005 | 0.003 | 0.01 / 0.006 |
+| ex3z | 2 -> 1 | 0.268 | 0.05 | 0.007 | 0.005 | 0.027 / 0.018 |
+| l1 | 1 -> 1 | 0.04 | 0.039 | 0.004 | 0.003 | 0.016 / 0.011 |
+| cc | 1 -> 1 | 0.043 | 0.04 | 0.003 | 0.002 | 0.008 / 0.004 |
+| comb2 | 0 -> 0 | 0.022 | 0.023 | 0.001 | 0.001 | 0.005 / 0.003 |
+| comb3 | 1 -> 1 | 0.042 | 0.043 | 0.004 | 0.004 | 0.016 / 0.011 |
+| comp_congr | 1 -> 1 | 0.043 | 0.044 | 0.003 | 0.003 | 0.009 / 0.005 |
+| discr | 1 -> 1 | 0.04 | 0.04 | 0.003 | 0.002 | 0.007 / 0.003 |
+| xy | 1 -> 1 | 0.051 | 0.051 | 0.007 | 0.185 | 0.009 / 0.005 |
+| frame | 0 -> 0 | 0.271 | 0.272 | 0.019 | 0.019 | 0.024 / 0.01 |
+| cases2 | 9 -> 5 | 0.513 | 0.301 | 0.032 | 0.013 | 0.047 / 0.029 |
+| cases4 | 15 -> 7 | 1.501 | 0.409 | 0.109 | 0.026 | 0.074 / 0.222 |
+| cases6 | 21 -> 9 | 5.637 | 0.57 | 0.506 | 0.062 | 0.294 / 0.037 |
+| or2 | 2 -> 1 | 0.242 | 0.049 | 0.007 | 0.005 | 0.027 / 0.019 |
+| or4 | 4 -> 1 | 0.351 | 0.22 | 0.016 | 0.006 | 0.029 / 0.021 |
+| or8 | 8 -> 1 | 0.953 | 0.266 | 0.076 | 0.01 | 0.035 / 0.027 |
+| split2 | 5 -> 1 | 0.39 | 0.052 | 0.019 | 0.005 | 0.011 / 0.007 |
+| split4 | 41 -> 1 | 31.219 | 0.253 | 1.422 | 0.006 | 0.013 / 0.007 |
+| split6 | - -> 1 | not run | 0.285 | | 0.008 | 0.013 / 0.007 |
+| csplit2 | 5 -> 1 | 0.406 | 0.06 | 0.017 | 0.197 | 0.01 / 0.005 |
+| csplit4 | 41 -> 1 | 35.441 | 0.26 | 1.541 | 0.005 | 0.011 / 0.005 |
+| total | 1 -> 1 | 0.038 | 0.04 | 0.003 | 0.003 | 0.011 / 0.006 |
+| abs | 5 -> 5 | 0.31 | 0.318 | 0.015 | 0.017 | 0.026 / 0.018 |
+| max | 20 -> 11 | 2.6 | 0.657 | 0.288 | 0.04 | 0.04 / 0.025 |
+| sign | 1 -> 1 | 0.05 | 0.05 | 0.005 | 0.006 | 0.012 / 0.007 |
+| interval | 3 -> 3 | 0.319 | 0.319 | 0.014 | 0.013 | 0.034 / 0.018 |
+
+split6 before: not run (split4 already took 31 s; 2^6 branches).
+
+Reading:
+- Fewer theory clauses on 13 goals of 27 (split6 not run before),
+  never more; on the 14 others
+  (one clause, or clauses that already used every premise) the times
+  stay within 0.01 s, apart from the once-per-process jump below (Qed
+  of xy).
+- Example 2 of the paper (ex3, ex3z): 2 clauses -> 1, as in the paper's
+  description of itauto.  orN: n -> 1.  splitK and csplitK (k case
+  splits the theory does not need): 5 -> 1 (k = 2), 41 -> 1 (k = 4:
+  31 s -> 0.25 s for lia, 35 s -> 0.26 s for congruence).  cases6:
+  21 -> 9, max: 20 -> 11.
+- The jump of about 0.15 to 0.2 s on some goals (ex3/or2 before, or4,
+  or8, split4..6 after, the Qed of xy and csplit2 after) is a cost paid
+  once per process (it moves with OCAMLRUNPARAM; bench/thy/README):
+  compare goals of the same size, or the clause counts.
+- itp is still 2x (cases6) to 22x (split6) slower than itauto on these goals (tactic); feature 2
+  (fewer re-runs) is about this.
