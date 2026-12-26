@@ -37,16 +37,22 @@ Newest first. Each figure names the set it was measured on.
   2080, modnDm 18625 -> 2147); dev set (tests/dev) 7 -> 24 with both,
   none lost.  Facts only (first step, nat goals of div.v): 4 of the 8.
   The 7 ILTP problems (no facts): byte-identical outputs.
-- **The rebuilt terms of nanoi grew: and-left by projections** (kept:
-  and_ind).  With the premise joined, the rebuild (nanoi-rebuild.elpi)
-  split it with proj1/proj2, each use of a part copying the projections
-  and the statements of the conjunction: count_nseq (dev) 140379 nodes,
-  745 s.  With and_ind (the parts bound once): 44310 nodes, 359 s;
-  has_predT 29672 -> 21002 nodes, 75 -> 63 s; mem_seq1 35267 -> 19146,
-  67 -> 48 s; but mulmDl (open) 14935 -> 23104 nodes, 41.7 -> 47.1 s.
-  Stop mode (before Rocq checks the term): has_predT 2.4 s, so the time
-  left is Rocq's check of the rebuilt term (nanoi_kripke: 2.4 s for the
-  whole lemma), not the search.
+- **The and-left rule of the nanoi rebuild** (tried and_ind, then lets;
+  kept proj1/proj2 as on main). With the premise joined, the rebuild
+  splits it with proj1/proj2, each use of a part copying the projections
+  and the statements of the conjunction: count_nseq (dev, before the
+  merge of main) 140379 nodes, 745 s; with and_ind 44310 nodes, 359 s.
+  But after the merge of main 0605ebc3 (CPU 6, nanoi, user s), and_ind
+  / proj1-proj2: AGT002+2 30.7 / 22.1, has_predT 73.4 / 63.6, mem_seq1
+  58.0 / 52.2, rotr_cycle 72.6 / 62.7, mulmDl 48.8 / 40.0, dvdn_gcdl
+  12.1 / 14.8, leq_add2r 14.4 / 24.6; lets for the two parts (named
+  once): AGT002+2 39.4, has_predT 75.8, mulmDl 54.1.  The number of
+  nodes does not predict the time (leq_add2r: 30300 nodes, 24.6 s;
+  has_predT: 16027 nodes, 63.6 s).  Where the time goes (mulmDl, `Time`
+  on the tactic and on Qed): tactic 1.1 s, Qed 38.3 s, i.e. the
+  kernel's check of the rebuilt term and of its conversions
+  (vm_cast_no_check of nanoi_vm_close); stop mode (search and rebuild)
+  2.4 s on has_predT; nanoi_kripke does the whole lemma in 2.4 s.
 - **After the merge of main 0605ebc3 (prep step match)** (same runner,
   budget 20000, CPU 6; main's figures: tests/eval/baseline/match/ma3.*):
   open set 23 -> 31 with nanoi and with nanoi_kripke (card1, divnAC,
@@ -57,7 +63,9 @@ Newest first. Each figure names the set it was measured on.
   lower or equal on every lemma proved by both (modnDm 2.43 -> 1.99 s);
   nanoi higher on most (addmC 7.5 -> 9.3 s, mulmDl 38.0 -> 49.5 s,
   rot_cycle 178.9 -> 204.9 s), and card1, new, takes 468 s with nanoi
-  (7.6 s with nanoi_kripke): Rocq's check of the rebuilt term.
+  (7.6 s with nanoi_kripke): Rocq's check of the rebuilt term.  These
+  nanoi times were measured with and_ind; with proj1/proj2 (kept):
+  mulmDl 40.0 s, rotr_cycle 62.7 s (main: 38.0, 62.0).
 
 ## Cleaning of the nanoi rebuild (branch nanoi-rebuild-clean)
 
