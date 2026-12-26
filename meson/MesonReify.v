@@ -231,9 +231,12 @@ heads-of _ (prod N T F) C0 C :- !, @pi-decl N T x\ heads-of ff (F x) C0 C.
 heads-of B T C0 C :- head-const T H, not (std.mem! C0 H), unfold-connective B T _, !, C = [H|C0].
 heads-of _ _ C C.
 
-% [prop-hyps Ctx Hs]: the hypotheses of Ctx in Prop (proofs and statements).
-pred prop-hyps list (pred) -> list (pair term term).
-prop-hyps Ctx Hs :- std.map-filter Ctx (d\ h\ sigma X T\ d = decl X _ T, is-prop T, h = pr X T) Hs.
+% [goal-premises Ctx G P Xs Ts]: P is the goal G with the hypotheses of
+% Ctx in Prop as premises, Xs their proofs and Ts their statements.
+pred goal-premises list (pred), term -> term, list term, list term.
+goal-premises Ctx G P Xs Ts :-
+  std.map-filter {std.rev Ctx} (d\ h\ sigma X T\ d = decl X _ T, is-prop T, h = pr X T) Hs,
+  std.unzip Hs Xs Ts, std.fold-right Ts G (t\ g\ p\ p = prod `_` t (_\ g)) P.
 
 pred nat int -> term.
 nat 0 {{ O }} :- !.
@@ -440,10 +443,12 @@ rocq-seq T L S :- std.fold-right L {{ @nil lp:T }} (a\ l\ r\ r = {{ @cons lp:T l
 % (propositions, booleans), Env and Benv their Rocq lists.
 pred reify-goal list (pred), term -> term, term, term, list term, list term, list term.
 reify-goal Ctx G F Env Benv Ps Bs Xs :-
-  prop-hyps {std.rev Ctx} Hs, std.unzip Hs Xs Ts,
-  std.fold-right Ts G (t\ g\ p\ p = prod `_` t (_\ g)) P,
-  reify ff P (pr [] []) F (pr Ps Bs),
-  rocq-seq {{ Prop }} Ps Env, rocq-seq {{ bool }} Bs Benv.
+  goal-premises Ctx G P Xs _, reify ff P (pr [] []) F (pr Ps Bs), atom-lists Ps Bs Env Benv.
+
+% [atom-lists Ps Bs Env Benv]: Env and Benv are the Rocq lists of the atoms
+% Ps (propositions) and Bs (booleans), the environments of [MesonCore.fsem].
+pred atom-lists list term, list term -> term, term.
+atom-lists Ps Bs Env Benv :- rocq-seq {{ Prop }} Ps Env, rocq-seq {{ bool }} Bs Benv.
 
 % [dec-witness P W]: W is a proof of [P \/ ~ P] given by an instance of
 % [MesonDec P] (type class resolution); fails when there is none.

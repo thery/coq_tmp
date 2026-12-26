@@ -55,7 +55,7 @@ certs [T|Ts] {{ Next lp:C lp:Cs }} :- cert T C, certs Ts Cs.
 % always are), [meson_sound] otherwise, applied to the environments.
 pred sound-theorem pair (list term) (list term) -> term.
 sound-theorem (pr Ps Bs) Thm :-
-  rocq-seq {{ bool }} Bs Benv, rocq-seq {{ Prop }} Ps Env,
+  atom-lists Ps Bs Env Benv,
   if (std.map Ps dec-witness Ws) (all-dec Ws W, Thm = {{ meson_dec lp:Env lp:Benv lp:W }})
      (Thm = {{ meson_sound lp:Env lp:Benv }}).
 
@@ -65,8 +65,7 @@ solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args (solve-goal Goal GL) [].
 
 pred solve-goal goal -> list sealed-goal.
 solve-goal (goal Ctx _ G _ _ as Goal) GL :-
-  prop-hyps {std.rev Ctx} Hs, std.unzip Hs Xs Ts,
-  std.fold-right Ts G (t\ g\ p\ p = prod `_` t (_\ g)) P,
+  goal-premises Ctx G P Xs Ts,
   with-shared [G|Ts] (clausal-form P {{ false }} F Atoms Cls, simp-rules Cls Rules,
     search Rules (_\ true) (ext (clause K) Tabs)),
   sound-theorem Atoms Thm, certs Tabs Cert,
