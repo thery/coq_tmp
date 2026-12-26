@@ -240,7 +240,7 @@ rq-rfo {{ lp:A \/ lp:B }} TP TF P0 F0 (or GA GB) P F :- !,
 rq-rfo {{ lp:A <-> lp:B }} TP TF P0 F0 (iff GA GB) P F :- !,
   rq-rfo A TP TF P0 F0 GA P1 F1, rq-rfo B TP TF P1 F1 GB P F.
 rq-rfo {{ @ex lp:T lp:Pr }} TP TF P0 F0 (ex G) P F :- !, rq-in-domain T,
-  (Pr = fun _ _ B, ! ; B = x\ app [Pr, x]),
+  (Pr = fun _ _ B, ! ; pi x\ coq.mk-app Pr [x] (B x)),
   (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rq-rfo (B x) TP TF P0 F0 (H y) P F), ts-guard-ex T H G.
 rq-rfo (prod _ A (_\ B)) TP TF P0 F0 (imp GA GB) P F :- rq-is-prop A, !,
   rq-rfo A TP TF P0 F0 GA P1 F1, rq-rfo B TP TF P1 F1 GB P F.

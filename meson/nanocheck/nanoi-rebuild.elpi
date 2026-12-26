@@ -181,7 +181,7 @@ sfr {{ lp:A <-> lp:B }} Q P S (sand I1 I2) R :- !, rb-neg P N,
   rel-or R1 R2 RI1, rel-or R3 R4 RI2,
   rb-wrap RI1 (simp FA FB) I1, rb-wrap RI2 (simp GB GA) I2, rel-or RI1 RI2 R.
 sfr {{ @ex lp:T lp:Pr }} Q P S F R :- !,
-  if (Pr = fun _ _ B) true (B = x\ app [Pr, x]),
+  if (Pr = fun _ _ B) true (pi x\ coq.mk-app Pr [x] (B x)),
   if (P = tt) (F = sexd Q S (x\ FD x), @pi-decl `x` T x\ sfr (B x) [left|Q] P S (FD x) R)
               (F = sexg Q S (g\ x\ FB g x),
                @pi-decl `x` T x\ pi g\ sfr (B x) [left|Q] P [g|S] (FB g x) R).
