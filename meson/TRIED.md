@@ -181,6 +181,64 @@ Newest first. Each figure names the set it was measured on.
 
 ## Provers and benchmarks
 
+- **Sharing in nanoi's rebuilt proofs, several-types route: the tables**
+  (branch nano-share, second commit). `coq.mk-app` (coq-elpi,
+  elpi-reduction.elpi) beta-reduces a `fun` head: applying the rebuilt
+  proof P1 to the instances of the symbols substituted a copy of the
+  table `Fw ...` (or `guardP ...`) at every occurrence of a function
+  (predicate) symbol of P1, inside every let of the term table too. Now
+  the two tables are named once by lets and P1 is applied to the
+  instances as a redex. On ltn_pmod / modnMm / modnDm of tests/eval
+  (cbce80a6 base, CPU 2, 3 runs, user s): Qed 43.1-44.1 / 39.0-39.9 /
+  39.2-39.5 on main, 12.4-12.7 / 7.0-7.1 / 7.1-7.2 with the term table
+  alone, 1.37-1.43 / 1.13-1.21 / 1.12-1.15 with the tables named; nodes
+  of the rebuilt proof as written 92,805 / 116,932 -> 43,640 / 37,930
+  -> 4,265 / 2,749; sort variables after the tactic (`α` lines of Show
+  Universes) 9,074 / 8,723 -> 5,276 / 4,254 -> 2,240 / 2,263.
+- **Sharing in nanoi's rebuilt proofs: the term table** (branch
+  nano-share, first commit, December 26). nanoi's values are DAGs
+  (SYJ018+1: x(k+1) = f(x_k, x_k)); the rebuild copied them as trees in
+  Elpi and in the proof term. The terms of the certificate are now
+  hash-consed in a numbered table and each one is named once per branch
+  by a `let` (bind-ents); atoms are compared modulo these lets
+  (`rb-same`, one level unfolded where the terms differ), as main
+  compared the unfolded terms with `==` (`==` alone loses KRS137+1).
+  Bugs on the way, all found by measuring: `std.mem!` is
+  `func mem! list A, A ->` (both arguments inputs), so
+  `std.mem! Ms (mt I X D)` never binds X and every name lookup failed
+  (tests/NanoPrep.v not rebuilt); `beta-app H [] H.` without cut gives
+  each let of a constant two solutions, and since bind-ents calls the
+  rest of the search as its continuation the whole saturation was rerun
+  on backtracking (KRS137+1: 628 saturations instead of main's 31; with
+  the cut, exactly main's counts). The same uncut clause in main
+  duplicates the witnesses of `choice` (2^k tries for k constants in a
+  witness; not measured). `kinds` threaded its position list as an
+  accumulator, which Elpi walks at each binding of the output (3.3 s on
+  AGT002+2); as a difference list 0.01 s. A `std.map` by position
+  instead costs 18.7 s there (the same walk at each `std.map.add`), so
+  the list and `std.lookup` stay (0.25 s). SYJ001+1.015 and
+  SYJ002+1.019 (no let used) were 1.4 times slower than main: the
+  candidates of each γ hypothesis were computed twice per saturation
+  (one `findall` for the naming, one in `instances`), now once; and the
+  state of a δ node was built by a call under the `pi` (`{open-eig ..
+  x S}`), 752 M minor words against 509 M when built in the clause head
+  (SYJ002+1.019); the cause inside Elpi is not located. Checks (the
+  three commits on cbce80a6): make from clean, outputs of tests/*.v
+  identical to main; the 153 ILTP first-order problems of rocqfo.sh,
+  main and branch alternated per problem (CPU 2, user s, one run):
+  153/153 proved and closed both, sum 249.9 -> 216.9, median 0.59 ->
+  0.58; none slower by more than 20 % and 0.5 s; faster: SYJ018+1
+  15.3 -> 4.0, AGT002+2 13.2 -> 8.7, AGT004+2 12.6 -> 7.8, ALG200+1
+  5.9 -> 2.9.
+- **The several-types route closed by vm_cast_no_check** (8b0f81a8, on
+  main). The two conversions between the rebuilt proof and nanois_sound
+  were done by refine (default conversion). Now `vm_cast_no_check`
+  (Ltac nanoi_vm_close); the type of the rebuilt proof is inferred
+  first (`coq.typecheck H _`) because the cast does not elaborate it and
+  its universe constraints are needed at Qed (tests/NanoITypes.v
+  sorts_ex failed without). On ltn_pmod, modnMm, modnDm of tests/eval
+  (e8661a1f, one run each, core 7): refine 40.0 / 52.6 / 52.2 s -> 0.9 /
+  1.4 / 1.3 s, Qed 106.6 / 97.2 / 93.8 s -> 57.5 / 45.8 / 46.8 s (user).
 - **Step budgets with doubling (B, 2B, 4B, 8B).** Stopped: on some
   problems the work between two counted steps is unbounded (27 of the
   83 first prop problems for nanoi, 17 of 73 FOF problems for nano, 16
