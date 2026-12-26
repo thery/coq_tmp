@@ -1,10 +1,11 @@
-% prep/types: the type encoding, the second step of the preprocessor
-% (prep/mono.elpi, then prep/types.elpi, then the prover), for the first-
-% order goals over several types (sorts) of the untyped provers nano and
-% nanoi (its facts already monomorphic: prep/mono.elpi).  The goal
-% is read in one domain, the sum {i & S i} of its sorts, each quantifier
-% guarded by the predicate "of sort i", the function symbols with their
-% typing axioms (the traditional guard encoding of Blanchette et al.,
+% prep/types: the type encoding, the third step of the preprocessor
+% (prep/mono.elpi, then prep/ho.elpi, then prep/types.elpi, then the
+% prover), for the first-order goals over several types (sorts) of the
+% untyped provers nano and nanoi (its facts already monomorphic and its
+% definitions of propositions unfolded: prep/mono.elpi, prep/ho.elpi).
+% The goal is read in one domain, the sum {i & S i} of its sorts, each
+% quantifier guarded by the predicate "of sort i", the function symbols
+% with their typing axioms (the traditional guard encoding of Blanchette et al.,
 % LMCS 2016; README.md, "The preprocessor (prep/)").  Only the reading of
 % the goal is here; each prover's checker has its own soundness lemma
 % (MesonPrep.v: relm_agree; MesonNano.v: nanom_sound;
@@ -31,10 +32,11 @@
 %   ts-erase Ms F G                 F without the guards of the sorts Ms
 %   ts-arg-sorts, ts-out-sorts, ts-elements   the signature in Rocq
 %   ts-sorted-element, ts-imps   an element of a sort, premises
-% Hook given by the prover: ts-mk-term (its terms).  Users: nano (all the
-% guards of the monotone sorts erased: MesonNano.v, nanom_sound), nanoi
-% and nanoi_kripke (all the guards: nanocheck/nanoi-sorts.elpi).  meson does
-% not use it: its first-order level (MesonFO.v) searches with Elpi variables typed by Rocq
+% Hook given by the prover: ts-mk-term (its terms).  Users: nano
+% (MesonNano.v, nanom_sound), nanoi and nanoi_kripke
+% (nanocheck/nanoi-sorts.elpi), all with the guards of the sorts with an
+% element known erased (relm).  meson does not use it: its first-order
+% level (MesonFO.v) searches with Elpi variables typed by Rocq
 % (constraint [typed]) and gives Rocq the instances of the lemmas, so it
 % is many-sorted already.
 %

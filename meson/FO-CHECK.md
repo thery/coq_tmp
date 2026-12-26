@@ -307,7 +307,7 @@ analogy, not measurements.
   proof; tried up to 300 s and 120 s, not a test).  Times (rocq compile
   -time, load about 9): `nano` 8.6 s (p48; 0.46 s with the two facts
   `eq_sym`, `eq_trans` alone), 0.16-0.95 s for the others.
-- Several types (MesonPrep.v, `relf`, `sholds`; until 25 December `nanos_sound` in MesonNano.v): the
+- Several types (MesonPrep.v, `sholds`; until 25 December `nanos_sound` in MesonNano.v and `relf` in MesonPrep.v, now removed): the
   sorts are the types of the quantifiers and of the equalities; the
   domain is `{i & S i}` (`S` the table of the sorts), a quantifier over
   `S i` is guarded by the predicate `base + i` ("of sort i", `guardP`),
