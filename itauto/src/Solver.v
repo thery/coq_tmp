@@ -103,9 +103,20 @@ Definition splittable (classic : bool) U c :=
   ~~ satisfied U c && (1 < size (undecided U c)) &&
   (classic || all dec_prem (undecided U c)).
 
+(* A positive literal. *)
+Definition is_pos (l : lit) := if l is Pos _ then true else false.
+
+(* The index of the clause to split on: the first splittable clause with
+   a positive literal left, else the first splittable clause (itauto,
+   Formula.v find_split, looks first among the clauses watched on a
+   positive literal). *)
+Definition split_index (classic : bool) U (cs : seq (seq lit)) :=
+  let k := find (fun c => splittable classic U c && has is_pos (undecided U c)) cs in
+  if k < size cs then k else find (splittable classic U) cs.
+
 (* The clause to split on, reduced by the units, with its dependencies. *)
 Definition find_split (classic : bool) U (cs : seq (seq lit)) :=
-  let k := find (splittable classic U) cs in
+  let k := split_index classic U cs in
   if k < size cs then let c := nth [::] cs k in Some (undecided U c, cdeps U c) else None.
 
 (* Two units contradict each other: the dependencies of the conflict. *)
@@ -384,12 +395,21 @@ Variant find_split_spec cl U : option (seq lit * seq lit) -> Prop :=
       find_split_spec cl U (Some (c, d))
   | NoSplit : find_split_spec cl U None.
 
+(* The clause at [split_index], when there is one, is splittable. *)
+Lemma split_indexP cl U cs : split_index t cl U cs < size cs ->
+  splittable t cl U (nth [::] cs (split_index t cl U cs)).
+Proof.
+rewrite /split_index; case: ifP => [lt0 _|_ lt1].
+  by have /andP[] := nth_find [::] (etrans (has_find _ _) lt0).
+by apply: nth_find; rewrite has_find.
+Qed.
+
 (* On valid clauses, [find_split cl U cs] satisfies [find_split_spec]. *)
 Lemma find_splitP cl U cs : {in cs, forall c, csem c} ->
   find_split_spec cl U (find_split t cl U cs).
 Proof.
 move=> csP; rewrite /find_split; case: ifP => [ltk|_]; last exact: NoSplit.
-have /(nth_find [::]) /andP[_ dec] : has (splittable t cl U) cs by rewrite has_find.
+have /andP[_ dec] := split_indexP ltk.
 apply: Split dec => uU dd; apply: csem_undecided uU dd _; exact/csP/mem_nth.
 Qed.
 
