@@ -53,9 +53,9 @@ bool-def {{ @eq bool lp:X false }} {{ itp_eq_false lp:X }} :- !.
 bool-def {{ @eq bool lp:X lp:Y }} {{ itp_eq_bool lp:X lp:Y }} :- !.
 bool-def (match C _ [X, Y]) {{ itp_ifb lp:C lp:X lp:Y }}.
 
-% [conj-proofs Ps P D]: P proves D, the conjunction of the statements of
-% the non-empty list of proofs Ps.
-pred conj-proofs i:list term, o:term, o:term.
-conj-proofs [P] P D :- !, coq.typecheck P D ok.
-conj-proofs [P|Ps] {{ conj lp:P lp:R }} {{ lp:D /\ lp:DR }} :-
-  coq.typecheck P D ok, conj-proofs Ps R DR.
+% [bool-facts Ctx Ty Ps]: Ps proves the facts of the operators met in the
+% goal Ty and in the hypotheses Ctx.
+pred bool-facts i:list prop, i:term, o:list term.
+bool-facts Ctx Ty Ps :-
+  std.fold Ctx [] hyp-bool-props Acc, bool-props Ty Acc Bs,
+  std.map-filter Bs bool-def Ps.

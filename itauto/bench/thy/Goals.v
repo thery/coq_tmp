@@ -126,3 +126,54 @@ Definition sign := forall (x : Z) (n z p : Prop), (x < 0 -> n) -> (x = 0 -> z) -
 (* family arith *)
 Definition interval := forall (x : Z) (a b c : Prop), (x <= 2 -> a) -> (3 <= x <= 5 -> b) -> (6 <= x -> c) -> (a -> c) -> (b -> c) -> c.
 
+(* family no *)
+Definition no_list := forall x : Z, (1 + x :: nil) = (x + 1 :: nil).
+
+(* family no *)
+Definition no_pred := forall (P : nat -> Prop) (x : nat), P (1 + x)%nat -> P (x + 1)%nat.
+
+(* family no *)
+Definition no_comm := forall x : nat, (1 + x = x + 1)%nat.
+
+(* family no *)
+Definition no_sub := forall (x y : nat) (P : nat -> Prop), (x :: nil) = ((y + 1)%nat :: nil) -> P (x - y)%nat -> P 1%nat.
+
+(* family no *)
+Definition no_f1 := forall (f : nat -> nat) (m n : nat), f (m + n)%nat = f (n + m)%nat.
+
+(* family no *)
+Definition no_f2 := forall (f : nat -> nat) (m n : nat), (2 * f (m + n) = f (n + m) * 2)%nat.
+
+(* family no *)
+Definition no_f3 := forall (f : nat -> nat) (m n : nat), n = m -> (2 * f n = f m * 2)%nat.
+
+(* family no *)
+Definition no_f4 := forall (f : nat -> nat) (m n : nat), (2 * f (m + n) = f (m + n) + f (n + m))%nat.
+
+(* family no *)
+Definition no_hg := forall (h g : Z -> Z) (a d x y : Z), g x = g y -> 0 < d -> a < h (g y) -> a < h (g x) + d.
+
+(* family no *)
+Definition no_chain := forall (f : Z -> Z) (x0 x1 x2 x3 x4 : Z), f (x0 + 0) = 0 -> f (x1 + f x0) = 0 -> f (x2 + f x1) = 0 -> f (x3 + f x2) = 0 -> f (x4 + f x3) = 0 -> f x4 = 0.
+
+(* family no *)
+Definition no_or := forall (f : Z -> Z) (x y : Z) (p q : Prop), (p -> x = y + 1) -> (q -> x = 1 + y) -> p \/ q -> f x = f (y + 1).
+
+(* family no *)
+Definition no_case := forall (f : Z -> Z) (x : Z), (x = 0 \/ x = 1) -> f (x * x) = f x.
+
+(* family dec *)
+Definition em_le := forall (p : Prop) (x y : Z), (x <= y -> p) -> (~ x <= y -> p) -> p.
+
+(* family dec *)
+Definition em_eq := forall (p : Prop) (x y : Z), (x = y -> p) -> (x <> y -> p) -> p.
+
+(* family dec *)
+Definition em_nat := forall (p : Prop) (x y : nat), (x = y -> p) -> (x <> y -> p) -> p.
+
+(* family dec *)
+Definition em_two := forall (p : Prop) (x y : Z), (x <= y -> y <= x -> p) -> (~ x <= y -> p) -> (~ y <= x -> p) -> p.
+
+(* family dec *)
+Definition em_mixed := forall (p q : Prop) (x y : Z), (x < y -> p) -> (x = y -> q) -> (~ x <= y -> p) -> (p -> q) -> q.
+

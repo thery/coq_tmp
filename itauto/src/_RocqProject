@@ -9,4 +9,7 @@ Form.v
 Lit.v
 Solver.v
 BoolForm.v
+Dec.v
+DecZ.v
 Tactic.v
+No.v

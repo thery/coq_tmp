@@ -122,7 +122,7 @@ let () =
   List.iter (fun n -> add (Printf.sprintf "equiv%d" n) "int" "(q : nat -> Prop)" (show (equiv n)) "") [2; 3; 4];
   List.iter (fun n -> add (Printf.sprintf "dneg%d" n) "int" "(q : nat -> Prop)" (show (dneg n)) "") [2; 4; 6]
 
-(* ---- theory leaves: booleans (read by itp_bool) and lia. *)
+(* ---- theory leaves: booleans (read with their facts, bool.elpi) and lia. *)
 let bs n = String.concat " " (List.map (Printf.sprintf "b%d") (range 1 n))
 let morgan n =
   Printf.sprintf "negb (%s) = %s"
@@ -170,7 +170,7 @@ let () =
     (fun t -> if t = "" then "itauto idtac" else "itauto " ^ t);
   pr "%sFrom elpi Require Import elpi.\nFrom mathcomp Require Import boot.\nFrom ItautoMC Require Import Form Lit Tactic.\nRequire Import Goals.\n\n" header;
   List.iter (fun g ->
-    pr "Goal %s.\nProof. unfold %s; intros. elpi itp_bool. elpi itp read.\nmatch goal with |- itp_goal _ _ ?t ?n _ => let t := eval vm_compute in t in let n := eval vm_compute in n in idtac \"(* %s %s *) Definition t_%s := \" t \". Definition g_%s := \" n \".\" end.\nAbort.\n" g.name g.name g.fam g.name g.name g.name) goals;
+    pr "Goal %s.\nProof. unfold %s; intros. elpi itp read.\nmatch goal with |- itp_goal _ _ ?t ?n _ => let t := eval vm_compute in t in let n := eval vm_compute in n in idtac \"(* %s %s *) Definition t_%s := \" t \". Definition g_%s := \" n \".\" end.\nAbort.\n" g.name g.name g.fam g.name g.name g.name) goals;
   write "Dump.v";
   (* the list of the goals, for the scripts *)
   List.iter (fun g -> pr "%s %s\n" g.fam g.name) goals;
