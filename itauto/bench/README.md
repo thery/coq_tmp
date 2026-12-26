@@ -13,6 +13,10 @@ separate hidden set is run by others.
   `Tables.v`; `proto`: the prototypes of `Proto.v` (unproved: watched
   literals, binary clauses apart, option queue, against the current
   solver); `profile`: the clause-length profile.
+- `qed.sh [R] [SRC]`: where the Qed time goes, per goal: the rest
+  (table, proof term, theory and fact proofs), the conversion of the
+  meaning of the goal node, the run of the solver (variants of the
+  closing step in `QedProf.v`); pinned on CPU `$CPU` (default 9).
 
 ## Families
 

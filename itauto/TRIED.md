@@ -622,6 +622,58 @@ Tactic / Qed, seconds, before -> after (itauto 9.1.0):
 Open set: no goal changes beyond noise (ratios 0.92 to 1.13, the largest
 on goals under 0.03 s: dneg2 0.015 -> 0.017 s).  Kept; tests/Reader.v.
 
+## The whole tactic against itauto again, after features 1-4 and the reader fix (main 83bb7c30)
+
+Set: the open set (bench/, 42 goals, unchanged).  `run.sh itp` and
+`run.sh itauto`, one goal per process, pinned on CPU 7, load 6 to 7,
+3 rounds each, medians per goal summed per family over the goals both
+tools prove (itauto stopped on equiv4).  Before: 5b34d72d (rounds of
+20:22 to 20:40); after: 83bb7c30 (20:51 to 21:08, 2026-12-26).  itauto
+is the same program in both: its sums moved by under 1.5 % per family.
+
+Tactic + Qed seconds, itp before -> after, itauto, ratio after:
+
+| family | goals | itp 5b34d72d | itp 83bb7c30 | itauto | itp / itauto |
+|--------|------:|------:|------:|------:|------:|
+| ph | 5 | 1.39 | 1.66 | 1.03 | 1.62 |
+| ksat | 7 | 16.34 | 15.48 | 24.04 | 0.64 |
+| full | 3 | 12.61 | 11.35 | 94.73 | 0.12 |
+| ladder | 5 | 1.87 | 2.10 | 1.52 | 1.38 |
+| int (both prove) | 9 | 0.75 | 0.77 | 35.69 | 0.02 |
+| bool | 7 | 1.47 | 1.33 | 0.11 | 12 |
+| lia | 5 | 8.79 | 0.80 | 0.80 | 1.00 |
+
+- lia: 8.8 -> 0.80 s, now level with itauto (cases6 5.87 -> 0.32 s
+  tactic, itauto 0.32 s): the theory clause minimisation (cc1cabe3) and
+  the one-call loop (87f74995).  cases4 is still 0.30 s against 0.09 s.
+- ksat 5 % faster (sat5_7_1 3.4 -> 2.8 s tactic: one Elpi call), full
+  10 %, bool 10 %.
+- ph +19 % and ladder +12 % (ph5 0.51 -> 0.62 s, ladder8_2 0.42 ->
+  0.50 s tactic; the jumps of ph3 and ladder4_2 are the once-per-process
+  pause moving from the Qed to the tactic).  Bisected below.
+
+Bisected on 6 goals (ph4, ph5, ladder5_3, ladder6_2, ladder8_2,
+sat3_20_1), the sources of each commit built in
+~/claudeExp/itauto-work/commits, CPU 7, 3 rounds, median tactic
+seconds.  The slowdown comes with 76a6f558 (decidable atoms, Dec.v):
+ph5 0.50 (87f74995) -> 0.67 (76a6f558) -> 0.63 (f1a691c9, one Elpi
+call); 451021a8, the reader fix on top of 87f74995 without it, is at
+0.52.  Variants of 83bb7c30's dec.elpi, same runs:
+
+| goal | 87f74995 | 83bb7c30 | atoms walked, no class search | no dec-facts |
+|------|------:|------:|------:|------:|
+| ph4 | 0.316 | 0.340 | 0.307 | 0.309 |
+| ph5 | 0.460 | 0.556 | 0.477 | 0.489 |
+| ladder5_3 | 0.328 | 0.394 | 0.337 | 0.348 |
+| ladder6_2 | 0.299 | 0.350 | 0.340 | 0.301 |
+| ladder8_2 | 0.391 | 0.498 | 0.396 | 0.418 |
+| sat3_20_1 | 1.639 | 1.581 | 1.276 | 1.368 |
+
+The cost is the type-class search for an instance of `ItpDec`, one per
+atom (`dec-fact`, coq.elaborate-skeleton), which fails on every atom of
+these goals (atoms `p i j`, no instance); the walk over the atoms is
+cheap.  Not fixed here (dec.elpi is the decidable-atoms feature).
+
 ## Split choice: a clause with a positive literal on an atom first (branch itauto-gap)
 
 Same protocol as the reader entry (bench/gap run.sh, CPU 0, medians of 3,
@@ -745,3 +797,91 @@ sat4_10_1 1.78 -> 0.81 s.
 
 equiv3 (Qed 0.045 -> 0.14 s when preceded by another `mitauto` in its
 file): not explained; still the same after this change.
+## The class search only on the atoms an instance may decide (dec.elpi)
+
+The fix of the slowdown above.  `dec-facts` reads the instances of
+`MitautoDec` once per call and keeps, for each, the head of the
+propositions it decides (or "any" when that head is an argument of the
+instance).  An atom is searched only if its head is one of them or may
+unfold (a let-bound variable, a transparent constant); atoms headed by a
+variable of the context, an inductive type, a constructor or an opaque
+constant cannot match any instance and are skipped, so no fact is lost.
+
+Set: the open set (42 goals) and the family dec of bench/thy (5 goals,
+`PRE` = DecZ), one goal per process, CPU 7, 3 rounds (21:32 to 21:47),
+medians; before: 9a6928ba, after: the same with this dec.elpi (measured
+before the rename to mitauto, same code).  Family sums, tactic / Qed
+seconds:
+
+| family | before | after |
+|--------|-------:|------:|
+| ph | 1.266 / 0.268 | 0.951 / 0.416 |
+| ladder | 1.805 / 0.187 | 1.448 / 0.383 |
+| ksat | 12.43 / 2.47 | 11.72 / 2.44 |
+| full | 7.60 / 3.54 | 7.44 / 3.54 |
+| int | 3.72 / 3.28 | 3.71 / 3.33 |
+| bool | 0.904 / 0.346 | 0.900 / 0.365 |
+| lia | 0.715 / 0.042 | 0.731 / 0.040 |
+| dec (bench/thy) | 0.370 / 0.025 | 0.397 / 0.025 |
+
+- Tactic + Qed: ph 1.53 -> 1.37 s, ladder 1.99 -> 1.83 s, ksat 14.9
+  -> 14.2 s; ph5 0.58 -> 0.51 s, ladder8_2 0.48 -> 0.41 s, sat4_10_1
+  2.24 -> 1.88 s (tactic).  The Qed rise on ph and ladder is the
+  once-per-process pause moving from the tactic to the Qed (ph3 and
+  ladder4_2: 0.2 s each).
+- Other families within noise.  dec: the same theory clauses, all 5
+  proved (em_mixed 0.25 -> 0.28 s tactic, others within 0.002 s).
+- All 42 + 5 goals proved before and after.  Kept.
+
+## Where the Qed time goes (bench/qed.sh, open set)
+
+Set: the open set without the bool family (35 goals, 6 families).
+Tool: bench/qed.sh.  Each goal is run three ways, and each difference
+gives one part:
+
+- **rest:** the solver goal is closed by an axiom.  Qed then checks the
+  table, the term that uses the marked goal, and the proofs of the theory
+  clauses and of the facts.
+- **meaning:** the goal is closed by `solve_sound` with an axiom for the
+  run.  Qed adds the conversion of the meaning of the goal node with F.
+- **solver:** the real tactic.  Qed adds the run of the solver in the VM.
+
+One process per goal and variant, CPU 9, 3 runs, median per goal, at
+82164e1e (2026-12-26, evening, load 6 to 10).  Sums per family, in
+seconds:
+
+| family | goals | rest | meaning | solver | Qed |
+|--------|------:|-----:|--------:|-------:|----:|
+| ph | 5 | 0.05 | 0.02 | 0.18 | 0.25 |
+| ksat | 7 | 0.93 | 0.11 | 1.31 | 2.35 |
+| full | 3 | 0.11 | 0.07 | 3.31 | 3.49 |
+| ladder | 5 | 0.04 | 0.02 | 0.12 | 0.18 |
+| int | 9 | 0.02 | 0.01 | 3.40 | 3.42 |
+| lia | 5 | 0.03 | 0.01 | 0.01 | 0.04 |
+| all | 34 | 1.18 | 0.24 | 8.33 | 9.73 |
+
+- **Solver: 86 % of the Qed time.**
+  - full7 (2.99 s) and equiv4 (3.14 s) make 6.1 s of it.
+  - The kernel runs the same search as the tactic: on these two goals
+    the solver part of Qed equals the solver run inside the tactic
+    (`coq.reduction.vm.norm` in `rounds`).
+  - So any gain on the search counts twice: once in the tactic, once in
+    Qed.
+- **Rest: 0.93 s on ksat, a garbage collection, not the proof.**
+  - sat5_7_1 and sat5_7_3 take 0.36 s each.  sat4_10_1 takes 0.05 s.
+  - With `Optimize Heap` (Gc.compact) just before Qed, sat5_7_1 drops
+    0.364 -> 0.051 s and sat4_10_1 0.047 -> 0.039 s (2 runs each).
+  - The term itself is as cheap as on the other goals.  A major
+    collection of the large heap left by the tactic (135 hypotheses in
+    the Elpi context) falls in Qed.
+- **Meaning conversion: small.**  At most 0.037 s per goal (full6).
+- **Theory clauses and facts (lia family): 0.03 s in all.**  The theory
+  proofs cost nothing measurable at Qed.
+
+Conclusion: no Qed-specific gain is worth taking.  The general lever is
+the search itself.  The measured candidate is "binary clauses apart"
+(see "Every PH-only decision again" above).  It halved the int family's
+bare run (3.18 -> 1.67 s, equiv4 3.08 -> 1.60 s) and stayed within 5 %
+on the other families.  It needs its proof, so it is not adopted yet.
+Nothing on full7 found yet: it has 2^7 clauses of 7 literals, so binary
+clauses do not apply.
