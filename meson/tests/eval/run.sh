@@ -1,10 +1,11 @@
 #!/bin/sh
-# Runs the evaluation set Eval.v with a tactic (nano, nanoi or
-# nanoi_kripke) and a step budget: each lemma is compiled alone, in its
+# Runs the evaluation set Eval.v with a tactic (nano, nanoi,
+# nanoi_kripke or meson) and a step budget: each lemma is compiled alone, in its
 # own process (the header of Eval.v, then the lemma), the step budget
 # decides (no time limit).  One line per lemma:
 #   name  proved|failed|error  steps  atoms  nodes  cpu
-# failed: the tactic found no proof within the budget ("no proof found");
+# failed: the tactic found no proof within the budget ("no proof found",
+# meson also "search budget exhausted");
 # error: any other error (statement, preprocessor, translation), with the
 # first line of the message.  steps: the steps used (Elpi's new_int
 # counter, as the budget counts them) when the tactic reports its proof
@@ -20,6 +21,10 @@
 # report of its proof (steps and sizes printed, before the proof term is
 # checked): result "searched"; used to compare the problems (the steps
 # and sizes are deterministic) without the cost of nanoi's rebuilt proofs.
+# With EVAL_NOPREP=1, the preprocessor runs none of its steps (setting
+# prep-steps []; meson: tag noprep): the provers on the problem as given.
+# meson: its own budget (inference steps, default 5000, the BUDGET
+# argument is not used), no steps or sizes reported.
 TAC=${1:-nano}
 BUDGET=${2:-20000}
 DIR=${3:?run.sh: TACTIC BUDGET WORKDIR [NAMES]}
@@ -28,7 +33,8 @@ case $TAC in
   nano) CHECK=nano_check; SET='nano-budget' ;;
   nanoi) CHECK=nanoi_check; SET='rb-budget' ;;
   nanoi_kripke) CHECK=nanoi_kripke_check; SET='rb-budget' ;;
-  *) echo "run.sh: nano, nanoi or nanoi_kripke"; exit 1 ;;
+  meson) ;;
+  *) echo "run.sh: nano, nanoi, nanoi_kripke or meson"; exit 1 ;;
 esac
 # The load paths of the project (-R lines of _RocqProject).
 LOADPATH=$(grep -E "^-[RQ] " _RocqProject | tr "\n" " ")
@@ -36,11 +42,18 @@ SRC="$(dirname "$0")/Eval.v"
 mkdir -p "$DIR"
 # The header, with the tactic, the budget and the step report.
 STOP=${EVAL_STOP:+coq.error \"EVAL-STOP\"}
-awk -v tac="$TAC" -v check="$CHECK" -v set="$SET" -v budget="$BUDGET" -v stop="$STOP" '
+awk -v tac="$TAC" -v check="$CHECK" -v set="$SET" -v budget="$BUDGET" -v stop="$STOP" -v noprep="$EVAL_NOPREP" '
   /^\(\* -------/ { exit }
+  /^From Meson Require Import MesonFTerm MesonNano/ {
+    print; if (tac == "meson") print "From Meson Require Import MesonFO."; next }
   /^  elpi nano ltac_term_list:\(ls\); nano_check\.$/ {
-    print "  elpi " tac " ltac_term_list:(ls); " check "."; next }
+    if (tac == "meson")
+      print "  meson_go ltac:(elpi meson_unfold_goal) ltac:(elpi meson_fo " (noprep ? "\"noprep\" " : "") "ltac_term_list:(ls)) ltac:(elpi meson)."
+    else print "  elpi " tac " ltac_term_list:(ls); " check "."
+    next }
   /^Elpi Accumulate nano lp:/ {
+    if (noprep) print "Elpi Accumulate prep.hooks lp:{{ :before \"prep-steps\" prep-steps [] :- !. }}."
+    if (tac == "meson") next
     print "Elpi Accumulate " tac " lp:{{ :before \"" set "\" " set " " budget " :- new_int N, coq.say \"EVAL-START\" N.";
     print "  :before \"ts-report\" ts-report F P :- new_int N, coq.say \"EVAL-END\" N, ts-print-sizes F P, " (stop == "" ? "fail" : stop) ". }}."; next }
   { print }' "$SRC" > "$DIR/header"
@@ -62,7 +75,7 @@ for N in $(cat "$DIR/names"); do
     R=proved; OK=$((OK+1))
   elif grep -q "EVAL-STOP" "$DIR/log"; then
     R=searched; OK=$((OK+1))
-  elif grep -q "no proof found" "$DIR/log"; then
+  elif grep -q "no proof found\|search budget exhausted" "$DIR/log"; then
     R=failed; FAIL=$((FAIL+1))
   else
     R=error; M="$(grep -v '^File\|^Error:$\|^$\|^Warning\|^\[' "$DIR/log" | grep -v 'EVAL-' | head -1 | cut -c1-100)"

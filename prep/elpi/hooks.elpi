@@ -16,7 +16,12 @@
 % After each step S, the hooks of S (prep-hook S Name) run in the order of
 % their declarations, each one rewriting the problem (prep-hook-run).
 
+% [prep-steps L]: the steps run, in order (a setting: a file may run fewer,
+% e.g. none to measure the provers without the preprocessor:
+%   Elpi Accumulate prep.hooks lp:{{ :before "prep-steps" prep-steps [] :- !. }}.
+% ).
 pred prep-steps -> list string.
+:name "prep-steps"
 prep-steps ["unfold", "equations", "mono", "facts", "apply", "slices"].
 
 % Where a fact comes from: given to the tactic, an instance of a fact with
