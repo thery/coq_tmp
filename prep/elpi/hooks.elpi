@@ -1,0 +1,70 @@
+% prep/hooks: the problem of the preprocessor and its hooks, accumulated
+% into the database prep.hooks (prep/theories/Prep.v).  A profile (a Rocq
+% file such as prep/profiles/PrepMathcomp.v) adds clauses to that
+% database; the tactics that accumulate it see them at run time, even when
+% the profile is required after the tactics are compiled.
+%
+% The problem that flows through the steps of prep-problems
+% (prep/elpi/ho.elpi):
+%   unfold     the definitions of formulas unfolded, [let]s replaced;
+%   equations  the equations of the definitions of the symbols of the goal
+%              and of the monomorphic facts;
+%   mono       the facts with type parameters replaced by their instances;
+%   facts      the equations of the new symbols and the helper facts;
+%   apply      the applications of variables written with prep_app;
+%   slices     before the cut into slices (by origin).
+% After each step S, the hooks of S (prep-hook S Name) run in the order of
+% their declarations, each one rewriting the problem (prep-hook-run).
+
+pred prep-steps -> list string.
+prep-steps ["unfold", "equations", "mono", "facts", "apply", "slices"].
+
+% Where a fact comes from: given to the tactic, an instance of a fact with
+% type parameters, an equation of a definition, a helper fact (a lemma of
+% a profile, prep-helper).  The first slice holds the given facts and the
+% instances only.
+data origin.
+symb given : origin.
+symb instance : origin.
+symb equation : origin.
+symb helper : origin.
+
+% A fact: its origin, its proof, its statement (convertible to the type of
+% its proof).
+data prep-fact.
+symb prep-fact : origin -> term -> term -> prep-fact.
+
+% A problem: a goal (convertible to the goal given) and facts.
+data prep-pb.
+symb prep-pb : term -> list prep-fact -> prep-pb.
+
+% [prep-helper Sym P]: data hook of the step facts.  When the symbol Sym
+% (a global, or a constant applied to its parameters as the
+% monomorphisation reads symbols: [@eq_op E]) is in the problem, the proof
+% P is a helper fact; its statement is the type of P.  Sym may be a
+% pattern ([app [{{ @eq_op }}, E]]): each symbol of the problem it matches
+% gives an instance of P.  The helpers come in the order of the clauses,
+% the instances of one clause in the reverse order of the symbols, each
+% proof once (up to conversion).
+pred prep-helper -> term, term.
+
+% [prep-keep C]: data hook of the steps unfold, equations, facts.  The
+% constant C is never unfolded and gives no equation.  The core keeps the
+% connectives not and iff, which the provers read as such.
+pred prep-keep -> constant.
+prep-keep C :- global (const C) = {{ not }}.
+prep-keep C :- global (const C) = {{ iff }}.
+
+% [prep-hook S N]: the hook named N runs after the step S.
+pred prep-hook -> string, string.
+
+% [prep-hook-run N S P0 P]: the hook N, after the step S, rewrites the
+% problem P0 into P.  Each output fact must keep a statement convertible to
+% the type of its proof: Rocq checks it with the proof of the goal.
+pred prep-hook-run string, string, prep-pb -> prep-pb.
+
+% The hook "show" of the command Prep Show: prints the problem.
+prep-hook-run "show" S (prep-pb G Fs as P) P :-
+  coq.say "prep: after" S ":", coq.say "  goal:" {coq.term->string G},
+  std.forall Fs (f\ sigma O H A\ f = prep-fact O H A,
+    coq.say "  " O ":" {coq.term->string A}).

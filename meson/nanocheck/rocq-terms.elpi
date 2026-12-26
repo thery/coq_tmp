@@ -5,7 +5,7 @@
 % Rocq checks the terms built.
 %
 % Interface: rq-nat, rq-bool, rq-list, rq-pos (Rocq terms); rq-premises,
-% rq-is-prop, rq-ctx-element (the goal); rq-rf with the domains
+% rq-is-prop (the goal); rq-rf with the domains
 % rq-domain (reification); rq-table (tables of the symbols).  Hooks given
 % by each tactic: rq-who (the prefix of its errors), rq-mk-term (its
 % terms).
@@ -44,13 +44,6 @@ rq-index [_|L] X N K :- N1 is N + 1, rq-index L X N1 K.
 % [rq-is-prop A]: A is a proposition.
 pred rq-is-prop term.
 rq-is-prop A :- coq.typecheck A (sort prop) ok.
-
-% [rq-ctx-element Ctx D X]: X is a variable of type D of the context Ctx,
-% or of the section.
-pred rq-ctx-element goal-ctx, term -> term.
-rq-ctx-element Ctx D X :- std.mem Ctx (decl X _ T), coq.unify-eq T D ok, !.
-rq-ctx-element _ D (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
-  coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
 
 % ------------------------------------------------------------- symbols
 
@@ -168,7 +161,7 @@ ot-add (onode S1 _ L R) S K :- cmp_term S S1 C, if (C = lt) (ot-add L S K) (ot-a
 
 % [rq-add-sym S T St0 K St]: S is the element K of the table T (state
 % St0 before, St after), added at its end if needed.  An element of T
-% convertible with S is S (an instance of a fact, prep/mono.elpi, may
+% convertible with S is S (an instance of a fact, prep/elpi/mono.elpi, may
 % write [in_mem (Equality.sort T)] where the goal writes [in_mem nat]).
 % First the syntactic element (the tree), then the convertible ones in
 % order: the same element as a search in order (an element syntactically
@@ -209,7 +202,7 @@ rq-close [pr S _|L] [S|Syms] :- rq-close L Syms.
 % formula of nano or nanoi, with its symbols.  The quantifiers are over
 % the domains [rq-domain]; with several sorts the reification calls the
 % preprocessor for their guards (ts-guard-all, ts-guard-ex,
-% prep/types.elpi: no guard without [ts-sorts] in the context).
+% prep/elpi/types.elpi: no guard without [ts-sorts] in the context).
 
 % [rq-who Prefix]: the prefix of the error messages, the name of the
 % tactic ("nano:").

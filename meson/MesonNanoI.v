@@ -32,7 +32,7 @@
    Several types (or one type without an element in the context): the
    goal is read in the sum of its types, with guards on the sorts
    without element known and typing axioms for the functions into them
-   (prep/types.elpi, nanocheck/nanoi-sorts.elpi); the formula,
+   (prep/elpi/types.elpi, nanocheck/nanoi-sorts.elpi); the formula,
    stated over fresh symbols, is proved as above, then instantiated with
    the symbols of the goal read in the sum, and [nanois_sound] gives the
    goal (nanocheck/nanoi-sorts-rebuild.elpi).  No axiom.
@@ -53,7 +53,7 @@ From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 (* MesonPrep first (the reading of goals over several types): the name
    [pos] of MesonFTerm is then hidden by the propositional checker's. *)
 From Meson Require Import MesonFTerm MesonPrep.
-From Meson.prep Require Export Prep.
+From Prep Require Export Prep PrepMathcomp.
 From Meson Require Import MesonCore MesonLJ MesonIConn IPCFmp.
 
 Set Implicit Arguments.
@@ -108,6 +108,7 @@ Ltac nanoi_vm_close gty f concl p h :=
 From Meson.nanocheck Extra Dependency "nanoi_rocq.elpi" as nanoi_rocq.
 
 Elpi Tactic nanoi.
+Elpi Accumulate Db prep.hooks.
 Elpi Accumulate File nanoi_rocq.
 Elpi Accumulate lp:{{
 

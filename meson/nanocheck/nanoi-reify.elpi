@@ -73,7 +73,7 @@ rq-term-sym T K Ts :- unfa T K Ts.
 % [rb-element Ctx D X]: X is a variable of type D of the context (or of
 % the section), an error if there is none.
 pred rb-element goal-ctx, term -> term.
-rb-element Ctx D X :- rq-ctx-element Ctx D X, !.
+rb-element Ctx D X :- prep-ctx-element Ctx D X, !.
 rb-element _ D _ :- coq.error "nanoi: no element of" {coq.term->string D} "in the context".
 
 % [rb-domain Ctx Form D D0]: D is the type of the quantified variables of
@@ -105,7 +105,7 @@ rb-search F C :- rb-search-set F C.
 
 % [rb-attempt Who F C]: rb-search, an error "Who no proof found" when no
 % proof is found (a failure only in a slice of the preprocessor that is
-% not the last one: prep-soft, prep/ho.elpi).
+% not the last one: prep-soft, prep/elpi/ho.elpi).
 pred rb-attempt string, form -> cert.
 rb-attempt _ F C :- rb-search F C, !.
 rb-attempt _ _ _ :- prep-soft, !, fail.

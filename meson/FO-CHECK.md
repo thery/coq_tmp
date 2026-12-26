@@ -323,7 +323,7 @@ analogy, not measurements.
   and their elements, equality on nat and bool, a left inverse with no
   element known).
 - Lighter guards (MesonPrep.v: `relm`, `cast`, `wsf`, `relm_agree`;
-  MesonNano.v: `nanom_sound`; reading in prep/types.elpi): a sort with an element in
+  MesonNano.v: `nanom_sound`; reading in prep/elpi/types.elpi): a sort with an element in
   the list `E` (an element known) has no guard; its symbols read their
   arguments through `cast s`, which sends an element of another sort to
   the element of `E` of sort s; only the functions into the other sorts

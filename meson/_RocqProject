@@ -1,4 +1,5 @@
 -R . Meson
+-R ../prep Prep
 -arg -w -arg -notation-overridden
 
 MesonCore.v
@@ -15,7 +16,6 @@ MesonFTerm.v
 MesonXRead.v
 MesonFCheck.v
 MesonFICheck.v
-prep/Prep.v
 MesonPrep.v
 MesonNano.v
 MesonNanoI.v
@@ -49,6 +49,7 @@ tests/NanoMono.v
 tests/MesonPrep.v
 tests/NanoPrep.v
 tests/NanoHO.v
+tests/PrepShow.v
 tests/NanoI.v
 tests/NanoIProblems.v
 tests/NanoIFO.v

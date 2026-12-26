@@ -1,0 +1,10 @@
+load before:  16:00:40 up 3 days, 23:04,  4 users,  load average: 6.64, 5.87, 4.84
+ltn_pmod               proved    1205      7    85457   71.31  
+  wall ltn_pmod 145 s
+size_merge             failed       -      -        -    7.03  
+  wall size_merge 14 s
+mul1m                  proved      58     10    17019    7.93  
+  wall mul1m 16 s
+rotr_cycle             proved    5342     17   174411  514.39  
+  wall rotr_cycle 729 s
+done

@@ -1,8 +1,8 @@
-(* Tests of the whole preprocessor (prep/mono.elpi, then prep/types.elpi):
+(* Tests of the whole preprocessor (prep/elpi/mono.elpi, then prep/elpi/types.elpi):
    a polymorphic fact is used at two element types in one goal, so that
    its two instances are over two sorts, read in their sum.  nanoi needs
    both steps (each branch alone fails); nano read several sorts before
-   prep/types.elpi, so it needs only prep/mono.elpi here. *)
+   prep/elpi/types.elpi, so it needs only prep/elpi/mono.elpi here. *)
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import MesonFCheck MesonNano MesonNanoI.

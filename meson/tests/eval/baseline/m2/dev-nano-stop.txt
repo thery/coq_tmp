@@ -1,0 +1,36 @@
+DEV SEARCHED cat_rcons atoms 16 proof-nodes 5396 cpu 1.81
+DEV SEARCHED rcons_cat atoms 15 proof-nodes 4657 cpu 1.64
+DEV SEARCHED count_cat atoms 26 proof-nodes 10211 cpu 2.02
+DEV SEARCHED has_rcons atoms 27 proof-nodes 11301 cpu 1.88
+DEV SEARCHED all_rcons atoms 27 proof-nodes 11301 cpu 1.91
+DEV SEARCHED count_predT atoms 17 proof-nodes 4685 cpu 1.66
+DEV SEARCHED has_predT atoms 17 proof-nodes 7309 cpu 1.69
+DEV SEARCHED has_pred0 atoms 18 proof-nodes 7387 cpu 1.70
+DEV SEARCHED all_pred0 atoms 16 proof-nodes 7155 cpu 1.81
+DEV SEARCHED all_predT atoms 16 proof-nodes 6988 cpu 1.70
+DEV SEARCHED count_filter atoms 17 proof-nodes 7822 cpu 1.70
+DEV SEARCHED size_filter_gt0 atoms 17 proof-nodes 8597 cpu 1.83
+DEV SEARCHED count_rev atoms 20 proof-nodes 6777 cpu 1.81
+DEV SEARCHED has_rev atoms 17 proof-nodes 7957 cpu 1.80
+DEV SEARCHED all_rev atoms 16 proof-nodes 8918 cpu 1.95
+DEV SEARCHED count_nseq atoms 24 proof-nodes 11028 cpu 1.85
+DEV SEARCHED has_seqb atoms 31 proof-nodes 11941 cpu 1.84
+DEV SEARCHED all_nseqb atoms 36 proof-nodes 14016 cpu 1.87
+DEV SEARCHED drop_size atoms 26 proof-nodes 5060 cpu 1.62
+DEV SEARCHED take_size atoms 26 proof-nodes 4870 cpu 1.62
+DEV SEARCHED rot_size atoms 26 proof-nodes 4870 cpu 1.64
+DEV SEARCHED has_filter atoms 25 proof-nodes 12766 cpu 2.08
+DEV SEARCHED mem_catC atoms 11 proof-nodes 7542 cpu 1.87
+DEV SEARCHED mem_take atoms 33 proof-nodes 15356 cpu 1.99
+DEV SEARCHED mem_drop atoms 33 proof-nodes 15362 cpu 1.92
+DEV SEARCHED mem_last atoms 42 proof-nodes 13878 cpu 2.23
+DEV FAIL mem_belast: Error: nano: no proof found cpu 6.51
+DEV SEARCHED mem_seq1 atoms 12 proof-nodes 8239 cpu 1.84
+DEV SEARCHED mem_head atoms 12 proof-nodes 7919 cpu 1.67
+DEV SEARCHED ltnW atoms 10 proof-nodes 2390 cpu 1.57
+DEV SEARCHED leq_addr atoms 19 proof-nodes 3728 cpu 1.58
+DEV SEARCHED ltn_addr atoms 10 proof-nodes 3031 cpu 1.61
+DEV SEARCHED leq_add2r atoms 19 proof-nodes 4662 cpu 1.63
+DEV SEARCHED ltn_add2r atoms 21 proof-nodes 5471 cpu 1.61
+DEV SEARCHED eqn_add2r atoms 19 proof-nodes 4665 cpu 1.58
+nano budget 20000: 34 proved, 1 not proved

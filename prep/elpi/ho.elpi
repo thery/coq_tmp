@@ -1,6 +1,6 @@
 % prep/ho: the higher-order parts of a Rocq problem made first order, a
-% step of the preprocessor (prep/mono.elpi, then prep/ho.elpi, then
-% prep/types.elpi), independent of the prover.  It also gives the entry
+% step of the preprocessor (prep/elpi/mono.elpi, then prep/elpi/ho.elpi, then
+% prep/elpi/types.elpi), independent of the prover.  It also gives the entry
 % point of the first two steps, [prep-problems], and the loop of the
 % provers over its slices, [prep-first-slice].
 %
@@ -14,7 +14,8 @@
 %          the conversion); Hs1, facts (instances of the facts, helper
 %          facts, Rocq proofs), As1 their statements (each convertible to
 %          the type of its proof).  One slice, or two: the facts and their
-%          instances alone, then with the helper facts of 2 and 4.
+%          instances alone, then with the helper facts and the equations
+%          of 2 and 4 (the origins of the facts, prep/elpi/hooks.elpi).
 %   [prep-first-slice Slices P]  the prover P tried on each slice in
 %     order; [prep-soft] holds in all but the last (a search that finds
 %     no proof then fails without error).
@@ -22,14 +23,19 @@
 %     formulas unfolded (below).
 %   [prep-apps Fs Fs1]  the formulas Fs1 are Fs with the applications of
 %     variables written with the explicit application prep_app (below).
-%   [prep-helpers Goal As Hs]  the helper facts of the booleans (pairs
-%     proof, statement) of the problem of goal Goal and statements As.
-%   [prep-def-eqs Goal As Hs]  the equations of the definitions of the
-%     symbols of the problem (pairs proof, statement).
-% The order of [prep-problems]: 1 on the goal, monomorphisation of the
-% facts (prep/mono.elpi), 1 on their instances, 3 on all, then the helper
-% facts of 2 and 4 (1 and 3 on their statements).  Needs prep/mono.elpi
-% and the Rocq definition prep_app (prep/Prep.v) loaded before.
+%   [prep-problem-symbols Goal As Ts]  the symbols of the problem of goal
+%     Goal and statements As (prep-symbols, prep/elpi/mono.elpi).
+%   [prep-helpers Ts Hs]  the helper facts (pairs proof, statement) of
+%     the symbols Ts (table prep-helper).
+%   [prep-def-eqs Ts Hs]  the equations of the definitions of the
+%     symbols Ts (pairs proof, statement).
+% The steps of [prep-problems] (prep-steps), each followed by its hooks
+% (prep/elpi/hooks.elpi): unfold (1 on the goal and the monomorphic
+% facts), equations (4 on them), mono (the monomorphisation of the facts,
+% prep/elpi/mono.elpi; 1 on the instances), facts (the helper facts of 2
+% and the equations 4 of the new symbols, 1 on their statements), apply
+% (3 on all), slices.  Needs the database prep.hooks, prep/elpi/mono.elpi
+% and the Rocq definition prep_app (prep/theories/Prep.v) loaded before.
 % Not trusted: every output is a Rocq term (a proof checked by Rocq with
 % the proof of the goal, or a formula convertible to the one it replaces,
 % the conversion checked by the kernel).
@@ -42,7 +48,7 @@
 %    unfolded (delta and beta at the head, Rocq's weak head reduction)
 %    when the result is a formula (a product, a connective or an
 %    equality: [is_true b] is [b = true], so the equality axioms of
-%    prep/types.elpi apply to the booleans), the same formula up to
+%    prep/elpi/types.elpi apply to the booleans), the same formula up to
 %    conversion; local definitions ([let]) are replaced by their values.
 %    The other atoms ([x \in s] is [is_true (in_mem x (mem s))], so
 %    [in_mem x (mem s) = true]; [P x]) are kept.  This is what
@@ -51,7 +57,9 @@
 %    clauses to first-order clauses", JAR 40(1), 2008); here it is a
 %    conversion, so it needs no fact.
 %
-% 2. bool.  A Rocq problem mixes the propositions and the booleans
+% 2. Helper facts (the table prep-helper of the profiles; the mathcomp
+%    profile prep/profiles/PrepMathcomp.v gives those of bool below).
+%    A Rocq problem mixes the propositions and the booleans
 %    ([is_true (x \in s)], [(m <= n) = (n == m)]).  The booleans are terms
 %    of the sort [bool] and [is_true b] is the atom [b = true] (1), as
 %    Meng and Paulson's hBOOL (JAR 2008, section 2.2); the boolean
@@ -67,8 +75,9 @@
 %      (is_true a -> is_true b) <-> is_true (a ==> b) (implyP),
 %      x = y <-> is_true (x == y)                     (eqP, at each eqType),
 %      a = b <-> (is_true a <-> is_true b)            (extensionality),
-%    the last one when a boolean is in the problem (their statements
-%    are unfolded by 1 as the others: [is_true a] is read [a = true]).
+%    the last one when a boolean or [==] is in the problem (their
+%    statements, the types of the lemmas, are unfolded by 1 as the
+%    others: [is_true a] is read [a = true]).
 
 % ------------------------------------------------------- the entry point
 
@@ -80,29 +89,90 @@ symb prep-slice : term -> list term -> list term -> prep-slice.
 % [prep-problems Who Goal Hs Slices]: see the head of this file.
 pred prep-problems string, term, list term -> list prep-slice.
 prep-problems Who Goal Hs Slices :-
-  prep-unfold Goal Goal1,
-  % the equations of the definitions of the goal and of the monomorphic
-  % facts are monomorphic facts for the monomorphisation
-  std.map Hs (h\ s\ coq.typecheck h s ok) Ss, std.filter Ss (s\ not (mono-poly? s)) MSs,
-  std.map MSs prep-unfold MSs1,
-  prep-def-eqs Goal1 MSs1 Defs0, std.map Defs0 ho-typed DHs0,
-  std.append Hs DHs0 HsD,
-  prep-mono-facts Who Goal1 HsD Hs0 As00,
-  std.map As00 prep-unfold As01,
-  % the helper facts and the equations of the definitions (slice 2)
-  prep-helpers Goal1 As01 Hels, prep-def-eqs Goal1 As01 Defs1,
-  std.filter Defs1 (d\ not (std.exists Defs0 (e\ snd e == snd d))) Defs,
-  std.append Hels Defs Extra,
-  std.map Extra ho-typed HHs, std.map Extra snd HAs0, std.map HAs0 prep-unfold HAs1,
-  % explicit applications, the same variables in all the formulas
-  std.append As01 HAs1 AsAll,
-  prep-apps [Goal1|AsAll] [Goal2|AsAll1], std.split-at {std.length As01} AsAll1 As0 HAs,
-  % slice 1: the facts and their instances only
-  std.map Hs0 (h\ b\ if (std.exists DHs0 (d\ d == h)) (b = ff) (b = tt)) Keep,
-  ho-select Keep Hs0 Hs1, ho-select Keep As0 As1,
-  std.append Hs0 HHs Hs2, std.append As0 HAs As2,
-  if (Extra = [], Hs1 = Hs0) (Slices = [prep-slice Goal2 Hs2 As2])
-     (Slices = [prep-slice Goal2 Hs1 As1, prep-slice Goal2 Hs2 As2]).
+  std.map Hs (h\ f\ sigma S\ coq.typecheck h S ok, f = prep-fact given h S) Fs,
+  std.fold {prep-steps} (prep-pb Goal Fs) (prep-run-step Who) P,
+  prep-cut P Slices.
+
+% [prep-run-step Who S P0 P]: the step S, then its hooks, on P0.
+pred prep-run-step string, string, prep-pb -> prep-pb.
+prep-run-step Who S P0 P :-
+  prep-step Who S P0 P1,
+  std.findall (prep-hook S _) Hs,
+  std.fold Hs P1 (h\ p\ q\ sigma N\ h = prep-hook S N, prep-run-hook N S p q) P.
+
+pred prep-run-hook string, string, prep-pb -> prep-pb.
+prep-run-hook N S P0 P :- prep-hook-run N S P0 P, !.
+prep-run-hook N S _ _ :- coq.error "prep: the hook" N "failed after the step" S.
+
+% [prep-step Who S P0 P]: the step S of the head of this file.
+pred prep-step string, string, prep-pb -> prep-pb.
+% 1: the goal and the monomorphic facts (the instances of the others are
+% unfolded at step mono).
+prep-step _ "unfold" (prep-pb G Fs) (prep-pb G1 Fs1) :-
+  prep-unfold G G1,
+  std.map Fs (f\ f1\ sigma O H S S1\ f = prep-fact O H S,
+    (if (mono-poly? S) (S1 = S) (prep-unfold S S1)), f1 = prep-fact O H S1) Fs1.
+% 2: the equations of the definitions of the goal and of the monomorphic
+% facts are monomorphic facts for the monomorphisation.
+prep-step _ "equations" (prep-pb G Fs) (prep-pb G Fs1) :-
+  std.map-filter Fs (f\ s\ sigma S\ f = prep-fact _ _ S, not (mono-poly? S), s = S) MSs,
+  prep-problem-symbols G MSs Ts, prep-def-eqs Ts Defs,
+  std.map Defs (ho-fact equation) DFs,
+  std.append Fs DFs Fs1.
+% 3: the facts with type parameters replaced by their instances; a fact
+% given back as it is keeps its origin and statement.
+prep-step Who "mono" (prep-pb G Fs) (prep-pb G Fs1) :-
+  std.map Fs (f\ h\ f = prep-fact _ h _) Hs,
+  prep-mono-facts Who G Hs Hs1 As1,
+  std.map2 Hs1 As1 (ho-mono-fact Fs) Fs1.
+% 4: the helper facts and the equations of the new symbols.
+prep-step _ "facts" (prep-pb G Fs) (prep-pb G Fs1) :-
+  std.map Fs (f\ s\ f = prep-fact _ _ s) As,
+  prep-problem-symbols G As Ts, prep-helpers Ts Hels, prep-def-eqs Ts Defs,
+  std.map Hels (ho-fact helper) HFs, std.map Defs (ho-fact equation) EFs0,
+  std.filter EFs0 (e\ not (std.exists Fs (ho-same-equation e))) EFs,
+  std.flatten [Fs, HFs, EFs] Fs1.
+% 5: explicit applications, the same variables in all the formulas.
+prep-step _ "apply" (prep-pb G Fs) (prep-pb G1 Fs1) :-
+  std.map Fs (f\ s\ f = prep-fact _ _ s) As,
+  prep-apps [G|As] [G1|As1],
+  std.map2 Fs As1 (f\ a\ f1\ sigma O H\ f = prep-fact O H _, f1 = prep-fact O H a) Fs1.
+% 6: nothing; its hooks see the problem before the cut (prep-cut).
+prep-step _ "slices" P P.
+
+% [ho-fact O D F]: F is the fact of origin O of the pair D (proof,
+% statement), the proof given the type of the statement unfolded.
+pred ho-fact origin, pair term term -> prep-fact.
+ho-fact O (pr P S) (prep-fact O {{ @id lp:S lp:P }} S1) :- prep-unfold S S1.
+
+% [ho-same-equation E F]: F is an equation with the statement of E.
+pred ho-same-equation prep-fact, prep-fact.
+ho-same-equation (prep-fact _ _ S) (prep-fact equation _ S1) :- S1 == S.
+
+% [ho-mono-fact Fs H A F]: F is the fact of the proof H of statement A
+% given by the monomorphisation of the facts Fs: one of Fs, or an
+% instance.
+pred ho-mono-fact list prep-fact, term, term -> prep-fact.
+ho-mono-fact [prep-fact O H1 S|_] H _ (prep-fact O H1 S) :- H1 == H, !.
+ho-mono-fact [_|Fs] H A F :- ho-mono-fact Fs H A F.
+ho-mono-fact [] H A (prep-fact instance H A1) :- prep-unfold A A1.
+
+% [prep-cut P Slices]: the slices of the problem P: the given facts and
+% their instances alone, then all the facts (one slice if they are the
+% same).
+pred prep-cut prep-pb -> list prep-slice.
+prep-cut (prep-pb G Fs) Slices :-
+  std.filter Fs ho-first-slice? Fs1,
+  prep-slice-of G Fs S, prep-slice-of G Fs1 S1,
+  if ({std.length Fs1} = {std.length Fs}) (Slices = [S]) (Slices = [S1, S]).
+
+pred ho-first-slice? prep-fact.
+ho-first-slice? (prep-fact given _ _).
+ho-first-slice? (prep-fact instance _ _).
+
+pred prep-slice-of term, list prep-fact -> prep-slice.
+prep-slice-of G Fs (prep-slice G Hs As) :-
+  std.map Fs (f\ h\ f = prep-fact _ h _) Hs, std.map Fs (f\ a\ f = prep-fact _ _ a) As.
 
 % [prep-first-slice Slices P]: P S for the first slice S of Slices for
 % which P succeeds (the prover's attempt on the slice).  On every slice
@@ -115,16 +185,6 @@ prep-first-slice [_|Ss] P :- prep-first-slice Ss P.
 
 % [prep-soft]: the slice tried is not the last one.
 pred prep-soft.
-
-% [ho-typed F P]: P is the proof of the helper fact F (a pair proof,
-% statement) with the type its statement: [@id S P].
-pred ho-typed pair term term -> term.
-ho-typed (pr P S) {{ @id lp:S lp:P }}.
-
-pred ho-select list bool, list A -> list A.
-ho-select [] [] [].
-ho-select [tt|Bs] [X|Xs] [X|Ys] :- ho-select Bs Xs Ys.
-ho-select [ff|Bs] [_|Xs] Ys :- ho-select Bs Xs Ys.
 
 % ------------------------------------------- 1. definitions of formulas
 
@@ -152,15 +212,11 @@ ho-unfold A A1 :- ho-formula-def? A, coq.reduction.lazy.whd A W, ho-formula? W, 
   ho-unfold W A1.
 ho-unfold A A.
 
-% [ho-formula-def? A]: the head of A is a constant other than those of the
-% connectives [not], [iff] (read as such by prep-unfold).
+% [ho-formula-def? A]: the head of A is a constant other than those of
+% prep-keep (the connectives [not], [iff], read as such by prep-unfold).
 pred ho-formula-def? term.
 ho-formula-def? A :- coq.safe-dest-app A (global (const C)) _,
-  not (ho-section-variable C), not (ho-kept-const C), not (coq.env.opaque? C).
-
-pred ho-kept-const constant.
-ho-kept-const C :- global (const C) = {{ not }}.
-ho-kept-const C :- global (const C) = {{ iff }}.
+  not (ho-section-variable C), not (prep-keep C), not (coq.env.opaque? C).
 
 % [ho-formula? W]: W (in weak head normal form) is a formula: a product,
 % a connective, True, False, an equality.
@@ -177,77 +233,51 @@ ho-connective I :- global (indt I) = {{ True }}.
 ho-connective I :- global (indt I) = {{ False }}.
 ho-connective I :- global (indt I) = {{ @eq }}.
 
-% ------------------------------------------------------------- 2. bool
+% ---------------------------------------------------- 2. helper facts
 
-% [prep-helpers Goal As Hs]: see the head of this file.
-pred prep-helpers term, list term -> list (pair term term).
-prep-helpers Goal As [] :- ho-nothing-to-add [Goal|As], !.
-prep-helpers Goal As Hs :-
-  std.fold [Goal|As] [] ho-subterms Ts,
-  std.map-filter {ho-bool-helpers} (ho-helper-used Ts) Hs1,
-  std.fold Ts [] ho-eq-types Es, std.map Es ho-eqP Hs2,
-  (if (std.exists Ts (t\ t = {{ bool }})) (Hs3 = [{ho-bool-ext}]) (Hs3 = [])),
-  std.flatten [Hs1, Hs2, Hs3] Hs.
+% [prep-helpers Ts Hs]: the helper facts (pairs proof, statement) of the
+% symbols Ts of a problem (prep-problem-symbols): the instances of
+% the table prep-helper (prep/elpi/hooks.elpi, filled by the profiles) at
+% the symbols of the problem, in the order of the table, each proof once
+% (up to conversion); the statement of a proof is its type.
+pred prep-helpers list term -> list (pair term term).
+prep-helpers Ts Hs :-
+  std.findall (prep-helper _ _) Table,
+  std.map Table (ho-table-helpers Ts) Pss, std.flatten Pss Ps0,
+  ho-undup Ps0 [] Ps,
+  std.map Ps (p\ h\ sigma S\ coq.typecheck p S ok, h = pr p S) Hs.
 
-% [ho-subterms T L0 L]: L is L0 with the symbols of T that select the
-% helper facts: its global constants and inductives, and the [@eq_op E]
-% without bound variable (each once, up to ==; not all the subterms: a
-% large goal has too many).
-pred ho-subterms term, list term -> list term.
-ho-subterms (prod N T B) L0 L :- !, ho-subterms T L0 L1,
-  @pi-decl N T x\ ho-closed x ==> ho-subterms (B x) L1 L.
-ho-subterms (fun N T B) L0 L :- !, ho-subterms T L0 L1,
-  @pi-decl N T x\ ho-closed x ==> ho-subterms (B x) L1 L.
-ho-subterms (app [{{ @eq_op }}, E|Xs]) L0 L :- !,
-  std.fold [E|Xs] L0 ho-subterms L1, ho-add (app [{{ @eq_op }}, E]) L1 L2, ho-add {{ bool }} L2 L.
-ho-subterms (app As) L0 L :- !, std.fold As L0 ho-subterms L.
-ho-subterms (global _ as A) L0 L :- !, ho-add A L0 L.
-ho-subterms _ L L.
+% [prep-problem-symbols Goal As Ts]: Ts the globals of the goal Goal and
+% of the statements As, with or without parameters (prep-symbols-all);
+% none when ho-nothing-to-add.
+pred prep-problem-symbols term, list term -> list term.
+prep-problem-symbols Goal As [] :- ho-nothing-to-add [Goal|As], !.
+prep-problem-symbols Goal As Ts :-
+  std.fold [Goal|As] [] prep-symbols L, prep-symbols-all L Ts.
 
-% [ho-closed X]: X is a variable bound in the term looked at.
-pred ho-closed o:term.
+% [ho-table-helpers Ts C Ps]: Ps the proofs given by the clause C
+% (prep-helper Sym P) of the table at the symbols Ts, in the reverse
+% order of Ts.
+pred ho-table-helpers list term, prop -> list term.
+ho-table-helpers Ts C Ps :- std.fold Ts [] (ho-table-helper C) Ps.
 
-pred ho-add term, list term -> list term.
-ho-add A L L :- ho-closed X, occurs X A, !.
-ho-add A L L :- std.exists L (x\ x == A), !.
-ho-add A L [A|L].
+% A symbol with a hole (a goal with evars) is not looked up: findall
+% would copy its holes.
+pred ho-table-helper prop, term, list term -> list term.
+ho-table-helper C T Ps Ps1 :- ground_term T,
+  std.findall (C = prep-helper T _) [(_ = prep-helper _ P)], !,
+  ho-add-new P Ps Ps1.
+ho-table-helper _ _ Ps Ps.
 
-% [ho-bool-helpers Hs]: the helpers of the boolean connectives, each with
-% the symbol whose occurrence adds it (a triple: symbol, proof, statement).
-pred ho-bool-helpers o:list (pair term (pair term term)).
-ho-bool-helpers [
-  pr {{ true }} (pr {{ prep_true }} {{ is_true true }}),
-  pr {{ false }} (pr {{ prep_false }} {{ ~ is_true false }}),
-  pr {{ andb }} (pr {{ prep_andb }}
-                    {{ forall a b : bool, is_true a /\ is_true b <-> is_true (a && b) }}),
-  pr {{ orb }} (pr {{ prep_orb }}
-                   {{ forall a b : bool, is_true a \/ is_true b <-> is_true (a || b) }}),
-  pr {{ negb }} (pr {{ prep_negb }}
-                    {{ forall a : bool, ~ is_true a <-> is_true (~~ a) }}),
-  pr {{ implb }} (pr {{ prep_implb }}
-                     {{ forall a b : bool, (is_true a -> is_true b) <-> is_true (a ==> b) }})
-].
+% [ho-undup Ps Acc Qs]: Qs is Ps without the proofs already met (up to
+% conversion), in the same order.
+pred ho-undup list term, list term -> list term.
+ho-undup [] Acc Qs :- std.rev Acc Qs.
+ho-undup [P|Ps] Acc Qs :- ho-add-new P Acc Acc1, ho-undup Ps Acc1 Qs.
 
-% [ho-helper-used Ts H P]: P is the helper H when its symbol is the head
-% of an element of Ts.
-pred ho-helper-used list term, pair term (pair term term) -> pair term term.
-ho-helper-used Ts (pr S P) P :- std.exists Ts (t\ coq.safe-dest-app t S1 _, S1 == S), !.
-
-% [ho-eq-types Ts T L0 L]: L is L0 with the eqType E when T is [@eq_op E].
-pred ho-eq-types term, list term -> list term.
-ho-eq-types (app [{{ @eq_op }}, E]) L L :- std.exists L (x\ coq.unify-eq x E ok), !.
-ho-eq-types (app [{{ @eq_op }}, E]) L [E|L] :- !.
-ho-eq-types _ L L.
-
-% [ho-eqP E H]: the helper of [==] at the eqType E.
-pred ho-eqP term -> pair term term.
-ho-eqP E (pr {{ @prep_eqP lp:E }}
-             {{ forall x y : Equality.sort lp:E, x = y <-> is_true (x == y) }}).
-
-% [ho-bool-ext H]: the extensionality of the booleans.
-pred ho-bool-ext o:pair term term.
-ho-bool-ext (pr {{ prep_bool_ext }}
-                {{ forall a b : bool, a = b <-> (is_true a <-> is_true b) }}).
+pred ho-add-new term, list term -> list term.
+ho-add-new P Ps Ps :- std.exists Ps (q\ coq.unify-eq q P ok), !.
+ho-add-new P Ps [P|Ps].
 
 % -------------------------------------------- 3. explicit application
 
@@ -256,7 +286,7 @@ ho-bool-ext (pr {{ prep_bool_ext }}
 % bound (a fact [forall a : pred T, has a [:: x] = a x]), and must be
 % read as the same symbol when it is a variable of the context that
 % such a fact is applied to.  Such an application is written with the
-% explicit application [prep_app] (prep/Prep.v, [prep_app f x := f x]),
+% explicit application [prep_app] (prep/theories/Prep.v, [prep_app f x := f x]),
 % Meng and Paulson's hAPP (JAR 2008, section 2.1): [a x] is [prep_app a
 % x], a function symbol of two arguments, [a] a term of the sort [pred
 % T].  The applications whose value is a proposition ([P x], P : T ->
@@ -305,7 +335,7 @@ ho-mk-apps F _ As R :- coq.mk-app F As R.
 % and [simps] facts; Meng, Paulson, "Lightweight relevance filtering for
 % machine-generated resolution problems", JAR 7(1), 2009, select them as
 % any other fact).  Here, for each symbol H of the goal and of the facts
-% (a constant applied to its parameters, the symbols of prep/mono.elpi:
+% (a constant applied to its parameters, the symbols of prep/elpi/mono.elpi:
 % [@size T], [@map A B], [addn], [@rot T]), unfolded by Rocq's weak head
 % reduction:
 % - to [fun x1 .. xn => B] where B is not a fixpoint: the equation
@@ -323,20 +353,18 @@ ho-mk-apps F _ As R :- coq.mk-app F As R.
 % and of the projections of the structures ([eq_op]) are not made (the
 % unfolding gives no first-order term).
 
-% [prep-def-eqs Goal As Hs]: the equations (pairs proof, statement) of
-% the symbols of Goal and of the statements As.
-pred prep-def-eqs term, list term -> list (pair term term).
-prep-def-eqs Goal As [] :- ho-nothing-to-add [Goal|As], !.
-prep-def-eqs Goal As Hs :-
-  std.fold [Goal|As] [] ho-syms Syms0,
-  std.filter Syms0 ho-def-sym? Syms,
+% [prep-def-eqs Ts Hs]: the equations (pairs proof, statement) of the
+% symbols Ts of a problem (prep-problem-symbols).
+pred prep-def-eqs list term -> list (pair term term).
+prep-def-eqs Ts Hs :-
+  std.filter Ts ho-def-sym? Syms,
   std.map Syms ho-sym-eqs Hss, std.flatten Hss Hs.
 
 % [ho-def-sym? S]: S is a constant applied to its parameters (or alone),
 % not a type.
 pred ho-def-sym? term.
 ho-def-sym? S :- coq.safe-dest-app S (global (const C)) _, not (ho-section-variable C),
-  not (coq.env.opaque? C),
+  not (coq.env.opaque? C), not (prep-keep C),
   coq.typecheck S Ty ok, coq.reduction.lazy.whd Ty (prod _ _ _).
 
 % [ho-sym-eqs H Hs]: the equations of the symbol H.
@@ -457,19 +485,6 @@ pred ho-flat term -> term.
 ho-flat T R :-
   (pi L As R1 L1\ copy (app [app L|As]) R1 :- !, std.append L As L1, copy (app L1) R1) => copy T R.
 
-% [ho-syms T L0 L]: L is L0 with the constants of T applied to their
-% parameters (prep/mono.elpi's mono-npars), with or without parameters,
-% none with a bound variable.
-pred ho-syms term, list term -> list term.
-ho-syms (prod N T B) L0 L :- !, ho-syms T L0 L1, @pi-decl N T x\ ho-closed x ==> ho-syms (B x) L1 L.
-ho-syms (fun N T B) L0 L :- !, ho-syms T L0 L1, @pi-decl N T x\ ho-closed x ==> ho-syms (B x) L1 L.
-ho-syms (app [H|As]) L0 L :- H = global (const C), not (ho-section-variable C), !,
-  coq.typecheck H Ty ok, mono-npars Ty As Ps _, coq.mk-app H Ps S,
-  ho-add S L0 L1, std.fold As L1 ho-syms L.
-ho-syms (app As) L0 L :- !, std.fold As L0 ho-syms L.
-ho-syms (global (const C) as S) L0 L :- not (ho-section-variable C), !, ho-add S L0 L.
-ho-syms _ L L.
-
 % [ho-const-body C Bo]: Bo is the body of the constant C (not a variable
 % of a section, which has none).
 pred ho-const-body constant -> term.
@@ -478,8 +493,9 @@ ho-const-body C Bo :- not (ho-section-variable C), coq.env.const-body C (some Bo
 pred ho-section-variable constant.
 ho-section-variable C :- coq.env.section-variables Vs, std.mem! Vs C.
 
-% [ho-nothing-to-add Ts]: no global of Ts is boolean or a constant with
-% a body (except [not] and [iff], which give no equation), so
+% [ho-nothing-to-add Ts]: no global of Ts is the head of a symbol of the
+% table prep-helper or a constant with a body (except those of prep-keep,
+% [not] and [iff], which give no equation), so
 % prep-def-eqs and prep-helpers have nothing to add.  A quick test (one
 % walk that stops at the first such global, without the context of the
 % binders) that spares their walks on a large first-order problem.
@@ -499,10 +515,16 @@ ho-may-add _ (sort _) :- !, fail.
 ho-may-add _ X :- name X, !, fail.
 ho-may-add _ _.
 
+% [ho-inert G]: the global G gives no equation (a constant kept or
+% without body, an inductive, a constructor) and is the head of no symbol
+% of the table prep-helper.
 pred ho-inert gref.
-ho-inert (const C) :- (ho-kept-const C ; not (ho-const-body C _)).
-ho-inert (indt I) :- not (global (indt I) = {{ bool }}).
-ho-inert (indc K) :- not (global (indc K) = {{ true }}), not (global (indc K) = {{ false }}).
+ho-inert (const C) :- (prep-keep C ; not (ho-const-body C _)), not (ho-helper-head (const C)).
+ho-inert (indt I) :- not (ho-helper-head (indt I)).
+ho-inert (indc K) :- not (ho-helper-head (indc K)).
+
+pred ho-helper-head gref.
+ho-helper-head G :- prep-helper S _, coq.safe-dest-app S (global G) _, !.
 
 % [ho-unapplied A Xs Ys]: Ys is Xs with the variables of the context that
 % occur in A not at the head of an application.

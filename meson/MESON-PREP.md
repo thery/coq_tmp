@@ -9,7 +9,7 @@ One place: the `solve` clause of the Elpi tactic `meson_fo` in
 [MesonFO.v](MesonFO.v), with its helpers `prep-now`, `meson-prep`,
 `meson-prep-slices` and
 `meson-slice`. It calls `prep-problems` and `prep-first-slice` of
-[prep/ho.elpi](prep/ho.elpi), the entry point that nano, nanoi and
+[prep/elpi/ho.elpi](../prep/elpi/ho.elpi), the entry point that nano, nanoi and
 nanoi_kripke call; on a slice that is not the last one (`prep-soft`)
 meson's searches fail quietly (`quiet-failure :- prep-soft`).
 
@@ -57,13 +57,13 @@ The tag `mono` is gone: its search is the first slice.
 
 ## Which steps, and why
 
-- **Step 1, monomorphisation (prep/mono.elpi): used.** meson unifies type
+- **Step 1, monomorphisation (prep/elpi/mono.elpi): used.** meson unifies type
   parameters itself, but giving the instances can shorten the search.
   A lemma without an instance is kept as it is: `prep-problems` runs
   under `prep-mono-keep`, which turns the errors of `prep-mono-facts`
   (made for nano, which cannot read type parameters) into "keep the
   lemma".
-- **Step 2, higher-order parts (prep/ho.elpi): used.** Unfolding of
+- **Step 2, higher-order parts (prep/elpi/ho.elpi): used.** Unfolding of
   definitions of formulas under connectives and in premises (meson only
   unfolds at the head of a conclusion or of the goal), helper facts for
   the booleans, and above all the equations of the definitions of the
@@ -72,7 +72,7 @@ The tag `mono` is gone: its search is the first slice.
   it (its terms are Rocq terms, `a x` with `a` a variable unifies as it
   is) but it does no harm: Rocq's unification reads `prep_app a x` as
   `a x`.
-- **Step 3, the type encoding (prep/types.elpi): not used.** meson's
+- **Step 3, the type encoding (prep/elpi/types.elpi): not used.** meson's
   first-order level is many-sorted already: its variables are Elpi
   variables standing for Rocq terms, the instances it finds are Rocq
   terms typechecked by Rocq. The guard encoding (one domain `{i & S i}`,
@@ -88,7 +88,7 @@ Nothing changes in the checker. A slice changes:
   is elaborated against the new goal and the kernel checks the
   conversion at `Qed` (as nano does);
 - the lemmas: instances of the given lemmas (Rocq terms), lemmas of
-  prep/Prep.v (no axiom) and equations proved by `erefl`.
+  prep/profiles/PrepMathcomp.v (no axiom) and equations proved by `erefl`.
 The instances meson finds are then added to the context and the
 propositional `meson` closes the goal with `meson_dec` or `meson_sound`
 as before. `Print Assumptions` is unchanged (`classic` when

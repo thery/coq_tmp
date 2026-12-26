@@ -1,6 +1,6 @@
-(* Tests of the higher-order parts of the preprocessor (prep/ho.elpi) and
+(* Tests of the higher-order parts of the preprocessor (prep/elpi/ho.elpi) and
    of the monomorphisation of facts whose type parameter is not their
-   first binder (prep/mono.elpi), with nano and nanoi. *)
+   first binder (prep/elpi/mono.elpi), with nano and nanoi. *)
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import MesonFCheck MesonNano MesonNanoI.
