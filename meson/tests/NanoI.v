@@ -40,3 +40,19 @@ Proof. nanoi. Qed.
 End Props.
 Print Assumptions i11.
 Print Assumptions lt_second_fact.
+
+(* The predicate of an existential written as an application ([@ex T (P a)],
+   not [fun x => P a x]): its body is read flattened (coq.mk-app), as the
+   atoms of the goal; before, these goals were not proved. *)
+Section ExApp.
+Variable T : Type.
+Variable a : T.
+Variable P : T -> T -> Prop.
+Variable f : T -> T.
+Lemma ex_app1 : P a a -> @ex T (P a).
+Proof. nanoi. Qed.
+Lemma ex_app2 : (forall x, P x (f x)) -> @ex T (P a).
+Proof. nanoi. Qed.
+Lemma ex_app3 : (forall x, P a x -> False) -> ~ @ex T (P a).
+Proof. nanoi. Qed.
+End ExApp.
