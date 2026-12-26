@@ -116,5 +116,91 @@ is left is the search itself: the units are a list (`assigned` scans
 it) and unit propagation rescans every clause at each step, where
 itauto keeps the units in a map and watches two literals per clause.
 
-Not explained: itp on PH2 takes 0.158 s here against 0.065 s at
-e1ce9c9c, while PH3 went from 2.5 s to 0.37 s; not investigated.
+PH2 (0.158 s here, 0.065 s at e1ce9c9c): explained in the next section.
+
+## The search after the interface (commits 0994c3aa, c724b1c3, 6fb3952e)
+
+Same machine, one job at a time, `taskset -c 2`, load 2 to 3
+(2026-12-26, 14:57 to 15:14).
+
+**Bare VM run of `solve`**, set: the PH1..PH5 tables dumped by
+`itp read` with the reader of each commit (bench/r92/dump5.out; PH5 has
+140 nodes, 199 clauses of 571 literals after `clausify`).  Seconds,
+`IntNum` (`NatNum` in brackets).
+
+| solver | PH1 | PH2 | PH3 | PH4 | PH5 |
+|--------|----:|----:|----:|----:|----:|
+| before the interface (559e52cb, direct literal equality) | 0.002 | 0.016 | 0.367 | 7.49 | |
+| units in a map (0994c3aa) | 0.002 (0.001) | 0.002 (0.005) | 0.018 (0.054) | 0.138 (0.586) | 1.30 (7.92) |
+| + occurrence lists (c724b1c3) | 0.002 (0.001) | 0.002 (0.003) | 0.009 (0.022) | 0.054 (0.197) | 0.446 (2.21) |
+
+**Whole tactic**, set PH1..PH5, time of the tactic / of Qed, seconds.
+itauto 9.1.0 on cyp92, same pinning.
+
+| goal | list units (ea4fcf19) | units in a map | + occurrences | + reader (6fb3952e) | itauto | vitautog |
+|------|------:|------:|------:|------:|------:|------:|
+| PH1 | 0.017 / 0.002 | 0.017 / 0.001 | 0.017 / 0.002 | 0.017 / 0.001 | 0.006 / 0.003 | 0.004 / 0.002 |
+| PH2 | 0.158 / 0.022 | 0.141 / 0.007 | 0.143 / 0.006 | 0.142 / 0.005 | 0.008 / 0.007 | 0.005 / 0.007 |
+| PH3 | 0.372 / 0.335 | 0.084 / 0.045 | 0.074 / 0.024 | 0.056 / 0.020 | 0.021 / 0.020 | 0.015 / 0.020 |
+| PH4 | 5.76 / 4.86   | 0.377 / 0.184 | 0.287 / 0.098 | 0.183 / 0.085 | 0.033 / 0.032 | 0.027 / 0.031 |
+| PH5 | 78.2 / 77.6   | 2.05 / 1.65   | 1.20 / 0.491  | 0.764 / 0.506 | 0.136 / 0.129 | 0.118 / 0.128 |
+
+On PH3..PH5 itp is now 2.7x (PH3) to 5.6x (PH4, PH5) slower than
+itauto for the tactic, 1x to 3.9x for Qed; it was 18x to 175x.
+
+Kept:
+
+- **Units in a map** (0994c3aa): key -> literal and dependencies;
+  `assigned` and `dep` are lookups, a clash is seen when a unit is
+  added (`add`, `push`), the scan for conflicts is gone.  PH4 bare VM
+  4.97 s -> 0.138 s.
+- **Occurrence lists** (c724b1c3): a map from each literal to the
+  clauses where it occurs, built once; after a unit l, only the clauses
+  where `neg l` occurs are looked at, through a queue of pending units
+  (all the clauses are looked at again only when the queue is empty).
+  PH5 bare VM 1.30 s -> 0.446 s.  Soundness only needs the clauses of
+  the map to be clauses of `cs` (`occ_in`).
+- **Reader** (6fb3952e, Tactic.v): `itp read` took 0.90 s on PH5, of
+  which 0.62 s was the numbering of the nodes (a linear `std.lookup`
+  by unification on nodes holding unary Rocq numbers) and 0.29 s the
+  type-checking of the new goal by `refine`.  Nodes are now Elpi data
+  with Elpi integers, numbered through a search tree (`std.map`), and
+  turned into Rocq terms once; the new goal is given by
+  `refine.no_check` (the kernel checks the proof at Qed).  `itp read`
+  on PH5: 0.90 s -> 0.44 s.  A first try with the search tree on the
+  Rocq terms themselves was slower (1.44 s: `cmp_term` walks the unary
+  numbers too).  The atoms keep the association list (compared up to
+  unification; they may contain variables of the context).
+
+Reverted:
+
+- **No rescan when the queue empties** (pending units as an option,
+  None for the first full scan): PH5 0.446 s -> 0.431 s, PH4
+  0.054 s -> 0.063 s; no gain beyond noise, one more case in the proof.
+- **Two watched literals per clause** (as itauto, Formula.v
+  shorten_clauses): measured on an unproved prototype first
+  (bench/r92/wl_defs.v: clause store by id with its two watches, map
+  from literals to the ids watching them, a watch moves to a literal
+  not refuted, otherwise the clause is looked at as before).  Same run,
+  PH1..PH5: 0.002 / 0.002 / 0.010 / 0.060 / 0.458 s against
+  0.001 / 0.002 / 0.009 / 0.053 / 0.419 s for the occurrence lists,
+  so 10 % slower: the PH clauses are short (binary, plus the Tseitin
+  clauses of 6 or 7 literals), so a watch saves little scanning and
+  costs the bookkeeping.  Not proved, not committed.
+
+**PH2 (0.158 s against 0.065 s at e1ce9c9c).**  Measured with PH2 three
+times in one file (bench/r92/ph2probe.v): the first `itp` takes
+0.159 s, the next ones 0.043 s.  The extra 0.1 s is paid once per file,
+at the first real run of the solver in the VM (the code of the solver
+is prepared on first use), whatever the goal; in the bench files PH2
+is the first goal the solver does not close at once.  In steady state
+PH2 takes 0.043 s, below the 0.065 s of e1ce9c9c.
+
+**Where the time goes now (PH5).**  Timed step by step on PH4 then
+PH5 in one file (bench/r92/phase5.v; the sum, 0.93 s, is above the
+0.764 s of the table, where earlier goals had already warmed Elpi and
+the VM): `itp read` 0.44 s (server measure, unpinned: numbering 0.1 s,
+Rocq terms 0.05 s, `refine.no_check` 0.15 s), the run of the solver in
+the cast 0.47 s (bare VM 0.43 s, of which `clausify` 0.024 s: the rest
+is the search).  itauto's Qed (its checker in the VM) takes 0.129 s,
+so our search is about 3.5x slower than its.

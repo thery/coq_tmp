@@ -1,9 +1,10 @@
 (* The solver and its soundness.  This file contains the algorithm
    (clausal form, unit propagation, case split with backjumping,
    implication clauses), after Besson's itauto (theories/Formula.v cnf,
-   unit_propagation, case_split, prover_arrows, prover), without watched
-   literals or Patricia trees; then one specification lemma per step of
-   the search, the graph [prove_spec] of the search, and the soundness
+   unit_propagation, case_split, prover_arrows, prover); the units are a
+   map, and unit propagation follows occurrence lists (no watched
+   literals: measured slower on the PH set, TRIED.md); then one
+   specification lemma per step of the search, the graph [prove_spec] of the search, and the soundness
    theorem [solve_sound].
 
    The solver is a functor over the numbers and maps of Num.v: the nodes
