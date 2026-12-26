@@ -4,6 +4,42 @@ A record of the attempts on meson, nano, nanoi, nanoi_kripke and the
 preprocessor (prep/): what was tried, what happened, what was kept.
 Newest first. Each figure names the set it was measured on.
 
+## Speed of the reification (branch nanoi-prof)
+
+- **Binding an output variable walks the term bound.** Elpi checks the
+  term against the variable it binds (occurs check), so binding an
+  output costs the size of the term. A table or list returned through
+  every call (input `T0`, output `T`, most often `T = T0`) is walked at
+  every call: quadratic. Measured with the elpi binary (Elpi 4.1.1) on a
+  list of 10000 integers: passing it as input through 10000 calls,
+  0.03 s; returning it as output through 10000 calls in one clause,
+  0.04 s; binding the caller's output to it at each of 10000 calls,
+  9.8 s. In nanoi on AGT002+2 (origin/main c1199db8, pinned, wall-clock
+  timers inside the tactic): the reification `rq-rf` took 3.3 s of the
+  14 s (the symbol tables returned at each of the 1107 atoms and 3912
+  term nodes), and `kinds` (nanoi-rebuild.elpi) 2.8 s for 1316 formula
+  nodes: the same walk over the same formula takes 0.003 s with no
+  accumulator, 0.08 s with a list of integers, 2.8 s with the list of
+  (position, kind) pairs. Returning an output bound to a small term
+  (an integer, a fresh variable) costs nothing.
+- **The tables of `rq-rf` as inputs** (rocq-terms.elpi, kept). The
+  tables are open structures filled in place: a search tree from the
+  symbols to their numbers (`cmp_term`) and the list of the symbols in
+  order; only a small state (the number of symbols, the unbound tail of
+  the list) is returned. The search by conversion of a new symbol skips
+  the symbols whose head is another rigid constant (no body, `whd`
+  leaves it: section variables, axioms, opaque constants; hypotheses
+  without body); `coq.env.const` is not called on a section variable
+  (an anomaly "index out of bounds" in Rocq-Elpi 3.7). Same numbers, same
+  order of the symbols: tests/*.v outputs unchanged (make -j1 logs equal
+  up to paths and line numbers), Print Assumptions unchanged.
+  RESULTS153
+  Three intermediate versions were slower or no faster, measured on
+  AGT002+2 and AGT004+2: open lists walked for every lookup (+0.5 s),
+  a `std.map` threaded as input and output (-0.1 s), only the new
+  symbols returned (+1.8 s: the lists of new symbols, appended at every
+  connective, are returned and walked).
+
 ## Preprocessor (prep/)
 
 - **Merge of the two preprocessor branches** (prep-mono2 and
