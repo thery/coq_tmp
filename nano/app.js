@@ -170,26 +170,26 @@ function makeBox(div) {
 }
 
 // -------------------------------------------------------------- galleries
-// A gallery shows one problem at a time, the current one, chosen in a
-// pull-down list of all of them (or with Previous and Next, disabled at the
-// ends). Each entry of the list is the problem's number, name and formula
-// (the part that changes from one query to the next), in full: the list is
-// built here, its entries wrap (a <select> would cut a long formula). Above
-// the current problem, its place and name ("Example 12 / 58: p12"). Then the
-// problem appears once: a line saying what running it shows, one
-// box with its query (it can be edited) and a Run button, and one answer
-// area, empty until Run: nothing runs by itself and no answer is shown
-// before. Run computes the answer in the browser: the values of the
-// variables (but Formula, already in the list's entry), then the mark in
-// words; then one or two sentences (p.note: what the formula says, which
-// steps the proof uses) appear under the label, in place of that line.
-// What all the problems share (the query's form, the kinds of answers) is
-// said once, in the page, above the galleries. A query changed by the reader
-// is run as it is, without the comparison with the expected answer. Stop is shown only while
-// a query runs. Run all runs every problem but the red ones; the entries of
-// the list then start with their mark (✓ or ✗), and a summary is shown. The
-// address #ex/GALLERY/NAME shows a problem (it becomes the page's address
-// when the reader chooses one).
+// A gallery shows one problem at a time, the current one. From top to
+// bottom: one or two sentences on it (p.note: what the formula says, which
+// steps the proof uses); then one line saying where we are, with the means
+// to move on that same line: ‹ Previous, "Example 12 / 58: p12 ▾" (a button
+// that opens the list of all problems), Next › (Previous and Next disabled
+// at the ends); then a line saying what running it shows, and the problem,
+// once: one box with its query (it can be edited) and a Run button, and one
+// answer area, empty until Run: nothing runs by itself. Each entry of the
+// list is the problem's number, name and formula (the part that changes
+// from one query to the next), in full: the list is built here, its entries
+// wrap (a <select> would cut a long formula). Run computes the answer in the
+// browser: the values of the variables (but Formula, already in the list's
+// entry), then the mark in words. What all the problems share (the query's
+// form, the kinds of answers) is said once, in the page, above the
+// galleries. A query changed by the reader is run as it is, without the
+// comparison with the expected answer. Stop is shown only while a query
+// runs. Run all runs every problem but the red ones; the entries of the list
+// then start with their mark (✓ or ✗), and a summary is shown. The address
+// #ex/GALLERY/NAME shows a problem (it becomes the page's address when the
+// reader chooses one).
 const isRed = t => t.startsWith('>') || Number(t) > RED_NATIVE_S;
 const nativeText = t => t.startsWith('>') ? `no answer natively within ${t.slice(1)} s` : `${Number(t).toFixed(2)} s natively`;
 const secsText = ms => `${(ms / 1000).toFixed(2)} s`;
@@ -204,7 +204,6 @@ function makeGallery(div, data) {
   const sel = h('button', { class: 'gsel', type: 'button', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', title: 'Choose a problem' });
   const prev = h('button', { class: 'stop gprev', type: 'button', 'aria-label': 'Previous problem' }, '‹ Previous');
   const next = h('button', { class: 'stop gnext', type: 'button', 'aria-label': 'Next problem' }, 'Next ›');
-  const pos = h('div', { class: 'gpos' });
   const note = h('p', { class: 'gnote' }), nudge = h('p', { class: 'nudge gnudge' });
   const prover = div.dataset.prover;
   const ta = h('textarea', { class: 'gta', 'aria-label': 'The query of the problem', spellcheck: 'false' });
@@ -228,7 +227,6 @@ function makeGallery(div, data) {
     it.opt.className = 'gopt' + (it.red ? ' red' : '') + (s === 'correct' ? ' pass' : s ? ' fail' : '') + (it.i === at ? ' cur' : '');
     it.opt.setAttribute('aria-selected', String(it.i === at));
     it.opt.textContent = entry(it);
-    if (it.i === at) sel.textContent = entry(it);
   }
   const open = o => { list.hidden = !o; sel.setAttribute('aria-expanded', String(o)); if (o) items[at].opt.scrollIntoView({ block: 'nearest' }); };
   // the answer of the gallery's query R (live or recorded) as nodes: the values, then the mark
@@ -255,12 +253,11 @@ function makeGallery(div, data) {
     items.forEach(label);
     prev.disabled = at === 0; next.disabled = at === n - 1;
     sel.classList.toggle('red', red);
-    pos.textContent = `Example ${at + 1} / ${n}: ${p.name}`;
-    // before a run: the line saying what running it shows; after it: the note
-    note.textContent = p.note; note.hidden = !it.result;
+    sel.textContent = `Example ${at + 1} / ${n}: ${p.name}`;
+    // the line saying what running it shows
+    note.textContent = p.note;
     nudge.textContent = red ? `Running it shows whether ${prover} finds a proof; natively: ${nativeText(p.native)}, so the page waits up to 10 minutes.`
       : `Running it shows whether ${prover} finds a proof.`;
-    nudge.hidden = !!it.result;
     cur.className = 'gitem' + (red ? ' red' : ''); cur.dataset.name = p.name;
     cur.dataset.state = it.running ? 'running' : it.result?.state || '';
     const running = it.running || !!edited?.running;
@@ -331,7 +328,7 @@ function makeGallery(div, data) {
     div.dataset.done = 'yes';
   });
   div.append(h('div', { class: 'bar' }, h('span', { class: 'file' }, `${g.main}, ${n} problems`), all, stopAll, summary),
-    h('div', { class: 'gpick' }, prev, sel, next), list, h('div', { class: 'gcur' }, pos, note, nudge, cur));
+    h('div', { class: 'gcur' }, note, h('div', { class: 'gpick' }, prev, sel, next), list, nudge, cur));
   div.runAll = () => all.click();
 }
 
