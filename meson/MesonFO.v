@@ -607,7 +607,7 @@ pred cong-axioms pair term int -> list (pair term term).
 cong-axioms (pr H N) Ax :-
   coq.typecheck H Ty ok,
   std.map-filter {std.iota N} (j\ a\ sigma S P\ cong-build H Ty N j [] S P,
-    coq.typecheck P S ok, a = pr P S) Ax.
+    coq.typecheck P S ok, a = pr P S) Ax, !.
 cong-axioms _ [].
 
 % [cong-build H Ty K J ArgsRev S P]: the statement S and the proof P of the

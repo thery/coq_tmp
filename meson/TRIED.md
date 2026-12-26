@@ -4,6 +4,77 @@ A record of the attempts on meson, nano, nanoi, nanoi_kripke and the
 preprocessor (prep/): what was tried, what happened, what was kept.
 Newest first. Each figure names the set it was measured on.
 
+## Speed of the reification (branch nanoi-prof)
+
+- **A cut in `beta-app H [] H`** (nanoi-rebuild.elpi, kept). Without it
+  `beta-app` has two equal solutions for a constant (the last clause
+  `coq.mk-app H [] T` gives H again), so a failure after it re-ran the
+  same subproof search; on the sharing branch KRS137+1 did 5298 instance
+  steps instead of 186. On origin/main cbce80a6, with and without the
+  cut (core 7, one run each): AGT002+2, AGT004+2, AGT015+1, AGT017+1,
+  KRS137+1, SYJ018+1, SYJ001+1.015 give the same instance steps (0, 4,
+  6, 6, 72, 0, 382), the same output (printed proof term and Print
+  Assumptions, byte for byte) and the same user time within 2 %; the 7
+  rebuilt files of make give the same output. On main the rebuild does
+  not backtrack into it on these problems. The other predicates of the
+  Elpi files of nano, nanoi, nanoi_kripke, meson and prep with a clause
+  whose inputs are all variables after a clause without cut (an awk
+  scan, then read by hand): the search predicates (nano, nanoi `close`,
+  `ext`, `first-start`, rebuild `search`, IMesonConn `target`, `cover`)
+  are choices on purpose; `mark` (toicheck.elpi:307), `ground-cert`
+  (toficheck.elpi:264) and `cong-axioms` (MesonFO.v) have a catch-all
+  reached only when what follows fails (the certificate check, or every
+  meson try, whose last one stops the tactic with coq.ltac.fail): each
+  now has a cut after its first solution (a functional predicate has one
+  solution). Checked against origin/main cbce80a6: make of the 19 files
+  that depend on them (tests, bench/FOExamples, Anomalies, BootFixes,
+  RwMeson) gives the same output; the 7 problems above with nanoi and
+  with nanoi_kripke give byte-identical outputs (printed proof term and
+  Print Assumptions).
+
+- **Binding an output variable walks the term bound.** Elpi checks the
+  term against the variable it binds (occurs check), so binding an
+  output costs the size of the term. A table or list returned through
+  every call (input `T0`, output `T`, most often `T = T0`) is walked at
+  every call: quadratic. Measured with the elpi binary (Elpi 4.1.1) on a
+  list of 10000 integers: passing it as input through 10000 calls,
+  0.03 s; returning it as output through 10000 calls in one clause,
+  0.04 s; binding the caller's output to it at each of 10000 calls,
+  9.8 s. In nanoi on AGT002+2 (origin/main c1199db8, pinned, wall-clock
+  timers inside the tactic): the reification `rq-rf` took 3.3 s of the
+  14 s (the symbol tables returned at each of the 1107 atoms and 3912
+  term nodes), and `kinds` (nanoi-rebuild.elpi) 2.8 s for 1316 formula
+  nodes: the same walk over the same formula takes 0.003 s with no
+  accumulator, 0.08 s with a list of integers, 2.8 s with the list of
+  (position, kind) pairs. Returning an output bound to a small term
+  (an integer, a fresh variable) costs nothing.
+- **The tables of `rq-rf` as inputs** (rocq-terms.elpi, kept). The
+  tables are open structures filled in place: a search tree from the
+  symbols to their numbers (`cmp_term`) and the list of the symbols in
+  order; only a small state (the number of symbols, the unbound tail of
+  the list) is returned. The search by conversion of a new symbol skips
+  the symbols whose head is another rigid constant (no body, `whd`
+  leaves it: section variables, axioms, opaque constants; hypotheses
+  without body); `coq.env.const` is not called on a section variable
+  (an anomaly "index out of bounds" in Rocq-Elpi 3.7). Same numbers, same
+  order of the symbols: tests/*.v outputs unchanged (make -j1 logs equal
+  up to paths and line numbers), Print Assumptions unchanged.
+  User time, core 7 (shared with another agent's runs), one problem per
+  process, 4 GB, origin/main cbce80a6 then the branch alternated: AGT002+2
+  15.30 -> 14.32 s, AGT004+2 13.81 -> 13.23 s, AGT015+1 8.86 -> 8.56 s,
+  AGT017+1 9.38 -> 8.28 s; the 153 ILTP first-order problems (rocqfo
+  statements): 153/153 both, all closed, sum 355.6 -> 351.2 s, median
+  0.89 s both, no problem over 1 s changed by more than 15 %. Before
+  prep2 (base c1199db8): 153/153, sum 342.1 -> 338.0 s. The gain is
+  smaller than the 3 s measured in rq-rf: what is left there is not
+  measured further (4285 calls to coq.typecheck on the arguments, about
+  0.6 s; nanoi's symbols numbered in unary, rebuilt at every term).
+  Three intermediate versions were slower or no faster, measured on
+  AGT002+2 and AGT004+2: open lists walked for every lookup (+0.5 s),
+  a `std.map` threaded as input and output (-0.1 s), only the new
+  symbols returned (+1.8 s: the lists of new symbols, appended at every
+  connective, are returned and walked).
+
 ## Preprocessor (prep/)
 
 - **Merge of the two preprocessor branches** (prep-mono2 and
