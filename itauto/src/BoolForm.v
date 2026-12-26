@@ -9,7 +9,6 @@
 
 From elpi Require Import elpi.
 From mathcomp Require Import boot.
-From ItautoMC Require Import Tactic.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -77,7 +76,3 @@ solve (goal Ctx _ Ty _ _ as G) GL :-
      (conj-proofs Ps P D, refine {{ (fun _ : lp:D => _) lp:P }} G GL).
 
 }}.
-
-(* [itpb tac]: [itp tac] with the boolean operators. *)
-Tactic Notation "itpb" tactic(tac) := elpi itp_bool; itp tac.
-Tactic Notation "itpb" := itpb fail.
