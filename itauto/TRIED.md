@@ -913,3 +913,54 @@ Readability only; no change of behaviour intended.
 - Not changed, noted: `atoms` (dec.elpi) does not walk `<->`, while the
   reader does; a decidable atom under `<->` gets no fact.  Adding the
   clause changes behaviour, so it is left for a decision.
+
+## Dropping the premises a theory clause can do without (theory.elpi shrink)
+
+After `core` (the premises the theory's proof uses), each remaining
+premise is dropped in turn when the theory still proves the clause
+without it (deletion-based minimisation of an unsatisfiable core).  The
+proof term only tells which premises a proof used, not which ones it
+needs: on cases6 lia proves `x = k -> 0 <= x` from the premise `x = k`
+while the hypothesis `x = 0 \/ .. \/ x = 6` gives `0 <= x` alone.
+
+Set: the open set (42 goals) and bench/thy (45 goals, family dec with
+`PRE` = DecZ), one goal per process, CPU 7; before: 24a86ce8.
+
+Variant 1, every clause shrunk (2 rounds of 3 for bench/thy, the third
+refused by the load check, load >= 10): cases6 8 -> 2 clauses, cases
+family 1.01 -> 0.84 s, but no_chain 58.2 / 55.0 -> 186.0 / 177.9 s
+(the failing tries of itp_smt, Nelson-Oppen, are expensive): the family
+no 3.1x slower.  Not kept.
+
+Variant 2, kept: a clause is shrunk only when its conclusion is already
+the conclusion of an earlier clause (the same conclusion coming back
+with other premises is the sign that they are not needed); the failing
+tries are paid only then.  cases6: 8 -> 3 clauses (`x = 0 -> 0 <= x`,
+`x <= 6`, `0 <= x`).
+
+Variant 2, 3 rounds (22:22 to 22:55, 2026-12-26; the rounds the load
+check refused were run again), medians, family sums tactic / Qed
+seconds, before -> after:
+
+| family | before | after | ratio |
+|--------|-------:|------:|------:|
+| ph | 1.104 / 0.228 | 1.092 / 0.226 | 0.99 |
+| ksat | 11.16 / 2.41 | 11.15 / 2.41 | 1.00 |
+| full | 7.50 / 3.54 | 7.38 / 3.53 | 0.99 |
+| ladder | 1.398 / 0.361 | 1.389 / 0.368 | 1.00 |
+| int | 3.73 / 3.51 | 3.74 / 3.50 | 1.00 |
+| bool | 0.212 / 0.038 | 0.227 / 0.041 | 1.07 |
+| lia | 0.729 / 0.039 | 0.271 / 0.213 | 0.63 |
+| thy cases | 0.863 / 0.032 | 0.747 / 0.022 | 0.86 |
+| thy no | 57.00 / 0.72 | 56.91 / 0.74 | 1.00 |
+| thy or, split, arith, suite | 2.11 / 1.06 | 2.05 / 1.06 | 0.98 |
+| thy paper | 0.148 / 0.013 | 0.156 / 0.014 | 1.06 |
+| thy dec | 0.355 / 0.190 | 0.371 / 0.191 | 1.03 |
+
+- Theory clauses: cases2 4 -> 3, cases4 6 -> 3, cases6 8 -> 3; the
+  same on every other goal.  Open set: cases4 0.276 -> 0.068 s,
+  cases6 0.318 -> 0.068 s (tactic; the Qed 0.19 s of cases6 is the
+  once-per-process pause).
+- bool (no theory call, so no shrink) and paper (goals of 0.04 s,
+  +0.003 s each) are noise; no family is slower by more than 10 %.
+- All 87 goals proved before and after.  Kept.

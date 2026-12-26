@@ -1,0 +1,36 @@
+DEV FAIL cat_rcons: Error: nanoi: no proof found cpu 4.52
+DEV FAIL rcons_cat: Error: nanoi: no proof found cpu 4.35
+DEV FAIL count_cat: Error: nanoi: no proof found cpu 6.99
+DEV FAIL has_rcons: Error: nanoi: no proof found cpu 6.74
+DEV FAIL all_rcons: Error: nanoi: no proof found cpu 6.58
+DEV OK count_predT atoms 17 proof-nodes 7291 cpu 16.82
+DEV FAIL has_predT: Error: nanoi: no proof found cpu 7.09
+DEV FAIL has_pred0: Error: nanoi: no proof found cpu 6.72
+DEV FAIL all_pred0: Error: nanoi: no proof found cpu 6.13
+DEV FAIL all_predT: Error: nanoi: no proof found cpu 5.64
+DEV FAIL count_filter: Error: nanoi: no proof found cpu 6.16
+DEV FAIL size_filter_gt0: Error: nanoi: no proof found cpu 8.45
+DEV FAIL count_rev: Error: nanoi: no proof found cpu 5.86
+DEV FAIL has_rev: Error: nanoi: no proof found cpu 8.54
+DEV FAIL all_rev: Error: nanoi: no proof found cpu 8.08
+DEV FAIL count_nseq: Error: nanoi: no proof found cpu 10.60
+DEV FAIL has_seqb: Error: nanoi: no proof found cpu 11.88
+DEV FAIL all_nseqb: Error: nanoi: no proof found cpu 11.57
+DEV OK drop_size atoms 26 proof-nodes 7993 cpu 42.42
+DEV OK take_size atoms 26 proof-nodes 7757 cpu 39.70
+DEV OK rot_size atoms 26 proof-nodes 7757 cpu 40.27
+DEV FAIL has_filter: Error: nanoi: no proof found cpu 11.45
+DEV FAIL mem_catC: Error: nanoi: no proof found cpu 4.82
+DEV FAIL mem_take: Error: nanoi: no proof found cpu 7.35
+DEV FAIL mem_drop: Error: nanoi: no proof found cpu 7.53
+DEV FAIL mem_last: Error: nanoi: no proof found cpu 7.31
+DEV FAIL mem_belast: Error: nanoi: no proof found cpu 7.84
+DEV FAIL mem_seq1: Error: nanoi: no proof found cpu 5.16
+DEV FAIL mem_head: Error: nanoi: no proof found cpu 4.85
+DEV OK ltnW atoms 10 proof-nodes 3381 cpu 3.46
+DEV OK leq_addr atoms 19 proof-nodes 4600 cpu 9.96
+DEV OK ltn_addr atoms 10 proof-nodes 4235 cpu 4.68
+DEV FAIL leq_add2r: Error: nanoi: no proof found cpu 4.28
+DEV FAIL ltn_add2r: Error: nanoi: no proof found cpu 4.44
+DEV FAIL eqn_add2r: Error: nanoi: no proof found cpu 3.89
+nanoi budget 20000: 7 proved, 28 not proved

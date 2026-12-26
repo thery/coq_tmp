@@ -297,7 +297,8 @@ rounds Tac Hs S Ps J F CQs S' N' F' CQs' :-
   if (R = {{ Valid [::] }}) (S' = S1, N' = N, F' = F, CQs' = CQs)
   (if (R = {{ Stuck lp:L }})
      (keys-of S1 El BEl, leaf-atoms El BEl Ts L NAs PAs,
-      std.assert! (theory Tac {std.append Hs NAs} PAs C Q) "mitauto: the theory proves no clause of the leaf",
+      std.map CQs (cq\ d\ concl-of {fst cq} d) Ds,
+      std.assert! (theory Tac Ds {std.append Hs NAs} PAs C Q) "mitauto: the theory proves no clause of the leaf",
       if (coq.option.get ["Mitauto", "Trace"] (coq.option.bool tt))
          (coq.say "mitauto: theory clause" {coq.term->string C}) true,
       if (std.exists CQs (cq\ fst cq C))
