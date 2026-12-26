@@ -337,3 +337,64 @@ Reading:
   compare goals of the same size, or the clause counts.
 - itp is still 2x (cases6) to 22x (split6) slower than itauto on these goals (tactic); feature 2
   (fewer re-runs) is about this.
+
+## One theory loop, the goal read once (commit 87f74995)
+
+Set: the 28 goals of the theory set at commit 12a5cdd3 (bench/thy, a
+copy of it was run), `runs.sh 3`, pinned on CPU 9, load 7 to 10, medians
+of 3 runs (2026-12-26, 18:27 to 18:40).  Before: cc1cabe3 (Ltac loop:
+read, close or leaf, re-read); after: 87f74995 (one Elpi call, one VM
+run per round, the final close not re-run).  The theory clauses are the
+same in both (same clauses, same order).
+
+| goal | clauses | tactic before | after | Qed before | after |
+|------|--------:|------:|------:|------:|------:|
+| ex1 | 1 | 0.04 | 0.034 | 0.004 | 0.004 |
+| ex2 | 1 | 0.043 | 0.034 | 0.002 | 0.002 |
+| ex3 | 1 | 0.05 | 0.036 | 0.003 | 0.003 |
+| ex3z | 1 | 0.052 | 0.039 | 0.005 | 0.006 |
+| l1 | 1 | 0.04 | 0.032 | 0.003 | 0.003 |
+| cc | 1 | 0.042 | 0.035 | 0.002 | 0.002 |
+| comb2 | 0 | 0.026 | 0.025 | 0.001 | 0.001 |
+| comb3 | 1 | 0.041 | 0.034 | 0.004 | 0.004 |
+| comp_congr | 1 | 0.044 | 0.034 | 0.002 | 0.002 |
+| discr | 1 | 0.042 | 0.031 | 0.002 | 0.002 |
+| xy | 1 | 0.056 | 0.041 | 0.2 | 0.012 |
+| frame | 0 | 0.275 | 0.281 | 0.02 | 0.018 |
+| cases2 | 5 | 0.332 | 0.071 | 0.014 | 0.222 |
+| cases4 | 7 | 0.433 | 0.308 | 0.028 | 0.02 |
+| cases6 | 9 | 0.6 | 0.358 | 0.067 | 0.038 |
+| or2 | 1 | 0.054 | 0.039 | 0.006 | 0.005 |
+| or4 | 1 | 0.262 | 0.045 | 0.007 | 0.007 |
+| or8 | 1 | 0.287 | 0.059 | 0.011 | 0.199 |
+| split2 | 1 | 0.057 | 0.039 | 0.006 | 0.005 |
+| split4 | 1 | 0.24 | 0.047 | 0.006 | 0.006 |
+| split6 | 1 | 0.28 | 0.054 | 0.008 | 0.007 |
+| csplit2 | 1 | 0.06 | 0.041 | 0.188 | 0.003 |
+| csplit4 | 1 | 0.27 | 0.049 | 0.005 | 0.005 |
+| total | 1 | 0.045 | 0.033 | 0.004 | 0.003 |
+| abs | 5 | 0.366 | 0.261 | 0.019 | 0.012 |
+| max | 11 -> 13 | 0.717 | 0.391 | 0.041 | 0.039 |
+| sign | 1 | 0.054 | 0.04 | 0.006 | 0.006 |
+| interval | 3 | 0.363 | 0.274 | 0.014 | 0.01 |
+
+Kept.  The tactic time drops on 26 of the 28 goals, most where the
+Ltac loop ran several VM runs: or4 0.26 -> 0.045 s, split4 0.24 ->
+0.047 s, split6 0.28 -> 0.054 s, cases2 0.33 -> 0.071 s, max 0.72 ->
+0.39 s; comb2 and frame are unchanged.  The few Qed jumps of about 0.2 s (xy and
+csplit2 before, cases2 and or8 after) are the once-per-process pause
+seen before (section on feature 1), not a property of the goal.  max
+gets 13 clauses instead of 11 (each clause is now a premise of the goal
+node, not a hypothesis, so the order of the search may differ; not
+investigated further).
+
+## Conclusions of a theory clause: False first (variant A)
+
+Same set, same runs (on cc1cabe3, only the order of `conclusions` in
+theory.elpi changed): the theory is tried first on False, then on each
+positive atom, then on their disjunction, instead of disjunction, atoms,
+False.  Clauses: abs 5 -> 1, max 11 -> 2, cases2 5 -> 4, cases4 7 -> 6,
+cases6 9 -> 8, others equal; tactic time abs 0.37 -> 0.046 s, max 0.72
+-> 0.27 s, cases6 0.60 -> 0.49 s, others within noise.  Kept (applied
+on top of the one loop): a clause with conclusion False holds whatever
+the positive atoms, so it closes more branches of the search.
