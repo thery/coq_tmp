@@ -67,9 +67,30 @@ trb B {{ is_true lp:B }} {{ @iff_refl (is_true lp:B) }}.
 pred trans i:term, i:term, i:term, i:term, i:term, o:term.
 trans A B C P1 P2 {{ @itp_iff_trans lp:A lp:B lp:C lp:P1 lp:P2 }}.
 
+% [has-bool T]: T may be changed by tr: it has a boolean operator under
+% [is_true] or an equality on bool.  A walk that builds nothing, run before
+% tr, which copies the whole formula even when it changes nothing (bench
+% sat5_7_1, no boolean: tr 0.05 s of the 0.12 s of the reading).
+pred has-bool i:term.
+has-bool {{ is_true lp:B }} :- !, bool-op B.
+has-bool {{ @eq bool _ _ }} :- !.
+has-bool (prod _ A (_\ B)) :- !, (has-bool A ; has-bool B).
+has-bool (app [_|Args]) :- std.exists Args has-bool.
+
+% [bool-op B]: B is a boolean operator read by trb.
+pred bool-op i:term.
+bool-op {{ _ && _ }}.
+bool-op {{ _ || _ }}.
+bool-op {{ _ ==> _ }}.
+bool-op {{ ~~ _ }}.
+bool-op {{ true }}.
+bool-op {{ false }}.
+bool-op (match _ _ [_, _]).
+
 % [tr-hyp T H T' H']: H' proves T' from the proof H of T (T' = T and H' = H
 % when nothing changes: T itself, not the copy built by tr).
 pred tr-hyp i:term, i:term, o:term, o:term.
+tr-hyp T H T H :- not (has-bool T), !.
 tr-hyp T H T' H' :- tr T T1 P,
   if (T1 = T) (T' = T, H' = H) (T' = T1, H' = {{ @itp_iff_l lp:T lp:T1 lp:P lp:H }}).
 
@@ -89,9 +110,15 @@ type bd list prop -> int -> term -> term -> term -> back-data.
 % T'; K is [some D] when T' differs from T, D the data of [tr-back], else
 % none.  tr runs once on each premise and on the conclusion.
 pred tr-goal i:term, o:term, o:list term, o:option back-data.
+tr-goal T T Ps none :- not (has-bool T), !, prop-prems T Ps.
 tr-goal T T' Ps K :- prem-infos T 0 Is C T1 C', tr C C' PC, std.length Is N,
   first-prems N T1 Ps,
   if (T1 = T) (T' = T, K = none) (T' = T1, K = some (bd Is N C C' PC)).
+
+% [prop-prems T Ps]: Ps are the Prop premises of T.
+pred prop-prems i:term, o:list term.
+prop-prems (prod _ A (_\ B)) [A|Ps] :- is-prop A, !, prop-prems B Ps.
+prop-prems _ [].
 
 % [first-prems N T Ps]: Ps are the first N premises of T.
 pred first-prems i:int, i:term, o:list term.

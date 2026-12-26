@@ -136,8 +136,18 @@ pred add-batom i:term, i:st, o:int, o:st.
 add-batom Bo (st A NA B NB M Ns NN) I S :-
   number-of Bo B NB K B1 NB1, add-node (b K) (st A NA B1 NB1 M Ns NN) I S.
 
-% [is-prop A]: A is a proposition.
+% [is-prop A]: A is a proposition.  The connectives, [is_true] and
+% the equalities are recognised by their head, without type-checking A
+% (1 ms per premise of sat5_7_1, 40 premises read twice).
 pred is-prop i:term.
+is-prop {{ _ \/ _ }} :- !.
+is-prop {{ _ /\ _ }} :- !.
+is-prop {{ ~ _ }} :- !.
+is-prop {{ _ <-> _ }} :- !.
+is-prop {{ is_true _ }} :- !.
+is-prop {{ @eq _ _ _ }} :- !.
+is-prop {{ True }} :- !.
+is-prop {{ False }} :- !.
 is-prop A :- coq.typecheck A S ok, coq.unify-eq S {{ Prop }} ok.
 
 % The conjuncts, disjuncts, premises of a right-nested formula.
@@ -284,8 +294,7 @@ goal-node (st _ _ _ _ _ Ns NN) N Ps J :-
 % [rounds Tac Hs S Ps J F CQs S' N' F' CQs']: the solver runs on the node
 % [Ps -> J] of the table of S (meaning F); while it is stuck, the clause C
 % of its leaf, proved by Tac with proof Q (theory.elpi), the premises Hs of
-% the goal given to Tac as more premises of the leaf (the hypotheses moved
-% into the goal, see [itp_revert]; those its proof uses stay in C), becomes one more
+% the goal in its context ([theory-in]), becomes one more
 % premise ([C -> F], pair [pr C Q] added to CQs) and the solver runs
 % again (the table is not read again, only C is added).  At the end the
 % solver proves node N' (meaning F') of the table of S'.
@@ -298,7 +307,7 @@ rounds Tac Hs S Ps J F CQs S' N' F' CQs' :-
   (if (R = {{ Stuck lp:L }})
      (keys-of S1 El BEl, leaf-atoms El BEl Ts L NAs PAs,
       std.map CQs (cq\ d\ concl-of {fst cq} d) Ds,
-      std.assert! (theory Tac Ds {std.append Hs NAs} PAs C Q) "mitauto: the theory proves no clause of the leaf",
+      std.assert! (theory-in Hs Tac Ds NAs PAs C Q) "mitauto: the theory proves no clause of the leaf",
       if (coq.option.get ["Mitauto", "Trace"] (coq.option.bool tt))
          (coq.say "mitauto: theory clause" {coq.term->string C}) true,
       if (std.exists CQs (cq\ fst cq C))
@@ -307,6 +316,22 @@ rounds Tac Hs S Ps J F CQs S' N' F' CQs' :-
       rounds Tac Hs S2 [I|Ps] J {{ lp:C -> lp:F }} [pr C Q|CQs] S' N' F' CQs')
   (if (R = {{ OutOfFuel }}) (coq.error "mitauto: out of fuel")
       (coq.error "mitauto: internal error (valid but not closed)"))).
+
+% [theory-in Hs T Ds As Ps C Q]: [theory T Ds As Ps C Q] run with the
+% premises Hs of the goal as hypotheses of its context (the hypotheses
+% moved into the goal by [itp_revert]: the theory may need them, lia on a
+% leaf clause of tests/Suite.v), as they were before the move; each one
+% its proof uses becomes a premise of C.  Not premises of the leaf given
+% to [theory]: there, a clause whose conclusion comes back is made
+% smaller ([shrink]) only by dropping leaf premises, which the
+% hypotheses then had to replace (cases4: 3 -> 6 clauses).
+pred theory-in i:list term, i:ltac1-tactic, i:list term, i:list term, i:list term,
+                o:term, o:term.
+theory-in [] T Ds As Ps C Q :- theory T Ds As Ps C Q.
+theory-in [H|Hs] T Ds As Ps C Q :-
+  (pi h\ decl h `H` H => theory-in Hs T Ds As Ps (C0 h) (Q0 h)),
+  C0 = (_\ C1),
+  if (Q0 = (_\ Q1)) (C = C1, Q = Q1) (C = {{ lp:H -> lp:C1 }}, Q = fun `H` H Q0).
 
 % [theory-hyps Ps Ty1 Ds Hs]: Hs are the premises Ps of the formula read
 % from Ty1 given to the theory: all but the facts of the decidable
@@ -376,7 +401,7 @@ Ltac2 itp_close () := Control.enter (fun () =>
    them in the context, 0.66 s with them in the goal).  When the
    hypotheses cannot be moved (another hypothesis depends on one), the
    context is left as it is: the reader takes its Prop hypotheses.  The
-   theory gets them back as premises of each leaf clause ([rounds]): it
+   theory gets them back as hypotheses of its context ([theory-in]): it
    may need them (lia on a leaf clause of tests/Suite.v). *)
 Ltac2 itp_revert () := Control.enter (fun () =>
   let prop (_, b, t) := match b with
