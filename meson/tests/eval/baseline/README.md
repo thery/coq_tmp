@@ -184,3 +184,15 @@ now proves: rot_cycle 179 s, has_predT 63 s, mem_seq1 52 s (nanoi_kripke:
 4, 3, 3 s).  Lemmas proved before and over 1 s that are more than 15%
 slower: nano all_pred0 (dev, 2.6 / 3.0 s), nanoi cardT (6.9 / 7.9 s),
 rotr_cycle (52 / 62 s).
+
+## The hypotheses of the context as facts (prep-ctx-facts)
+
+nano, nanoi and nanoi_kripke give the preprocessor the hypotheses of the
+context whose type is a proposition, with the facts of the user.  Same
+protocol; "before" is the previous section.  Results in ctx/.  No change
+in the counts (open: nano 32, nanoi 23, nanoi_kripke 23; dev: 34, 9, 9),
+none lost; CPU before / after: open nano 149 / 148 s, nanoi 509 / 499 s,
+nanoi_kripke 131 / 125 s; dev nano 116 / 107 s, nanoi 453 / 459 s,
+nanoi_kripke 122 / 118 s.  next_rotr and prev_rotr, which need the
+hypothesis `Up`, still fail (FAILURES.md); the tests prep_ctx_next and
+prep_ctx_next_i (tests/NanoPrep.v) are proved only with it.

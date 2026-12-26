@@ -97,6 +97,15 @@ prep-problems Who Goal Hs Slices :-
   std.map Fs1 (f\ a\ f = prep-fact _ _ a) As1, prep-mono-check Who G1 Hs1 As1,
   prep-cut P Slices.
 
+% [prep-ctx-facts Ctx Hs0 Hs]: Hs is the facts Hs0 of the user, then the
+% hypotheses of the context Ctx (of a goal) whose type is a proposition
+% and that are not in Hs0, the first declared first: the provers give Hs
+% to [prep-problems], as Rocq's [auto] uses the hypotheses of the context.
+pred prep-ctx-facts goal-ctx, list term -> list term.
+prep-ctx-facts Ctx Hs0 Hs :- std.map-filter {std.rev Ctx} (d\ h\ sigma T S\
+  d = decl h _ T, not (std.exists Hs0 (g\ g == h)), coq.typecheck T S ok,
+  S = sort prop) Cs, std.append Hs0 Cs Hs.
+
 % [prep-run-step Who S P0 P]: the step S, then its hooks, on P0.
 pred prep-run-step string, string, prep-pb -> prep-pb.
 prep-run-step Who S P0 P :-

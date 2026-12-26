@@ -144,15 +144,16 @@ intro-solve A (goal _ _ _ _ Args as G) GL :-
   coq.ltac.set-goal-arguments Args G G1 G2,
   coq.ltac.open solve G2 GL.
 
-% The preprocessor (prep/) gives slices, each a goal convertible to the
+% The preprocessor (prep/) gives, from the facts given and the hypotheses
+% of the context (prep-ctx-facts), slices, each a goal convertible to the
 % goal, facts (instances of the facts with type parameters, helper facts,
 % equations of definitions) and their statements; they are tried in
 % order (nano-slice).
 solve (goal _ _ Ty _ _ as G) GL :-
   coq.reduction.lazy.whd Ty (prod _ A _), prep-sort? A, !, intro-solve A G GL.
-solve (goal _ _ Ty _ Args as G) GL :-
-  std.map Args (a\ h\ a = trm h) Hs00,
-  prep-problems "nano:" Ty Hs00 Slices,
+solve (goal Ctx _ Ty _ Args as G) GL :-
+  std.map Args (a\ h\ a = trm h) Hs0, prep-ctx-facts Ctx Hs0 Hs,
+  prep-problems "nano:" Ty Hs Slices,
   prep-first-slice Slices (s\ nano-slice s G GL).
 
 % [nano-slice S G GL]: G proved with the facts of the slice S, read as

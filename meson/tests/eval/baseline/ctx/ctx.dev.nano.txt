@@ -1,0 +1,36 @@
+DEV OK cat_rcons atoms 16 proof-nodes 5396 cpu 2.09
+DEV OK rcons_cat atoms 15 proof-nodes 4657 cpu 2.01
+DEV OK count_cat atoms 26 proof-nodes 10211 cpu 2.87
+DEV OK has_rcons atoms 27 proof-nodes 11301 cpu 3.59
+DEV OK all_rcons atoms 27 proof-nodes 11301 cpu 3.67
+DEV OK count_predT atoms 17 proof-nodes 4685 cpu 2.10
+DEV OK has_predT atoms 18 proof-nodes 6631 cpu 2.72
+DEV OK has_pred0 atoms 18 proof-nodes 7387 cpu 2.59
+DEV OK all_pred0 atoms 18 proof-nodes 7665 cpu 2.77
+DEV OK all_predT atoms 16 proof-nodes 6988 cpu 2.53
+DEV OK count_filter atoms 17 proof-nodes 7822 cpu 2.73
+DEV OK size_filter_gt0 atoms 17 proof-nodes 8597 cpu 3.04
+DEV OK count_rev atoms 20 proof-nodes 6777 cpu 2.32
+DEV OK has_rev atoms 17 proof-nodes 7957 cpu 2.80
+DEV OK all_rev atoms 16 proof-nodes 8918 cpu 2.87
+DEV OK count_nseq atoms 24 proof-nodes 11028 cpu 4.33
+DEV OK has_seqb atoms 31 proof-nodes 11941 cpu 4.87
+DEV OK all_nseqb atoms 36 proof-nodes 14016 cpu 5.33
+DEV OK drop_size atoms 26 proof-nodes 5060 cpu 2.23
+DEV OK take_size atoms 26 proof-nodes 4870 cpu 2.18
+DEV OK rot_size atoms 26 proof-nodes 4870 cpu 2.22
+DEV OK has_filter atoms 25 proof-nodes 12766 cpu 4.12
+DEV OK mem_catC atoms 11 proof-nodes 7542 cpu 2.46
+DEV OK mem_take atoms 33 proof-nodes 15356 cpu 5.19
+DEV OK mem_drop atoms 33 proof-nodes 15362 cpu 5.19
+DEV OK mem_last atoms 42 proof-nodes 13878 cpu 4.90
+DEV FAIL mem_belast: Error: nano: no proof found cpu 7.09
+DEV OK mem_seq1 atoms 13 proof-nodes 7093 cpu 2.54
+DEV OK mem_head atoms 12 proof-nodes 7919 cpu 2.49
+DEV OK ltnW atoms 10 proof-nodes 2390 cpu 1.67
+DEV OK leq_addr atoms 19 proof-nodes 3728 cpu 1.91
+DEV OK ltn_addr atoms 10 proof-nodes 3031 cpu 1.89
+DEV OK leq_add2r atoms 19 proof-nodes 4662 cpu 1.98
+DEV OK ltn_add2r atoms 21 proof-nodes 5471 cpu 2.03
+DEV OK eqn_add2r atoms 19 proof-nodes 4665 cpu 1.94
+nano budget 20000: 34 proved, 1 not proved

@@ -90,6 +90,8 @@ gives its terms, `rq-mk-term`); with several sorts it asks
 elpi/types.elpi for the guards of the quantifiers (`ts-guard-all`,
 `ts-guard-ex`). Apart from these guards, each prover calls the
 preprocessor in one place:
+(nano, nanoi and nanoi_kripke give it the facts of the user and the
+hypotheses of the context whose type is a proposition, `prep-ctx-facts`)
 - `meson`: `meson-prep` (meson/MesonFO.v), the slices of all the steps;
 - `nano`: the section "the preprocessor" of meson/MesonNano.v: `nano-prep`
   (step 1 and the sorts of the goal) and `nano-prove-sorted` (step 2);

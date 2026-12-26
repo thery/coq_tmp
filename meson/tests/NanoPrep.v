@@ -33,3 +33,14 @@ Lemma prep_horn_two (s : seq nat) (t : seq bool) :
   R nat s -> R bool t -> R nat (rev s) /\ R bool (rev t).
 Proof. nano [hR]. Qed.
 End Horn.
+
+(* The hypotheses of the context are facts of the problem (prep-ctx-facts,
+   prep/elpi/ho.elpi): [Up], the premise of [next_rot], is not given. *)
+From mathcomp Require Import path.
+Lemma prep_ctx_next (n0 : nat) (T : eqType) (p : seq T) (Up : uniq p) :
+  next (rot n0 p) =1 next p.
+Proof. nano [next_rot]. Qed.
+
+Lemma prep_ctx_next_i (n0 : nat) (T : eqType) (p : seq T) (Up : uniq p) :
+  next (rot n0 p) =1 next p.
+Proof. nanoi [next_rot]. Qed.
