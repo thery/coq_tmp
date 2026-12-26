@@ -322,7 +322,7 @@ rterms Es [G|Gs] [T|Ts] :- rterm Es G T, rterms Es Gs Ts.
 
 % [beta-app H As T]: T is H applied to As, the redexes reduced.
 pred beta-app term, list term -> term.
-beta-app H [] H.
+beta-app H [] H :- !.
 beta-app (fun _ _ B) [A|As] T :- !, beta-app (B A) As T.
 beta-app H As T :- coq.mk-app H As T.
 

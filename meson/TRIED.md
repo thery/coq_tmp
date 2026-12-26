@@ -6,6 +6,27 @@ Newest first. Each figure names the set it was measured on.
 
 ## Speed of the reification (branch nanoi-prof)
 
+- **A cut in `beta-app H [] H`** (nanoi-rebuild.elpi, kept). Without it
+  `beta-app` has two equal solutions for a constant (the last clause
+  `coq.mk-app H [] T` gives H again), so a failure after it re-ran the
+  same subproof search; on the sharing branch KRS137+1 did 5298 instance
+  steps instead of 186. On origin/main cbce80a6, with and without the
+  cut (core 7, one run each): AGT002+2, AGT004+2, AGT015+1, AGT017+1,
+  KRS137+1, SYJ018+1, SYJ001+1.015 give the same instance steps (0, 4,
+  6, 6, 72, 0, 382), the same output (printed proof term and Print
+  Assumptions, byte for byte) and the same user time within 2 %; the 7
+  rebuilt files of make give the same output. On main the rebuild does
+  not backtrack into it on these problems. The other predicates of the
+  Elpi files of nano, nanoi, nanoi_kripke, meson and prep with a clause
+  whose inputs are all variables after a clause without cut (an awk
+  scan, then read by hand): the search predicates (nano, nanoi `close`,
+  `ext`, `first-start`, rebuild `search`, IMesonConn `target`, `cover`)
+  are choices on purpose; `mark` (toicheck.elpi:307), `ground-cert`
+  (toficheck.elpi:264) and `cong-axioms` (MesonFO.v) have a catch-all
+  reached only when what follows fails (the certificate check, or every
+  meson try, whose last one stops the tactic with coq.ltac.fail): left
+  as they are, no case found where it runs.
+
 - **Binding an output variable walks the term bound.** Elpi checks the
   term against the variable it binds (occurs check), so binding an
   output costs the size of the term. A table or list returned through
