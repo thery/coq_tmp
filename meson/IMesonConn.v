@@ -370,10 +370,7 @@ solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args (solve-goal Goal GL) [].
 pred solve-goal goal -> list sealed-goal.
 solve-goal (goal Ctx _ G _ _ as Goal) GL :-
   reify-goal Ctx G F Env Benv Ps Bs Xs,
-  dec-atoms 0 Ps PKs PWs,
-  dec-atoms 1 {std.map Bs (b\ t\ t = {{ is_true lp:b }})} BKs BWs,
-  std.append PKs BKs Ks, std.append PWs BWs Ws, all-dec Ws W,
-  std.map Ks nat KTs, rocq-seq {{ nat }} KTs DsT,
+  decidable-atoms Ps Bs _ DsT W,
   coq.reduction.vm.norm {{ dec_goal lp:DsT lp:F }} _ FF, read-fm FF G0,
   all-pos 0 G0 Ls, node-table G0 Ls Ns,
   budget-init L,

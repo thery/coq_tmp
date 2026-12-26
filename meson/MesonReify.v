@@ -469,4 +469,14 @@ pred all-dec list term -> term.
 all-dec [] {{ I }}.
 all-dec [W|Ws] {{ conj lp:W lp:C }} :- all-dec Ws C.
 
+% [decidable-atoms Ps Bs Ks DsT W]: Ks are the codes of the decidable atoms
+% among Ps (propositions) and Bs (booleans, read as [is_true b]), DsT
+% their Rocq list and W the proof of [all_dec] for them.
+pred decidable-atoms list term, list term -> list int, term, term.
+decidable-atoms Ps Bs Ks DsT W :-
+  dec-atoms 0 Ps PKs PWs,
+  dec-atoms 1 {std.map Bs (b\ t\ t = {{ is_true lp:b }})} BKs BWs,
+  std.append PKs BKs Ks, std.append PWs BWs Ws, all-dec Ws W,
+  std.map Ks nat KTs, rocq-seq {{ nat }} KTs DsT.
+
 }}.
