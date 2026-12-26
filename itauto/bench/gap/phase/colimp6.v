@@ -9,8 +9,7 @@ Proof. intros. itp. Qed.
 
 Goal colimp6.
 Proof. idtac "== col colimp6". unfold colimp6; intros.
-idtac "-- bool". Time elpi itp_bool.
 idtac "-- read". Time elpi itp read.
 idtac "-- vm". Time (match goal with |- itp_goal _ _ ?t ?n _ => let r := eval vm_compute in (ISolver.solve t n) in idtac end).
-idtac "-- close+qed". Time itp_close.
+idtac "-- close+qed". Time ltac2:(itp_close ()).
 Time Qed.

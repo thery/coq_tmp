@@ -28,7 +28,7 @@ implications (the arrow rule).
 | full | full5, full6, full7 | the 2^k clauses on k variables | full7: 136: 1 / 0 / 7 / 0 / 128 |
 | ladder | ladder4_2 .. ladder5_3 | n-way disjunction at each of d levels | ladder8_2: 27: 0 / 0 / 24 / 0 / 3 |
 | int | debruijn1..3 (ILTP SYJ201), equiv2..4 (SYJ206), dneg2..6, impl (itauto's test-suite) | intuitionistic, the rule for implications | debruijn3: 43: 0 / 28 / 14 / 0 / 1, arrows 14 |
-| bool | morgan2,4,8, orb_true, andb_diag, neg_involutive, test_orb (itauto's test-suite) | booleans, through itp_bool | morgan8: 188: 1 / 108 / 69 / 10 / 0 |
+| bool | morgan2,4,8, orb_true, andb_diag, neg_involutive, test_orb (itauto's test-suite) | booleans, read as connectives (bool.elpi) | morgan8: 188: 1 / 108 / 69 / 10 / 0 |
 | lia | cases2,4,6, l1, comb3 (itauto's test-suite) | theory leaves (lia) | 2 clauses, 3 to 6 leaves per value |
 
 Random k-SAT for k >= 6 needs too many clauses (k = 6, n = 9: 411

@@ -657,3 +657,49 @@ Open set (42 goals): tactic within x0.87 to x1.12 (above x1.05: morgan4
 sat4_10_1, Qed 0.172 -> 0.248 s (x1.4, recheck of 6 runs), tactic 1.65
 -> 1.74 s (x1.05): the order of the splits changed.  sat3_20_1 is
 faster (Qed 0.202 -> 0.159).  Kept.
+
+## Booleans read as connectives (branch itauto-gap)
+
+Same protocol (bench/gap run.sh, CPU 0, medians of 3, A/B against the
+step before, acb75169).
+
+The boolean operators were facts added as a premise (`a && b -> a`,
+`a && b -> b`, `a -> b -> a && b`, ... for each operator met), the
+operator itself staying an atom.  On bsat16 this gave 784 clauses,
+against 56 for the same problem written with Prop connectives.  Now
+the reader rewrites the goal and the hypotheses: `is_true (a && b)`
+becomes `is_true a /\ is_true b`, and so on for `||`, `==>`, `~~`,
+`if then else` (`(c -> a) /\ (c \/ b)`), `true`, `false`, `x = true`,
+`x = false` (`~ x`) and `x = y` (`x <-> y`), down to the bool atoms
+(bool.elpi `tr`, `trb`), with a proof of `T <-> T'` from the lemmas of
+BoolForm.v; the hypotheses are used through it, the goal is proved
+back through it.  This is itauto's reading (Formula.v to_formula, the
+cases of BForm).  `with-facts` now adds only the facts of the decidable
+atoms.
+
+Tactic / Qed, seconds, before -> after:
+
+| goal | before | after |
+|------|-------:|------:|
+| bsat8 | 3.44 / 1.23 | 0.35 / 0.06 |
+| bsat12 | 6.78 / 1.86 | 0.56 / 0.08 |
+| bsat16 | 14.15 / 2.89 | 1.10 / 0.28 |
+| esat8 | 6.09 / 1.89 | 0.36 / 0.06 |
+| esat12 | 11.66 / 2.51 | 0.58 / 0.08 |
+| esat16 | 24.43 / 5.34 | 1.10 / 0.28 |
+| psat, dsat (no bool operator) | | x0.94 to x1.05 |
+
+bsat16 now runs at 1.2 times dsat16, its Prop twin (0.89 s / 0.72 s for
+the read phase).  Open set bool family: morgan2/4/8 tactic x0.55, x0.12,
+x0.13; orb_true, andb_diag, neg_involutive, test_orb x0.43 to x0.82,
+Qed lower too (test_orb 0.124 -> 0.002 s).  Other families: tactic x0.86
+to x1.08.  One Qed changed without reason found: equiv3 (no boolean),
+0.045 -> 0.15 s in its bench file, over 6 runs; with the same goal alone
+in a file (no earlier `itp` call) both versions take 0.045 s, and the
+proof table printed by `elpi itp read` is the same; the extra time is
+partly system time (0.02 s), a garbage collection is a guess, not
+checked.  equiv4 is unchanged (2.37 -> 2.41 s Qed).
+
+bench/gap phase files: `elpi itp_bool` removed (the translation is part
+of `elpi itp read`), and `itp_close` called through Ltac2 (it became an
+Ltac2 function on main).

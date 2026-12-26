@@ -378,8 +378,7 @@ solver or of the table: the class `ItpDec P` gives a boolean
 of `itp` (one Elpi call with the reading, `with-facts` in Tactic.v)
 adds for each atom of the goal and of its
 hypotheses with an instance the fact `(P -> itp_decide P) /\ (itp_decide
-P -> P)`, all of them as one premise of the goal (the same way as the
-boolean operators of BoolForm.v).  A premise, not a hypothesis: the
+P -> P)`, all of them as one premise of the goal.  A premise, not a hypothesis: the
 theory runs in the context of the goal and would work on it at each
 call.  The booleans `itp_decide P` are left out of the leaves given to
 the theory: the leaf has P itself.  The solver sees `is_true
@@ -389,8 +388,12 @@ equality and the four comparisons on Z (DecZ.v, loaded by the user,
 so that Tactic.v does not depend on ZArith).  An atom whose instance
 search leaves an evar (a variable `p : Prop`) gets no fact.  Not done:
 the `native_compute` variant (section 4), not possible on our switch.
-The facts of the boolean operators (BoolForm.v, bool.elpi) are added the
-same way, in the same call: an Elpi call costs a translation of the
-goal's context, 0.5 s on sat4_10_1 (40 hypotheses; measured with an
+The boolean operators are read as connectives in the same call
+(bool.elpi, BoolForm.v): the goal and the hypotheses are rewritten,
+`is_true (a && b)` into `is_true a /\ is_true b` and so on, with a proof
+of the equivalence (itauto, Formula.v to_formula).  They were first
+facts (`a && b -> a`, ...) added as a premise; the facts gave 784
+clauses on bsat16 instead of 56 (bench/gap/REPORT.md).  An Elpi call
+costs a translation of the goal's context, 0.5 s on sat4_10_1 (40 hypotheses; measured with an
 Elpi tactic that does nothing), so `itp` makes one call instead of
 three (itp_dec, itp_bool, then the run).

@@ -1,4 +1,4 @@
-(* The boolean sub-language (src/BoolForm.v, called by itp): the bool goals of itauto's
+(* The boolean sub-language (src/BoolForm.v, read as connectives by itp): the bool goals of itauto's
    test-suite (arith.v, btauto.v) that [itp] alone does not prove. *)
 From mathcomp Require Import boot.
 From ItautoMC Require Import Tactic.

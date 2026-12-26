@@ -224,16 +224,29 @@ Elpi Accumulate lp:{{
 
 % ------------------------------------------------------------- the tactic
 
-% [read Ctx Ty Hs F S N]: the goal Ty and the Prop hypotheses Hs of the
-% context Ctx, as the formula F (the hypotheses as premises), read into
-% the state S, F being node N.
-pred read i:list prop, i:term, o:list term, o:term, o:st, o:int.
-read Ctx Ty Hs F S N :-
+% [read Ctx Ty Hs F S N K]: the goal Ty and the Prop hypotheses of the
+% context Ctx, with their boolean operators read as connectives (bool.elpi),
+% as the formula F (the hypotheses as premises, Hs their proofs), read
+% into the state S, F being node N; K proves Ty from the conclusion of F
+% (none: it is Ty).
+pred read i:list prop, i:term, o:list term, o:term, o:st, o:int, o:option term.
+read Ctx Ty Hs F S N K :-
   std.filter Ctx (d\ sigma X T\ d = decl X _ T, is-prop T) Ds,
   std.rev Ds RDs,
-  std.map RDs (d\ h\ sigma T\ d = decl h _ T) Hs,
-  std.map RDs (d\ t\ sigma X\ d = decl X _ t) As,
-  mk-imp As Ty F, empty-st S0, rf F S0 N S.
+  std.map RDs (d\ h\ sigma T\ d = decl h _ T) Hs0,
+  std.map RDs (d\ t\ sigma X\ d = decl X _ t) As0,
+  tr-hyps As0 Hs0 As Hs, tr-goal Ty Ty1 K,
+  mk-imp As Ty1 F, empty-st S0, rf F S0 N S.
+
+% [tr-hyps Ts Hs Ts' Hs']: the hypotheses Hs of types Ts, read by tr-hyp.
+pred tr-hyps i:list term, i:list term, o:list term, o:list term.
+tr-hyps [] [] [] [].
+tr-hyps [T|Ts] [H|Hs] [T'|Ts'] [H'|Hs'] :- tr-hyp T H T' H', tr-hyps Ts Hs Ts' Hs'.
+
+% [back K P Q]: Q proves the goal from P (K from [read]).
+pred back i:option term, i:term, o:term.
+back none P P.
+back (some K) P (app [K, P]).
 
 % [table S E BE T Ts]: E, BE and T are the Prop atoms, the bool atoms
 % and the nodes of the state S as Rocq lists, Ts the nodes as a list.
@@ -257,8 +270,8 @@ marked S N F Hs X P :-
 % hypotheses read into a table: the goal becomes [itp_goal E BE T N F]
 % (bench/dump.sh prints it).
 solve (goal Ctx _ Ty _ [str "read"] as G) GL :- !,
-  with-facts Ctx Ty Ty1 Ds, read Ctx Ty1 Hs F S N,
-  marked S N F {std.append Hs Ds} _X P, refine.no_check P G GL.
+  with-facts Ctx Ty Ty1 Ds, read Ctx Ty1 Hs F S N K,
+  marked S N F {std.append Hs Ds} _X P, back K P Q, refine.no_check Q G GL.
 
 % [goal-node S N Ps J]: node N of the state S is [Ps -> J] (Ps empty
 % when N is not an implication).
@@ -301,12 +314,11 @@ pred keys-of i:st, o:list term, o:list term.
 keys-of (st A _ B _ _ _ _) E BE :- keys A E, keys B BE.
 
 % [with-facts Ctx Ty Ty' Ds]: Ty' is the goal Ty with the facts of the
-% boolean operators (bool.elpi) and of the decidable atoms (dec.elpi) as
-% one premise, Ds its proof ([Ty' = Ty] and no proof when there is no
-% fact).
+% decidable atoms (dec.elpi) as one premise, Ds its proof ([Ty' = Ty] and
+% no proof when there is no fact).
 pred with-facts i:list prop, i:term, o:term, o:list term.
 with-facts Ctx Ty Ty' Ds :-
-  bool-facts Ctx Ty Bs, dec-facts Ctx Ty Es, std.append Bs Es Ps,
+  dec-facts Ctx Ty Ps,
   if (Ps = []) (Ty' = Ty, Ds = [])
      (conj-proofs Ps P D, Ty' = {{ lp:D -> lp:Ty }}, Ds = [P]).
 
@@ -319,10 +331,10 @@ with-facts Ctx Ty Ty' Ds :-
 % (0.5 s on sat4_10_1, a goal of 40 clauses).
 solve (goal Ctx _ Ty _ [str "run", tac Tac] as G) GL :- !,
   with-facts Ctx Ty Ty1 Ds,
-  read Ctx Ty1 Hs F S N, goal-node S N Ps J,
+  read Ctx Ty1 Hs F S N K, goal-node S N Ps J,
   rounds Tac S Ps J F [] S' N' F' CQs,
   std.map CQs snd Qs, std.append {std.append Qs Hs} Ds Args,
-  marked S' N' F' Args _X P, refine.no_check P G GL.
+  marked S' N' F' Args _X P, back K P Q, refine.no_check Q G GL.
 
 }}.
 
@@ -345,8 +357,8 @@ Ltac2 itp_close () := Control.enter (fun () =>
   end).
 Set Default Proof Mode "Classic".
 
-(* [itp tac]: add the facts of the decidable atoms (Dec.v) and of the
-   boolean operators (BoolForm.v), read the goal and run the solver with
+(* [itp tac]: add the facts of the decidable atoms (Dec.v), read the goal,
+   its boolean operators as connectives (BoolForm.v), and run the solver with
    the theory [tac] (on each leaf clause, premises introduced), then
    close the goal. *)
 Tactic Notation "itp" tactic(tac) :=

@@ -153,15 +153,15 @@ let () =
     pr "%sFrom elpi Require Import elpi.\nFrom mathcomp Require Import boot.\nFrom ItautoMC Require Import Form Lit Solver Tactic.\nRequire Import Gap.\n\n" header;
     warm "itp";
     pr "Goal %s.\nProof. idtac \"== %s %s\". unfold %s; intros.\n" g.name g.fam g.name g.name;
-    pr "idtac \"-- bool\". Time elpi itp_bool.\nidtac \"-- read\". Time elpi itp read.\n";
+    pr "idtac \"-- read\". Time elpi itp read.\n";
     pr "idtac \"-- vm\". Time (match goal with |- itp_goal _ _ ?t ?n _ => let r := eval vm_compute in (ISolver.solve t n) in idtac end).\n";
-    pr "idtac \"-- close+qed\". Time itp_close.\nTime Qed.\n";
+    pr "idtac \"-- close+qed\". Time ltac2:(itp_close ()).\nTime Qed.\n";
     write (Filename.concat "phase" (g.name ^ ".v"))) goals;
   (* count/NAME.v: the counters of the search (Count.v), iff unfolded, with the split of the solver (0) and the prototype split (1) *)
   (try Sys.mkdir "count" 0o755 with Sys_error _ -> ());
   List.iter (fun g ->
     pr "%sFrom elpi Require Import elpi.\nFrom mathcomp Require Import boot.\nFrom ItautoMC Require Import Form Lit Solver Tactic.\nRequire Import Gap Count.\n\n" header;
-    pr "Goal %s.\nProof. unfold %s; intros. unfold iff in *. elpi itp_bool. elpi itp read.\n" g.name g.name;
+    pr "Goal %s.\nProof. unfold %s; intros. unfold iff in *. elpi itp read.\n" g.name g.name;
     List.iter (fun v ->
       pr "Time (match goal with |- itp_goal _ _ ?t ?n _ => let r := eval vm_compute in (stats %d t n) in idtac \"@@ %s split%d\" r end).\n" v g.name v) [0; 1];
     pr "Abort.\n";
