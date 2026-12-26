@@ -43,6 +43,7 @@
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import MesonFTerm MesonFCheck MesonFICheck MesonPrep MesonXRead.
+From Meson.prep Require Export Prep.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -64,17 +65,19 @@ Theorem nanoik_sound g c : ficheck (fixf g) c ->
   xholds d0 F P [::] g.
 Proof. by move=> Hc D d0 F P; apply/(fixf_holds d0 F P); exact: (ficheck_holds Hc). Qed.
 
-(* Several types (sorts): a certificate that ficheck accepts for the
-   guarded formula [relf base g] (MesonPrep.v) proves the many-sorted
-   meaning of [g] (axiom: classic, in ficheck_sound; [relf_holds] has
-   none). *)
-Theorem nanoiks_sound base g c : ficheck (fixf (relf base g)) c ->
-  forall (S : nat -> Type) (d0 : {j & S j}) (F : nat -> seq {j & S j} -> {j & S j})
-    (P0 : nat -> seq {j & S j} -> Prop),
-  sholds d0 F (guardP d0 base P0) [::] g.
+(* Several types (sorts): a certificate that ficheck accepts for [relm E
+   base g] (MesonPrep.v: the guards of the sorts with an element in [E]
+   dropped, the symbols reading their arguments through [cast]), [g] well
+   sorted, proves the many-sorted meaning of [g] (axiom: classic, in
+   ficheck_sound; [relm_agree] has none). *)
+Theorem nanoiks_sound base g c (S : nat -> Type) (d0 : {j & S j}) (E : seq {j & S j})
+    ps fs fo (Fc : nat -> seq {j & S j} -> {j & S j}) (Pc : nat -> seq {j & S j} -> Prop) :
+  wsf E ps fs fo base [::] g && ficheck (fixf (relm E base g)) c ->
+  sholds d0 (Fw d0 E fs fo Fc) (guardP d0 base (Pw d0 E ps Pc)) [::] g.
 Proof.
-move=> Hc S d0 F P0; apply/(relf_holds d0 F (guardP_spec d0 base P0)).
-exact: (nanoik_sound Hc d0 F).
+case/andP=> Hw Hc; have Ha : agree d0 E [::] [::] [::] by [].
+apply/(@relm_agree S d0 E ps fs fo base Fc Pc (guardP_spec d0 base _) [::] [::] [::] g Hw Ha).
+exact: (nanoik_sound Hc d0).
 Qed.
 
 (* ------------------------------------------------------------------ tactic *)
@@ -134,22 +137,32 @@ kr-certs [T|Ts] {{ FINext lp:C lp:L }} :- kr-cert T C, kr-certs Ts L.
 
 % ------------------------------------------------------- the tactic
 
-% The facts with type parameters are replaced by their instances (the
-% preprocessor, prep/mono.elpi); then one sort with an element in the
-% context, kr-prove, otherwise kr-prove-sorted.
+% The preprocessor (prep/): its slices, each a goal Ty1 (convertible to
+% Ty: the proof term built for Ty1 is checked against Ty), facts Hs
+% (instances of the facts with type parameters, helper facts, equations
+% of definitions) and their statements As, tried in order
+% (prep-first-slice).
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
-  prep-mono-facts "nanoi_kripke:" Ty Hs0 Hs As,
+  prep-problems "nanoi_kripke:" Ty Hs0 Slices,
+  Sets => prep-first-slice Slices (s\ sigma Ty1 Hs As\
+    s = prep-slice Ty1 Hs As, kr-solve Ctx Ty1 Hs As G GL).
+
+% [kr-solve Ctx Ty Hs As G GL]: the goal Ty with the facts Hs of
+% statements As: one sort with an element in the context, kr-prove,
+% otherwise kr-prove-sorted.
+pred kr-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
+kr-solve Ctx Ty Hs As G GL :-
   rq-premises As Ty Form,
-  Sets => if (ts-sorted-goal Ctx Form Ds0) (kr-prove-sorted Ctx Form Ds0 Hs G GL)
-                                           (kr-prove Ctx Form Hs G GL).
+  if (ts-sorted-goal Ctx Form Ds0) (kr-prove-sorted Ctx Form Ds0 Hs G GL)
+                                  (kr-prove Ctx Form Hs G GL).
 
 % [kr-search F Ps Fs OT CT]: nanoi proves F; (OT, CT) its certificate for
 % ficheck (the table, the walk), Ps and Fs the names of the predicate and
 % function symbols.
 pred kr-search form -> list string, list string, term, term.
 kr-search F Ps Fs OT CT :-
-  std.assert! (rb-search F C) "nanoi_kripke: no proof found",
+  rb-attempt "nanoi_kripke:" F C,
   std.assert! (fi-cert F C _ Objs T) "nanoi_kripke: the certificate is not translated",
   collect F [] [] Fs Ps,
   std.assert! (rq-list {{ oent }} kr-okey Objs OT, kr-cert T CT)
@@ -168,11 +181,11 @@ kr-prove Ctx Form Hs G GL :-
     rq-table D D0 D {{ fun _ : seq lp:D => lp:D0 }} FSyms "f:" Fs FT)
     "nanoi_kripke: internal error (rq-table)",
   coq.mk-app {{ @nanoik_sound lp:X (lp:OT, lp:CT) _ lp:D lp:D0 lp:FT lp:PT }} Hs P,
-  refine P G GL.
+  ts-report F P, refine P G GL.
 
 % ------------------------------------------------------ the preprocessor
 
-% nanoi_kripke calls the preprocessor (prep/) in [solve] (the facts), in
+% nanoi_kripke calls the preprocessor (prep/) in [solve] (the slices), in
 % the guards of the reification (rq-rf, rocq-terms.elpi) and here, through
 % nanocheck/nanoi-sorts.elpi (shared with nanoi).
 
@@ -182,14 +195,15 @@ kr-prove Ctx Form Hs G GL :-
 % nanoiks_sound.
 pred kr-prove-sorted goal-ctx, term, list term, list term, goal -> list sealed-goal.
 kr-prove-sorted Ctx Form Ds0 Hs G GL :-
-  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F _ _ TAHs,
+  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F GF _ _ TAHs _,
   kr-search F Ps Fs OT CT,
   std.length Ps B, rq-nat B NB,
-  std.assert! (ts-xrs M B [] F Ps Fs X, ts-tables R Ps Fs PT FT)
+  std.assert! (ts-xrs M B [] GF Ps Fs X, ts-tables R Ps Fs PT FT PS FS FO E)
     "nanoi_kripke: internal error (ts-xrs, ts-tables)",
   std.append TAHs Hs Hs1,
-  coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) _ lp:Sm lp:D0 lp:FT lp:PT }} Hs1 P,
-  refine P G GL.
+  coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:FT lp:PT _ }}
+    Hs1 P,
+  ts-report F P, refine P G GL.
 
 }}.
 

@@ -77,12 +77,22 @@ rq-sym-of (app [H|Args]) Hd As :- rq-no-bound H, !, rq-abstract H [] Args Hd As.
 rq-sym-of A A [] :- rq-no-bound A.
 
 % [rq-abstract H Done Args Hd As]: Hd is the function of the arguments in
-% the domain of [H Done Args] (Done reversed).
+% the domain of [H Done Args] (Done reversed).  An argument on which the
+% types of the next ones depend is not abstracted ([idm] in [Monoid.Law.sort
+% T idm mul x y], [mul : Monoid.Law.type idm]): a symbol has a
+% non-dependent type.
 pred rq-abstract term, list term, list term -> term, list term.
 rq-abstract H Done [] Hd [] :- std.rev Done L, coq.mk-app H L Hd.
-rq-abstract H Done [A|Args] (fun `x` D F) [A|As] :- rq-domain D, coq.typecheck A D ok, !,
+rq-abstract H Done [A|Args] (fun `x` D F) [A|As] :- rq-domain D, coq.typecheck A D ok,
+  rq-non-dependent H Done, !,
   @pi-decl `x` D x\ rq-abstract H [x|Done] Args (F x) As.
 rq-abstract H Done [A|Args] Hd As :- rq-no-bound A, rq-abstract H [A|Done] Args Hd As.
+
+% [rq-non-dependent H Done]: the type of [H Done] (Done reversed) is a
+% product whose codomain does not depend on its argument.
+pred rq-non-dependent term, list term.
+rq-non-dependent H Done :- std.rev Done L, coq.mk-app H L HL, coq.typecheck HL Ty ok,
+  coq.reduction.lazy.whd Ty (prod _ _ B), pi x\ B x = C.
 
 % [rq-index-conv L S N K]: the element K of L (counting from N) has the
 % arity of S and a head convertible with that of S.

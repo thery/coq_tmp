@@ -72,14 +72,12 @@ Fail nano [@catA].
 Abort.
 
 (* mem_cat has an instance at nat (its symbols [in_mem], [mem] at nat's
-   eqType), but its terms [mem s] are of type [mem_pred nat], a type of a
-   higher universe than the table of the sorts of nano allows: refused
-   with Rocq's universe error. *)
+   eqType); its terms [mem s] are of type [mem_pred nat], a sort of a
+   higher universe than seq.v's lists: the table of the sorts is a match
+   (prep/types.elpi, ts-sort-table), so it is accepted. *)
 Lemma mono_mem_cat (x : nat) (s1 s2 : seq nat) :
   x \in s1 ++ s2 = (x \in s1) || (x \in s2).
-Proof.
-Fail nano [@mem_cat].
-Abort.
+Proof. nano [@mem_cat]. Qed.
 
 (* A type parameter under a connective of a fact is not instantiated. *)
 Lemma mono_inner (P : nat -> Prop) (n : nat) :

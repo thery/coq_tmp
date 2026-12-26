@@ -12,11 +12,12 @@ Makefile.rocq: _RocqProject
 # (with lists, shared with nanoi), the translation tofcheck (with fform,
 # shared with toficheck), the Rocq-Elpi code shared by the tactics
 # (rocq-terms, rocq-xform) and the preprocessor: the monomorphisation of
-# the facts (prep/mono, shared with nanoi and meson), then the type
+# the facts (prep/mono, shared with nanoi and meson), the higher-order
+# parts (prep/ho, shared with nanoi), then the type
 # encoding (prep/types, shared with nanoi).
 nanocheck/nano_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nano-core.elpi $(NANO)/nano.elpi \
   $(NANO)/fform.elpi nanocheck/tofcheck.elpi nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi \
-  prep/mono.elpi prep/types.elpi
+  prep/mono.elpi prep/ho.elpi prep/types.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # The same for the tactic nanoi (MesonNanoI.v): nanoi, the translation of
@@ -26,7 +27,7 @@ nanocheck/nano_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nano-core.elpi $(NANO)/nano
 # and the preprocessor (prep/mono, prep/types; nanoi-sorts, nanoi-sorts-rebuild).
 nanocheck/nanoi_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
   $(NANO)/toicheck.elpi nanocheck/nanoi-reify.elpi nanocheck/nanoi-rebuild.elpi nanocheck/rocq-terms.elpi \
-  nanocheck/rocq-xform.elpi prep/mono.elpi prep/types.elpi nanocheck/nanoi-sorts.elpi nanocheck/nanoi-sorts-rebuild.elpi
+  nanocheck/rocq-xform.elpi prep/mono.elpi prep/ho.elpi prep/types.elpi nanocheck/nanoi-sorts.elpi nanocheck/nanoi-sorts-rebuild.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # The same for the tactic nanoi_kripke (MesonNanoIKripke.v): nanoi, the
@@ -36,7 +37,7 @@ nanocheck/nanoi_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/na
 # (prep/mono, prep/types, nanoi-sorts).
 nanocheck/nanoi_kripke_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
   $(NANO)/fform.elpi $(NANO)/toficheck.elpi nanocheck/nanoi-reify.elpi \
-  nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi prep/mono.elpi prep/types.elpi nanocheck/nanoi-sorts.elpi
+  nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi prep/mono.elpi prep/ho.elpi prep/types.elpi nanocheck/nanoi-sorts.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # nano-search.elpi and nanoi-search.elpi, the searches alone, are

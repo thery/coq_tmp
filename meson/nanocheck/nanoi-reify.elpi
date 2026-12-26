@@ -90,10 +90,35 @@ rb-domain _ _ {{ unit }} {{ tt }}.
 % with the path limit 12.
 pred rb-set -> list setting.
 
-% [rb-search F C]: nanoi proves F, certificate C.
+% [rb-search F C]: nanoi proves F, certificate C, within the step budget
+% [rb-budget] (the calls of close, as nano/testi.elpi counts them, and of
+% the T-string unification tunify, whose search is not bounded by the
+% calls of close; 0, the default: no bound).  A file sets it with [Elpi Accumulate nanoi lp:{{
+% :before "rb-budget" rb-budget 20000. }}].
 pred rb-search form -> cert.
-rb-search F C :- rb-set Set, !, nanoi-with Set F C.
-rb-search F C :- bound 12 ==> nanoi F C.
+rb-search F C :- rb-budget Max, Max > 0, !, new_int N0,
+  (pi B K P A Pre Q QA XA Ct Qs Xs\ close B K P A Pre Q QA XA Ct Qs Xs :-
+     new_int N, N - N0 > Max, !, fail) ==>
+  (pi S Z T\ tunify S Z T :- new_int N, N - N0 > Max, !, fail) ==>
+  rb-search-set F C.
+rb-search F C :- rb-search-set F C.
+
+% [rb-attempt Who F C]: rb-search, an error "Who no proof found" when no
+% proof is found (a failure only in a slice of the preprocessor that is
+% not the last one: prep-soft, prep/ho.elpi).
+pred rb-attempt string, form -> cert.
+rb-attempt _ F C :- rb-search F C, !.
+rb-attempt _ _ _ :- prep-soft, !, fail.
+rb-attempt Who _ _ :- coq.error Who "no proof found".
+
+pred rb-search-set form -> cert.
+rb-search-set F C :- rb-set Set, !, nanoi-with Set F C.
+rb-search-set F C :- bound 12 ==> nanoi F C.
+
+% [rb-budget Max]: the step budget of the search (0: no bound).
+pred rb-budget o:int.
+:name "rb-budget"
+rb-budget 0.
 
 % [rb-schedule Stage Set]: the stages of nanocopi.sh (as nanobench/benchi.elpi).
 pred rb-schedule string -> list setting.

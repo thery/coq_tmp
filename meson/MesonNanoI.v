@@ -30,8 +30,9 @@
    the tactic fail with "the proof is not rebuilt".
 
    Several types (or one type without an element in the context): the
-   goal is read in the sum of its types, with guards and typing axioms
-   (prep/types.elpi, nanocheck/nanoi-sorts.elpi); the guarded formula,
+   goal is read in the sum of its types, with guards on the sorts
+   without element known and typing axioms for the functions into them
+   (prep/types.elpi, nanocheck/nanoi-sorts.elpi); the formula,
    stated over fresh symbols, is proved as above, then instantiated with
    the symbols of the goal read in the sum, and [nanois_sound] gives the
    goal (nanocheck/nanoi-sorts-rebuild.elpi).  No axiom.
@@ -52,6 +53,7 @@ From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 (* MesonPrep first (the reading of goals over several types): the name
    [pos] of MesonFTerm is then hidden by the propositional checker's. *)
 From Meson Require Import MesonFTerm MesonPrep.
+From Meson.prep Require Export Prep.
 From Meson Require Import MesonCore MesonLJ MesonIConn IPCFmp.
 
 Set Implicit Arguments.
@@ -64,29 +66,38 @@ Unset Printing Implicit Defensive.
 Theorem nanoi_propp_sound env f rs t : icheckp (flat false f) rs t -> fsem env [::] f.
 Proof. exact: icheckp_fsem. Qed.
 
-(* Several types (sorts): the meaning in the sum of the sorts of the
-   guarded formula [relf base g] (MesonPrep.v) gives the many-sorted
-   meaning of [g]; [relf_holds], no axiom.  The tactic proves the guarded
-   formula by the rebuilt proof term (nanocheck/nanoi-sorts-rebuild.elpi). *)
-Theorem nanois_sound (S : nat -> Type) d0 F P0 base g :
-  xholds d0 F (guardP d0 base P0) [::] (relf base g) ->
-  @sholds S d0 F (guardP d0 base P0) [::] g.
-Proof. by move=> H; apply/(relf_holds d0 F (guardP_spec d0 base P0)). Qed.
+(* Several types (sorts): the meaning in the sum of the sorts of [relm E
+   base g] (MesonPrep.v: the guards of the sorts with an element in [E]
+   dropped, the symbols reading their arguments through [cast]) gives the
+   many-sorted meaning of [g], when [g] is well sorted ([wsf], computed);
+   [relm_agree], no axiom.  The tactic proves [relm E base g] by the
+   rebuilt proof term (nanocheck/nanoi-sorts-rebuild.elpi). *)
+Theorem nanois_sound (S : nat -> Type) (d0 : {j & S j}) (E : seq {j & S j}) ps fs fo base
+    (Fc : nat -> seq {j & S j} -> {j & S j}) (Pc : nat -> seq {j & S j} -> Prop) g :
+  wsf E ps fs fo base [::] g ->
+  xholds d0 (Fw d0 E fs fo Fc) (guardP d0 base (Pw d0 E ps Pc)) [::] (relm E base g) ->
+  sholds d0 (Fw d0 E fs fo Fc) (guardP d0 base (Pw d0 E ps Pc)) [::] g.
+Proof.
+move=> Hw H; have Ha : agree d0 E [::] [::] [::] by [].
+by apply/(@relm_agree S d0 E ps fs fo base Fc Pc (guardP_spec d0 base _) [::] [::] [::] g Hw Ha).
+Qed.
 
 (* The end of the route over several types (ts-vm-close,
    nanocheck/nanoi-sorts-rebuild.elpi): the goal is [gty] (the facts as
    premises) applied to the facts by [f], [gty] is the conclusion [concl]
    of [p] (nanois_sound), and [h], the rebuilt proof of the guarded
-   formula, proves the premise of [p].  The two conversions, of [concl]
-   with [gty] and of the type of [h] with the premise of [p], are left to
-   the kernel's virtual machine at Qed ([vm_cast_no_check]): the default
-   conversion unfolds the readings in the sum slowly. *)
+   formula, proves the last premise of [p]; the first one, that the
+   formula is well sorted, is left as a goal (computed by nanoi_check).
+   The two conversions, of [concl] with [gty] and of the type of [h]
+   with the last premise of [p], are left to the kernel's virtual
+   machine at Qed ([vm_cast_no_check]): the default conversion unfolds
+   the readings in the sum slowly. *)
 Ltac nanoi_vm_close gty f concl p h :=
   let g := fresh "g" in
   enough (g : gty) by exact (f g);
   let c := fresh "c" in
   enough (c : concl) by vm_cast_no_check c;
-  refine (p _); vm_cast_no_check h.
+  refine (p _ _); [ | vm_cast_no_check h ].
 
 (* ------------------------------------------------------------------ tactic *)
 
@@ -152,14 +163,18 @@ ni-env As Syms Env :-
 
 % ------------------------------------------------------- the tactic
 
-% nanoi calls the preprocessor (prep/) here (the facts with type
-% parameters replaced by their instances, prep/mono.elpi), in the guards
-% of the reification (rq-rf, rocq-terms.elpi) and, for several types, in
-% ni-fo (nanocheck/nanoi-sorts.elpi, nanoi-sorts-rebuild.elpi).
+% nanoi calls the preprocessor (prep/) here: its slices, each a goal Ty1
+% (convertible to Ty: the proof term built for Ty1 is checked against
+% Ty), facts Hs (instances of the facts with type parameters, helper
+% facts, equations of definitions) and their statements As, tried in
+% order (prep-first-slice); also in the guards of the reification (rq-rf,
+% rocq-terms.elpi) and, for several types, in ni-fo
+% (nanocheck/nanoi-sorts.elpi, nanoi-sorts-rebuild.elpi).
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
-  prep-mono-facts "nanoi:" Ty Hs0 Hs As,
-  Sets => ni-solve Ctx Ty Hs As G GL.
+  prep-problems "nanoi:" Ty Hs0 Slices,
+  Sets => prep-first-slice Slices (s\ sigma Ty1 Hs As\
+    s = prep-slice Ty1 Hs As, ni-solve Ctx Ty1 Hs As G GL).
 
 % [ni-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As.
 pred ni-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
@@ -173,7 +188,7 @@ ni-solve Ctx Ty Hs As G GL :-
 pred ni-prop term, list term, goal -> list sealed-goal.
 ni-prop Form Hs G GL :-
   rq-rf Form (rsyms [] []) F (rsyms Tab _),
-  std.assert! (rb-search F C) "nanoi: no proof found",
+  rb-attempt "nanoi:" F C,
   std.assert! (icert F C T, atoms F [] Ats, reify Ats F R)
     "nanoi: the certificate is not translated",
   std.assert! (ni-form R RF, ni-icert T CT, ni-env Ats Tab Env,
