@@ -177,10 +177,11 @@ solve (goal Ctx _ Ty _ Args0 as G) GL :-
   Sets => prep-first-slice Slices (s\ sigma Ty1 Hs As\
     s = prep-slice Ty1 Hs As, ni-solve Ctx Ty1 Hs As G GL).
 
-% [ni-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As.
+% [ni-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As
+% (joined into one premise: rb-premises, nanocheck/nanoi-reify.elpi).
 pred ni-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
-ni-solve Ctx Ty Hs As G GL :-
-  rq-premises As Ty Form,
+ni-solve Ctx Ty Hs0 As G GL :-
+  rb-premises As Hs0 Ty Form Hs,
   if (rb-find-domain Form _) (ni-fo Ctx Form Hs G GL) (ni-prop Form Hs G GL).
 
 % Propositional goals (no quantifier): the reification of the tactics

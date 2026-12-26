@@ -150,11 +150,12 @@ solve (goal Ctx _ Ty _ Args0 as G) GL :-
     s = prep-slice Ty1 Hs As, kr-solve Ctx Ty1 Hs As G GL).
 
 % [kr-solve Ctx Ty Hs As G GL]: the goal Ty with the facts Hs of
-% statements As: one sort with an element in the context, kr-prove,
-% otherwise kr-prove-sorted.
+% statements As (joined into one premise: rb-premises,
+% nanocheck/nanoi-reify.elpi): one sort with an element in the context,
+% kr-prove, otherwise kr-prove-sorted.
 pred kr-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
-kr-solve Ctx Ty Hs As G GL :-
-  rq-premises As Ty Form,
+kr-solve Ctx Ty Hs0 As G GL :-
+  rb-premises As Hs0 Ty Form Hs,
   if (ts-sorted-goal Ctx Form Ds0) (kr-prove-sorted Ctx Form Ds0 Hs G GL)
                                   (kr-prove Ctx Form Hs G GL).
 
