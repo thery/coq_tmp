@@ -470,3 +470,26 @@ the goal of tests/Suite.v line 46 (arith.v, `~ (x = 0 \/ x = 1) -> y =
 0, and lia found the rest in the hypotheses (the implication with a
 negated disjunction is kept aside by the solver, not in the leaf).
 Reverted; the theory keeps seeing the hypotheses of the goal.
+
+## One Elpi call per itp (facts added by the run itself)
+
+Found on the open set bench/ (42 goals, CPU 9, one run each): with
+features 3-4 the tactic time went up, ksat sat4_10_1 2.2 -> 3.1 s,
+sat5_7_1 3.3 -> 4.0 s, full7 6.3 -> 7.4 s.  Cause, measured on
+sat4_10_1 (40 hypotheses): an Elpi tactic that does nothing takes 0.5
+to 1.0 s there (the translation of the context), and `itp` made three
+calls (itp_dec, itp_bool, the run).  Now one call: the facts of the
+boolean operators and of the decidable atoms are computed by the run
+and added as one premise of the goal (`with-facts`, Tactic.v).
+
+Set: bench/ (42 goals), 3 runs interleaved before/after, medians, CPU 9
+(2026-12-26, 20:25 to 20:45).  Before: 3e5a8b48 (main with features 1,
+2 and A); after: f1a691c9.  All 42 proved by both.  Sum of the tactic
+times 29.9 -> 27.5 s, of the Qed times 10.0 -> 10.0 s.  ksat:
+sat3_16_1 1.23 -> 1.07 s, sat4_10_1 2.26 -> 2.00 s, sat5_7_1 3.27 ->
+2.60 s, sat5_7_3 3.37 -> 2.61 s; full7 6.52 -> 6.03 s; bool test_orb
+0.28 -> 0.06 s; ph4 0.31 -> 0.35 s, ph5 0.50 -> 0.56 s, ladder8_2 0.41
+-> 0.46 s (not profiled; the reader now also searches an instance of
+ItpDec for each atom).  The Qed of sat5_7_1 0.45 -> 0.74 s in this run is
+the once-per-process pause: in one file with the same goal twice, Qed
+takes 0.45 s with both versions.
