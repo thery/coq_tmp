@@ -495,7 +495,8 @@ pred cand-for list dir, list gt -> gt.
 cand-for Q Sc T :- cand Q Sc _, !, cand Q Sc T.
 cand-for Q _ T :- cand Q _ T.
 
-% A γ hypothesis and the candidates already used.
+% [gall H Q Sc B Done]: the γ hypothesis H : ∀x. B x of the node Q under
+% the scope Sc; Done the candidates already used, with their Rocq terms.
 data gall.
 symb gall : term -> list dir -> list gt -> (gt -> term -> sf) -> list (pair gt term) -> gall.
 
@@ -600,8 +601,8 @@ saturate-named N G Tss (st Es Ats Imps Alls Ms) P :-
                  (prove N (st Es Ats Imps1 Alls1 Ms) New1 G P).
 
 % [instances Es Ms Alls Tss Alls1 New0 New]: the new instances of the γ
-% hypotheses Alls, Tss their candidates (kept when their eigenvariables
-% exist in Es).
+% hypotheses Alls, Tss their candidates (a candidate whose Rocq term was
+% already used for that hypothesis is skipped, see inst).
 pred instances list eig, list mterm, list gall, list (list gt) -> list gall, list hyp, list hyp.
 instances _ _ [] [] [] New New.
 instances Es Ms [gall H Q Sc B Done|Alls] [Ts|Tss] [gall H Q Sc B Done1|Alls1] New0 New :-
