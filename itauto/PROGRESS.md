@@ -10,8 +10,9 @@
   `make test` passes, `solve_sound` still closed.  Measured on a copy
   before the merge (bare VM run of `solve`, unary nat): PH3 2.3 s ->
   0.96 s, PH4 over 9 min -> 20 s.  The run of the full tactic on
-  PH1..PH4 after the merge was started at 13:56 (bench/run.sh, CPU 2);
-  its result goes to TRIED.md.
+  PH1..PH4 after the merge (bench/run.sh, CPU 2, started 13:56) was
+  stopped at 13:59 for the handover without output (the grep buffers
+  until the end): to redo, PH1..PH3 first.
 - Tactic `itp` / `itp tac` (src/Tactic.v), tests in tests/.
 - Boolean sub-language: src/BoolForm.v, src/bool.elpi, tactic `itpb`
   (tests/Bool.v).  Wiring it into `itp` (BoolForm.v before Tactic.v,
