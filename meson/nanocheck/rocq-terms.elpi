@@ -5,7 +5,7 @@
 % Rocq checks the terms built.
 %
 % Interface: rq-nat, rq-bool, rq-list, rq-pos (Rocq terms); rq-premises,
-% rq-is-prop, rq-ctx-element (the goal); rq-rf with the domains
+% rq-is-prop (the goal); rq-rf with the domains
 % rq-domain (reification); rq-table (tables of the symbols).  Hooks given
 % by each tactic: rq-who (the prefix of its errors), rq-mk-term (its
 % terms).
@@ -44,13 +44,6 @@ rq-index [_|L] X N K :- N1 is N + 1, rq-index L X N1 K.
 % [rq-is-prop A]: A is a proposition.
 pred rq-is-prop term.
 rq-is-prop A :- coq.typecheck A (sort prop) ok.
-
-% [rq-ctx-element Ctx D X]: X is a variable of type D of the context Ctx,
-% or of the section.
-pred rq-ctx-element goal-ctx, term -> term.
-rq-ctx-element Ctx D X :- std.mem Ctx (decl X _ T), coq.unify-eq T D ok, !.
-rq-ctx-element _ D (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
-  coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
 
 % ------------------------------------------------------------- symbols
 

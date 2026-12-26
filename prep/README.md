@@ -29,6 +29,14 @@ its section 6).  Done so far:
   sets before the old ones were removed.
 - **M4** (facts with their origins, slices by origin) came with M2: the
   hooks need the problem with its origins.
+- **M5**: one element finder, `prep-element` (and `prep-ctx-element`,
+  the context only) in [elpi/types.elpi](elpi/types.elpi), with one list
+  of candidates (`prep-element-candidate`: the context, the section, the
+  constants of the goal); it replaces nano's `element`, `rq-ctx-element`
+  (nanoi, nanoi_kripke) and `ts-sort-element`.  The reader was already
+  one (`rq-rf`, meson/nanocheck/rocq-terms.elpi).  Checked: a check
+  build ran the old and the new finders at every call on the open and
+  dev sets (three tactics) and found the same element every time.
 
 ## Layout and build
 

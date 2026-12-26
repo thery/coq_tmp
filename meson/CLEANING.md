@@ -58,6 +58,9 @@ Not changed (listed for later):
 (One commit each; see `git log`.)
 - Problems 2, 3: `rq-ctx-element` and `rq-is-prop` in
   nanocheck/rocq-terms.elpi, used by the three tactics.
+  Since prep-tool M5, the element finders are one, `prep-element` and
+  `prep-ctx-element` (prep/elpi/types.elpi): `rq-ctx-element`, nano's
+  `element` and `ts-sort-element` are gone.
 - Problems 1, 4: one reification `rq-rf`, `rq-rt` in
   nanocheck/rocq-terms.elpi; each tactic gives its terms (`rq-mk-term`,
   `rq-term-sym`, once for nanoi and nanoi_kripke in nanoi-reify.elpi) and
@@ -87,7 +90,7 @@ can then use them from there):
   variables over a sort first;
 - `ts-beta` and `ts-hd-types` (prep/elpi/types.elpi): nano's equality axioms
   (`ts-beta`; `hd-types` in MesonNano.v is a copy of `ts-hd-types`);
-- `ts-constant-constructor` (prep/elpi/types.elpi): nano's `element`;
+- `ts-constant-constructor` (prep/elpi/types.elpi): `prep-element`;
 - `ts-domain-clauses` (prep/elpi/types.elpi): the clauses `rq-domain D`.
 
 Similar but not shared: the equality axioms of meson (MesonFO.v: one

@@ -108,3 +108,21 @@ the old walks removed (results in m3/):
 - ILTP AGT002+2 with nanoi_kripke (rocqfo.sh, CPU 4): base 33.76 s,
   1355 MB; M3 33.63 s, 1318 MB (agt002-nanoi_kripke.txt).  (nanoi is not
   run: its rebuild dominates.)
+
+## M5: one element finder
+
+main (e7d587fd) was merged first (416fe153); the reference "mb" is the
+merged tree without M5.  Before the switch, a check build ran the old
+finders (nano's `element`, `rq-ctx-element`, `ts-sort-element`, the old
+`ts-sorted-element`) and the new ones (`prep-element`,
+`prep-ctx-element`) at every call and stopped on any difference: no
+difference on the open set (nano, nanoi, nanoi_kripke, stop mode) or the
+dev set (the same three), counts as the baseline.  Then (results in
+m5/, mb-* and m5-*, CPU 4):
+
+- Same result, steps, atoms and nodes for every lemma: open set nano
+  and nanoi_kripke (stop mode), dev set nano and nanoi_kripke (stop
+  mode); NanoDev.v compiles.
+- CPU totals (mb / M5): open nano 173.5 / 173.6 s, open nanoi_kripke
+  150.6 / 151.4 s, dev nano 67.4 / 67.2 s, dev nanoi_kripke 115.4 /
+  115.2 s, NanoDev.v 79.4 / 79.9 s.

@@ -134,15 +134,6 @@ pred kindex list string, string -> term.
 kindex Ps S K :- rq-index Ps S 0 I, !, rq-nat I K.
 kindex _ _ {{ O }}.
 
-% [element Ctx D Fs X]: X is an element of D: a variable of type D of the
-% context (or of the section), or a constant of the goal (a function
-% symbol of Fs without argument in the domain).
-pred element goal-ctx, term, list rsym -> term.
-element _ {{ unit }} _ {{ tt }} :- !.
-element Ctx D _ X :- rq-ctx-element Ctx D X, !.
-element _ _ Fs X :- std.mem Fs (rsym X 0), !.
-element _ D _ X :- ts-constant-constructor D X.
-
 % ------------------------------------------------------- the tactic
 
 % A goal [forall x : S, A] with S a sort ([forall p : Prop, ..], [forall
@@ -185,7 +176,7 @@ nano-solve Hs0 As0 (goal Ctx _ Ty _ _ as G) GL :-
   ts-eq-axioms Ds PSyms0 FSyms0 Axs,
   std.map Axs (p\ h\ p = pr h _) EHs, std.map Axs (p\ a\ p = pr _ a) EAs,
   std.append Hs0 EHs Hs, std.append As0 EAs As,
-  if (Ds = [D], element Ctx D FSyms0 D0) (nano-prove G D D0 Hs As GL)
+  if (Ds = [D], prep-element Ctx FSyms0 D D0) (nano-prove G D D0 Hs As GL)
      (nano-prove-sorted G Ds FSyms0 Hs As GL).
 
 % [nano-refine P G GL]: the goal G refined by the proof term P, an error
