@@ -5,3 +5,4 @@
 Form.v
 Lit.v
 Solver.v
+Tactic.v

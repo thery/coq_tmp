@@ -9,4 +9,7 @@ clean: src/Makefile.rocq
 	$(MAKE) -C src -f Makefile.rocq clean
 	rm -f src/Makefile.rocq src/Makefile.rocq.conf
 
-.PHONY: all clean
+test: all
+	cd tests && for f in *.v; do rocq c -q -w -notation-overridden -R ../src ItautoMC $$f || exit 1; done
+
+.PHONY: all clean test
