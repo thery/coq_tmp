@@ -533,14 +533,8 @@ prove N S [] G P :- saturate N S G P.
 pred left int, state, term, sf, list hyp, sf -> term.
 left N S _ stop Todo G P :- !, prove N S Todo G P.
 left _ _ H sbot _ G {{ @False_ind lp:T lp:H }} :- !, rt G T.
-% A ∧ B: its two parts bound once by and_ind (with proj1 and proj2, each
-% use of a part would copy the projection and the statements of the
-% conjunction: the facts joined into one premise, rb-premises, made the
-% proof terms several times larger).
-left N S H (sand A B) Todo G
-     (app [{{ @and_ind }}, X, Y, T, fun `a` X (a\ fun `b` Y (P a)), H]) :- !,
-  rt A X, rt B Y, rt G T,
-  @pi-decl `a` X a\ @pi-decl `b` Y b\ prove N S [hyp a A, hyp b B|Todo] G (P a b).
+left N S H (sand A B) Todo G P :- !, rt A X, rt B Y,
+  prove N S [hyp {{ @proj1 lp:X lp:Y lp:H }} A, hyp {{ @proj2 lp:X lp:Y lp:H }} B|Todo] G P.
 left N S H (sor A B) Todo G
      (app [{{ @or_ind }}, X, Y, T, fun `a` X P1, fun `b` Y P2, H]) :- !,
   rt A X, rt B Y, rt G T,
