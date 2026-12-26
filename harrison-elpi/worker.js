@@ -5,7 +5,7 @@
 // Elpi is the API of the npm package elpi-webrunner (elpi-webrunner/elpi-api.js,
 // WebAssembly inlined, or web_api.bc.js next to it when WebAssembly cannot be used).
 self.elpiApiUrl = new URL('elpi-webrunner/elpi-api.js', self.location.href).href;
-importScripts('elpi-webrunner/elpi-api.js', 'runner.js?v=ab16d5bbff');
+importScripts('elpi-webrunner/elpi-api.js', 'runner.js?v=82c072ee91');
 const get = f => fetch('elpi/' + f).then(r => { if (!r.ok) throw new Error('cannot load elpi/' + f); return r.text(); });
 const t0 = performance.now();
 const ready = HRunner.init(elpiApi.load, get).then(

@@ -35,7 +35,7 @@ export function tree(spec) {
   const notes = []; (function f(n) { if (n.mt) notes.push(n); (n.c || []).forEach(f); })(root);
   const D = depth(root), H = (D - 1) * gy + NH + 34 + (notes.length ? 34 : 0), W = root.span;
   const y = d => spec.flip ? H - 26 - NH / 2 - d * gy : 14 + NH / 2 + d * gy;
-  let edges = '', nodes = '', labels = '';
+  let edges = '', nodes = '', labels = '', lo = -6, hi = W + 6;   // lo, hi: the drawing's extent, edge labels included
   const walk = (n, d, parent) => {
     const s = n.s ?? 0, cy = y(d), es = Math.max(s, parent ? parent.s ?? 0 : 0);
     if (parent) {
@@ -47,6 +47,7 @@ export function tree(spec) {
         const lx = vertical ? n.x + 9 : (parent.x + n.x) / 2 + (n.x > parent.x ? 8 : -8), ly = my + 4;
         const anchor = vertical || n.x > parent.x ? 'start' : 'end';
         const lw = [...n.e].length * 6.7 + 6, rx = anchor === 'start' ? lx - 3 : lx - lw + 3;
+        lo = Math.min(lo, rx - 2); hi = Math.max(hi, rx + lw + 2);
         labels += `<g data-step="${es}"><rect class="lbg" x="${rx}" y="${ly - 11}" width="${lw}" height="15" rx="3"/>` +
           `<text class="elabel" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(n.e)}</text></g>`;
       }
@@ -65,7 +66,7 @@ export function tree(spec) {
     (n.c || []).forEach(c => walk(c, d + 1, n));
   };
   walk(root, 0, null);
-  return `<svg xmlns="${NS}" viewBox="-6 0 ${W + 12} ${H}" style="max-width:${Math.max(W + 12, 200) * 1.3}px;margin:0 auto">${edges}${labels}${nodes}</svg>`;
+  return `<svg xmlns="${NS}" viewBox="${lo} 0 ${hi - lo} ${H}" style="max-width:${Math.max(hi - lo, 200) * 1.3}px;margin:0 auto">${edges}${labels}${nodes}</svg>`;
 }
 
 // Build the trees of a container: <script type="application/json" class="tree">.

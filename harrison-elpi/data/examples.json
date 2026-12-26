@@ -1670,7 +1670,7 @@
     "look": "Harrison's complex_qelim eliminates the quantifiers over the complex numbers (chapter 5). Look at Result: a formula without quantifiers, true or false when nothing is left free.",
     "formula": "∀m n x u t cu ct. t - u = n ∧ 27 * t * u = m^3 ∧ ct^3 = t ∧ cu^3 = u ∧ x = ct - cu ⇒ x^3 + m * x = n",
     "native": 682.71,
-    "note": "This example (the first one inspired by Cardano's formula; its numbers reach 635 bits, computed with the big integers of chapter 26 written in Elpi) takes 11.4 minutes and 6.1 GB of memory with Elpi on a computer (Harrison's OCaml: 0.8 s). That is more memory than a browser gives a page (about 4 GB): run anyway in Chrome (WebAssembly), the page used over 4 GB within 4 minutes, then crashed for lack of memory. The sources' test run leaves it out too (tests/complex-slow.elpi).",
+    "note": "This example (the first one inspired by Cardano's formula; its numbers reach 635 bits, computed with the big integers of chapter 0 written in Elpi) takes 11.4 minutes and 6.1 GB of memory with Elpi on a computer (Harrison's OCaml: 0.8 s). That is more memory than a browser gives a page (about 4 GB): run anyway in Chrome (WebAssembly), the page used over 4 GB within 4 minutes, then crashed for lack of memory. The sources' test run leaves it out too (tests/complex-slow.elpi).",
     "line": "11 min and 6.1 GB natively; out of memory in a browser",
     "limit": 45
    },

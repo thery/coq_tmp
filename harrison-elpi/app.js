@@ -3,9 +3,9 @@
 // fresh one is started (it reloads the Elpi files, about a second).
 // The query boxes are Monaco editors (monaco/monaco.js, loaded after the page:
 // until then they are plain text areas), checked by Elpi's language server (lsp.js).
-import { highlight, withLines } from './hl.js?v=ab16d5bbff';
-import { buildTrees, stepper } from './draw.js?v=ab16d5bbff';
-import * as lsp from './lsp.js?v=ab16d5bbff';
+import { highlight, withLines } from './hl.js?v=82c072ee91';
+import { buildTrees, stepper } from './draw.js?v=82c072ee91';
+import * as lsp from './lsp.js?v=82c072ee91';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -33,7 +33,7 @@ function setStatus(text, cls) {
 let worker, ready, nextId = 1, current = null;
 const queue = [];
 function startWorker() {
-  worker = new Worker('worker.js?v=ab16d5bbff');
+  worker = new Worker('worker.js?v=82c072ee91');
   setStatus('Starting Elpi (WebAssembly)…', 'busy');
   ready = new Promise((res, rej) => {
     worker.onmessage = ev => {
@@ -346,7 +346,7 @@ function verdict(r, e) {
 const values = r => r.bindings.length ? r.bindings.join("\n") : r.ok ? "true" : "";
 // The gallery of the test examples of a file: one example at a time, the current
 // one, chosen in a pull-down list of all of them (or with Previous and Next). The
-// entries of the list are the names of the examples, each followed by what changes
+// entries of the list are the names of the examples, each with, on its own line below, what changes
 // from one example to the next (e.formula: the formulas of its query, whole; never
 // its answer). The order: first the explanation of the current example: why it is there (why,
 // for some), and which procedure of the book it runs and what to look at in its answer (look) when the gallery mixes
@@ -408,7 +408,6 @@ async function examples(el) {
   const limit = e => e.limit ? e.limit * 60000 : LONG_LIMIT;
   const slowText = e => isNob(e) ? "not run here" : e.line ?? secs(e.native) + " natively";
   // the name of an example with its formulas (what changes from one example to the next)
-  const title = e => (e.shown ?? e.name) + (e.formula ? `: ${e.formula}` : "");
   // the last result of each example run in the page (null: not run here), and the ones running
   const results = list.map(() => null), running = new Set();
   // the entries of the list: number, name and formulas, and in front the mark of the last run (✓ ✗, … while it runs);
@@ -430,7 +429,9 @@ async function examples(el) {
     const e = list[i], res = results[i], o = opts[i];
     const v = res && verdict(res, e);
     o.classList.toggle("pass", !!v?.ok); o.classList.toggle("fail", !!v && !v.ok);
-    o.textContent = `${running.has(i) ? "… " : v ? (v.ok ? "✓ " : "✗ ") : ""}${i + 1}. ${title(e)}${left(e) ? ` (${slowText(e)})` : ""}`;
+    // the name on one line, the formulas on their own line below (indented, whole)
+    o.textContent = `${running.has(i) ? "… " : v ? (v.ok ? "✓ " : "✗ ") : ""}${i + 1}. ${e.shown ?? e.name}${left(e) ? ` (${slowText(e)})` : ""}`;
+    if (e.formula) { const f = document.createElement("span"); f.className = "exf"; f.textContent = e.formula; o.append(f); }
   }
   list.forEach((e, i) => label(i));
   let cur = 0;

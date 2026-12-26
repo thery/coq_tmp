@@ -8,8 +8,8 @@
 <link rel="preload" href="fonts/NotoSerif-VF.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="fonts/NotoSans-VF.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233b4cca%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22serif%22%3E%CE%BB%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=ab16d5bbff">
-<script type="module" src="app.js?v=ab16d5bbff"></script>
+<link rel="stylesheet" href="style.css?v=82c072ee91">
+<script type="module" src="app.js?v=82c072ee91"></script>
 </head>
 <body>
 
@@ -81,22 +81,21 @@
     <li class="part">Decidable problems</li>
     <li><a href="#decidable"><span class="n">24</span>Decidable fragments</a></li>
     <li><a href="#qelim"><span class="n">25</span>Quantifier elimination</a></li>
-    <li><a href="#num"><span class="n">26</span>Numbers</a></li>
-    <li><a href="#cooper"><span class="n">27</span>Presburger arithmetic</a></li>
-    <li><a href="#complex"><span class="n">28</span>Complex numbers</a></li>
-    <li><a href="#real"><span class="n">29</span>Real numbers</a></li>
-    <li><a href="#grobner"><span class="n">30</span>Gröbner bases</a></li>
-    <li><a href="#geom"><span class="n">31</span>Geometry</a></li>
-    <li><a href="#interpolation"><span class="n">32</span>Craig interpolation</a></li>
-    <li><a href="#combining"><span class="n">33</span>Nelson–Oppen</a></li>
+    <li><a href="#cooper"><span class="n">26</span>Presburger arithmetic</a></li>
+    <li><a href="#complex"><span class="n">27</span>Complex numbers</a></li>
+    <li><a href="#real"><span class="n">28</span>Real numbers</a></li>
+    <li><a href="#grobner"><span class="n">29</span>Gröbner bases</a></li>
+    <li><a href="#geom"><span class="n">30</span>Geometry</a></li>
+    <li><a href="#interpolation"><span class="n">31</span>Craig interpolation</a></li>
+    <li><a href="#combining"><span class="n">32</span>Nelson–Oppen</a></li>
     <li class="part">Interactive proof</li>
-    <li><a href="#lcf"><span class="n">34</span>An LCF kernel</a></li>
-    <li><a href="#lcfprop"><span class="n">35</span>Propositional rules</a></li>
-    <li><a href="#folderived"><span class="n">36</span>First-order rules</a></li>
-    <li><a href="#lcffol"><span class="n">37</span>A prover with proofs</a></li>
-    <li><a href="#tactics"><span class="n">38</span>Tactics, Mizar proofs</a></li>
+    <li><a href="#lcf"><span class="n">33</span>An LCF kernel</a></li>
+    <li><a href="#lcfprop"><span class="n">34</span>Propositional rules</a></li>
+    <li><a href="#folderived"><span class="n">35</span>First-order rules</a></li>
+    <li><a href="#lcffol"><span class="n">36</span>A prover with proofs</a></li>
+    <li><a href="#tactics"><span class="n">37</span>Tactics, Mizar proofs</a></li>
     <li class="part">Limitations</li>
-    <li><a href="#limitations"><span class="n">39</span>Gödel's theorems</a></li>
+    <li><a href="#limitations"><span class="n">38</span>Gödel's theorems</a></li>
     <li class="part">End</li>
     <li><a href="#credits"><span class="n">©</span>Credits</a></li>
   </ol>
@@ -112,7 +111,7 @@
   <p>This page gives a new version of those procedures, written in <strong>Elpi</strong>. Elpi is a version of the logic programming language <strong>λProlog</strong> <a class="wp" href="https://en.wikipedia.org/wiki/Lambda_Prolog" target="_blank" rel="noopener">(Wikipedia)</a>. On the book's examples, the Elpi programs compute the same results as Harrison's programs. They are written in Elpi's own way. Three jobs that a program usually does by hand are done by Elpi itself: renaming variables, solving equations between terms, and searching with the undoing of choices that fail.</p>
   <p>Everything runs in your browser. Elpi has been compiled to WebAssembly, a format that browsers run (or to JavaScript, for browsers that cannot run this WebAssembly), and the Elpi files are loaded into it. Nothing is sent anywhere.</p>
   <div class="how">
-    <div><span class="ic">✎</span><p><b>Every query box can be edited.</b> Each box (marked ✎) holds an Elpi <em>query</em>: a question asked to the program. Change it as you like (a formula, a number, or a whole new query), then press <b>Run</b> or Ctrl+Enter. While you type, Elpi's language server checks the query: an unknown name or a type error is underlined in red (point at it to read the message), the types of the variables and of the predicates appear in grey after them, and pointing at a name shows its type, what it does and where it is defined. The result shows first the lines that the query printed, then the values found for its variables (the words that start with a capital letter). A mark says <span class="c-good">success</span>, or <span class="c-bad">no solution</span> when Elpi finds no way to make the query true. The test examples at the end of each chapter load into a box of the same kind; there the mark says whether the result is the expected one. A query stops after 30 seconds, or when you press <b>Stop</b>. A test example that takes more than 5 seconds with Elpi compiled for a computer is shown in red, with that time: <b>Run all</b> leaves it out, as the browser is several times slower, but you can still run it on its own. The Elpi of this page has smaller integers than Elpi on a computer (31 bits in WebAssembly, 32 bits in its JavaScript version, instead of 63 bits). The programs do not depend on that width: the arithmetic of chapters 26 to 31, 33 and 39 switches to exact big integers when a number does not fit, and the tables of the BDDs (chapter 7) have keys that are strings. So every chapter gives here the results it gives on a computer, except one test example of chapter 28, too deep for the call stack of a browser, and, in the JavaScript version of Elpi only (for browsers without WebAssembly), 12 more of chapters 5, 12, 15 and 27 to 29, for the same reason. These are shown in red and left out of <b>Run all</b>.</div>
+    <div><span class="ic">✎</span><p><b>Every query box can be edited.</b> Each box (marked ✎) holds an Elpi <em>query</em>: a question asked to the program. Change it as you like (a formula, a number, or a whole new query), then press <b>Run</b> or Ctrl+Enter. While you type, Elpi's language server checks the query: an unknown name or a type error is underlined in red (point at it to read the message), the types of the variables and of the predicates appear in grey after them, and pointing at a name shows its type, what it does and where it is defined. The result shows first the lines that the query printed, then the values found for its variables (the words that start with a capital letter). A mark says <span class="c-good">success</span>, or <span class="c-bad">no solution</span> when Elpi finds no way to make the query true. The test examples at the end of each chapter load into a box of the same kind; there the mark says whether the result is the expected one. A query stops after 30 seconds, or when you press <b>Stop</b>. A test example that takes more than 5 seconds with Elpi compiled for a computer is shown in red, with that time: <b>Run all</b> leaves it out, as the browser is several times slower, but you can still run it on its own. The Elpi of this page has smaller integers than Elpi on a computer (31 bits in WebAssembly, 32 bits in its JavaScript version, instead of 63 bits). The programs do not depend on that width: the arithmetic of chapters 26 to 30, 32 and 38 (the <a href="#num">exact numbers</a> of chapter 0) switches to exact big integers when a number does not fit, and the tables of the BDDs (chapter 7) have keys that are strings. So every chapter gives here the results it gives on a computer, except one test example of chapter 27, too deep for the call stack of a browser, and, in the JavaScript version of Elpi only (for browsers without WebAssembly), 12 more of chapters 5, 12, 15 and 27 to 29, for the same reason. These are shown in red and left out of <b>Run all</b>.</div>
     <div><span class="ic">›</span><p><b>Step-by-step drawings.</b> Most pictures have a <b>Next step</b> button. Each press shows one step of the procedure. The text under the picture says what changed and why, and boxes under the drawing write out the current state (for example the current substitution, or the current clauses).</p></div>
     <div><span class="ic">\\</span><p><b>Writing formulas.</b> In queries, a formula is text inside an Elpi string, for example <code>"p ∧ q ⇒ p"</code>. The symbols are <code>¬</code> not, <code>∧</code> and, <code>∨</code> or, <code>⇒</code> implies, <code>⇔</code> if and only if, <code>∀x.</code> for all x, <code>∃x.</code> there exists x, <code>⊤</code> true and <code>⊥</code> false. Harrison's code writes them in plain ASCII: <code>~ /\ \/ ==&gt; &lt;=&gt; forall exists true false</code>. The parser reads both forms. In an Elpi string each backslash must be doubled (<code>"p /\\ q"</code>), so the symbols are easier to type here.<sup class="fn"><a href="#note-notation" id="ref-notation">1</a></sup></p></div>
   </div>
@@ -264,12 +263,13 @@
 
 <!-- ============================================================= TOOLBOX -->
 <section class="chapter" id="toolbox">
-  <header><div class="chnum">0</div><div><h2>A small toolbox <span class="file-tag">lib.elpi</span></h2><div class="sub">Sets, all the solutions of a relation, and iterative deepening</div></div></header>
-  <p class="idea">Three general tools that all the chapters use: finite sets, the list of all the answers of a query, and search with a bound that grows.</p>
-  <div class="defs">
-    <div class="def"><b>Sets</b>A set is a list sorted with no repetition: the set of 3, 1, 2, 1 is <code>[1, 2, 3]</code>. The union of two sets merges two sorted lists. The order is written in lib.elpi (<code>compare</code>): numbers and strings in their usual order, and constructors in the order of their declaration, as in Harrison's OCaml. The order matters because the provers try the literals of a set in that order: another order may change how deep a search goes, never whether a formula is proved.</div>
-    <div class="def"><b>All solutions</b><code>solutions P L</code> puts in the list L every X for which <code>P X</code> holds, in the order in which the search finds them. For example, with P "is a child of ada", L is <code>["bea"]</code>.</div>
-    <div class="def"><b>Iterative deepening</b>Run a search with the bound 0, then 1, then 2, and so on, until it succeeds. The bound limits the size of a proof. So the smallest proof is found first, and the search never runs for ever down one endless branch. <a class="wp" href="https://en.wikipedia.org/wiki/Iterative_deepening_depth-first_search" target="_blank" rel="noopener">(Wikipedia)</a></div>
+  <header><div class="chnum">0</div><div><h2>A small toolbox <span class="file-tag">lib.elpi</span></h2><div class="sub">Sets, all the solutions of a relation, iterative deepening, and exact numbers</div></div></header>
+  <p class="idea">Four general tools that the chapters use: finite sets, the list of all the answers of a query, search with a bound that grows, and exact integers and fractions of any size for the arithmetic chapters.</p>
+  <div class="defs tools">
+    <div class="def"><span class="ico" aria-hidden="true">{ }</span><b>Sets</b>A set is a list sorted with no repetition, so the union of two sets merges two sorted lists. The order is <code>compare</code> of lib.elpi, as in Harrison's OCaml; it may change how deep a search goes, never whether a formula is proved.<span class="ex">the set of 3, 1, 2, 1 is <code>[1, 2, 3]</code></span></div>
+    <div class="def"><span class="ico" aria-hidden="true">[ ]</span><b>All solutions</b><code>solutions P L</code> puts in the list L every X for which <code>P X</code> holds, in the order in which the search finds them.<span class="ex">P "is a child of ada" gives L = <code>["bea"]</code></span></div>
+    <div class="def"><span class="ico" aria-hidden="true">0·1·2</span><b>Iterative deepening</b>Run a search with the bound 0, then 1, then 2, and so on, until it succeeds. The bound limits the size of a proof, so the smallest proof comes first, and no endless branch runs for ever. <a class="wp" href="https://en.wikipedia.org/wiki/Iterative_deepening_depth-first_search" target="_blank" rel="noopener">(Wikipedia)</a><span class="ex">a proof of size 2: bounds 0 and 1 fail, 2 succeeds</span></div>
+    <div class="def"><span class="ico" aria-hidden="true">½</span><b>Exact numbers</b>Integers and fractions with no size limit, so the arithmetic chapters compute exactly as Harrison's OCaml does. <a href="#num">Details below.</a><span class="ex">123456789 × 123456789 = 15241578750190521, past the 31 bits of this page's Elpi</span></div>
   </div>
 <pre class="elpi" data-src="lib.elpi:230-233"></pre>
   <p><code>deepen M Next G N</code> has four arguments: M is the first bound, Next is a function that gives the next bound, G is the search (a relation that takes a bound), and N is the result, the first bound for which G succeeds. Clause 1: if G succeeds with M, the answer is M, and the cut <code>!</code> stops there. Clause 2: otherwise, try again from the next bound, <code>{Next M}</code>.</p>
@@ -277,6 +277,23 @@
   <div class="runner" data-main="tour.elpi"><textarea>setify [3, 1, 2, 1] S, union [1, 3] [2, 4] U</textarea></div>
   <details class="src" data-file="lib.elpi"></details>
   <p class="editor-note">The full source of each file is shown read only: pointing at a name shows its type, its documentation and where it is defined, and a click on a name goes to its definition, in the same file or in another one (the browser's Back button returns).</p>
+  <h3 id="num">Exact numbers <span class="file-tag">num.elpi</span> <span class="file-tag">bignum.elpi</span></h3>
+  <div class="idea">
+    <p>The question: the procedures of chapters 26 to 30 compute with numbers, for example 3 * x + 5 * y = d, or polynomials with fractions as coefficients. Harrison's OCaml uses numbers of any size. Elpi has only integers of fixed width, and that width depends on how Elpi is built: 63 bits in the Elpi program run on a computer (up to about 4.6 × 10<sup>18</sup>), but 31 bits in the WebAssembly Elpi of this page and 32 bits in its JavaScript version (up to about 10<sup>9</sup>). Past that, an operation does not stop: it gives a wrong number without warning (it <dfn>wraps around</dfn>: the largest integer plus one gives the smallest negative one).</p>
+    <p>Most numbers stay small: measured on Harrison's own code, on all the examples of each file, the largest number in Presburger arithmetic (chapter 26) has 12 bits, in real quantifier elimination (chapter 28) 28 bits, in geometry (chapter 30) 29 bits. In complex quantifier elimination (chapter 27) all examples stay under 23 bits except three extra examples of Harrison, which need 67, 72 and 635 bits.</p>
+    <p>So the choice: compute on Elpi's integers, check every operation that can overflow, and when one does, do it again on <dfn>big integers</dfn> (<code>bignum.elpi</code>), lists of digits of any length, as one does by hand. The results are exact, as in Harrison's code, whatever the width of Elpi's integers: the same program gives the same answers on a computer and on this page. A <dfn>rational number</dfn> is a pair numerator / positive denominator without common factor <a class="wp" href="https://en.wikipedia.org/wiki/Rational_number" target="_blank" rel="noopener">(Wikipedia)</a>. In formulas, a number stays a constant whose name is its decimal form ("3", "-1/2"), as in Harrison's code.</p>
+  </div>
+  <h4>How it is written in Elpi</h4>
+  <p>The checks hold for any width. A sum A + B has overflowed exactly when it does not move from A in the direction of the sign of B; a product is checked by dividing it back. A checked operation fails on an overflow, instead of giving a wrong number.</p>
+<pre class="elpi" data-src="bignum.elpi:28-29,37-40"></pre>
+  <p>A big integer is a sign and a list of digits in a base B, least significant first. A digit times a digit plus a carry must fit in an Elpi integer, so the base depends on the width: 10<sup>9</sup> with 63 bits, 10<sup>4</sup> otherwise. The width is found by a test that holds only with 63 bits: 1073741823 * 4 (2<sup>32</sup> − 4) is positive.</p>
+<pre class="elpi" data-src="bignum.elpi:70-74"></pre>
+  <p>Each operation on rationals first tries Elpi's integers, then big integers. A rational is <code>q N D</code> when both parts are Elpi integers, <code>qb N D</code> otherwise, so that each number has one form. Below, the sum: two integers, then two fractions on Elpi's integers, and, if one of these fails (an overflow, or a <code>qb</code>), big integers.</p>
+<pre class="elpi" data-src="num.elpi:60-66"></pre>
+  <div class="runner" data-main="num.elpi"><textarea>X = {q.of-string "123456789"}, Y = {q.mul X X}, Z = {q.over {q.mul Y X} {q.of-string "-6"}},
+print {q.to-string Y} {q.to-string Z}</textarea></div>
+  <details class="src" data-file="num.elpi"></details>
+  <details class="src" data-file="bignum.elpi"></details>
 </section>
 
 <!-- =============================================================== INTRO -->
@@ -1376,30 +1393,9 @@ show-formula "equalitize" G, meson G Ds</textarea></div>
   <details class="src" data-file="qelim.elpi"></details>
 </section>
 
-<!-- ================================================================= NUM -->
-<section class="chapter" id="num">
-  <header><div class="chnum">26</div><div><h2>Numbers for chapter 5 <span class="file-tag">num.elpi</span></h2><div class="sub">Exact integers and fractions: machine integers while they fit, big integers beyond</div></div></header>
-  <div class="idea">
-    <p>The question: the next procedures compute with numbers, for example 3 * x + 5 * y = d, or polynomials with fractions as coefficients. Harrison's OCaml uses numbers of any size. Elpi has only integers of fixed width, and that width depends on how Elpi is built: 63 bits in the Elpi program run on a computer (up to about 4.6 × 10<sup>18</sup>), but 31 bits in the WebAssembly Elpi of this page and 32 bits in its JavaScript version (up to about 10<sup>9</sup>). Past that, an operation does not stop: it gives a wrong number without warning (it <dfn>wraps around</dfn>: the largest integer plus one gives the smallest negative one).</p>
-    <p>Most numbers stay small: measured on Harrison's own code, on all the examples of each file, the largest number in Presburger arithmetic (chapter 27) has 12 bits, in real quantifier elimination (chapter 29) 28 bits, in geometry (chapter 31) 29 bits. In complex quantifier elimination (chapter 28) all examples stay under 23 bits except three extra examples of Harrison, which need 67, 72 and 635 bits.</p>
-    <p>So the choice: compute on Elpi's integers, check every operation that can overflow, and when one does, do it again on <dfn>big integers</dfn> (<code>bignum.elpi</code>), lists of digits of any length, as one does by hand. The results are exact, as in Harrison's code, whatever the width of Elpi's integers: the same program gives the same answers on a computer and on this page. A <dfn>rational number</dfn> is a pair numerator / positive denominator without common factor <a class="wp" href="https://en.wikipedia.org/wiki/Rational_number" target="_blank" rel="noopener">(Wikipedia)</a>. In formulas, a number stays a constant whose name is its decimal form ("3", "-1/2"), as in Harrison's code.</p>
-  </div>
-  <h3>How it is written in Elpi</h3>
-  <p>The checks hold for any width. A sum A + B has overflowed exactly when it does not move from A in the direction of the sign of B; a product is checked by dividing it back. A checked operation fails on an overflow, instead of giving a wrong number.</p>
-<pre class="elpi" data-src="bignum.elpi:28-29,37-40"></pre>
-  <p>A big integer is a sign and a list of digits in a base B, least significant first. A digit times a digit plus a carry must fit in an Elpi integer, so the base depends on the width: 10<sup>9</sup> with 63 bits, 10<sup>4</sup> otherwise. The width is found by a test that holds only with 63 bits: 1073741823 * 4 (2<sup>32</sup> − 4) is positive.</p>
-<pre class="elpi" data-src="bignum.elpi:70-74"></pre>
-  <p>Each operation on rationals first tries Elpi's integers, then big integers. A rational is <code>q N D</code> when both parts are Elpi integers, <code>qb N D</code> otherwise, so that each number has one form. Below, the sum: two integers, then two fractions on Elpi's integers, and, if one of these fails (an overflow, or a <code>qb</code>), big integers.</p>
-<pre class="elpi" data-src="num.elpi:60-66"></pre>
-  <div class="runner" data-main="num.elpi"><textarea>X = {q.of-string "123456789"}, Y = {q.mul X X}, Z = {q.over {q.mul Y X} {q.of-string "-6"}},
-print {q.to-string Y} {q.to-string Z}</textarea></div>
-  <details class="src" data-file="num.elpi"></details>
-  <details class="src" data-file="bignum.elpi"></details>
-</section>
-
 <!-- ============================================================== COOPER -->
 <section class="chapter" id="cooper">
-  <header><div class="chnum">27</div><div><h2>Presburger arithmetic <span class="file-tag">cooper.elpi</span></h2><div class="sub">Cooper's algorithm: quantifier elimination over the integers</div></div></header>
+  <header><div class="chnum">26</div><div><h2>Presburger arithmetic <span class="file-tag">cooper.elpi</span></h2><div class="sub">Cooper's algorithm: quantifier elimination over the integers</div></div></header>
   <div class="idea">
     <p>The question: decide formulas about integers built with +, −, multiplication by constants, =, &lt; and "c divides t" (<dfn>Presburger arithmetic</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Presburger_arithmetic" target="_blank" rel="noopener">(Wikipedia)</a>). Example: every integer d is 3x + 5y for some integers x and y (true, since 3 * 2 − 5 = 1), but not for natural numbers (1 is not), and every d ≥ 8 is (true).</p>
     <p>Cooper's algorithm <a class="wp" href="https://en.wikipedia.org/wiki/Cooper%27s_algorithm" target="_blank" rel="noopener">(Wikipedia)</a> is the one step of quantifier elimination (chapter 25) for this theory:</p>
@@ -1422,7 +1418,7 @@ print {pp {integer-qelim {parse "∃x. 2 * x = y + 1"}}}</textarea></div>
 
 <!-- ============================================================= COMPLEX -->
 <section class="chapter" id="complex">
-  <header><div class="chnum">28</div><div><h2>Complex numbers <span class="file-tag">complex.elpi</span></h2><div class="sub">Quantifier elimination for polynomial equations</div></div></header>
+  <header><div class="chnum">27</div><div><h2>Complex numbers <span class="file-tag">complex.elpi</span></h2><div class="sub">Quantifier elimination for polynomial equations</div></div></header>
   <div class="idea">
     <p>The question: decide formulas about complex numbers built from polynomial equations, such as: if a² = 2 and x² + a·x + 1 = 0, then x⁴ + 1 = 0 (true). The complex numbers are <dfn>algebraically closed</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Algebraically_closed_field" target="_blank" rel="noopener">(Wikipedia)</a>: every polynomial that is not a constant has a root. So ∃x. p(x) = 0 holds exactly when p is the zero polynomial or has a non-zero coefficient other than its constant term.</p>
     <p>The step of quantifier elimination for ∃x over equations p<sub>i</sub> = 0 and inequations q<sub>j</sub> ≠ 0:</p>
@@ -1438,19 +1434,19 @@ print {pp {integer-qelim {parse "∃x. 2 * x = y + 1"}}}</textarea></div>
   <p>A case split runs the two goals Kz and Kn, each under its own assumption, and joins the two results.</p>
 <pre class="elpi" data-src="complex.elpi:172-175"></pre>
   <div class="runner" data-main="complex-examples.elpi"><textarea>print {pp {complex-qelim {parse "∀a x. a^2 = 2 ∧ x^2 + a * x + 1 = 0 ⇒ x^4 + c = 0"}}}</textarea></div>
-  <div class="examples" data-file="complex" data-nojs="complex_qelim 31|complex_qelim 42" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="The examples of complex.ml: formulas about complex numbers, each with the formula without quantifiers that it is equivalent to; polytest checks identities of polynomials; the last three (big 1, big 2 and big 3, the second and third inspired by Cardano's formula) need numbers of 72, 635 and 67 bits, past even the 63 bits of Elpi on a computer, computed exactly with the big integers of chapter 26; big 2 (tests/complex-slow.elpi) is too slow for the test run of the sources, but you can run it here. <code>poly-normal S N</code>, a predicate of this page, gives the normal form N of the difference of the two sides of the identity S (Harrison's polytest checks that it is 0)."></div>
+  <div class="examples" data-file="complex" data-nojs="complex_qelim 31|complex_qelim 42" data-why-js="in the JavaScript version of Elpi, which this browser uses since it cannot run the WebAssembly one, Elpi runs out of call stack on it (Stack overflow). In WebAssembly, and with Elpi on a computer, it gives the expected result." data-intro="The examples of complex.ml: formulas about complex numbers, each with the formula without quantifiers that it is equivalent to; polytest checks identities of polynomials; the last three (big 1, big 2 and big 3, the second and third inspired by Cardano's formula) need numbers of 72, 635 and 67 bits, past even the 63 bits of Elpi on a computer, computed exactly with the big integers of <a href="#num">chapter 0</a>; big 2 (tests/complex-slow.elpi) is too slow for the test run of the sources, but you can run it here. <code>poly-normal S N</code>, a predicate of this page, gives the normal form N of the difference of the two sides of the identity S (Harrison's polytest checks that it is 0)."></div>
   <details class="src" data-file="complex.elpi"></details>
 </section>
 
 <!-- ================================================================ REAL -->
 <section class="chapter" id="real">
-  <header><div class="chnum">29</div><div><h2>Real numbers <span class="file-tag">real.elpi</span></h2><div class="sub">The Cohen–Hörmander algorithm: tables of signs</div></div></header>
+  <header><div class="chnum">28</div><div><h2>Real numbers <span class="file-tag">real.elpi</span></h2><div class="sub">The Cohen–Hörmander algorithm: tables of signs</div></div></header>
   <div class="idea">
     <p>The question: decide formulas about real numbers built from polynomials with =, &lt; and ≤ (the theory of <dfn>real closed fields</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Real_closed_field" target="_blank" rel="noopener">(Wikipedia)</a>). Example: x⁴ + x² + 1 = 0 has no real solution, x³ − x² + x − 1 = 0 has one (x = 1).</p>
     <p>For ∃x. P, the algorithm builds the <dfn>sign matrix</dfn> of the polynomials of P: the real line is cut at their roots, and the matrix gives the sign (−, 0, +) of each polynomial at each root and on each interval between. P holds for some x when it holds on some row. The matrix is built recursively: the polynomial p of highest degree is replaced by its derivative p′ and by the remainders of p divided by p′ and by the others; their matrix is computed first, and the signs of p are deduced from it (between two roots of p′, p is monotone).</p>
   </div>
   <h3>How it is written in Elpi</h3>
-  <p>The signs are local hypotheses, as in chapter 28. Harrison writes the algorithm with continuations: each step takes the function that receives the finished matrix. Here a continuation is a partial application of a named predicate, for example <code>dedmatrix (matrix.cont I Cont)</code>. An impossible matrix is a failure, and <code>matrix</code> with no polynomial left turns it into false, as Harrison's <code>try … with Failure</code> does.</p>
+  <p>The signs are local hypotheses, as in chapter 27. Harrison writes the algorithm with continuations: each step takes the function that receives the finished matrix. Here a continuation is a partial application of a named predicate, for example <code>dedmatrix (matrix.cont I Cont)</code>. An impossible matrix is a failure, and <code>matrix</code> with no polynomial left turns it into false, as Harrison's <code>try … with Failure</code> does.</p>
 <pre class="elpi" data-src="real.elpi:169-175"></pre>
   <p>One cost of Elpi met here: while a choice point is left, Elpi keeps every binding on its trail, so all intermediate results stay in memory. The case split is indexed so that no clause is left to try: the largest example then takes 63 MB instead of more than 4 GB.</p>
   <div class="runner" data-main="real-examples.elpi"><textarea>print {pp {real-qelim {parse "∃x. x^3 - x^2 + x - 1 = 0"}}},
@@ -1461,7 +1457,7 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 
 <!-- ============================================================= GROBNER -->
 <section class="chapter" id="grobner">
-  <header><div class="chnum">30</div><div><h2>Gröbner bases <span class="file-tag">grobner.elpi</span></h2><div class="sub">Polynomial equations decided by Buchberger's algorithm</div></div></header>
+  <header><div class="chnum">29</div><div><h2>Gröbner bases <span class="file-tag">grobner.elpi</span></h2><div class="sub">Polynomial equations decided by Buchberger's algorithm</div></div></header>
   <div class="idea">
     <p>The question: decide universal formulas about the complex numbers, such as: if a² = 2 and x² + a·x + 1 = 0 then x⁴ + 1 = 0. Negate the formula and put it in disjunctive normal form: each disjunct is a set of equations and inequations that must have no common solution.</p>
     <ol>
@@ -1471,7 +1467,7 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
     </ol>
   </div>
   <h3>How it is written in Elpi</h3>
-  <p>Plain data, as in Harrison's code: a polynomial is a list of monomials, largest first; a monomial is a coefficient (a rational of chapter 26) and the list of the exponents of the variables. Where OCaml raises an exception (a monomial that does not divide another), the Elpi function fails. The search for the first polynomial that reduces a monomial is <code>std.mem</code> with a cut, Harrison's <code>tryfind</code>.</p>
+  <p>Plain data, as in Harrison's code: a polynomial is a list of monomials, largest first; a monomial is a coefficient (a rational of <a href="#num">chapter 0</a>) and the list of the exponents of the variables. Where OCaml raises an exception (a monomial that does not divide another), the Elpi function fails. The search for the first polynomial that reduces a monomial is <code>std.mem</code> with a cut, Harrison's <code>tryfind</code>.</p>
 <pre class="elpi" data-src="grobner.elpi:139-140,143-144"></pre>
   <div class="runner" data-main="grobner-examples.elpi"><textarea>grobner-decide {parse "a^2 = 2 ∧ x^2 + a*x + 1 = 0 ⇒ x^4 + 1 = 0"}</textarea></div>
   <div class="examples" data-file="grobner" data-intro="The examples of grobner.ml: universal formulas about complex numbers, each decided by Gröbner bases (true or false, as in Harrison's program)."></div>
@@ -1480,9 +1476,9 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 
 <!-- ================================================================ GEOM -->
 <section class="chapter" id="geom">
-  <header><div class="chnum">31</div><div><h2>Geometry theorem proving <span class="file-tag">geom.elpi</span></h2><div class="sub">Points as coordinates, theorems as polynomial equations</div></div></header>
+  <header><div class="chnum">30</div><div><h2>Geometry theorem proving <span class="file-tag">geom.elpi</span></h2><div class="sub">Points as coordinates, theorems as polynomial equations</div></div></header>
   <div class="idea">
-    <p>The question: prove theorems of plane geometry by algebra. Each point a has coordinates a_x and a_y, and each geometric statement becomes an equation. For example "a, b, c are collinear" is (a_x − b_x)(b_y − c_y) = (a_y − b_y)(b_x − c_x). A theorem then becomes a formula about polynomials, decided by Gröbner bases (chapter 30) or by real quantifier elimination (chapter 29).</p>
+    <p>The question: prove theorems of plane geometry by algebra. Each point a has coordinates a_x and a_y, and each geometric statement becomes an equation. For example "a, b, c are collinear" is (a_x − b_x)(b_y − c_y) = (a_y − b_y)(b_x − c_x). A theorem then becomes a formula about polynomials, decided by Gröbner bases (chapter 29) or by real quantifier elimination (chapter 28).</p>
     <p>Most theorems hold only when the figure is not degenerate (two points not equal, a triangle not flat). <dfn>Wu's method</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Wu%27s_method_of_characteristic_set" target="_blank" rel="noopener">(Wikipedia)</a> puts the hypotheses in triangular form (each new equation brings one new variable), reduces the conclusion by them, and gives the conditions under which the theorem holds, for Simson's line or Pappus' theorem <a class="wp" href="https://en.wikipedia.org/wiki/Pappus%27s_hexagon_theorem" target="_blank" rel="noopener">(Wikipedia)</a>.</p>
   </div>
   <h3>How it is written in Elpi</h3>
@@ -1495,7 +1491,7 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 
 <!-- ======================================================= INTERPOLATION -->
 <section class="chapter" id="interpolation">
-  <header><div class="chnum">32</div><div><h2>Craig interpolation <span class="file-tag">interpolation.elpi</span></h2><div class="sub">What two contradictory formulas have in common</div></div></header>
+  <header><div class="chnum">31</div><div><h2>Craig interpolation <span class="file-tag">interpolation.elpi</span></h2><div class="sub">What two contradictory formulas have in common</div></div></header>
   <div class="idea">
     <p>The question: p and q cannot both be true. Is there a formula c that sits between them, using only the symbols that p and q share, with p ⇒ c and q ⇒ ¬c? Craig's theorem <a class="wp" href="https://en.wikipedia.org/wiki/Craig_interpolation" target="_blank" rel="noopener">(Wikipedia)</a> says yes, and c is called an <dfn>interpolant</dfn>. For example p ∧ q ∧ (p ⇒ r) and (¬r ∨ s) ⇒ ¬(q ∧ t) ∧ (q ⇒ ¬r) share q and r; the interpolant is q ∧ r.</p>
     <p>The procedure, after the proof of Kreisel and Krivine, goes in stages:</p>
@@ -1520,9 +1516,9 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 
 <!-- =========================================================== COMBINING -->
 <section class="chapter" id="combining">
-  <header><div class="chnum">33</div><div><h2>Combining decision procedures <span class="file-tag">combining.elpi</span></h2><div class="sub">Nelson–Oppen: arithmetic and uninterpreted functions together</div></div></header>
+  <header><div class="chnum">32</div><div><h2>Combining decision procedures <span class="file-tag">combining.elpi</span></h2><div class="sub">Nelson–Oppen: arithmetic and uninterpreted functions together</div></div></header>
   <div class="idea">
-    <p>The question: decide formulas that mix theories, for example arithmetic and function symbols about which nothing is known: from u + 1 = v, f(u) + 1 = u − 1 and f(v − 1) − 1 = f(f(u)), is there a contradiction? Each theory has its own procedure, linear arithmetic (chapter 27 or 29) and congruence closure (chapter 18), but neither reads the other's symbols.</p>
+    <p>The question: decide formulas that mix theories, for example arithmetic and function symbols about which nothing is known: from u + 1 = v, f(u) + 1 = u − 1 and f(v − 1) − 1 = f(f(u)), is there a contradiction? Each theory has its own procedure, linear arithmetic (chapter 26 or 28) and congruence closure (chapter 18), but neither reads the other's symbols.</p>
     <p>The method of Nelson and Oppen <a class="wp" href="https://en.wikipedia.org/wiki/Satisfiability_modulo_theories" target="_blank" rel="noopener">(Wikipedia)</a>:</p>
     <ol>
       <li><b>Homogenise</b>: a subterm of the other language becomes a new variable v<sub>n</sub> with its definition v<sub>n</sub> = t, so that each literal belongs to one language.</li>
@@ -1542,7 +1538,7 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 
 <!-- ================================================================= LCF -->
 <section class="chapter" id="lcf">
-  <header><div class="chnum">34</div><div><h2>An LCF kernel <span class="file-tag">lcf.elpi</span></h2><div class="sub">Theorems that only the rules of logic can make</div></div></header>
+  <header><div class="chnum">33</div><div><h2>An LCF kernel <span class="file-tag">lcf.elpi</span></h2><div class="sub">Theorems that only the rules of logic can make</div></div></header>
   <div class="idea">
     <p>The question: how can we trust a theorem made by a large program? The answer of the <dfn>LCF approach</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Logic_for_Computable_Functions" target="_blank" rel="noopener">(Wikipedia)</a>: theorems have a type of their own, and only a small <dfn>kernel</dfn> can make values of that type. The kernel has one function per rule of logic, and nothing else. A prover built on top may be as large and clever as we like; every theorem it returns has still been made by the rules.</p>
     <p>Harrison's kernel is a <dfn>Hilbert system</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/Hilbert_system" target="_blank" rel="noopener">(Wikipedia)</a> for first-order logic with equality: two rules and 19 axiom schemas. The rules: <dfn>modus ponens</dfn> (from ⊢ p ⇒ q and ⊢ p, get ⊢ q) and <dfn>generalisation</dfn> (from ⊢ p, get ⊢ ∀x. p). An axiom schema gives a theorem for any formulas, for example ⊢ p ⇒ (q ⇒ p). The other connectives are defined by axioms too: ⊤ is ⊥ ⇒ ⊥, ¬p is p ⇒ ⊥, and so on.</p>
@@ -1566,9 +1562,9 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 
 <!-- ============================================================= LCFPROP -->
 <section class="chapter" id="lcfprop">
-  <header><div class="chnum">35</div><div><h2>Propositional derived rules <span class="file-tag">lcfprop.elpi</span></h2><div class="sub">New rules built from the kernel's, and a tautology prover that gives proofs</div></div></header>
+  <header><div class="chnum">34</div><div><h2>Propositional derived rules <span class="file-tag">lcfprop.elpi</span></h2><div class="sub">New rules built from the kernel's, and a tautology prover that gives proofs</div></div></header>
   <div class="idea">
-    <p>The kernel of chapter 34 has only two rules, so even ⊢ p ⇒ p takes several steps. A <dfn>derived rule</dfn> is a function that makes a theorem by calling the kernel's rules (or earlier derived rules), and nothing else. Once written, it can be used as if it were a rule, and its theorems are still made by the kernel. Harrison writes about 40 of them. For example ⊢ p ⇒ p comes from three axioms and two uses of modus ponens; <code>imp-swap</code> turns ⊢ p ⇒ q ⇒ r into ⊢ q ⇒ p ⇒ r.</p>
+    <p>The kernel of chapter 33 has only two rules, so even ⊢ p ⇒ p takes several steps. A <dfn>derived rule</dfn> is a function that makes a theorem by calling the kernel's rules (or earlier derived rules), and nothing else. Once written, it can be used as if it were a rule, and its theorems are still made by the kernel. Harrison writes about 40 of them. For example ⊢ p ⇒ p comes from three axioms and two uses of modus ponens; <code>imp-swap</code> turns ⊢ p ⇒ q ⇒ r into ⊢ q ⇒ p ⇒ r.</p>
     <p>On top of them, <code>lcftaut</code> proves tautologies with a tableau (chapter 12): it refutes ¬p by splitting into cases, and each step of the tableau is a derived rule. So the result is a theorem of the kernel, not just the answer "valid".</p>
   </div>
   <h3>How it is written in Elpi</h3>
@@ -1578,15 +1574,15 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 <pre class="elpi" data-src="lcfprop.elpi:272-274"></pre>
   <div class="runner" data-main="lcfprop-examples.elpi"><textarea>lcf (sigma Th\ lcftaut {parse "(p ⇒ q) ∨ (q ⇒ p)"} Th, print {pp-thm Th})</textarea></div>
   <p class="explain">The query prints the theorem <code>|- (p ⇒ q) ∨ (q ⇒ p)</code>, made by the kernel inside <code>lcf</code>. Try <code>lcf (sigma Th\ imp-refl {parse "p ∧ q"} Th, print {pp-thm Th})</code> for one derived rule on its own; with a formula that is not a tautology, <code>lcftaut</code> fails.</p>
-  <div class="examples" data-file="lcfprop" data-intro="The three lcftaut examples of lcfprop.ml: each gives a theorem whose conclusion is the formula. The 17 propositional problems of lcffol.ml are in the gallery of chapter 37. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel."></div>
+  <div class="examples" data-file="lcfprop" data-intro="The three lcftaut examples of lcfprop.ml: each gives a theorem whose conclusion is the formula. The 17 propositional problems of lcffol.ml are in the gallery of chapter 36. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel."></div>
   <details class="src" data-file="lcfprop.elpi"></details>
 </section>
 
 <!-- ========================================================== FOLDERIVED -->
 <section class="chapter" id="folderived">
-  <header><div class="chnum">36</div><div><h2>First-order derived rules <span class="file-tag">folderived.elpi</span></h2><div class="sub">Equality, quantifiers and substitution, from the axioms</div></div></header>
+  <header><div class="chnum">35</div><div><h2>First-order derived rules <span class="file-tag">folderived.elpi</span></h2><div class="sub">Equality, quantifiers and substitution, from the axioms</div></div></header>
   <div class="idea">
-    <p>The kernel of chapter 34 has no rule of substitution: it uses an idea of Tarski, where the axioms about equality and about ∃ do that job. This file builds the usual first-order rules from them. Equality: ⊢ s = t ⇒ t = s, transitivity, and congruence (⊢ s = t ⇒ f(…s…) = f(…t…)). Quantifiers: from ⊢ p ⇒ q get ⊢ (∀x. p) ⇒ (∀x. q), and rules for ∃. Substitution: <code>isubst</code> gives ⊢ s = t ⇒ p[s] ⇒ p[t], and <code>ispec</code> gives ⊢ (∀x. p[x]) ⇒ p[t]. For example, <code>ispec</code> with t = f(a) on ∀x. P(x) ⇒ Q(x, y) gives ⊢ (∀x. P(x) ⇒ Q(x, y)) ⇒ P(f(a)) ⇒ Q(f(a), y).</p>
+    <p>The kernel of chapter 33 has no rule of substitution: it uses an idea of Tarski, where the axioms about equality and about ∃ do that job. This file builds the usual first-order rules from them. Equality: ⊢ s = t ⇒ t = s, transitivity, and congruence (⊢ s = t ⇒ f(…s…) = f(…t…)). Quantifiers: from ⊢ p ⇒ q get ⊢ (∀x. p) ⇒ (∀x. q), and rules for ∃. Substitution: <code>isubst</code> gives ⊢ s = t ⇒ p[s] ⇒ p[t], and <code>ispec</code> gives ⊢ (∀x. p[x]) ⇒ p[t]. For example, <code>ispec</code> with t = f(a) on ∀x. P(x) ⇒ Q(x, y) gives ⊢ (∀x. P(x) ⇒ Q(x, y)) ⇒ P(f(a)) ⇒ Q(f(a), y).</p>
   </div>
   <h3>How it is written in Elpi</h3>
   <p>The rules that take a variable name take it as in OCaml: the free variable <code>fvar X</code> of a theorem. The bodies given to the kernel's quantifier axioms are made by abstracting that variable: <code>abstract X F B</code> gives the function B with F = B (fvar X).</p>
@@ -1600,9 +1596,9 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 
 <!-- ============================================================== LCFFOL -->
 <section class="chapter" id="lcffol">
-  <header><div class="chnum">37</div><div><h2>A first-order prover producing proofs <span class="file-tag">lcffol.elpi</span></h2><div class="sub">Tableaux whose refutation becomes a theorem of the kernel</div></div></header>
+  <header><div class="chnum">36</div><div><h2>A first-order prover producing proofs <span class="file-tag">lcffol.elpi</span></h2><div class="sub">Tableaux whose refutation becomes a theorem of the kernel</div></div></header>
   <div class="idea">
-    <p>The prover <code>lcffol</code> proves a first-order formula p with a tableau, as in chapter 12, and then turns the closed tableau into a theorem ⊢ p of the kernel (chapter 34). It refutes ¬p. Where the tableau of chapter 12 Skolemises first, this one meets ¬∀y. q on a branch and puts in a <dfn>Skolem term</dfn> f(…) for y, recording the hypothesis q[f(…)] ⇒ ∀y. q. At the end the Skolem terms are replaced by variables and these hypotheses are removed again. As in chapter 12, the search raises a bound on the number of ∀ instances on each branch: the <dfn>depth</dfn>.</p>
+    <p>The prover <code>lcffol</code> proves a first-order formula p with a tableau, as in chapter 12, and then turns the closed tableau into a theorem ⊢ p of the kernel (chapter 33). It refutes ¬p. Where the tableau of chapter 12 Skolemises first, this one meets ¬∀y. q on a branch and puts in a <dfn>Skolem term</dfn> f(…) for y, recording the hypothesis q[f(…)] ⇒ ∀y. q. At the end the Skolem terms are replaced by variables and these hypotheses are removed again. As in chapter 12, the search raises a bound on the number of ∀ instances on each branch: the <dfn>depth</dfn>.</p>
     <p>Example: ∃y. ∀x. P(y) ⇒ P(x) is proved at depth 2, and the result is the theorem ⊢ ∃y. ∀x. P(y) ⇒ P(x), made by the rules of the kernel.</p>
   </div>
   <h3>How it is written in Elpi</h3>
@@ -1611,16 +1607,16 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 <pre class="elpi" data-src="lcffol.elpi:115-118,307-309"></pre>
   <div class="runner" data-main="lcffol-examples.elpi"><textarea>lcf (sigma Th\ lcffol-depth {parse "∃y. ∀x. P(y) ⇒ P(x)"} N Th, print "depth" N ":" {pp-thm Th})</textarea></div>
   <p class="explain">The query prints the depth, 2, and the theorem. The depth N is a number, so it can leave <code>lcf</code>; the theorem cannot. Try <code>(∀x. P(x) ⇒ Q(x)) ∧ P(a) ⇒ Q(a)</code> in its place.</p>
-  <div class="examples" data-file="lcffol" data-intro="All the examples of lcffol.ml: the 17 propositional problems of Pelletier's list by lcftaut (chapter 35), then the first-order ones by lcffol, from p18 to p60, Gilmore's examples and others. Each gives a theorem with the input as conclusion, found at Harrison's depth. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel. <code>lcffol-proves S Depth Proved</code>, a predicate of this page, runs <code>lcffol-depth</code> on S in the kernel and gives the depth of the search and the conclusion of the theorem."></div>
+  <div class="examples" data-file="lcffol" data-intro="All the examples of lcffol.ml: the 17 propositional problems of Pelletier's list by lcftaut (chapter 34), then the first-order ones by lcffol, from p18 to p60, Gilmore's examples and others. Each gives a theorem with the input as conclusion, found at Harrison's depth. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel. <code>lcffol-proves S Depth Proved</code>, a predicate of this page, runs <code>lcffol-depth</code> on S in the kernel and gives the depth of the search and the conclusion of the theorem."></div>
   <details class="src" data-file="lcffol.elpi"></details>
 </section>
 
 <!-- ============================================================= TACTICS -->
 <section class="chapter" id="tactics">
-  <header><div class="chnum">38</div><div><h2>Goals, tactics and Mizar-style proofs <span class="file-tag">tactics.elpi</span></h2><div class="sub">Proofs written by a person, checked by the kernel</div></div></header>
+  <header><div class="chnum">37</div><div><h2>Goals, tactics and Mizar-style proofs <span class="file-tag">tactics.elpi</span></h2><div class="sub">Proofs written by a person, checked by the kernel</div></div></header>
   <div class="idea">
-    <p>In an interactive prover, one works backwards from the <dfn>goal</dfn>. A <dfn>tactic</dfn> replaces the goal by simpler goals, and keeps a <dfn>justification</dfn>: a function that, given theorems for the new goals, makes the theorem of the old one. For p ∧ q ⇒ q ∧ p: assume p ∧ q (call it "a"); split the conclusion into the goals q and p; each follows from "a". When no goal is left, the justifications are run, and they call the kernel (chapter 34).</p>
-    <p>On top of the tactics, Harrison writes a small <dfn>declarative</dfn> proof language in the style of Mizar <a class="wp" href="https://en.wikipedia.org/wiki/Mizar_system" target="_blank" rel="noopener">(Wikipedia)</a>: <code>assume</code>, <code>fix</code>, <code>note</code>, <code>have</code>, <code>so</code>, <code>consider</code>, <code>take</code>, <code>cases</code>, <code>conclude</code>, <code>qed</code>, with reasons <code>by</code>, <code>using</code>, <code>at once</code>. A step whose reason is not a rule is proved by <code>lcffol</code> (chapter 37) from the facts given.</p>
+    <p>In an interactive prover, one works backwards from the <dfn>goal</dfn>. A <dfn>tactic</dfn> replaces the goal by simpler goals, and keeps a <dfn>justification</dfn>: a function that, given theorems for the new goals, makes the theorem of the old one. For p ∧ q ⇒ q ∧ p: assume p ∧ q (call it "a"); split the conclusion into the goals q and p; each follows from "a". When no goal is left, the justifications are run, and they call the kernel (chapter 33).</p>
+    <p>On top of the tactics, Harrison writes a small <dfn>declarative</dfn> proof language in the style of Mizar <a class="wp" href="https://en.wikipedia.org/wiki/Mizar_system" target="_blank" rel="noopener">(Wikipedia)</a>: <code>assume</code>, <code>fix</code>, <code>note</code>, <code>have</code>, <code>so</code>, <code>consider</code>, <code>take</code>, <code>cases</code>, <code>conclude</code>, <code>qed</code>, with reasons <code>by</code>, <code>using</code>, <code>at once</code>. A step whose reason is not a rule is proved by <code>lcffol</code> (chapter 36) from the facts given.</p>
   </div>
   <h3>How it is written in Elpi</h3>
   <p>A goal state is <code>goals Gs J</code>: the list of goals and the justification J. J is a predicate value, built by partial application, as Harrison's closures are. In the clause of <code>conj-intro-tac</code> below, <code>conj-intro-tac.j Jfn P Q</code> is the new justification: it still waits for the list of theorems of the goals and for its result.</p>
@@ -1636,10 +1632,10 @@ print {pp {real-qelim {parse "∃x. x^4 + x^2 + 1 = 0"}}}</textarea></div>
 
 <!-- ========================================================= LIMITATIONS -->
 <section class="chapter" id="limitations">
-  <header><div class="chnum">39</div><div><h2>Limitations: Gödel's theorems <span class="file-tag">limitations.elpi</span></h2><div class="sub">What no prover can do</div></div></header>
+  <header><div class="chnum">38</div><div><h2>Limitations: Gödel's theorems <span class="file-tag">limitations.elpi</span></h2><div class="sub">What no prover can do</div></div></header>
   <div class="idea">
     <p>Chapter 7 of the book shows the limits of proving, with programs. Gödel's first incompleteness theorem <a class="wp" href="https://en.wikipedia.org/wiki/G%C3%B6del%27s_incompleteness_theorems" target="_blank" rel="noopener">(Wikipedia)</a> says that a consistent system that can do some arithmetic leaves some true sentences of arithmetic unproved. The proof gives each formula a number, its <dfn>Gödel number</dfn> <a class="wp" href="https://en.wikipedia.org/wiki/G%C3%B6del_numbering" target="_blank" rel="noopener">(Wikipedia)</a>, so that formulas can speak about formulas, and builds by <dfn>diagonalisation</dfn> a sentence that says "I am not provable".</p>
-    <p>The file has the pieces: Gödel numbering of terms and formulas (¬(x = 0) has the number 2116574771128325487937994357299494); diagonalisation, on strings and on formulas; a decision procedure for sentences whose quantifiers are all bounded (∀x. x &lt; t ⇒ …), for example "101 is prime"; the classes Σ<sub>1</sub> and Π<sub>1</sub>; Turing machines; Robinson arithmetic with proofs in the kernel of chapter 34, and a prover for true Σ<sub>1</sub> sentences; last, the core of Gödel's two theorems, proved by MESON (chapter 15) and by a declarative proof (chapter 38).</p>
+    <p>The file has the pieces: Gödel numbering of terms and formulas (¬(x = 0) has the number 2116574771128325487937994357299494); diagonalisation, on strings and on formulas; a decision procedure for sentences whose quantifiers are all bounded (∀x. x &lt; t ⇒ …), for example "101 is prime"; the classes Σ<sub>1</sub> and Π<sub>1</sub>; Turing machines; Robinson arithmetic with proofs in the kernel of chapter 33, and a prover for true Σ<sub>1</sub> sentences; last, the core of Gödel's two theorems, proved by MESON (chapter 15) and by a declarative proof (chapter 37).</p>
   </div>
   <h3>How it is written in Elpi</h3>
   <p>Gödel numbers are big, far past Elpi's integers, so they are lists of base 10 000 digits, with a small module <code>nat</code> for the sums and products that numbering needs. A term is numbered by pairing a code for its head with the numbers of its arguments:</p>
@@ -1653,7 +1649,7 @@ Claim = {pp F_}, Depths = {meson F_},
 Sentence = {diag-string "the diagonal of x is not provable"},
 Prime31 = {dholds [] {prime-form 31}}, Prime33 = {dholds [] {prime-form 33}}</textarea></div>
   <p class="note"><b>Claim</b> is the core of Gödel's first theorem, as the book states it: if G says "G is not provable" (True(G) ⇔ ¬|--(G), where |-- reads "is provable"), G is a Π<sub>1</sub> sentence, a Σ<sub>1</sub> sentence is provable exactly when it is true, and the negation of a Π<sub>1</sub> sentence is Σ<sub>1</sub>, then G is provable exactly when its negation is. <b>Depths</b> = [5, 5] says that MESON (chapter 15) proved it, both directions at depth 5: so a consistent system, which cannot prove both G and ¬G, proves neither, and G, which says it is not provable, is true. <b>Sentence</b> is such a G built by diagonalisation: it speaks of the diagonal of the quoted text, which is the sentence itself; <b>Prime31</b> and <b>Prime33</b> are the decision procedure for bounded sentences at work ("31 is prime" is true, "33 is prime" is false): bounded sentences can be decided by computation, which is why the true Σ<sub>1</sub> sentences are provable in Robinson arithmetic.
-  <div class="examples" data-file="limitations" data-intro="The examples of limitations.ml, in order: Gödel numbers, diagonalisation, the evaluation of bounded sentences (is 101 prime?), the classes Σ and Π, Turing machines, Robinson arithmetic with proofs checked by the kernel of chapter 32, and the two incompleteness theorems as the book states them. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel. The robinson line is a check of the test file: in the kernel, it proves robinson_thm, three inequalities (rob_ne) and a sigma_prove example, and compares them with Harrison's theorems."></div>
+  <div class="examples" data-file="limitations" data-intro="The examples of limitations.ml, in order: Gödel numbers, diagonalisation, the evaluation of bounded sentences (is 101 prime?), the classes Σ and Π, Turing machines, Robinson arithmetic with proofs checked by the kernel of chapter 33, and the two incompleteness theorems as the book states them. <code>theorem R Proved</code> is a predicate of this page: it runs the rule R inside the kernel (<code>lcf</code>) and gives the conclusion of its theorem, since a theorem cannot leave the kernel. The robinson line is a check of the test file: in the kernel, it proves robinson_thm, three inequalities (rob_ne) and a sigma_prove example, and compares them with Harrison's theorems."></div>
   <details class="src" data-file="limitations.elpi"></details>
 </section>
 

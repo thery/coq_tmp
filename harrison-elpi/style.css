@@ -53,6 +53,8 @@ p { margin: .7rem 0; }
 code, kbd, pre, textarea, .mono { font-family: "Mono", ui-monospace, monospace; font-size: .86em; }
 :not(pre) > code { background: var(--bg2); padding: .08em .38em; border-radius: 5px; white-space: nowrap; }
 @media (max-width: 600px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }   /* narrow screens: long code in the text wraps */
+.explain code, .def code { white-space: normal; overflow-wrap: anywhere; }   /* long calls in explanations and narrow cards wrap */
+main p, main li, figcaption { overflow-wrap: break-word; }   /* a long number or name breaks instead of widening the page */
 strong { font-weight: 650; }
 dfn { font-style: normal; font-weight: 650; color: var(--accent); }
 
@@ -123,7 +125,12 @@ section.chapter > header { display: flex; gap: 18px; align-items: flex-start; ma
 .file-tag { font: 500 .78rem "Mono"; color: var(--muted); background: var(--bg2); border-radius: 6px; padding: .15em .5em; margin-left: .3em; white-space: nowrap; }
 .idea p { margin: .25rem 0; } .idea ol { margin: .35rem 0 .25rem; padding-left: 1.4rem; } .idea li { margin: .12rem 0; }
 .idea { font-size: 1.07rem; color: var(--ink); border-left: 3px solid var(--accent); padding: .2rem 0 .2rem 1.1rem; margin: 1.2rem 0; }
-.defs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 1.2rem 0; }
+.defs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 1.2rem 0; }
+@media (max-width: 700px) { .defs { grid-template-columns: minmax(0, 1fr); } }
+.def { overflow-wrap: anywhere; }
+.def .ico { display: inline-block; min-width: 2.2em; padding: .1em .5em; margin-bottom: .45rem; border-radius: 8px; background: var(--sub-bg); color: var(--sub); font: 700 .95rem "Mono", monospace; text-align: center; }
+.def .ex { display: block; margin-top: .5rem; padding-top: .4rem; border-top: 1px dashed var(--rule); font-size: .86rem; color: var(--ink2); }
+.def .ex::before { content: "Example: "; font-weight: 650; color: var(--ink); }
 .def { background: var(--bg); border-radius: 10px; padding: .75rem 1rem; font-size: .93rem; line-height: 1.5; border: 1px solid var(--rule); }
 .def b { display: block; font: 650 .95rem "Display"; color: var(--accent); margin-bottom: .15rem; }
 .note { font-size: .92rem; color: var(--ink2); background: var(--bg); border-radius: 10px; padding: .7rem 1rem; border: 1px dashed var(--rule); }
@@ -312,8 +319,10 @@ details.src + .editor-note { margin-top: .5rem; }
 .exopt:hover, .exopt:focus-visible { background: var(--bg2); outline: none; }
 .exopt.cur { background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
 .exopt.slow { color: var(--bad); }
+.exopt .exf { display: block; margin: .15em 0 .1em 1.6em; font-weight: 400; color: var(--ink2); }
+.exopt { margin-bottom: .2em; }
 .exopt.fail { color: var(--neg); }
-.expick .iconbtn { flex: none; white-space: nowrap; }
+.expick .iconbtn:not(.exmenu) { flex: none; white-space: nowrap; }
 .expick .iconbtn:disabled { opacity: .45; cursor: default; }
 .excur { border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
 .expos { padding: .4em .8em; background: var(--bg2); border-bottom: 1px solid var(--rule); font: 600 .78rem "Text"; color: var(--ink2); overflow-wrap: anywhere; }
