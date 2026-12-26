@@ -791,3 +791,56 @@ seconds:
 - Other families within noise.  dec: the same theory clauses, all 5
   proved (em_mixed 0.25 -> 0.28 s tactic, others within 0.002 s).
 - All 42 + 5 goals proved before and after.  Kept.
+
+## Where the Qed time goes (bench/qed.sh, open set)
+
+Set: the open set without the bool family (35 goals, 6 families).
+Tool: bench/qed.sh.  Each goal is run three ways, and each difference
+gives one part:
+
+- **rest:** the solver goal is closed by an axiom.  Qed then checks the
+  table, the term that uses the marked goal, and the proofs of the theory
+  clauses and of the facts.
+- **meaning:** the goal is closed by `solve_sound` with an axiom for the
+  run.  Qed adds the conversion of the meaning of the goal node with F.
+- **solver:** the real tactic.  Qed adds the run of the solver in the VM.
+
+One process per goal and variant, CPU 9, 3 runs, median per goal, at
+82164e1e (2026-12-26, evening, load 6 to 10).  Sums per family, in
+seconds:
+
+| family | goals | rest | meaning | solver | Qed |
+|--------|------:|-----:|--------:|-------:|----:|
+| ph | 5 | 0.05 | 0.02 | 0.18 | 0.25 |
+| ksat | 7 | 0.93 | 0.11 | 1.31 | 2.35 |
+| full | 3 | 0.11 | 0.07 | 3.31 | 3.49 |
+| ladder | 5 | 0.04 | 0.02 | 0.12 | 0.18 |
+| int | 9 | 0.02 | 0.01 | 3.40 | 3.42 |
+| lia | 5 | 0.03 | 0.01 | 0.01 | 0.04 |
+| all | 34 | 1.18 | 0.24 | 8.33 | 9.73 |
+
+- **Solver: 86 % of the Qed time.**
+  - full7 (2.99 s) and equiv4 (3.14 s) make 6.1 s of it.
+  - The kernel runs the same search as the tactic: on these two goals
+    the solver part of Qed equals the solver run inside the tactic
+    (`coq.reduction.vm.norm` in `rounds`).
+  - So any gain on the search counts twice: once in the tactic, once in
+    Qed.
+- **Rest: 0.93 s on ksat, a garbage collection, not the proof.**
+  - sat5_7_1 and sat5_7_3 take 0.36 s each.  sat4_10_1 takes 0.05 s.
+  - With `Optimize Heap` (Gc.compact) just before Qed, sat5_7_1 drops
+    0.364 -> 0.051 s and sat4_10_1 0.047 -> 0.039 s (2 runs each).
+  - The term itself is as cheap as on the other goals.  A major
+    collection of the large heap left by the tactic (135 hypotheses in
+    the Elpi context) falls in Qed.
+- **Meaning conversion: small.**  At most 0.037 s per goal (full6).
+- **Theory clauses and facts (lia family): 0.03 s in all.**  The theory
+  proofs cost nothing measurable at Qed.
+
+Conclusion: no Qed-specific gain is worth taking.  The general lever is
+the search itself.  The measured candidate is "binary clauses apart"
+(see "Every PH-only decision again" above).  It halved the int family's
+bare run (3.18 -> 1.67 s, equiv4 3.08 -> 1.60 s) and stayed within 5 %
+on the other families.  It needs its proof, so it is not adopted yet.
+Nothing on full7 found yet: it has 2^7 clauses of 7 literals, so binary
+clauses do not apply.
