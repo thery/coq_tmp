@@ -1,0 +1,33 @@
+# The theory set of itp
+
+Goals whose leaves need a theory (lia or congruence), for the theory
+features of DESIGN.md section 8.  Kept apart from the open set of
+`bench/` (frozen), so that both can be run.
+
+- `gen.ml` (OCaml: `ocaml -I +unix unix.cma gen.ml`) writes `Goals.v`
+  (28 statements, Stdlib only), `goals.txt` (family, name, theory
+  tactic) and one file per goal and tool in `itp/` and `itauto/` (an
+  untimed warm-up goal first; `Set Itp Trace` in the itp files).
+- `run.sh itp|itauto [SRC]`: one goal per process, pinned on CPU
+  `$CPU` (default 9); per goal the number of theory clauses (itp only),
+  the tactic time and the Qed time.  `SKIP="name .."` skips goals.
+- `runs.sh N itp|itauto [SRC]`: N runs, medians of the times.
+
+Notes: lia keeps a cache file (`.lia.cache`) in the work directory, so
+all runs but the very first see lia's answers cached, for both tools
+and for every version of itp alike.  On these small goals a jump of
+about 0.15 s, once per process, appears on some goals and not others
+(a major collection of the OCaml heap or the first use of some VM code:
+it moves with `OCAMLRUNPARAM`); compare goals of the same size, and the
+theory clause counts, which do not depend on the machine.
+
+## Families
+
+| family | goals | origin |
+|--------|-------|--------|
+| paper | ex1, ex2, ex3, ex3z | itauto paper, Examples 1 and 2 (ex3: Example 2 with congruence, ex3z: with lia) |
+| suite | l1, cc, comb2, comb3, comp_congr, discr, xy, frame | itauto's test-suite, arith.v (frame: the goal from Rocq issue 10743, its axioms as binders) |
+| cases | cases2, cases4, cases6 | x is one of 0..n, so 0 <= x <= n |
+| or | or2, or4, or8 | Example 2 of the paper with n cases |
+| split | split2, split4, split6, csplit2, csplit4 | k binary case splits that the theory does not need (lia; csplit: congruence) |
+| arith | total, abs, max, sign, interval | small case analyses on integers |

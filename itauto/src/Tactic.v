@@ -2,15 +2,17 @@
    the goal and its Prop hypotheses into a table, the Elpi code that turns
    the leaf of a stuck search into a clause, and the Ltac loop: the proved
    solver runs on the table (in the VM); when it is stuck, the clause of
-   its leaf is given to [tac], added as a hypothesis, and the loop starts
-   again (itauto, cdcl.ml, the theory loop; here without the minimisation
-   of the clause).  Nothing of the Elpi side is trusted: the final proof
-   is [solve_sound], checked by the kernel. *)
+   its leaf is proved by [tac], made smaller by keeping only the premises
+   the proof uses (theory.elpi), added as a hypothesis, and the loop
+   starts again (itauto, cdcl.ml, the theory loop).  Nothing of the Elpi
+   side is trusted: the final proof is [solve_sound], checked by the
+   kernel. *)
 
 From elpi Require Import elpi.
 From Corelib Require Import BinNums.
 From mathcomp Require Import boot.
 From ItautoMC Require Import Form Lit Num NumInt Solver BoolForm.
+From ItautoMC Extra Dependency "theory.elpi" as theory_elpi.
 
 (* The solver on the machine-integer keys of NumInt.v. *)
 Module ISolver := Make IntNum.
@@ -198,14 +200,17 @@ atom-of E BE T L P :- (L = {{ Pos lp:IT }} ; L = {{ Neg lp:IT }}), !,
 pred is-neg i:term.
 is-neg {{ Neg _ }}.
 
-% [leaf-clause E BE T L C]: C is the clause of the leaf L: the atoms of
-% its negative literals as premises, the disjunction of the others as
-% conclusion.
-pred leaf-clause i:list term, i:list term, i:list term, i:term, o:term.
-leaf-clause E BE T L C :-
+% [leaf-atoms E BE T L NAs PAs]: the clause of the leaf L has the atoms
+% NAs of its negative literals as premises, the disjunction of the atoms
+% PAs of the others as conclusion.
+pred leaf-atoms i:list term, i:list term, i:list term, i:term, o:list term, o:list term.
+leaf-atoms E BE T L NAs PAs :-
   elems L Ls, std.partition Ls is-neg Ns Ps,
-  std.map Ns (atom-of E BE T) NAs, std.map Ps (atom-of E BE T) PAs,
-  mk-or PAs D, mk-imp NAs D C.
+  std.map Ns (atom-of E BE T) NAs, std.map Ps (atom-of E BE T) PAs.
+
+}}.
+Elpi Accumulate File theory_elpi.
+Elpi Accumulate lp:{{
 
 % ------------------------------------------------------------- the tactic
 
@@ -246,20 +251,31 @@ solve (goal Ctx _ Ty0 _ [str "read"] as G) GL :- !,
   (Ty0 = {{ itp_goal _ _ _ _ lp:Old }}, !, lams Old K P0 P ; P = P0),
   refine.no_check P G GL.
 
-% [elpi itp leaf]: the solver is stuck; the clause of its leaf becomes a
-% hypothesis [h : itp_clause C] of the goal, and a new goal [itp_clause C]
-% for the theory.
-solve (goal Ctx _ {{ itp_goal lp:E lp:BE lp:T lp:NT _ }} _ [str "leaf"] as G) GL :- !,
+% [elpi itp leaf ltac_tactic:(tac)]: the solver is stuck; the clause of
+% its leaf, made smaller by the theory step (theory.elpi), is proved by
+% tac and becomes a hypothesis [h : itp_clause C] of the goal: the new
+% goal X, declared under h, then [(fun h => X) Q], not type-checked
+% again (the kernel checks it at Qed).  With [Set Itp Trace], each such
+% clause is printed.
+solve (goal Ctx _ ({{ itp_goal lp:E lp:BE lp:T lp:NT _ }} as Ty) _ [str "leaf", tac Tac] as G) GL :- !,
   coq.reduction.vm.norm {{ solve lp:T lp:NT }} {{ result nat }} R,
   if (R = {{ Stuck lp:L }})
-     (elems E El, elems BE BEl, elems T Tl, leaf-clause El BEl Tl L C,
+     (elems E El, elems BE BEl, elems T Tl, leaf-atoms El BEl Tl L NAs PAs,
+      std.assert! (theory Tac NAs PAs C Q) "itp: the theory proves no clause of the leaf",
+      if (coq.option.get ["Itp", "Trace"] (coq.option.bool tt))
+         (coq.say "itp: theory clause" {coq.term->string C}) true,
       if (std.exists Ctx (d\ sigma X\ d = decl X _ {{ itp_clause lp:C }}))
          (coq.error "itp: the theory gave nothing new for the clause" {coq.term->string C})
-         (refine {{ (fun h : itp_clause lp:C => _) (_ : itp_clause lp:C) }} G GL))
+         (HT = {{ itp_clause lp:C }},
+          (@pi-decl `h` HT h\ coq.typecheck (X h) Ty ok),
+          refine.no_check (app [fun `h` HT X, Q]) G GL))
      (if (R = {{ OutOfFuel }}) (coq.error "itp: out of fuel")
          (coq.error "itp: internal error (valid but not closed)")).
 
 }}.
+
+(* [Set Itp Trace] prints each clause proved by the theory. *)
+Elpi Query lp:{{ coq.option.add ["Itp", "Trace"] (coq.option.bool ff) ff }}.
 
 (* Proves [itp_goal E BE T N F] by [solve_sound]: the cast runs [solve T N]
    in the VM (and fails unless it gives [Valid [::]]); at Qed the kernel
@@ -276,26 +292,16 @@ Ltac itp_close :=
    out of memory). *)
 Ltac itp_clear := repeat match goal with H : itp_clause _ |- _ => clear H end.
 
-(* A leaf clause [A1 -> .. -> An -> B1 \/ .. \/ Bk], premises introduced:
-   [tac] on the whole goal, or on one of the Bi, or on False. *)
-Ltac itp_leaf tac :=
-  first [ tac
-        | lazymatch goal with |- _ \/ _ => first [left; tac | right; itp_leaf tac] end
-        | exfalso; tac ].
-
 (* [itp tac]: add the facts of the boolean operators (BoolForm.v); read
    the goal; close it by the solver, or else add the clause of the leaf,
-   prove it by [tac], and start again. *)
+   proved by [tac] (on the clause, the earlier clauses cleared and the
+   premises introduced), and start again. *)
 Tactic Notation "itp" tactic(tac) :=
   elpi itp_bool;
   let rec loop :=
     elpi itp read;
     first [ itp_close
-          | elpi itp leaf;
-            lazymatch goal with
-            | |- itp_clause _ => unfold itp_clause; itp_clear; intros; itp_leaf tac
-            | _ => loop
-            end ] in
+          | elpi itp leaf ltac_tactic:(itp_clear; intros; tac); loop ] in
   loop.
 
 (* [itp]: the solver alone. *)

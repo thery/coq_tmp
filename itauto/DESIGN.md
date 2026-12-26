@@ -183,8 +183,8 @@ dependencies).
 **Dropped in the first version** (each can come back later if a
 measurement asks for it): the two-watched-literal indexing (unit propagation by a
 plain scan); the boolean sub-language `BForm` (`a && b` under `is_true`
-stays an atom at first); proof-term minimisation of the positive literals
-of theory clauses; the `native_compute` variant; the Nelson-Oppen and
+stays an atom at first; later done, BoolForm.v); proof-term minimisation
+of theory clauses (done since, section 8.1); the `native_compute` variant; the Nelson-Oppen and
 lia/Zify glue (`src/no.ml`, `NOlia.v`, `ZifyInt.v`).
 
 **Numbers and maps: one interface, two instances (done).**  `Num.v`
@@ -275,3 +275,41 @@ boolean or congruence checker), the tactic loop with lia/congruence on
 the paper's Examples 1 and 2.  An Elpi copy of the search could serve as
 a fast untrusted oracle, but itauto's point, kept here, is that the same
 verified solver runs in the search and in the proof.
+
+## 8. Theory features (branch itauto-feat)
+
+The theory side and the tactic, after the first version.  Each part is
+measured on the theory set `bench/thy` (28 goals: the paper's examples,
+the goals of itauto's test-suite arith.v that `itp` can state, and
+families of our own; README there); figures in TRIED.md.
+
+**8.1 Theory clause minimisation (done).**  At a stuck leaf with atoms
+A1 .. An true and B1 .. Bk to prove, the tactic used to add the whole
+clause `A1 -> .. -> An -> B1 \/ .. \/ Bk` once the theory had proved it.
+Now (src/theory.elpi) the clause is proved in a separate goal, and only
+the Ai whose hypothesis occurs in the proof term are kept (itauto,
+cdcl.ml `find_unsat_core`, `reduce_proof`: the same reading of the
+proof term).  In Elpi this needs no de Bruijn bookkeeping: the proof
+starts with `fun a1 .. an =>`, and a binder is unused exactly when its
+body unifies with a term that does not depend on it (`core`); the
+proof of the smaller clause is the same body under the kept binders.
+On the conclusion side the theory is tried on the disjunction, then on
+each Bi, then on False, and the first conclusion proved is kept.
+itauto keeps all the Bi, except when all of them are decidable, where
+it proves `A1 -> .. -> ~B1 -> .. -> ~Bk -> False` and minimises them as
+premises; our atoms of a theory are not decidable for the solver (only
+bool atoms are), so this waits for decidable atoms through a class
+(feature 4).
+
+Why it matters: the atoms true at a leaf include the propositional
+decisions taken on the way (in Example 2 of the paper, `p` or `q`); a
+clause that mentions them closes only its own branch, so every branch
+went to the theory.  Without them one clause closes all the branches
+(Example 2: 2 clauses before, 1 now; the family `splitK`, k binary
+case splits the theory does not need: 5 clauses for k = 2 and 41 for
+k = 4 before, 1 now).
+
+Nothing of this is trusted: the clause is a hypothesis
+`h : itp_clause C` of the goal, given by `(fun h => _) Q` with Q the
+reduced proof, not type-checked at tactic time; the kernel checks Q
+at Qed.
