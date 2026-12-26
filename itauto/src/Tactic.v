@@ -153,8 +153,14 @@ conjs A [A].
 pred disjs i:term, o:list term.
 disjs {{ lp:A \/ lp:B }} [A|L] :- !, disjs B L.
 disjs A [A].
+% [prems F As C]: F is [A1 -> .. -> An -> C], the premises taken through
+% the products and through a last [~ A], read as [A -> False] (itauto takes
+% all the premises at once after [unfold not], Formula.v intro_impl): a
+% goal [~ A] gives the premise A and the goal False, so the search on it
+% may reason by cases.
 pred prems i:term, o:list term, o:term.
 prems (prod _ A (_\ B)) [A|L] C :- is-prop A, !, prems B L C.
+prems {{ ~ lp:A }} [A] {{ False }} :- !.
 prems C [] C.
 
 % [rf A S0 I S]: node I of the table means A.
@@ -163,6 +169,11 @@ rf {{ False }} S0 I S :- !, add-node ff S0 I S.
 rf {{ True }} S0 I S :- !, add-node (and []) S0 I S.
 rf {{ ~ lp:A }} S0 I S :- !, rf A S0 J S1, rf {{ False }} S1 F S2,
   add-node (imp [J] F) S2 I S.
+% [A <-> B] is read as [(A -> B) /\ (B -> A)], the meaning of [iff] (itauto,
+% Formula.v to_formula, case IFF).
+rf {{ lp:A <-> lp:B }} S0 I S :- !, rf A S0 J S1, rf B S1 K S2,
+  add-node (imp [J] K) S2 I1 S3, add-node (imp [K] J) S3 I2 S4,
+  add-node (and [I1, I2]) S4 I S.
 rf {{ lp:A /\ lp:B }} S0 I S :- !, conjs {{ lp:A /\ lp:B }} As, rfs As S0 Is S1,
   add-node (and Is) S1 I S.
 rf {{ lp:A \/ lp:B }} S0 I S :- !, disjs {{ lp:A \/ lp:B }} As, rfs As S0 Is S1,

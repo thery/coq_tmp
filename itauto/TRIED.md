@@ -398,3 +398,35 @@ cases6 9 -> 8, others equal; tactic time abs 0.37 -> 0.046 s, max 0.72
 -> 0.27 s, cases6 0.60 -> 0.49 s, others within noise.  Kept (applied
 on top of the one loop): a clause with conclusion False holds whatever
 the positive atoms, so it closes more branches of the search.
+
+## Reader: `<->` and a conclusion `~ A` (branch itauto-gap)
+
+Set: the gap set (bench/gap, REPORT.md: own goals where itp was slower
+than itauto or failed) and the open set (bench/, 42 goals).  `run.sh`
+of bench/gap, one goal per process, pinned on CPU 0, load 6 to 8,
+medians of 3 runs (2026-12-26, evening); A/B: the commit before
+(614ee9ee) built in ~/claudeExp/itauto-gap-work/base, then this one.
+
+Two rules of itauto's reading were missing in `rf` (Tactic.v):
+- `A <-> B` was an atom, so every goal with `<->` was stuck ("the
+  theory proves no clause of the leaf").  It is now read as
+  `(A -> B) /\ (B -> A)` (itauto, Formula.v to_formula, case IFF); the
+  meaning of the nodes is `iff` unfolded, so no proof changes.
+- a conclusion `~ A` ended the premise list, so on `H -> ~ ~ X` the goal
+  was the node `~ ~ X`, not decidable: the search was intuitionistic and
+  the arrow rule opened 22335 sub-searches on dns4.  `prems` now goes
+  through a last `~ A` as `A -> False` (itauto unfolds `not` and takes
+  all the premises at once, Formula.v intro_impl): the goal is False and
+  the search may reason by cases (dns4: 14 decisions, no sub-search).
+
+Tactic / Qed, seconds, before -> after (itauto 9.1.0):
+
+| goal | before | after | itauto |
+|------|-------:|------:|-------:|
+| trans3, trans6 | FAIL | 0.019 / 0.002, 0.026 / 0.005 | 0.004, 0.009 |
+| idebruijn1, idebruijn2 | FAIL | 0.023 / 0.004, 0.034 / 0.011 | 0.008, 0.019 |
+| iequiv2, iequiv3 | FAIL | 0.017 / 0.002, 0.063 / 0.045 | 0.011, 13.6 |
+| dns2, dns3, dns4 | 0.031, 0.32, 3.48 / 3.67 | 0.020, 0.022, 0.026 / 0.005 | 0.005, 0.008, 0.011 |
+
+Open set: no goal changes beyond noise (ratios 0.92 to 1.13, the largest
+on goals under 0.03 s: dneg2 0.015 -> 0.017 s).  Kept; tests/Reader.v.

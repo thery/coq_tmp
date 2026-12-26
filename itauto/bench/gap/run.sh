@@ -4,9 +4,10 @@
 #   family name times            (or FAIL and the first error line)
 # TOOL: itp, itpfix (iff and not unfolded first), phase (the steps of itp, each
 # time after its label), count (the counters of Count.v) on rocq92-tofix with ../../src; itauto on cyp92.
-# ONLY="name1 name2": only these goals.  Work files in
-# ~/claudeExp/itauto-gap-work/run-TOOL.
-tool=$1; n=${2:-3}; here=$(cd "$(dirname "$0")" && pwd); src=$here/../../src
+# ONLY="name1 name2": only these goals.  OPEN=1: the open set of ../ (Goals.v,
+# goals.txt, ../itp, ../itauto) instead of the gap set.  Work files in
+# ~/claudeExp/itauto-gap-work/run-TOOL.  SRC=dir: the itp sources (default ../../src).
+tool=$1; n=${2:-3}; here=$(cd "$(dirname "$0")" && pwd); src=${SRC:-$here/../../src}
 case $tool in
   itp|itpfix|phase|count) sw=rocq92-tofix; args="-R $src ItautoMC" ;;
   itauto) sw=cyp92; args="" ;;
@@ -14,12 +15,13 @@ case $tool in
 esac
 load=$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)
 if [ "$load" -ge 10 ]; then echo "load $load >= 10, not run"; exit 1; fi
-w=$HOME/claudeExp/itauto-gap-work/run-$tool
-mkdir -p "$w" && cp "$here"/Gap.v "$here"/$tool/*.v "$w" || exit 1
+sd=$here; stm=Gap; [ -n "$OPEN" ] && { sd=$here/..; stm=Goals; }
+w=$HOME/claudeExp/itauto-gap-work/run-$tool$OPEN
+mkdir -p "$w" && cp "$sd"/$stm.v "$sd"/$tool/*.v "$w" || exit 1
 cd "$w" || exit 1
 eval "$(opam env --root=/home/thery/opam-rocq.9.1.0 --switch=$sw --set-switch)"
 ulimit -v 4000000
-rocq c -q Gap.v || exit 1
+rocq c -q $stm.v || exit 1
 if [ "$tool" = count ]; then cp "$here"/Count.v . && rocq c -q -w -all $args Count.v || exit 1; fi
 while read fam name; do
   if [ -n "$ONLY" ] && ! echo " $ONLY " | grep -q " $name "; then continue; fi
@@ -32,4 +34,4 @@ while read fam name; do
       *) echo "$fam $name $t" ;;
     esac
   done
-done < "$here"/goals.txt
+done < "$sd"/goals.txt
