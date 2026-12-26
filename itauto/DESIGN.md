@@ -184,8 +184,11 @@ dependencies).
 measurement asks for it): the two-watched-literal indexing (unit propagation by a
 plain scan); the boolean sub-language `BForm` (`a && b` under `is_true`
 stays an atom at first; later done, BoolForm.v); proof-term minimisation
-of theory clauses (done since, section 8.1); the `native_compute` variant; the Nelson-Oppen and
-lia/Zify glue (`src/no.ml`, `NOlia.v`, `ZifyInt.v`).
+of theory clauses (done since, section 8.1); the `native_compute` variant
+(not possible on our switch: `native_compute` is disabled at configure
+time, it falls back to `vm_compute`); the Nelson-Oppen glue (`src/no.ml`,
+`NOlia.v`: done since in its simplest form, section 8.3) and the lia/Zify
+glue (`ZifyInt.v`).
 
 **Numbers and maps: one interface, two instances (done).**  `Num.v`
 states the interface `NUM`: keys with a decidable equality, the
@@ -279,7 +282,7 @@ verified solver runs in the search and in the proof.
 ## 8. Theory features (branch itauto-feat)
 
 The theory side and the tactic, after the first version.  Each part is
-measured on the theory set `bench/thy` (28 goals: the paper's examples,
+measured on the theory set `bench/thy` (45 goals: the paper's examples,
 the goals of itauto's test-suite arith.v that `itp` can state, and
 families of our own; README there); figures in TRIED.md.
 
@@ -299,8 +302,9 @@ opposite order, disjunction first, gave more clauses: TRIED.md).
 itauto keeps all the Bi, except when all of them are decidable, where
 it proves `A1 -> .. -> ~B1 -> .. -> ~Bk -> False` and minimises them as
 premises; our atoms of a theory are not decidable for the solver (only
-bool atoms are), so this waits for decidable atoms through a class
-(feature 4).
+bool atoms are; with 8.4 an atom with an instance is tied to a bool
+atom, but the theory still sees the Prop atom), so the conclusions are
+not minimised that way.
 
 Why it matters: the atoms true at a leaf include the propositional
 decisions taken on the way (in Example 2 of the paper, `p` or `q`); a
@@ -339,3 +343,48 @@ goal is rejected at Qed).
 
 Runs of the solver at tactic time, for k theory clauses: 2k + 1 before,
 k + 1 now.
+
+**8.3 Theory combination (done, simplest scheme).**  itauto's `smt` is
+`itauto (no ZarithThy congruence lia)`: the theory given to the solver
+is itself a combination of lia and congruence (no.ml).  Ours is the same
+shape: `itp_no t1 with t2` (src/No.v, no.elpi) is a theory for `itp`, and
+`itp_smt` is `itp (itp_no lia with congruence)`.  On a leaf clause:
+
+1. t1 or t2 alone, if one of them proves it;
+2. the shared terms: an argument of an arithmetic type under a foreign
+   function (`f (m + n)`: `m + n`), a foreign term under an arithmetic
+   operator or relation (`2 * f n`: `f n`); the arithmetic operators are
+   a fixed list, those of zify on Z and nat (`arith-head`), where itauto
+   asks zify's classes;
+3. while neither proves the goal, an equality `a = b` between two shared
+   terms of the same type, proved by t1 or t2, is added for both, and 1
+   is tried again (itauto, no.ml `no_tacs`).
+
+Differences with itauto: no purification (itauto names each shared
+term by a `set` first, so that congruence and lia see variables): the
+equalities are stated on the terms themselves, which lia treats as
+atoms anyway; every pair is a candidate (no ordering); the equalities
+are not hypotheses of the goal but premises `E1 -> .. -> Ek -> goal` of
+the next call, so the whole combination stays in the context of the
+leaf, and the proof is the last tactic proof applied to the proofs of
+the equalities.  Nothing is trusted: each step is a proof by t1 or t2.
+
+**8.4 Decidable atoms through a class (done).**  itauto marks an atom
+decidable when a type-class instance says so (ReifClasses.v, `DecP0` ..
+`DecP2`); the solver may then split on it and prove it by
+contradiction.  Ours (src/Dec.v, dec.elpi) needs no change of the
+solver or of the table: the class `ItpDec P` gives a boolean
+`itp_decide P` with `reflect P (itp_decide P)`, and a pass `itp_dec`,
+run by `itp` before reading, adds for each atom of the goal and of its
+hypotheses with an instance the fact `(P -> itp_decide P) /\ (itp_decide
+P -> P)`, all of them as one premise of the goal (the same way as the
+boolean operators of BoolForm.v).  A premise, not a hypothesis: the
+theory runs in the context of the goal and would work on it at each
+call.  The booleans `itp_decide P` are left out of the leaves given to
+the theory: the leaf has P itself.  The solver sees `is_true
+(itp_decide P)` as a decidable atom tied to P by two clauses.
+Instances: equality on any eqType (`eqP`), `le`/`lt` on nat (Dec.v);
+equality and the four comparisons on Z (DecZ.v, loaded by the user,
+so that Tactic.v does not depend on ZArith).  An atom whose instance
+search leaves an evar (a variable `p : Prop`) gets no fact.  Not done:
+the `native_compute` variant (section 4), not possible on our switch.

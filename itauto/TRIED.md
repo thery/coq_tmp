@@ -398,3 +398,75 @@ cases6 9 -> 8, others equal; tactic time abs 0.37 -> 0.046 s, max 0.72
 -> 0.27 s, cases6 0.60 -> 0.49 s, others within noise.  Kept (applied
 on top of the one loop): a clause with conclusion False holds whatever
 the positive atoms, so it closes more branches of the search.
+
+## Theory combination: itp_smt = lia and congruence (Nelson-Oppen)
+
+Set: bench/thy, 45 goals (family `no`: 10 goals of itauto's
+no_test_lia.v and 2 of ours), `runs.sh 3`, CPU 9, medians of 3 runs
+(2026-12-26, 19:49); itauto `smt` from the run of 18:40, same set.
+Before: these goals are not provable by `itp lia` nor `itp congruence`.
+
+| goal | clauses | itp_smt tactic | Qed | itauto smt tactic | Qed |
+|------|--------:|------:|------:|------:|------:|
+| no_list | 1 | 0.045 | 0.003 | 0.035 | 0.006 |
+| no_pred | 1 | 0.051 | 0.003 | 0.026 | 0.009 |
+| no_comm | 1 | 0.046 | 0.004 | 0.007 | 0.004 |
+| no_sub | 1 | 0.311 | 0.008 | 0.068 | 0.016 |
+| no_f1 | 1 | 0.054 | 0.204 | 0.037 | 0.009 |
+| no_f2 | 1 | 0.279 | 0.008 | 0.056 | 0.014 |
+| no_f3 | 1 | 0.259 | 0.01 | 0.048 | 0.01 |
+| no_f4 | 1 | 0.263 | 0.007 | 0.067 | 0.015 |
+| no_hg | 1 | 0.392 | 0.005 | 0.066 | 0.011 |
+| no_chain | 1 | 52.296 | 0.533 | 20.127 | 0.031 |
+| no_or | 2 | 0.294 | 0.005 | 0.339 | 0.013 |
+| no_case | 2 | 0.287 | 0.006 | 0.337 | 0.011 |
+
+Kept: the 12 goals are proved.  itp_smt is slower than itauto on 9
+goals (1.3x on no_list to 6.6x on no_comm), slightly faster on no_or
+and no_case (0.29 against 0.34 s), and no_chain takes 52 s (itauto
+20 s; not profiled: each equality of the chain is searched among all
+the pairs of shared terms, by lia then congruence).
+Times near 0.25 s in this table and the next ones partly come from a
+pause of about 0.2 s that each process takes once (it moves between the
+warm-up goal, the timed tactic and the Qed from one build to the next;
+measured on ex1: 0.23 s in the second itp call of a file, 0.02 s in
+the third).
+
+## Decidable atoms through a class (Dec.v, DecZ.v)
+
+Same set and runs (19:49): `itp` alone, and with `PRE` = `From ItautoMC
+Require Export DecZ.` (decidable equality and comparisons on Z).
+
+| goal | itp | itp, DecZ | itauto (ZArithDec by default) |
+|------|----:|----:|----:|
+| em_le | FAIL | 0.035 | 0.006 |
+| em_eq | FAIL | 0.034 | 0.007 |
+| em_nat | 0.033 | 0.033 | FAIL |
+| em_two | FAIL | 0.04 | 0.008 |
+| em_mixed | FAIL | 0.276 | 0.027 |
+
+Kept: 4 goals more with DecZ (excluded middle on Z comparisons and
+equality); em_nat (equality on nat, an eqType) is proved by `itp` alone
+and not by itauto.  Cost on the 40 other goals: the same theory
+clauses except xy (1 -> 0) and no_or (2 -> 3); tactic time ex2 0.037
+-> 0.037, no_hg 0.39 -> 0.43, cases6 0.31 -> 0.46, no_chain 52 -> 53 s;
+on 19 goals the pause above moved into the timed tactic (ex1 0.035 ->
+0.21 s), so their figures with DecZ are not comparable.
+Two versions measured on the way (same set, one run of 3 each): the
+facts as a hypothesis made no_chain 253 s with the booleans
+`itp_decide P` given to the theory in the leaves, 131 s without them,
+53 s as a premise of the goal (kept).
+
+## Theory calls without the Prop hypotheses of the goal (reverted)
+
+itauto clears the hypotheses before it calls the theory (cdcl.ml
+dirty_clear).  Tried: `itp_clear` (clear every Prop hypothesis) before
+`intros; tac` at each theory call.  Measured on single goals of
+bench/thy (45 goals, with `PRE` = DecZ, one run each, CPU 9): no_f2
+0.27 s (0.28 s without clearing in the final run: no gain), cases6 8 ->
+14 theory clauses (0.55 -> 0.73 s), and
+the goal of tests/Suite.v line 46 (arith.v, `~ (x = 0 \/ x = 1) -> y =
+0`) is no longer proved: its leaf has only the atoms x = 1, x = 0, y =
+0, and lia found the rest in the hypotheses (the implication with a
+negated disjunction is kept aside by the solver, not in the leaf).
+Reverted; the theory keeps seeing the hypotheses of the goal.
