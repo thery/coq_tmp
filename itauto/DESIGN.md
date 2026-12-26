@@ -186,14 +186,25 @@ stays an atom at first); proof-term minimisation of the positive literals
 of theory clauses; the `native_compute` variant; the Nelson-Oppen and
 lia/Zify glue (`src/no.ml`, `NOlia.v`, `ZifyInt.v`).
 
-**Machine integers, if speed asks for them.**  The proof of concept uses
-`nat` and `seq`.  The user's `~/git/FourInARow/ssr_int.v` (mathcomp +
-PrimInt63) has what a faster version would need: eqType/countType
-instances for `int`, `to_nat`/`of_nat` lemmas, and `lor` as a monoid with
-big-operator lemmas, so node numbers could be machine integers and
-dependency sets bit masks joined by `lor`.  Cost: it brings back the
-primitive-integer axioms (`Uint63Axioms`), as in itauto, and the file
-needs cleaning.  Not used without a measurement showing the need.
+**Numbers and sets: one interface, three instances (plan approved).**
+The solver uses numbers (atoms, nodes) and sets (units, dependency sets)
+only through a few functions, each with a specification lemma; the
+soundness proof uses only the specifications.  The proof of concept is
+instance 1 (`nat` and `seq`; today these are still used directly in
+`Solver.v`, the interface is cut out of it once the tests pass).
+
+1. `nat` + `seq` (the proof of concept): no axiom.
+2. `N` + Stdlib `MSetPositive`/`FMapPositive`: no axiom.
+3. Machine integers: atoms as `PrimInt63` ints, small sets as bit masks
+   (`lor`, `land`, `lsl`), larger sets as a trie on the int63 bits.  The
+   specification lemmas are proved through `to_nat`, borrowing from the
+   user's `~/git/FourInARow/ssr_int.v` (`to_nat_inj`,
+   `to_nat_lor_exclude`, `land_power2`, ...; the file needs cleaning).
+   The reader checks the sizes (fewer than 2^63 atoms; masks only for
+   sets of fewer than 63 elements).  Cost: the primitive-integer axioms
+   (`Uint63Axioms`) come back, as in itauto.
+
+Each instance is measured on the same tests.
 
 ## 5. How "cleaner" will be judged
 
