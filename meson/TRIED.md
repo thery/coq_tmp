@@ -400,3 +400,21 @@ Newest first. Each figure names the set it was measured on.
 - **Makefile dependency on the generated Elpi files.** The first guess at
   the cause was wrong; the cause is rocqdep: an `Extra Dependency` file
   is found only if its name has no `/` and no `-`.
+
+## Cleaning of meson (branch meson-clean2, 26 December)
+
+Set: incremental make, the 17 tests/*.v, Print Assumptions of the main
+theorems, the failure messages (a file of 13 goals); identical to
+580acda4 after each kept step. No benchmark.
+
+- **The formula `fm` in meson.db with its constants `tt`, `ff`** (as in
+  IMeson.v). Failed to build: in meson.db `tt` overloads the booleans,
+  and Elpi rejects `M = tt` in MesonFO.v (too many types match). Kept
+  with the constants renamed `top`, `bot`.
+- **One predicate for "change the conclusion of a statement and its
+  proof"** (the first clause of `reading`, `concl-part`, `tmod`).
+  Not done: three two-line clauses would become a helper and three
+  wrappers, no simpler to read.
+- Kept: `goal-premises`, `atom-lists`, `decidable-atoms`, `read-fm`,
+  `with-budget`, `search-failed Who`, one `meson_close`, `head-args`
+  and `std.mem` instead of copies, interface comments.

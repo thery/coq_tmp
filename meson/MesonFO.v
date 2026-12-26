@@ -8,7 +8,16 @@
    the lemmas and hypotheses it used (Herbrand's theorem), adds them to
    the context as ordinary hypotheses, proved by applying the lemma to
    the terms found, and the propositional [meson] of Meson.v proves the
-   goal from them, with its checker [meson_dec] or [meson_sound]. *)
+   goal from them, with its checker [meson_dec] or [meson_sound].
+
+   Interface: the tactics [meson tags [l1; ..; ln]] and [rw_meson [l1;
+   ..; ln]] (end of the file).  In order: the lemmas used by the proof
+   terms ([meson_view], [meson_eqb], [meson_eqb_goal], [meson_skolem],
+   [meson_skolem_in]), the other readings of a statement (database
+   [meson.readings]), the Elpi tactics [meson_unfold_goal] and [meson_fo]
+   (Skolemization, the search with unification, the instances and their
+   proofs, equality, the order of the searches), the Ltac notations,
+   [rw_meson]. *)
 
 From elpi Require Import elpi.
 From Stdlib Require Import Classical_Prop.
@@ -264,10 +273,6 @@ sk-open [sk-bind T D R|Rs] Ds Ss K :-
 pred has-sk list skdef, term.
 has-sk Ds T :- std.exists Ds (d\ sigma S\ d = sk-def S _, occurs S T).
 
-pred sk-args term -> list term.
-sk-args (app [_|As]) As :- !.
-sk-args _ [].
-
 % [subst-args D As R]: R is the body of [fun xs => ..] D for the values As.
 pred subst-args term, list term -> term.
 subst-args (fun _ _ F) [A|As] R :- !, subst-args (F A) As R.
@@ -285,7 +290,7 @@ subst-args D [] D.
 pred split-term list skdef, list (pred), list (pair term term), list (pair term term),
   term -> term.
 split-term Ds Ctx Os Ps G T :-
-  std.mem Os (pr O A), sk-args O As, not (std.exists [A|As] (has-sk Ds)),
+  std.mem Os (pr O A), head-args O As, not (std.exists [A|As] (has-sk Ds)),
   (A = prod N Ty Q ; unfold-prod A (prod N Ty Q)), !,
   std.filter Os (o\ sigma O1\ o = pr O1 _, not (O1 == O)) Os1,
   P = fun N Ty Q,

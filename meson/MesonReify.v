@@ -1,8 +1,22 @@
-(* The Elpi database [meson.db] of [meson], [meson [..]] (MesonFO.v) and
-   [imeson] (IMeson.v): tags, reification, clausal form, model
-   elimination, decidable atoms.  Nothing in this file is trusted.  No
-   axiom is loaded here (see MesonCore.v): [imeson] must not load
-   [Classical_Prop]. *)
+(* The Elpi database [meson.db] of [meson], [meson [..]] (MesonFO.v),
+   [imeson] (IMeson.v) and [imeson_conn] (IMesonConn.v): tags,
+   reification, clausal form, model elimination, decidable atoms.  Nothing
+   in this file is trusted.  No axiom is loaded here (see MesonCore.v):
+   [imeson] must not load [Classical_Prop].
+
+   Interface, the main predicates the tactics use:
+   - the tags: [with-tags], and the settings it gives: [views-on],
+     [conv-unify], [eq-on], [term-size-limit], [unfold-ok];
+   - the goal: [goal-premises], [reify-goal], [atom-lists], [reify],
+     [connective], [clausal-form], [unfold-head], [unfold-connective],
+     [beta], [with-shared], [shared-modes];
+   - the search: [clause-rules], [search], [cache-by-budget]; [refute]
+     and [extension] are extended by MesonFO.v (unification);
+   - the budget: [step], [with-budget], [search-failed], [quiet-failure];
+   - the decidable atoms: [dec-witness], [all-dec], [decidable-atoms];
+   - Rocq terms: [nat], [int], [list], [rocq-seq], and [read-fm] (the
+     formula of [MesonLJ.flat]);
+   - the Ltac [meson_close]. *)
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrbool seq.
@@ -251,9 +265,12 @@ heads-of _ (prod N T F) C0 C :- !, @pi-decl N T x\ heads-of ff (F x) C0 C.
 heads-of B T C0 C :- head-const T H, not (std.mem! C0 H), unfold-connective B T _, !, C = [H|C0].
 heads-of _ _ C C.
 
-% [prop-hyps Ctx Hs]: the hypotheses of Ctx in Prop (proofs and statements).
-pred prop-hyps list (pred) -> list (pair term term).
-prop-hyps Ctx Hs :- std.map-filter Ctx (d\ h\ sigma X T\ d = decl X _ T, is-prop T, h = pr X T) Hs.
+% [goal-premises Ctx G P Xs Ts]: P is the goal G with the hypotheses of
+% Ctx in Prop as premises, Xs their proofs and Ts their statements.
+pred goal-premises list (pred), term -> term, list term, list term.
+goal-premises Ctx G P Xs Ts :-
+  std.map-filter {std.rev Ctx} (d\ h\ sigma X T\ d = decl X _ T, is-prop T, h = pr X T) Hs,
+  std.unzip Hs Xs Ts, std.fold-right Ts G (t\ g\ p\ p = prod `_` t (_\ g)) P.
 
 pred nat int -> term.
 nat 0 {{ O }} :- !.
@@ -440,16 +457,26 @@ pred quiet-failure.
 
 pred search list (pred), (pred tab) -> tab.
 search Rules Ok T :-
-  budget-init L,
-  if ([budget-limit L|Rules] ==> deepen 0 Ok T) true (budget-limit L ==> search-failed).
+  with-budget (Rules ==> deepen 0 Ok T)
+    (search-failed "meson" (max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M)).
 
-pred search-failed.
-search-failed :- quiet-failure, !, fail.
-search-failed :- deadline D, gettimeofday T, T > D, !, coq.ltac.fail _ "meson: time limit reached".
-search-failed :- new_int N, budget-limit L, N > L, !,
+% [with-budget P Fail]: P with the budget of the tags ([budget-limit]); if
+% P fails, Fail, with the same budget (so that [search-failed] can tell
+% whether it is used up).
+pred with-budget (pred), (pred).
+with-budget P Fail :- budget-init L, if (budget-limit L ==> P) true (budget-limit L ==> Fail).
+
+% [search-failed Who NoProof]: the tactic Who fails, because of the time
+% limit, of the budget, or else with NoProof (its message); under
+% [quiet-failure] the predicate fails, with no message.
+pred search-failed string, (pred).
+search-failed _ _ :- quiet-failure, !, fail.
+search-failed Who _ :- deadline D, gettimeofday T, T > D, !,
+  Msg is Who ^ ": time limit reached", coq.ltac.fail _ Msg.
+search-failed Who _ :- new_int N, budget-limit L, N > L, !,
   the-settings (settings _ _ _ _ B _),
-  coq.ltac.fail _ "meson: search budget exhausted, budget" B.
-search-failed :- max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M.
+  Msg is Who ^ ": search budget exhausted, budget", coq.ltac.fail _ Msg B.
+search-failed _ NoProof :- NoProof.
 
 
 pred rocq-seq term, list term -> term.
@@ -460,10 +487,12 @@ rocq-seq T L S :- std.fold-right L {{ @nil lp:T }} (a\ l\ r\ r = {{ @cons lp:T l
 % (propositions, booleans), Env and Benv their Rocq lists.
 pred reify-goal list (pred), term -> term, term, term, list term, list term, list term.
 reify-goal Ctx G F Env Benv Ps Bs Xs :-
-  prop-hyps {std.rev Ctx} Hs, std.unzip Hs Xs Ts,
-  std.fold-right Ts G (t\ g\ p\ p = prod `_` t (_\ g)) P,
-  reify ff P (pr [] []) F (pr Ps Bs),
-  rocq-seq {{ Prop }} Ps Env, rocq-seq {{ bool }} Bs Benv.
+  goal-premises Ctx G P Xs _, reify ff P (pr [] []) F (pr Ps Bs), atom-lists Ps Bs Env Benv.
+
+% [atom-lists Ps Bs Env Benv]: Env and Benv are the Rocq lists of the atoms
+% Ps (propositions) and Bs (booleans), the environments of [MesonCore.fsem].
+pred atom-lists list term, list term -> term, term.
+atom-lists Ps Bs Env Benv :- rocq-seq {{ Prop }} Ps Env, rocq-seq {{ bool }} Bs Benv.
 
 % [dec-witness P W]: W is a proof of [P \/ ~ P] given by an instance of
 % [MesonDec P] (type class resolution); fails when there is none.
@@ -484,4 +513,34 @@ pred all-dec list term -> term.
 all-dec [] {{ I }}.
 all-dec [W|Ws] {{ conj lp:W lp:C }} :- all-dec Ws C.
 
+% [decidable-atoms Ps Bs Ks DsT W]: Ks are the codes of the decidable atoms
+% among Ps (propositions) and Bs (booleans, read as [is_true b]), DsT
+% their Rocq list and W the proof of [all_dec] for them.
+pred decidable-atoms list term, list term -> list int, term, term.
+decidable-atoms Ps Bs Ks DsT W :-
+  dec-atoms 0 Ps PKs PWs,
+  dec-atoms 1 {std.map Bs (b\ t\ t = {{ is_true lp:b }})} BKs BWs,
+  std.append PKs BKs Ks, std.append PWs BWs Ws, all-dec Ws W,
+  std.map Ks nat KTs, rocq-seq {{ nat }} KTs DsT.
+
+% Formulas read back from [MesonLJ.flat false f] by imeson and imeson_conn:
+% atoms as their codes ([MesonCore.atom]), no [FBool].
+data fm.
+symb at : int -> fm.
+symb top, bot : fm.
+symb and, or, imp : fm -> fm -> fm.
+
+pred read-fm term -> fm.
+read-fm {{ FAtom lp:N }} (at K) :- int N K.
+read-fm {{ FTop }} top.
+read-fm {{ FBot }} bot.
+read-fm {{ FAnd lp:A lp:B }} (and FA FB) :- read-fm A FA, read-fm B FB.
+read-fm {{ FOr lp:A lp:B }} (or FA FB) :- read-fm A FA, read-fm B FB.
+read-fm {{ FImp lp:A lp:B }} (imp FA FB) :- read-fm A FA, read-fm B FB.
+
 }}.
+
+(* [meson_close m]: the end of the tactics meson, imeson, imeson_conn:
+   the Elpi tactic [m] applies a soundness theorem to the goal, whose
+   premise, a boolean check equal to [true], is then computed. *)
+Ltac meson_close m := intros; m; vm_compute; reflexivity.

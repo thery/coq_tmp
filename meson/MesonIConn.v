@@ -48,7 +48,11 @@
    and the path above), the child of a beta node that the path does not
    take is not realised, and a fact closes a literal of the opposite value
    in a world above (forced) or below (not forced).  No
-   admissibility condition (occurs check) is used. *)
+   admissibility condition (occurs check) is used.
+
+   Interface: the checkers [icheck] (used by IMesonConn.v) and [icheckp]
+   (with the positions [rs], used by nanoi through IPCFmp.v) and their
+   theorems [icheck_sound], [icheckp_sound] (finite Kripke models). *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq fintype.
 From Meson Require Import MesonCore MesonNC.
@@ -77,6 +81,8 @@ Definition look (s : subst) (q : pos) : gstr :=
 Definition key (q : pos) (g : gstr) : seq (option bool) :=
   map Some q ++ None :: flatten [seq rcons (map Some c) None | c <- g].
 
+(* Cut at the first [None]: [a ++ None :: r = b ++ None :: r'], with no
+   [None] in [a] and [b], gives [a = b] and [r = r']. *)
 Lemma cat_none_inj (a b r r' : seq (option bool)) :
   None \notin a -> None \notin b -> a ++ None :: r = b ++ None :: r' -> a = b /\ r = r'.
 Proof.
@@ -88,9 +94,11 @@ rewrite !inE => /norP[_ Ha] /norP[_ Hb] [-> /(IH _ Ha Hb) [-> ->]].
 by [].
 Qed.
 
+(* [map Some q] has no [None]. *)
 Lemma none_map (q : pos) : None \notin map Some q.
 Proof. by elim: q. Qed.
 
+(* [key] is injective. *)
 Lemma key_inj q g q' g' : key q g = key q' g' -> q = q' /\ g = g'.
 Proof.
 rewrite /key => /(cat_none_inj (none_map _) (none_map _)) [/(inj_map (@Some_inj _)) -> H].
@@ -120,6 +128,7 @@ Fixpoint tins (t : trie) (k : seq (option bool)) :=
   | Some true :: k => TNode b tn tf (tins tu k)
   end.
 
+(* The trie [tins t k] holds [k] and the keys of [t]. *)
 Lemma tmem_ins t k k' : tmem (tins t k) k' = (k' == k) || tmem t k'.
 Proof.
 elim: k t k' => [|o k IH] t [|o' k'] /=.
@@ -339,6 +348,7 @@ Definition icheck f t := icheckp f [::] t.
 
 (* Ground prefixes. *)
 
+(* The ground prefix of [rcons x d] adds the segment of the node at [pre ++ x]. *)
 Lemma gpw_rcons n s pre x d : gpw n s pre (rcons x d) = gpw n s pre x ++ seg n s (pre ++ x).
 Proof. by elim: x pre => [|e x IH] pre /=; rewrite ?cats0 // IH catA -cat_rcons. Qed.
 
@@ -361,6 +371,7 @@ rewrite Hm /= {Hm}; case: d.
 by case: c0 => [[] []] //= ? [-> ->].
 Qed.
 
+(* A value given at [q] does not change the value of a shorter position. *)
 Lemma look_cons s q t r : size r < size q -> look ((q, t) :: s) r = look s r.
 Proof. by move=> Hr; rewrite /look /=; case: eqP => // Eq; move: Hr; rewrite Eq ltnn. Qed.
 
@@ -399,12 +410,14 @@ Definition fw (c : pos) w :=
 (* The world of a ground prefix. *)
 Definition wd (g : gstr) := foldl (fun w c => fw c w) w0 g.
 
+(* [fw c w] is a world above [w]. *)
 Lemma le_fw c w : le w (fw c w).
 Proof.
 rewrite /fw; case: (sub n c) => [[[] [|||||a b|]]|] //.
 by case: pickP => // w' /andP[/andP[]].
 Qed.
 
+(* A longer ground prefix gives a world above. *)
 Lemma le_wd_cat g h : le (wd g) (wd (g ++ h)).
 Proof.
 rewrite /wd foldl_cat; elim: h (foldl _ w0 g) => //= c h IH w.
@@ -425,18 +438,22 @@ Fixpoint onw s pre x := if x is d :: x then stepK s pre d && onw s (rcons pre d)
 
 Definition onK s x := onw s [::] x.
 
+(* [rcons x d] is on the path when [x] is and the step [d] at [pre ++ x] is. *)
 Lemma onw_rcons s pre x d : onw s pre (rcons x d) = onw s pre x && stepK s (pre ++ x) d.
 Proof.
 elim: x pre => [|e x IH] pre /=; first by rewrite cats0 andbT.
 by rewrite IH andbA -cat_rcons.
 Qed.
 
+(* The same from the root. *)
 Lemma onK_rcons s x d : onK s (rcons x d) = onK s x && stepK s x d.
 Proof. by rewrite /onK onw_rcons. Qed.
 
+(* A prefix of a position on the path is on the path. *)
 Lemma onw_cat s pre x y : onw s pre (x ++ y) -> onw s pre x.
 Proof. by elim: x pre => //= d x IH pre /andP[-> /IH]. Qed.
 
+(* The path only reads the values of the positions above it. *)
 Lemma onw_ext s s' pre x :
   (forall r, size r < size (pre ++ x) -> look s r = look s' r) ->
   onw s pre x = onw s' pre x.
@@ -514,6 +531,8 @@ move=> Ex /negbTE Hrs; rewrite onK_rcons /stepK Ex Hrs /gpre !gpw_rcons /=.
 by case/andP => _ /eqP <-.
 Qed.
 
+(* At a beta node of [rs], the path takes the first child only when the
+   second is not realised. *)
 Lemma onK_first s x c0 c1 : kind_at n x = KBeta c0 c1 -> x \in rs ->
   onK s (rcons x false) -> ~~ realised c1 (wd (gpre n s (rcons x true))).
 Proof.
@@ -526,12 +545,15 @@ Qed.
 Definition trie_ok (t : trie) := forall q g, tmem t (key q g) ->
   exists sx, exists2 x, pref q x & gpre n sx q = g /\ onK sx x.
 
+(* The empty trie holds no key. *)
 Lemma tmem_leaf k : tmem TLeaf k = false.
 Proof. by elim: k. Qed.
 
+(* The empty trie is correct. *)
 Lemma trie_ok_leaf : trie_ok TLeaf.
 Proof. by move=> q g; rewrite tmem_leaf. Qed.
 
+(* [rcons pre d] is a prefix of [pre ++ d :: x]. *)
 Lemma pref_rcons_cat pre d x : pref (rcons pre d) (pre ++ d :: x).
 Proof. by rewrite /pref -cat_rcons take_size_cat. Qed.
 
@@ -547,6 +569,7 @@ rewrite tmem_ins => /orP[/eqP /key_inj [-> ->]|]; last by left.
 by right; split; [apply: pref_rcons_cat | rewrite Hg'].
 Qed.
 
+(* Adding a literal of the path keeps the trie correct. *)
 Lemma trie_ok_lit t s x : trie_ok t -> onK s x -> trie_ok (tlit n t s [::] [::] x).
 Proof.
 move=> Ht Hx q g /(@tlit_mem _ _ _ _ _ _ _ (erefl : [::] = gpre n s [::])) [/Ht //|[Hq Hg]].
@@ -592,9 +615,11 @@ Qed.
 (* The facts hold in the model. *)
 Definition facts_ok (fs : seq fact) := all (fun f => val f.1.1 (wd f.1.2) == f.2) fs.
 
+(* The facts of a concatenation hold when those of both parts hold. *)
 Lemma facts_ok_cat fs gs : facts_ok (fs ++ gs) = facts_ok fs && facts_ok gs.
 Proof. exact: all_cat. Qed.
 
+(* A ground prefix extended by [gpref] gives a world above. *)
 Lemma le_wd_gpref g h : gpref g h -> le (wd g) (wd h).
 Proof.
 move=> /eqP Hg; have := le_wd_cat (take (size g) h) (drop (size g) h).
