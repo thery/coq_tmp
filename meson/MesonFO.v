@@ -815,34 +815,49 @@ prove Ctx G Hs N SSs T :-
 % search fail quietly.
 %
 % The preprocessor (prep/, as for nano; the only place where meson calls
-% it): the problem as given first, then, only if meson finds no proof of
-% it, the slices of [prep-problems] that differ from it: the goal with
-% its definitions of formulas unfolded and the lemmas with type
-% parameters replaced by their instances, then the same with the helper
-% facts of the booleans and the equations of the definitions
-% (prep/ho.elpi), tried by [prep-first-slice].  A lemma without instance
-% is kept as it is ([prep-mono-keep]).  The hypotheses of the context are
-% not preprocessed.  Tag [noprep]: the problem as given only.
+% it) gives, from the problem as given, the slices of [prep-problems]
+% that differ from it: the goal with its definitions of formulas unfolded
+% and the lemmas with type parameters replaced by their instances, then
+% the same with the helper facts of the booleans and the equations of the
+% definitions (prep/ho.elpi), tried in order by [prep-first-slice].  A
+% lemma without instance is kept as it is ([prep-mono-keep]).  The
+% hypotheses of the context are not preprocessed.  When it is called is
+% the tag [prep M] ([prep-mode], MesonReify.v).
 solve (goal _ _ G _ Args as Goal) GL :-
-  with-tags Args (std.map Lemmas (a\ h\ a = trm h) Hs, meson-prep Args G Hs Goal GL) Lemmas.
+  with-tags Args (std.map Lemmas (a\ h\ a = trm h) Hs, prep-now M,
+                  meson-prep M G Hs Goal GL) Lemmas.
 
 % On a slice that is not the last one ([prep-soft], prep/ho.elpi), the
 % searches fail quietly.
 quiet-failure :- prep-soft.
 
-% [meson-prep Args G Hs Goal GL]: Goal proved from the problem of goal G
-% and lemmas Hs, else from the slices of the preprocessor.  When these
-% add nothing, the problem as given is tried again, for its failure
-% message.
-pred meson-prep list argument, term, list term, goal -> list sealed-goal.
-meson-prep Args G Hs Goal GL :- std.mem! Args (str "noprep"), !,
-  meson-slice (prep-slice G Hs []) Goal GL.
-meson-prep _ G Hs Goal GL :- (prep-soft => meson-slice (prep-slice G Hs []) Goal GL), !.
-meson-prep _ G Hs Goal GL :-
-  (prep-mono-keep => prep-problems "meson:" G Hs Ss0),
-  std.filter Ss0 (s\ not (sigma G1 Hs1\ s = prep-slice G1 Hs1 _, G1 == G, Hs1 == Hs)) Ss,
+% [prep-now M]: the mode of the preprocessor for this call: [last] is
+% [never] in an early attempt of the tactic, [fallback] otherwise.
+pred prep-now o:string.
+prep-now M :- prep-mode M0, !,
+  if (M0 = "last") (if early-attempt (M = "never") (M = "fallback")) (M = M0).
+
+% [meson-prep M G Hs Goal GL]: Goal proved from the problem of goal G and
+% lemmas Hs ([never]); from it, else from the slices of the preprocessor
+% ([fallback]); from it then the slices, computed before the first
+% search ([first]).  When the slices add nothing, the problem as given is
+% tried again, for its failure message.
+pred meson-prep string, term, list term, goal -> list sealed-goal.
+meson-prep "never" G Hs Goal GL :- meson-slice (prep-slice G Hs []) Goal GL.
+meson-prep "first" G Hs Goal GL :- meson-prep-slices G Hs Ss,
+  prep-first-slice [prep-slice G Hs []|Ss] (s\ meson-slice s Goal GL).
+meson-prep "fallback" G Hs Goal GL :-
+  (prep-soft => meson-slice (prep-slice G Hs []) Goal GL), !.
+meson-prep "fallback" G Hs Goal GL :- meson-prep-slices G Hs Ss,
   if (Ss = []) (Ss1 = [prep-slice G Hs []]) (Ss1 = Ss),
   prep-first-slice Ss1 (s\ meson-slice s Goal GL).
+
+% [meson-prep-slices G Hs Ss]: the slices of the preprocessor that differ
+% from the problem of goal G and lemmas Hs.
+pred meson-prep-slices term, list term -> list prep-slice.
+meson-prep-slices G Hs Ss :-
+  (prep-mono-keep => prep-problems "meson:" G Hs Ss0),
+  std.filter Ss0 (s\ not (sigma G1 Hs1\ s = prep-slice G1 Hs1 _, G1 == G, Hs1 == Hs)) Ss.
 
 % [meson-slice S Goal GL]: Goal proved with the lemmas of the slice S,
 % read as its goal G1 (convertible to the goal of Goal: the proof term is
@@ -1034,13 +1049,15 @@ Tactic Notation "meson" ident_list(t) integer(n) ident_list(t2) integer(n2) iden
     ltac:(elpi meson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
       ltac_int:(n2) ltac_string_list:(t3)).
 
-(* [rw_meson [l1; ..; ln]]: HOL Light's REWRITE then MESON.  The given
+(* [rw_meson tags [l1; ..; ln]]: HOL Light's REWRITE then MESON.  The given
    lemmas whose conclusion (after their variables and premises) is an
    equation [a = b], not permutative, rewrite the goal left to right
    ([rw_meson_rewrite]); [meson [l1; ..; ln]] is then called on the goal
    and on the side goals of the conditional equations (with all the
-   lemmas).  Before, [meson [l1; ..; ln]] is tried on the goal as it is:
-   rw_meson proves all that meson proves. *)
+   lemmas).  Before, [meson [l1; ..; ln]] is tried on the goal as it is,
+   as an early attempt (tag [early]: with the default [prep last], without
+   the preprocessor): rw_meson proves all that [meson noprep [..]] proves.
+   The tags are given to each call of meson. *)
 Ltac rw_meson_rw1 l := rewrite l.
 
 Elpi Tactic rw_meson_rewrite.
@@ -1087,10 +1104,11 @@ goal-string G S :- coq.ltac.open (g\ gl\ sigma T\ g = goal _ _ T _ _, coq.term->
 
 }}.
 
-Ltac rw_meson_go f :=
-  meson_go ltac:(elpi meson_unfold_goal) f ltac:(elpi meson).
-Tactic Notation "rw_meson" "[" constr_list_sep(ls, ";") "]" :=
+Ltac rw_meson_go t f :=
+  meson_go ltac:(elpi meson_unfold_goal ltac_string_list:(t)) f
+    ltac:(elpi meson ltac_string_list:(t)).
+Tactic Notation "rw_meson" ident_list(t) "[" constr_list_sep(ls, ";") "]" :=
   intros;
-  first [ rw_meson_go ltac:(elpi meson_fo ltac_term_list:(ls))
+  first [ rw_meson_go t ltac:(elpi meson_fo ltac_string_list:(t) early ltac_term_list:(ls))
         | elpi rw_meson_rewrite ltac_term_list:(ls);
-          solve [done | rw_meson_go ltac:(elpi meson_fo ltac_term_list:(ls))] ].
+          solve [done | rw_meson_go t ltac:(elpi meson_fo ltac_string_list:(t) ltac_term_list:(ls))] ].

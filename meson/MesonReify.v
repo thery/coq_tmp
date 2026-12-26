@@ -12,8 +12,9 @@ From Meson Require Export MesonCore MesonDec.
    [nounfold] (no constant unfolded to expose a product; [unfold c1 .. cn]:
    only these), [noviews] ([reflect P b] not read as [P <-> b]), [noconv]
    (atoms compared up to α, not by Rocq's unification), [noeq] (in
-   [meson [..]], no second search with the equality axioms), [noprep] (in
-   [meson [..]], no preprocessor: the problem as given only, prep/), [budget N]
+   [meson [..]], no second search with the equality axioms), [prep M]
+   (in [meson [..]], when the preprocessor prep/ is called: [never],
+   [fallback], [last] (default), [first]; [noprep] is [prep never]), [budget N]
    (the inference steps of a search, default 5000; Rocq's [timeout] can be
    lost inside Rocq's unification), [size N] (in [meson [..]], an atom
    with more than N nodes is not refuted, default 2000), [time N] (the
@@ -47,8 +48,6 @@ read-tags [str "noconv"|As] (settings U V _ E B Z) S R :- !,
   read-tags As (settings U V ff E B Z) S R.
 read-tags [str "noeq"|As] (settings U V C _ B Z) S R :- !,
   read-tags As (settings U V C ff B Z) S R.
-% [noprep]: [meson [..]] without the preprocessor (read in MesonFO.v).
-read-tags [str "noprep"|As] S0 S R :- !, read-tags As S0 S R.
 read-tags [str "budget", int B|As] (settings U V C E _ Z) S R :- !,
   read-tags As (settings U V C E B Z) S R.
 read-tags [str "size", int Z|As] (settings U V C E B _) S R :- !,
@@ -59,7 +58,7 @@ read-tags As S S As.
 % [unfold-names Args Cs Rest]: the constants named after the tag [unfold].
 pred unfold-names list argument -> list constant, list argument.
 unfold-names [str N|As] [C|Cs] R :-
-  not (std.mem! ["nounfold", "unfold", "noviews", "noconv", "noeq", "noprep", "budget", "size", "time"] N), !,
+  not (std.mem! ["nounfold", "unfold", "noviews", "noconv", "noeq", "noprep", "prep", "early", "budget", "size", "time"] N), !,
   if (coq.locate N (const C)) true (coq.ltac.fail _ "meson: unfold:" N "is not a constant"),
   unfold-names As Cs R.
 unfold-names As [] As.
@@ -68,15 +67,37 @@ unfold-names As [] As.
 % (by default, everything on, a budget of 5000 and a term size of 2000),
 % Rest the other arguments.
 pred with-tags list argument, (pred) -> list argument.
-with-tags Args P Rest :- time-tag Args Args1 Ds,
+with-tags Args P Rest :- fact-tags Args Args1 Ds,
   read-tags Args1 (settings unfold-all tt tt tt 5000 2000) S Rest, [the-settings S|Ds] ==> P.
 
-% [time-tag Args Args1 Ds]: Args1 is Args without the tag [time N], and Ds
-% is [deadline D] for the time D, N seconds from now, when it is given.
-pred time-tag list argument -> list argument, list (pred).
-time-tag [str "time", int N|As] As [deadline D] :- !, gettimeofday T, D is T + int_to_real N.
-time-tag [A|As] [A|Bs] Ds :- !, time-tag As Bs Ds.
-time-tag [] [] [].
+% [fact-tags Args Args1 Ds]: Args1 is Args without the tags read as facts
+% Ds: [time N] ([deadline D], D the time N seconds from now), [prep M]
+% and [noprep], that is [prep never] ([prep-mode M]), [early]
+% ([early-attempt]).
+pred fact-tags list argument -> list argument, list (pred).
+fact-tags [str "time", int N|As] Bs [deadline D|Ds] :- !,
+  gettimeofday T, D is T + int_to_real N, fact-tags As Bs Ds.
+fact-tags [str "prep", str M|As] Bs [prep-mode M|Ds] :-
+  std.mem! ["never", "fallback", "last", "first"] M, !, fact-tags As Bs Ds.
+fact-tags [str "prep"|_] _ _ :- !,
+  coq.ltac.fail _ "meson: prep: give one of never, fallback, last, first".
+fact-tags [str "noprep"|As] Bs [prep-mode "never"|Ds] :- !, fact-tags As Bs Ds.
+fact-tags [str "early"|As] Bs [early-attempt|Ds] :- !, fact-tags As Bs Ds.
+fact-tags [A|As] [A|Bs] Ds :- !, fact-tags As Bs Ds.
+fact-tags [] [] [].
+
+% [prep-mode M]: when [meson [..]] calls the preprocessor (prep/, read
+% in MesonFO.v; tag [prep M]): [never]; [fallback], at each call, only
+% after the problem as given fails; [first], at each call, before the
+% first search; [last] (the default), as [fallback] in the last attempt
+% of a tactic, as [never] in an earlier attempt (tag [early]: the first
+% attempt of [rw_meson], on the goal not rewritten).
+pred prep-mode o:string.
+prep-mode "last".
+
+% [early-attempt]: the call is not the last attempt of the tactic (tag
+% [early]).
+pred early-attempt.
 
 % [deadline D]: the searches fail after the time D (tag [time N]): Rocq's
 % [timeout] is lost when it fires inside Rocq's unification (a catch-all

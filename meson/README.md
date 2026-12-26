@@ -197,9 +197,11 @@ and last one with Brand's method (tag `noeq`, below; Design,
 Equality). More examples, one per mechanism, are in
 `bench/FOExamples.v`.
 
-`rw_meson [lem1; ...; lemn]` is HOL Light's `REWRITE` then `MESON`. It
-first tries `meson [lem1; ...; lemn]` on the goal as it is, so that it
-proves all that `meson` proves. If this fails, the
+`rw_meson [lem1; ...; lemn]` is HOL Light's `REWRITE` then `MESON` (it takes
+the tags of `meson [..]`, given to each call of meson). It
+first tries `meson [lem1; ...; lemn]` on the goal as it is, by default
+without the preprocessor (tag `prep`, below), so that it
+proves all that `meson noprep [..]` proves. If this fails, the
 given lemmas whose conclusion, after their variables and premises (and
 unfolding), is an equation `a = b` rewrite the goal from left to right,
 in at most 5 rounds of one `rewrite` per equation, stopping when a round
@@ -227,13 +229,16 @@ written after `meson` and before the lemma list (read by `read-tags` in
 | `noviews` | `reflect P b` not read as `P <-> b` | views on |
 | `noconv` | atoms compared up to α (syntactic comparison) | Rocq's unification |
 | `noeq` | no search with equality (Brand's method, equality axioms) | searches with equality, when `=` occurs |
-| `noprep` | in `meson [..]`, the problem as given only, no preprocessor | the problem as given, then, if no proof is found, the preprocessed problems ([MESON-PREP.md](MESON-PREP.md)) |
+| `prep M` | in `meson [..]`, when the preprocessor is called ([MESON-PREP.md](MESON-PREP.md)): `never`; `fallback`: at each call, only if the problem as given fails; `first`: at each call, before the first search; `last`: as `fallback` in the last attempt of a tactic, as `never` in an earlier one (the first attempt of `rw_meson`, tag `early`) | `last` |
+| `noprep` | `prep never`: the problem as given only | |
+| `early` | the call is an early attempt of a tactic (set by `rw_meson` on its first attempt) | the last attempt |
 | `budget N` | N inference steps | 5000 |
 | `size N` | atoms of more than N nodes not refuted | 2000 |
 | `time N` | the searches fail after N seconds (Rocq's `timeout` can be lost, bench/BOOSTFIX.md) | no limit |
 
 For example `meson nounfold noconv [lem1; lem2].`, `meson budget 10 size
-500 []` or, at level 1, `meson budget 100.` (level 1 uses only `noconv`
+500 []`, `rw_meson prep fallback [addn0; muln1]` or, at level 1, `meson
+budget 100.` (level 1 uses only `noconv`
 and `budget`). There is no global option. None of these is trusted:
 they only change what the search sees, and Rocq checks the result. No
 constant of a library is named in the code. Turning the mechanisms off is

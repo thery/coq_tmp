@@ -20,3 +20,17 @@ Print Assumptions prep_rot0.
 Lemma prep_has_cons (T : Type) (a : pred T) (x : T) (s : seq T) : a x -> has a (x :: s).
 Proof. Fail meson noprep []. meson []. Qed.
 Print Assumptions prep_has_cons.
+
+(* When the preprocessor is called (tag [prep M], default [last]): with
+   [never] as with [noprep]; [early] (an early attempt) under [last] is
+   [never]; [fallback] and [first] call it.  A wrong mode is an error. *)
+Lemma prep_modes (x y : nat) : x == y -> y == x.
+Proof.
+Fail meson prep never [].
+Fail meson early [].
+Fail meson prep wrong [].
+meson prep first [].
+Qed.
+
+Lemma prep_modes2 (x y : nat) : x == y -> y == x.
+Proof. meson early prep fallback []. Qed.

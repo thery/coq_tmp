@@ -6,13 +6,16 @@ and nanoi (README, "The preprocessor (prep/)").
 ## Where
 
 One place: the `solve` clause of the Elpi tactic `meson_fo` in
-[MesonFO.v](MesonFO.v), with its two helpers `meson-prep` and
+[MesonFO.v](MesonFO.v), with its helpers `prep-now`, `meson-prep`,
+`meson-prep-slices` and
 `meson-slice`. It calls `prep-problems` and `prep-first-slice` of
 [prep/ho.elpi](prep/ho.elpi), the entry point that nano, nanoi and
 nanoi_kripke call; on a slice that is not the last one (`prep-soft`)
 meson's searches fail quietly (`quiet-failure :- prep-soft`).
 
 ## Order of the problems
+
+With the default `prep last` (and with `prep fallback`):
 
 1. The problem as given: the goal and the lemmas as written. This is
    exactly the search meson made before, so every goal meson proved is
@@ -28,8 +31,29 @@ meson's searches fail quietly (`quiet-failure :- prep-soft`).
    slice differs from the problem as given, that problem is tried again
    for its message).
 
-The tag `noprep` keeps only the problem as given (the old behaviour,
-for measurements). The tag `mono` is gone: its search is the first slice.
+## When: the tag `prep M`
+
+A failing call pays for the preprocessor and its slices. A tactic that
+makes several attempts, as `rw_meson` (meson on the goal as given, then
+on the goal rewritten), would pay it at each attempt. The tag `prep M`
+(fact `prep-mode`, MesonReify.v; read by `prep-now` in MesonFO.v) says
+when the preprocessor is called:
+
+| `M` | preprocessor |
+|---|---|
+| `never` (also the tag `noprep`) | never: the problem as given only |
+| `fallback` | at each call, only after the problem as given fails |
+| `first` | at each call, before the first search (the problem as given is then tried first, then the slices) |
+| `last` (default) | as `fallback` in the last attempt of a tactic, as `never` in an earlier one |
+
+An earlier attempt is marked by the tag `early`, which `rw_meson` gives
+to its first attempt. For `meson [..]` alone, every call is a last
+attempt: `last` is `fallback`. For example `rw_meson [addn0; muln1;
+addnC]` tries the goal as given without the preprocessor, rewrites it,
+then calls meson with the preprocessor if needed; `rw_meson prep
+fallback [..]` calls it in both attempts.
+
+The tag `mono` is gone: its search is the first slice.
 
 ## Which steps, and why
 
