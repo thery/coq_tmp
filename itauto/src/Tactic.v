@@ -13,6 +13,15 @@ From ItautoMC Require Import Form Lit Solver.
 (* A clause of a leaf, to be proved by the theory. *)
 Definition itp_clause (P : Prop) := P.
 
+(* The goal F, to be proved as node N of table T ([solve_sound]); a marker
+   so that the final check of F against the meaning of the table is done
+   by the virtual machine, not by the default conversion (which recomputes
+   shared nodes). *)
+Definition itp_goal (E : seq Prop) (BE : seq bool) (T : seq node) (N : nat) (F : Prop) := F.
+
+Lemma itp_use E BE T N F : itp_goal E BE T N F -> F.
+Proof. by []. Qed.
+
 Elpi Tactic itp.
 Elpi Accumulate lp:{{
 
@@ -35,17 +44,17 @@ seqnat [I|Is] {{ @cons nat lp:T lp:Ts }} :- nat->term I T, seqnat Is Ts.
 % [add K L S0 I S]: I is the number of K in the association list L of S0
 % (added when new).
 pred add-node i:term, i:st, o:int, o:st.
-add-node N (st A NA B NB Ns NN as S) I S :- std.lookup Ns N I, !.
+add-node N (st _ _ _ _ Ns _ as S) I S :- std.lookup Ns N I, !.
 add-node N (st A NA B NB Ns NN) NN (st A NA B NB [pr N NN|Ns] NN1) :- NN1 is NN + 1.
 
 pred add-atom i:term, i:st, o:int, o:st.
-add-atom T (st A NA B NB Ns NN as S) I S1 :- std.lookup A T K, !,
+add-atom T (st A _ _ _ _ _ as S) I S1 :- std.lookup A T K, !,
   nat->term K KT, add-node {{ NAt lp:KT }} S I S1.
 add-atom T (st A NA B NB Ns NN) I S1 :- NA1 is NA + 1, nat->term NA KT,
   add-node {{ NAt lp:KT }} (st [pr T NA|A] NA1 B NB Ns NN) I S1.
 
 pred add-batom i:term, i:st, o:int, o:st.
-add-batom T (st A NA B NB Ns NN as S) I S1 :- std.lookup B T K, !,
+add-batom T (st _ _ B _ _ _ as S) I S1 :- std.lookup B T K, !,
   nat->term K KT, add-node {{ NB lp:KT }} S I S1.
 add-batom T (st A NA B NB Ns NN) I S1 :- NB1 is NB + 1, nat->term NB KT,
   add-node {{ NB lp:KT }} (st A NA [pr T NB|B] NB1 Ns NN) I S1.
@@ -94,20 +103,22 @@ seqof Ty [T|Ts] {{ @cons lp:Ty lp:T lp:R }} :- seqof Ty Ts R.
 
 % ------------------------------------------------------- the clause of a leaf
 
-% The atom of node I (a Prop atom or [is_true b]).
-pred atom-of i:st, i:term, o:term.
-atom-of (st A _ B _ Ns _) {{ Pos lp:IT }} P :- atom-of-node A B Ns IT P.
-atom-of (st A _ B _ Ns _) {{ Neg lp:IT }} P :- atom-of-node A B Ns IT P.
+% The elements of a Rocq list.
+pred elems i:term, o:list term.
+elems {{ @nil _ }} [] :- !.
+elems {{ @cons _ lp:X lp:Xs }} [X|R] :- elems Xs R.
 
 pred term->nat i:term, o:int.
 term->nat {{ 0 }} 0 :- !.
 term->nat {{ S lp:T }} N :- term->nat T M, N is M + 1.
 
-pred atom-of-node i:list (pair term int), i:list (pair term int),
-  i:list (pair term int), i:term, o:term.
-atom-of-node A B Ns IT P :- term->nat IT I, std.mem Ns (pr N I), !,
-  if (N = {{ NAt lp:KT }}) (term->nat KT K, std.mem A (pr P K))
-     (N = {{ NB lp:KT }}, term->nat KT K, std.mem B (pr Bo K), P = {{ is_true lp:Bo }}).
+% [atom-of E BE T L P]: P is the atom of the literal L (a Prop atom or
+% [is_true b]), E, BE and T the Prop atoms, bool atoms and nodes.
+pred atom-of i:list term, i:list term, i:list term, i:term, o:term.
+atom-of E BE T L P :- (L = {{ Pos lp:IT }} ; L = {{ Neg lp:IT }}), !,
+  term->nat IT I, std.nth I T N,
+  if (N = {{ NAt lp:KT }}) (term->nat KT K, std.nth K E P)
+     (N = {{ NB lp:KT }}, term->nat KT K, std.nth K BE Bo, P = {{ is_true lp:Bo }}).
 
 pred lits i:term, o:list term.
 lits {{ [::] }} [] :- !.
@@ -127,15 +138,18 @@ imps [P|Ps] C {{ lp:P -> lp:R }} :- imps Ps C R.
 
 % The clause of a leaf: the atoms of the negative literals as premises,
 % the disjunction of the others as conclusion.
-pred leaf-clause i:st, i:term, o:term.
-leaf-clause S L C :-
+pred leaf-clause i:list term, i:list term, i:list term, i:term, o:term.
+leaf-clause E BE T L C :-
   lits L Ls, std.partition Ls is-neg Ns Ps,
-  std.map Ns (atom-of S) NAs, std.map Ps (atom-of S) PAs,
+  std.map Ns (atom-of E BE T) NAs, std.map Ps (atom-of E BE T) PAs,
   ors PAs D, imps NAs D C.
 
 % ------------------------------------------------------------- the tactic
 
-solve (goal Ctx _ Ty _ _ as G) GL :-
+% [itp]: the goal (without its marker) and its Prop hypotheses read into
+% a table: the goal becomes [itp_goal E BE T N F].
+solve (goal Ctx _ Ty0 _ [str "read"] as G) GL :- !,
+  (Ty0 = {{ itp_goal _ _ _ _ lp:Ty }}, ! ; Ty = Ty0),
   std.filter Ctx (d\ sigma X T\ d = decl X _ T, is-prop T) Ds,
   std.rev Ds RDs,
   std.map RDs (d\ h\ sigma T\ d = decl h _ T) Hs,
@@ -145,21 +159,25 @@ solve (goal Ctx _ Ty _ _ as G) GL :-
   S = st A _ B _ Ns _,
   seqof {{ Prop }} {keys A} E, seqof {{ bool }} {keys B} BE,
   seqof {{ node }} {keys Ns} T, nat->term N NT,
+  coq.mk-app {{ @itp_use lp:E lp:BE lp:T lp:NT lp:F _ }} Hs P,
+  refine P G GL.
+
+% A stuck solver: its leaf gives a clause for the theory.
+solve (goal Ctx _ {{ itp_goal lp:E lp:BE lp:T lp:NT _ }} _ [str "leaf"] as G) GL :- !,
   coq.reduction.vm.norm {{ solve lp:T lp:NT }} {{ result }} R,
-  if (R = {{ Valid [::] }})
-     (coq.mk-app {{ @solve_sound lp:E lp:BE lp:T lp:NT _ }} Hs P,
-      refine P G GL)
-  (if (R = {{ Stuck lp:L }})
-     (leaf-clause S L C,
+  if (R = {{ Stuck lp:L }})
+     (elems E El, elems BE BEl, elems T Tl, leaf-clause El BEl Tl L C,
       if (std.exists Ctx (d\ sigma X\ d = decl X _ C))
          (coq.error "itp: the theory gave nothing new for the clause" {coq.term->string C})
          (refine {{ (fun h : lp:C => _) (_ : itp_clause lp:C) }} G GL))
-     (coq.error "itp: out of fuel")).
+     (if (R = {{ OutOfFuel }}) (coq.error "itp: out of fuel")
+         (coq.error "itp: internal error (valid but not closed)")).
 
 }}.
 
 (* [itp tac]: the solver, [tac] proving the clauses of its leaves. *)
-Ltac itp_close := vm_cast_no_check (@erefl result (Valid [::])).
+Ltac itp_close e be t n :=
+  vm_cast_no_check (@solve_sound e be t n (@erefl result (Valid [::]) <: solve t n = Valid [::])).
 (* A leaf clause [A1 -> .. -> An -> B1 \/ .. \/ Bk]: [tac] on the whole
    goal, or on one of the Bi, or on False. *)
 Ltac itp_leaf tac :=
@@ -167,13 +185,16 @@ Ltac itp_leaf tac :=
         | lazymatch goal with |- _ \/ _ => first [left; tac | right; itp_leaf tac] end
         | exfalso; tac ].
 
+Ltac itp_try_close :=
+  lazymatch goal with |- itp_goal ?e ?be ?t ?n _ => itp_close e be t n end.
+
 Ltac itp_dispatch tac loop :=
   lazymatch goal with
-  | |- solve _ _ = _ => itp_close
   | |- itp_clause _ => unfold itp_clause; intros; itp_leaf tac
   | _ => loop
   end.
 Tactic Notation "itp" tactic(tac) :=
-  let rec loop := elpi itp; itp_dispatch tac loop in
+  let rec loop :=
+    elpi itp read; first [itp_try_close | elpi itp leaf; itp_dispatch tac loop] in
   loop.
 Tactic Notation "itp" := itp fail.
