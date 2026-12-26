@@ -25,13 +25,13 @@ core [A|As] (fun N _ B) [A|Us] (fun N A Q) :- !, pi x\ core As (B x) Us (Q x).
 core As P As P.
 
 % [conclusions Ps Ds]: the conclusions tried for a leaf with positive
-% atoms Ps, in order: their disjunction, then each of them, then False
-% (the smaller the conclusion, the more branches the clause closes, but
-% the disjunction is tried first: it is the one most often proved).
+% atoms Ps, from the smallest to the largest: False, then each of them,
+% then their disjunction (the smaller the conclusion, the more branches
+% of the search the clause closes; measured in TRIED.md).
 pred conclusions i:list term, o:list term.
 conclusions [] [{{ False }}] :- !.
-conclusions [P] [P, {{ False }}] :- !.
-conclusions Ps [D|Ds] :- mk-or Ps D, std.append Ps [{{ False }}] Ds.
+conclusions [P] [{{ False }}, P] :- !.
+conclusions Ps [{{ False }}|Ds] :- mk-or Ps D, std.append Ps [D] Ds.
 
 % [theory T As Ps C Q]: the clause C, made of some of the premises As
 % and one of the conclusions of Ps, is proved by T (Q its proof, with

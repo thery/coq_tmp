@@ -293,8 +293,9 @@ proof term).  In Elpi this needs no de Bruijn bookkeeping: the proof
 starts with `fun a1 .. an =>`, and a binder is unused exactly when its
 body unifies with a term that does not depend on it (`core`); the
 proof of the smaller clause is the same body under the kept binders.
-On the conclusion side the theory is tried on the disjunction, then on
-each Bi, then on False, and the first conclusion proved is kept.
+On the conclusion side the theory is tried on False, then on each Bi,
+then on their disjunction, and the first conclusion proved is kept (the
+opposite order, disjunction first, gave more clauses: TRIED.md).
 itauto keeps all the Bi, except when all of them are decidable, where
 it proves `A1 -> .. -> ~B1 -> .. -> ~Bk -> False` and minimises them as
 premises; our atoms of a theory are not decidable for the solver (only
