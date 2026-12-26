@@ -1,0 +1,9 @@
+-R . ItautoMC
+-arg -w -arg -notation-overridden
+-arg -w -arg -redundant-canonical-projection
+
+Form.v
+Lit.v
+Solver.v
+Tactic.v
+BoolForm.v
