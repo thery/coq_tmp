@@ -1,0 +1,218 @@
+# itauto revisited in mathcomp style: design
+
+Status: phase 1 (design only, no code yet).  Source read: the ITP 2021
+paper (F. Besson, "Itauto: An Extensible Intuitionistic SAT Solver",
+LIPIcs ITP 2021 paper 9) and the code of itauto, GitHub mirror
+`proux01/itauto` (last commit 40b66e9, 1 March 2022; the upstream
+gitlab.inria.fr/fbesson/itauto could not be cloned from here).  Citations
+below are `file:line function` in that copy.
+
+## 1. What itauto proves
+
+* **Soundness only.**  The main theorem is
+  `theories/Formula.v:11275 hcons_tauto_prover_correct`: if the reflexive
+  run of the solver on the reified goal returns `true`, the goal holds.
+  It rests on `Formula.v:10689 prover_formula_correct` and on the notion
+  `Formula.v:8475 sound_prover`.
+* **No completeness.**  Neither the paper nor the code claims that the
+  solver proves every intuitionistic tautology.  The search runs on fuel
+  "computed (without proof) from the size of the formula" (paper, 2.7;
+  `src/cdcl.ml:1111 run_prover`: 10 times the number of atoms).  Whether
+  the search itself is complete for intuitionistic logic is not settled
+  here.
+* **Axioms**: only those of the primitive 63-bit integers (paper, 3).
+
+## 2. The parts of itauto
+
+| Part | What it does | Where |
+|---|---|---|
+| Syntax | n-ary formulas `LFF`, `LAT i`, `LOP AND/OR [..]`, `LIMPL [..] f`; every sub-formula carries a unique integer id and an `is_dec` flag (hash-consing) | `Formula.v:117 HCons`, `:225 LForm` |
+| Flattening | `(a∧b)∧c` becomes `∧[a;b;c]`, `a→(b→c)` becomes `[a;b]→c` | `Formula.v:362 nform`, `:376 lform` |
+| Hash-consing check | the map id → formula is rebuilt in Rocq and checked against the formula | `Formula.v:10740 hcons`, `:1452 chkHc`, `:1520 has_form` |
+| Introduction | the goal `f1→..→fn→g` gives hypotheses `f1..fn`; if `g` is decidable, `¬g` becomes a hypothesis too and the goal becomes False | `Formula.v:3400 intro_impl`, `:3434 intro_state` |
+| Clausal form | Tseitin/Plaisted-Greenbaum: one clause set per sub-formula and polarity, memoised by id; a clause `[Neg a; Neg b; Pos c; Pos d]` means `a → b → c ∨ d`, so clauses are intuitionistically meaningful | `Formula.v:2635 cnf` |
+| Implication clauses | `(a→b)→c` cannot be made flat unless `a` is decidable or the goal is False; such formulas are kept aside in the field `arrows` | `Formula.v:2635 cnf` (the `LIMPL` case) |
+| Unit propagation | lazy, with two watched literals per clause, clauses stored in Patricia trees | `Formula.v:812 watched_clause`, `:850 WMap`, `:3266 reduce`, `:3596 unit_propagation` |
+| Case split | on a clause that is a real disjunction: any clause if the goal is False, otherwise only clauses whose negative literals are decidable | `Formula.v:8088 find_split`, `:8546 case_split` |
+| Backjumping | every unit and clause carries the set of decision literals it depends on; a branch that did not use its decision literal closes the whole split | `Formula.v:8546 case_split` (`Backjump`) |
+| Arrows | when nothing else applies, try to prove the premise→conclusion of a kept implication, in a sub-search; on success add it as a unit | `Formula.v:8632 prover_arrows` |
+| Theory | at a stuck leaf, hand the atoms of the leaf to a theory; the theory returns a valid clause that is added | `Formula.v:2359 Thy`, `:9562 run_thy_prover` |
+| Main loop | unit propagation; split; arrows; theory; repeat, on fuel | `Formula.v:9851 prover` |
+| Hybrid reflection | the verified solver is extracted to OCaml and run inside Rocq's tactic engine, where the theory is a user tactic (lia, congruence, ...); the clauses it proves are asserted as hypotheses (only the needed ones, read from the proof term), then the goal is closed by `vm_compute` of the same solver with the empty theory | `theories/Prover.v` (extraction), `src/cdcl.ml:1220 collect_conflict_clauses`, `:1284 assert_conflict_clauses`, `theories/Itauto.v vitautog, itauto` |
+| Reification | OCaml; decidable atoms found by type classes (`DecP1`, `DecP2`, ...); boolean formulas under `is_true` reified in a separate boolean language | `src/cdcl.ml:460 reify_formula`, `theories/ReifClasses.v`, `Formula.v BForm` |
+
+Size, for orientation only: `Formula.v` is 11306 lines, plus 8300 lines of
+Patricia trees and 1400 lines of OCaml plugin.
+
+## 3. Proposed mathcomp design
+
+Goal: the same algorithm, written so that each piece can be read on its
+own.  Principles: seq/ssrbool/eqtype from mathcomp boot, boolean
+functions with `reflect` lemmas where a property is tested, ssreflect
+tactic style, one-sentence comment on each lemma, Elpi for everything
+outside the kernel.  No OCaml plugin, no extraction, no primitive
+integers, so no axiom at all.
+
+**Formulas as a table (replaces hash-consing).**  The Elpi reifier
+outputs the goal as a table `seq node`, where a node points only to
+earlier nodes:
+
+    Inductive node := NFF | NAt of nat | NAnd of seq nat | NOr of seq nat
+                    | NImp of seq nat & nat.
+
+Shared sub-formulas are shared entries, so equality of sub-formulas is
+equality of indices, as with itauto's ids.  The semantics is a fold that
+gives the meaning of every node from the meanings of the earlier ones (no
+induction on a depth measure, no `has_form`, no `chkHc`): if the reifier
+fails to share, only speed is lost, never soundness.  Checked sketch:
+
+    Definition sem_node (ps : seq Prop) (n : node) : Prop :=
+      let p i := nth False ps i in
+      match n with
+      | NFF => False
+      | NAt a => env a
+      | NAnd l => foldr (fun i P => p i /\ P) True l
+      | NOr l => foldr (fun i P => p i \/ P) False l
+      | NImp l r => foldr (fun i P => p i -> P) (p r) l
+      end.
+    Definition sem (t : seq node) : seq Prop :=
+      foldl (fun ps n => rcons ps (sem_node ps n)) [::] t.
+
+Before (itauto): `LForm` nested under the `HCons.t` record, the
+`depth`/`max_list` measure and `Formula.v:280 form_ind` (40 lines) to get an
+induction principle, then `chkHc` and `has_form` with their uniqueness
+lemma to trust the ids.  After: the table and `sem` above; nothing to
+check.
+
+**Literals and clauses.**  `Variant lit := Pos of nat | Neg of nat` with
+an eqType/countType instance (checked); a clause is `seq lit` with
+itauto's meaning (`Neg a` is `a ->`, `Pos a` is `a \/`).  Decidability is
+a `seq bool` (one flag per node, computed from the atom flags), not a
+field stored in every formula.
+
+**Solver state.**  A record with: the assignment (`seq (option bool)`
+indexed by node), the stack of units to propagate, the clauses
+(`seq (seq lit)`), the kept implications, the memo of clausified nodes.
+Each part is behind a few functions with a `reflect`/spec lemma, so that
+it can later be replaced by a faster structure (primitive arrays, as
+itauto's paper suggests in its conclusion) without touching the proofs
+of the solver.
+
+**Soundness.**  One meaning `[[st]]` of a state (all units and clauses
+hold), and for each step one lemma of the form used by itauto (paper,
+3.3): `([[step st]] -> g) -> [[st]] -> g`.  The final theorem: if the
+solver returns `Valid` on the table of a goal, the goal holds.
+
+**Theory interface (kept explicit).**  The solver result is
+
+    Variant result := Valid | Stuck of seq lit | OutOfFuel.
+
+`Stuck leaf` gives the literals of a branch that propositional reasoning
+cannot close (as `Formula.v generate_conflict_clause`).  Two kinds of
+theories plug in:
+* a reflexive theory: a Gallina function `seq node -> seq lit -> option
+  (seq lit)` with a soundness lemma (itauto's `Thy`, minus the hash-cons
+  map: theory clauses only use existing nodes);
+* a tactic theory (lia, congruence, ...), driven by an Elpi loop instead of
+  itauto's extracted OCaml: run the solver with `vm_compute`; if it is
+  `Stuck leaf`, build the goal "leaf hypotheses ⊢ disjunction of leaf
+  conclusions", call the user tactic, keep only the hypotheses its proof
+  term uses, assert the clause, re-run.  The last run, with the empty
+  theory, is the proof, exactly as in itauto.  Difference: each round
+  re-runs the solver from the start; its cost will be measured.
+
+**Reification in Elpi.**  Walks the goal, maps each sub-formula to a
+table index (sharing by syntactic equality), atoms to an environment
+`seq Prop`; `is_true b` atoms and `x = y` at an eqType are marked
+decidable (proved by `b || ~~ b` and `eqP`), other decidable atoms
+through a small class as in itauto.  Ideas taken from
+`meson/nanocheck/rocq-terms.elpi` (Rocq lists/nats of Elpi data) are
+copied, without depending on meson.
+
+## 4. Kept, simplified, dropped
+
+**Kept**: the n-ary syntax and flattening; clausal form by polarity with
+memo; the introduction rule with the decidable-goal twist; the
+intuitionistic reading of clauses; the case-split restriction; the
+implication clauses and `prover_arrows`; the fuel; theory clauses learnt
+at stuck leaves; the final reflexive run with asserted theory clauses.
+
+**Simplified**: hash-consing (table indices, nothing to check);
+Patricia trees (seq behind small interfaces); the OCaml plugin and
+extraction (Elpi reifier and Elpi driver loop); the 6-part
+`sound_prover` (one meaning of the state, one lemma per step).
+
+**Dropped in the first version** (each can come back later if a
+measurement asks for it): backjumping and the dependency sets on every
+unit and clause; the two-watched-literal indexing (unit propagation by a
+plain scan); the boolean sub-language `BForm` (`a && b` under `is_true`
+stays an atom at first); proof-term minimisation of the positive literals
+of theory clauses; the `native_compute` variant; the Nelson-Oppen and
+lia/Zify glue (`src/no.ml`, `NOlia.v`, `ZifyInt.v`).
+
+## 5. How "cleaner" will be judged
+
+By reading, not by counting lines: for each part above, the README will
+show the itauto excerpt and ours side by side (as for `form_ind` vs
+`sem`).  Also checked: `Print Assumptions` of the final theorem is empty;
+every main lemma has a one-sentence comment matching its statement.
+Speed is measured, not assumed: itauto's propositional test goals and
+pigeon-hole for small n, timed against `tauto` (itauto itself is not
+installed in the switch, so no direct timing against it).
+
+## 6. A tiny worked example (for the later page)
+
+The paper's Example 3, with our table.
+
+    Lemma ex (a b c : Prop) : (a -> b /\ c) -> b \/ (a -> c).
+
+Atoms a, b, c are not decidable.  Table:
+
+| node | entry | meaning |
+|---|---|---|
+| 0 | `NAt 0` | a |
+| 1 | `NAt 1` | b |
+| 2 | `NAt 2` | c |
+| 3 | `NAnd [1;2]` | b ∧ c |
+| 4 | `NImp [0] 3` | a → b ∧ c |
+| 5 | `NImp [0] 2` | a → c |
+| 6 | `NOr [1;5]` | b ∨ (a → c) |
+| 7 | `NImp [4] 6` | the goal |
+
+*Introduction.*  Goal 7 gives hypothesis `4` and goal `6` (6 is not
+decidable, so no reasoning by contradiction).
+
+*Clauses* (written as implications):
+
+    C1: 4 → 0 → 3      (4 used positively: a → b∧c)
+    C2: 3 → 1          (3 positive: b∧c gives b)
+    C3: 3 → 2          (                    and c)
+    C4: 1 → 6          (6 negative, i.e. to prove: b gives 6)
+    C5: 5 → 6          (                       a→c gives 6)
+    C6: 2 → 5          (5 to prove: c gives a→c)
+
+Node 5 = a → c cannot become a flat clause (a is not decidable), so it is
+kept as an implication to try later.
+
+*Search.*
+1. Unit 4.  Propagation: C1 becomes `0 → 3`.  Nothing else.
+2. Case split: no clause is allowed (every clause has a negative literal
+   on a non-decidable node and the goal is not False).
+3. Implications: try 5 = a → c.  Sub-search with unit 0, goal 2:
+   C1 gives 3, C2 gives 1, C3 gives 2: goal reached.  So 5 holds; add
+   unit 5.
+4. Propagation: C5 gives 6, the goal.  Valid.
+
+With a decidable atom the case split appears, e.g.
+`forall (x : bool) (P : Prop), (x -> P) -> (~~ x -> P) -> P`: `x` is
+decidable, so the split on `x ∨ ¬x` is allowed and each branch closes by
+propagation.
+
+## 7. Later phases (not now)
+
+Page: the example above, run step by step.  Then: backjumping back if
+measured useful, faster state structures, reflexive theories (e.g. a
+boolean or congruence checker), the tactic loop with lia/congruence on
+the paper's Examples 1 and 2.  An Elpi copy of the search could serve as
+a fast untrusted oracle, but itauto's point, kept here, is that the same
+verified solver runs in the search and in the proof.
