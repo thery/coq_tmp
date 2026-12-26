@@ -621,3 +621,55 @@ Tactic / Qed, seconds, before -> after (itauto 9.1.0):
 
 Open set: no goal changes beyond noise (ratios 0.92 to 1.13, the largest
 on goals under 0.03 s: dneg2 0.015 -> 0.017 s).  Kept; tests/Reader.v.
+
+## The whole tactic against itauto again, after features 1-4 and the reader fix (main 83bb7c30)
+
+Set: the open set (bench/, 42 goals, unchanged).  `run.sh itp` and
+`run.sh itauto`, one goal per process, pinned on CPU 7, load 6 to 7,
+3 rounds each, medians per goal summed per family over the goals both
+tools prove (itauto stopped on equiv4).  Before: 5b34d72d (rounds of
+20:22 to 20:40); after: 83bb7c30 (20:51 to 21:08, 2026-12-26).  itauto
+is the same program in both: its sums moved by under 1.5 % per family.
+
+Tactic + Qed seconds, itp before -> after, itauto, ratio after:
+
+| family | goals | itp 5b34d72d | itp 83bb7c30 | itauto | itp / itauto |
+|--------|------:|------:|------:|------:|------:|
+| ph | 5 | 1.39 | 1.66 | 1.03 | 1.62 |
+| ksat | 7 | 16.34 | 15.48 | 24.04 | 0.64 |
+| full | 3 | 12.61 | 11.35 | 94.73 | 0.12 |
+| ladder | 5 | 1.87 | 2.10 | 1.52 | 1.38 |
+| int (both prove) | 9 | 0.75 | 0.77 | 35.69 | 0.02 |
+| bool | 7 | 1.47 | 1.33 | 0.11 | 12 |
+| lia | 5 | 8.79 | 0.80 | 0.80 | 1.00 |
+
+- lia: 8.8 -> 0.80 s, now level with itauto (cases6 5.87 -> 0.32 s
+  tactic, itauto 0.32 s): the theory clause minimisation (cc1cabe3) and
+  the one-call loop (87f74995).  cases4 is still 0.30 s against 0.09 s.
+- ksat 5 % faster (sat5_7_1 3.4 -> 2.8 s tactic: one Elpi call), full
+  10 %, bool 10 %.
+- ph +19 % and ladder +12 % (ph5 0.51 -> 0.62 s, ladder8_2 0.42 ->
+  0.50 s tactic; the jumps of ph3 and ladder4_2 are the once-per-process
+  pause moving from the Qed to the tactic).  Bisected below.
+
+Bisected on 6 goals (ph4, ph5, ladder5_3, ladder6_2, ladder8_2,
+sat3_20_1), the sources of each commit built in
+~/claudeExp/itauto-work/commits, CPU 7, 3 rounds, median tactic
+seconds.  The slowdown comes with 76a6f558 (decidable atoms, Dec.v):
+ph5 0.50 (87f74995) -> 0.67 (76a6f558) -> 0.63 (f1a691c9, one Elpi
+call); 451021a8, the reader fix on top of 87f74995 without it, is at
+0.52.  Variants of 83bb7c30's dec.elpi, same runs:
+
+| goal | 87f74995 | 83bb7c30 | atoms walked, no class search | no dec-facts |
+|------|------:|------:|------:|------:|
+| ph4 | 0.316 | 0.340 | 0.307 | 0.309 |
+| ph5 | 0.460 | 0.556 | 0.477 | 0.489 |
+| ladder5_3 | 0.328 | 0.394 | 0.337 | 0.348 |
+| ladder6_2 | 0.299 | 0.350 | 0.340 | 0.301 |
+| ladder8_2 | 0.391 | 0.498 | 0.396 | 0.418 |
+| sat3_20_1 | 1.639 | 1.581 | 1.276 | 1.368 |
+
+The cost is the type-class search for an instance of `ItpDec`, one per
+atom (`dec-fact`, coq.elaborate-skeleton), which fails on every atom of
+these goals (atoms `p i j`, no instance); the walk over the atoms is
+cheap.  Not fixed here (dec.elpi is the decidable-atoms feature).
