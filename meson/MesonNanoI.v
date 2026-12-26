@@ -88,40 +88,6 @@ Elpi Accumulate lp:{{
 % The prefix of the error messages of the reification (rocq-terms.elpi).
 rq-who "nanoi:".
 
-% ----------------------------------------------------------- reification
-
-% A propositional atom: [patom K] stands for the element K of the table.
-symb patom : int -> form.
-
-% nanoi indexes its database by the predicate of a literal: K, not [patom].
-:before "key-symbol"
-key (patom K) K :- !.
-
-% [ni-rf A S0 F S]: F is the nanoi formula of the Rocq proposition A, S0
-% and S the tables of atoms (Rocq propositions) before and after.
-pred ni-rf term, list term -> form, list term.
-ni-rf {{ True }} S top S :- !.
-ni-rf {{ False }} S bot S :- !.
-ni-rf {{ ~ lp:A }} S0 (neg F) S :- !, ni-rf A S0 F S.
-ni-rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S.
-ni-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S.
-ni-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, ni-rf A S0 FA S1, ni-rf B S1 FB S.
-ni-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- rq-is-prop A, rq-is-prop B, !,
-  ni-rf A S0 FA S1, ni-rf B S1 FB S.
-ni-rf {{ @ex _ _ }} _ _ _ :- !, fail.            % first order: rb-prove
-ni-rf (prod _ _ _) _ _ _ :- !, fail.
-ni-rf A S0 (patom K) S :- rq-is-prop A, !, ni-add A S0 K S.
-ni-rf A _ _ _ :- coq.error "nanoi: not a proposition:" {coq.term->string A}.
-
-% [ni-add A L K L1]: A is the element K of L1, L extended if needed.
-pred ni-add term, list term -> int, list term.
-ni-add A L K L :- ni-index L A 0 K, !.
-ni-add A L K L1 :- std.length L K, std.append L [A] L1.
-
-pred ni-index list term, term, int -> int.
-ni-index [X|_] A N N :- coq.unify-eq X A ok, !.
-ni-index [_|L] A N K :- N1 is N + 1, ni-index L A N1 K.
-
 % ------------------------------------------------------- Rocq terms
 
 pred ni-gstr list (list bool) -> term.
@@ -161,11 +127,12 @@ ni-icerts [inth I T|Ts] {{ INth lp:N lp:C lp:L }} :- !,
   rq-nat I N, ni-icert T C, ni-icerts Ts L.
 ni-icerts [T|Ts] {{ INext lp:C lp:L }} :- ni-icert T C, ni-icerts Ts L.
 
-% [ni-env As Tab Env]: Env is the Rocq list of the propositions of the
-% atoms As (in toicheck's order), Tab the table of ni-rf.
-pred ni-env list form, list term -> term.
-ni-env As Tab Env :-
-  std.map As (a\ p\ sigma K\ a = patom K, std.nth K Tab p) Ps,
+% [ni-env As Ps Env]: Env is the Rocq list of the propositions of the
+% atoms As (in toicheck's order), Ps the predicate symbols of rq-rf (an
+% atom of a propositional goal is a symbol without argument).
+pred ni-env list form, list rsym -> term.
+ni-env As Syms Env :-
+  std.map As (a\ p\ sigma K\ a = pa K [], std.nth K Syms (rsym p 0)) Ps,
   rq-list {{ Prop }} (x\ y\ y = x) Ps Env.
 
 % ------------------------------------------------------- the tactic
@@ -183,12 +150,14 @@ solve (goal Ctx _ Ty _ Args0 as G) GL :-
 pred ni-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
 ni-solve Ctx Ty Hs As G GL :-
   rq-premises As Ty Form,
-  if (ni-rf Form [] F Tab) (ni-prop F Tab Hs G GL) (ni-fo Ctx Form Hs G GL).
+  if (rb-find-domain Form _) (ni-fo Ctx Form Hs G GL) (ni-prop Form Hs G GL).
 
-% Propositional goals: icheckp (with the positions of the IBetaS of the
+% Propositional goals (no quantifier): the reification of the tactics
+% (rq-rf), then icheckp (with the positions of the IBetaS of the
 % certificate), no axiom.
-pred ni-prop form, list term, list term, goal -> list sealed-goal.
-ni-prop F Tab Hs G GL :-
+pred ni-prop term, list term, goal -> list sealed-goal.
+ni-prop Form Hs G GL :-
+  rq-rf Form (rsyms [] []) F (rsyms Tab _),
   std.assert! (rb-search F C) "nanoi: no proof found",
   std.assert! (icert F C T, atoms F [] Ats, reify Ats F R)
     "nanoi: the certificate is not translated",
