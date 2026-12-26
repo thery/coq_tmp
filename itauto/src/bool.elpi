@@ -93,7 +93,8 @@ tr-prems C C' :- tr C C' _.
 % ([itp_iff_imp] nested n times) holds the rest of the goal at each
 % level, a proof of size quadratic in n (bsat16 Qed x3).  Building the n
 % binders costs Elpi more than linear time (bsat8, 12, 16: 0.07, 0.15,
-% 0.36 s), not removed.pred tr-back i:term, i:term, o:term.
+% 0.36 s), not removed.
+pred tr-back i:term, i:term, o:term.
 tr-back T P Q :- prem-infos T Is C, tr C C' PC, mk-back Is P [] C C' PC Q.
 
 % [prem-infos T Is C]: T is [A1 -> .. -> An -> C]; Is gives for each Ai
