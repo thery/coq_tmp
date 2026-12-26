@@ -23,5 +23,5 @@ prove-by T F P :-
 % the non-empty list of proofs Ps.
 pred conj-proofs i:list term, o:term, o:term.
 conj-proofs [P] P D :- !, coq.typecheck P D ok.
-conj-proofs [P|Ps] {{ conj lp:P lp:R }} {{ lp:D /\ lp:DR }} :-
+conj-proofs [P|Ps] {{ @conj lp:D lp:DR lp:P lp:R }} {{ lp:D /\ lp:DR }} :-
   coq.typecheck P D ok, conj-proofs Ps R DR.

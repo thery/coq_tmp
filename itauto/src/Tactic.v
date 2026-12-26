@@ -16,6 +16,8 @@ From ItautoMC Require Import Form Lit Num NumInt Solver BoolForm.
 From ItautoMC Require Export Dec.
 From ItautoMC Extra Dependency "util.elpi" as util_elpi.
 From ItautoMC Extra Dependency "theory.elpi" as theory_elpi.
+From ItautoMC Extra Dependency "bool.elpi" as bool_elpi.
+From ItautoMC Extra Dependency "dec.elpi" as dec_elpi.
 
 (* The solver on the machine-integer keys of NumInt.v. *)
 Module ISolver := Make IntNum.
@@ -205,6 +207,8 @@ dec-bool {{ is_true (itp_decide _) }}.
 
 }}.
 Elpi Accumulate File theory_elpi.
+Elpi Accumulate File bool_elpi.
+Elpi Accumulate File dec_elpi.
 Elpi Accumulate lp:{{
 
 % ------------------------------------------------------------- the tactic
@@ -238,10 +242,12 @@ marked S N F Hs X P :-
   coq.typecheck X {{ itp_goal lp:E lp:BE lp:T lp:NT lp:F }} ok,
   coq.mk-app {{ @itp_use lp:E lp:BE lp:T lp:NT lp:F lp:X }} Hs P.
 
-% [elpi itp read]: the goal and its Prop hypotheses read into a table:
-% the goal becomes [itp_goal E BE T N F] (bench/dump.sh prints it).
+% [elpi itp read]: the goal, with its facts ([with-facts]), and its Prop
+% hypotheses read into a table: the goal becomes [itp_goal E BE T N F]
+% (bench/dump.sh prints it).
 solve (goal Ctx _ Ty _ [str "read"] as G) GL :- !,
-  read Ctx Ty Hs F S N, marked S N F Hs _X P, refine.no_check P G GL.
+  with-facts Ctx Ty Ty1 Ds, read Ctx Ty1 Hs F S N,
+  marked S N F {std.append Hs Ds} _X P, refine.no_check P G GL.
 
 % [goal-node S N Ps J]: node N of the state S is [Ps -> J] (Ps empty
 % when N is not an implication).
@@ -283,15 +289,28 @@ goal-of Ps J S N S1 :- add-node (imp Ps J) S N S1.
 pred keys-of i:st, o:list term, o:list term.
 keys-of (st A _ B _ _ _ _) E BE :- keys A E, keys B BE.
 
-% [elpi itp run ltac_tactic:(tac)]: read the goal, then run the solver,
-% adding the clauses of its stuck leaves proved by tac ([rounds]); the
-% goal becomes [itp_goal E BE T N (Ck -> .. -> C1 -> F)] where the
-% solver proves node N, the clauses C1 .. Ck proved by the theory.  With
-% [Set Itp Trace], each clause is printed.
+% [with-facts Ctx Ty Ty' Ds]: Ty' is the goal Ty with the facts of the
+% boolean operators (bool.elpi) and of the decidable atoms (dec.elpi) as
+% one premise, Ds its proof ([Ty' = Ty] and no proof when there is no
+% fact).
+pred with-facts i:list prop, i:term, o:term, o:list term.
+with-facts Ctx Ty Ty' Ds :-
+  bool-facts Ctx Ty Bs, dec-facts Ctx Ty Es, std.append Bs Es Ps,
+  if (Ps = []) (Ty' = Ty, Ds = [])
+     (conj-proofs Ps P D, Ty' = {{ lp:D -> lp:Ty }}, Ds = [P]).
+
+% [elpi itp run ltac_tactic:(tac)]: add the facts ([with-facts]), read
+% the goal, then run the solver, adding the clauses of its stuck leaves
+% proved by tac ([rounds]); the goal becomes [itp_goal E BE T N (Ck -> ..
+% -> C1 -> F)] where the solver proves node N, the clauses C1 .. Ck
+% proved by the theory.  With [Set Itp Trace], each clause is printed.
+% One Elpi call for all: each call costs a translation of the context
+% (0.5 s on sat4_10_1, a goal of 40 clauses).
 solve (goal Ctx _ Ty _ [str "run", tac Tac] as G) GL :- !,
-  read Ctx Ty Hs F S N, goal-node S N Ps J,
+  with-facts Ctx Ty Ty1 Ds,
+  read Ctx Ty1 Hs F S N, goal-node S N Ps J,
   rounds Tac S Ps J F [] S' N' F' CQs,
-  std.map CQs snd Qs, std.append Qs Hs Args,
+  std.map CQs snd Qs, std.append {std.append Qs Hs} Ds Args,
   marked S' N' F' Args _X P, refine.no_check P G GL.
 
 }}.
@@ -320,7 +339,6 @@ Set Default Proof Mode "Classic".
    the theory [tac] (on each leaf clause, premises introduced), then
    close the goal. *)
 Tactic Notation "itp" tactic(tac) :=
-  elpi itp_dec; elpi itp_bool;
   elpi itp run ltac_tactic:(intros; tac); ltac2:(itp_close ()).
 
 (* [itp]: the solver alone. *)

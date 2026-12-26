@@ -374,8 +374,9 @@ decidable when a type-class instance says so (ReifClasses.v, `DecP0` ..
 `DecP2`); the solver may then split on it and prove it by
 contradiction.  Ours (src/Dec.v, dec.elpi) needs no change of the
 solver or of the table: the class `ItpDec P` gives a boolean
-`itp_decide P` with `reflect P (itp_decide P)`, and a pass `itp_dec`,
-run by `itp` before reading, adds for each atom of the goal and of its
+`itp_decide P` with `reflect P (itp_decide P)`, and the reader
+of `itp` (one Elpi call with the reading, `with-facts` in Tactic.v)
+adds for each atom of the goal and of its
 hypotheses with an instance the fact `(P -> itp_decide P) /\ (itp_decide
 P -> P)`, all of them as one premise of the goal (the same way as the
 boolean operators of BoolForm.v).  A premise, not a hypothesis: the
@@ -388,3 +389,8 @@ equality and the four comparisons on Z (DecZ.v, loaded by the user,
 so that Tactic.v does not depend on ZArith).  An atom whose instance
 search leaves an evar (a variable `p : Prop`) gets no fact.  Not done:
 the `native_compute` variant (section 4), not possible on our switch.
+The facts of the boolean operators (BoolForm.v, bool.elpi) are added the
+same way, in the same call: an Elpi call costs a translation of the
+goal's context, 0.5 s on sat4_10_1 (40 hypotheses; measured with an
+Elpi tactic that does nothing), so `itp` makes one call instead of
+three (itp_dec, itp_bool, then the run).

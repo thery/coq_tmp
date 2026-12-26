@@ -45,7 +45,7 @@ Goal forall x y, (x = 0 -> y = 0) -> (x = 1 -> y = 0) ->
    (~ (x = 0 \/ x = 1) -> y = 0) -> y = 0.
 Proof. intros. itp lia. Qed.
 
-(* arith.v, booleans: the boolean operators are read by itp_bool. *)
+(* arith.v, booleans: the boolean operators are read with their facts (bool.elpi). *)
 Goal forall b, orb b true = true.
 Proof. intros. itp. Qed.
 

@@ -2,14 +2,12 @@
 % hypotheses that have an instance of [ItpDec], each with the fact
 % linking it to its boolean.
 
-% [is-prop A]: A is a proposition.
-pred is-prop i:term.
-is-prop A :- coq.typecheck A S ok, coq.unify-eq S {{ Prop }} ok.
-
 % [atoms P Acc Out]: Out adds to Acc the Prop atoms of the formula P,
 % each once, through the connectives the reader of Tactic.v knows (the
 % atoms [is_true b] are decidable already, the equalities on bool are
-% read by itp_bool).
+% read with their facts, bool.elpi).  The premise of an implication is walked without
+% checking it is a Prop (a type check of each premise cost 0.5 s on
+% sat4_10_1): a premise that is not a Prop has no instance of [ItpDec].
 pred atoms i:term, i:list term, o:list term.
 atoms {{ False }} Acc Acc :- !.
 atoms {{ True }} Acc Acc :- !.
@@ -18,7 +16,7 @@ atoms {{ @eq bool _ _ }} Acc Acc :- !.
 atoms {{ ~ lp:A }} Acc Out :- !, atoms A Acc Out.
 atoms {{ lp:A /\ lp:B }} Acc Out :- !, atoms A Acc Acc1, atoms B Acc1 Out.
 atoms {{ lp:A \/ lp:B }} Acc Out :- !, atoms A Acc Acc1, atoms B Acc1 Out.
-atoms (prod _ A (_\ B)) Acc Out :- is-prop A, !, atoms A Acc Acc1, atoms B Acc1 Out.
+atoms (prod _ A (_\ B)) Acc Out :- !, atoms A Acc Acc1, atoms B Acc1 Out.
 atoms A Acc Acc :- std.mem! Acc A, !.
 atoms A Acc [A|Acc].
 
@@ -33,11 +31,9 @@ hyp-atoms _ Acc Acc.
 pred dec-fact i:term, o:term.
 dec-fact A P :- coq.elaborate-skeleton {{ @itp_dec lp:A _ }} _ P ok, ground_term P.
 
-% [elpi itp_dec]: the facts of the decidable atoms, added as one premise
-% of the goal (not as a hypothesis: the theory, run in the context of
-% the goal, would see it and work on it at each call).
-solve (goal Ctx _ Ty _ _ as G) GL :-
+% [dec-facts Ctx Ty Ps]: Ps proves the facts of the decidable atoms of
+% the goal Ty and of the hypotheses Ctx.
+pred dec-facts i:list prop, i:term, o:list term.
+dec-facts Ctx Ty Ps :-
   std.fold Ctx [] hyp-atoms Acc, atoms Ty Acc As,
-  std.map-filter As dec-fact Ps,
-  if (Ps = []) (GL = [seal G])
-     (conj-proofs Ps P D, refine {{ (_ : lp:D -> lp:Ty) lp:P }} G GL).
+  std.map-filter As dec-fact Ps.
