@@ -423,12 +423,13 @@ pred with-terms state, list gt, (pred state -> term) -> term.
 with-terms (st _ _ _ _ Ms as S) Gs K P :-
   std.fold Gs [] (need Ms) Is, std.rev Is Is1, bind-ents Is1 S K P.
 
-% [open-eig Q Sc X S S1]: S1 is S with the eigenvariable X of the δ node
-% Q (scope Sc); the names of the entries that read a Skolem term as the
-% default element are dropped (that term may be this eigenvariable now).
-pred open-eig list dir, list gt, term, state -> state.
-open-eig Q Sc X (st Es Ats Imps Alls Ms) (st [eig Q Sc X|Es] Ats Imps Alls Ms1) :-
-  std.filter Ms (m\ m = mt _ _ ff) Ms1.
+% [open-names Ms Ms1]: Ms1 is Ms without the names of the entries that
+% read a Skolem term as the default element (that term may be the new
+% eigenvariable of a δ node).  Computed before the [pi] and the state
+% built in the clause: building it by a call under the [pi] makes the
+% search 30% slower (SYJ002+1.019).
+pred open-names list mterm -> list mterm.
+open-names Ms Ms1 :- std.filter Ms (m\ m = mt _ _ ff) Ms1.
 
 % [beta-app H As T]: T is H applied to As, the redexes reduced.
 pred beta-app term, list term -> term.
@@ -498,8 +499,9 @@ prove N S [] (sand A B) {{ @conj lp:X lp:Y lp:P1 lp:P2 }} :- !,
   rt A X, rt B Y, prove N S [] A P1, prove N S [] B P2.
 prove N S [] (simp A B) (fun `h` X P) :- !,
   rt A X, @pi-decl `h` X h\ prove N S [hyp h A] B (P h).
-prove N S [] (salld Q Sc B) (fun `x` D P) :- !, rq-domain D,
-  @pi-decl `x` D x\ prove N {open-eig Q Sc x S} [] (B x) (P x).
+prove N (st Es Ats Imps Alls Ms) [] (salld Q Sc B) (fun `x` D P) :- !,
+  rq-domain D, open-names Ms Ms1,
+  @pi-decl `x` D x\ prove N (st [eig Q Sc x|Es] Ats Imps Alls Ms1) [] (B x) (P x).
 % The rest: saturation of the γ hypotheses, then the other rules.
 prove N S [] G P :- saturate N S G P.
 
@@ -514,11 +516,11 @@ left N S H (sor A B) Todo G
   rt A X, rt B Y, rt G T,
   (@pi-decl `a` X a\ prove N S [hyp a A|Todo] G (P1 a)),
   (@pi-decl `b` Y b\ prove N S [hyp b B|Todo] G (P2 b)).
-left N S H (sexd Q Sc B) Todo G
+left N (st Es Ats Imps Alls Ms) H (sexd Q Sc B) Todo G
      (app [{{ @ex_ind }}, D, Pr, T, fun `x` D (x\ fun `h` (X x) (P1 x)), H]) :- !,
-  rq-domain D, rt-fun B Pr, rt G T, (pi x\ rt (B x) (X x)),
+  rq-domain D, rt-fun B Pr, rt G T, (pi x\ rt (B x) (X x)), open-names Ms Ms1,
   @pi-decl `x` D x\ @pi-decl `h` (X x) h\
-    prove N {open-eig Q Sc x S} [hyp h (B x)|Todo] G (P1 x h).
+    prove N (st [eig Q Sc x|Es] Ats Imps Alls Ms1) [hyp h (B x)|Todo] G (P1 x h).
 left N (st Es Ats Imps Alls Ms) H (sallg Q Sc B) Todo G P :- !,
   prove N (st Es Ats Imps [gall H Q Sc B []|Alls] Ms) Todo G P.
 left N (st Es Ats Imps Alls Ms) H (sat A) Todo G P :- !,
@@ -552,30 +554,33 @@ left-imp N (st Es Ats Imps Alls Ms) H A B Todo G P :-
 % implications whose atom is now present used; then the other rules.
 pred saturate int, state, sf -> term.
 saturate N (st _ _ _ Alls _ as S) G P :-
-  std.fold Alls [] gall-cands Ts, with-terms S Ts (saturate-named N G) P.
+  std.map Alls gall-cands Tss, std.flatten Tss Ts0, std.rev Ts0 Ts,
+  with-terms S Ts (saturate-named N G Tss) P.
 
-pred gall-cands gall, list gt -> list gt.
-gall-cands (gall _ Q Sc _ _) Ts0 Ts :-
-  std.findall (cand-for Q Sc _) Cs,
-  std.fold Cs Ts0 (c\ a\ b\ sigma T\ c = cand-for _ _ T, b = [T|a]) Ts.
+% [gall-cands A Ts]: the candidates of the γ hypothesis A (computed once
+% per saturation: both the naming and the instances use them).
+pred gall-cands gall -> list gt.
+gall-cands (gall _ Q Sc _ _) Ts :-
+  std.findall (cand-for Q Sc _) Cs, std.map Cs (c\ t\ c = cand-for _ _ t) Ts.
 
-pred saturate-named int, sf, state -> term.
-saturate-named N G (st Es Ats Imps Alls Ms) P :-
-  instances Es Ms Alls Alls1 [] New, ready Ats Imps Imps1 New New1,
+pred saturate-named int, sf, list (list gt), state -> term.
+saturate-named N G Tss (st Es Ats Imps Alls Ms) P :-
+  instances Es Ms Alls Tss Alls1 [] New, ready Ats Imps Imps1 New New1,
   if (New1 = []) (search N (st Es Ats Imps Alls Ms) G P)
                  (prove N (st Es Ats Imps1 Alls1 Ms) New1 G P).
 
-% [instances Es Ms Alls Alls1 New0 New]: the new instances of the γ
-% hypotheses Alls (candidates whose eigenvariables exist in Es).
-pred instances list eig, list mterm, list gall -> list gall, list hyp, list hyp.
-instances _ _ [] [] New New.
-instances Es Ms [gall H Q Sc B Done|Alls] [gall H Q Sc B Done1|Alls1] New0 New :-
-  std.findall (cand-for Q Sc _) Cs, inst Es Ms H B Cs Done Done1 New0 New1,
-  instances Es Ms Alls Alls1 New1 New.
+% [instances Es Ms Alls Tss Alls1 New0 New]: the new instances of the γ
+% hypotheses Alls, Tss their candidates (kept when their eigenvariables
+% exist in Es).
+pred instances list eig, list mterm, list gall, list (list gt) -> list gall, list hyp, list hyp.
+instances _ _ [] [] [] New New.
+instances Es Ms [gall H Q Sc B Done|Alls] [Ts|Tss] [gall H Q Sc B Done1|Alls1] New0 New :-
+  inst Es Ms H B Ts Done Done1 New0 New1,
+  instances Es Ms Alls Tss Alls1 New1 New.
 
-pred inst list eig, list mterm, term, (gt -> term -> sf), list prop, list (pair gt term) -> list (pair gt term), list hyp, list hyp.
+pred inst list eig, list mterm, term, (gt -> term -> sf), list gt, list (pair gt term) -> list (pair gt term), list hyp, list hyp.
 inst _ _ _ _ [] D D N N.
-inst Es Ms H B [cand-for _ _ T|Cs] D0 D N0 N :-
+inst Es Ms H B [T|Cs] D0 D N0 N :-
   rterm Es Ms T X _, not (std.mem D0 (pr T1 Y), T1 == T, rb-same Y X), !,
   inst Es Ms H B Cs [pr T X|D0] D [hyp (app [H, X]) (B T X)|N0] N.
 inst Es Ms H B [_|Cs] D0 D N0 N :- inst Es Ms H B Cs D0 D N0 N.
