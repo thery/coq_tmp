@@ -367,3 +367,8 @@ nmeson_sound_dec, icheck_sound, the lemmas of MesonFO.v) and the failure
 messages of meson, `meson [..]`, imeson, imeson_conn (no proof, budget,
 time, unknown tag) identical to the base 580acda4. No benchmark and no
 timing (user decision, 26 December).
+
+Decisions of 26 December on these proposals: 1, settings as facts: yes,
+after the branch meson-prep is merged (not started). 2, one string for
+the tags: no, the 12 notations stay. 3, the bench tools
+(`MESON_PROFILE`, `meson_split`) stay.
