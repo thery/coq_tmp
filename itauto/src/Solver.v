@@ -312,7 +312,10 @@ End Algo.
 Definition csize (t : seq node) := sumn [seq (size (children n)).+1 | n <- t].
 
 (* The search on node g of a well-formed table t, small enough for its
-   numbers to be keys: [Valid [::]] is a proof. *)
+   numbers to be keys: [Valid [::]] is a proof.  The fuel bounds the
+   steps of one branch: each assigns or drops a unit, decides, or opens
+   an implication, and a premise list may repeat a node (the same
+   hypothesis twice), hence [csize t] rather than [size t]. *)
 Definition solve_keys (t : seq node) (g : nat) : kresult :=
   if wf t && N.small (size t) && (g < size t) then
     let nm := tab t in let dm := tab (decs t) in
@@ -320,7 +323,7 @@ Definition solve_keys (t : seq node) (g : nat) : kresult :=
     let todo := hs ++ (if g' is Some r then [:: Neg r] else [::]) in
     let: (cs, arr) := clausify nm dm (g' == None) (size todo + (csize t).*2) [::] todo [::] [::] in
     push_all [seq (h, [::]) | h <- hs] (N.empty ulit)
-      (fun U => prove nm dm cs (occs cs) (4 * size t).+1 arr U hs hs true cs g')
+      (fun U => prove nm dm cs (occs cs) (4 * csize t).+1 arr U hs hs true cs g')
   else OutOfFuel.
 
 (* The solver on node g of table t, with the result on node numbers. *)
@@ -893,7 +896,7 @@ apply: (assumable_all (cs := cs)) => [|csP]; first by apply: csA => // /eqP.
 have hsP : {in [seq (h, [::]) | h <- hs], forall u, dsem env benv t u.2 -> lsem env benv t u.1}.
   by move=> u /mapP[h hh ->] _; apply: dhs.
 have := push_all_sound (@usem_empty env benv t) hsP
-  (fun U uU => prove_sound wft smt csP (occs_in (fun c (h : c \in cs) => h) (occ_in_empty cs)) (4 * size t).+1 arr hs hs true g' (fun c (h : c \in cs) => h) uU).
+  (fun U uU => prove_sound wft smt csP (occs_in (fun c (h : c \in cs) => h) (occ_in_empty cs)) (4 * csize t).+1 arr hs hs true g' (fun c (h : c \in cs) => h) uU).
 by rewrite Ep; apply.
 Qed.
 
