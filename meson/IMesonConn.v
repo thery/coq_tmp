@@ -190,10 +190,6 @@ symb cconn : list it -> list int -> list (pair (list int) (list it)) -> list cer
 data dq.
 symb dq : list it -> list it -> dq.
 
-pred member list A -> A.
-member [X|_] X.
-member [_|L] X :- member L X.
-
 pred prefix-of list int, list int.
 prefix-of [] _.
 prefix-of [D|A] [D|B] :- prefix-of A B.
@@ -241,14 +237,14 @@ prove-lit P K F Ls D Path X S Q0 (cconn V Y SY Cs) Q :-
 % Regularity: no literal twice on the path with the same prefix.
 pred regular-fail fm, list iinst, int, int, list it.
 regular-fail F Path P K LX :-
-  member Path (iinst E SE), kind-at F E (klit P K), lpre F SE E LE,
+  std.mem Path (iinst E SE), kind-at F E (klit P K), lpre F SE E LE,
   norm LE NE, norm LX NX, ident NE NX.
 
 % The literal connected to: an instance on the path, or a fresh one.
 pred target fm, list (list int), list iinst, int, int -> list int,
   list (pair (list int) (list it)).
-target F _ Path P K Y SY :- member Path (iinst Y SY), kind-at F Y (klit P K).
-target F Ls _ P K Y SY :- member Ls Y, kind-at F Y (klit P K), fresh-inst Y SY.
+target F _ Path P K Y SY :- std.mem Path (iinst Y SY), kind-at F Y (klit P K).
+target F Ls _ P K Y SY :- std.mem Ls Y, kind-at F Y (klit P K), fresh-inst Y SY.
 
 pred prove-all fm, list (list int), int, list iinst, list iinst, list dq ->
   list cert, list dq.
@@ -280,8 +276,8 @@ covers F [iinst E SE|Path] Pre Gs :-
   covers F Path Pre Gs1.
 
 pred cover list it, list (list it), iinst, list iinst, list dq -> list iinst, list dq.
-cover G Gs _ Es Q Es Q :- norm G NG, member Gs H, norm H NH, ident NG NH, !.
-cover G Gs _ Es Q Es Q :- member Gs H, unif G H.
+cover G Gs _ Es Q Es Q :- norm G NG, std.mem Gs H, norm H NH, ident NG NH, !.
+cover G Gs _ Es Q Es Q :- std.mem Gs H, unif G H.
 cover G Gs I Es Q0 [I|Es] Q :-
   std.fold Gs Q0 (h\ q0\ q\ q = [dq G h|q0]) Q.
 
