@@ -119,6 +119,18 @@ it can later be replaced by a faster structure (primitive arrays, as
 itauto's paper suggests in its conclusion) without touching the proofs
 of the solver.
 
+**Backjumping (kept).**  As in itauto (Formula.v Annot.t, case_split),
+each unit carries the set of decision literals it depends on, and the
+search returns `Valid d`, d the decision literals its proof uses.  The
+meaning of `Valid d` is one statement: the units (each true when its
+dependencies are) and the literals of d prove the goal.  A branch on
+literal l whose result d does not contain l proves the goal by itself,
+so the other branches are skipped; this needs no extra proof, because a
+unit that depends on itself is always valid.  A full split returns the
+clause dependencies and the branch dependencies minus their literal;
+an implication proved in a sub-search returns its dependencies minus
+its premises.  The top level accepts only `Valid [::]`.
+
 **Soundness.**  One meaning `[[st]]` of a state (all units and clauses
 hold), and for each step one lemma of the form used by itauto (paper,
 3.3): `([[step st]] -> g) -> [[st]] -> g`.  The final theorem: if the
@@ -163,13 +175,25 @@ Patricia trees (seq behind small interfaces); the OCaml plugin and
 extraction (Elpi reifier and Elpi driver loop); the 6-part
 `sound_prover` (one meaning of the state, one lemma per step).
 
+**Kept as well**: backjumping with dependency sets on units (not on
+clauses: clauses are not learnt during the search, so they hold without
+dependencies).
+
 **Dropped in the first version** (each can come back later if a
-measurement asks for it): backjumping and the dependency sets on every
-unit and clause; the two-watched-literal indexing (unit propagation by a
+measurement asks for it): the two-watched-literal indexing (unit propagation by a
 plain scan); the boolean sub-language `BForm` (`a && b` under `is_true`
 stays an atom at first); proof-term minimisation of the positive literals
 of theory clauses; the `native_compute` variant; the Nelson-Oppen and
 lia/Zify glue (`src/no.ml`, `NOlia.v`, `ZifyInt.v`).
+
+**Machine integers, if speed asks for them.**  The proof of concept uses
+`nat` and `seq`.  The user's `~/git/FourInARow/ssr_int.v` (mathcomp +
+PrimInt63) has what a faster version would need: eqType/countType
+instances for `int`, `to_nat`/`of_nat` lemmas, and `lor` as a monoid with
+big-operator lemmas, so node numbers could be machine integers and
+dependency sets bit masks joined by `lor`.  Cost: it brings back the
+primitive-integer axioms (`Uint63Axioms`), as in itauto, and the file
+needs cleaning.  Not used without a measurement showing the need.
 
 ## 5. How "cleaner" will be judged
 
@@ -231,8 +255,7 @@ propagation.
 
 ## 7. Later phases (not now)
 
-Page: the example above, run step by step.  Then: backjumping back if
-measured useful, faster state structures, reflexive theories (e.g. a
+Page: the example above, run step by step.  Then: faster state structures, reflexive theories (e.g. a
 boolean or congruence checker), the tactic loop with lia/congruence on
 the paper's Examples 1 and 2.  An Elpi copy of the search could serve as
 a fast untrusted oracle, but itauto's point, kept here, is that the same
