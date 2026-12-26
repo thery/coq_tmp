@@ -1,11 +1,30 @@
 # itauto revisited in mathcomp style: design
 
-Status: phase 1 (design only, no code yet).  Source read: the ITP 2021
-paper (F. Besson, "Itauto: An Extensible Intuitionistic SAT Solver",
+Source read: the ITP 2021 paper (F. Besson, "Itauto: An Extensible Intuitionistic SAT Solver",
 LIPIcs ITP 2021 paper 9) and the code of itauto, GitHub mirror
 `proux01/itauto` (last commit 40b66e9, 1 March 2022; the upstream
 gitlab.inria.fr/fbesson/itauto could not be cloned from here).  Citations
 below are `file:line function` in that copy.
+
+**Recent itauto.**  The reference is now itauto 9.1.0 (user clone
+`~/git/itauto-rocq9.2`, ported to Rocq 9.2, installed as `Cdcl` on the
+switch cyp92).  Compared with the 2022 copy, the solver itself
+(`Formula.v`: `cnf`, `unit_propagation`, `case_split`, `prover_arrows`,
+`prover`) is unchanged; the changes are:
+* the syntax, literals and clauses moved out of `Formula.v` into
+  `Syntax.v` (`HCons`, `LForm`), `Lit.v`, `Clause.v`, `Lib.v`;
+* more boolean operators (`if then else`, `@eq bool`, `Bool.eqb`, `negb`)
+  in the reification and its semantics (`eval_ite`, `eval_bprop`);
+* the classical axiom is used only under the flag `Itauto Classic`
+  (`Ctauto.v`), otherwise itauto is purely intuitionistic;
+* a new, stand-alone file `CnfSolver.v` (not used by the solver nor the
+  plugin): it proves, by Davis-Putnam variable elimination (`Elim.elim`,
+  `resolve_all`), that for clauses written "negative literals first"
+  (`wf`), classical (boolean) validity implies intuitionistic validity
+  (`eval_clause_classic`).  This is a metatheorem behind the clause
+  reading, not an algorithm the tactic runs.
+None of this changes the design below: the line numbers keep pointing
+to the 2022 copy.  Timings will be against the installed itauto on cyp92.
 
 ## 1. What itauto proves
 
