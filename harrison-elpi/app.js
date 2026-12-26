@@ -3,9 +3,9 @@
 // fresh one is started (it reloads the Elpi files, about a second).
 // The query boxes are Monaco editors (monaco/monaco.js, loaded after the page:
 // until then they are plain text areas), checked by Elpi's language server (lsp.js).
-import { highlight, withLines } from './hl.js?v=a28440386e';
-import { buildTrees, stepper } from './draw.js?v=a28440386e';
-import * as lsp from './lsp.js?v=a28440386e';
+import { highlight, withLines } from './hl.js?v=ab16d5bbff';
+import { buildTrees, stepper } from './draw.js?v=ab16d5bbff';
+import * as lsp from './lsp.js?v=ab16d5bbff';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -33,7 +33,7 @@ function setStatus(text, cls) {
 let worker, ready, nextId = 1, current = null;
 const queue = [];
 function startWorker() {
-  worker = new Worker('worker.js?v=a28440386e');
+  worker = new Worker('worker.js?v=ab16d5bbff');
   setStatus('Starting Elpi (WebAssembly)…', 'busy');
   ready = new Promise((res, rej) => {
     worker.onmessage = ev => {
@@ -348,10 +348,10 @@ const values = r => r.bindings.length ? r.bindings.join("\n") : r.ok ? "true" : 
 // one, chosen in a pull-down list of all of them (or with Previous and Next). The
 // entries of the list are the names of the examples, each followed by what changes
 // from one example to the next (e.formula: the formulas of its query, whole; never
-// its answer). Under the list, the place and name of the current example
-// ("Example 12 / 57: integer_qelim 21"; its formulas are in the query box), then why it is there (why,
+// its answer). The order: first the explanation of the current example: why it is there (why,
 // for some), and which procedure of the book it runs and what to look at in its answer (look) when the gallery mixes
-// several procedures (else that is said once, above the list: nothing is said twice). Then ONE
+// several procedures (else that is said once, above: nothing is said twice); then ONE line,
+// ‹ Previous · Example 12 / 57: integer_qelim 21 ▾ · Next ›, where the name opens the list; then ONE
 // box: its query in Prolog style (tools/queries.mjs: the results are variables),
 // whole and editable, with Run (Stop while it runs), and ONE answer area under it. Just
 // before the box, one sober line gives the question the run answers, in plain words (q, from
@@ -397,11 +397,11 @@ async function examples(el) {
     (slow ? ` <span class="slowrule">${slow === 1 ? "One example, in red, takes" : `${slow} examples, in red, take`} more than ${SLOW} s natively (compiled Elpi; the time is shown with it). In the browser they would take several times longer, so <b>Run all</b> leaves them out; choose one, then run it anyway if you wish.</span>` : "") +
     [...new Set(list.filter(isNob).map(why))].map(w => { const k = list.filter(e => isNob(e) && why(e) === w).length;
       return ` <span class="slowrule">${k === 1 ? "One example, in red, does" : `${k} examples, in red, do`} not run here: ${w} <b>Run all</b> leaves ${k === 1 ? "it" : "them"} out.</span>`; }).join("") +
-    `</p><div class="expick"><button class="iconbtn prev" aria-label="Previous example">‹<span class="w"> Previous</span></button>` +
-    `<button class="iconbtn exmenu" aria-expanded="false" aria-controls="exlist-${file}">All ${list.length} examples ▾</button>` +
+    `</p><div class="exabout"></div><div class="expick"><button class="iconbtn prev" aria-label="Previous example">‹<span class="w"> Previous</span></button>` +
+    `<button class="iconbtn exmenu expos" aria-expanded="false" aria-controls="exlist-${file}" title="Choose another example"></button>` +
     `<button class="iconbtn next" aria-label="Next example"><span class="w">Next </span>›</button></div>` +
     `<ol class="exlist" id="exlist-${file}" role="listbox" aria-label="The examples" hidden></ol>` +
-    `<div class="excur"><div class="expos"></div><div class="exabout"></div></div><p class="exquest"></p>` +
+    `<p class="exquest"></p>` +
     `<div class="runner" data-main="${main}" data-title="Example"><textarea></textarea></div>`;
   const menuB = $(".exmenu", el), menu = $(".exlist", el), prevB = $(".prev", el), nextB = $(".next", el), pos = $(".expos", el), about = $(".exabout", el), quest = $(".exquest", el);
   const rb = $(".runner", el), r = makeRunner(rb), score = $(".score", el);
@@ -414,7 +414,7 @@ async function examples(el) {
   // the entries of the list: number, name and formulas, and in front the mark of the last run (✓ ✗, … while it runs);
   // a red example has its time (or "not run here") after them
   // the list opens under the buttons (its entries wrap, nothing is cut) and closes once an entry is chosen
-  const openMenu = on => { menu.hidden = !on; menuB.setAttribute("aria-expanded", on); menuB.textContent = `All ${list.length} examples ${on ? "▴" : "▾"}`;
+  const openMenu = on => { menu.hidden = !on; menuB.setAttribute("aria-expanded", on); menuB.textContent = `Example ${cur + 1} / ${list.length}: ${list[cur].shown ?? list[cur].name} ${on ? "▴" : "▾"}`;
     if (on) opts[cur].scrollIntoView({ block: "nearest" }); };
   menuB.onclick = () => openMenu(menu.hidden);
   const opts = list.map((e, i) => {
@@ -469,7 +469,7 @@ async function examples(el) {
     const e = list[cur = i];
     opts.forEach((o, j) => { o.classList.toggle("cur", j === i); o.setAttribute("aria-selected", j === i); });
     prevB.disabled = i === 0; nextB.disabled = i === list.length - 1;
-    pos.textContent = `Example ${i + 1} / ${list.length}: ${e.shown ?? e.name}`;
+    openMenu(false);
     pos.classList.toggle("slow", left(e));
     pos.dataset.name = e.name;
     about.innerHTML = "";
@@ -765,7 +765,7 @@ function toc() {
     for (const e of es) if (e.isIntersecting) { links.forEach(a => a.classList.remove('active')); map.get(e.target.id)?.classList.add('active'); }
   }, { rootMargin: '-30% 0px -60% 0px' });
   for (const id of map.keys()) { const s = document.getElementById(id); if (s) io.observe(s); }
-  // narrow screens: the button opens and closes the contents drawer; a click on a link closes it
+  // the button opens and closes the contents drawer (at every width: vertical layout); a click on a link closes it
   const btn = $(".toc-button");
   const setOpen = o => { document.body.classList.toggle("toc-open", o); btn?.setAttribute("aria-expanded", String(o)); };
   btn?.addEventListener("click", () => setOpen(!document.body.classList.contains("toc-open")));

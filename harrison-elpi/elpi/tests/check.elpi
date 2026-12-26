@@ -63,17 +63,17 @@ same-ints A B :- sort-ints A S, sort-ints B S.
 % Every example prints what it runs and what it gets (the demo page shows
 % these lines); the comparison with the book's results stays in the check.
 
-% The text S, cut after 320 characters (saying so).
+% The text S, whole. (The sources cut it after 320 characters for their terminal
+% logs; this page prints every formula in full: tools/extract.mjs made this copy.)
 func short string -> string.
-short S T :- N is size S, N > 320, !,
-  T is substring S 0 320 ^ " ... (cut: " ^ {std.any->string N} ^ " characters in all)".
 short S S.
 
-% Print the problem Name and its formula F (cut if long).
+
+% Print the problem Name and its formula F.
 func show-problem string, form.
 show-problem Name F :- print {calc ("Problem " ^ Name ^ ": " ^ {short {pp F}})}.
 
-% Print "Label: F" (cut if long).
+% Print "Label: F".
 % A failed example.
 func is-ff bool.
 is-ff ff.

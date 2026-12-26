@@ -61,7 +61,10 @@ dfn { font-style: normal; font-weight: 650; color: var(--accent); }
   background: radial-gradient(1200px 600px at 80% -10%, #5b4bd6 0%, transparent 60%),
               radial-gradient(900px 500px at -10% 110%, #0f8a8c 0%, transparent 55%),
               linear-gradient(135deg, var(--hero1), var(--hero2)); }
-.hero-inner { max-width: 1240px; margin: 0 auto; padding: 72px 40px 64px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; align-items: center; }
+.hero-inner { max-width: 1240px; margin: 0 auto; padding: 72px 40px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: center; }
+/* vertical layout: the text of the hero, then its drawing, one under the other */
+.hero-inner > * { max-width: 900px; }
+.hero-inner > .hero-art { max-width: 620px; }
 .hero .kicker { font: 600 .78rem/1 "Text"; letter-spacing: .18em; text-transform: uppercase; color: #c9c2ff; }
 .hero .nocase { text-transform: none; letter-spacing: .06em; }
 .hero h1 { font-size: clamp(2.2rem, 4.2vw, 3.4rem); font-weight: 700; margin: .9rem 0 1rem; line-height: 1.05; }
@@ -90,8 +93,14 @@ dfn { font-style: normal; font-weight: 650; color: var(--accent); }
 @keyframes pulse { 50% { opacity: .3; } }
 
 /* --------------------------------------------------------------- layout */
-.layout { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 48px; padding: 0 40px; }
-nav.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow: auto; padding: 32px 0 40px; font-size: .9rem; }
+.layout { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 24px; }
+/* vertical layout at every width: the contents are a drawer on the left, opened by a floating button */
+nav.toc { position: fixed; z-index: 50; top: 0; left: 0; bottom: 0; width: min(300px, 84vw); overflow: auto; font-size: .9rem;
+          padding: 24px 12px 40px; background: var(--card); box-shadow: var(--shadow); transform: translateX(-105%); transition: transform .25s ease; }
+body.toc-open nav.toc { transform: none; }
+.toc-button { display: flex; position: fixed; z-index: 51; left: 14px; bottom: 14px; align-items: center; gap: .4em;
+              font: 600 .9rem "Text"; padding: .6em 1em; border: 0; border-radius: 999px; cursor: pointer;
+              background: var(--accent); color: #fff; box-shadow: var(--shadow); }
 nav.toc .brand { font: 650 1rem/1.2 "Display"; margin-bottom: 1rem; color: var(--ink); }
 nav.toc ol { list-style: none; margin: 0; padding: 0; }
 nav.toc li { margin: 0; }
@@ -294,7 +303,9 @@ details.src + .editor-note { margin-top: .5rem; }
    Next); above it, its place and name; then the whole query, the whole answer (a long one
    scrolls in a block of its own), then the mark and the time; the box to run it again under it */
 .expick { display: flex; align-items: center; gap: 8px; margin-bottom: .6rem; }
-.expick .exmenu { flex: 1; min-width: 0; text-align: left; font-weight: 600; color: var(--ink); }
+.expick .exmenu { flex: 1; min-width: 0; text-align: left; font-weight: 600; color: var(--ink); white-space: normal; overflow-wrap: anywhere; border-radius: 12px; }
+.expick .exmenu.slow { color: var(--bad); }
+.exabout { margin-bottom: .6rem; border: 1px solid var(--rule); border-radius: 10px; }
 .exlist { list-style: none; margin: 0 0 .6rem; padding: 4px; max-height: 60vh; overflow: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
 .exlist[hidden] { display: none; }
 .exopt { padding: .3em .6em; border-radius: 6px; cursor: pointer; font-size: .84rem; color: var(--ink); overflow-wrap: anywhere; }
@@ -325,22 +336,10 @@ footer .card { background: var(--card); border-radius: var(--radius); box-shadow
 
 /* ------------------------------------------------------------ responsive */
 @media (max-width: 1020px) {
-  .layout { grid-template-columns: 190px minmax(0, 1fr); gap: 24px; padding: 0 20px; }
-  nav.toc { font-size: .85rem; }
-  .hero-inner { grid-template-columns: 1fr; padding: 48px 22px 40px; }
+  .hero-inner { padding: 48px 22px 40px; }
 }
-/* narrow screens: the contents become a drawer on the left, opened by a floating button */
-.toc-button { display: none; }
 @media (max-width: 760px) {
-  .layout { grid-template-columns: 1fr; padding: 0 14px; }
-  footer.layout { padding: 0 14px; }
-  nav.toc { position: fixed; z-index: 50; top: 0; left: 0; bottom: 0; width: min(290px, 84vw); max-height: none;
-            padding: 24px 12px 40px; background: var(--card); box-shadow: var(--shadow);
-            transform: translateX(-105%); transition: transform .25s ease; }
-  body.toc-open nav.toc { transform: none; }
-  .toc-button { display: flex; position: fixed; z-index: 51; left: 14px; bottom: 14px; align-items: center; gap: .4em;
-                font: 600 .9rem "Text"; padding: .6em 1em; border: 0; border-radius: 999px; cursor: pointer;
-                background: var(--accent); color: #fff; box-shadow: var(--shadow); }
+  .layout, footer.layout { padding: 0 14px; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
