@@ -262,7 +262,7 @@ Definition assumable g c := (csem c -> gsem g) -> gsem g.
 Lemma lsem_neg l : lsem l -> lsem (neg l) -> False.
 Proof. by case: l => i /=; [move=> pi /(_ pi) | move=> npi /npi]. Qed.
 
-(* A set of literals holds when its two parts hold. *)
+(* A concatenation of sets of literals holds iff both parts hold. *)
 Lemma dsem_cat d1 d2 : dsem (d1 ++ d2) <-> dsem d1 /\ dsem d2.
 Proof.
 split=> [H|[H1 H2] l]; last by rewrite mem_cat => /orP[/H1|/H2].
@@ -277,7 +277,7 @@ Proof. by move=> ld uU u; rewrite inE => /predU1P[->|/uU]. Qed.
 Lemma usem_self l U : usem U -> usem ((l, [:: l]) :: U).
 Proof. by apply: usem_cons; apply; rewrite mem_head. Qed.
 
-(* Literals that hold are valid units, whatever their dependencies. *)
+(* Literals that hold, added to valid units with any dependencies, give valid units. *)
 Lemma usem_lits (f : lit -> seq lit) hs U : dsem hs -> usem U ->
   usem ([seq (h, f h) | h <- hs] ++ U).
 Proof. by move=> dhs uU u; rewrite mem_cat => /orP[/mapP[h hh ->] _|/uU//]; apply: dhs. Qed.
@@ -333,14 +333,14 @@ Variant conflict_spec U : option (seq lit) -> Prop :=
   | Conflict d of (usem U -> dsem d -> False) : conflict_spec U (Some d)
   | NoConflict : conflict_spec U None.
 
+(* [conflict U] satisfies [conflict_spec]. *)
 Lemma conflictP U : conflict_spec U (conflict U).
 Proof.
 rewrite /conflict; case: ifP => [ltk|_]; last exact: NoConflict.
-apply: Conflict => uU /dsem_cat[d1 d2].
+set u := nth _ U _; apply: Conflict => uU /dsem_cat[d1 d2].
 have hasU : has (fun u => assigned U (neg u.1)) U by rewrite has_find.
-move: (nth_find (Pos 0, [::]) hasU) (mem_nth (Pos 0, [::]) ltk) d1 d2.
-move: (nth _ _ _) => u an uU' d1 d2.
-have al : assigned U u.1 by apply/hasP; exists u.
+have an : assigned U (neg u.1) := nth_find _ hasU.
+have al : assigned U u.1 by apply/hasP; exists u; rewrite ?mem_nth.
 exact: lsem_neg (dep_sound uU al d1) (dep_sound uU an d2).
 Qed.
 
@@ -350,6 +350,7 @@ Variant closed_spec U g : option (seq lit) -> Prop :=
   | Closed d of (usem U -> dsem d -> gsem g) : closed_spec U g (Some d)
   | Open : closed_spec U g None.
 
+(* [closed U g] satisfies [closed_spec]. *)
 Lemma closedP U g : closed_spec U g (closed U g).
 Proof.
 have byconflict : closed_spec U g (conflict U).
@@ -365,6 +366,7 @@ Variant find_unit_spec U : option (option lit * seq lit) -> Prop :=
   | FoundConflict d of (usem U -> dsem d -> False) : find_unit_spec U (Some (None, d))
   | NoUnit : find_unit_spec U None.
 
+(* On valid clauses, [find_unit U cs] satisfies [find_unit_spec]. *)
 Lemma find_unitP U cs : {in cs, forall c, csem c} -> find_unit_spec U (find_unit U cs).
 Proof.
 elim: cs => [|c cs IH] /=; first by move=> _; apply: NoUnit.
@@ -382,6 +384,7 @@ Variant find_split_spec cl U : option (seq lit * seq lit) -> Prop :=
       find_split_spec cl U (Some (c, d))
   | NoSplit : find_split_spec cl U None.
 
+(* On valid clauses, [find_split cl U cs] satisfies [find_split_spec]. *)
 Lemma find_splitP cl U cs : {in cs, forall c, csem c} ->
   find_split_spec cl U (find_split t cl U cs).
 Proof.
