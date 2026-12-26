@@ -59,6 +59,10 @@ three-step rewrite: the equation of `rotr`, the instance of `next_rot`,
 transitivity).  meson proves both.  The test prep_ctx_next
 (tests/NanoPrep.v, with `rot`) shows the hypothesis is used.
 
+**After the step lift** (lambda-lifting): nano proves card2, max_card,
+gtn_sorted_uniq_geq (C); cardC1 fails in the search.  13 failures are
+left for nano.
+
 nanoi and nanoi_kripke also fail on 8 lemmas that nano proves (divnAC,
 modnDr, modnMr, modnDmr, eqn_modDr, modnMmr, gcdnDr, gcdnMr): the
 preprocessor gives them the same slices as nano (prep-problems is shared),

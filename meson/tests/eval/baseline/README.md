@@ -196,3 +196,25 @@ nanoi_kripke 131 / 125 s; dev nano 116 / 107 s, nanoi 453 / 459 s,
 nanoi_kripke 122 / 118 s.  next_rotr and prev_rotr, which need the
 hypothesis `Up`, still fail (FAILURES.md); the tests prep_ctx_next and
 prep_ctx_next_i (tests/NanoPrep.v) are proved only with it.
+
+## The step lift (lambda-lifting)
+
+The step `lift` (prep/elpi/ho.elpi, part 7) and the reader's `rq-app`
+(meson/nanocheck/rocq-terms.elpi: a lifted head is applied without
+beta-reduction).  Same protocol; "before" is the previous section (meson:
+"The step match").  Results in lift/.
+
+| set | tactic | before | with lift | gained | lost |
+|---|---|---|---|---|---|
+| open (48) | nano | 32 | 35 | 3 | 0 |
+| open (48) | nanoi | 23 | 24 | 1 | 0 |
+| open (48) | nanoi_kripke | 23 | 24 | 1 | 0 |
+| open (48) | meson | 33 | 33 | 0 | 0 |
+| dev (35) | all four | 34, 9, 9, 23 | same | 0 | 0 |
+
+Gained: nano card2, gtn_sorted_uniq_geq, max_card; nanoi and
+nanoi_kripke max_card.  cardC1 now fails in the search (it was an
+error), and card2 and gtn_sorted_uniq_geq do for nanoi and
+nanoi_kripke.  CPU before / after, open set: nano 148 / 162 s,
+nanoi_kripke 125 / 138 s, meson 261 / 264 s, nanoi 499 / 725 s (max_card
+204 s; nanoi_kripke 4.7 s); dev unchanged.

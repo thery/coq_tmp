@@ -34,8 +34,8 @@
 % facts), equations (4 on them), mono (the monomorphisation of the facts,
 % prep/elpi/mono.elpi; 1 on the instances), facts (the helper facts of 2
 % and the equations 4 of the new symbols, 1 on their statements), match
-% (6: the instances that Rocq's unification finds), apply (3 on all),
-% slices.  After the last step, a fact still with type parameters is an
+% (6: the instances that Rocq's unification finds), lift (7: the
+% lambdas lifted), apply (3 on all), slices.  After the last step, a fact still with type parameters is an
 % error (prep-mono-check, prep/elpi/mono.elpi), except for meson.  Needs the database prep.hooks, prep/elpi/mono.elpi
 % and the Rocq definition prep_app (prep/theories/Prep.v) loaded before.
 % Not trusted: every output is a Rocq term (a proof checked by Rocq with
@@ -148,6 +148,10 @@ prep-step _ "facts" (prep-pb G Fs) (prep-pb G Fs1) :-
 % 6 (below): instances of the facts at the terms of the goal found by
 % Rocq's unification.
 prep-step _ "match" (prep-pb G Fs) (prep-pb G Fs1) :- prep-match G Fs Fs1.
+% 7 (below): the functions written as lambdas, lifted.
+prep-step _ "lift" (prep-pb G Fs) (prep-pb G1 Fs1) :- prep-lift G G1,
+  std.map Fs (f\ f1\ sigma O H S S1\ f = prep-fact O H S, prep-lift S S1,
+    f1 = prep-fact O H S1) Fs1.
 % 5: explicit applications, the same variables in all the formulas.
 prep-step _ "apply" (prep-pb G Fs) (prep-pb G1 Fs1) :-
   std.map Fs (f\ s\ f = prep-fact _ _ s) As,
@@ -785,3 +789,47 @@ pred ma-respell list term, prep-fact -> prep-fact.
 ma-respell Ts (prep-fact O {{ @id _ lp:HX }} S) (prep-fact O P S1) :-
   ma-resyntax Ts S S1, not (S1 == S), P = {{ @id lp:S1 lp:HX }}, coq.typecheck P S1 ok, !.
 ma-respell _ F F.
+
+% ------------------------------------------------ 7. lambda-lifting
+
+% [prep-lift A A1]: A1 is the formula A with each function written as a
+% lambda [fun z => t] whose body mentions variables ys bound in A (by a
+% quantifier of the formula) written [(fun ys => fun z => t) ys]: its
+% head is then a closed term, a symbol of the first-order reading applied
+% to ys (lambda-lifting, as Sledgehammer's lifting of lambdas: Meng and
+% Paulson, JAR 40(1), 2008; Blanchette et al., LMCS 2016, §7.1).
+% A1 is A up to beta (the kernel checks the conversion).  The predicate
+% of an [exists] is not a function of the problem: its body is walked.
+% A variable on which the type of an abstracted one depends is
+% abstracted too.
+pred prep-lift term -> term.
+prep-lift A A1 :- lift-walk [] A A1.
+
+% A variable bound in the formula: the variable, its name and its type.
+data lift-b.
+symb lift-b : term -> name -> term -> lift-b.
+
+% [lift-walk Bs A A1]: [prep-lift], Bs the variables bound around A (the
+% innermost first).
+pred lift-walk list lift-b, term -> term.
+lift-walk Bs (prod N T F) (prod N T1 F1) :- !, lift-walk Bs T T1,
+  @pi-decl N T x\ lift-walk [lift-b x N T|Bs] (F x) (F1 x).
+lift-walk Bs (app [{{ @ex }}, T, fun N T' F]) (app [{{ @ex }}, T, fun N T' F1]) :- !,
+  @pi-decl N T' x\ lift-walk [lift-b x N T'|Bs] (F x) (F1 x).
+lift-walk Bs (fun _ _ _ as L) L1 :- !, lift-close Bs L L1.
+lift-walk Bs (app As) (app As1) :- !, std.map As (lift-walk Bs) As1.
+lift-walk _ A A.
+
+% [lift-close Bs L L1]: L1 is [(fun ys => L) ys], ys the variables of Bs
+% that L (or the type of a variable of ys) mentions; L1 is L when it
+% mentions none.
+pred lift-close list lift-b, term -> term.
+lift-close Bs L L1 :- std.fold Bs (pr L []) lift-abstract (pr C Ys),
+  if (Ys = []) (L1 = L) (L1 = app [C|Ys]).
+
+% [lift-abstract B (pr C Ys) (pr C1 Ys1)]: C1 is C abstracted over the
+% variable of B when C mentions it (Ys1 is then Ys with it in front).
+pred lift-abstract lift-b, pair term (list term) -> pair term (list term).
+lift-abstract (lift-b X N T) (pr C Ys) (pr (fun N T F) [X|Ys]) :- occurs X C, !,
+  copy-abstract X C F.
+lift-abstract _ P P.
