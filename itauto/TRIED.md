@@ -7,19 +7,21 @@ the switch cyp92.  PHn: itauto's benchmark/pigeon_hole.v,
 
 ## Baseline (commit e1ce9c9c), set PH1..PH4
 
+itp rows PH1..PH3 measured at e1ce9c9c; the PH4 run was made just
+before it (same search, VM-cast Qed) and stopped after 9 min.
+
 Time of the tactic / of Qed, in seconds.
 
 | goal | itp tactic | itp Qed | tauto | itauto vitautog | itauto |
 |------|-----------:|--------:|------:|----------------:|-------:|
-| PH1  | 0.03  | 0.004 | 0.005 | 0.008 | 0.006 |
-| PH2  | 0.11  | 0.047 | 0.094 | 0.006 | 0.009 |
-| PH3  | 4.7   | 2.3   | 1.6   | 0.016 | 0.022 |
+| PH1  | 0.029 | 0.003 | 0.005 | 0.008 | 0.006 |
+| PH2  | 0.065 | 0.046 | 0.094 | 0.006 | 0.009 |
+| PH3  | 2.5   | 2.3   | 1.6   | 0.016 | 0.022 |
 | PH4  | not finished after 9 min | | | 0.027 | |
 
-itauto vitautog, PH5: 0.13 s, PH6: 0.81 s.  The tactic time of itp
-includes two VM runs before e1ce9c9c's split (one in Elpi, one in the
-cast); since e1ce9c9c a valid goal costs one VM run at tactic time and
-one at Qed.
+itauto vitautog, PH5: 0.13 s, PH6: 0.81 s.  At e1ce9c9c a valid goal
+costs one VM run at tactic time and one at Qed (before it, the tactic
+ran the VM twice: PH3 took 4.7 s).
 
 PH3 is small: 47 nodes, 12 atoms, 61 clauses with 165 literals.  The
 time goes into the search.
