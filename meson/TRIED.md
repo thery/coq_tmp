@@ -24,6 +24,17 @@ Newest first. Each figure names the set it was measured on.
 
 ## Speed of the reification (branch nanoi-prof)
 
+- **The proof server keeps an old Elpi file** (rocq-mcp-evolve on
+  rocq92-tofix, 26 December): a file accumulated with `Extra Dependency
+  "nano_rocq.elpi"` + `Elpi Accumulate File` and opened with `open` is
+  read once per server process; after the file is changed on disk (and
+  rebuilt by make), a new `open` still sees the old content (a predicate
+  added in between is "unknown").  `make` reads the new file; only the
+  server is affected.  Work-around: a copy of the bundle under a new
+  name (zz_probeN.elpi) for each change, deleted afterwards.  Where the
+  cache lives (rocq-elpi's cache of accumulated files, or the server's)
+  is not checked.
+
 - **Where the time of nanoi goes on AGT002+2 now** (main 4beffb67 with
   the unary numbers below, CPU 6, means of 3 runs, wall-clock timers in
   the tactic): user time 10.6 s = loading the files 0.6 s + the tactic
