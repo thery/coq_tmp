@@ -1,4 +1,4 @@
-# itauto revisited in mathcomp style: design
+# mitauto: itauto revisited in mathcomp style — design
 
 Source read: the ITP 2021 paper (F. Besson, "Itauto: An Extensible Intuitionistic SAT Solver",
 LIPIcs ITP 2021 paper 9) and the code of itauto, GitHub mirror
@@ -206,7 +206,7 @@ only the specification lemmas.
    comparison), the same tries walked with `lsr`/`land`; every
    operation is proved equal to its `nat` counterpart through `to_nat`.
    `Print Assumptions`: the primitive-integer axioms (`Uint63Axioms`),
-   as in itauto.  The tactic `itp` uses this instance.
+   as in itauto.  The tactic `mitauto` uses this instance.
 
 The units and the dependency sets are still lists (the search compares
 literals with the key equality, in one step for `IntNum`).  Timings in
@@ -283,7 +283,7 @@ verified solver runs in the search and in the proof.
 
 The theory side and the tactic, after the first version.  Each part is
 measured on the theory set `bench/thy` (45 goals: the paper's examples,
-the goals of itauto's test-suite arith.v that `itp` can state, and
+the goals of itauto's test-suite arith.v that `mitauto` can state, and
 families of our own; README there); figures in TRIED.md.
 
 **8.1 Theory clause minimisation (done).**  At a stuck leaf with atoms
@@ -323,7 +323,7 @@ at Qed.
 Ltac: read the goal into a table, try to close it (one VM run of the
 solver), else ask for the leaf (a second VM run), prove the clause, add
 it as a hypothesis, and read everything again.  Now the loop is one Elpi
-call (`elpi itp run`, Tactic.v `rounds`): the goal is read once; each
+call (`elpi mitauto run`, Tactic.v `rounds`): the goal is read once; each
 round runs the solver once (`vm.norm`); a stuck leaf gives a clause C,
 which is read into the same table (only its new nodes) and becomes one
 more premise of the goal node, `C -> F`.  The proofs of the clauses
@@ -338,7 +338,7 @@ cast is not checked again at tactic time: `itp_close` (Ltac2) builds
 `solve_sound .. (erefl <: solve T N = Valid [::])` with the VM casts
 and gives it unchecked (`Std.vm_cast_no_check`); the kernel checks both
 casts at Qed, as before.  A wrong table is caught at Qed, not earlier
-(tested: `Fail itp` on `a -> b`, and an unchecked close on an invalid
+(tested: `Fail mitauto` on `a -> b`, and an unchecked close on an invalid
 goal is rejected at Qed).
 
 Runs of the solver at tactic time, for k theory clauses: 2k + 1 before,
@@ -347,8 +347,8 @@ k + 1 now.
 **8.3 Theory combination (done, simplest scheme).**  itauto's `smt` is
 `itauto (no ZarithThy congruence lia)`: the theory given to the solver
 is itself a combination of lia and congruence (no.ml).  Ours is the same
-shape: `itp_no t1 with t2` (src/No.v, no.elpi) is a theory for `itp`, and
-`itp_smt` is `itp (itp_no lia with congruence)`.  On a leaf clause:
+shape: `mitauto_no t1 with t2` (src/No.v, no.elpi) is a theory for `mitauto`, and
+`mitauto_smt` is `mitauto (mitauto_no lia with congruence)`.  On a leaf clause:
 
 1. t1 or t2 alone, if one of them proves it;
 2. the shared terms: an argument of an arithmetic type under a foreign
@@ -373,24 +373,27 @@ the equalities.  Nothing is trusted: each step is a proof by t1 or t2.
 decidable when a type-class instance says so (ReifClasses.v, `DecP0` ..
 `DecP2`); the solver may then split on it and prove it by
 contradiction.  Ours (src/Dec.v, dec.elpi) needs no change of the
-solver or of the table: the class `ItpDec P` gives a boolean
-`itp_decide P` with `reflect P (itp_decide P)`, and the reader
-of `itp` (one Elpi call with the reading, `with-facts` in Tactic.v)
+solver or of the table: the class `MitautoDec P` gives a boolean
+`mitauto_decide P` with `reflect P (mitauto_decide P)`, and the reader
+of `mitauto` (one Elpi call with the reading, `with-facts` in Tactic.v)
 adds for each atom of the goal and of its
-hypotheses with an instance the fact `(P -> itp_decide P) /\ (itp_decide
-P -> P)`, all of them as one premise of the goal (the same way as the
-boolean operators of BoolForm.v).  A premise, not a hypothesis: the
+hypotheses with an instance the fact `(P -> mitauto_decide P) /\ (mitauto_decide
+P -> P)`, all of them as one premise of the goal.  A premise, not a hypothesis: the
 theory runs in the context of the goal and would work on it at each
-call.  The booleans `itp_decide P` are left out of the leaves given to
+call.  The booleans `mitauto_decide P` are left out of the leaves given to
 the theory: the leaf has P itself.  The solver sees `is_true
-(itp_decide P)` as a decidable atom tied to P by two clauses.
+(mitauto_decide P)` as a decidable atom tied to P by two clauses.
 Instances: equality on any eqType (`eqP`), `le`/`lt` on nat (Dec.v);
 equality and the four comparisons on Z (DecZ.v, loaded by the user,
 so that Tactic.v does not depend on ZArith).  An atom whose instance
 search leaves an evar (a variable `p : Prop`) gets no fact.  Not done:
 the `native_compute` variant (section 4), not possible on our switch.
-The facts of the boolean operators (BoolForm.v, bool.elpi) are added the
-same way, in the same call: an Elpi call costs a translation of the
-goal's context, 0.5 s on sat4_10_1 (40 hypotheses; measured with an
-Elpi tactic that does nothing), so `itp` makes one call instead of
+The boolean operators are read as connectives in the same call
+(bool.elpi, BoolForm.v): the goal and the hypotheses are rewritten,
+`is_true (a && b)` into `is_true a /\ is_true b` and so on, with a proof
+of the equivalence (itauto, Formula.v to_formula).  They were first
+facts (`a && b -> a`, ...) added as a premise; the facts gave 784
+clauses on bsat16 instead of 56 (bench/gap/REPORT.md).  An Elpi call
+costs a translation of the goal's context, 0.5 s on sat4_10_1 (40 hypotheses; measured with an
+Elpi tactic that does nothing), so `mitauto` makes one call instead of
 three (itp_dec, itp_bool, then the run).

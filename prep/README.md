@@ -1,8 +1,7 @@
 # prep: from Rocq goals to first-order problems
 
 prep is the preprocessor of the first-order provers of
-[meson/](../meson/README.md) (`nano`, `nanoi`, `nanoi_kripke`, and
-`meson mono`): it turns a Rocq goal and its facts (lemmas with type
+[meson/](../meson/README.md) (`nano`, `nanoi`, `nanoi_kripke` and `meson`): it turns a Rocq goal and its facts (lemmas with type
 parameters, booleans, definitions, functions as arguments, several
 types) into problems that an untyped first-order prover reads, and gives
 the provers what they need to check their proofs in Rocq.  No step is
@@ -80,9 +79,9 @@ convertible to the given one, facts and their statements), and
 `prep-first-slice` tries the prover on each in order. The third step is
 called by the prover's reading of the goal (meson/MesonNano.v,
 meson/nanocheck/nanoi-sorts.elpi), which gives it its terms (`ts-mk-term`).
-`meson` uses only the first step, with the tag `mono` (`meson mono
-[..]`): its first-order level is many-sorted already (Elpi variables
-typed by Rocq).
+`meson` gets the slices of `prep-problems` (`meson-prep`, meson/MesonFO.v,
+setting `meson-prep-mode`); its first-order level is many-sorted already
+(Elpi variables typed by Rocq).
 
 **Where the provers call it.** The three tactics share one first-order
 reification, `rq-rf` in
@@ -91,7 +90,7 @@ gives its terms, `rq-mk-term`); with several sorts it asks
 elpi/types.elpi for the guards of the quantifiers (`ts-guard-all`,
 `ts-guard-ex`). Apart from these guards, each prover calls the
 preprocessor in one place:
-- `meson`: `solve-goal-mono` (meson/MesonFO.v), step 1 only;
+- `meson`: `meson-prep` (meson/MesonFO.v), the slices of all the steps;
 - `nano`: the section "the preprocessor" of meson/MesonNano.v: `nano-prep`
   (step 1 and the sorts of the goal) and `nano-prove-sorted` (step 2);
 - `nanoi`: `solve` (step 1) and, for several sorts, `ni-fo` with
@@ -172,6 +171,25 @@ clauses", JAR 40(1), 2008; Blanchette et al. LMCS 2016, §7.1):
   of the monomorphic facts are given to step 1 as monomorphic facts, so
   their symbols (`take`, `drop` from `rot`) suggest instances.
 
+- Instances found by Rocq's unification (step `match`, part 6 of
+  elpi/ho.elpi): step 1 matches symbols syntactically, so it misses a
+  fact whose terms are those of the goal only up to conversion or
+  canonical structures (`enum T` is a `filter` over `mem T`, convertible
+  to `predT`; `associative add` for an `add` of a monoid law), and a
+  parameter that is a value (`idm` of `mul1m`). This step finds them as
+  ssreflect's tactics do (Gonthier, Tassi, "A language of patterns for
+  subterm selection", ITP 2012): `exact` (the conclusion of the fact,
+  its parameters and premises as holes, is unified with the goal under
+  its binders, `coq.unify-eq`) and `rewrite` (a side of an equation
+  fact is a pattern; each of its subterms with a constant at the head is
+  unified with the terms of the problem with the same head, argument
+  by argument: a keyed matching, the key not unfolded). An instance is proved by `@id S H` (Rocq checks the
+  conversion). Each term of the instances is then written as the first
+  term of the problem with the same head that is convertible to it, so
+  that the prover sees one symbol per term. A fact with type parameters
+  that this step instantiates is replaced by its instances. Bounds of
+  step 1 (`prep-mono-rounds`, `prep-mono-max`).
+
 Slices: as Sledgehammer runs a prover on several slices of the facts,
 `prep-problems` gives two problems when step 2 adds facts: the facts and
 their instances alone, then with the helper facts and the equations.
@@ -229,9 +247,11 @@ does not load nano's checker.
 
 ## Hooks and profiles
 
-`prep-problems` runs six steps, in order (`prep-steps`,
+`prep-problems` runs seven steps, in order (`prep-steps`,
 [elpi/hooks.elpi](elpi/hooks.elpi)): `unfold`, `equations`, `mono`,
-`facts`, `apply`, `slices`. They rewrite one problem, `prep-pb Goal
+`facts`, `match`, `apply`, `slices`.  After the last one, a fact still
+with type parameters is an error (`prep-mono-check`), so that `match`
+can instantiate what `mono` could not. They rewrite one problem, `prep-pb Goal
 Facts`, each fact `prep-fact Origin Proof Statement` with its origin:
 `given`, `instance` (of a fact with type parameters), `equation` (of a
 definition), `helper` (a lemma of a profile). The first slice is the
@@ -319,7 +339,7 @@ What was tried and dropped while building the preprocessor is in
 
 ## Tests and results
 
-Tests: [meson/tests/NanoMono.v](../meson/tests/NanoMono.v) (nano, `meson mono`),
+Tests: [meson/tests/NanoMono.v](../meson/tests/NanoMono.v) (nano, meson),
 [meson/tests/NanoHO.v](../meson/tests/NanoHO.v) (step 2, nano and nanoi),
 [meson/tests/NanoTypes.v](../meson/tests/NanoTypes.v) (nano),
 [meson/tests/NanoITypes.v](../meson/tests/NanoITypes.v) (nanoi, nanoi_kripke),

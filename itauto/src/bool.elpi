@@ -1,61 +1,118 @@
-% The boolean sub-language: the boolean operators met in a goal (under
-% [is_true] or in an equality on bool) and the facts defining them
-% (BoolForm.v).  The solver sees [is_true b] as a decidable atom; these
-% facts tie the atom of [a && b] to the atoms of [a] and [b], and so on
-% (Tseitin style; itauto has the operators in its formulas instead,
-% Formula.v, kind IsBool).
+% The boolean operators read as connectives (BoolForm.v): a formula T is
+% turned into T', where [is_true (a && b)] is [is_true a /\ is_true b] and
+% so on down to the bool atoms, with a proof of [T <-> T'] (itauto reads
+% the same operators as connectives of its formulas, Formula.v
+% to_formula).  The Prop connectives are walked through; anything else
+% is left as it is.  The proofs give every argument of the lemmas (no
+% hole is left for the elaborator: the proof is not type-checked here,
+% the kernel checks it at Qed).
 
-% [bool-args B Args]: B is a boolean operator applied to the bool terms
-% Args ([if then else] is a match on bool).
-pred bool-args i:term, o:list term.
-bool-args {{ lp:X && lp:Y }} [X, Y].
-bool-args {{ lp:X || lp:Y }} [X, Y].
-bool-args {{ lp:X ==> lp:Y }} [X, Y].
-bool-args {{ negb lp:X }} [X].
-bool-args (match C _ [X, Y] as B) [C, X, Y] :-
-  coq.typecheck C {{ bool }} ok, coq.typecheck B {{ bool }} ok.
-bool-args {{ true }} [].
-bool-args {{ false }} [].
+% [tr T T' P]: P proves [T <-> T'], for a proposition T.
+pred tr i:term, o:term, o:term.
+tr {{ lp:A /\ lp:B }} {{ lp:A' /\ lp:B' }} {{ @itp_iff_and lp:A lp:A' lp:B lp:B' lp:PA lp:PB }} :- !,
+  tr A A' PA, tr B B' PB.
+tr {{ lp:A \/ lp:B }} {{ lp:A' \/ lp:B' }} {{ @itp_iff_or lp:A lp:A' lp:B lp:B' lp:PA lp:PB }} :- !,
+  tr A A' PA, tr B B' PB.
+tr {{ ~ lp:A }} {{ ~ lp:A' }} {{ @itp_iff_not lp:A lp:A' lp:PA }} :- !, tr A A' PA.
+tr {{ lp:A <-> lp:B }} {{ lp:A' <-> lp:B' }} {{ @itp_iff_iff lp:A lp:A' lp:B lp:B' lp:PA lp:PB }} :- !,
+  tr A A' PA, tr B B' PB.
+tr (prod N A (_\ B)) (prod N A' (_\ B')) {{ @itp_iff_imp lp:A lp:A' lp:B lp:B' lp:PA lp:PB }} :-
+  is-prop A, !, tr A A' PA, tr B B' PB.
+tr {{ is_true lp:B }} T' P :- !, trb B T' P.
+% [X = true] is [is_true X] by conversion: the same proof.
+tr {{ @eq bool lp:X true }} T' P :- !, trb X T' P.
+tr {{ @eq bool lp:X false }} {{ ~ lp:X' }} P :- !, trb X X' PX,
+  trans {{ @eq bool lp:X false }} {{ ~ is_true lp:X }} {{ ~ lp:X' }}
+    {{ @itp_eq_false lp:X }} {{ @itp_iff_not (is_true lp:X) lp:X' lp:PX }} P.
+tr {{ @eq bool lp:X lp:Y }} {{ lp:X' <-> lp:Y' }} P :- !, trb X X' PX, trb Y Y' PY,
+  trans {{ @eq bool lp:X lp:Y }} {{ is_true lp:X <-> is_true lp:Y }} {{ lp:X' <-> lp:Y' }}
+    {{ @itp_eq_bool lp:X lp:Y }}
+    {{ @itp_iff_iff (is_true lp:X) lp:X' (is_true lp:Y) lp:Y' lp:PX lp:PY }} P.
+tr T T {{ @iff_refl lp:T }}.
 
-% [bool-subterms B Acc Out]: Out adds to Acc the operators in the bool
-% term B, each once.
-pred bool-subterms i:term, i:list term, o:list term.
-bool-subterms B Acc Acc :- std.mem! Acc B, !.
-bool-subterms B Acc Out :- bool-args B Args, !, std.fold Args [B|Acc] bool-subterms Out.
-bool-subterms _ Acc Acc.
+% [trb B T' P]: P proves [is_true B <-> T'], for a boolean B.
+pred trb i:term, o:term, o:term.
+trb {{ lp:X && lp:Y }} {{ lp:X' /\ lp:Y' }} P :- !, trb X X' PX, trb Y Y' PY,
+  trans {{ is_true (lp:X && lp:Y) }} {{ is_true lp:X /\ is_true lp:Y }} {{ lp:X' /\ lp:Y' }}
+    {{ @itp_andb lp:X lp:Y }}
+    {{ @itp_iff_and (is_true lp:X) lp:X' (is_true lp:Y) lp:Y' lp:PX lp:PY }} P.
+trb {{ lp:X || lp:Y }} {{ lp:X' \/ lp:Y' }} P :- !, trb X X' PX, trb Y Y' PY,
+  trans {{ is_true (lp:X || lp:Y) }} {{ is_true lp:X \/ is_true lp:Y }} {{ lp:X' \/ lp:Y' }}
+    {{ @itp_orb lp:X lp:Y }}
+    {{ @itp_iff_or (is_true lp:X) lp:X' (is_true lp:Y) lp:Y' lp:PX lp:PY }} P.
+trb {{ lp:X ==> lp:Y }} {{ lp:X' -> lp:Y' }} P :- !, trb X X' PX, trb Y Y' PY,
+  trans {{ is_true (lp:X ==> lp:Y) }} {{ is_true lp:X -> is_true lp:Y }} {{ lp:X' -> lp:Y' }}
+    {{ @itp_implb lp:X lp:Y }}
+    {{ @itp_iff_imp (is_true lp:X) lp:X' (is_true lp:Y) lp:Y' lp:PX lp:PY }} P.
+trb {{ ~~ lp:X }} {{ ~ lp:X' }} P :- !, trb X X' PX,
+  trans {{ is_true (~~ lp:X) }} {{ ~ is_true lp:X }} {{ ~ lp:X' }}
+    {{ @itp_negb lp:X }} {{ @itp_iff_not (is_true lp:X) lp:X' lp:PX }} P.
+trb {{ true }} {{ True }} {{ itp_true }} :- !.
+trb {{ false }} {{ False }} {{ itp_false }} :- !.
+trb (match C _ [X, Y] as B) {{ (lp:C' -> lp:X') /\ (lp:C' \/ lp:Y') }} P :-
+  coq.typecheck C {{ bool }} ok, coq.typecheck B {{ bool }} ok, !,
+  trb C C' PC, trb X X' PX, trb Y Y' PY,
+  trans {{ is_true lp:B }}
+    {{ (is_true lp:C -> is_true lp:X) /\ (is_true lp:C \/ is_true lp:Y) }}
+    {{ (lp:C' -> lp:X') /\ (lp:C' \/ lp:Y') }}
+    {{ @itp_ifb lp:C lp:X lp:Y }}
+    {{ @itp_iff_and (is_true lp:C -> is_true lp:X) (lp:C' -> lp:X')
+         (is_true lp:C \/ is_true lp:Y) (lp:C' \/ lp:Y')
+         (@itp_iff_imp (is_true lp:C) lp:C' (is_true lp:X) lp:X' lp:PC lp:PX)
+         (@itp_iff_or (is_true lp:C) lp:C' (is_true lp:Y) lp:Y' lp:PC lp:PY) }} P.
+trb B {{ is_true lp:B }} {{ @iff_refl (is_true lp:B) }}.
 
-% [bool-props T Acc Out]: Out adds to Acc the operators and the bool
-% equalities met in the formula T (through its connectives and the
-% arguments of its atoms).
-pred bool-props i:term, i:list term, o:list term.
-bool-props {{ is_true lp:B }} Acc Out :- !, bool-subterms B Acc Out.
-bool-props ({{ @eq bool lp:X lp:Y }} as E) Acc Out :- !,
-  std.fold [X, Y] [E|Acc] bool-subterms Out.
-bool-props (prod _ A (_\ B)) Acc Out :- !, std.fold [A, B] Acc bool-props Out.
-bool-props (app [_|Args]) Acc Out :- !, std.fold Args Acc bool-props Out.
-bool-props _ Acc Acc.
+% [trans A B C P1 P2 P]: P proves [A <-> C] from P1 : [A <-> B] and
+% P2 : [B <-> C].
+pred trans i:term, i:term, i:term, i:term, i:term, o:term.
+trans A B C P1 P2 {{ @itp_iff_trans lp:A lp:B lp:C lp:P1 lp:P2 }}.
 
-% [hyp-bool-props H Acc Out]: the same for the type of the hypothesis H.
-pred hyp-bool-props i:prop, i:list term, o:list term.
-hyp-bool-props (decl _ _ T) Acc Out :- !, bool-props T Acc Out.
-hyp-bool-props _ Acc Acc.
+% [tr-hyp T H T' H']: H' proves T' from the proof H of T (T' = T and H' = H
+% when nothing changes: T itself, not the copy built by tr).
+pred tr-hyp i:term, i:term, o:term, o:term.
+tr-hyp T H T' H' :- tr T T1 P,
+  if (T1 = T) (T' = T, H' = H) (T' = T1, H' = {{ @itp_iff_l lp:T lp:T1 lp:P lp:H }}).
 
-% [bool-def B P]: P proves the facts defining the operator or equality B.
-pred bool-def i:term, o:term.
-bool-def {{ lp:X && lp:Y }} {{ itp_andb lp:X lp:Y }} :- !.
-bool-def {{ lp:X || lp:Y }} {{ itp_orb lp:X lp:Y }} :- !.
-bool-def {{ lp:X ==> lp:Y }} {{ itp_implb lp:X lp:Y }} :- !.
-bool-def {{ negb lp:X }} {{ itp_negb lp:X }} :- !.
-bool-def {{ true }} {{ itp_true }} :- !.
-bool-def {{ false }} {{ itp_false }} :- !.
-bool-def {{ @eq bool lp:X true }} {{ itp_eq_true lp:X }} :- !.
-bool-def {{ @eq bool lp:X false }} {{ itp_eq_false lp:X }} :- !.
-bool-def {{ @eq bool lp:X lp:Y }} {{ itp_eq_bool lp:X lp:Y }} :- !.
-bool-def (match C _ [X, Y]) {{ itp_ifb lp:C lp:X lp:Y }}.
+% [tr-goal T T' K]: T' is the goal T read by tr, premise by premise
+% (the Prop hypotheses moved into the goal are its premises); K is [some
+% T] when T' differs from T ([tr-back] then proves T from a proof of
+% T'), else none.
+pred tr-goal i:term, o:term, o:option term.
+tr-goal T T' K :- tr-prems T T1,
+  if (T1 = T) (T' = T, K = none) (T' = T1, K = some T).
 
-% [bool-facts Ctx Ty Ps]: Ps proves the facts of the operators met in the
-% goal Ty and in the hypotheses Ctx.
-pred bool-facts i:list prop, i:term, o:list term.
-bool-facts Ctx Ty Ps :-
-  std.fold Ctx [] hyp-bool-props Acc, bool-props Ty Acc Bs,
-  std.map-filter Bs bool-def Ps.
+% [tr-prems T T']: tr on each premise and on the conclusion of T.
+pred tr-prems i:term, o:term.
+tr-prems (prod N A (_\ B)) (prod N A' (_\ B')) :- is-prop A, !,
+  tr A A' _, tr-prems B B'.
+tr-prems C C' :- tr C C' _.
+
+% [tr-back T P Q]: Q proves T, [A1 -> .. -> An -> C], from P, a proof
+% of the goal read by [tr-prems]: [fun h1 .. hn => C'-to-C (P (A1-to-A1' h1)
+% ..)].  One equivalence per premise: an equivalence on the whole goal
+% ([itp_iff_imp] nested n times) holds the rest of the goal at each
+% level, a proof of size quadratic in n (bsat16 Qed x3).  Building the n
+% binders costs Elpi more than linear time (bsat8, 12, 16: 0.07, 0.15,
+% 0.36 s), not removed.
+pred tr-back i:term, i:term, o:term.
+tr-back T P Q :- prem-infos T Is C, tr C C' PC, mk-back Is P [] C C' PC Q.
+
+% [prem-infos T Is C]: T is [A1 -> .. -> An -> C]; Is gives for each Ai
+% its type and, when tr changes it into Ai', the proof of [Ai -> Ai']
+% (none when unchanged).
+pred prem-infos i:term, o:list (pair term (option term)), o:term.
+prem-infos (prod _ A (_\ B)) [pr A L|Is] C :- is-prop A, !,
+  tr A A' PA, if (A' = A) (L = none) (L = some {{ @itp_iff_l lp:A lp:A' lp:PA }}),
+  prem-infos B Is C.
+prem-infos C [] C.
+
+% [mk-back Is P As C C' PC Q]: the proof Q of [tr-back], the premises
+% Is still to bind, As the proofs of the premises bound (last first).
+pred mk-back i:list (pair term (option term)), i:term, i:list term,
+             i:term, i:term, i:term, o:term.
+mk-back [pr A none|Is] P As C C' PC (fun `h` A Q) :- !,
+  pi h\ mk-back Is P [h|As] C C' PC (Q h).
+mk-back [pr A (some L)|Is] P As C C' PC (fun `h` A Q) :-
+  pi h\ mk-back Is P [app [L, h]|As] C C' PC (Q h).
+mk-back [] P As C C' PC Q :- std.rev As RAs, coq.mk-app P RAs PP,
+  if (C' = C) (Q = PP) (Q = {{ @itp_iff_r lp:C lp:C' lp:PC lp:PP }}).

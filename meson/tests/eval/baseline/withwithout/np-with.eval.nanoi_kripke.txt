@@ -1,0 +1,49 @@
+rot_cycle              failed       -      -        -    3.63  
+rotr_cycle             proved    5342     17     7601    2.89  
+mem2_seq1              error        -      -        -    1.59  nanoi_kripke: the fact inE quantifies over T : eqType 
+size_merge             failed       -      -        -    3.69  
+size_sort              failed       -      -        -    3.73  
+gtn_sorted_uniq_geq    error        -      -        -    1.66  nanoi_kripke: not a first-order term: 
+iota_ltn_sorted        failed       -      -        -    4.83  
+next_rotr              failed       -      -        -    5.76  
+prev_rotr              failed       -      -        -    5.70  
+ltn_pmod               proved    1205      7     3791    2.01  
+divnAC                 failed       -      -        -    3.05  
+modnDr                 failed       -      -        -    2.41  
+modnMr                 failed       -      -        -    2.41  
+modnDmr                failed       -      -        -    3.37  
+modnDm                 proved   18625     15     5045    2.31  
+eqn_modDr              failed       -      -        -    3.51  
+modnMmr                failed       -      -        -    3.59  
+modnMm                 proved   18625     15     5045    2.37  
+dvdn_gcdl              proved    4615     19     5139    2.17  
+gcdnDr                 failed       -      -        -    2.37  
+gcdnMr                 failed       -      -        -    2.37  
+gcdn_modl              proved   18734     15     4417    2.33  
+enumT                  failed       -      -        -    3.06  
+enum0                  failed       -      -        -    3.13  
+cardE                  error        -      -        -    1.63  nanoi_kripke: no instance found for the parameter x : 
+card0                  error        -      -        -    1.67  Error: nanoi: no element of {pred T} in the context
+cardT                  proved      14      6     4794    2.22  
+card1                  failed       -      -        -    3.57  
+cardUI                 failed       -      -        -    4.45  
+cardC                  failed       -      -        -    4.22  
+card2                  error        -      -        -    1.76  Error: nanoi_kripke: not a first-order term: [in A]
+cardC1                 error        -      -        -    1.72  Error: nanoi_kripke: not a first-order term: [in A]
+max_card               error        -      -        -    1.73  Error: nanoi_kripke: not a first-order term: [in A]
+subsetE                error        -      -        -    1.66  nanoi_kripke: no instance found for the parameter x : 
+subset_all             failed       -      -        -    3.59  
+mulmA                  proved    1308     29     4257    2.08  
+mulmC                  proved     321     27     3363    1.99  
+mul1m                  proved      58     10     2508    1.92  
+mulm1                  proved      58     10     2508    1.95  
+mul0m                  proved      58     10     2518    1.91  
+mulm0                  proved      58     10     2518    1.94  
+addmA                  failed       -      -        -    2.80  
+addmC                  failed       -      -        -    2.66  
+addmCA                 failed       -      -        -    2.79  
+addmAC                 failed       -      -        -    2.82  
+add0m                  error        -      -        -    1.63  nanoi_kripke: no instance found for the parameter idm : T of the fact 
+addm0                  error        -      -        -    1.62  nanoi_kripke: no instance found for the parameter idm : T of the fact 
+mulmDl                 proved     265     20     6580    2.40  
+nanoi_kripke budget 20000: 14 proved, 24 failed, 10 errors

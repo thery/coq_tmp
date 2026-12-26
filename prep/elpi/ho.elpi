@@ -33,8 +33,10 @@
 % (prep/elpi/hooks.elpi): unfold (1 on the goal and the monomorphic
 % facts), equations (4 on them), mono (the monomorphisation of the facts,
 % prep/elpi/mono.elpi; 1 on the instances), facts (the helper facts of 2
-% and the equations 4 of the new symbols, 1 on their statements), apply
-% (3 on all), slices.  Needs the database prep.hooks, prep/elpi/mono.elpi
+% and the equations 4 of the new symbols, 1 on their statements), match
+% (6: the instances that Rocq's unification finds), apply (3 on all),
+% slices.  After the last step, a fact still with type parameters is an
+% error (prep-mono-check, prep/elpi/mono.elpi), except for meson.  Needs the database prep.hooks, prep/elpi/mono.elpi
 % and the Rocq definition prep_app (prep/theories/Prep.v) loaded before.
 % Not trusted: every output is a Rocq term (a proof checked by Rocq with
 % the proof of the goal, or a formula convertible to the one it replaces,
@@ -94,6 +96,8 @@ pred ho-problems string, term, list term -> list prep-slice.
 ho-problems Who Goal Hs Slices :-
   std.map Hs (h\ f\ sigma S\ coq.typecheck h S ok, f = prep-fact given h S) Fs,
   std.fold {prep-steps} (prep-pb Goal Fs) (prep-run-step Who) P,
+  P = prep-pb G1 Fs1, std.map Fs1 (f\ h\ f = prep-fact _ h _) Hs1,
+  std.map Fs1 (f\ a\ f = prep-fact _ _ a) As1, prep-mono-check Who G1 Hs1 As1,
   prep-cut P Slices.
 
 % [prep-run-step Who S P0 P]: the step S, then its hooks, on P0.
@@ -124,9 +128,9 @@ prep-step _ "equations" (prep-pb G Fs) (prep-pb G Fs1) :-
   std.append Fs DFs Fs1.
 % 3: the facts with type parameters replaced by their instances; a fact
 % given back as it is keeps its origin and statement.
-prep-step Who "mono" (prep-pb G Fs) (prep-pb G Fs1) :-
+prep-step _ "mono" (prep-pb G Fs) (prep-pb G Fs1) :-
   std.map Fs (f\ h\ f = prep-fact _ h _) Hs,
-  prep-mono-facts Who G Hs Hs1 As1,
+  prep-mono-facts G Hs Hs1 As1,
   std.map2 Hs1 As1 (ho-mono-fact Fs) Fs1.
 % 4: the helper facts and the equations of the new symbols.
 prep-step _ "facts" (prep-pb G Fs) (prep-pb G Fs1) :-
@@ -135,6 +139,9 @@ prep-step _ "facts" (prep-pb G Fs) (prep-pb G Fs1) :-
   std.map Hels (ho-fact helper) HFs, std.map Defs (ho-fact equation) EFs0,
   std.filter EFs0 (e\ not (std.exists Fs (ho-same-equation e))) EFs,
   std.flatten [Fs, HFs, EFs] Fs1.
+% 6 (below): instances of the facts at the terms of the goal found by
+% Rocq's unification.
+prep-step _ "match" (prep-pb G Fs) (prep-pb G Fs1) :- prep-match G Fs Fs1.
 % 5: explicit applications, the same variables in all the formulas.
 prep-step _ "apply" (prep-pb G Fs) (prep-pb G1 Fs1) :-
   std.map Fs (f\ s\ f = prep-fact _ _ s) As,
@@ -556,3 +563,233 @@ ho-unapplied X Xs [X|Xs] :- name X, not (ho-bound X), not (std.mem! Xs X), !.
 ho-unapplied _ Xs Xs.
 
 pred ho-bound term.
+
+% ------------------------------------ 6. instances by Rocq's unification
+
+% [prep-match G Fs Fs1]: Fs1 is Fs with the instances of its facts that
+% Rocq's unification finds and a first-order prover does not: the prover
+% compares terms syntactically, Rocq up to conversion and canonical
+% structures (the goal's [enum T] and the side [filter predT s] of
+% [filter_predT] are different terms, which Rocq unifies with [s :=
+% Finite.enum T]).  The instances are those that ssreflect finds:
+% - as [exact]: the conclusion of a fact [forall xs, P1 -> .. -> Pn -> C]
+%   (xs its binders before the premises) unified with the goal (under its
+%   leading binders); the instance is [P1 -> .. -> Pn -> G], G the goal;
+% - as [rewrite]: a subterm of a side of the equation C (with a global at
+%   its head) matched with a term of the problem that has the same head
+%   (the key of ssreflect's matching, not unfolded), its arguments
+%   unified by Rocq; the instance is the equation, with each
+%   subterm convertible to a term of the problem with the same head
+%   replaced by that term.
+% Every x of xs must be filled.  A syntactic match is left to the prover
+% (not added), but the terms of its instance are matched in the next
+% round, as those of the instances added.  The proof of an instance is
+% the fact applied to the values of xs, with the statement as type (the
+% kernel checks the conversion), quantified over the binders of the goal
+% that it mentions.  The rounds and the number of instances are those of
+% the monomorphisation (prep-mono-rounds, prep-mono-max).  An instance
+% keeps the origin of its fact (so its slice).
+pred prep-match term, list prep-fact -> list prep-fact.
+prep-match G Fs Fs1 :- std.map Fs ma-unfolded FsU, ma-open G FsU New,
+  std.filter Fs (f\ not (ma-replaced New f)) Fs0, std.append Fs0 New Fs1.
+
+% [ma-unfolded F F1]: F1 is F with its statement unfolded (step unfold
+% leaves the statements with type parameters as they are).
+pred ma-unfolded prep-fact -> prep-fact.
+ma-unfolded (prep-fact O H S) (prep-fact O H S1) :- mono-poly? S, !, prep-unfold S S1.
+ma-unfolded F F.
+
+% [ma-replaced New F]: F has type parameters and instances in New (its
+% proof is in theirs).
+pred ma-replaced list prep-fact, prep-fact.
+ma-replaced New (prep-fact _ H S) :- mono-poly? S,
+  std.exists New (n\ sigma P\ n = prep-fact _ P _, ma-subterm H P).
+
+% [ma-subterm H P]: H is a subterm of P, or P applies H to more arguments.
+pred ma-subterm term, term.
+ma-subterm H P :- P == H, !.
+ma-subterm (app Hs) (app Ps) :- std.length Hs N, std.length Ps M, M > N,
+  std.take N Ps Pre, Pre == Hs, !.
+ma-subterm (global _ as H) (app [H1|_]) :- H1 == H, !.
+ma-subterm H (app As) :- std.exists As (ma-subterm H), !.
+ma-subterm H (fun _ _ B) :- pi x\ ma-subterm H (B x).
+
+% [ma-open G Fs New]: the instances New, the leading binders of the goal
+% G opened (as variables of the context) and closed again around them.
+pred ma-open term, list prep-fact -> list prep-fact.
+ma-open (prod N T B) Fs New :- not (prep-is-prop T), !,
+  @pi-decl N T c\ sigma New1\ ma-open (B c) Fs New1, std.map New1 (ma-close c N T) New.
+ma-open G Fs New :-
+  std.fold Fs [] (ma-exact G) Is0,
+  ma-terms G [] Ts, prep-mono-rounds K, prep-mono-max Max,
+  ma-rounds K Max Fs Ts Is0 [] Ts1 New0,
+  std.map New0 (ma-respell Ts1) New.
+
+% [ma-close C N T F F1]: F1 is the fact F quantified over C (named N, of
+% type T) when its proof or statement mentions C.
+pred ma-close term, name, term, prep-fact -> prep-fact.
+ma-close C N T (prep-fact O P S) (prep-fact O (fun N T P1) (prod N T S1)) :-
+  (occurs C P ; occurs C S), !, copy-abstract C P P1, copy-abstract C S S1.
+ma-close _ _ _ F F.
+
+% [ma-terms A L0 L]: L is L0 with the terms of A that have a global at
+% their head and whose type is not a sort (not a type, not a formula),
+% each once, in the order of their first occurrence (the goal first); the
+% inside of a function is not walked.
+pred ma-terms term, list term -> list term.
+ma-terms (prod _ A B) L0 L :- prep-is-prop A, !, ma-terms A L0 L1, ma-terms (B A) L1 L.
+ma-terms (app [H|As] as T) L0 L :- not (var H), H = global _, !,
+  ma-add T L0 L1, std.fold As L1 ma-terms L.
+ma-terms (app As) L0 L :- !, std.fold As L0 ma-terms L.
+ma-terms (global _ as T) L0 L :- !, ma-add T L0 L.
+ma-terms _ L L.
+
+pred ma-add term, list term -> list term.
+ma-add T L L :- std.exists L (u\ u == T), !.
+ma-add T L L1 :- coq.typecheck T Ty ok, not (coq.reduction.lazy.whd Ty (sort _)), !,
+  std.append L [T] L1.
+ma-add _ L L.
+
+% An instance found: [ma-known S] (a syntactic match: only its statement
+% S, for its terms) or [ma-new F] (a fact to add).
+data ma-inst.
+symb ma-known : term -> ma-inst.
+symb ma-new : prep-fact -> ma-inst.
+
+% [ma-rounds K Max Fs Ts Is Acc Ts1 New]: New is Acc with the facts of
+% the instances Is and of those of the facts Fs at the terms Ts, then at
+% the terms of the instances found, in at most K rounds, at most Max
+% facts; Ts1 the terms at the end.
+pred ma-rounds int, int, list prep-fact, list term, list ma-inst, list prep-fact -> list term, list prep-fact.
+ma-rounds K Max Fs Ts Is0 Acc TsE New :- ma-rounds-at K Max Fs Ts Ts Is0 Acc TsE New.
+
+% [ma-rounds-at K Max Fs Ts Ts0 Is Acc Ts1 New]: [ma-rounds], the patterns
+% tried at the terms Ts0 of Ts only (those new in this round).
+pred ma-rounds-at int, int, list prep-fact, list term, list term, list ma-inst, list prep-fact -> list term, list prep-fact.
+ma-rounds-at 0 _ _ Ts _ _ Acc Ts Acc :- !.
+ma-rounds-at K Max Fs Ts Ts0 Is0 Acc TsE New :-
+  std.fold Fs Is0 (ma-fact Ts Ts0) Is,
+  std.map-filter Is (i\ f\ i = ma-new f) New0,
+  std.fold {std.rev New0} [] (ma-fresh {std.append Fs Acc}) New1r, std.rev New1r New1,
+  std.length Acc N0, Room is Max - N0, mono-take Room New1 New2,
+  std.append Acc New2 Acc1,
+  std.map Is ma-inst-statement Ss,
+  std.fold Ss Ts ma-terms Ts1,
+  if ({std.length Ts1} = {std.length Ts}, New2 = []) (TsE = Ts1, New = Acc1)
+     (K1 is K - 1, std.drop {std.length Ts} Ts1 TsN,
+      ma-rounds-at K1 Max Fs Ts1 TsN [] Acc1 TsE New).
+
+pred ma-inst-statement ma-inst -> term.
+ma-inst-statement (ma-known S) S.
+ma-inst-statement (ma-new (prep-fact _ _ S)) S.
+
+% [ma-fresh Fs F Acc0 Acc]: Acc is Acc0 with F when its statement is not
+% that of a fact of Fs or Acc0.
+pred ma-fresh list prep-fact, prep-fact, list prep-fact -> list prep-fact.
+ma-fresh Fs (prep-fact _ _ S as F) Acc Acc :-
+  std.exists {std.append Fs Acc} (g\ sigma S1\ g = prep-fact _ _ S1, S1 == S), !.
+ma-fresh _ F Acc [F|Acc].
+
+% [ma-arity S N]: S has N binders before its premises.
+pred ma-arity term -> int.
+ma-arity (prod N T B) K :- not (prep-is-prop T), !,
+  @pi-decl N T x\ ma-arity (B x) K1, K is K1 + 1.
+ma-arity _ 0.
+
+% [ma-premises S Ps C]: S is [P1 -> .. -> Pn -> C], C not a premise.
+pred ma-premises term -> list term, term.
+ma-premises (prod _ P B) [P|Ps] C :- prep-is-prop P, !, ma-premises (B P) Ps C.
+ma-premises C [] C.
+
+% [ma-open-fact F HX Ps C]: HX is the proof of F applied to fresh holes
+% for its binders before its premises, Ps the premises and C the
+% conclusion of its statement (fresh holes at each call).
+pred ma-open-fact prep-fact -> term, list term, term.
+ma-open-fact (prep-fact _ H S) HX Ps C :-
+  ma-arity S N, std.iota N Is, std.map Is (_\ x\ true) Xs,
+  coq.mk-app H Xs HX, coq.typecheck HX _ ok,
+  ma-inst S Xs SX, ma-premises SX Ps C.
+
+% [ma-inst S Xs SX]: SX is S with its first binders replaced by Xs.
+pred ma-inst term, list term -> term.
+ma-inst S [] S :- !.
+ma-inst (prod _ _ B) [X|Xs] SX :- ma-inst (B X) Xs SX.
+
+% [ma-imps Ps C S]: S is [P1 -> .. -> Pn -> C].
+pred ma-imps list term, term -> term.
+ma-imps Ps C S :- std.fold {std.rev Ps} C (p\ c\ c1\ c1 = prod `_` p (_\ c)) S.
+
+% [ma-exact G F Is0 Is]: Is is Is0 with the instance of the fact F whose
+% conclusion is the goal G, if Rocq's unification finds it.
+pred ma-exact term, prep-fact, list ma-inst -> list ma-inst.
+ma-exact G (prep-fact O _ _ as F) Is0 [I|Is0] :-
+  ma-open-fact F HX Ps C, not (var C),
+  if (C = G) (Syn = tt) (Syn = ff, coq.unify-eq C G ok),
+  ground_term HX, ma-imps Ps G S,
+  ma-instance Syn O HX S I, !.
+ma-exact _ _ Is Is.
+
+% [ma-instance Syn O HX S I]: I is the instance of proof HX and statement
+% S of a fact of origin O, found syntactically (Syn = tt) or not.
+pred ma-instance bool, origin, term, term -> ma-inst.
+ma-instance tt _ _ S (ma-known S) :- !.
+ma-instance ff O HX S (ma-new (prep-fact O P S)) :-
+  P = {{ @id lp:S lp:HX }}, coq.typecheck P S ok.
+
+% [ma-fact Ts Ts0 F Is0 Is]: Is is Is0 with the instances of the fact F at
+% the terms Ts0 (of the terms Ts of the problem) found by its patterns
+% (rewrite); a pattern is tried (on a fresh copy of F) only at the terms
+% with its head.
+pred ma-fact list term, list term, prep-fact, list ma-inst -> list ma-inst.
+ma-fact Ts Ts0 (prep-fact _ _ S as F) Is0 Is :- ma-arity S N, N > 0,
+  ma-open-fact F _ _ {{ @eq _ lp:L lp:R }}, !,
+  ma-subterms L [] Ps0, ma-subterms R Ps0 Ps1, std.length Ps1 NP, std.iota NP Js,
+  std.fold Js Is0 (j\ a\ b\ sigma P Ts1\ std.nth j Ps1 P,
+    std.filter Ts0 (mono-same-head P) Ts1, std.fold Ts1 a (ma-try Ts F j) b) Is.
+ma-fact _ _ _ Is Is.
+
+% [ma-subterms T L0 L]: L is L0 with the subterms of T that have a global
+% at their head and a hole.
+pred ma-subterms term, list term -> list term.
+ma-subterms (app [H|As] as T) L0 L :- not (var H), H = global _, !,
+  (if (ground_term T) (L1 = L0) (L1 = [T|L0])), std.fold As L1 ma-subterms L.
+ma-subterms (app As) L0 L :- !, std.fold As L0 ma-subterms L.
+ma-subterms _ L L.
+
+% [ma-try Ts F J T Is0 Is]: Is is Is0 with the instance of the fact F
+% given by its pattern number J (in the order of ma-subterms, reversed)
+% at the term T with the same head, if any.
+pred ma-try list term, prep-fact, int, term, list ma-inst -> list ma-inst.
+ma-try Ts (prep-fact O _ _ as F) J T Is0 [I|Is0] :-
+  ma-open-fact F HX Ps ({{ @eq _ lp:L lp:R }} as C),
+  ma-subterms L [] Ps0, ma-subterms R Ps0 Pats, std.nth J Pats P,
+  mono-same-head P T,
+  if (P = T) (Syn = tt) (Syn = ff, ma-unify-args P T),
+  ground_term HX,
+  if (Syn = tt) (C1 = C) (ma-resyntax Ts C C1),
+  ma-imps Ps C1 S, ma-instance Syn O HX S I, !.
+ma-try _ _ _ _ Is Is.
+
+% [ma-unify-args P T]: the arguments of P and T (same head, as ssreflect's
+% keyed matching: the key is not unfolded) are unified pairwise by Rocq.
+pred ma-unify-args term, term.
+ma-unify-args (app [_|As]) (app [_|Bs]) :-
+  std.length As N, std.length Bs N, std.forall2 As Bs (a\ b\ coq.unify-eq a b ok).
+
+% [ma-resyntax Ts A B]: B is A with each subterm written as the first
+% term of Ts with the same head that is equal or convertible to it (the
+% one spelling of a term in the problem), the outermost first.
+pred ma-resyntax list term, term -> term.
+ma-resyntax Ts (app [H|As] as T) U :- not (var H), H = global _, ma-spelling Ts T U, not (U == T), !.
+ma-resyntax Ts (app As) (app As1) :- !, std.map As (ma-resyntax Ts) As1.
+ma-resyntax _ T T.
+
+pred ma-spelling list term, term -> term.
+ma-spelling Ts T U :- std.mem Ts U, mono-same-head T U, (U == T ; coq.unify-eq T U ok), !.
+
+% [ma-respell Ts F F1]: F1 is the instance F with its statement written
+% with the spellings of Ts (the terms at the end of the rounds).
+pred ma-respell list term, prep-fact -> prep-fact.
+ma-respell Ts (prep-fact O {{ @id _ lp:HX }} S) (prep-fact O P S1) :-
+  ma-resyntax Ts S S1, not (S1 == S), P = {{ @id lp:S1 lp:HX }}, coq.typecheck P S1 ok, !.
+ma-respell _ F F.

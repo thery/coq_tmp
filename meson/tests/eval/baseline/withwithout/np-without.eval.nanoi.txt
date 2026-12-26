@@ -1,0 +1,49 @@
+rot_cycle              error        -      -        -    1.64  Error: nanoi: a quantifier over seq T (not a sort)
+rotr_cycle             error        -      -        -    1.61  Error: nanoi: a quantifier over Type (not a sort)
+mem2_seq1              error        -      -        -    1.63  nanoi: not a first-order term: if x == y then z \in x :: p else mem2 p y z
+size_merge             failed       -      -        -    2.84  
+size_sort              failed       -      -        -    2.71  
+gtn_sorted_uniq_geq    error        -      -        -    1.67  Error: nanoi: not a first-order term: fun z : nat => e^~ z
+iota_ltn_sorted        failed       -      -        -    2.84  
+next_rotr              error        -      -        -    1.66  Error: nanoi: a quantifier over eqType (not a sort)
+prev_rotr              error        -      -        -    1.65  Error: nanoi: a quantifier over eqType (not a sort)
+ltn_pmod               proved    1223     10     4403    4.02  
+divnAC                 failed       -      -        -    2.67  
+modnDr                 failed       -      -        -    2.50  
+modnMr                 failed       -      -        -    2.62  
+modnDmr                failed       -      -        -    2.62  
+modnDm                 proved   18625     15     2749    3.88  
+eqn_modDr              failed       -      -        -    2.78  
+modnMmr                failed       -      -        -    2.72  
+modnMm                 proved   18625     15     2749    4.03  
+dvdn_gcdl              failed       -      -        -    1.66  
+gcdnDr                 failed       -      -        -    2.49  
+gcdnMr                 failed       -      -        -    2.58  
+gcdn_modl              failed       -      -        -    2.49  
+enumT                  failed       -      -        -    2.37  
+enum0                  failed       -      -        -    2.41  
+cardE                  error        -      -        -    1.65  nanoi: no element of 
+card0                  error        -      -        -    1.60  Error: nanoi: no element of {pred T} in the context
+cardT                  proved      14      6     9367    6.77  
+card1                  failed       -      -        -    3.28  
+cardUI                 failed       -      -        -    3.75  
+cardC                  failed       -      -        -    3.28  
+card2                  error        -      -        -    1.69  Error: nanoi: not a first-order term: [in A]
+cardC1                 error        -      -        -    1.66  Error: nanoi: not a first-order term: [in A]
+max_card               error        -      -        -    1.68  Error: nanoi: not a first-order term: [in A]
+subsetE                error        -      -        -    1.57  nanoi: no element of 
+subset_all             failed       -      -        -    2.42  
+mulmA                  proved      10      2     2442    1.97  
+mulmC                  proved      10      2     2443    1.95  
+mul1m                  error        -      -        -    1.63  Error: nanoi: a quantifier over Monoid.Law.type idm (not a sort)
+mulm1                  error        -      -        -    1.58  Error: nanoi: a quantifier over Monoid.Law.type idm (not a sort)
+mul0m                  error        -      -        -    1.59  Error: nanoi: a quantifier over Monoid.MulLaw.type zero (not a sort)
+mulm0                  error        -      -        -    1.62  Error: nanoi: a quantifier over Monoid.MulLaw.type zero (not a sort)
+addmA                  failed       -      -        -    1.58  
+addmC                  failed       -      -        -    1.57  
+addmCA                 failed       -      -        -    1.60  
+addmAC                 failed       -      -        -    1.64  
+add0m                  error        -      -        -    1.65  Error: nanoi: a quantifier over Monoid.Law.type idm (not a sort)
+addm0                  error        -      -        -    1.66  Error: nanoi: a quantifier over Monoid.Law.type idm (not a sort)
+mulmDl                 error        -      -        -    1.64  Error: nanoi: a quantifier over T -> T -> T (not a sort)
+nanoi budget 20000: 6 proved, 23 failed, 19 errors

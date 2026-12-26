@@ -1,7 +1,7 @@
-# Where itp loses time against itauto: the gap set
+# Where mitauto loses time against itauto: the gap set
 
 Our own goals of four kinds, 2 to 4 sizes each. `gen.ml` writes `Gap.v`
-and one file per goal and tool.  itp is at commit e7d587fd (origin/main)
+and one file per goal and tool.  mitauto is at commit e7d587fd (origin/main)
 and runs on rocq92-tofix; itauto 9.1.0 runs on cyp92.  Every run is pinned
 with `taskset -c 0 nice -n 19`, under `ulimit -v 4000000`, one job at a
 time, at load 6 to 8.  Times are the median of 3 runs, in seconds,
@@ -10,15 +10,15 @@ of the search (same steps): they are exact and do not depend on the
 machine.  No timeout and no step budget decided any outcome.
 
 Scripts:
-- `run.sh itp|itpfix|itauto|phase [N]`: N runs per goal.
+- `run.sh mitauto|mitautofix|itauto|phase [N]`: N runs per goal.
 - `median.sh FILE`: the median per goal.
 - `count.sh`: the counters.
 
-`itpfix` is a prototype, not a change to itp: `unfold iff, not in *; itp`.
+`mitautofix` is a prototype, not a change to mitauto: `unfold iff, not in *; mitauto`.
 
 ## Summary
 
-| kind | goal | itp | itpfix | itauto | cause |
+| kind | goal | mitauto | mitautofix | itauto | cause |
 |------|------|----:|-------:|-------:|-------|
 | colouring as CNF (K_n, n-1 colours, `~a \/ ~b`) | col4 / col5 / col6 | 0.17 / 0.41 / 10.6 | same | 0.04 / 0.23 / 1.09 | choice of the clause to split on |
 | same, written `a -> b -> False` | colimp4 / 5 / 6 | 0.06 / 0.30 / 0.72 | same | 0.03 / 0.19 / 0.36 | reading in Elpi (fixed cost) |
@@ -29,7 +29,7 @@ Scripts:
 | double-negation shift, n pairs | dns2 / 3 / 4 | 0.03 / 0.32 / 3.48 | 0.021 / 0.022 / 0.026 | 0.005 / 0.008 / 0.011 | the conclusion `~ A` is not flattened |
 | `<->` | trans3, trans6, idebruijn1-2, iequiv2-3 | FAIL (all 6) | 0.02 to 0.065 | 0.004 to 0.019, iequiv3 13.6 | no reading of `<->` |
 
-Qed, same goals (itp / itpfix / itauto): col6 10.2 / 10.3 / 0.83, dns4
+Qed, same goals (mitauto / mitautofix / itauto): col6 10.2 / 10.3 / 0.83, dns4
 3.67 / 0.005 / 0.009, bsat16 2.83 / 2.86 / FAIL, esat16 5.24 / 5.19 / 0.33,
 iequiv3 FAIL / 0.045 / 12.1.
 
@@ -37,16 +37,16 @@ What does NOT explain the gap here: extraction.  `itauto tac` runs its
 extracted search in OCaml (`gen_conflicts`), then runs the verified
 solver again with `vm_compute` (`vitautog`, theories/Itauto.v).  So its
 tactic time also includes one search in the VM, as ours does.  Its Qed
-is a third run in the VM.  None of these goals needs the theory, so itp
-makes one solver round (one `itp read`, one VM cast); there is no
+is a third run in the VM.  None of these goals needs the theory, so mitauto
+makes one solver round (one `mitauto read`, one VM cast); there is no
 re-run loop.  Watched literals were not tested on these goals.  Hash-consing,
 lia/Zify and native_compute do not apply to them.
 
 ## 1. Graph colouring as CNF
 
-Steps of itp on col6 (phase, median of 3):
+Steps of mitauto on col6 (phase, median of 3):
 - `itp_bool` 0.22
-- `itp read` 0.49
+- `mitauto read` 0.49
 - bare VM run of `solve` 9.83
 - VM cast 9.79, Qed 9.41
 
@@ -93,13 +93,13 @@ prototype split was not run.
 
 What is left after that (colimp6: 0.72 s against 0.36 s) is the Elpi side.
 `itp_bool` takes 0.22 s even though the goal has no boolean, and
-`itp read` takes 0.46 s.  The search itself is 0.07 s.
+`mitauto read` takes 0.46 s.  The search itself is 0.07 s.
 
 ## 2. Random 3-SAT over booleans
 
-Steps of itp (median of 3):
+Steps of mitauto (median of 3):
 
-| goal | itp_bool | itp read | bare VM | cast | Qed |
+| goal | itp_bool | mitauto read | bare VM | cast | Qed |
 |------|---------:|---------:|--------:|-----:|----:|
 | bsat8 | 2.16 | 2.51 | 0.37 | 0.43 | 1.14 |
 | bsat16 | 10.07 | 8.28 | 1.41 | 1.36 | 2.87 |
@@ -120,7 +120,7 @@ its defining facts in both directions as one big Prop hypothesis
 as on dsat).
 
 On bsat16, 18.3 s of 19.5 s are spent in Elpi (`itp_bool` 10.1 and
-`itp read` 8.3); the search in the VM takes 1.4 s.
+`mitauto read` 8.3); the search in the VM takes 1.4 s.
 
 The feature not ported is itauto's boolean formulas: `BForm` with kind
 `IsBool`, turned into the solver's connectives by `to_formula`
@@ -130,13 +130,13 @@ The feature not ported is itauto's boolean formulas: `BForm` with kind
 dsat is that formula written by hand: the same clauses with Prop
 connectives on the atoms `is_true (b i)`.  It measures what porting the
 feature would give.
-- itp on dsat: 0.30 / 0.46 / 1.03 s, against 4.9 / 9.7 / 19.5 on bsat
+- mitauto on dsat: 0.30 / 0.46 / 1.03 s, against 4.9 / 9.7 / 19.5 on bsat
   (16x to 21x faster) and 8.5 / 15.7 / 33.4 on esat.
 - itauto on esat: 0.26 / 0.47 / 0.63.
 
-So with the feature, itp would be at 1.2x / 1.0x / 1.6x of itauto here.
+So with the feature, mitauto would be at 1.2x / 1.0x / 1.6x of itauto here.
 The remaining gap on the largest size is the Elpi reading:
-`itp_bool` 0.25 s and `itp read` 0.67 s on dsat16, against a search of
+`itp_bool` 0.25 s and `mitauto read` 0.67 s on dsat16, against a search of
 0.08 s.
 
 itauto fails on the `is_true (..)` form ("Leaf tactic cannot prove", on
@@ -146,7 +146,7 @@ itauto fails on the `is_true (..)` form ("Leaf tactic cannot prove", on
 
 `(a1 -> ~~ b1) /\ .. /\ (an -> ~~ bn) -> ~~ ((a1 -> b1) /\ .. /\ (an -> bn))`.
 
-On dns4, `itp_bool` and `itp read` take 0.01 s each.  The bare VM run of
+On dns4, `itp_bool` and `mitauto read` take 0.01 s each.  The bare VM run of
 `solve` takes 3.41 s, the cast 3.69 s and Qed 3.39 s.
 
 Counters for dns4 (decisions / arrow sub-searches / units):
@@ -166,7 +166,7 @@ itauto does `intros; unfold not in *` before reading (theories/Itauto.v,
 is False, so the search is classical (`is_classic`) and every
 implication becomes a flat clause.
 
-Prototype: `unfold not in *` before `itp` (itpfix).
+Prototype: `unfold not in *` before `mitauto` (mitautofix).
 - dns4: 3.48 s to 0.026 s (tactic), 3.67 s to 0.005 s (Qed).
   itauto: 0.011 / 0.009.
 - Counters with the prototype on dns2..4: decisions 2 / 6 / 14, arrow
@@ -181,21 +181,21 @@ Measured gain (prototype): 130x on dns4, and the gap grows with n.
 
 ## 4. Equivalences
 
-All 6 goals fail with "itp: the theory proves no clause of the leaf"
+All 6 goals fail with "mitauto: the theory proves no clause of the leaf"
 (the message "No applicable tactic" was not reproduced here).
 
 The missing rule: `rf` in src/Tactic.v has no case for `<->`, so
 `A <-> B` is read as an atom.  On `(p <-> q) -> (q <-> p)` the leaf has
 the hypothesis atom `p <-> q` and the goal atom `q <-> p`.  The search is
-stuck, and `itp` (with the theory `fail`) stops.
+stuck, and `mitauto` (with the theory `fail`) stops.
 
 itauto reads `IFF` as the conjunction of the two implications
 (Formula.v:10416, `to_formula`, case IFF).
 
-Prototype: `unfold iff in *` before `itp`.  The 6 goals are proved:
+Prototype: `unfold iff in *` before `mitauto`.  The 6 goals are proved:
 - trans3 0.020, trans6 0.028, idebruijn1 0.028, idebruijn2 0.038, iequiv2
   0.020 (itauto: 0.004 to 0.019);
-- iequiv3: itp 0.065 s / Qed 0.045 s, itauto 13.6 s / 12.1 s.
+- iequiv3: mitauto 0.065 s / Qed 0.045 s, itauto 13.6 s / 12.1 s.
 
 Counters on iequiv3: 725 units, 168 arrow sub-searches, no decision.
 The search was not compared with itauto's (its steps are not counted).
@@ -214,8 +214,8 @@ cost of the Elpi reading.
 - The whole tactic with the prototype split.  Only the bare VM run of
   the counting copy was timed, one run.
 - A real reader for bool, `<->` and `~`: measured through hand-written
-  formulas (dsat) and `unfold` (itpfix), not through new Elpi code.
-- The Elpi cost of `itp_bool` and `itp read` (0.2 to 0.7 s on goals of
+  formulas (dsat) and `unfold` (mitautofix), not through new Elpi code.
+- The Elpi cost of `itp_bool` and `mitauto read` (0.2 to 0.7 s on goals of
   100 to 300 nodes, half the tactic time on colimp6 and psat16) was not
   split further.
 - Why itauto fails on the `is_true` form.

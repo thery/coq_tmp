@@ -1,13 +1,14 @@
 % Decidable atoms (Dec.v): the Prop atoms of the goal and its
-% hypotheses that have an instance of [ItpDec], each with the fact
+% hypotheses that have an instance of [MitautoDec], each with the fact
 % linking it to its boolean.
 
 % [atoms P Acc Out]: Out adds to Acc the Prop atoms of the formula P,
-% each once, through the connectives the reader of Tactic.v knows (the
-% atoms [is_true b] are decidable already, the equalities on bool are
-% read with their facts, bool.elpi).  The premise of an implication is walked without
-% checking it is a Prop (a type check of each premise cost 0.5 s on
-% sat4_10_1): a premise that is not a Prop has no instance of [ItpDec].
+% each once, through the connectives [~], [/\], [\/] and [->].  The atoms
+% [is_true b] are skipped (decidable already), and so are the equalities
+% on bool (bool.elpi reads them as connectives).  The premise of an
+% implication is walked without checking it is a Prop (a type check of
+% each premise cost 0.5 s on sat4_10_1): a premise that is not a Prop has
+% no instance of [MitautoDec].
 pred atoms i:term, i:list term, o:list term.
 atoms {{ False }} Acc Acc :- !.
 atoms {{ True }} Acc Acc :- !.
@@ -17,8 +18,7 @@ atoms {{ ~ lp:A }} Acc Out :- !, atoms A Acc Out.
 atoms {{ lp:A /\ lp:B }} Acc Out :- !, atoms A Acc Acc1, atoms B Acc1 Out.
 atoms {{ lp:A \/ lp:B }} Acc Out :- !, atoms A Acc Acc1, atoms B Acc1 Out.
 atoms (prod _ A (_\ B)) Acc Out :- !, atoms A Acc Acc1, atoms B Acc1 Out.
-atoms A Acc Acc :- std.mem! Acc A, !.
-atoms A Acc [A|Acc].
+atoms A Acc Out :- add-new A Acc Out.
 
 % [hyp-atoms H Acc Out]: the same for the type of the hypothesis H, when
 % it is a proposition.
@@ -27,13 +27,69 @@ hyp-atoms (decl _ _ T) Acc Out :- is-prop T, !, atoms T Acc Out.
 hyp-atoms _ Acc Acc.
 
 % [dec-fact A P]: P proves the fact of the atom A, when A has an
-% instance of [ItpDec] (found by the type classes: no evar left).
+% instance of [MitautoDec] (found by the type classes: no evar left).
 pred dec-fact i:term, o:term.
 dec-fact A P :- coq.elaborate-skeleton {{ @itp_dec lp:A _ }} _ P ok, ground_term P.
 
+% Which atoms are worth a search.  A type-class search per atom costs
+% about 3 ms when it fails (ph5: 30 atoms, 0.1 s of a 0.5 s tactic;
+% TRIED.md).  The instances of [MitautoDec] are read once per call, each
+% giving the head of the propositions it decides ([some G]), or [none]
+% when that head is one of its own arguments (it may match any atom).
+% The search unifies the atom with these conclusions up to unfolding, so
+% it can only succeed on an atom whose head is a head of an instance, or
+% whose head may unfold: a definition, a transparent constant.  The
+% other atoms are skipped: their head is a variable of the context
+% without a body, an inductive type, a constructor or an opaque
+% constant, none of them the head of an instance.
+
+% [head-of A H]: H is the head of the term A.
+pred head-of i:term, o:term.
+head-of (app [H|_]) H :- !.
+head-of H H.
+
+% [head-gref A G]: the head of the term A is the global reference G.
+pred head-gref i:term, o:gref.
+head-gref A G :- head-of A H, (H = global G ; H = pglobal G _), !.
+
+% [inst-head Ty H]: H is the head of the propositions decided by an
+% instance of type Ty ([none]: any proposition).
+pred inst-head i:term, o:option gref.
+inst-head (prod _ _ B) H :- !, pi x\ inst-head (B x) H.
+inst-head {{ MitautoDec lp:P }} H :- head-gref P G, !, H = some G.
+inst-head _ none.
+
+% [dec-heads Hs]: the heads of the instances of [MitautoDec].
+pred dec-heads o:list (option gref).
+dec-heads Hs :-
+  std.map {coq.TC.db-for {{:gref MitautoDec}} } (i\ h\ sigma GR Ty\
+    i = tc-instance GR _, coq.env.typeof GR Ty, inst-head Ty h) Hs.
+
+% [rigid Ctx A]: the head of the term A can not unfold (see above): a
+% variable of Ctx without a body, or a rigid global reference.
+pred rigid i:list prop, i:term.
+rigid Ctx A :- head-of A H, name H, !, not (std.mem! Ctx (def H _ _ _)).
+rigid _ A :- head-gref A G, rigid-gref G.
+
+% [rigid-gref G]: G is an inductive type, a constructor or an opaque
+% constant.
+pred rigid-gref i:gref.
+rigid-gref (indt _).
+rigid-gref (indc _).
+rigid-gref (const C) :- coq.env.opaque? C.
+
+% [candidate Ctx Hs A]: the search may find an instance for the atom A,
+% given the heads Hs of the instances.
+pred candidate i:list prop, i:list (option gref), i:term.
+candidate _ Hs _ :- std.mem! Hs none, !.
+candidate _ Hs A :- head-gref A G, std.mem! Hs (some G), !.
+candidate Ctx _ A :- not (rigid Ctx A).
+
 % [dec-facts Ctx Ty Ps]: Ps proves the facts of the decidable atoms of
-% the goal Ty and of the hypotheses Ctx.
+% the goal Ty and of the hypotheses Ctx (the search only on the
+% candidates).
 pred dec-facts i:list prop, i:term, o:list term.
 dec-facts Ctx Ty Ps :-
   std.fold Ctx [] hyp-atoms Acc, atoms Ty Acc As,
-  std.map-filter As dec-fact Ps.
+  dec-heads Hs, std.filter As (candidate Ctx Hs) Bs,
+  std.map-filter Bs dec-fact Ps.

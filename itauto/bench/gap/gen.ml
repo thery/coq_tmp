@@ -1,9 +1,9 @@
-(* The gap set: small goals of the four kinds where itp is slower than
+(* The gap set: small goals of the four kinds where mitauto is slower than
    itauto or fails (graph colouring as CNF, random 3-SAT over booleans,
    intuitionistic goals, equivalences), 2 to 4 sizes each.  Writes
-   Gap.v (the statements, Stdlib only), itp/NAME.v and itauto/NAME.v
+   Gap.v (the statements, Stdlib only), mitauto/NAME.v and itauto/NAME.v
    (one file per goal and tool, an untimed warm-up goal first),
-   phase/NAME.v (the steps of itp timed one by one), goals.txt.
+   phase/NAME.v (the steps of mitauto timed one by one), goals.txt.
    Run with: ocaml gen.ml   (fixed seeds: the output is always the same) *)
 
 let buf = Buffer.create 100000
@@ -79,7 +79,7 @@ let plit (v, s) = let a = A (Printf.sprintf "p %d" v) in if s then a else Not a
 (* dsat: the same clauses with Prop connectives on the bool atoms
    is_true (b i): the formula itauto builds from bsat (its reification reads
    ||, negb under is_true as connectives on decidable atoms, Formula.v
-   to_formula); for itp, a prototype of that reading. *)
+   to_formula); for mitauto, a prototype of that reading. *)
 let dlit (v, s) = let a = A (Printf.sprintf "is_true (b %d)" v) in if s then a else Not a
 let () = List.iter (fun n ->
   let cls = ksat 3 n 7 in
@@ -138,30 +138,30 @@ let () =
       pr "Goal %s.\nProof. idtac \"== %s %s\". unfold %s; intros. Time %s. Time Qed.\n"
         g.name g.fam g.name g.name tac;
       write (Filename.concat dir (g.name ^ ".v"))) goals in
-  files "itp" "From mathcomp Require Import boot.\nFrom ItautoMC Require Import Tactic.\nRequire Import Gap.\n\n" "itp";
-  (* itpfix: prototype of two rules of itauto's reading, by unfolding
+  files "mitauto" "From mathcomp Require Import boot.\nFrom ItautoMC Require Import Tactic.\nRequire Import Gap.\n\n" "mitauto";
+  (* mitautofix: prototype of two rules of itauto's reading, by unfolding
      first: <-> as a conjunction of two implications (Formula.v to_formula,
      case IFF) and ~ A as A -> False, so that a goal ~ A gives the
      premise A and the goal False (cdcl.ml: gen_conflicts unfolds not,
      then intro_impl flattens the premises) *)
-  files "itpfix" "From mathcomp Require Import boot.\nFrom ItautoMC Require Import Tactic.\nRequire Import Gap.\n\n" "unfold iff, not in *; itp";
+  files "mitautofix" "From mathcomp Require Import boot.\nFrom ItautoMC Require Import Tactic.\nRequire Import Gap.\n\n" "unfold iff, not in *; mitauto";
   files "itauto" "From Cdcl Require Import Itauto.\nRequire Import Gap.\n\n" "itauto idtac";
-  (* phase/NAME.v: the steps of [itp] one by one (the goals need no
+  (* phase/NAME.v: the steps of [mitauto] one by one (the goals need no
      theory, so one read and one close), then the bare solver in the VM *)
   (try Sys.mkdir "phase" 0o755 with Sys_error _ -> ());
   List.iter (fun g ->
     pr "%sFrom elpi Require Import elpi.\nFrom mathcomp Require Import boot.\nFrom ItautoMC Require Import Form Lit Solver Tactic.\nRequire Import Gap.\n\n" header;
-    warm "itp";
+    warm "mitauto";
     pr "Goal %s.\nProof. idtac \"== %s %s\". unfold %s; intros.\n" g.name g.fam g.name g.name;
-    pr "idtac \"-- bool\". Time elpi itp_bool.\nidtac \"-- read\". Time elpi itp read.\n";
+    pr "idtac \"-- read\". Time elpi mitauto read.\n";
     pr "idtac \"-- vm\". Time (match goal with |- itp_goal _ _ ?t ?n _ => let r := eval vm_compute in (ISolver.solve t n) in idtac end).\n";
-    pr "idtac \"-- close+qed\". Time itp_close.\nTime Qed.\n";
+    pr "idtac \"-- close+qed\". Time ltac2:(itp_close ()).\nTime Qed.\n";
     write (Filename.concat "phase" (g.name ^ ".v"))) goals;
   (* count/NAME.v: the counters of the search (Count.v), iff unfolded, with the split of the solver (0) and the prototype split (1) *)
   (try Sys.mkdir "count" 0o755 with Sys_error _ -> ());
   List.iter (fun g ->
     pr "%sFrom elpi Require Import elpi.\nFrom mathcomp Require Import boot.\nFrom ItautoMC Require Import Form Lit Solver Tactic.\nRequire Import Gap Count.\n\n" header;
-    pr "Goal %s.\nProof. unfold %s; intros. unfold iff in *. elpi itp_bool. elpi itp read.\n" g.name g.name;
+    pr "Goal %s.\nProof. unfold %s; intros. unfold iff in *. elpi mitauto read.\n" g.name g.name;
     List.iter (fun v ->
       pr "Time (match goal with |- itp_goal _ _ ?t ?n _ => let r := eval vm_compute in (stats %d t n) in idtac \"@@ %s split%d\" r end).\n" v g.name v) [0; 1];
     pr "Abort.\n";

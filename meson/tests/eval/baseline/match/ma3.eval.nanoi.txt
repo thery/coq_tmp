@@ -1,0 +1,49 @@
+rot_cycle              proved    4651     25    13047  178.94  
+rotr_cycle             proved      66     19     9929   62.03  
+mem2_seq1              error        -      -        -    1.85  nanoi: the fact inE quantifies over T : eqType 
+size_merge             failed       -      -        -    6.90  
+size_sort              failed       -      -        -    8.38  
+gtn_sorted_uniq_geq    error        -      -        -    2.32  nanoi: not a first-order term: fun z x : nat => prep_app (prep_app e x) z
+iota_ltn_sorted        failed       -      -        -   15.80  
+next_rotr              failed       -      -        -   11.84  
+prev_rotr              failed       -      -        -   11.26  
+ltn_pmod               proved    1205      7     4265    3.91  
+divnAC                 failed       -      -        -    3.56  
+modnDr                 failed       -      -        -    2.59  
+modnMr                 failed       -      -        -    2.63  
+modnDmr                failed       -      -        -    3.76  
+modnDm                 proved   18625     15     2749    3.89  
+eqn_modDr              failed       -      -        -    4.57  
+modnMmr                failed       -      -        -    3.96  
+modnMm                 proved   18625     15     2749    3.89  
+dvdn_gcdl              proved    4615     19     4600    9.83  
+gcdnDr                 failed       -      -        -    2.55  
+gcdnMr                 failed       -      -        -    2.57  
+gcdn_modl              proved   18734     15     2509    3.14  
+enumT                  proved      16      9     2236    1.81  
+enum0                  proved      16      9     1939    1.86  
+cardE                  error        -      -        -    1.61  nanoi: no instance found for the parameter x : 
+card0                  error        -      -        -    1.73  Error: nanoi: no element of {pred T} in the context
+cardT                  proved      26      8     9397    7.88  
+card1                  failed       -      -        -    5.66  
+cardUI                 failed       -      -        -   11.79  
+cardC                  failed       -      -        -    9.78  
+card2                  error        -      -        -    2.07  Error: nanoi: not a first-order term: [in A]
+cardC1                 error        -      -        -    2.89  Error: nanoi: not a first-order term: [in A]
+max_card               error        -      -        -    2.07  Error: nanoi: not a first-order term: [in A]
+subsetE                error        -      -        -    1.63  nanoi: no instance found for the parameter x : 
+subset_all             failed       -      -        -    4.92  
+mulmA                  proved    1308     29     3396    6.40  
+mulmC                  proved     321     27     3326    5.12  
+mul1m                  proved      58     10     3528    3.70  
+mulm1                  proved      58     10     3528    3.74  
+mul0m                  proved      58     10     3528    3.73  
+mulm0                  proved      58     10     3528    3.70  
+addmA                  proved     233     18     4022    9.23  
+addmC                  proved     112     18     3931    7.52  
+addmCA                 proved     233     18     4022    9.20  
+addmAC                 proved     233     18     4022    9.24  
+add0m                  proved      56     10     1650    2.03  
+addm0                  proved      56     10     1650    1.96  
+mulmDl                 proved     265     20     8008   37.98  
+nanoi budget 20000: 23 proved, 17 failed, 8 errors

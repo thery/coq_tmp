@@ -1,6 +1,6 @@
 (* The Elpi scout: the search of [Solver.solve], written again in Elpi
    (itauto runs its extracted OCaml solver first for the same purpose,
-   cdcl.ml).  It runs on a goal [itp_goal E BE T N F] made by [elpi itp
+   cdcl.ml).  It runs on a goal [itp_goal E BE T N F] made by [elpi mitauto
    read] and answers valid, stuck or out of fuel, without proof; it is
    only measured here, next to the [vm_compute] run of [solve]. *)
 
@@ -8,7 +8,7 @@ From elpi Require Import elpi.
 From mathcomp Require Import boot.
 From ItautoMC Require Import Form Lit Solver Tactic.
 
-Elpi Tactic itp_scout.
+Elpi Tactic mitauto_scout.
 Elpi Accumulate lp:{{
 
 kind nd type.
@@ -237,14 +237,14 @@ solve (goal _ _ {{ itp_goal _ _ lp:T lp:NT _ }} _ _ as Gl) [seal Gl] :-
 
 }}.
 
-(* [itp_scout]: reads the goal and prints the answer of the scout; the
+(* [mitauto_scout]: reads the goal and prints the answer of the scout; the
    goal is left as it is. *)
-Tactic Notation "itp_scout" := elpi itp read; elpi itp_scout.
+Tactic Notation "mitauto_scout" := elpi mitauto read; elpi mitauto_scout.
 
 (* The tiny example: the scout says valid. *)
 Goal forall a b c : Prop, (a -> b /\ c) -> b \/ (a -> c).
-Proof. intros. itp_scout. Abort.
+Proof. intros. mitauto_scout. Abort.
 
 (* Peirce's law: the scout is stuck. *)
 Goal forall a b : Prop, ((a -> b) -> a) -> a.
-Proof. intros. itp_scout. Abort.
+Proof. intros. mitauto_scout. Abort.
