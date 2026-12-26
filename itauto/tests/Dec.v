@@ -24,3 +24,9 @@ Proof. mitauto lia. Qed.
 (* A decidable goal is proved by contradiction. *)
 Lemma dneg (x y : Z) : ~ ~ (x < y) -> x < y.
 Proof. mitauto. Qed.
+
+(* A decidable atom met only under [<->] gets its fact: the facts are
+   taken from the atoms of the reader's table, through every connective
+   the reader reads. *)
+Lemma em_iff (p : Prop) (x y : Z) : (x <= y <-> p) -> p \/ ~ p.
+Proof. mitauto. Qed.

@@ -964,3 +964,22 @@ seconds, before -> after:
 - bool (no theory call, so no shrink) and paper (goals of 0.04 s,
   +0.003 s each) are noise; no family is slower by more than 10 %.
 - All 87 goals proved before and after.  Kept.
+
+## Facts of the decidable atoms from the reader's table (dec.elpi, Tactic.v read-facts)
+
+dec.elpi walked the formula with its own list of connectives (`~`, `/\`,
+`\/`, `->`), not the reader's: an atom met only under `<->` got no fact
+(tests/Dec.v em_iff: `(x <= y <-> p) -> p \/ ~ p` on Z, not proved
+before).  Now the goal and hypotheses are read first, the candidates for
+`MitautoDec` are the Prop atoms of the reader's table (every connective
+the reader reads, by construction), and the facts are read into the same
+table as one more premise of the goal node.  dec.elpi loses its walk.
+
+Set: open set (42 goals) and bench/thy (45 goals, dec with `PRE` = DecZ),
+CPU 7, before 15a44a0c, after this commit, 4 rounds (the first partly
+refused by the load check: 3 runs for 5 goals of bench/thy), medians,
+23:02 to 23:42.  Family sums tactic + Qed, ratio after / before: ph 0.95,
+ksat 0.98, full 0.99, ladder 0.99, int 1.00, bool 0.99, lia 1.02; bench/thy
+no 1.00, cases 1.01, or 1.04, split 0.99, paper 0.99, arith 0.99, suite
+0.98, dec 0.98.  The same theory clauses on every goal; all goals proved
+before and after.  Kept.
