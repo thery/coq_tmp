@@ -301,8 +301,8 @@ mark-list R Lm [C|Cs] Rev :-
   mark R {lemmas R Rev Lm} C, mark-list R Lm Cs [C|Rev].
 
 pred mark rform, list lement, gcert.
-mark R Lm (g-mat _ (gcc _ _ Ps)) :- mark-list R Lm Ps [].
-mark R Lm (g-ext _ Y (gcc _ _ Cs) _ _ _) :- std.forall {groups Y Cs} (mark-group R Lm).
+mark R Lm (g-mat _ (gcc _ _ Ps)) :- mark-list R Lm Ps [], !.
+mark R Lm (g-ext _ Y (gcc _ _ Cs) _ _ _) :- std.forall {groups Y Cs} (mark-group R Lm), !.
 mark R Lm (g-lem X Pre) :- at R X P A, find-lemma Lm P A Pre C, !, mode-of C reused.
 mark _ _ _.
 

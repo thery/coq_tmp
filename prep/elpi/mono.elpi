@@ -3,7 +3,7 @@
 % prep/elpi/types.elpi, then the prover; prep/elpi/ho.elpi's prep-problems runs
 % the first two), shared by the tactics nano (MesonNano.v), nanoi
 % (MesonNanoI.v), nanoi_kripke (MesonNanoIKripke.v) and meson (MesonFO.v,
-% tag [mono], this step alone), independent of the prover and of its
+% through prep-problems, under prep-mono-keep), independent of the prover and of its
 % reading of formulas.
 %
 % Interface:
@@ -17,6 +17,8 @@
 %     Hs1, an error (prefix Who, "nano:") for a fact without instance and
 %     for a type parameter left in the goal or a fact (nano, nanoi,
 %     nanoi_kripke).
+%   [prep-mono-keep]  when assumed, prep-mono-facts keeps the facts without
+%     instance and gives no error (meson).
 %   [prep-mono-rounds K], [prep-mono-max Max]  the settings (below).
 %   [prep-is-prop A], [prep-sort? T]  helpers shared with prep/elpi/types.elpi.
 % Not trusted: an instance is a Rocq term, typechecked here and checked
@@ -71,6 +73,9 @@ prep-mono-rounds 3.
 pred prep-mono-max -> int.
 :name "prep-mono-max"
 prep-mono-max 200.
+
+% [prep-mono-keep]: see [prep-mono-facts].
+pred prep-mono-keep.
 
 % ------------------------------------------------------------ parameters
 
@@ -374,9 +379,12 @@ mono-missing Is (pr H _) :- not (std.exists Is (i\ sigma H1\ i = pr H1 _, H1 == 
 % ([prep-mono]), As1 their statements; an error (prefixed by Who, e.g.
 % "nano:") if a fact with type parameters has no instance, or if the goal
 % or a fact still has a type parameter (under a connective or after a
-% binder).  Used by nano, nanoi and nanoi_kripke; meson keeps the facts
-% without instance as they are (MesonFO.v).
+% binder).  Used by nano, nanoi and nanoi_kripke.  Under [prep-mono-keep]
+% (meson, MesonFO.v: its search instantiates the type parameters itself)
+% there is no error: such facts are kept as they are.
 pred prep-mono-facts string, term, list term -> list term, list term.
+prep-mono-facts _ Goal Hs Hs1 As1 :- prep-mono-keep, !,
+  prep-mono Goal Hs Hs1 _, std.map Hs1 (h\ a\ coq.typecheck h a ok) As1.
 prep-mono-facts Who Goal Hs Hs1 As1 :-
   prep-mono Goal Hs Hs1 Ms, std.forall Ms (mono-no-instance Who),
   std.map Hs1 (h\ a\ coq.typecheck h a ok) As1,

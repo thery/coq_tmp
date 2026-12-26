@@ -12,8 +12,8 @@
 % sorts with an element known: Fw, Pw); its type is then the meaning
 % [xholds] of [relm g] (g the many-sorted xform of the guarded formula),
 % and nanois_sound (relm_agree, g well sorted: wsf, computed) gives the
-% goal.  The kernel checks the whole term; no
-% axiom.  Not trusted: this code only proposes the term.
+% goal.  The kernel checks the whole term; no axiom.  Not trusted: this
+% code only proposes the term.
 
 % [ts-var Y X]: the variable Y of F is the Rocq variable X.
 pred ts-var ind -> term.
@@ -44,6 +44,8 @@ pred ts-arity-type term, int, term -> term.
 ts-arity-type _ 0 Ty Ty :- !.
 ts-arity-type D N Ty (prod `_` D (_\ R)) :- N1 is N - 1, ts-arity-type D N1 Ty R.
 
+% [ts-sym-type D Ty S T]: T is the type of the Rocq variable of the
+% symbol S: D -> .. -> D -> Ty, one D per argument.
 pred ts-sym-type term, term, rsym -> term.
 ts-sym-type D Ty (rsym _ N) T :- ts-arity-type D N Ty T.
 
@@ -69,8 +71,10 @@ ts-inst D N Xs H (fun `x` D R) :- N1 is N - 1, pi x\ ts-inst D N1 [x|Xs] H (R x)
 % of [guardP]), else its element K.
 pred ts-pred-inst term, int, int, term, int, rsym -> term.
 ts-pred-inst D G NB PG K (rsym _ N) R :-
-  (K < G, !, I is NB + K ; I = K), rq-nat I NI, coq.mk-app PG [NI] H, ts-inst D N [] H R.
+  (if (K < G) (I is NB + K) (I = K)), rq-nat I NI, coq.mk-app PG [NI] H, ts-inst D N [] H R.
 
+% [ts-fun-inst D FT K S R]: the function K (symbol S) read in the sum:
+% the element K of the table FT.
 pred ts-fun-inst term, term, int, rsym -> term.
 ts-fun-inst D FT K (rsym _ N) R :- rq-nat K NK, coq.mk-app FT [NK] H, ts-inst D N [] H R.
 
@@ -88,29 +92,34 @@ ts-nanoi-fo Ctx Form Ds0 Hs G GL :-
   std.map PSyms (ts-sym-type D {{ Prop }}) QTys, std.map FSyms (ts-sym-type D D) FTys,
   std.flatten [[D], QTys, FTys] Tys,
   ts-intro D Tys Ctx [] NP F P1,
-  PG = {{ @guardP lp:Sm lp:D0 lp:NB (@Pw lp:Sm lp:D0 lp:E lp:PS lp:PT) }},
-  FW = {{ @Fw lp:Sm lp:D0 lp:E lp:FS lp:FO lp:FT }},
-  std.map2 {std.iota NP} PSyms (ts-pred-inst D M NP PG) QIs,
-  std.map2 {std.iota NF} FSyms (ts-fun-inst D FW) FIs,
-  coq.mk-app P1 [D0|{std.append QIs FIs}] H,
+  PG0 = {{ @guardP lp:Sm lp:D0 lp:NB (@Pw lp:Sm lp:D0 lp:E lp:PS lp:PT) }},
+  FW0 = {{ @Fw lp:Sm lp:D0 lp:E lp:FS lp:FO lp:FT }},
+  std.assert-ok! (coq.typecheck PG0 PGTy) "nanoi: internal error (guardP)",
+  std.assert-ok! (coq.typecheck FW0 FWTy) "nanoi: internal error (Fw)",
+  % The tables are named once (lets), and P1 is applied to the instances
+  % without beta-reduction (coq.mk-app would substitute each instance,
+  % a copy of the table, at every occurrence of its symbol in P1).
+  (pi pg\ std.map2 {std.iota NP} PSyms (ts-pred-inst D M NP pg) (QIs pg)),
+  (pi fw\ std.map2 {std.iota NF} FSyms (ts-fun-inst D fw) (FIs fw)),
+  (pi pg fw\ std.append (QIs pg) (FIs fw) (As pg fw)),
+  H = let `pg` PGTy PG0 (pg\ let `fw` FWTy FW0 (fw\ app [P1, D0|As pg fw])),
   std.append TAHs Hs Hs1,
   ts-report F H,
   ts-vm-close {{ @nanois_sound lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:NB lp:FT lp:PT lp:X }} H Hs1 G GL.
 
-% [ts-vm-close Pn H Hs G GL]: the goal G proved by Pn W H applied to the
-% facts Hs, W the proof that the formula is well sorted (wsf, a goal
+% [ts-vm-close Pn H Hs G GL]: the goal G proved by Pn W H applied to
+% the facts Hs, W the proof that the formula is well sorted (wsf, a goal
 % left to nanoi_check, which computes it).  The two large conversions,
 % between the type of the rebuilt proof H (the guarded formula read in
 % Rocq) and the meaning in the sum that Pn asks for (xholds of relm),
 % and between the conclusion of Pn (sholds) and the goal, are checked by
 % the virtual machine (vm_cast_no_check in nanoi_vm_close, MesonNanoI.v),
-% at Qed, instead of
-% the default conversion, which unfolds the readings slowly (ltn_pmod of
-% tests/eval: refine 40 s, Qed 107 s).  The type of H is inferred
-% (coq.typecheck, no conversion with the premise of Pn): the cast does not
-% elaborate H, and the universe constraints of H (sorts_ex of
-% tests/NanoITypes.v: the sum in the universe of ex_ind) must be known at
-% Qed.
+% at Qed, instead of the default conversion, which unfolds the readings
+% slowly (ltn_pmod of tests/eval: refine 40 s, Qed 107 s).  The type of
+% H is inferred (coq.typecheck, no conversion with the premise of Pn):
+% the cast does not elaborate H, and the universe constraints of H
+% (sorts_ex of tests/NanoITypes.v: the sum in the universe of ex_ind)
+% must be known at Qed.
 pred ts-vm-close term, term, list term, goal -> list sealed-goal.
 ts-vm-close Pn H Hs (goal _ _ Ty _ _ as G) GL :-
   std.assert-ok! (coq.typecheck Pn PnTy) "nanoi: internal error (nanois_sound)",

@@ -46,6 +46,7 @@ tests/Nano.v
 tests/NanoPelletier.v
 tests/NanoTypes.v
 tests/NanoMono.v
+tests/MesonPrep.v
 tests/NanoPrep.v
 tests/NanoHO.v
 tests/PrepShow.v

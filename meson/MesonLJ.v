@@ -12,7 +12,10 @@
    valid in its subproofs.  A cut rule is included: the search may use it
    to derive a formula once.  The structure follows Rocq's rtauto
    (Corbineau, [Stdlib/rtauto/Rtauto.v]): a proof type, a boolean checker,
-   a soundness theorem without axiom. *)
+   a soundness theorem without axiom.
+
+   Interface: [flat] (also used by MesonNC.v, IMesonConn.v), [dec_form],
+   the checker [ljcheck] and its theorem [imeson_sound]. *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import MesonCore.
@@ -32,6 +35,7 @@ Fixpoint flat (b : bool) f :=
   | FBool x => flat true x
   end.
 
+(* Boolean equality of formulas. *)
 Fixpoint form_eqb f g :=
   match f, g with
   | FAtom i, FAtom j => i == j
@@ -63,6 +67,7 @@ Inductive lj :=
 | ImpR of nat & lj         (* m : A -> B, add A, B is the only conclusion *)
 | Cut of form & lj & lj.   (* add A on the right; add A *)
 
+(* [ljcheck hs gs p]: [p] proves the sequent [hs |- gs]. *)
 Fixpoint ljcheck (hs gs : seq form) (p : lj) : bool :=
   match p with
   | Ax n m => form_eqb (nth FTop hs n) (nth FBot gs m)
@@ -95,6 +100,7 @@ Variables (env : seq Prop) (benv : seq bool).
 
 Local Notation atom := (atom env benv).
 
+(* The meaning of a formula whose atoms are codes ([MesonCore.atom]). *)
 Fixpoint asem f : Prop :=
   match f with
   | FAtom k => atom k

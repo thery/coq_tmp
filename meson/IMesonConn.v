@@ -57,20 +57,6 @@ Elpi Tactic imeson_conn.
 Elpi Accumulate Db meson.db.
 Elpi Accumulate lp:{{
 
-% Formulas: [flat false f] read back, atoms as their codes.
-data fm.
-symb at : int -> fm.
-symb tt, ff : fm.
-symb and, or, imp : fm -> fm -> fm.
-
-pred read-fm term -> fm.
-read-fm {{ FAtom lp:N }} (at K) :- int N K.
-read-fm {{ FTop }} tt.
-read-fm {{ FBot }} ff.
-read-fm {{ FAnd lp:A lp:B }} (and FA FB) :- read-fm A FA, read-fm B FB.
-read-fm {{ FOr lp:A lp:B }} (or FA FB) :- read-fm A FA, read-fm B FB.
-read-fm {{ FImp lp:A lp:B }} (imp FA FB) :- read-fm A FA, read-fm B FB.
-
 % The formula tree of MesonNC.v: a node is a polarity (0 or 1) and a
 % formula, a position a list of directions (0 or 1) from the root.
 data kd.
@@ -79,8 +65,8 @@ symb ktrue, knone, kalpha, kbeta : kd.
 
 pred kind-of int, fm -> kd.
 kind-of P (at K) (klit P K) :- !.
-kind-of 0 tt ktrue :- !.
-kind-of 1 ff ktrue :- !.
+kind-of 0 top ktrue :- !.
+kind-of 1 bot ktrue :- !.
 kind-of 0 (and _ _) kbeta :- !.
 kind-of 1 (and _ _) kalpha :- !.
 kind-of 0 (or _ _) kalpha :- !.
@@ -204,10 +190,6 @@ symb cconn : list it -> list int -> list (pair (list int) (list it)) -> list cer
 data dq.
 symb dq : list it -> list it -> dq.
 
-pred member list A -> A.
-member [X|_] X.
-member [_|L] X :- member L X.
-
 pred prefix-of list int, list int.
 prefix-of [] _.
 prefix-of [D|A] [D|B] :- prefix-of A B.
@@ -255,14 +237,14 @@ prove-lit P K F Ls D Path X S Q0 (cconn V Y SY Cs) Q :-
 % Regularity: no literal twice on the path with the same prefix.
 pred regular-fail fm, list iinst, int, int, list it.
 regular-fail F Path P K LX :-
-  member Path (iinst E SE), kind-at F E (klit P K), lpre F SE E LE,
+  std.mem Path (iinst E SE), kind-at F E (klit P K), lpre F SE E LE,
   norm LE NE, norm LX NX, ident NE NX.
 
 % The literal connected to: an instance on the path, or a fresh one.
 pred target fm, list (list int), list iinst, int, int -> list int,
   list (pair (list int) (list it)).
-target F _ Path P K Y SY :- member Path (iinst Y SY), kind-at F Y (klit P K).
-target F Ls _ P K Y SY :- member Ls Y, kind-at F Y (klit P K), fresh-inst Y SY.
+target F _ Path P K Y SY :- std.mem Path (iinst Y SY), kind-at F Y (klit P K).
+target F Ls _ P K Y SY :- std.mem Ls Y, kind-at F Y (klit P K), fresh-inst Y SY.
 
 pred prove-all fm, list (list int), int, list iinst, list iinst, list dq ->
   list cert, list dq.
@@ -294,8 +276,8 @@ covers F [iinst E SE|Path] Pre Gs :-
   covers F Path Pre Gs1.
 
 pred cover list it, list (list it), iinst, list iinst, list dq -> list iinst, list dq.
-cover G Gs _ Es Q Es Q :- norm G NG, member Gs H, norm H NH, ident NG NH, !.
-cover G Gs _ Es Q Es Q :- member Gs H, unif G H.
+cover G Gs _ Es Q Es Q :- norm G NG, std.mem Gs H, norm H NH, ident NG NH, !.
+cover G Gs _ Es Q Es Q :- std.mem Gs H, unif G H.
 cover G Gs I Es Q0 [I|Es] Q :-
   std.fold Gs Q0 (h\ q0\ q\ q = [dq G h|q0]) Q.
 
@@ -355,30 +337,16 @@ cert->term (cconn V Y SY Cs) {{ IConn lp:TV lp:TY lp:TS lp:TCs }} :-
   str->term V TV, pos->term Y TY, subst->term SY TS,
   std.fold-right Cs {{ IDone }} (c\ a\ r\ sigma TC\ cert->term c TC, r = {{ INext lp:TC lp:a }}) TCs.
 
-% [imeson-conn-failed]: the failure message (time limit, budget, or no proof).
-pred imeson-conn-failed.
-imeson-conn-failed :- deadline D, gettimeofday T, T > D, !,
-  coq.ltac.fail _ "imeson_conn: time limit reached".
-imeson-conn-failed :- new_int N, budget-limit L, N > L, !,
-  the-settings (settings _ _ _ _ B _),
-  coq.ltac.fail _ "imeson_conn: search budget exhausted, budget" B.
-imeson-conn-failed :-
-  coq.ltac.fail _ "imeson_conn: no intuitionistic connection proof found".
-
 solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args (solve-goal Goal GL) [].
 
 pred solve-goal goal -> list sealed-goal.
 solve-goal (goal Ctx _ G _ _ as Goal) GL :-
   reify-goal Ctx G F Env Benv Ps Bs Xs,
-  dec-atoms 0 Ps PKs PWs,
-  dec-atoms 1 {std.map Bs (b\ t\ t = {{ is_true lp:b }})} BKs BWs,
-  std.append PKs BKs Ks, std.append PWs BWs Ws, all-dec Ws W,
-  std.map Ks nat KTs, rocq-seq {{ nat }} KTs DsT,
+  decidable-atoms Ps Bs _ DsT W,
   coq.reduction.vm.norm {{ dec_goal lp:DsT lp:F }} _ FF, read-fm FF G0,
   all-pos 0 G0 Ls, node-table G0 Ls Ns,
-  budget-init L,
-  if ([budget-limit L|Ns] => isearch G0 Ls C) true
-     (budget-limit L => imeson-conn-failed),
+  with-budget (Ns ==> isearch G0 Ls C)
+    (search-failed "imeson_conn" (coq.ltac.fail _ "imeson_conn: no intuitionistic connection proof found")),
   cert->term C T,
   coq.mk-app {{ @iconn_sound lp:Env lp:Benv lp:DsT lp:W lp:F lp:T _ }} Xs Proof,
   refine Proof Goal GL.
@@ -386,11 +354,10 @@ solve-goal (goal Ctx _ G _ _ as Goal) GL :-
 }}.
 
 (* [imeson_conn tags]: the tags of [meson] (Meson.v). *)
-Ltac imeson_conn_close m := intros; m; vm_compute; reflexivity.
 Tactic Notation "imeson_conn" ident_list(t) :=
-  imeson_conn_close ltac:(elpi imeson_conn ltac_string_list:(t)).
+  meson_close ltac:(elpi imeson_conn ltac_string_list:(t)).
 Tactic Notation "imeson_conn" ident_list(t) integer(n) ident_list(t2) :=
-  imeson_conn_close ltac:(elpi imeson_conn ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)).
+  meson_close ltac:(elpi imeson_conn ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)).
 Tactic Notation "imeson_conn" ident_list(t) integer(n) ident_list(t2) integer(n2) ident_list(t3) :=
-  imeson_conn_close ltac:(elpi imeson_conn ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
+  meson_close ltac:(elpi imeson_conn ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
     ltac_int:(n2) ltac_string_list:(t3)).
