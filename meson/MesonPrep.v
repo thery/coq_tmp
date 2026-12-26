@@ -6,11 +6,12 @@
    [xform]: first-order formulas with the connectives of the goals, a
    quantifier carrying the number of its sort; [xholds]: their meaning in
    one domain.  Several types (sorts) [S i]: the domain is [{i & S i}];
-   [sholds] is the many-sorted meaning.  [relf]: every quantifier guarded
-   by "of sort i" ([relf_holds], used by nanoi); [relm]: only the sorts
+   [sholds] is the many-sorted meaning.  Goals over several types are read
+   in the sum, each quantifier relativised to its sort by a guard, the
+   predicate [base + i], "of sort i" ([guardP]); [relm]: only the sorts
    without element in [E] guarded, the symbols reading their arguments
    through [cast] ([relm_agree], for well-sorted formulas, [wsf]; used by
-   nano).  No axiom. *)
+   nano, nanoi and nanoi_kripke).  No axiom. *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Stdlib Require Import Setoid.
@@ -58,23 +59,6 @@ End XHolds.
 
 (* --------------------------------------------------------- several types *)
 
-(* Goals over several types (sorts) are read in one domain, the sum
-   [{i & S i}] of the sorts [S i], where each quantifier is relativised to
-   its sort by a guard: the predicate [base + i], "of sort i". *)
-Fixpoint relf base g :=
-  match g with
-  | XAtom k ts => XAtom k ts
-  | XTop => XTop
-  | XBot => XBot
-  | XNot a => XNot (relf base a)
-  | XAnd a b => XAnd (relf base a) (relf base b)
-  | XOr a b => XOr (relf base a) (relf base b)
-  | XImp a b => XImp (relf base a) (relf base b)
-  | XIff a b => XIff (relf base a) (relf base b)
-  | XAll i a => XAll 0 (XImp (XAtom (base + i) [:: TVar 0]) (relf base a))
-  | XEx i a => XEx 0 (XAnd (XAtom (base + i) [:: TVar 0]) (relf base a))
-  end.
-
 (* [nat_eq i j]: a proof of [i = j] if they are equal; on numerals it
    computes to [erefl]. *)
 Fixpoint nat_eq (i j : nat) : option (i = j) :=
@@ -119,27 +103,6 @@ Fixpoint sholds (e : seq {j & S j}) g : Prop :=
   | XAll i a => forall x : S i, sholds (existT S i x :: e) a
   | XEx i a => exists x : S i, sholds (existT S i x :: e) a
   end.
-
-(* When the predicate [base + i] is "of sort i", the many-sorted meaning
-   of [g] is the one-sorted meaning of its relativisation. *)
-Lemma relf_holds base (HP : forall i d, P (base + i) [:: d] <-> projT1 d = i) e g :
-  sholds e g <-> xholds d0 F P e (relf base g).
-Proof.
-elim: g e => [k ts|||a IH|a IHa b IHb|a IHa b IHb|a IHa b IHb|a IHa b IHb|i a IH|i a IH] e /=.
-- by [].
-- by [].
-- by [].
-- by rewrite IH.
-- by rewrite IHa IHb.
-- by rewrite IHa IHb.
-- by rewrite IHa IHb.
-- by rewrite IHa IHb.
-- split=> [H [j x] /HP /= Eji|H x]; last by apply/IH; apply: H; exact/HP.
-  by subst j; apply/IH; exact: H.
-- split=> [[x Hx]|[[j x] [/HP /= Eji Hx]]].
-    by exists (existT S i x); split; [exact/HP | exact/IH].
-  by subst j; exists x; exact/IH.
-Qed.
 
 End Sorted.
 

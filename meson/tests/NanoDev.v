@@ -104,20 +104,20 @@ Proof. nano [@all_count; @count_rev; @size_rev]. Qed.
 
 (* mem_seq1: by rewrite in_cons orbF (in_nil: the step x \in [::]). *)
 Lemma dev_mem_seq1 (T : eqType) (x y : T) : (x \in [:: y]) = (x == y).
-Proof. Fail nano [@in_cons; @orbF; @in_nil]. Abort.
+Proof. nano [@in_cons; @orbF; @in_nil]. Qed.
 
 (* mem_catC: by rewrite !mem_cat orbC. *)
 Lemma dev_mem_catC (T : eqType) (x : T) (s1 s2 : seq T) :
   (x \in s1 ++ s2) = (x \in s2 ++ s1).
-Proof. Fail nano [@mem_cat; @orbC]. Abort.
+Proof. nano [@mem_cat; @orbC]. Qed.
 
 (* mem_rcons: by move=> x; rewrite -cats1 /= mem_cat mem_seq1 orbC in_cons. *)
 Lemma dev_mem_rcons (T : eqType) (s : seq T) (y : T) : rcons s y =i y :: s.
-Proof. Fail nano [@cats1; @mem_cat; @mem_seq1; @orbC; @in_cons]. Abort.
+Proof. nano [@cats1; @mem_cat; @mem_seq1; @orbC; @in_cons]. Qed.
 
 (* mem_last: by rewrite lastI mem_rcons mem_head. *)
 Lemma dev_mem_last (T : eqType) (x : T) (s : seq T) : last x s \in x :: s.
-Proof. Fail nano [@lastI; @mem_rcons; @mem_head]. Abort.
+Proof. nano [@lastI; @mem_rcons; @mem_head]. Qed.
 
 (* size_filter_gt0: by rewrite size_filter -has_count. *)
 Lemma dev_size_filter_gt0 (T : Type) (a : pred T) (s : seq T) :

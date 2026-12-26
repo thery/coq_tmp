@@ -824,7 +824,12 @@ prove Ctx G Hs N SSs T :-
 % hypotheses of the context are not preprocessed.  Tag [noprep]: the
 % problem as given only.
 solve (goal _ _ G _ Args as Goal) GL :-
-  with-tags Args (meson-problems Args G Lemmas Ss, meson-slices Ss Goal GL) Lemmas.
+  with-tags Args (meson-problems Args G Lemmas Ss,
+                  prep-first-slice Ss (s\ meson-slice s Goal GL)) Lemmas.
+
+% On a slice that is not the last one ([prep-soft], prep/ho.elpi), the
+% searches fail quietly.
+quiet-failure :- prep-soft.
 
 % [meson-problems Args G Ls Ss]: the problem of goal G and lemmas Ls,
 % then the slices of the preprocessor (none with the tag noprep).
@@ -834,13 +839,6 @@ meson-problems Args G Ls [prep-slice G Hs []|Ss] :-
   if (std.mem! Args (str "noprep")) (Ss = [])
      ((prep-mono-keep => prep-problems "meson:" G Hs Ss0),
       std.filter Ss0 (s\ not (sigma G1 Hs1\ s = prep-slice G1 Hs1 _, G1 == G, Hs1 == Hs)) Ss).
-
-% [meson-slices Ss Goal GL]: the first slice of Ss that meson proves; a
-% slice but the last one fails quietly.
-pred meson-slices list prep-slice, goal -> list sealed-goal.
-meson-slices [S] G GL :- !, meson-slice S G GL.
-meson-slices [S|_] G GL :- (quiet-failure => meson-slice S G GL), !.
-meson-slices [_|Ss] G GL :- meson-slices Ss G GL.
 
 % [meson-slice S Goal GL]: Goal proved with the lemmas of the slice S,
 % read as its goal G1 (convertible to the goal of Goal: the proof term is

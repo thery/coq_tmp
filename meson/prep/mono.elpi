@@ -94,6 +94,12 @@ prep-is-prop A :- not (var A), coq.typecheck A (sort prop) ok.
 pred prep-sort? term.
 prep-sort? T :- not (var T), coq.reduction.lazy.whd T (sort _).
 
+% [prep-beta H As R]: R is H applied to As, beta-reduced.
+pred prep-beta term, list term -> term.
+prep-beta (fun _ _ F) [A|As] R :- !, prep-beta (F A) As R.
+prep-beta T [] T :- !.
+prep-beta T As R :- coq.mk-app T As R.
+
 % [mono-sort? T]: T is a sort other than Prop, SProp.
 pred mono-sort? term.
 mono-sort? T :- not (var T), coq.reduction.lazy.whd T (sort S), not (S = prop ; S = sprop).

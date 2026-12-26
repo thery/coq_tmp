@@ -4,6 +4,7 @@
    "of sort i", the function symbols with their typing axioms
    (nanocheck/nanoi-sorts.elpi).  nanoi: proof term, no axiom; nanoi_kripke:
    ficheck, axiom classic. *)
+From mathcomp Require Import ssreflect ssrbool seq.
 From Meson Require Import MesonNanoI MesonNanoIKripke.
 
 (* Two sorts: a relation between A and B, instantiated at an element of A. *)
@@ -61,6 +62,32 @@ Lemma no_element_k (U : Type) (R : U -> U -> Prop) :
   (forall x y, R x y) -> forall x, exists y, R x y.
 Proof. nanoi_kripke. Qed.
 
+(* A variable of a function sort applied and given as an argument: the
+   explicit application (hAPP). *)
+Lemma hol_app (T : Type) (a : pred T) (x : T)
+    (H : forall (b : pred T) (y : T), b y -> has b [:: y]) : a x -> has a [:: x].
+Proof. nanoi [H]. Qed.
+
+(* The same with the Kripke checker. *)
+Lemma hol_app_k (T : Type) (a : pred T) (x : T)
+    (H : forall (b : pred T) (y : T), b y -> has b [:: y]) : a x -> has a [:: x].
+Proof. nanoi_kripke [H]. Qed.
+
+(* [size s] and [size (f s)] in the sort nat; the equality axioms. *)
+Lemma closed_terms (T : Type) (s : seq T) (f : seq T -> seq T) (P : nat -> Prop)
+    (H : forall t, f t = t) : P (size s) -> P (size (f s)).
+Proof. nanoi [H]. Qed.
+
+(* The same with the Kripke checker. *)
+Lemma closed_terms_k (T : Type) (s : seq T) (f : seq T -> seq T) (P : nat -> Prop)
+    (H : forall t, f t = t) : P (size s) -> P (size (f s)).
+Proof. nanoi_kripke [H]. Qed.
+
+(* B has no element in the context, but [f a] is one. *)
+Lemma reached_sort (A B : Type) (a : A) (f : A -> B) (P : B -> Prop) :
+  (forall x, P (f x)) -> exists y, P y.
+Proof. nanoi. Qed.
+
 (* Negative: false when U is empty (no element known): both refuse it. *)
 Lemma empty_sort (U : Type) (P : U -> Prop) : (forall x, P x) -> exists x, P x.
 Proof. Fail nanoi. Fail nanoi_kripke. Abort.
@@ -82,3 +109,6 @@ Print Assumptions three_sorts.
 Print Assumptions no_element.
 Print Assumptions sorts2_k.
 Print Assumptions three_sorts_k.
+Print Assumptions hol_app.
+Print Assumptions closed_terms.
+Print Assumptions closed_terms_k.

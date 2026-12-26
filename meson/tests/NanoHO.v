@@ -16,10 +16,10 @@ Proof. Time nano [@addnC; @addnCA]. Qed.
 Lemma ho_cancel (s : seq nat) (P : seq nat -> Prop) : P s -> P (rev (rev s)).
 Proof. Time nano [@revK]. Qed.
 
-(* Not yet: the instance of mem_cat has terms [mem s] of type [mem_pred
-   T], above the universe of the table of the sorts (README, Limits). *)
+(* The instance of mem_cat has terms [mem s] of type [mem_pred T]: the
+   table of the sorts is a match, so a sort may be in any universe. *)
 Lemma ho_eq_mem (T : eqType) (s1 s2 : seq T) : s1 ++ s2 =i s2 ++ s1.
-Proof. Fail nano [@mem_cat; @orbC]. Abort.
+Proof. Time nano [@mem_cat; @orbC]. Qed.
 
 (* 2. bool: the boolean connectives and [==] related to the logical ones
    (helper facts). *)

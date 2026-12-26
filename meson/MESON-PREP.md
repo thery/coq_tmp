@@ -6,10 +6,11 @@ and nanoi (README, "The preprocessor (prep/)").
 ## Where
 
 One place: the `solve` clause of the Elpi tactic `meson_fo` in
-[MesonFO.v](MesonFO.v), with its three helpers `meson-problems`,
-`meson-slices`, `meson-slice`. It calls `prep-problems` of
+[MesonFO.v](MesonFO.v), with its two helpers `meson-problems` and
+`meson-slice`. It calls `prep-problems` and `prep-first-slice` of
 [prep/ho.elpi](prep/ho.elpi), the entry point that nano, nanoi and
-nanoi_kripke call.
+nanoi_kripke call; on a slice that is not the last one (`prep-soft`)
+meson's searches fail quietly (`quiet-failure :- prep-soft`).
 
 ## Order of the problems
 
@@ -21,7 +22,7 @@ nanoi_kripke call.
    - the goal with its definitions of formulas unfolded, the lemmas with
      type parameters replaced by their instances (step 1);
    - the same with the helper facts of the booleans and the equations of
-     the definitions of the symbols (step 1b).
+     the definitions of the symbols (step 2).
 3. The failure message is the one of the last problem tried.
 
 The tag `noprep` keeps only the problem as given (the old behaviour,
@@ -35,7 +36,7 @@ for measurements). The tag `mono` is gone: its search is the first slice.
   under `prep-mono-keep`, which turns the errors of `prep-mono-facts`
   (made for nano, which cannot read type parameters) into "keep the
   lemma".
-- **Step 1b, higher-order parts (prep/ho.elpi): used.** Unfolding of
+- **Step 2, higher-order parts (prep/ho.elpi): used.** Unfolding of
   definitions of formulas under connectives and in premises (meson only
   unfolds at the head of a conclusion or of the goal), helper facts for
   the booleans, and above all the equations of the definitions of the
@@ -44,7 +45,7 @@ for measurements). The tag `mono` is gone: its search is the first slice.
   it (its terms are Rocq terms, `a x` with `a` a variable unifies as it
   is) but it does no harm: Rocq's unification reads `prep_app a x` as
   `a x`.
-- **Step 2, the type encoding (prep/types.elpi): not used.** meson's
+- **Step 3, the type encoding (prep/types.elpi): not used.** meson's
   first-order level is many-sorted already: its variables are Elpi
   variables standing for Rocq terms, the instances it finds are Rocq
   terms typechecked by Rocq. The guard encoding (one domain `{i & S i}`,
