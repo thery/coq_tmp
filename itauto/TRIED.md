@@ -1,0 +1,52 @@
+# Measurements and attempts
+
+Machine: one physical core, `taskset -c 2`, load < 10, Rocq 9.2
+(rocq92-tofix) for itp, tauto and the scout; installed itauto 9.1.0 on
+the switch cyp92.  PHn: itauto's benchmark/pigeon_hole.v,
+`pigeon_hole false n (n-1)` (n+1 pigeons, n holes), after `simpl_pigeon`.
+
+## Baseline (commit e1ce9c9c), set PH1..PH4
+
+Time of the tactic / of Qed, in seconds.
+
+| goal | itp tactic | itp Qed | tauto | itauto vitautog | itauto |
+|------|-----------:|--------:|------:|----------------:|-------:|
+| PH1  | 0.03  | 0.004 | 0.005 | 0.008 | 0.006 |
+| PH2  | 0.11  | 0.047 | 0.094 | 0.006 | 0.009 |
+| PH3  | 4.7   | 2.3   | 1.6   | 0.016 | 0.022 |
+| PH4  | not finished after 9 min | | | 0.027 | |
+
+itauto vitautog, PH5: 0.13 s, PH6: 0.81 s.  The tactic time of itp
+includes two VM runs before e1ce9c9c's split (one in Elpi, one in the
+cast); since e1ce9c9c a valid goal costs one VM run at tactic time and
+one at Qed.
+
+PH3 is small: 47 nodes, 12 atoms, 61 clauses with 165 literals.  The
+time goes into the search.
+
+## Tried
+
+1. **Qed by the VM** (kept, e1ce9c9c).  The kernel checked the goal
+   against `nth False (sem E BE T) N` with its default conversion, which
+   recomputes shared nodes: Qed of PH3 did not finish in a minute.  With
+   the marker `itp_goal` and a `vm_cast`, Qed of PH3 takes 2.3 s.
+
+2. **Backjumping off** (measurement only, copy under ~/claudeExp).
+   Not finished; to be redone on the same set.
+
+3. **Split on a clause with a positive literal first** (as itauto,
+   Formula.v find_split: `select_in_wmap true` before `false`).  Copy of
+   Solver.v under ~/claudeExp (find_split_sound admitted there), bare
+   `vm_compute` of `solve` on the PH3 and PH4 tables:
+   PH3 2.3 s -> 0.96 s, PH4 over 9 min -> 20 s.  To do in src/Solver.v
+   with its proof once the cleaning is merged.
+
+## The Elpi scout (scout/Scout.v)
+
+The same search, written in Elpi, on the table made by `itp read`.
+Set PH1..PH3 (search as in e1ce9c9c, reading included):
+0.035 s, 0.054 s, 0.94 s, against 0.03 s, 0.06 s, 2.3 s for one VM run
+of `solve`.  The scout is faster than the VM run on this set (Elpi
+integers against unary `nat` in the VM), so it would not be the
+bottleneck: with a scout, a valid goal would cost the scout at tactic
+time and one VM run at Qed (itauto's design).
