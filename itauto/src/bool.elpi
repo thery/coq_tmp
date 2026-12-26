@@ -5,33 +5,40 @@
 % (Tseitin style; itauto has the operators in its formulas instead,
 % Formula.v, kind IsBool).
 
-% [bool-subterms B Acc Out]: the operators in the bool term B, each once.
+% [bool-args B Args]: B is a boolean operator applied to the bool terms
+% Args ([if then else] is a match on bool).
+pred bool-args i:term, o:list term.
+bool-args {{ lp:X && lp:Y }} [X, Y].
+bool-args {{ lp:X || lp:Y }} [X, Y].
+bool-args {{ lp:X ==> lp:Y }} [X, Y].
+bool-args {{ negb lp:X }} [X].
+bool-args (match C _ [X, Y] as B) [C, X, Y] :-
+  coq.typecheck C {{ bool }} ok, coq.typecheck B {{ bool }} ok.
+bool-args {{ true }} [].
+bool-args {{ false }} [].
+
+% [bool-subterms B Acc Out]: Out adds to Acc the operators in the bool
+% term B, each once.
 pred bool-subterms i:term, i:list term, o:list term.
 bool-subterms B Acc Acc :- std.mem! Acc B, !.
-bool-subterms {{ lp:X && lp:Y }} Acc Out :- !,
-  bool-subterms X [{{ lp:X && lp:Y }}|Acc] Acc1, bool-subterms Y Acc1 Out.
-bool-subterms {{ lp:X || lp:Y }} Acc Out :- !,
-  bool-subterms X [{{ lp:X || lp:Y }}|Acc] Acc1, bool-subterms Y Acc1 Out.
-bool-subterms {{ lp:X ==> lp:Y }} Acc Out :- !,
-  bool-subterms X [{{ lp:X ==> lp:Y }}|Acc] Acc1, bool-subterms Y Acc1 Out.
-bool-subterms {{ negb lp:X }} Acc Out :- !,
-  bool-subterms X [{{ negb lp:X }}|Acc] Out.
-bool-subterms (match C _ [X, Y] as B) Acc Out :-
-  coq.typecheck C {{ bool }} ok, coq.typecheck B {{ bool }} ok, !,
-  bool-subterms C [B|Acc] Acc1, bool-subterms X Acc1 Acc2, bool-subterms Y Acc2 Out.
-bool-subterms {{ true }} Acc [{{ true }}|Acc] :- !.
-bool-subterms {{ false }} Acc [{{ false }}|Acc] :- !.
+bool-subterms B Acc Out :- bool-args B Args, !, std.fold Args [B|Acc] bool-subterms Out.
 bool-subterms _ Acc Acc.
 
-% [bool-props T Acc Out]: the bool terms and the bool equalities met in
-% the formula T (through its connectives and the arguments of its atoms).
+% [bool-props T Acc Out]: Out adds to Acc the operators and the bool
+% equalities met in the formula T (through its connectives and the
+% arguments of its atoms).
 pred bool-props i:term, i:list term, o:list term.
 bool-props {{ is_true lp:B }} Acc Out :- !, bool-subterms B Acc Out.
-bool-props {{ @eq bool lp:X lp:Y }} Acc Out :- !,
-  bool-subterms X [{{ @eq bool lp:X lp:Y }}|Acc] Acc1, bool-subterms Y Acc1 Out.
-bool-props (prod _ A (_\ B)) Acc Out :- !, bool-props A Acc Acc1, bool-props B Acc1 Out.
-bool-props (app [_|Args]) Acc Out :- !, std.fold Args Acc (a\i\o\ bool-props a i o) Out.
+bool-props ({{ @eq bool lp:X lp:Y }} as E) Acc Out :- !,
+  std.fold [X, Y] [E|Acc] bool-subterms Out.
+bool-props (prod _ A (_\ B)) Acc Out :- !, std.fold [A, B] Acc bool-props Out.
+bool-props (app [_|Args]) Acc Out :- !, std.fold Args Acc bool-props Out.
 bool-props _ Acc Acc.
+
+% [hyp-bool-props H Acc Out]: the same for the type of the hypothesis H.
+pred hyp-bool-props i:prop, i:list term, o:list term.
+hyp-bool-props (decl _ _ T) Acc Out :- !, bool-props T Acc Out.
+hyp-bool-props _ Acc Acc.
 
 % [bool-def B P]: P proves the facts defining the operator or equality B.
 pred bool-def i:term, o:term.
@@ -46,7 +53,8 @@ bool-def {{ @eq bool lp:X false }} {{ itp_eq_false lp:X }} :- !.
 bool-def {{ @eq bool lp:X lp:Y }} {{ itp_eq_bool lp:X lp:Y }} :- !.
 bool-def (match C _ [X, Y]) {{ itp_ifb lp:C lp:X lp:Y }}.
 
-% [conj-proofs Ps P D]: P proves D, the conjunction of the statements of Ps.
+% [conj-proofs Ps P D]: P proves D, the conjunction of the statements of
+% the non-empty list of proofs Ps.
 pred conj-proofs i:list term, o:term, o:term.
 conj-proofs [P] P D :- !, coq.typecheck P D ok.
 conj-proofs [P|Ps] {{ conj lp:P lp:R }} {{ lp:D /\ lp:DR }} :-
