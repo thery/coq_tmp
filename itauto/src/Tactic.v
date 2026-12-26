@@ -227,8 +227,8 @@ Elpi Accumulate lp:{{
 % [read Ctx Ty Hs F S N K]: the goal Ty and the Prop hypotheses of the
 % context Ctx, with their boolean operators read as connectives (bool.elpi),
 % as the formula F (the hypotheses as premises, Hs their proofs), read
-% into the state S, F being node N; K proves Ty from the conclusion of F
-% (none: it is Ty).
+% into the state S, F being node N; K is [some Ty] when the conclusion of F
+% is not Ty (none: it is Ty), see [tr-goal].
 pred read i:list prop, i:term, o:list term, o:term, o:st, o:int, o:option term.
 read Ctx Ty Hs F S N K :-
   std.filter Ctx (d\ sigma X T\ d = decl X _ T, is-prop T) Ds,
@@ -243,10 +243,11 @@ pred tr-hyps i:list term, i:list term, o:list term, o:list term.
 tr-hyps [] [] [] [].
 tr-hyps [T|Ts] [H|Hs] [T'|Ts'] [H'|Hs'] :- tr-hyp T H T' H', tr-hyps Ts Hs Ts' Hs'.
 
-% [back K P Q]: Q proves the goal from P (K from [read]).
+% [back K P Q]: Q proves the goal from P (K from [read]); P, which holds
+% the table, is put in once the binders of [tr-back] are built.
 pred back i:option term, i:term, o:term.
 back none P P.
-back (some K) P (app [K, P]).
+back (some T) P Q :- (pi p\ tr-back T p (K p)), Q = K P.
 
 % [table S E BE T Ts]: E, BE and T are the Prop atoms, the bool atoms
 % and the nodes of the state S as Rocq lists, Ts the nodes as a list.
@@ -355,14 +356,31 @@ Ltac2 itp_close () := Control.enter (fun () =>
       '(@erefl (result nat) (Valid [::])) Constr.Cast.vm '(solve $t $n = Valid [::])) in
     Std.vm_cast_no_check (Constr.Unsafe.make (Constr.Unsafe.App '@solve_sound [| e; be; t; n; eq |]))
   end).
+(* Moves the Prop hypotheses (without body) into the goal, in their order:
+   the Elpi call then sees a small context.  The cost of an Elpi call
+   grows with the hypotheses of its context, at its entry and for each
+   goal it creates (sat4_10_1, 40 hypotheses: mitauto 1.52 s with
+   them in the context, 0.66 s with them in the goal).  When the
+   hypotheses cannot be moved (another hypothesis depends on one), the
+   context is left as it is: the reader takes its Prop hypotheses.  Only
+   without theory: a theory may use the hypotheses of the context (lia on
+   a leaf clause of tests/Suite.v needs them). *)
+Ltac2 itp_revert () := Control.enter (fun () =>
+  let prop (_, b, t) := match b with
+    | None => Constr.equal (Constr.type t) 'Prop
+    | Some _ => false end in
+  let ids := List.map (fun (id, _, _) => id) (List.filter prop (Control.hyps ())) in
+  Control.plus (fun () => Std.revert ids) (fun _ => ())).
 Set Default Proof Mode "Classic".
 
-(* [mitauto tac]: add the facts of the decidable atoms (Dec.v), read the goal,
-   its boolean operators as connectives (BoolForm.v), and run the solver with
-   the theory [tac] (on each leaf clause, premises introduced), then
-   close the goal. *)
+(* [mitauto tac]: add the facts of the decidable atoms (Dec.v), read the
+   goal, its boolean operators as connectives (BoolForm.v), and run the
+   solver with the theory [tac] (on each leaf clause, premises
+   introduced), then close the goal. *)
 Tactic Notation "mitauto" tactic(tac) :=
   elpi mitauto run ltac_tactic:(intros; tac); ltac2:(itp_close ()).
 
-(* [mitauto]: the solver alone. *)
-Tactic Notation "mitauto" := mitauto fail.
+(* [mitauto]: the solver alone, the Prop hypotheses moved into the goal
+   first ([itp_revert]). *)
+Tactic Notation "mitauto" :=
+  ltac2:(itp_revert ()); elpi mitauto run ltac_tactic:(fail); ltac2:(itp_close ()).

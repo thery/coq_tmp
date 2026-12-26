@@ -756,6 +756,52 @@ bench/gap phase files: `elpi itp_bool` removed (the translation is part
 of `elpi mitauto read`), and `itp_close` called through Ltac2 (it became an
 Ltac2 function on main).
 
+## Reading cost: the Prop hypotheses moved into the goal (branch mitauto-reader)
+
+Same protocol (bench/gap run.sh, CPU 0, medians of 3, A/B against
+82164e1e).
+
+Profile of the Elpi call on colimp6 and sat4_10_1 (tactic 0.75 s and
+1.52 s): reading (tr, rf) 0.05 / 0.09 s, solver rounds 0.09 / 0.23 s,
+table and proof term 0.03 / 0.07 s, refine 0.01 / 0.02 s; the facts of
+the decidable atoms (dec.elpi, not changed here) 0.20 / 0.17 s.  The
+rest, 0.33 / 0.88 s, is outside the Elpi program: the translation of the
+goal's context into Elpi at the call (an Elpi tactic that does nothing:
+0.09 / 0.30 s) and the creation of the new goal in that context at the
+end (refining with a hole and nothing else: about 0.5 s on sat4_10_1).
+Both grow with the hypotheses of the context (40 on sat4_10_1).  With
+the hypotheses reverted before the call: 0.23 / 0.66 s.
+
+So plain `mitauto` (no theory) first moves the Prop hypotheses without
+body into the goal, in their order (Ltac2 `itp_revert`); the formula and
+the table are the same (checked on full7: same `itp_goal`).  `mitauto
+tac` keeps them in the context: a theory may use them (tests/Suite.v,
+lia on a leaf clause needs the context).
+
+The boolean premises then go through the goal translation, one
+equivalence per premise (bool.elpi `tr-back`: `fun h1 .. hn => ..`): one
+equivalence on the whole goal, `itp_iff_imp` nested n times, gave bsat16
+Qed 0.28 -> 0.87 s (each level holds the rest of the goal).  Building the
+n binders in Elpi is still more than linear (bsat8, 12, 16: 0.07, 0.15,
+0.36 s); a `sigma H\ if ..` under each binder doubled it (removed).
+
+Tactic / Qed, before -> after: col4-6 x0.25 to x0.61, colimp4-6 x0.22 to
+x0.60, psat/dsat x0.42 to x0.65, bsat/esat x0.81 to x0.91 (tactic).  Open
+set: sat family x0.35 to x0.48 (sat4_10_1 1.53 -> 0.53 s), ladder x0.24
+to x0.78, full x0.61 to x0.78, ph x0.83 to x0.98, others x0.94 to x1.06.
+Slower Qed, rechecked with 6 interleaved runs: full7 2.42 -> 3.04 s
+(x1.26; with an isolated file 2.39 -> 2.65 s), sat4_10_1 0.229 -> 0.262 s,
+bsat12 0.079 -> 0.088 s, esat12 0.080 -> 0.091 s; the table is the same.
+A garbage collection (see "Where the Qed time goes"): with `Optimize
+Heap` just before Qed, full7 takes 2.65 s with the hypotheses in the
+goal and 2.63-2.66 s with them in the context (2 runs each).
+Sums tactic + Qed: full7 6.95 -> 6.16 s, sat4_10_1 1.78 -> 0.81 s.  These
+figures are from before the merge of the dec.elpi change of main.
+
+equiv3 (Qed 0.045 -> 0.14 s when preceded by another `mitauto` in its
+file): also a garbage collection, 0.044 s with `Optimize Heap` just
+before Qed (2 runs).
+
 ## The class search only on the atoms an instance may decide (dec.elpi)
 
 The fix of the slowdown above.  `dec-facts` reads the instances of
