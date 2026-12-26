@@ -12,7 +12,7 @@
 
 From elpi Require Import elpi.
 From Stdlib Require Import Classical_Prop.
-From mathcomp Require Import ssreflect.
+From mathcomp Require Import ssreflect ssrbool eqtype.
 From Meson Require Export Meson.
 
 (* A view [reflect P b] is the equivalence [P <-> b]. *)
@@ -138,13 +138,17 @@ solve (goal _ _ G _ Args as Goal) GL :- with-tags Args (unfold-prod G G1) _, !, 
 solve _ _ :- coq.ltac.fail _ "meson: nothing to unfold".
 }}.
 
-(* The monomorphisation of the facts (tag [mono]), shared with nano. *)
+(* The preprocessor (prep/, shared with nano): its first two steps
+   (monomorphisation, higher-order parts) and their Rocq lemmas. *)
+From Meson.prep Require Export Prep.
 From Meson.prep Extra Dependency "mono.elpi" as prep_mono.
+From Meson.prep Extra Dependency "ho.elpi" as prep_ho.
 
 Elpi Tactic meson_fo.
 Elpi Accumulate Db meson.db.
 Elpi Accumulate Db meson.readings.
 Elpi Accumulate File prep_mono.
+Elpi Accumulate File prep_ho.
 Elpi Accumulate lp:{{
 
 % A statement [forall x1 .. xn, A1 -> .. -> Am -> B] (variables and
@@ -597,10 +601,10 @@ sym-ok X :- name X, decl X _ _.
 % Reflexivity, and [x = y -> x = z -> y = z] (symmetry and transitivity),
 % with their proofs.
 func refl-axiom -> pair term term.
-refl-axiom (pr {{ fun (A : Type) (x : A) => @eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }}).
+refl-axiom (pr {{ fun (A : Type) (x : A) => @Logic.eq_refl A x }} {{ forall (A : Type) (x : A), @eq A x x }}).
 
 func trans-axiom -> pair term term.
-trans-axiom (pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
+trans-axiom (pr {{ fun (A : Type) (x y z : A) (e1 : @eq A x y) (e2 : @eq A x z) => @Logic.eq_ind A x (fun w : A => @eq A w z) e2 y e1 }}
                 {{ forall (A : Type) (x y z : A), @eq A x y -> @eq A x z -> @eq A y z }}).
 
 pred cong-axioms pair term int -> list (pair term term).
@@ -625,10 +629,10 @@ cong-build H _ 0 J ArgsRev S P :- !,
   if (coq.reduction.lazy.whd R (sort prop))
      (S = prod `y` TJ (y\ prod `_` {{ @eq lp:TJ lp:X lp:y }} (_\ prod `_` L (_\ Lz y))),
       P = fun `y` TJ (y\ fun `e` {{ @eq lp:TJ lp:X lp:y }} (e\ fun `h` L (h\
-            {{ @eq_ind lp:TJ lp:X lp:F lp:h lp:y lp:e }}))))
+            {{ @Logic.eq_ind lp:TJ lp:X lp:F lp:h lp:y lp:e }}))))
      (S = prod `y` TJ (y\ prod `_` {{ @eq lp:TJ lp:X lp:y }} (_\ app [{{ @eq }}, R, L, Lz y])),
       P = fun `y` TJ (y\ fun `e` {{ @eq lp:TJ lp:X lp:y }} (e\
-            {{ @f_equal lp:TJ lp:R lp:F lp:X lp:y lp:e }}))).
+            {{ @Logic.f_equal lp:TJ lp:R lp:F lp:X lp:y lp:e }}))).
 cong-build H Ty K J ArgsRev (prod N T S1) (fun N T P1) :-
   coq.reduction.lazy.whd Ty (prod N T F), K1 is K - 1,
   @pi-decl N T x\ cong-build H (F x) K1 J [x|ArgsRev] (S1 x) (P1 x).
@@ -667,10 +671,10 @@ tmod I (prod N T B) P (prod N T B1) (fun N T P1) :- !,
   @pi-decl N T x\ tmod I (B x) {coq.mk-app P [x]} (B1 x) (P1 x).
 tmod 1 {{ @eq lp:Ty lp:S lp:T }} P (prod `w` Ty S1) (fun `w` Ty P1) :-
   pi w\ S1 w = {{ @eq lp:Ty lp:T lp:w -> @eq lp:Ty lp:S lp:w }},
-    P1 w = {{ fun e : @eq lp:Ty lp:T lp:w => @eq_trans lp:Ty lp:S lp:T lp:w lp:P e }}.
+    P1 w = {{ fun e : @eq lp:Ty lp:T lp:w => @Logic.eq_trans lp:Ty lp:S lp:T lp:w lp:P e }}.
 tmod 2 {{ @eq lp:Ty lp:S lp:T }} P (prod `w` Ty S1) (fun `w` Ty P1) :-
   pi w\ S1 w = {{ @eq lp:Ty lp:S lp:w -> @eq lp:Ty lp:T lp:w }},
-    P1 w = {{ fun e : @eq lp:Ty lp:S lp:w => @eq_trans lp:Ty lp:T lp:S lp:w (@eq_sym lp:Ty lp:S lp:T lp:P) e }}.
+    P1 w = {{ fun e : @eq lp:Ty lp:S lp:w => @Logic.eq_trans lp:Ty lp:T lp:S lp:w (@Logic.eq_sym lp:Ty lp:S lp:T lp:P) e }}.
 
 % [pos-eq-spine S]: an equation occurs in a positive position of S that is
 % not its conclusion; [pos-eq Pol A]: an equation occurs in A with the
@@ -726,7 +730,7 @@ flat-spine Tys Vs B P (prod `w` Ty S1) (fun `w` Ty P1) :-
   M = fun `w` Ty Bw,
   (@pi-decl `w` Ty w\ sigma Eq\ Eq = {{ @eq lp:Ty lp:S lp:w }},
      occurs w (Bw w),
-     Q w = fun `e` Eq (e\ {{ @eq_ind lp:Ty lp:S lp:M lp:P lp:w lp:e }}),
+     Q w = fun `e` Eq (e\ {{ @Logic.eq_ind lp:Ty lp:S lp:M lp:P lp:w lp:e }}),
      coq.typecheck (Q w) (prod `_` Eq (_\ Bw w)) ok), !,
   @pi-decl `w` Ty w\ flat-spine Tys [w|Vs] (prod `_` {{ @eq lp:Ty lp:S lp:w }} (_\ Bw w)) (Q w) (S1 w) (P1 w).
 flat-spine _ _ B P B P.
@@ -809,18 +813,41 @@ prove Ctx G Hs N SSs T :-
 % equality axioms and with Brand's method ([solve-eq]); each method proves
 % problems that the others do not (bench/BOOSTFIX.md).  All but the last
 % search fail quietly.
-solve (goal _ _ _ _ Args as Goal) GL :-
-  if (std.exists Args (a\ a = str "mono")) (M = tt) (M = ff),
-  with-tags Args (solve-goal-mono M Goal Lemmas GL) Lemmas.
+%
+% The preprocessor (prep/, as for nano; the only place where meson calls
+% it): the problem as given first, then, if meson finds no proof, the
+% slices of [prep-problems] that differ from it: the goal with its
+% definitions of formulas unfolded and the lemmas with type parameters
+% replaced by their instances, then the same with the helper facts of
+% the booleans and the equations of the definitions (prep/ho.elpi).  A
+% lemma without instance is kept as it is ([prep-mono-keep]).  The
+% hypotheses of the context are not preprocessed.  Tag [noprep]: the
+% problem as given only.
+solve (goal _ _ G _ Args as Goal) GL :-
+  with-tags Args (meson-problems Args G Lemmas Ss, meson-slices Ss Goal GL) Lemmas.
 
-% [solve-goal-mono M Goal Args GL]: [solve-goal], the lemmas Args
-% replaced by their instances (prep/mono.elpi) if M is tt (tag [mono]): a
-% lemma with type parameters and no instance is kept as it is.
-pred solve-goal-mono bool, goal, list argument -> list sealed-goal.
-solve-goal-mono ff Goal Args GL :- solve-goal Goal Args GL.
-solve-goal-mono tt (goal _ _ G _ _ as Goal) Args GL :-
-  std.map Args (a\ t\ a = trm t) Ts, prep-mono G Ts Ts1 _,
-  std.map Ts1 (t\ a\ a = trm t) Args1, solve-goal Goal Args1 GL.
+% [meson-problems Args G Ls Ss]: the problem of goal G and lemmas Ls,
+% then the slices of the preprocessor (none with the tag noprep).
+pred meson-problems list argument, term, list argument -> list prep-slice.
+meson-problems Args G Ls [prep-slice G Hs []|Ss] :-
+  std.map Ls (a\ h\ a = trm h) Hs,
+  if (std.mem! Args (str "noprep")) (Ss = [])
+     ((prep-mono-keep => prep-problems "meson:" G Hs Ss0),
+      std.filter Ss0 (s\ not (sigma G1 Hs1\ s = prep-slice G1 Hs1 _, G1 == G, Hs1 == Hs)) Ss).
+
+% [meson-slices Ss Goal GL]: the first slice of Ss that meson proves; a
+% slice but the last one fails quietly.
+pred meson-slices list prep-slice, goal -> list sealed-goal.
+meson-slices [S] G GL :- !, meson-slice S G GL.
+meson-slices [S|_] G GL :- (quiet-failure => meson-slice S G GL), !.
+meson-slices [_|Ss] G GL :- meson-slices Ss G GL.
+
+% [meson-slice S Goal GL]: Goal proved with the lemmas of the slice S,
+% read as its goal G1 (convertible to the goal of Goal: the proof term is
+% elaborated against G1, the kernel checks the conversion at Qed).
+pred meson-slice prep-slice, goal -> list sealed-goal.
+meson-slice (prep-slice G1 Hs _) (goal Ctx R _ E A) GL :-
+  std.map Hs (h\ a\ a = trm h) Ls, solve-goal (goal Ctx R G1 E A) Ls GL.
 
 % [stmt-hyps Ctx Hs]: the hypotheses of the context in Prop, and the
 % others with a reading in Prop (a view [reflect P b], in Set).
@@ -884,7 +911,9 @@ solve-hs Ctx [variant G W|Gs] LCs [Hs|Hss] T :-
   if (eq-on, std.fold [G|Ss] [] syms-of Syms, std.mem! Syms (pr {{ @eq }} 3))
      (eq-tries Ctx Ms Vs Ss Hs Syms Plain Tries)
      (Tries = Plain),
-  run-tries Tries T.
+  % a quiet failure of the searches (a slice of the preprocessor that is
+  % not the last one) does not build the searches again
+  !, run-tries Tries T.
 
 % [eq-tries Ctx Ms Vs Ss Hs Syms Plain Tries]: the searches Plain without
 % equality, interleaved with those with the equality axioms for the

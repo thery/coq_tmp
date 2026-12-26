@@ -103,19 +103,15 @@ Fail nano [hA; hB].
 Abort.
 End OneRound.
 
-(* The same preprocessing in front of meson (tag [mono]): meson's own
-   unification already finds these instances, the tag gives it the
-   instances instead of the polymorphic lemmas. *)
+(* meson: its own unification finds these instances; the preprocessor
+   (tests/MesonPrep.v) is tried only when meson fails on the problem as
+   given. *)
 From Meson Require Import MesonFO.
 
-(* catA and cats0 at [seq bool], given as instances to meson. *)
-Lemma meson_mono_catA (s1 s2 s3 : seq bool) : s1 ++ (s2 ++ s3 ++ [::]) = (s1 ++ s2) ++ s3.
-Proof. meson mono [@catA; @cats0]. Qed.
-
-(* The same goal without the tag: meson instantiates the type itself. *)
+(* catA and cats0 at [seq bool]: meson instantiates the type itself. *)
 Lemma meson_catA (s1 s2 s3 : seq bool) : s1 ++ (s2 ++ s3 ++ [::]) = (s1 ++ s2) ++ s3.
 Proof. meson [@catA; @cats0]. Qed.
 
 (* A structure parameter for meson: eq_refl at nat and [seq nat]. *)
 Lemma meson_mono_eq_refl (x : nat) (s : seq nat) : x == x /\ s == s.
-Proof. meson mono [@eq_refl]. Qed.
+Proof. meson [@eq_refl]. Qed.

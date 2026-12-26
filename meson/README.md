@@ -227,7 +227,7 @@ written after `meson` and before the lemma list (read by `read-tags` in
 | `noviews` | `reflect P b` not read as `P <-> b` | views on |
 | `noconv` | atoms compared up to α (syntactic comparison) | Rocq's unification |
 | `noeq` | no search with equality (Brand's method, equality axioms) | searches with equality, when `=` occurs |
-| `mono` | in `meson [..]`, the lemmas with type parameters replaced by their instances at the types of the goal ([prep/mono.elpi](prep/mono.elpi), as for nano below; a lemma without instance is kept) | the lemmas as given (meson instantiates the types by unification) |
+| `noprep` | in `meson [..]`, the problem as given only, no preprocessor | the problem as given, then, if no proof is found, the preprocessed problems ([MESON-PREP.md](MESON-PREP.md)) |
 | `budget N` | N inference steps | 5000 |
 | `size N` | atoms of more than N nodes not refuted | 2000 |
 | `time N` | the searches fail after N seconds (Rocq's `timeout` can be lost, bench/BOOSTFIX.md) | no limit |
@@ -429,7 +429,7 @@ Proof. nano. Qed.
   prove are proved: an existential over a sort with an element of the
   context but not of the goal, and a sort met only as the type of an
   inner term (`h (g x)`). Tests: [tests/NanoMono.v](tests/NanoMono.v)
-  (nano and `meson mono`), [tests/NanoTypes.v](tests/NanoTypes.v),
+  (nano and `meson`), [tests/NanoTypes.v](tests/NanoTypes.v),
   [tests/NanoPrep.v](tests/NanoPrep.v).
 - The element `d0`: a variable of the context or of the section, a
   constant of the goal, or a constructor without argument (`O`, `true`,
@@ -628,9 +628,10 @@ top.
       -> prep/types.elpi  several types (sorts)      -> one domain, guards
       -> the prover       nano, nanoi, nanoi_kripke
 
-`meson` uses only the first step, with the tag `mono` (`meson mono
-[..]`): its first-order level is many-sorted already (Elpi variables
-typed by Rocq).
+`meson [..]` uses steps 1 and 1b (`prep-problems`), after the problem
+as given and only when meson finds no proof of it, and not step 2: its
+first-order level is many-sorted already (Elpi variables typed by Rocq).
+See [MESON-PREP.md](MESON-PREP.md).
 
 **Step 1, monomorphisation** ([prep/mono.elpi](prep/mono.elpi),
 `prep-mono`, `prep-mono-facts`). A fact `forall (T : Type) .., B` or
@@ -762,7 +763,7 @@ never a wrong proof).
   not a sort of the goal) are read as constants, so the facts about
   them do not apply.
 
-Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano, `meson mono`),
+Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano, `meson`),
 [tests/NanoTypes.v](tests/NanoTypes.v) (nano),
 [tests/NanoITypes.v](tests/NanoITypes.v) (nanoi, nanoi_kripke),
 [tests/NanoPrep.v](tests/NanoPrep.v) (both steps: a polymorphic fact
