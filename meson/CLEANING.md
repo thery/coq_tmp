@@ -263,7 +263,8 @@ Duplicated code:
    (budget-limit L ==> Failed)`).
 5. The Ltac closers `meson_close`, `imeson_close` and
    `imeson_conn_close` are the same tactic.
-6. `sk-args` (MesonFO.v) is `head-args` (MesonReify.v).
+6. `sk-args` (MesonFO.v) is `head-args` (MesonReify.v); `member`
+   (IMesonConn.v) is `std.mem`.
 
 Unclear interfaces:
 
@@ -303,3 +304,66 @@ bench/run.sh and bench/BOOSTFIX.md.
 ## Fixes
 
 (One commit each; see `git log`.)
+- Problem 3: `goal-premises` and `atom-lists` in meson.db, used by
+  `reify-goal` and by meson's `solve-goal` and `sound-theorem`.
+- Problem 2: `decidable-atoms` in meson.db, used by imeson and
+  imeson_conn.
+- Problem 1: `fm`, `read-fm` in meson.db. Their constants `tt`, `ff`
+  are now `top`, `bot`: `tt`, `ff` in meson.db overload the booleans and
+  Elpi's type checker rejects `M = tt` in MesonFO.v.
+- Problem 4: `with-budget P Fail` and `search-failed Who NoProof` in
+  meson.db; meson, imeson and imeson_conn give only their name and their
+  "no proof" message. The messages are the same strings as before.
+- Problem 5: one `meson_close`, in MesonReify.v.
+- Problem 6: `head-args` and `std.mem` instead of their copies.
+- Problem 7: each file starts with its interface (MesonReify.v: the
+  main predicates of meson.db by use); one sentence for each lemma that
+  had none (MesonNC.v, MesonIConn.v, MesonLJ.v).
+
+Before / after, the end of imeson's `solve-goal` (IMeson.v):
+
+    dec-atoms 0 Ps PKs PWs,
+    dec-atoms 1 {std.map Bs (b\ t\ t = {{ is_true lp:b }})} BKs BWs,
+    std.append PKs BKs Ks, std.append PWs BWs Ws, all-dec Ws W,
+    std.map Ks nat KTs, rocq-seq {{ nat }} KTs DsT,
+    ...
+    budget-init L,
+    if (budget-limit L ==> prove [] (st [] [] [] Ds) N G0 0 1 Pf) true
+       (budget-limit L ==> imeson-failed),
+
+plus the 7 lines of `imeson-failed`, became
+
+    decidable-atoms Ps Bs Ks DsT W,
+    ...
+    with-budget (prove [] (st [] [] [] Ds) N G0 0 1 Pf)
+      (search-failed "imeson" (coq.ltac.fail _ "imeson: no intuitionistic proof found")),
+
+No route, special case or option was removed.
+
+## For the user (not done)
+
+1. **Settings as facts** (problem 8): each tag would add one fact
+   (`budget B`, `no-views`, ...) assumed by `with-tags`, as `deadline`
+   is today; the record `settings` and its six accessors would go, and
+   the list of tag names of `unfold-names` would be read from the tags.
+   Same behaviour; not done now because `read-tags` holds the tag
+   `mono`, changed by the branch meson-prep (to do after its merge).
+2. **The Tactic Notations** of meson, `meson [..]`, imeson,
+   imeson_conn are written for 0, 1 and 2 integer tags each (12
+   notations): `ident_list` cannot hold an integer. A single string
+   argument for the tags would remove 8 of them, but changes the syntax
+   of the tags (`meson "budget 100"`).
+3. Kept, although no tactic needs them: the profile of the searches
+   (`MESON_PROFILE`, `profile-tries`, MesonFO.v) and `meson_split`
+   (Meson.v), used by bench/run.sh and bench/BOOSTFIX.md. Removing them
+   changes no search but removes bench tools.
+
+## Checks of the meson cleaning (commits up to the last of meson-clean2)
+
+After each step: incremental `make` (with bench/*.v), the outputs of the
+17 files tests/*.v, `Print Assumptions` and the statements of the main
+theorems (meson_dec, meson_sound, imeson_sound, iconn_sound, nmeson_dec,
+nmeson_sound_dec, icheck_sound, the lemmas of MesonFO.v) and the failure
+messages of meson, `meson [..]`, imeson, imeson_conn (no proof, budget,
+time, unknown tag) identical to the base 580acda4. No benchmark and no
+timing (user decision, 26 December).
