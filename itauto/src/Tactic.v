@@ -8,6 +8,7 @@
    is [solve_sound], checked by the kernel. *)
 
 From elpi Require Import elpi.
+From Corelib Require Import BinNums.
 From mathcomp Require Import boot.
 From ItautoMC Require Import Form Lit Num NumInt Solver BoolForm.
 
@@ -33,14 +34,27 @@ Elpi Accumulate lp:{{
 
 % ------------------------------------------------------------ Rocq data
 
-% [nat->term N T]: T is the Rocq nat N.
+% [pos->term N T]: T is the Rocq positive N (N > 0), and back.
+pred pos->term i:int, o:term.
+pos->term 1 {{ xH }} :- !.
+pos->term N {{ xO lp:T }} :- 0 is N mod 2, !, M is N div 2, pos->term M T.
+pos->term N {{ xI lp:T }} :- M is N div 2, pos->term M T.
+pred term->pos i:term, o:int.
+term->pos {{ xH }} 1.
+term->pos {{ xO lp:T }} N :- term->pos T M, N is 2 * M.
+term->pos {{ xI lp:T }} N :- term->pos T M, N is 2 * M + 1.
+
+% [nat->term N T]: T is the Rocq nat N, written in binary from 1 on
+% ([nat_of_bin]): the table holds hundreds of numbers, and the unary
+% ones made most of its size (and of the time to send it to Rocq).
 pred nat->term i:int, o:term.
 nat->term 0 {{ 0 }} :- !.
-nat->term N {{ S lp:T }} :- M is N - 1, nat->term M T.
+nat->term N {{ nat_of_bin (Npos lp:P) }} :- pos->term N P.
 
-% [term->nat T N]: N is the Rocq nat T.
+% [term->nat T N]: N is the Rocq nat T (unary or binary).
 pred term->nat i:term, o:int.
 term->nat {{ 0 }} 0 :- !.
+term->nat {{ nat_of_bin (Npos lp:P) }} N :- !, term->pos P N.
 term->nat {{ S lp:T }} N :- term->nat T M, N is M + 1.
 
 % [seqof Ty L T]: T is the Rocq list of type [seq Ty] with elements L.
