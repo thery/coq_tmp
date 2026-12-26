@@ -232,3 +232,74 @@ Item 2 (before: 68e81f64, after: afa502a4):
 32 s. The rebuild of a proof term is much slower than the reflective
 check `icheckp` on these. Reverted on 26 December (the user decided).
 
+
+# meson (branch meson-clean2, 26 December 2026)
+
+The same method for the tactics meson, `meson [..]`, rw_meson, imeson,
+imeson_conn and their checkers (Meson.v, MesonFO.v, MesonCore.v,
+MesonClassic.v, MesonReify.v, MesonDec.v, MesonNC.v, IMeson.v,
+IMesonConn.v, MesonIConn.v, MesonLJ.v). The behaviour stays the same.
+Not touched: the call of the preprocessor (tag `mono`, prep/mono.elpi in
+MesonFO.v) and the 5 ms clock test of `unify-atom` (both are changed by
+the branch meson-prep).
+
+## Problems found
+
+Duplicated code:
+
+1. The formula read back from `flat false f` (`fm`, `read-fm`) is
+   written twice: IMeson.v and IMesonConn.v.
+2. The decidable atoms of a goal (their codes, as a Rocq list, and the
+   witness of `all_dec`): the same 7 lines in the `solve-goal` of
+   IMeson.v and of IMesonConn.v.
+3. "The hypotheses in Prop as premises of the goal" is written in
+   `reify-goal` (MesonReify.v) and again in Meson.v's `solve-goal`; the
+   Rocq lists of the atoms in `reify-goal` and in Meson.v's
+   `sound-theorem`.
+4. The failure message of a search (time limit, budget, no proof) is
+   written three times (`search-failed`, `imeson-failed`,
+   `imeson-conn-failed`), and so is the run of a search under the budget
+   of the tags (`budget-init L, if (budget-limit L ==> P) true
+   (budget-limit L ==> Failed)`).
+5. The Ltac closers `meson_close`, `imeson_close` and
+   `imeson_conn_close` are the same tactic.
+6. `sk-args` (MesonFO.v) is `head-args` (MesonReify.v).
+
+Unclear interfaces:
+
+7. MesonReify.v (the database `meson.db` shared by the five tactics)
+   does not say what it offers; a reader has to search the tactics to
+   know which predicates are the interface.
+8. The settings of a call are a record of six positional fields
+   (`settings U V C E B Z`) read by six accessors, while the time limit
+   is a fact assumed apart (`deadline`): two styles for one thing, and
+   each tag rewrites the whole record. Not changed here: `read-tags` is
+   where the tag `mono` is read, changed by the branch meson-prep. To be
+   done after that branch is merged (see the proposal below).
+
+Not shared with nano* (and why):
+
+- `is-prop`, `nat`, `rocq-seq` of meson.db are `rq-is-prop`, `rq-nat`,
+  `rq-list` of nanocheck/rocq-terms.elpi, but rocq-terms.elpi needs the
+  formula types of nano (`form`, `ind`, nano/fform.elpi): meson would
+  load them for three one-line helpers.
+- The equality axioms (see the end of the nano part above).
+
+Routes kept although no tactic needs them: the profile of the searches
+(`MESON_PROFILE`, MesonFO.v) and `meson_split` (Meson.v) are used by
+bench/run.sh and bench/BOOSTFIX.md.
+
+## Current and proposed design
+
+| Piece | Today | Proposed |
+|---|---|---|
+| Goal with its hypotheses, atoms as Rocq lists | written in reify-goal and in Meson.v | one predicate each in meson.db (done) |
+| Decidable atoms of a goal | twice (imeson, imeson_conn) | one predicate in meson.db (done) |
+| Formula read back from `flat` | twice | in meson.db (done) |
+| A search under the budget, its failure message | three times | `with-budget`, `search-failed Who` in meson.db (done) |
+| Closing tactic | three copies | `meson_close` in MesonReify.v (done) |
+| Settings of the tags | a record + a fact | facts only, one per setting (proposal, after meson-prep) |
+
+## Fixes
+
+(One commit each; see `git log`.)
