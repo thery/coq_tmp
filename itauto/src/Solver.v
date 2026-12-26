@@ -4,8 +4,8 @@
    unit_propagation, case_split, prover_arrows, prover); the units are a
    map, and unit propagation follows occurrence lists (no watched
    literals: measured slower on the PH set, TRIED.md); then one
-   specification lemma per step of the search, the graph [prove_spec] of the search, and the soundness
-   theorem [solve_sound].
+   specification lemma per step of the search, the graph [prove_spec]
+   of the search, and the soundness theorem [solve_sound].
 
    The solver is a functor over the numbers and maps of Num.v: the nodes
    are named by keys during the search (one-step comparisons with the
