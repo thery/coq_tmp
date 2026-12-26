@@ -621,15 +621,21 @@ parameters. The preprocessor turns a Rocq goal and its facts into such a
 problem, in three steps, each an Elpi file loaded by the tactics (`make`
 puts them in `nanocheck/nano_rocq.elpi`, `nanoi_rocq.elpi`,
 `nanoi_kripke_rocq.elpi`); the interface of each file is written at its
-top.
+top. No file of prep/ has code of a prover.
 
     goal + facts
       -> prep/mono.elpi   facts with type parameters -> their instances
-      -> prep/ho.elpi     higher-order parts         -> first-order terms,
-                                                     helper facts
+      -> prep/ho.elpi     higher-order parts         -> first-order formulas,
+                                                     helper facts, slices
       -> prep/types.elpi  several types (sorts)      -> one domain, guards
       -> the prover       nano, nanoi, nanoi_kripke
 
+Each prover calls the first two steps from one place, its `solve`
+clause: `prep-problems` (prep/ho.elpi) gives one or two *slices* (a goal
+convertible to the given one, facts and their statements), and
+`prep-first-slice` tries the prover on each in order. The third step is
+called by the prover's reading of the goal (MesonNano.v,
+nanocheck/nanoi-sorts.elpi), which gives it its terms (`ts-mk-term`).
 `meson` uses only the first step, with the tag `mono` (`meson mono
 [..]`): its first-order level is many-sorted already (Elpi variables
 typed by Rocq).
@@ -659,31 +665,34 @@ parameter that is not at the head of a fact (or one in the goal under a
 connective), are refused with a message naming the parameter; `meson`
 keeps such a lemma as it is.
 
-**Step 1b, the higher-order parts** ([prep/ho.elpi](prep/ho.elpi),
-`prep-problems`, the entry point of steps 1 and 1b; Rocq lemmas in
-[prep/Prep.v](prep/Prep.v)). A Rocq goal is not first order in four
-ways, each translated as in Sledgehammer (Meng, Paulson, "Translating
-higher-order clauses to first-order clauses", JAR 40(1), 2008;
-Blanchette et al. LMCS 2016, §7.1):
-- Definitions of formulas: `commutative addn`, `cancel rev rev`, `s1 =i
-  s2`, at the head of the goal, of a fact or of a premise, are unfolded
-  (Rocq's weak head reduction, kept only when it gives a product or a
-  connective; `is_true`, `=`, `\in` stay atoms). Types of bound
-  variables that are definitions of function types are unfolded too
-  (`pred T` is `T -> bool`). Conversions: the kernel checks them.
+**Step 2, the higher-order parts** ([prep/ho.elpi](prep/ho.elpi),
+`prep-problems`; Rocq lemmas in [prep/Prep.v](prep/Prep.v)). A Rocq goal
+is not first order in four ways, each translated as in Sledgehammer
+(Meng, Paulson, "Translating higher-order clauses to first-order
+clauses", JAR 40(1), 2008; Blanchette et al. LMCS 2016, §7.1):
+- Definitions of formulas (`prep-unfold`): `commutative addn`, `cancel
+  rev rev`, `s1 =i s2`, `injective f`, `{subset s1 <= s2}`, at the head
+  of the goal, of a fact or of a premise, or under a connective or a
+  quantifier, are unfolded (Rocq's weak head reduction, kept only when it
+  gives a product, a connective or an equality); `is_true b` is so read
+  as `b = true`, and `x \in s` as `in_mem x (mem s) = true`; local
+  definitions (`let`, as in `(b == 0 :> nat)`) are replaced by their
+  values. Conversions: the kernel checks them.
 - Variables of function type applied to arguments (`a x` with `a : pred
   T` bound in `has_seq1`, or a variable of the context also used
-  unapplied, `has f s`): the explicit application `prep_app a x`
+  unapplied, `has a s`): the explicit application `prep_app a x`
   (`prep_app f x := f x`, Meng and Paulson's hAPP), a function symbol
-  of two arguments, so that `a` is a term of the sort `T -> bool`; the
+  of two arguments, so that `a` is a term of the sort `pred T`; the
   applications whose value is a proposition (`P x`, `P : T -> Prop`)
   stay atoms. A conversion (delta of `prep_app`).
-- Booleans: `bool` is a sort and `is_true` a predicate (Meng and
-  Paulson's hBOOL); the helper facts relate the boolean symbols of the
-  problem to the logical ones: `is_true true`, `~ is_true false`,
-  `andP`, `orP`, `negP`, `implyP`, `eqP` at each eqType of an `==` of
-  the problem, and `a = b <-> (is_true a <-> is_true b)` (lemmas
-  `prep_true` .. `prep_bool_ext` of prep/Prep.v, no axiom).
+- Booleans: `bool` is a sort and `is_true b` the atom `b = true` (Meng
+  and Paulson's hBOOL), so the equality axioms of step 3 apply to the
+  booleans; the helper facts relate the boolean symbols of the problem
+  to the logical ones: `is_true true`, `~ is_true false`, `andP`, `orP`,
+  `negP`, `implyP`, `eqP` at each eqType of an `==` of the problem, and
+  `a = b <-> (is_true a <-> is_true b)` (lemmas `prep_true` ..
+  `prep_bool_ext` of prep/Prep.v, no axiom; their statements are
+  unfolded as the others).
 - Definitions of functions: for each constant of the goal and of the
   facts (applied to its parameters: `@rot T`, `@size T`, `addn`), its
   equations as facts, proved by `erefl` (Rocq checks the conversion):
@@ -697,43 +706,32 @@ Blanchette et al. LMCS 2016, §7.1):
   equations as `_def` and `simps` facts. The equations of the goal and
   of the monomorphic facts are given to step 1 as monomorphic facts, so
   their symbols (`take`, `drop` from `rot`) suggest instances.
+
 Slices: as Sledgehammer runs a prover on several slices of the facts,
-`prep-problems` gives two problems when step 1b adds facts: the facts
-and their instances alone, then with the helper facts and the
-equations. nano tries them in order (each within the step budget
-`nano-budget`, a failure of the first one is not an error);
-nanoi and nanoi_kripke take the second one.
+`prep-problems` gives two problems when step 2 adds facts: the facts and
+their instances alone, then with the helper facts and the equations.
+Every prover tries them in order (`prep-first-slice`): in the first
+slice, a search that finds no proof (within the step budget
+`nano-budget` or `rb-budget`) fails without error (`prep-soft`), and the
+next slice is tried.
 
-**Step 2, the type encoding** ([prep/types.elpi](prep/types.elpi),
-prefix `ts-`; its interface is at the top of the file, with no code of a
-prover: each prover gives its terms, `ts-mk-term`, and calls it from its
-own glue: MesonNano.v, nanocheck/nanoi-sorts.elpi). In order:
+**Step 3, the type encoding** ([prep/types.elpi](prep/types.elpi),
+prefix `ts-`; each prover gives its terms, `ts-mk-term`). In order:
 
-1. *The formula* (`ts-formula`): the goal with the facts as premises;
-   local definitions are replaced by their values (`(b == 0 :> nat)`),
-   and an atom that is a definition of a proposition is unfolded when
-   its normal form is a quantifier, a connective or an equality
-   (`commutative addn`, `{subset s1 <= s2}`, `s1 =i s2`, `injective f`,
-   `is_true b`, which is `b = true`). The result is convertible with the
-   goal, so nothing has to be proved for it.
-2. *The sorts* (`ts-domains-of`): the types of the quantifiers and of the
+1. *The sorts* (`ts-domains-of`): the types of the quantifiers and of the
    equalities, then the type of every argument of an atom that has a
    bound variable or a subterm of a sort already found (`size s` gives
    the sort `nat` as soon as `seq T` is a sort), until no sort is added.
    A sort may be a function type (`pred T`) and may be in any universe
    (`mem_pred T`): the table of the sorts is a match on the number of
-   the sort, not a list of seq.v. A head whose type is a sort (`a` in
-   `a x`, `a : pred T`, also used in `has a s`) is an argument of the
-   explicit application `fun f x => f x` (the "hAPP" of Meng and
-   Paulson, JAR 40(1), 2008; Blanchette et al., LMCS 12(4), 2016, §2),
-   in nanocheck/rocq-terms.elpi.
-3. *The equality axioms* (`ts-eq-axioms`, moved here from MesonNano.v,
-   now used by nanoi and nanoi_kripke too): reflexivity, `x = y -> x =
-   z -> y = z` and the congruences, for the sorts whose equality occurs,
-   and for the sorts of the values of the functions from these (the
-   congruence of `leq` in `nat` gives an equality in `bool`, used under
-   `is_true`). They are Rocq lemmas with their proofs.
-4. *The guards*. The goal is read in one domain, the sum `{i & S i}` of
+   the sort, not a list of seq.v.
+2. *The equality axioms* (`ts-eq-axioms`, for nano, nanoi and
+   nanoi_kripke): reflexivity, `x = y -> x = z -> y = z` and the
+   congruences, for the sorts whose equality occurs, and for the sorts
+   of the values of the functions from these (the congruence of `leq` in
+   `nat` gives an equality in `bool`, used in `leq m n = true`). They are
+   Rocq lemmas with their proofs.
+3. *The guards*. The goal is read in one domain, the sum `{i & S i}` of
    its sorts; a quantifier over a sort without element known is guarded
    by "of sort i", and the functions into such a sort have their typing
    axioms (premises proved by `erefl`): the guard encoding of Blanchette
@@ -757,39 +755,25 @@ own glue: MesonNano.v, nanocheck/nanoi-sorts.elpi). In order:
    conversion are one symbol (an instance writes `in_mem (Equality.sort
    T)` where the goal writes `in_mem nat`).
 
-A guard dropped on a positive universal quantifier over a sort that may
-be empty would also be sound (the many-sorted meaning only needs its
-instances in the sort), and was tried: it loses the guard as a
-hypothesis, which a proof needs when the variable instantiates a guarded
-quantifier (tests/Nano.v, tests/NanoTypes.v `middle_sort` were no longer
-proved), so it is not done. nanoi and nanoi_kripke refuse three goals of
-tests/NanoITypes.v: they are not valid there (`empty_sort` is false for
-an empty `U`, `drinker2` and `em2` are classical), so nothing is to fix.
-
 The meaning of the encoded formulas (`xform`, `sholds`, `relm`, `Fw`,
 `Pw`) is in [MesonPrep.v](MesonPrep.v), shared by nano and nanoi: nanoi
-does not load nano's checker. Loading cost of the preprocessor (`From
-Meson Require Import ..`, `taskset -c 2`, 5 runs, medians, load under 2,
-25 December): MesonNano 0.57 s, 275 MB (main before it: 0.57 s, 274
-MB), MesonNanoI 0.56 s, 257 MB (main: 0.53 s, 251 MB) (measured before
-the changes above).
+does not load nano's checker.
 
-**What Rocq checks, and what it does not.** No step is trusted.
-The instances are Rocq terms, typechecked by Rocq with the proof that
-uses them. Step 1b changes the goal and the statements only up to
-conversion (unfolding, `prep_app`; Rocq checks the conversion at `Qed`),
-and its helper facts and equations are Rocq proofs: lemmas of
-prep/Prep.v (no axiom) and `erefl`. The type encoding is checked by the soundness lemmas: for
-nano, `nanom_sound` (`relm_agree`, with the well-sortedness `wsf` of the
-encoded formula computed by `vm_compute`); for nanoi, `nanois_sound`
-(`relm_agree` again, `wsf` computed by `vm_compute`, proved without
-axiom); for nanoi_kripke, `nanoiks_sound` (the same). The unfolding of
-the definitions is checked by conversion, the equality axioms and the
-typing axioms are Rocq proofs (`eq_ind`, `f_equal`, `erefl`). `Print Assumptions`
-is the same as without the preprocessor: `classic` for nano and
-nanoi_kripke, closed for nanoi. Not checked: that the preprocessor
-finds the instances or the sorts a proof needs (a miss is a failure,
-never a wrong proof).
+**What Rocq checks, and what it does not.** No step is trusted. The
+instances are Rocq terms, typechecked by Rocq with the proof that uses
+them. Step 2 changes the goal and the statements only up to conversion
+(unfolding, `prep_app`; Rocq checks the conversion at `Qed`), and its
+helper facts and equations are Rocq proofs: lemmas of prep/Prep.v (no
+axiom) and `erefl`. The type encoding is checked by the soundness
+lemmas: for nano, `nanom_sound`; for nanoi, `nanois_sound`; for
+nanoi_kripke, `nanoiks_sound` (all by `relm_agree`, with the
+well-sortedness `wsf` of the encoded formula computed by `vm_compute`,
+no axiom). The equality axioms and the typing axioms are Rocq proofs
+(`eq_ind`, `f_equal`, `erefl`). `Print Assumptions` is the same as
+without the preprocessor: `classic` for nano and nanoi_kripke, closed
+for nanoi. Not checked: that the preprocessor finds the instances, the
+sorts or the facts a proof needs (a miss is a failure, never a wrong
+proof).
 
 **Limits.**
 - Monomorphisation is incomplete (Bobot, Paskevich, "Expressing
@@ -801,77 +785,51 @@ never a wrong proof).
 - A closed term none of whose subterms is of a sort is a constant (its
   type is not made a sort): enough for the facts that only pass it
   along, not for the ones about its parts.
-- No computation: a goal that needs a step of evaluation that no fact
-  states (`behead (x :: s) = s` in `mem_belast`) is not proved.
+- No computation beyond the equations of the definitions: a goal that
+  needs a step of evaluation of a symbol that is not in the problem
+  (`behead (x :: s) = s` in `mem_belast`) is not proved.
+- Long rewriting chains are beyond the step budget (`size_rcons`,
+  `map_rcons`, `rev_rcons`: the equations of `rcons` and `size` are
+  given, but the proof is too long a chain of rewrites); lambdas inside
+  terms are not lifted (`fun` stays a constant term).
 - An element known only through a function of the context that does
   not occur in the goal does not remove the guard of a sort.
-- A sort above the universe of the table of the sorts is refused with
-  Rocq's universe error: `mem_cat` has an instance at `nat`, but its
-  terms `mem s` are of type `mem_pred nat` (tests/NanoMono.v,
-  `mono_mem_cat`).
-- Long rewriting chains are beyond nano's step budget (`size_rcons`,
-  `map_rcons`, `rev_rcons`: the equations of `rcons` and `size` are
-  given, but the proof is too long a chain of rewrites); lambdas
-  inside terms are not lifted (`fun` stays a constant term).
-- Closed subterms of a type that is not a sort (`size s` when `nat` is
-  not a sort of the goal) are read as constants, so the facts about
-  them do not apply.
+
+What was tried and dropped while building the preprocessor is in
+[TRIED.md](TRIED.md).
 
 Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano, `meson mono`),
+[tests/NanoHO.v](tests/NanoHO.v) (step 2, nano and nanoi),
 [tests/NanoTypes.v](tests/NanoTypes.v) (nano),
 [tests/NanoITypes.v](tests/NanoITypes.v) (nanoi, nanoi_kripke),
-[tests/NanoPrep.v](tests/NanoPrep.v) (both steps: a polymorphic fact
-used at two element types in one goal, by nano and by nanoi);
-[tests/NanoHO.v](tests/NanoHO.v) (step 1b, nano and nanoi);
-[tests/NanoDev.v](tests/NanoDev.v), the development set: 42 lemmas of
-mathcomp's seq.v and ssrnat.v with the lemmas of their library proofs as
-facts, frozen before step 1b; nano proves 8 of them at 0cc883c0, 33
-after (step budget 20000, one process per lemma; the 9 left: `mem_catC`,
-`mem_seq1`, the universe limit above; `mem_last`, `mem_rcons`,
-`has_rot`, `rot_size_cat`, `map_rcons`, `rev_rcons`, `size_rcons`, no
-proof within the budget).
-Checks of the merged branch prep (25 December, one run each, not pinned,
-load under 2): `make` from clean 57 s; the outputs of tests/*.v the same
-as on the branches nano-types and nano-mono; nano/test.sh 57 ok (p38 at
-its step budget, as before); nano/testi.sh 46/46; nanocheck/test.sh 48/48
-accepted; rocqi.sh 21/21 closed; rocqfo.sh 153/153 closed with `nanoi`
-(median 0.87 s, at most 18 s), 153/153 with `nanoi_kripke` (`classic`
-alone).
+[tests/NanoPrep.v](tests/NanoPrep.v) (the steps together: a polymorphic
+fact used at two element types in one goal, by nano and by nanoi).
 
-Development set: [tests/dev/PrepDev.v](tests/dev/PrepDev.v), 35 lemmas
-of mathcomp (29 of seq.v, 6 of ssrnat.v), each proved from earlier
-lemmas of the library given as facts, frozen before the work on the type
-encoding. `tests/dev/run.sh TACTIC BUDGET` compiles each lemma alone
-with a step budget (nano: the calls of close; nanoi and nanoi_kripke:
-the calls of close and of the T-string unification), no time limit,
-and prints the number of atoms of the formula given to the prover and
-the number of nodes of the proof term. Budget 20000 (25 December, one
-run each):
+Development sets (the code was tuned on them, so these counts are not an
+evaluation; frozen on 25 December 2026 before the work on the
+preprocessor; step budget 20000, one process per lemma):
+- [tests/NanoDev.v](tests/NanoDev.v): 42 lemmas of mathcomp's seq.v and
+  ssrnat.v, with the lemmas of their library proofs as polymorphic facts
+  (`@cats1`); it measures the monomorphisation and step 2. Its file
+  states the result of nano on each lemma (`Qed` or `Fail .. Abort`).
+- [tests/dev/PrepDev.v](tests/dev/PrepDev.v): 35 lemmas (29 of seq.v, 6
+  of ssrnat.v), with monomorphic facts (`(@cats1 T)`); it measures the
+  type encoding. `tests/dev/run.sh TACTIC BUDGET` compiles each lemma
+  alone (nano: the budget counts the calls of close; nanoi and
+  nanoi_kripke: the calls of close and of the T-string unification),
+  and prints the number of atoms of the formula given to the prover and
+  the number of nodes of the proof term.
 
-| | before (prep, 0cc883c0) | after |
-|---|---|---|
-| nano | 7 | 34 |
-| nanoi | 5 | 7 |
-| nanoi_kripke | 5 | 7 |
+| set | tactic | main (0cc883c0) | prep-mono2 | prep-types2 | merged |
+|---|---|---|---|---|---|
+| NanoDev.v (42) | nano | 8 | 33 | 32 | NDEV |
+| PrepDev.v (35) | nano | 7 | 26 | 34 | PNANO |
+| PrepDev.v (35) | nanoi | 5 | 5 | 7 | PNANOI |
+| PrepDev.v (35) | nanoi_kripke | 5 | 5 | 7 | PKRIPKE |
 
-The one lemma nano misses, `mem_belast`, needs a step of computation
-(`behead (x :: s) = s`). nanoi now reads all 35 lemmas (before, 30 were
-refused: no element known, or a term not first order), but its search
-gives up on 28 of them within the budget (`mem_head` also at budget
-200000, also with the complete settings, stage "12"), where nano needs
-fewer than 20000 steps: the limit is the intuitionistic search, not the
-encoding. Sizes for the lemmas proved: nano, 10 to 42 atoms (median
-19), proof terms of 2390 to 15362 nodes (median 7387), 2.7 s median and
-5.5 s at most per `rocq compile`; nanoi, proof terms of 33562 to 106395
-nodes (rebuilt proof terms), nanoi_kripke, 2874 to 6337 nodes. The
-light guards against all guards for nanoi, search and `Qed` on
-tests/NanoITypes.v (one run each, not pinned, load 5 to 8): `hol_app`
-137 s instead of 320 s, `closed_terms` 57 s instead of more than 18
-min (stopped), and two lemmas slower, 22 s instead of 15 s, 38 s
-instead of 27 s.
-On this branch, rocqfo.sh 153/153 closed with `nanoi` again (418 s in
-all, against 397 s for the same run on 25 December before it; one run,
-not pinned).
+nanoi reads all 35 lemmas of PrepDev.v, but its search gives up on most
+of them within the budget, where nano needs fewer than 20000 steps: the
+limit is the intuitionistic search, not the encoding.
 
 ## Benchmarks
 

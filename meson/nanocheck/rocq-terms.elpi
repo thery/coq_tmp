@@ -72,7 +72,7 @@ rq-abstract H Done [A|Args] Hd As :- rq-no-bound A, rq-abstract H [A|Done] Args 
 % product whose codomain does not depend on its argument.
 pred rq-non-dependent term, list term.
 rq-non-dependent H Done :- std.rev Done L, coq.mk-app H L HL, coq.typecheck HL Ty ok,
-  coq.reduction.lazy.whd Ty (prod _ _ B), B = (_\ _).
+  coq.reduction.lazy.whd Ty (prod _ _ B), pi x\ B x = C.
 
 % [rq-index-conv L S N K]: the element K of L (counting from N) has the
 % arity of S and a head convertible with that of S.
