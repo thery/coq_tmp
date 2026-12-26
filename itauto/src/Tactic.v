@@ -224,18 +224,19 @@ Elpi Accumulate lp:{{
 
 % ------------------------------------------------------------- the tactic
 
-% [read Ctx Ty Hs F S N K]: the goal Ty and the Prop hypotheses of the
+% [read Ctx Ty Hs F Ps S N K]: the goal Ty and the Prop hypotheses of the
 % context Ctx, with their boolean operators read as connectives (bool.elpi),
-% as the formula F (the hypotheses as premises, Hs their proofs), read
-% into the state S, F being node N; K is [some Ty] when the conclusion of F
-% is not Ty (none: it is Ty), see [tr-goal].
-pred read i:list prop, i:term, o:list term, o:term, o:st, o:int, o:option term.
-read Ctx Ty Hs F S N K :-
+% as the formula F (the hypotheses as premises, Hs their proofs, Ps the
+% premises of F), read into the state S, F being node N; K is none when
+% the conclusion of F is Ty, else the data to prove Ty from it ([tr-goal]).
+pred read i:list prop, i:term, o:list term, o:term, o:list term, o:st, o:int,
+          o:option back-data.
+read Ctx Ty Hs F Ps S N K :-
   std.filter Ctx (d\ sigma X T\ d = decl X _ T, is-prop T) Ds,
   std.rev Ds RDs,
   std.map RDs (d\ h\ sigma T\ d = decl h _ T) Hs0,
   std.map RDs (d\ t\ sigma X\ d = decl X _ t) As0,
-  tr-hyps As0 Hs0 As Hs, tr-goal Ty Ty1 K,
+  tr-hyps As0 Hs0 As Hs, tr-goal Ty Ty1 GPs K, std.append As GPs Ps,
   mk-imp As Ty1 F, empty-st S0, rf F S0 N S.
 
 % [tr-hyps Ts Hs Ts' Hs']: the hypotheses Hs of types Ts, read by tr-hyp.
@@ -245,9 +246,9 @@ tr-hyps [T|Ts] [H|Hs] [T'|Ts'] [H'|Hs'] :- tr-hyp T H T' H', tr-hyps Ts Hs Ts' H
 
 % [back K P Q]: Q proves the goal from P (K from [read]); P, which holds
 % the table, is put in once the binders of [tr-back] are built.
-pred back i:option term, i:term, o:term.
+pred back i:option back-data, i:term, o:term.
 back none P P.
-back (some T) P Q :- (pi p\ tr-back T p (K p)), Q = K P.
+back (some D) P Q :- (pi p\ tr-back D p (K p)), Q = K P.
 
 % [table S E BE T Ts]: E, BE and T are the Prop atoms, the bool atoms
 % and the nodes of the state S as Rocq lists, Ts the nodes as a list.
@@ -271,7 +272,7 @@ marked S N F Hs X P :-
 % hypotheses read into a table: the goal becomes [itp_goal E BE T N F]
 % (bench/dump.sh prints it).
 solve (goal Ctx _ Ty _ [str "read"] as G) GL :- !,
-  with-facts Ctx Ty Ty1 Ds, read Ctx Ty1 Hs F S N K,
+  with-facts Ctx Ty Ty1 Ds, read Ctx Ty1 Hs F _ S N K,
   marked S N F {std.append Hs Ds} _X P, back K P Q, refine.no_check Q G GL.
 
 % [goal-node S N Ps J]: node N of the state S is [Ps -> J] (Ps empty
@@ -306,10 +307,14 @@ rounds Tac Hs S Ps J F CQs S' N' F' CQs' :-
   (if (R = {{ OutOfFuel }}) (coq.error "mitauto: out of fuel")
       (coq.error "mitauto: internal error (valid but not closed)"))).
 
-% [prop-prems F As]: As are the Prop premises of F, through its products.
-pred prop-prems i:term, o:list term.
-prop-prems (prod _ A (_\ B)) [A|As] :- is-prop A, !, prop-prems B As.
-prop-prems _ [].
+% [theory-hyps Ps Ty1 Ds Hs]: Hs are the premises Ps of the formula read
+% from Ty1 given to the theory: all but the facts of the decidable
+% atoms ([with-facts]: Ty1 is [D -> Ty] when Ds is not empty), which the
+% theory has no use for (with them, Nelson-Oppen took them in its clauses:
+% no_f2 0.14 -> 0.35 s).
+pred theory-hyps i:list term, i:term, i:list term, o:list term.
+theory-hyps Ps _ [] Ps :- !.
+theory-hyps Ps (prod _ D _) _ Hs :- std.filter Ps (h\ not (h = D)) Hs.
 
 % [goal-of Ps J S N S1]: N is the node [Ps -> J] (J when Ps is empty),
 % added to S.
@@ -339,8 +344,8 @@ with-facts Ctx Ty Ty' Ds :-
 % (0.5 s on sat4_10_1, a goal of 40 clauses).
 solve (goal Ctx _ Ty _ [str "run", tac Tac] as G) GL :- !,
   with-facts Ctx Ty Ty1 Ds,
-  read Ctx Ty1 Hs F S N K, goal-node S N Ps J,
-  prop-prems F Hyps, rounds Tac Hyps S Ps J F [] S' N' F' CQs,
+  read Ctx Ty1 Hs F FPs S N K, goal-node S N Ps J,
+  theory-hyps FPs Ty1 Ds Hyps, rounds Tac Hyps S Ps J F [] S' N' F' CQs,
   std.map CQs snd Qs, std.append {std.append Qs Hs} Ds Args,
   marked S' N' F' Args _X P, back K P Q, refine.no_check Q G GL.
 

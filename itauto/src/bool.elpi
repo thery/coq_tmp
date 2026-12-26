@@ -73,46 +73,67 @@ pred tr-hyp i:term, i:term, o:term, o:term.
 tr-hyp T H T' H' :- tr T T1 P,
   if (T1 = T) (T' = T, H' = H) (T' = T1, H' = {{ @itp_iff_l lp:T lp:T1 lp:P lp:H }}).
 
-% [tr-goal T T' K]: T' is the goal T read by tr, premise by premise
-% (the Prop hypotheses moved into the goal are its premises); K is [some
-% T] when T' differs from T ([tr-back] then proves T from a proof of
-% T'), else none.
-pred tr-goal i:term, o:term, o:option term.
-tr-goal T T' K :- tr-prems T T1,
-  if (T1 = T) (T' = T, K = none) (T' = T1, K = some T).
+% The goal is read premise by premise (the Prop hypotheses moved into the
+% goal are its premises), with one equivalence per premise: an
+% equivalence on the whole goal ([itp_iff_imp] nested n times) holds the
+% rest of the goal at each level, a proof of size quadratic in n
+% (bsat16 Qed x3).
 
-% [tr-prems T T']: tr on each premise and on the conclusion of T.
-pred tr-prems i:term, o:term.
-tr-prems (prod N A (_\ B)) (prod N A' (_\ B')) :- is-prop A, !,
-  tr A A' _, tr-prems B B'.
-tr-prems C C' :- tr C C' _.
+% [back-data]: what [tr-back] needs to prove the goal from a proof of
+% its reading: the clauses [prem-at] of its premises, their number, its
+% conclusion C, the reading C' of C and the proof of [C <-> C'].
+kind back-data type.
+type bd list prop -> int -> term -> term -> term -> back-data.
 
-% [tr-back T P Q]: Q proves T, [A1 -> .. -> An -> C], from P, a proof
-% of the goal read by [tr-prems]: [fun h1 .. hn => C'-to-C (P (A1-to-A1' h1)
-% ..)].  One equivalence per premise: an equivalence on the whole goal
-% ([itp_iff_imp] nested n times) holds the rest of the goal at each
-% level, a proof of size quadratic in n (bsat16 Qed x3).  Building the n
-% binders costs Elpi more than linear time (bsat8, 12, 16: 0.07, 0.15,
-% 0.36 s), not removed.
-pred tr-back i:term, i:term, o:term.
-tr-back T P Q :- prem-infos T Is C, tr C C' PC, mk-back Is P [] C C' PC Q.
+% [tr-goal T T' Ps K]: T' is the goal T read by tr, Ps the premises of
+% T'; K is [some D] when T' differs from T, D the data of [tr-back], else
+% none.  tr runs once on each premise and on the conclusion.
+pred tr-goal i:term, o:term, o:list term, o:option back-data.
+tr-goal T T' Ps K :- prem-infos T 0 Is C T1 C', tr C C' PC, std.length Is N,
+  first-prems N T1 Ps,
+  if (T1 = T) (T' = T, K = none) (T' = T1, K = some (bd Is N C C' PC)).
 
-% [prem-infos T Is C]: T is [A1 -> .. -> An -> C]; Is gives for each Ai
-% its type and, when tr changes it into Ai', the proof of [Ai -> Ai']
-% (none when unchanged).
-pred prem-infos i:term, o:list (pair term (option term)), o:term.
-prem-infos (prod _ A (_\ B)) [pr A L|Is] C :- is-prop A, !,
+% [first-prems N T Ps]: Ps are the first N premises of T.
+pred first-prems i:int, i:term, o:list term.
+first-prems 0 _ [] :- !.
+first-prems N (prod _ A (_\ B)) [A|Ps] :- M is N - 1, first-prems M B Ps.
+
+% [prem-infos T I Is C T' C']: T is [Ai -> .. -> An -> C], T' its reading
+% [Ai' -> .. -> An' -> C'] (C' left to the caller); Is has, for each Aj,
+% the clause [prem-at j Aj L], L the proof of [Aj -> Aj'] when tr changes
+% Aj into Aj' (none when unchanged).
+pred prem-infos i:term, i:int, o:list prop, o:term, o:term, o:term.
+prem-infos (prod N A (_\ B)) I [prem-at I A L|Is] C (prod N A' (_\ B')) C' :-
+  is-prop A, !,
   tr A A' PA, if (A' = A) (L = none) (L = some {{ @itp_iff_l lp:A lp:A' lp:PA }}),
-  prem-infos B Is C.
-prem-infos C [] C.
+  I1 is I + 1, prem-infos B I1 Is C B' C'.
+prem-infos C _ [] C C' C'.
 
-% [mk-back Is P As C C' PC Q]: the proof Q of [tr-back], the premises
-% Is still to bind, As the proofs of the premises bound (last first).
-pred mk-back i:list (pair term (option term)), i:term, i:list term,
-             i:term, i:term, i:term, o:term.
-mk-back [pr A none|Is] P As C C' PC (fun `h` A Q) :- !,
-  pi h\ mk-back Is P [h|As] C C' PC (Q h).
-mk-back [pr A (some L)|Is] P As C C' PC (fun `h` A Q) :-
-  pi h\ mk-back Is P [app [L, h]|As] C C' PC (Q h).
-mk-back [] P As C C' PC Q :- std.rev As RAs, coq.mk-app P RAs PP,
+% [prem-at I A L], [back-end P C C' PC]: the data of [tr-back] (premise I,
+% and the end of the proof), given to [mk-back] as clauses, not in a
+% list: Elpi moves the arguments of a call made under a binder, so a list
+% passed down the n binders would be moved n times (bsat16, 83 premises:
+% 0.36 s, against 0.05 s).
+pred prem-at i:int, o:term, o:option term.
+pred back-end o:term, o:term, o:term, o:term.
+
+% [tr-back D P Q]: Q proves the goal from P, a proof of its reading:
+% [fun h1 .. hn => C'-to-C (P (A1-to-A1' h1) ..)].
+pred tr-back i:back-data, i:term, o:term.
+tr-back (bd Is N C C' PC) P Q :- Is => back-end P C C' PC => mk-back 0 N [] Q.
+
+% [mk-back I N Hs Q]: the proof Q of [tr-back] from premise I on, Hs the
+% bound premises (last first).
+pred mk-back i:int, i:int, i:list term, o:term.
+mk-back I N Hs (fun `h` A Q) :- I < N, !, prem-at I A _, I1 is I + 1,
+  pi h\ mk-back I1 N [h|Hs] (Q h).
+mk-back _ _ Hs Q :- back-end P C C' PC, std.rev Hs RHs, back-args RHs 0 As,
+  coq.mk-app P As PP,
   if (C' = C) (Q = PP) (Q = {{ @itp_iff_r lp:C lp:C' lp:PC lp:PP }}).
+
+% [back-args Hs I As]: As are the proofs of the premises read by tr, from
+% the proofs Hs of the premises from I on.
+pred back-args i:list term, i:int, o:list term.
+back-args [] _ [].
+back-args [H|Hs] I [X|Xs] :- prem-at I _ L,
+  if (L = some M) (coq.mk-app M [H] X) (X = H), I1 is I + 1, back-args Hs I1 Xs.
