@@ -85,6 +85,73 @@ Newest first. Each figure names the set it was measured on.
 
 ## Preprocessor (prep/)
 
+- **meson with the preprocessor** (branch meson-prep, MESON-PREP.md).
+  `meson [..]` calls `prep-problems` from one place (MesonFO.v), after the
+  problem as given and only when meson finds no proof of it; the first
+  two steps, not the type encoding (meson is many-sorted already). Kept. Tried
+  on the way:
+  - the preprocessor called before the first search, as nano does
+    (`prep-problems`, then `prep-first-slice` on the problem as given and
+    the slices; after the merge with main's prep2): every goal meson
+    proves paid for it, 0.1 to 0.2 s (tests/NanoDev.v, 9 lemmas proved,
+    user time, 3 runs alternated with main, one core: `last_rcons` 0.81
+    s on main, 1.00 s, 0.90 s with `noprep` (means); `all_predT` 1.20 / 1.36 /
+    1.21 s). Now `prep-problems` is called only when the problem as given
+    fails (`meson-prep`); when it gives no slice that differs, the
+    problem as given is tried again for its failure message. Measured
+    (the 22 lemmas of tests/NanoDev.v proved on main, user time, 3 runs
+    alternated with main on one core): from 0.92 to 1.03 times main's
+    time; the outcomes on the 42 lemmas are those of the eager version.
+  - not tried, decided: prep only (without the problem as given) could
+    lose goals where a given polymorphic lemma does better than its
+    instances, and would change the proofs meson already finds;
+  - importing eqtype in MesonFO.v (needed by prep/ho.elpi) made meson
+    fail on goals it proved (`meson_catA`, tests/NanoMono.v): eqtype has
+    its own `eq_refl` and `eq_sym`, read instead of Rocq's in the
+    equality axioms. Fixed by writing `Logic.eq_refl` etc.;
+  - a quiet failure (a slice that is not the last one) made meson build
+    and run its searches again on backtracking: 171 searches instead of
+    8 on `has_rcons`, more than 2 min. Fixed by a cut before the
+    searches (`solve-hs`); the outputs of the tests did not change;
+  - the hypotheses of the context are not preprocessed (no goal of the
+    development set has a premise, so this was not measured).
+  Results: tests/NanoDev.v (42 lemmas, the facts of nano replaced by the
+  same facts for `meson [..]`, default budget 5000, one process per
+  lemma, outcomes decided by the step budget; a 900 s guard was never
+  reached): 22 proved before, 23
+  after (`rot0` gained, none lost). Most failures are chains of
+  rewrites, beyond meson's equality reasoning within the budget; the
+  preprocessor does not change that. The 5 ms clock of `unify-atom`
+  (MesonFO.v) does not decide outcomes: it only chooses which failures
+  of Rocq's unification are cached, the cache is keyed by the problem up
+  to renaming, and the step is counted before the cache is read; so it
+  was left as it is.
+  - **When the preprocessor runs: the tag `prep M`** (`never`, `fallback`,
+    `last`, `first`; MESON-PREP.md). A failing call runs the searches up
+    to three times plus the preprocessor, and `rw_meson`, which tries
+    meson on the goal as given before rewriting, paid it in that first
+    attempt too (rw1 of bench/RwMeson.v, a goal it proves after
+    rewriting: 2.6 s on main, 5.5 s). An ad-hoc `noprep` on rw_meson's
+    first attempt was refused (user decision, 26 December); instead one
+    setting, a fact as `deadline`: `prep fallback` calls the preprocessor
+    after each failed problem as given, `last` (the default) only in the
+    last attempt of a tactic (rw_meson marks its first attempt with the
+    tag `early`), `first` before the first search (the eager version
+    above), `never` (`noprep`) not at all. Measured (CPU 5, 3 runs,
+    means, main / `last` / `fallback`):
+    - tests/NanoDev.v with `meson [..]` (42 lemmas, user time): proved
+      22 / 23 / 23 in each run (`rot0` gained); the 22 lemmas proved on
+      main 53.8 / 53.8 / 54.0 s in all (each from 0.96 to 1.04 times
+      main); the 19 failures 1.7 to 3.8 times main (`mem_last` 5.1 /
+      19.4 / 19.8 s; for `meson [..]` alone, `last` is `fallback`);
+    - bench/RwMeson.v (-time): rw1 2.56 / 2.54 / 5.56 s, file 6.6 / 6.6 /
+      9.2 s;
+    - bench/FOExamples.v (-time): the `Fail meson` lines about 2 times
+      (`noviews [@eqP]` 1.25 / 3.27 / 3.23 s), file 14.1 / 21.7 / 21.5 s;
+      the proved goals the same;
+    - ILTP (imeson, which does not call the preprocessor), the 72
+      problems proved on main (T=3): 72 / 72 ok, 26.0 / 24.7 s in all
+      (one run; each from 0.80 to 1.19 times main, under 1 s).
 - **Merge of the two preprocessor branches** (prep-mono2 and
   prep-types2 into prep2, December 2026). One version kept of each
   duplicated piece; dev sets at step budget 20000, one process per
