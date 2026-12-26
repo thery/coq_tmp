@@ -126,3 +126,61 @@ m5/, mb-* and m5-*, CPU 4):
 - CPU totals (mb / M5): open nano 173.5 / 173.6 s, open nanoi_kripke
   150.6 / 151.4 s, dev nano 67.4 / 67.2 s, dev nanoi_kripke 115.4 /
   115.2 s, NanoDev.v 79.4 / 79.9 s.
+
+## With and without the preprocessor (after M5, 5be166d4)
+
+Full runs (Qed included), step budget 20000 (meson: its own budget, 5000
+inference steps), one process per lemma, CPU 4; "without" is
+`EVAL_NOPREP=1`: the setting `prep-steps []` for nano, nanoi and
+nanoi_kripke (the reading in the sorts stays: it is their reader), the
+tag `noprep` for meson.  Results in withwithout/.
+
+| set | tactic | with prep | without | gained | lost |
+|---|---|---|---|---|---|
+| open (48) | nano | 22 | 6 | 16 | 0 |
+| open (48) | nanoi | 14 | 6 | 8 | 0 |
+| open (48) | nanoi_kripke | 14 | 6 | 8 | 0 |
+| open (48) | meson | 31 | 31 | 0 | 0 |
+| dev (35) | nano | 34 | 19 | 15 | 0 |
+| dev (35) | nanoi | 7 | 6 | 1 | 0 |
+| dev (35) | nanoi_kripke | 7 | 6 | 1 | 0 |
+| dev (35) | meson | 23 | 23 | 0 | 0 |
+
+Gained on the open set: nano divnAC, dvdn_gcdl, eqn_modDr, gcdnDr,
+gcdn_modl, gcdnMr, modnDmr, modnDr, modnMmr, modnMr, mul0m, mul1m,
+mulm0, mulm1, mulmDl, rotr_cycle; nanoi and nanoi_kripke dvdn_gcdl,
+gcdn_modl, mul0m, mul1m, mulm0, mulm1, mulmDl, rotr_cycle.  meson calls
+the preprocessor only when the problem as given fails (default `prep
+last`): on its 17 open-set failures the slices run (about twice the
+CPU) and prove none.  Open set, proved by at least one tactic with prep:
+34 of 48; by none: 14.  nanoi's full open-set run: 324 s CPU (rotr_cycle
+52 s, 514 s before the sharing of main).
+
+## The step match (instances by Rocq's unification)
+
+The step `match` (prep/elpi/ho.elpi, part 6): the instances that
+ssreflect's `exact` and `rewrite` find, up to conversion and canonical
+structures (prep/README.md, step 2).  Same protocol as the previous
+section; "before" is the "with prep" column there.  Results in match/.
+
+| set | tactic | before | with match | gained | lost |
+|---|---|---|---|---|---|
+| open (48) | nano | 22 | 32 | 10 | 0 |
+| open (48) | nanoi | 14 | 23 | 9 | 0 |
+| open (48) | nanoi_kripke | 14 | 23 | 9 | 0 |
+| open (48) | meson | 31 | 33 | 2 | 0 |
+| dev (35) | nano | 34 | 34 | 0 | 0 |
+| dev (35) | nanoi | 7 | 9 | 2 | 0 |
+| dev (35) | nanoi_kripke | 7 | 9 | 2 | 0 |
+| dev (35) | meson | 23 | 23 | 0 | 0 |
+
+Gained on the open set: nano add0m, addm0, addmA, addmAC, addmC, addmCA,
+card1, enum0, enumT, rot_cycle; nanoi and nanoi_kripke the same but
+card1; meson card1, rot_cycle.  On the dev set: nanoi and nanoi_kripke
+has_predT, mem_seq1.  CPU, before / with match: open nano 165 / 149 s,
+nanoi_kripke 131 / 131 s, meson 251 / 261 s, nanoi 300 / 509 s; dev nano
+109 / 116 s, nanoi 352 / 453 s.  nanoi's extra time is in the lemmas it
+now proves: rot_cycle 179 s, has_predT 63 s, mem_seq1 52 s (nanoi_kripke:
+4, 3, 3 s).  Lemmas proved before and over 1 s that are more than 15%
+slower: nano all_pred0 (dev, 2.6 / 3.0 s), nanoi cardT (6.9 / 7.9 s),
+rotr_cycle (52 / 62 s).

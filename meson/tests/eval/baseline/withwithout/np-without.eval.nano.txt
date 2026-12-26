@@ -1,0 +1,49 @@
+rot_cycle              error        -      -        -    1.55  Error: The elpi tactic/command nano failed without giving a specific error
+rotr_cycle             error        -      -        -    1.55  Error: The elpi tactic/command nano failed without giving a specific error
+mem2_seq1              error        -      -        -    1.51  nano: not a first-order term: if x == y then z \in x :: p else mem2 p y z
+size_merge             failed       -      -        -    6.63  
+size_sort              failed       -      -        -    6.46  
+gtn_sorted_uniq_geq    error        -      -        -    1.59  Error: nano: not a first-order term: fun z : nat => e^~ z
+iota_ltn_sorted        failed       -      -        -    3.89  
+next_rotr              error        -      -        -    1.55  Error: The elpi tactic/command nano failed without giving a specific error
+prev_rotr              error        -      -        -    1.56  Error: The elpi tactic/command nano failed without giving a specific error
+ltn_pmod               proved      15     10     3222    1.87  
+divnAC                 failed       -      -        -    3.99  
+modnDr                 failed       -      -        -    3.87  
+modnMr                 failed       -      -        -    3.91  
+modnDmr                failed       -      -        -    4.02  
+modnDm                 proved     167     15     2252    1.81  
+eqn_modDr              failed       -      -        -    4.64  
+modnMmr                failed       -      -        -    3.94  
+modnMm                 proved     167     15     2252    1.79  
+dvdn_gcdl              failed       -      -        -    1.52  
+gcdnDr                 failed       -      -        -    3.89  
+gcdnMr                 failed       -      -        -    4.79  
+gcdn_modl              failed       -      -        -    4.03  
+enumT                  failed       -      -        -    3.87  
+enum0                  failed       -      -        -    3.84  
+cardE                  error        -      -        -    1.62  Error: The elpi tactic/command nano failed without giving a specific error
+card0                  error        -      -        -    1.62  Error: The elpi tactic/command nano failed without giving a specific error
+cardT                  proved       2      6     4673    2.16  
+card1                  failed       -      -        -    4.05  
+cardUI                 failed       -      -        -    4.38  
+cardC                  failed       -      -        -    4.17  
+card2                  error        -      -        -    1.70  Error: nano: not a first-order term: [in A]
+cardC1                 error        -      -        -    1.69  Error: nano: not a first-order term: [in A]
+max_card               error        -      -        -    1.69  Error: nano: not a first-order term: [in A]
+subsetE                error        -      -        -    1.65  Error: The elpi tactic/command nano failed without giving a specific error
+subset_all             failed       -      -        -    6.60  
+mulmA                  proved       2      2     1173    1.66  
+mulmC                  proved       2      2     1174    1.64  
+mul1m                  error        -      -        -    1.54  Error: The elpi tactic/command nano failed without giving a specific error
+mulm1                  error        -      -        -    1.61  Error: The elpi tactic/command nano failed without giving a specific error
+mul0m                  error        -      -        -    1.57  Error: The elpi tactic/command nano failed without giving a specific error
+mulm0                  error        -      -        -    1.58  Error: The elpi tactic/command nano failed without giving a specific error
+addmA                  failed       -      -        -    1.66  
+addmC                  failed       -      -        -    1.64  
+addmCA                 failed       -      -        -    1.63  
+addmAC                 failed       -      -        -    1.63  
+add0m                  error        -      -        -    1.62  Error: The elpi tactic/command nano failed without giving a specific error
+addm0                  error        -      -        -    1.61  Error: The elpi tactic/command nano failed without giving a specific error
+mulmDl                 error        -      -        -    1.63  Error: The elpi tactic/command nano failed without giving a specific error
+nano budget 20000: 6 proved, 23 failed, 19 errors
