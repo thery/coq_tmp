@@ -1,16 +1,17 @@
-(* The tactic [itp tac]: the goal and its Prop hypotheses are read into a
-   table (Elpi), the proved solver runs on it ([vm_compute]); when it is
-   stuck, its leaf gives a clause on the atoms that [tac] may prove: the
-   clause is added as a hypothesis and the solver runs again (itauto,
-   cdcl.ml, the theory loop; here without the minimisation of the
-   clause).  Nothing of the Elpi side is trusted: the final proof is
-   [solve_sound] with a [vm_cast] checked by the kernel. *)
+(* The tactic [itp tac].  This file contains the Elpi reader, which turns
+   the goal and its Prop hypotheses into a table, the Elpi code that turns
+   the leaf of a stuck search into a clause, and the Ltac loop: the proved
+   solver runs on the table (in the VM); when it is stuck, the clause of
+   its leaf is given to [tac], added as a hypothesis, and the loop starts
+   again (itauto, cdcl.ml, the theory loop; here without the minimisation
+   of the clause).  Nothing of the Elpi side is trusted: the final proof
+   is [solve_sound], checked by the kernel. *)
 
 From elpi Require Import elpi.
 From mathcomp Require Import boot.
 From ItautoMC Require Import Form Lit Solver.
 
-(* A clause of a leaf, to be proved by the theory. *)
+(* A marker for the clause of a leaf, to be proved by the theory. *)
 Definition itp_clause (P : Prop) := P.
 
 (* The goal F, to be proved as node N of table T ([solve_sound]); a marker
@@ -19,46 +20,83 @@ Definition itp_clause (P : Prop) := P.
    shared nodes). *)
 Definition itp_goal (E : seq Prop) (BE : seq bool) (T : seq node) (N : nat) (F : Prop) := F.
 
+(* Proving the marked goal proves the goal. *)
 Lemma itp_use E BE T N F : itp_goal E BE T N F -> F.
 Proof. by []. Qed.
 
 Elpi Tactic itp.
 Elpi Accumulate lp:{{
 
-% ------------------------------------------------------------ the table
+% ------------------------------------------------------------ Rocq data
 
-% The reading state: the Prop atoms, the bool atoms, the nodes (each
-% with its number, last first) and their counts.
-kind st type.
-type st list (pair term int) -> int -> list (pair term int) -> int ->
-        list (pair term int) -> int -> st.
-
+% [nat->term N T]: T is the Rocq nat N.
 pred nat->term i:int, o:term.
 nat->term 0 {{ 0 }} :- !.
 nat->term N {{ S lp:T }} :- M is N - 1, nat->term M T.
 
+% [term->nat T N]: N is the Rocq nat T.
+pred term->nat i:term, o:int.
+term->nat {{ 0 }} 0 :- !.
+term->nat {{ S lp:T }} N :- term->nat T M, N is M + 1.
+
+% [seqof Ty L T]: T is the Rocq list of type [seq Ty] with elements L.
+pred seqof i:term, i:list term, o:term.
+seqof Ty [] {{ @nil lp:Ty }}.
+seqof Ty [T|Ts] {{ @cons lp:Ty lp:T lp:R }} :- seqof Ty Ts R.
+
+% [seqnat Is T]: T is the Rocq [seq nat] of the numbers Is.
 pred seqnat i:list int, o:term.
-seqnat [] {{ @nil nat }}.
-seqnat [I|Is] {{ @cons nat lp:T lp:Ts }} :- nat->term I T, seqnat Is Ts.
+seqnat Is T :- std.map Is nat->term Ts, seqof {{ nat }} Ts T.
 
-% [add K L S0 I S]: I is the number of K in the association list L of S0
-% (added when new).
+% [elems T L]: L are the elements of the Rocq list T.
+pred elems i:term, o:list term.
+elems {{ @nil _ }} [] :- !.
+elems {{ @cons _ lp:X lp:Xs }} [X|R] :- elems Xs R.
+
+% [mk-or Ps D]: D is the disjunction of Ps (False when empty).
+pred mk-or i:list term, o:term.
+mk-or [] {{ False }}.
+mk-or [P] P :- !.
+mk-or [P|Ps] {{ lp:P \/ lp:R }} :- mk-or Ps R.
+
+% [mk-imp Ps C F]: F is [P1 -> .. -> Pn -> C].
+pred mk-imp i:list term, i:term, o:term.
+mk-imp [] C C.
+mk-imp [P|Ps] C {{ lp:P -> lp:R }} :- mk-imp Ps C R.
+
+% ------------------------------------------------------------ the table
+
+% The reading state: the Prop atoms, the bool atoms, the nodes, each an
+% association list (key, number), last first, with its size.
+kind st type.
+type st list (pair term int) -> int -> list (pair term int) -> int ->
+        list (pair term int) -> int -> st.
+
+% [number-of K L N I L1 N1]: I is the number of K in the association
+% list L of size N; L1 and N1 are L and N after adding K when new.
+pred number-of i:term, i:list (pair term int), i:int,
+               o:int, o:list (pair term int), o:int.
+number-of K L N I L N :- std.lookup L K I, !.
+number-of K L N N [pr K N|L] N1 :- N1 is N + 1.
+
+% [add-node Nd S0 I S]: I is the number of node Nd.
 pred add-node i:term, i:st, o:int, o:st.
-add-node N (st _ _ _ _ Ns _ as S) I S :- std.lookup Ns N I, !.
-add-node N (st A NA B NB Ns NN) NN (st A NA B NB [pr N NN|Ns] NN1) :- NN1 is NN + 1.
+add-node Nd (st A NA B NB Ns NN) I (st A NA B NB Ns1 NN1) :-
+  number-of Nd Ns NN I Ns1 NN1.
 
+% [add-atom P S0 I S]: I is the number of the node of the Prop atom P.
 pred add-atom i:term, i:st, o:int, o:st.
-add-atom T (st A _ _ _ _ _ as S) I S1 :- std.lookup A T K, !,
-  nat->term K KT, add-node {{ NAt lp:KT }} S I S1.
-add-atom T (st A NA B NB Ns NN) I S1 :- NA1 is NA + 1, nat->term NA KT,
-  add-node {{ NAt lp:KT }} (st [pr T NA|A] NA1 B NB Ns NN) I S1.
+add-atom P (st A NA B NB Ns NN) I S :-
+  number-of P A NA K A1 NA1, nat->term K KT,
+  add-node {{ NAt lp:KT }} (st A1 NA1 B NB Ns NN) I S.
 
+% [add-batom Bo S0 I S]: I is the number of the node of the bool atom Bo.
 pred add-batom i:term, i:st, o:int, o:st.
-add-batom T (st _ _ B _ _ _ as S) I S1 :- std.lookup B T K, !,
-  nat->term K KT, add-node {{ NB lp:KT }} S I S1.
-add-batom T (st A NA B NB Ns NN) I S1 :- NB1 is NB + 1, nat->term NB KT,
-  add-node {{ NB lp:KT }} (st A NA [pr T NB|B] NB1 Ns NN) I S1.
+add-batom Bo (st A NA B NB Ns NN) I S :-
+  number-of Bo B NB K B1 NB1, nat->term K KT,
+  add-node {{ NB lp:KT }} (st A NA B1 NB1 Ns NN) I S.
 
+% [is-prop A]: A is a proposition.
 pred is-prop i:term.
 is-prop A :- coq.typecheck A S ok, coq.unify-eq S {{ Prop }} ok.
 
@@ -72,10 +110,6 @@ disjs A [A].
 pred prems i:term, o:list term, o:term.
 prems (prod _ A (_\ B)) [A|L] C :- is-prop A, !, prems B L C.
 prems C [] C.
-
-pred rfs i:list term, i:st, o:list int, o:st.
-rfs [] S [] S.
-rfs [A|As] S0 [I|Is] S :- rf A S0 I S1, rfs As S1 Is S.
 
 % [rf A S0 I S]: node I of the table means A.
 pred rf i:term, i:st, o:int, o:st.
@@ -93,24 +127,17 @@ rf (prod N A (_\ B)) S0 I S :- is-prop A, !, prems (prod N A (_\ B)) As C,
 rf {{ is_true lp:B }} S0 I S :- !, add-batom B S0 I S.
 rf A S0 I S :- add-atom A S0 I S.
 
-% The list of the keys of an association list, by increasing number.
+% [rfs As S0 Is S]: nodes Is of the table mean As.
+pred rfs i:list term, i:st, o:list int, o:st.
+rfs [] S [] S.
+rfs [A|As] S0 [I|Is] S :- rf A S0 I S1, rfs As S1 Is S.
+
+% [keys L Ks]: Ks are the keys of the association list L, by increasing
+% number.
 pred keys i:list (pair term int), o:list term.
 keys L Ks :- std.map {std.rev L} fst Ks.
 
-pred seqof i:term, i:list term, o:term.
-seqof Ty [] {{ @nil lp:Ty }}.
-seqof Ty [T|Ts] {{ @cons lp:Ty lp:T lp:R }} :- seqof Ty Ts R.
-
 % ------------------------------------------------------- the clause of a leaf
-
-% The elements of a Rocq list.
-pred elems i:term, o:list term.
-elems {{ @nil _ }} [] :- !.
-elems {{ @cons _ lp:X lp:Xs }} [X|R] :- elems Xs R.
-
-pred term->nat i:term, o:int.
-term->nat {{ 0 }} 0 :- !.
-term->nat {{ S lp:T }} N :- term->nat T M, N is M + 1.
 
 % [atom-of E BE T L P]: P is the atom of the literal L (a Prop atom or
 % [is_true b]), E, BE and T the Prop atoms, bool atoms and nodes.
@@ -120,41 +147,30 @@ atom-of E BE T L P :- (L = {{ Pos lp:IT }} ; L = {{ Neg lp:IT }}), !,
   if (N = {{ NAt lp:KT }}) (term->nat KT K, std.nth K E P)
      (N = {{ NB lp:KT }}, term->nat KT K, std.nth K BE Bo, P = {{ is_true lp:Bo }}).
 
-pred lits i:term, o:list term.
-lits {{ [::] }} [] :- !.
-lits {{ lp:L :: lp:Ls }} [L|R] :- lits Ls R.
-
+% [is-neg L]: L is a negative literal.
 pred is-neg i:term.
 is-neg {{ Neg _ }}.
 
-pred ors i:list term, o:term.
-ors [] {{ False }}.
-ors [P] P :- !.
-ors [P|Ps] {{ lp:P \/ lp:R }} :- ors Ps R.
-
-pred imps i:list term, i:term, o:term.
-imps [] C C.
-imps [P|Ps] C {{ lp:P -> lp:R }} :- imps Ps C R.
-
-% The clause of a leaf: the atoms of the negative literals as premises,
-% the disjunction of the others as conclusion.
+% [leaf-clause E BE T L C]: C is the clause of the leaf L: the atoms of
+% its negative literals as premises, the disjunction of the others as
+% conclusion.
 pred leaf-clause i:list term, i:list term, i:list term, i:term, o:term.
 leaf-clause E BE T L C :-
-  lits L Ls, std.partition Ls is-neg Ns Ps,
+  elems L Ls, std.partition Ls is-neg Ns Ps,
   std.map Ns (atom-of E BE T) NAs, std.map Ps (atom-of E BE T) PAs,
-  ors PAs D, imps NAs D C.
+  mk-or PAs D, mk-imp NAs D C.
 
 % ------------------------------------------------------------- the tactic
 
-% [itp]: the goal (without its marker) and its Prop hypotheses read into
-% a table: the goal becomes [itp_goal E BE T N F].
+% [elpi itp read]: the goal (without its marker) and its Prop hypotheses
+% read into a table: the goal becomes [itp_goal E BE T N F].
 solve (goal Ctx _ Ty0 _ [str "read"] as G) GL :- !,
   (Ty0 = {{ itp_goal _ _ _ _ lp:Ty }}, ! ; Ty = Ty0),
   std.filter Ctx (d\ sigma X T\ d = decl X _ T, is-prop T) Ds,
   std.rev Ds RDs,
   std.map RDs (d\ h\ sigma T\ d = decl h _ T) Hs,
   std.map RDs (d\ t\ sigma X\ d = decl X _ t) As,
-  imps As Ty F,
+  mk-imp As Ty F,
   rf F (st [] 0 [] 0 [] 0) N S,
   S = st A _ B _ Ns _,
   seqof {{ Prop }} {keys A} E, seqof {{ bool }} {keys B} BE,
@@ -162,7 +178,8 @@ solve (goal Ctx _ Ty0 _ [str "read"] as G) GL :- !,
   coq.mk-app {{ @itp_use lp:E lp:BE lp:T lp:NT lp:F _ }} Hs P,
   refine P G GL.
 
-% A stuck solver: its leaf gives a clause for the theory.
+% [elpi itp leaf]: the solver is stuck; the clause of its leaf becomes a
+% hypothesis h of the goal, and a new goal [itp_clause C] for the theory.
 solve (goal Ctx _ {{ itp_goal lp:E lp:BE lp:T lp:NT _ }} _ [str "leaf"] as G) GL :- !,
   coq.reduction.vm.norm {{ solve lp:T lp:NT }} {{ result }} R,
   if (R = {{ Stuck lp:L }})
@@ -175,26 +192,34 @@ solve (goal Ctx _ {{ itp_goal lp:E lp:BE lp:T lp:NT _ }} _ [str "leaf"] as G) GL
 
 }}.
 
-(* [itp tac]: the solver, [tac] proving the clauses of its leaves. *)
-Ltac itp_close e be t n :=
-  vm_cast_no_check (@solve_sound e be t n (@erefl result (Valid [::]) <: solve t n = Valid [::])).
-(* A leaf clause [A1 -> .. -> An -> B1 \/ .. \/ Bk]: [tac] on the whole
-   goal, or on one of the Bi, or on False. *)
+(* Proves [itp_goal E BE T N F] by [solve_sound]: the cast runs [solve T N]
+   in the VM (and fails unless it gives [Valid [::]]); at Qed the kernel
+   checks, also in the VM, that F is the meaning of node N. *)
+Ltac itp_close :=
+  lazymatch goal with |- itp_goal ?e ?be ?t ?n _ =>
+    vm_cast_no_check
+      (@solve_sound e be t n (@erefl result (Valid [::]) <: solve t n = Valid [::]))
+  end.
+
+(* A leaf clause [A1 -> .. -> An -> B1 \/ .. \/ Bk], premises introduced:
+   [tac] on the whole goal, or on one of the Bi, or on False. *)
 Ltac itp_leaf tac :=
   first [ tac
         | lazymatch goal with |- _ \/ _ => first [left; tac | right; itp_leaf tac] end
         | exfalso; tac ].
 
-Ltac itp_try_close :=
-  lazymatch goal with |- itp_goal ?e ?be ?t ?n _ => itp_close e be t n end.
-
-Ltac itp_dispatch tac loop :=
-  lazymatch goal with
-  | |- itp_clause _ => unfold itp_clause; intros; itp_leaf tac
-  | _ => loop
-  end.
+(* [itp tac]: read the goal; close it by the solver, or else add the clause
+   of the leaf, prove it by [tac], and start again. *)
 Tactic Notation "itp" tactic(tac) :=
   let rec loop :=
-    elpi itp read; first [itp_try_close | elpi itp leaf; itp_dispatch tac loop] in
+    elpi itp read;
+    first [ itp_close
+          | elpi itp leaf;
+            lazymatch goal with
+            | |- itp_clause _ => unfold itp_clause; intros; itp_leaf tac
+            | _ => loop
+            end ] in
   loop.
+
+(* [itp]: the solver alone. *)
 Tactic Notation "itp" := itp fail.
