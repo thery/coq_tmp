@@ -89,6 +89,9 @@ pre.msg, pre.err { color: var(--bad); white-space: pre-wrap; }
 .gcur { border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
 .gpos { padding: .35rem .8rem; background: var(--bg2); border-bottom: 1px solid var(--rule); font-weight: 600; font-size: .85rem; color: var(--ink2); overflow-wrap: anywhere; }
 .gnote { margin: 0; padding: .4rem .8rem; font-size: .9rem; color: var(--ink2); background: var(--card); border-bottom: 1px solid var(--rule); }
+.nudge { margin: 1rem 0 -.6rem; font-weight: 600; color: var(--accent); }
+.gcur .gnudge { margin: 0; padding: .4rem .8rem; border-bottom: 1px solid var(--rule); background: var(--card); }
+figure.proof.fixed { margin: 1rem 0; }
 .gta { width: 100%; resize: vertical; border: 1px solid var(--code-rule); border-radius: 6px; padding: .5rem; background: var(--card); color: var(--ink); white-space: pre-wrap; box-sizing: border-box; }
 .grec { font-size: .8rem; color: var(--muted); margin-top: .4rem; }
 .gitem { padding: .5rem .8rem; background: var(--bg); }

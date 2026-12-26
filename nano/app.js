@@ -17,6 +17,11 @@
 import { proofFigure, pipelineFigure } from './draw.js';
 const GUARD_S = 60, RED_GUARD_S = 600, RED_NATIVE_S = 5;
 const useJs = new URLSearchParams(location.search).has('js');
+// warm-up: once Elpi has started, the worker compiles the page's programs (no
+// query is run), so that the reader's first Run does not wait for that;
+// ?nowarm leaves it out (to measure its effect, README)
+const WARM = ['demo-nano.elpi', 'demo-nanoi.elpi', 'demo-rocq.elpi'];
+const warm = !new URLSearchParams(location.search).has('nowarm');
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const h = (tag, attrs = {}, ...kids) => {
@@ -39,8 +44,9 @@ function startWorker() {
   ready = new Promise((res, rej) => {
     worker.onmessage = ev => {
       const d = ev.data;
+      if ('warm' in d) { window.warmMs = d.ms; return; }   // read by the measurement (README)
       if ('ready' in d) {
-        if (d.ready) { backend = d.backend; setStatus(`Elpi ready (${d.backend === 'wasm' ? 'WebAssembly' : 'JavaScript'} build, started in ${(d.ms / 1000).toFixed(1)} s)`, 'ok'); res(); }
+        if (d.ready) { backend = d.backend; setStatus(`Elpi ready (${d.backend === 'wasm' ? 'WebAssembly' : 'JavaScript'} build, started in ${(d.ms / 1000).toFixed(1)} s)`, 'ok'); if (warm) worker.postMessage({ warm: WARM }); res(); }
         else { setStatus('Elpi did not start: ' + d.error, 'bad'); rej(new Error(d.error)); }
         return;
       }
@@ -115,16 +121,19 @@ function showBindings(bs) {
       ? h('div', { class: 'binding' }, h('span', { class: 'var' }, x + ' ='), h('pre', { class: 'value long' }, v))
       : h('div', { class: 'binding' }, h('span', { class: 'var' }, x + ' ='), ' ', h('code', { class: 'value' }, v))));
 }
+// r.goal: the query run; a box whose query has a fixed figure in the text
+// (data/figures.json) does not draw it again
 function showResult(panel, r) {
   panel.replaceChildren();
-  const t = `${(r.ms / 1000).toFixed(2)} s`;
+  const t = `${(r.ms / 1000).toFixed(2)} s, in your browser`;
   if (r.stopped) panel.append(h('div', { class: 'mark stop' }, r.stopped === 'guard'
     ? `stopped by the page after ${(r.ms / 1000).toFixed(0)} s (the page's time guard; the query did not finish)`
     : 'stopped'));
   else if (r.ok) {
     const d = r.bindings.find(([x]) => x === 'Draw');
-    panel.append(h('div', { class: 'mark good' }, `✓ succeeds  (${t})`), showBindings(r.bindings.filter(([x]) => x !== 'Draw')));
-    if (d) {
+    panel.append(showBindings(r.bindings.filter(([x]) => x !== 'Draw')), h('div', { class: 'mark good' }, `✓ succeeds  (${t})`));
+    if (d && FIGS?.[r.goal]) panel.append(h('div', { class: 'outlabel' }, 'Draw: the drawing is the figure above this box.'));
+    else if (d) {
       const box = panel.closest('.runner');
       const fig = proofFigure(JSON.parse(d[1]), box.dataset.main.includes('nanoi') ? 'nanoi' : 'nano', box.dataset.focus);
       panel.append(fig, h('details', { class: 'drawdata' }, h('summary', {}, 'Draw = the data of the drawing (JSON)'), h('pre', { class: 'value long' }, d[1])));
@@ -148,6 +157,7 @@ function makeBox(div) {
     run.disabled = true; stop.hidden = false;
     panel.replaceChildren(h('div', { class: 'mark wait' }, busy ? 'waiting for the query before it' : 'running'));
     const r = await elpiRun(main, ta.value);
+    r.goal = ta.value.trim().replace(/\.$/, '');
     showResult(panel, r);
     div.lastResult = r;   // read by test/browser.mjs
     run.disabled = false; stop.hidden = true;
@@ -165,18 +175,17 @@ function makeBox(div) {
 // ends). Each entry of the list is the problem's number, name and formula
 // (the part that changes from one query to the next), in full: the list is
 // built here, its entries wrap (a <select> would cut a long formula). Above
-// the current problem, its place and name ("Example 12 / 58: p12"), then one
-// or two sentences (p.note: what the formula says, which steps the proof
-// uses, what to look at in the answer). Then the problem appears once: one
+// the current problem, its place and name ("Example 12 / 58: p12"). Then the
+// problem appears once: a line inviting the reader to guess the answer, one
 // box with its query (it can be edited) and a Run button, and one answer
-// area. The answer area first shows the answer recorded when the page was
-// built (p.recorded, tools/gallery-notes.cjs), its mark saying "recorded";
-// Run replaces it with the answer computed here: the values of the variables
-// (but Formula, already in the list's entry), then the mark in words. What
-// all the problems share (the query's form, the kinds of answers, what
-// "recorded" means) is said once, in the page, above the galleries. A query
-// changed by the reader is run as it is,
-// without the comparison with the expected answer. Stop is shown only while
+// area, empty until Run: nothing runs by itself and no answer is shown
+// before. Run computes the answer in the browser: the values of the
+// variables (but Formula, already in the list's entry), then the mark in
+// words; then one or two sentences (p.note: what the formula says, which
+// steps the proof uses) appear under the label, in place of the invitation.
+// What all the problems share (the query's form, the kinds of answers) is
+// said once, in the page, above the galleries. A query changed by the reader
+// is run as it is, without the comparison with the expected answer. Stop is shown only while
 // a query runs. Run all runs every problem but the red ones; the entries of
 // the list then start with their mark (✓ or ✗), and a summary is shown. The
 // address #ex/GALLERY/NAME shows a problem (it becomes the page's address
@@ -196,7 +205,8 @@ function makeGallery(div, data) {
   const prev = h('button', { class: 'stop gprev', type: 'button', 'aria-label': 'Previous problem' }, '‹ Previous');
   const next = h('button', { class: 'stop gnext', type: 'button', 'aria-label': 'Next problem' }, 'Next ›');
   const pos = h('div', { class: 'gpos' });
-  const note = h('p', { class: 'gnote' });
+  const note = h('p', { class: 'gnote' }), nudge = h('p', { class: 'nudge gnudge' });
+  const prover = div.dataset.prover;
   const ta = h('textarea', { class: 'gta', 'aria-label': 'The query of the problem', spellcheck: 'false' });
   const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
   ta.rows = 1; ta.addEventListener('input', fit); addEventListener('resize', fit);
@@ -231,14 +241,13 @@ function makeGallery(div, data) {
       : h('div', { class: 'mark bad' }, `✗ wrong answer, expected ${p.expect === 'valid' ? 'proved' : 'no proof'}  ${t}`)];
     return [h('div', { class: 'mark bad' }, `✗ fails  ${t}`), ...(r.msg ? [h('pre', { class: 'msg' }, r.msg)] : [])];
   }
-  // the answer area of the current problem: running, the live answer, or the recorded one
+  // the answer area of the current problem: running, the live answer, or nothing
   function answer() {
     const it = items[at], { p } = it;
     if (it.running || edited?.running) return [h('div', { class: 'mark wait' }, busy ? 'waiting for the query before it' : 'running')];
     if (edited) { const e = h('div'); showResult(e, { ...edited.r, bindings: edited.r.bindings.filter(([x]) => x !== 'Draw') }); return [h('div', { class: 'grec' }, 'Your query, run in your browser (not compared with the expected answer):'), ...e.childNodes]; }
     if (it.result) return it.result.view;
-    if (p.recorded) return answerView(p, p.recorded, ', recorded');
-    return [h('div', { class: 'grec' }, `No recorded answer: ${nativeText(p.native)}.`)];
+    return [];
   }
   // the current problem: place and name, note, query, what is expected, its answer
   function show() {
@@ -247,7 +256,11 @@ function makeGallery(div, data) {
     prev.disabled = at === 0; next.disabled = at === n - 1;
     sel.classList.toggle('red', red);
     pos.textContent = `Example ${at + 1} / ${n}: ${p.name}`;
-    note.textContent = p.note;
+    // before a run: the invitation; after it: the note
+    note.textContent = p.note; note.hidden = !it.result;
+    nudge.textContent = red ? `Will ${prover} prove ${p.name}? Natively: ${nativeText(p.native)}. Press Run anyway only if you can wait up to 10 minutes.`
+      : `Will ${prover} prove ${p.name}? Guess, then press Run.`;
+    nudge.hidden = !!it.result;
     cur.className = 'gitem' + (red ? ' red' : ''); cur.dataset.name = p.name;
     cur.dataset.state = it.running ? 'running' : it.result?.state || '';
     const running = it.running || !!edited?.running;
@@ -279,7 +292,7 @@ function makeGallery(div, data) {
     if (edited === e) show();
   });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run.click(); } });
-  // shows problem I: its query in the box, its answer (live if it ran here, else recorded)
+  // shows problem I: its query in the box, its answer if it ran here
   function choose(i) {
     at = i; edited = null;
     ta.value = galleryQuery(items[i].p); requestAnimationFrame(fit);
@@ -318,7 +331,7 @@ function makeGallery(div, data) {
     div.dataset.done = 'yes';
   });
   div.append(h('div', { class: 'bar' }, h('span', { class: 'file' }, `${g.main}, ${n} problems`), all, stopAll, summary),
-    h('div', { class: 'gpick' }, prev, sel, next), list, h('div', { class: 'gcur' }, pos, note, cur));
+    h('div', { class: 'gpick' }, prev, sel, next), list, h('div', { class: 'gcur' }, pos, note, nudge, cur));
   div.runAll = () => all.click();
 }
 
@@ -328,7 +341,22 @@ fillExcerpts();
 for (const sc of $$('script.pipeline')) sc.insertAdjacentHTML('afterend', pipelineFigure(JSON.parse(sc.textContent)));
 for (const div of $$('.runner')) makeBox(div);
 // the boxes with drawings run at once, so that the drawings are there
-ready.then(() => { for (const div of $$(".runner[data-auto]")) div.runBox(); });
+// the fixed figures: drawn at load from data/figures.json (computed at build
+// time by tools/figures.cjs, with the same Elpi code), before the line that
+// invites to run the box (p.nudge) and the box; nothing is run
+let FIGS = null;
+fetch('data/figures.json').then(r => r.json()).then(figs => {
+  FIGS = figs;
+  for (const div of $$('.runner[data-figure]')) {
+    const q = $('textarea', div).value.trim().replace(/\.$/, ''), d = figs[q];
+    if (!d) continue;
+    const fig = proofFigure(d, div.dataset.main.includes('nanoi') ? 'nanoi' : 'nano', div.dataset.focus);
+    fig.classList.add('fixed'); fig._draw = d;   // read by test/browser.mjs
+    const before = div.previousElementSibling?.classList.contains('nudge') ? div.previousElementSibling : div;
+    before.before(fig);
+  }
+  document.body.dataset.figures = 'ready';
+});
 fetch('data/galleries.json').then(r => r.json()).then(data => {
   for (const div of $$('.gallery')) makeGallery(div, data);
   document.body.dataset.galleries = 'ready';

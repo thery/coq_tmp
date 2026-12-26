@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connection proofs in λProlog: nanoCoP and nanoCoP-i in Elpi, checked by Rocq</title>
-<meta name="description" content="Otten's non-clausal connection provers nanoCoP 2.0 and nanoCoP-i 2.0, ported to λProlog (Elpi), running in your browser, with certificates checked by Rocq.">
+<title>Connection proofs in Elpi: nanoCoP and nanoCoP-i ported to Elpi, checked by Rocq</title>
+<meta name="description" content="Otten's non-clausal connection provers nanoCoP 2.0 and nanoCoP-i 2.0, ported to Elpi, a dialect of λProlog, running in your browser, with certificates checked by Rocq.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233b4cca%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22serif%22%3E%CE%BB%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
@@ -13,11 +13,11 @@
 
 <header class="hero">
   <div class="hero-inner">
-    <div class="kicker">Connection calculi · λProlog · Rocq</div>
-    <h1>Connection proofs in λProlog</h1>
+    <div class="kicker">Connection calculi · Elpi · Rocq</div>
+    <h1>Connection proofs in Elpi</h1>
     <p class="lead">Jens Otten's provers nanoCoP 2.0 (classical first-order logic) and
     nanoCoP-i 2.0 (intuitionistic first-order logic), ported clause by clause from
-    Prolog to λProlog and run here by Elpi, in your browser. Each proof they find is a
+    Prolog to Elpi, a dialect of λProlog, and run here in your browser. Each proof they find is a
     certificate that Rocq checks. This page explains the calculus through the code,
     and lets you run it.</p>
     <div class="elpi-status" data-kind="busy">Starting Elpi</div>
@@ -49,8 +49,8 @@ a port of nanoCoP-i 2.0 (J. Otten, <i>The nanoCoP 2.0 Connection Provers for Cla
 Intuitionistic and Modal Logics</i>, TABLEAUX 2021). The ports keep Otten's search: the
 same matrix, the same rules tried in the same order, the same settings and strategy
 schedules. They replace the Prolog devices by λProlog ones (binders for the
-variables of a clause, hypothetical clauses for the path and the lemmas, a <i>safe</i>
-for a flag that survives backtracking). What they add is a <b>certificate</b>: the
+variables of a clause, hypothetical clauses for the path and the lemmas) and an Elpi
+one (a <i>safe</i>, for a flag that survives backtracking). What they add is a <b>certificate</b>: the
 proof, returned as a term, which Rocq checks.</p>
 <p>The boxes below run the real files of the provers (<code>nano.elpi</code>,
 <code>nanoi.elpi</code> and the files they load) with Elpi 4.1.3 compiled to
@@ -59,7 +59,8 @@ turn matrices and certificates into readable text are the page's own
 (<code>show.elpi</code>, <code>demo-nano.elpi</code>, <code>demo-nanoi.elpi</code>); they
 are not part of the provers. Each query is stopped by the page if it runs for more
 than 60 seconds (10 minutes for the examples marked red); the provers themselves
-have no time limit. Edit a query and press <b>Run</b> (or Ctrl+Enter).</p>
+have no time limit. Nothing runs until you press <b>Run</b> (or Ctrl+Enter): guess the
+answer first, then run, then change the query and run again.</p>
 <div class="elpi-status" data-kind="busy">Starting Elpi</div>
 </section>
 
@@ -92,7 +93,8 @@ every path holds a connection</b> (Bibel, Andrews).</p>
 The premise p ∧ (p → q) is assumed, so it is α: p assumed is a clause
 <code>[¬p]</code>, and p → q assumed is β: one clause <code>[p, ¬q]</code> (p to be
 proved, q assumed). The numbers on top are the indices nano gives the clauses.</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-expect="Formula = p ∧ \(p → q\) → q"><textarea>F = imp (and p (imp p q)) q, show-form F Formula, draw-matrix F Draw</textarea></div>
+<p class="nudge">Press Run to build this matrix with nano's own code; then change q into r in the box: which literal of the drawing would change?</p>
+<div class="runner" data-main="demo-nano.elpi" data-figure data-expect="Formula = p ∧ \(p → q\) → q"><textarea>F = imp (and p (imp p q)) q, show-form F Formula, draw-matrix F Draw</textarea></div>
 <p>The matrix has two paths: q, ¬p, p and q, ¬p, ¬q. The first holds the connection
 p / ¬p, the second q / ¬q: the formula is valid.</p>
 
@@ -101,7 +103,8 @@ p / ¬p, the second q / ¬q: the formula is valid.</p>
 with two elements. Its first element, p → q, is now to be proved: α, two clauses,
 <code>[¬p]</code> and <code>[q]</code>. They stay together as a matrix nested in the
 clause, in brackets; its second element is <code>¬p</code>.</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-expect="Formula = \(\(p → q\) → p\) → p"><textarea>F = imp (imp (imp p q) p) p, show-form F Formula, draw-matrix F Draw</textarea></div>
+<p class="nudge">Press Run; then put your own formula in the box: can you make a matrix nested two levels deep?</p>
+<div class="runner" data-main="demo-nano.elpi" data-figure data-expect="Formula = \(\(p → q\) → p\) → p"><textarea>F = imp (imp (imp p q) p) p, show-form F Formula, draw-matrix F Draw</textarea></div>
 <p>A path through the clause 2 takes either <code>¬p</code>, or the nested matrix,
 and then goes through both of its clauses.</p>
 
@@ -111,7 +114,8 @@ and then goes through both of its clauses.</p>
 clause may give it another value. The other kind (∀ to be proved, ∃ assumed, called
 δ) gives a <i>Skolem term</i>: a new constant <code>sk</code>, applied to the
 variables met above it. The drinker (Pelletier's problem 18):</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-expect="Formula = ∃x\. ∀y\. f\(x\) → f\(y\)"><textarea>problem "p18" _ F, show-form F Formula, draw-matrix F Draw</textarea></div>
+<p class="nudge">Press Run; then try p19 in place of p18: how many Skolem terms will it have? Guess first.</p>
+<div class="runner" data-main="demo-nano.elpi" data-figure data-expect="Formula = ∃x\. ∀y\. f\(x\) → f\(y\)"><textarea>problem "p18" _ F, show-form F Formula, draw-matrix F Draw</textarea></div>
 <p>∃x is γ: the variable <code>x</code> of both clauses. ∀y, under it, is δ: the
 term <code>sk1(x)</code>. f(x) is assumed (<code>¬f(x)</code>), f(sk1(x)) is to be
 proved.</p>
@@ -148,7 +152,7 @@ q / ¬q). Check it in the first box with
 <p>A prover does not list the paths: there are exponentially many. It builds a
 proof that closes them all, one literal at a time: it keeps an <dfn>active
 path</dfn>, the literals it has gone through, and closes each literal by a
-connection. Each rule below is one clause of nano's λProlog code (a port of
+connection. Each rule below is one clause of nano's Elpi code (a port of
 Otten's Prolog, line by line). For each rule: the idea, an example where nano uses
 it (the drawing opens at that step; <b>Back</b> and <b>Next step</b> show the steps
 before and after), then the few lines that implement it.</p>
@@ -166,7 +170,8 @@ invalid formula, such as <code>imp p q</code>, gives <code>no proof</code>.</p>
 <h3>Start</h3>
 <p>The proof starts from one clause (nanoCoP takes a clause whose literals are all
 to be proved). Each of its elements must then be closed: one branch each.</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="start" data-expect="Answer = proved"><textarea>F = imp p p, proof F Answer Proof, draw F Draw</textarea></div>
+<p class="nudge">Press Run to get the certificate of this proof; then try <code>F = imp p q</code>: will nano still find one? Guess first.</p>
+<div class="runner" data-main="demo-nano.elpi" data-figure data-focus="start" data-expect="Answer = proved"><textarea>F = imp p p, proof F Answer Proof, draw F Draw</textarea></div>
 <pre class="code" data-src="elpi/nano.elpi:63-67"></pre>
 <p><code>start-clause</code> picks the clause <code>Cl</code> (here 4,
 <code>[p]</code>), <code>open-clause</code> gives its index, fresh values
@@ -179,7 +184,8 @@ Cs</code> closes them, with an empty path (length 0).</p>
 <p>To close a literal, connect it to a complementary literal in another clause: the
 literal goes on the active path, and what is left of the other clause must be
 closed in turn. That other clause is a fresh <i>copy</i> when it has variables.</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="ext" data-expect="Answer = proved"><textarea>F = imp (and p (imp p q)) q, proof F Answer Proof, draw F Draw</textarea></div>
+<p class="nudge">Press Run to get nano's certificate; then change the last q into r in the box: will nano still find a proof? Guess first.</p>
+<div class="runner" data-main="demo-nano.elpi" data-figure data-focus="ext" data-expect="Answer = proved"><textarea>F = imp (and p (imp p q)) q, proof F Answer Proof, draw F Draw</textarea></div>
 <pre class="code" data-src="elpi/nano.elpi:49-52"></pre>
 <p><code>flip P Q</code>: the literal wanted has the other sign. <code>connect</code>
 finds one in the matrix (q connected to <code>¬q</code> of clause 4), if the path
@@ -195,14 +201,16 @@ extension, p to <code>¬p</code> of clause 2, with q and p on the path.</p>
 <p>A branch is closed when nothing is left to prove in its clause. This happens
 after the extension into a clause of one literal: the connected literal was its only
 element.</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="axiom" data-expect="Answer = proved"><textarea>F = imp (and p q) p, proof F Answer Proof, draw F Draw</textarea></div>
+<p class="nudge">Press Run; then try <code>F = imp (and p q) (and q p)</code>: how many connections will it need? Guess first.</p>
+<div class="runner" data-main="demo-nano.elpi" data-figure data-focus="axiom" data-expect="Answer = proved"><textarea>F = imp (and p q) p, proof F Answer Proof, draw F Draw</textarea></div>
 <pre class="code" data-src="elpi/nano.elpi:35"></pre>
 <p>The empty list of elements is proved, with an empty list of certificates.</p>
 
 <h3>Reduction</h3>
 <p>A literal can also be connected to a complementary literal already on the active
 path. Nothing new must be proved: the branch is closed.</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="red" data-expect="Answer = proved"><textarea>F = imp (imp p q) (imp (imp (neg p) q) q), show-form F Formula, proof F Answer Proof, draw F Draw</textarea></div>
+<p class="nudge">Which step of Proof will be the reduction? Guess from the drawing, then press Run.</p>
+<div class="runner" data-main="demo-nano.elpi" data-figure data-focus="red" data-expect="Answer = proved"><textarea>F = imp (imp p q) (imp (imp (neg p) q) q), show-form F Formula, proof F Answer Proof, draw F Draw</textarea></div>
 <pre class="code" data-src="elpi/nano.elpi:48"></pre>
 <p><code>path Q A</code> looks for the complementary literal on the active path. In
 the example, q starts, then p; the last literal <code>¬q</code> finds q on the path
@@ -213,7 +221,8 @@ the example, q starts, then p; the last literal <code>¬q</code> finds q on the 
 and proves all of its elements. When an extension connects to a literal deep inside
 a nested matrix, what is left to prove (Otten's <i>extension clause</i>) is the rest
 of each clause on the way down to it.</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="dec" data-expect="Answer = proved"><textarea>F = imp (imp (imp p q) p) p, proof F Answer Proof, draw F Draw</textarea></div>
+<p class="nudge">How many lines of Proof will say "of a matrix"? Guess, then press Run.</p>
+<div class="runner" data-main="demo-nano.elpi" data-figure data-focus="dec" data-expect="Answer = proved"><textarea>F = imp (imp (imp p q) p) p, proof F Answer Proof, draw F Draw</textarea></div>
 <pre class="code" data-src="elpi/nano.elpi:36-39"></pre>
 <p><code>std.mem Cls Cl</code> chooses the clause (on backtracking, each in turn);
 <code>entered J D</code> records that the path went into the matrix J; the elements
@@ -237,7 +246,8 @@ extensions against 1,776), with it they are the same
 <p>Once a literal is closed, the rest of its clause, and all that is proved under
 it, may use it: if the same literal comes again, it is closed as a <i>lemma</i>,
 without a new proof.</p>
-<div class="runner" data-main="demo-nano.elpi" data-auto data-focus="lem" data-expect="Answer = proved"><textarea>F = imp (and (imp p q) (imp (neg p) q)) (and q q), show-form F Formula, proof F Answer Proof, draw F Draw</textarea></div>
+<p class="nudge">Will the second q be proved again, or reused as a lemma? Guess, then press Run.</p>
+<div class="runner" data-main="demo-nano.elpi" data-figure data-focus="lem" data-expect="Answer = proved"><textarea>F = imp (and (imp p q) (imp (neg p) q)) (and q q), show-form F Formula, proof F Answer Proof, draw F Draw</textarea></div>
 <pre class="code" data-src="elpi/nano.elpi:40-43,47"></pre>
 <p>Line 43: after closing the literal <code>A^P</code>, the rest <code>Es</code> of
 the clause is proved with <code>lemma P A</code> added. Line 47: a literal equal to a
@@ -249,6 +259,7 @@ start clause is <code>[q, q]</code>; the second q is a lemma.</p>
 refuses to extend into a clause that has a literal already on the path. This prunes
 the search; it never appears in a certificate. The box calls nano's own test, with p
 on the path, on the clause <code>[¬q, p]</code>:</p>
+<p class="nudge">Will nano allow p a second time on this path? Guess, then press Run.</p>
 <div class="runner" data-main="demo-nano.elpi" data-expect="R = refused"><textarea>if (path p0 p ==> irregular [lit p1 q, lit p0 p]) (R = "refused") (R = "allowed")</textarea></div>
 <pre class="code" data-src="elpi/nano-core.elpi:327-329"></pre>
 <p>It is called on every literal before it is closed (line 41 above). Try
@@ -260,6 +271,7 @@ bounds the length of the active path: 1, then 2, then 3, and so on. At the limit
 a clause with variables is refused, and a flag records it: only then is a larger limit
 worth trying. The box runs one round of the search at each limit, with nano's own
 rules, on Pelletier's problem 19:</p>
+<p class="nudge">At which path limit will nano find the proof of p19? Guess, then press Run.</p>
 <div class="runner" data-main="demo-nano.elpi" data-expect="limit 1: no proof, and the limit refused an extension\nlimit 2: proof"><textarea>problem "p19" _ F, show-form F Formula, limits F 3 Rounds</textarea></div>
 <pre class="code" data-src="elpi/nano-core.elpi:443-449"></pre>
 <p>The first clause runs the search with the limit L and the flag S in the context;
@@ -275,7 +287,7 @@ again another way), and from limit 7 a complete search without it.</p>
 <pre class="code" data-src="otten/nanocop20_swi.pl:33-45"></pre></details>
 
 <h3>The certificate</h3>
-<p>Each rule adds a step to a certificate, a λProlog term that Rocq checks (section
+<p>Each rule adds a step to a certificate, an Elpi term that Rocq checks (section
 5). <code>Proof</code> above prints it: one line per step, indented under the step
 that needs it.</p>
 <details class="more"><summary>Show the code: the certificate type</summary>
@@ -312,7 +324,8 @@ world that the opponent chooses; assumed (polarity 1), it adds a prefix
 the node 3 of the formula (nodes numbered from the root, in preorder),
 <code>V3</code> the variable made at node 3, <code>ε</code> the empty prefix. In the
 drawings the prefix is written under each literal:</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Formula = ¬¬\(p ∨ ¬p\)"><textarea>F = neg (neg (or p (neg p))), show-form F Formula, draw-matrix F Draw</textarea></div>
+<p class="nudge">Press Run; then remove one <code>neg</code> in the box: which prefixes will change? Guess first.</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-figure data-expect="Formula = ¬¬\(p ∨ ¬p\)"><textarea>F = neg (neg (or p (neg p))), show-form F Formula, draw-matrix F Draw</textarea></div>
 <p>The outer ¬ (node 1) is to be proved: the constant <code>a1</code>. Under it,
 ¬(p ∨ ¬p) (node 2) is assumed: the variable <code>V2</code>. Then p ∨ ¬p is to be
 proved, and the ¬ of ¬p (node 5) adds the constant <code>a5</code>. Each clause
@@ -327,12 +340,14 @@ prefix T, is allowed when some string W makes S·W = T: the assumption was made 
 world from which the other one is reachable. For <code>p ∨ ¬p</code>, the only
 connection needs <code>a3·W = ε</code>: no solution. To prove ¬p, p is assumed in a
 later world a3, and that says nothing about the current world ε, where p must be
-proved. So nanoi finds no proof:</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = no proof"><textarea>F = or p (neg p), proof F Answer Proof, draw F Draw</textarea></div>
+proved.</p>
+<p class="nudge">Will nanoi prove p ∨ ¬p? Guess, then press Run.</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-figure data-expect="Answer = no proof"><textarea>F = or p (neg p), proof F Answer Proof, draw F Draw</textarea></div>
 <p>With two negations in front, the prefixes hold the variable <code>V2</code>, and the
 equation can be solved: the connection is allowed (the step shows the solved
 equation; an <code>_</code> is a variable left free).</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-auto data-focus="ext" data-expect="Answer = proved"><textarea>F = neg (neg (or p (neg p))), proof F Answer Proof, draw F Draw</textarea></div>
+<p class="nudge">And with two negations in front, will nanoi find a proof? Guess, then press Run.</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-figure data-focus="ext" data-expect="Answer = proved"><textarea>F = neg (neg (or p (neg p))), proof F Answer Proof, draw F Draw</textarea></div>
 <pre class="code" data-src="elpi/nanoi-core.elpi:470-472"></pre>
 <p><code>check</code> only tests that the equation has a solution (<code>not (not G)</code>,
 with G the unification, undoes the bindings), as Otten's <code>\+ \+ prefix_unify</code>. It is called by
@@ -356,7 +371,8 @@ walks it, for the occurs check) is the reason (<code>meson/nano/doc/nanoi.typ</c
 "Speed").</p></details>
 <p>A larger valid formula, with nested matrices, the problem <code>i05</code> of the
 tests, (p ∨ q → r) ↔ (p → r) ∧ (q → r):</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = proved"><textarea>problem "i05" _ F, proof F Answer Proof, draw F Draw</textarea></div>
+<p class="nudge">How many connections will nanoi need for i05? Guess, then press Run.</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-figure data-expect="Answer = proved"><textarea>problem "i05" _ F, proof F Answer Proof, draw F Draw</textarea></div>
 
 <h3>Solving a prefix equation: T-string unification</h3>
 <p>An equation S·W = T may have several solutions: a variable may take any part of
@@ -364,6 +380,7 @@ the other string. Otten and Kreitz's T-string unification lists them, and the se
 tries them on backtracking. <code>tu S T Sols</code> runs nanoi's
 <code>prefix-unify</code> on <code>S·W = T</code> (a word with a lower-case initial
 is a constant, with an upper-case initial a variable):</p>
+<p class="nudge">How many solutions does this equation have? Guess, then press Run.</p>
 <div class="runner" data-main="demo-nanoi.elpi" data-expect="Sols = V2 = ε, W = a2 a3\nV2 = a2, W = a3\nV2 = a2 a3, W = ε"><textarea>tu "a1 V2" "a1 a2 a3" Sols</textarea></div>
 <details class="more"><summary>Show the code: T-string unification (nanoCoP-i 2.0 and nanoi)</summary>
 <div class="who">nanoCoP-i 2.0</div><pre class="code" data-src="otten/nanocopi20_swi.pl:216-237"></pre>
@@ -375,9 +392,11 @@ variable can see (Otten's <code>domain_cond</code>, checked with the equations a
 end). (∃x. ∀y. s(x, y)) → (∀y. ∃x. s(x, y)) is intuitionistically valid; a variable
 is named after the node of its quantifier (<code>x6</code>), a Skolem term after its
 δ node (<code>sk2</code>):</p>
-<div class="runner" data-main="demo-nanoi.elpi" data-auto data-expect="Answer = proved"><textarea>problem "f02" _ F, show-form F Formula, proof F Answer Proof, draw F Draw</textarea></div>
-<p>Its converse is not valid, nor is the drinker (the problems <code>d07</code> and
-<code>d02</code> of the test file):</p>
+<p class="nudge">Press Run; then try its converse, problem <code>d07</code>: will nanoi prove it? Guess first.</p>
+<div class="runner" data-main="demo-nanoi.elpi" data-figure data-expect="Answer = proved"><textarea>problem "f02" _ F, show-form F Formula, proof F Answer Proof, draw F Draw</textarea></div>
+<p>Its converse is not valid (the problem <code>d07</code> of the test file). What about the
+drinker, the problem <code>d02</code>?</p>
+<p class="nudge">Will nanoi prove the drinker? Guess, then press Run.</p>
 <div class="runner" data-main="demo-nanoi.elpi" data-expect="Answer = no proof"><textarea>problem "d02" _ F, show-form F Formula, proof F Answer Proof</textarea></div>
 <p>nanoi, as nanoCoP-i, does not stop on a formula that is not valid: it deepens the
 path limit forever. The tests stop it at limit 12 (<code>bound 12</code> in
@@ -399,25 +418,22 @@ solved: [a1 _ a5] · [_] = [a1 _ a5 _]).</p></details>
 <p>Each gallery shows one problem of the provers' test files at a time. Choose it in
 the list, which gives each problem's name and formula, or with <b>Previous</b> and
 <b>Next</b>. The label "Example 3 / 58: p03" says which one it is among all of them;
-under it, a sentence or two say what the formula means, which steps the proof uses and
-what to look at in the answer.</p>
+the list marks the problems already run.</p>
 <p>Every problem has the same query, <code>run NAME Formula Answer Connections</code>:
 Formula is the formula as text (the one in the list, so it is not repeated under the
 answer), Answer is <code>proved</code> or <code>no proof</code>, and Connections the
-number of connections of the proof: its extensions and reductions (0 without a proof;
-the sentence under each problem says which steps its proof uses). Then, outside what is shown,
+number of connections of the proof: its extensions and reductions (0 without a proof). Then, outside what is shown,
 the page compares the answer with the one the test file expects (<code>valid</code>:
 proved; <code>invalid</code>: no proof) and writes the mark: <i>✓ succeeds, the answer
 is correct</i>, or what went wrong.</p>
-<p>Before you run anything, the answer shown is the <b>recorded</b> one: computed when
-the page was built, with the same Elpi in WebAssembly, under Node, on the build
-machine; its mark says "recorded" and gives that time. <b>Run</b> computes the answer
-again in your browser and shows it instead, with its time. You can change the query
-and run it; a changed query is not compared with the expected answer. <b>Run all</b>
-runs every problem in your browser and marks each one in the list with ✓ or ✗.</p>
+<p>Guess the answer first: nothing is shown before you press <b>Run</b>, which computes
+it in your browser, with its time. Then a sentence or two under the label explain it.
+You can change the query and run it; a changed query is not compared with the
+expected answer. <b>Run all</b> runs every problem in your browser and marks each one
+in the list with ✓ or ✗.</p>
 <p>The native times are those of the same query with the Elpi command line (Elpi 4.1.1),
 one run, in <code>assets/native-times-*.txt</code>. A problem over 5 s natively is red,
-in the list too, with its time; it has no recorded answer and <b>Run all</b> leaves it
+in the list too, with its time; <b>Run all</b> leaves it
 out: choose it, then <b>Run anyway</b> if you wish.</p>
 
 <h3>nano: Pelletier's problems and invalid formulas</h3>
@@ -488,6 +504,7 @@ i05, run in your browser by the translation <code>toicheck.elpi</code> of the pr
 (as its <code>icheck-test.elpi</code> does for all 18 propositional theorems): the goal,
 nanoi's certificate translated for <code>icheckp</code>, and the Rocq lemma that checks it
 (<code>by vm_compute</code>):</p>
+<p class="nudge">How long will the Rocq proof of i05 be? Guess, then press Run; change i05 into i01 for a smaller one.</p>
 <div class="runner" data-main="demo-rocq.elpi" data-expect="^From mathcomp Require Import ssreflect ssrbool seq\.\nFrom Meson Require Import MesonCore MesonIConn MesonNanoI\.\nLemma ex_i05 [\s\S]*\nby vm_compute\.\nQed\."><textarea>rocq-lemma "i05"</textarea></div>
 <p>The tactic <code>nanoi</code> does the same on a Rocq goal (tests of the project):</p>
 <pre class="code" data-src="meson/tests/NanoI.v:3-7"></pre>
