@@ -44,8 +44,19 @@ Newest first. Each figure names the set it was measured on.
   SYJ205+1.012, .013, .014, .020 went from 2.6-4.1 s to not finished at
   300 s; SYJ202+1.005 from 59 s to a failure at 135 s and 3.3 GB. On the
   153 first-order problems no change (153/153).
-- **One route for one sort and several sorts.** Kept for nano (tests/*.v
-  outputs unchanged; not measured on ILTP).
+- **One route for one sort and several sorts.** For nano (commit
+  a126140b, reverted): tests/*.v outputs unchanged, but slower. On the
+  first 11 of the 153 ILTP first-order problems (statements of rocqfo
+  with the tactic nano, main then the branch alternated on core 7, 4 GB):
+  11/11 proved by both; user time +25 % on the five largest (AGT002+2
+  15.3 -> 19.2 s, AGT004+2 15.2 -> 19.2 s, AGT015+1 12.7 -> 16.3 s,
+  AGT017+1 12.9 -> 16.4 s, ALG200+1 7.3 -> 8.7 s), +5 to 10 % on the six
+  small ones (1.2 -> 1.3 s), memory +5 to 10 % on the large ones (803 ->
+  881 MB). Cause: in the sum of the sorts every symbol reads its
+  arguments through `cast` and the domain is `{i & S i}`: larger terms
+  for the conversion and `fcheck`. A first parallel run (main on core 4
+  or 6, the branch on 5 or 7 at the same time) gave main 2x slower even
+  on trivial problems: interference between the two runs, discarded.
   For nanoi, first try (commit 2127b487, reverted by 9b3b695e): every
   first-order goal read in the sum of its types, one type included
   (`ts-nanoi-fo`), the elements of the types known in the context made

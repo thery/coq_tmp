@@ -160,8 +160,8 @@ MB; MesonNanoI 0.89 s 251 MB / 0.91 s 251 MB; MesonNanoIKripke 0.95 s
 Done in the order 3, 2, 1 (4 is part of 1: with one route there is no
 choice to make; 5: see the end). Decisions of 26 December: item 2
 reverted (it loses 5 of the 21 propositional problems, measures below);
-item 1 kept for nano only (nanoi: reverted on 26 December, it loses
-the first-order ILTP problems; nanoi_kripke: not done); item 5 postponed
+item 1 reverted for nano (25 % slower on ILTP, TRIED.md) and nanoi
+(it loses the first-order ILTP problems), not done for nanoi_kripke; item 5 postponed
 to the separation of prep/.
 
 - 3, one reading of `xform`: `xread qt qb` (MesonXRead.v, new) reads ⊤
@@ -183,7 +183,7 @@ to the separation of prep/.
   closed). Measures: below. **Reverted** (26 December, user decision):
   nanoi keeps its propositional route (`ni-rf`, `nanoi_propp_sound`,
   toicheck); only `rb-domain` (shared with nanoi_kripke) stays.
-- 1 (and 4), nano: one route, the reading in the sum of the sorts, for
+- 1 (and 4), nano (**reverted** 26 December, 25 % slower, TRIED.md): one route, the reading in the sum of the sorts, for
   every goal (one sort with an element known included: it has no guard,
   its symbols read their arguments through `cast`). Removed from
   MesonNano.v: `element`, `nano-prove` and the choice in `solve`.
