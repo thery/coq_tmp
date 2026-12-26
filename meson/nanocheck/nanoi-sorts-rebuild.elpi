@@ -78,11 +78,11 @@ ts-pred-inst D G NB PG K (rsym _ N) R :-
 pred ts-fun-inst term, term, int, rsym -> term.
 ts-fun-inst D FT K (rsym _ N) R :- rq-nat K NK, coq.mk-app FT [NK] H, ts-inst D N [] H R.
 
-% [ts-nanoi-fo Ctx Form Ds0 Hs G GL]: the goal G (Form, the facts Hs as
-% premises, Ds0 its types) proved by nanoi over several types.
-pred ts-nanoi-fo goal-ctx, term, list term, list term, goal -> list sealed-goal.
-ts-nanoi-fo Ctx Form Ds0 Hs G GL :-
-  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm D D0 M F GF PSyms FSyms TAHs _,
+% [ts-nanoi-fo Ctx Ty FAs Hs Ds0 G GL]: the goal G (Ty, the facts FAs of
+% proofs Hs, Ds0 its types) proved by nanoi over several types.
+pred ts-nanoi-fo goal-ctx, term, list term, list term, list term, goal -> list sealed-goal.
+ts-nanoi-fo Ctx Ty FAs Hs Ds0 G GL :-
+  ts-reify Ctx Ty FAs Hs Ds0 R, R = ts-reified _ Sm D D0 M F GF PSyms FSyms TAHs _,
   std.length PSyms NP, std.length FSyms NF,
   std.map {std.iota NP} (k\ s\ s is "p:" ^ {std.any->string k}) Ps,
   std.map {std.iota NF} (k\ s\ s is "f:" ^ {std.any->string k}) Fs,
@@ -103,9 +103,8 @@ ts-nanoi-fo Ctx Form Ds0 Hs G GL :-
   (pi fw\ std.map2 {std.iota NF} FSyms (ts-fun-inst D fw) (FIs fw)),
   (pi pg fw\ std.append (QIs pg) (FIs fw) (As pg fw)),
   H = let `pg` PGTy PG0 (pg\ let `fw` FWTy FW0 (fw\ app [P1, D0|As pg fw])),
-  std.append TAHs Hs Hs1,
   ts-report F H,
-  ts-vm-close {{ @nanois_sound lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:NB lp:FT lp:PT lp:X }} H Hs1 G GL.
+  ts-vm-close {{ @nanois_sound lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:NB lp:FT lp:PT lp:X }} H TAHs G GL.
 
 % [ts-vm-close Pn H Hs G GL]: the goal G proved by Pn W H applied to
 % the facts Hs, W the proof that the formula is well sorted (wsf, a goal

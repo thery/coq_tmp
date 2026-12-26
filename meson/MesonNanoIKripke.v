@@ -150,12 +150,13 @@ solve (goal Ctx _ Ty _ Args0 as G) GL :-
     s = prep-slice Ty1 Hs As, kr-solve Ctx Ty1 Hs As G GL).
 
 % [kr-solve Ctx Ty Hs As G GL]: the goal Ty with the facts Hs of
-% statements As: one sort with an element in the context, kr-prove,
-% otherwise kr-prove-sorted.
+% statements As (joined into one premise: rb-premises,
+% nanocheck/nanoi-reify.elpi): one sort with an element in the context,
+% kr-prove, otherwise kr-prove-sorted.
 pred kr-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
-kr-solve Ctx Ty Hs As G GL :-
-  rq-premises As Ty Form,
-  if (ts-sorted-goal Ctx Form Ds0) (kr-prove-sorted Ctx Form Ds0 Hs G GL)
+kr-solve Ctx Ty Hs0 As G GL :-
+  rb-premises As Hs0 Ty Form Hs,
+  if (ts-sorted-goal Ctx Form Ds0) (kr-prove-sorted Ctx Ty As Hs0 Ds0 G GL)
                                   (kr-prove Ctx Form Hs G GL).
 
 % [kr-search F Ps Fs OT CT]: nanoi proves F; (OT, CT) its certificate for
@@ -190,20 +191,20 @@ kr-prove Ctx Form Hs G GL :-
 % the guards of the reification (rq-rf, rocq-terms.elpi) and here, through
 % nanocheck/nanoi-sorts.elpi (shared with nanoi).
 
-% [kr-prove-sorted Ctx Form Ds0 Hs G GL]: the same over the types Ds0
-% (several types, or one without an element in the context): the guarded
-% reading in the sum of the types (nanocheck/nanoi-sorts.elpi), by
-% nanoiks_sound.
-pred kr-prove-sorted goal-ctx, term, list term, list term, goal -> list sealed-goal.
-kr-prove-sorted Ctx Form Ds0 Hs G GL :-
-  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F GF _ _ TAHs _,
+% [kr-prove-sorted Ctx Ty As Hs Ds0 G GL]: the goal Ty with the facts As
+% (proofs Hs) over the types Ds0 (several types, or one without an element
+% in the context): the guarded reading in the sum of the types
+% (nanocheck/nanoi-sorts.elpi, the equality and typing axioms joined to
+% the facts), by nanoiks_sound.
+pred kr-prove-sorted goal-ctx, term, list term, list term, list term, goal -> list sealed-goal.
+kr-prove-sorted Ctx Ty As Hs Ds0 G GL :-
+  ts-reify Ctx Ty As Hs Ds0 R, R = ts-reified _ Sm _ D0 M F GF _ _ TAHs _,
   kr-search F Ps Fs OT CT,
   std.length Ps B, rq-nat B NB,
   std.assert! (ts-xrs M B [] GF Ps Fs X, ts-tables R Ps Fs PT FT PS FS FO E)
     "nanoi_kripke: internal error (ts-xrs, ts-tables)",
-  std.append TAHs Hs Hs1,
   coq.mk-app {{ @nanoiks_sound lp:NB lp:X (lp:OT, lp:CT) lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:FT lp:PT _ }}
-    Hs1 P,
+    TAHs P,
   ts-report F P, refine P G GL.
 
 }}.

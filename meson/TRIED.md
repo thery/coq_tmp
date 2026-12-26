@@ -4,6 +4,69 @@ A record of the attempts on meson, nano, nanoi, nanoi_kripke and the
 preprocessor (prep/): what was tried, what happened, what was kept.
 Newest first. Each figure names the set it was measured on.
 
+## Why nanoi missed lemmas that nano proves (branch nanoi-gain)
+
+- **The facts were curried premises: the prefix unification blew up**
+  (kept). On the open set (tests/eval, budget 20000, one process per
+  lemma, CPU 6), nano proved 8 lemmas of div.v that nanoi did not
+  (divnAC, modnDr, modnMr, modnDmr, eqn_modDr, modnMmr, gcdnDr, gcdnMr).
+  The formula of modnMr given to nanoi (printed from the tactic, first
+  slice of the preprocessor), run in plain Elpi with nanoi.elpi
+  (~/claudeExp/nanoi-gain/elpi): nanoi finds the connections in 94 calls
+  of close, then the final prefix unification takes 253710 calls of
+  tunify (one final unify-all of 6 equations, 16057 calls of unify-all with
+  its backtracking); the
+  step budget counts both (rb-search), hence "no proof found".  The
+  goal was `H1 -> .. -> Hn -> G` (the facts, the equality axioms of
+  types.elpi, the typing axioms): each premise sits under the
+  implications before it, each a prefix constant of nanoi, and the T-string
+  unification spreads these constants over the prefix variables of the
+  facts in many ways.  nanoCoP-i is given TPTP problems as
+  `(A1 & .. & An) => C`.  The same formula with the premises joined: 160
+  calls in all (left-nested &) or 966 (right-nested &, as kept).
+  Ruled out on this formula: comp 7 instead of comp 6 (108 calls of
+  close instead of 94, the same tunify cost; in the tactic still no proof
+  within 20000); the path limit 12 (the proof is at depth 3).
+  The fix: rb-premises (nanoi-reify.elpi) joins the facts into one
+  premise `A1 /\ .. /\ An -> G`, proved by `conj H1 (.. Hn)`; over
+  several types (nanoi-sorts.elpi, ts-reify) the equality axioms and the
+  facts are joined, then the typing axioms (ts-join).  Both nanoi and
+  nanoi_kripke.  Results on f00e822d (all checked by Qed): open set 14 ->
+  21 with both tactics (7 of the 8 gained: eqn_modDr still not), none
+  lost, the steps of every lemma proved before lower (gcdn_modl 18734 ->
+  2080, modnDm 18625 -> 2147); dev set (tests/dev) 7 -> 24 with both,
+  none lost.  Facts only (first step, nat goals of div.v): 4 of the 8.
+  The 7 ILTP problems (no facts): byte-identical outputs.
+- **The and-left rule of the nanoi rebuild** (tried and_ind, then lets;
+  kept proj1/proj2 as on main). With the premise joined, the rebuild
+  splits it with proj1/proj2, each use of a part copying the projections
+  and the statements of the conjunction: count_nseq (dev, before the
+  merge of main) 140379 nodes, 745 s; with and_ind 44310 nodes, 359 s.
+  But after the merge of main 0605ebc3 (CPU 6, nanoi, user s), and_ind
+  / proj1-proj2: AGT002+2 30.7 / 22.1, has_predT 73.4 / 63.6, mem_seq1
+  58.0 / 52.2, rotr_cycle 72.6 / 62.7, mulmDl 48.8 / 40.0, dvdn_gcdl
+  12.1 / 14.8, leq_add2r 14.4 / 24.6; lets for the two parts (named
+  once): AGT002+2 39.4, has_predT 75.8, mulmDl 54.1.  The number of
+  nodes does not predict the time (leq_add2r: 30300 nodes, 24.6 s;
+  has_predT: 16027 nodes, 63.6 s).  Where the time goes (mulmDl, `Time`
+  on the tactic and on Qed): tactic 1.1 s, Qed 38.3 s, i.e. the
+  kernel's check of the rebuilt term and of its conversions
+  (vm_cast_no_check of nanoi_vm_close); stop mode (search and rebuild)
+  2.4 s on has_predT; nanoi_kripke does the whole lemma in 2.4 s.
+- **After the merge of main 0605ebc3 (prep step match)** (same runner,
+  budget 20000, CPU 6; main's figures: tests/eval/baseline/match/ma3.*):
+  open set 23 -> 31 with nanoi and with nanoi_kripke (card1, divnAC,
+  gcdnDr, gcdnMr, modnDmr, modnDr, modnMmr, modnMr gained, none lost);
+  dev set 9 -> 24 with nanoi_kripke (checked by Qed) and with nanoi in
+  stop mode (search and rebuild; Rocq's check of the 24 terms done on the
+  branch before the merge, with proj1/proj2).  Times: nanoi_kripke
+  lower or equal on every lemma proved by both (modnDm 2.43 -> 1.99 s);
+  nanoi higher on most (addmC 7.5 -> 9.3 s, mulmDl 38.0 -> 49.5 s,
+  rot_cycle 178.9 -> 204.9 s), and card1, new, takes 468 s with nanoi
+  (7.6 s with nanoi_kripke): Rocq's check of the rebuilt term.  These
+  nanoi times were measured with and_ind; with proj1/proj2 (kept):
+  mulmDl 40.0 s, rotr_cycle 62.7 s (main: 38.0, 62.0).
+
 ## Cleaning of the nanoi rebuild (branch nanoi-rebuild-clean)
 
 - **Readability pass on nanoi-rebuild.elpi and nanoi-sorts-rebuild.elpi**
@@ -23,6 +86,17 @@ Newest first. Each figure names the set it was measured on.
   SYJ018+1 base 4.15, 4.61, 4.20 s, new 4.09, 4.24, 4.18 s.
 
 ## Speed of the reification (branch nanoi-prof)
+
+- **The proof server keeps an old Elpi file** (rocq-mcp-evolve on
+  rocq92-tofix, 26 December): a file accumulated with `Extra Dependency
+  "nano_rocq.elpi"` + `Elpi Accumulate File` and opened with `open` is
+  read once per server process; after the file is changed on disk (and
+  rebuilt by make), a new `open` still sees the old content (a predicate
+  added in between is "unknown").  `make` reads the new file; only the
+  server is affected.  Work-around: a copy of the bundle under a new
+  name (zz_probeN.elpi) for each change, deleted afterwards.  Where the
+  cache lives (rocq-elpi's cache of accumulated files, or the server's)
+  is not checked.
 
 - **Where the time of nanoi goes on AGT002+2 now** (main 4beffb67 with
   the unary numbers below, CPU 6, means of 3 runs, wall-clock timers in

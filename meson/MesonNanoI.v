@@ -177,11 +177,12 @@ solve (goal Ctx _ Ty _ Args0 as G) GL :-
   Sets => prep-first-slice Slices (s\ sigma Ty1 Hs As\
     s = prep-slice Ty1 Hs As, ni-solve Ctx Ty1 Hs As G GL).
 
-% [ni-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As.
+% [ni-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As
+% (joined into one premise: rb-premises, nanocheck/nanoi-reify.elpi).
 pred ni-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
-ni-solve Ctx Ty Hs As G GL :-
-  rq-premises As Ty Form,
-  if (rb-find-domain Form _) (ni-fo Ctx Form Hs G GL) (ni-prop Form Hs G GL).
+ni-solve Ctx Ty Hs0 As G GL :-
+  rb-premises As Hs0 Ty Form Hs,
+  if (rb-find-domain Form _) (ni-fo Ctx Ty As Hs0 Form Hs G GL) (ni-prop Form Hs G GL).
 
 % Propositional goals (no quantifier): the reification of the tactics
 % (rq-rf), then icheckp (with the positions of the IBetaS of the
@@ -198,12 +199,15 @@ ni-prop Form Hs G GL :-
   refine P G GL.
 
 % First-order goals: the proof term rebuilt from the certificate, no axiom
-% (nanocheck/nanoi-rebuild.elpi).
-pred ni-fo goal-ctx, term, list term, goal -> list sealed-goal.
+% (nanocheck/nanoi-rebuild.elpi).  [ni-fo Ctx Ty As Hs0 Form Hs G GL]: the
+% goal Ty with the facts As (proofs Hs0), Form and Hs as in rb-premises.
+pred ni-fo goal-ctx, term, list term, list term, term, list term, goal -> list sealed-goal.
 % Several types, or one type without an element in the context: the
-% guarded reading in the sum of the types (nanocheck/nanoi-sorts-rebuild.elpi).
-ni-fo Ctx Form Hs G GL :- ts-sorted-goal Ctx Form Ds, !, ts-nanoi-fo Ctx Form Ds Hs G GL.
-ni-fo Ctx Form Hs G GL :-
+% guarded reading in the sum of the types (nanocheck/nanoi-sorts-rebuild.elpi),
+% with the equality and typing axioms joined to the facts.
+ni-fo Ctx Ty As Hs0 Form _ G GL :- ts-sorted-goal Ctx Form Ds, !,
+  ts-nanoi-fo Ctx Ty As Hs0 Ds G GL.
+ni-fo Ctx _ _ _ Form Hs G GL :-
   rb-prove Ctx Form 20 P0, coq.mk-app P0 Hs P,
   refine P G GL.
 

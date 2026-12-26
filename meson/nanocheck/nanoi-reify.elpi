@@ -89,6 +89,25 @@ pred rb-domain goal-ctx, term -> term, term.
 rb-domain Ctx Form D D0 :- rb-find-domain Form D, !, rb-element Ctx D D0.
 rb-domain _ _ {{ unit }} {{ tt }}.
 
+% [rb-premises As Hs Ty Form Ps]: Form is the goal Ty with the facts As
+% (proofs Hs) as one premise, their conjunction A1 /\ .. /\ An -> Ty, and
+% Ps its proof [conj H1 (.. Hn)] (no premise without fact).  As the TPTP
+% problems are given to nanoCoP-i (the axioms joined by &): curried, the
+% fact Ai would sit under the i implications before it, each a prefix
+% constant of nanoi, and the prefix unification spreads the constants of
+% the goal over the variables of the facts in many ways (modnMr of
+% tests/eval, first slice: 253804 calls of close and tunify curried, 94 of
+% them of close; 160 joined).
+pred rb-premises list term, list term, term -> term, list term.
+rb-premises [] [] Ty Ty [] :- !.
+rb-premises As Hs Ty (prod `_` A (_\ Ty)) [H] :- rb-conj As Hs A H.
+
+% [rb-conj As Hs A H]: A is the conjunction of As, H its proof from Hs.
+pred rb-conj list term, list term -> term, term.
+rb-conj [A] [H] A H :- !.
+rb-conj [A|As] [H|Hs] {{ lp:A /\ lp:B }} {{ @conj lp:A lp:B lp:H lp:P }} :-
+  rb-conj As Hs B P.
+
 % ------------------------------------------------------------- the search
 
 % [rb-set Set]: the settings of nanoi given to the tactic (a stage of

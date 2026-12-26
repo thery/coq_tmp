@@ -40,24 +40,27 @@ ts-has-eq (fun _ T F) :- (ts-has-eq T ; pi x\ ts-has-eq (F x)), !.
 % their Rocq table, D the sum, D0 its element, M the number of sorts
 % (the guards are the predicates 0 .. M - 1), G the guarded formula (the
 % typing axioms of the functions into the sorts without element known,
-% then the goal), F the formula given to nanoi (G without the guards of
-% the sorts with an element known: [relm], MesonPrep.v), PSyms and FSyms
-% the predicate and function symbols, TAHs the proofs of the typing
-% axioms and of the equality axioms, Ms the sorts with an element known
+% the equality axioms and the facts joined into one premise of the goal:
+% rb-premises, nanoi-reify.elpi), F the formula given to nanoi (G without
+% the guards of the sorts with an element known: [relm], MesonPrep.v),
+% PSyms and FSyms the predicate and function symbols, TAHs the proof of
+% the premise ([] without premise), Ms the sorts with an element known
 % (pairs number, element).
 data ts-reified.
 symb ts-reified : list term -> term -> term -> term -> int -> form -> form -> list rsym ->
   list rsym -> list term -> list (pair int term) -> ts-reified.
 
-% [ts-reify Ctx Form Ds0 R]: R the guarded reading of Form, Ds0 its types.
-pred ts-reify goal-ctx, term, list term -> ts-reified.
-ts-reify Ctx Form0 Ds0 (ts-reified Ds Sm D D0 M F G PSyms FSyms TAHs Ms) :-
+% [ts-reify Ctx Ty As Hs Ds0 R]: R the guarded reading of the goal Ty with
+% the facts As (proofs Hs), Ds0 its types.
+pred ts-reify goal-ctx, term, list term, list term, list term -> ts-reified.
+ts-reify Ctx Ty As Hs Ds0 (ts-reified Ds Sm D D0 M F G PSyms FSyms TAHs Ms) :-
   ts-domain-clauses Ds0 Cs0,
+  rb-premises As Hs Ty Form0 _,
   (Cs0 => rq-rf Form0 (rsyms [] []) _ (rsyms PSyms0 FSyms0)),
-  % the equality axioms (prep/elpi/types.elpi), premises of the formula
+  % the equality axioms (prep/elpi/types.elpi), before the facts
   ts-eq-axioms Ds0 PSyms0 FSyms0 Axs,
   std.map Axs (p\ h\ p = pr h _) EHs, std.map Axs (p\ a\ p = pr _ a) EAs,
-  rq-premises EAs Form0 Form,
+  rb-premises {std.append EAs As} {std.append EHs Hs} Ty Form PHs,
   ts-element-or-unit Ctx Ds0 FSyms0 Ds I X0,
   ts-sort-table Ds Sm, D = {{ @sigT nat lp:Sm }},
   rq-nat I NI, D0 = {{ @existT nat lp:Sm lp:NI lp:X0 }},
@@ -66,8 +69,34 @@ ts-reify Ctx Form0 Ds0 (ts-reified Ds Sm D D0 M F G PSyms FSyms TAHs Ms) :-
   ts-mono-sorts Ctx Ds FSyms Ms, std.map Ms (p\ i\ p = pr i _) MIs,
   ts-typing-axioms Ds Sm MIs FSyms TAs,
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs0,
-  std.append TAHs0 EHs TAHs,
-  ts-imps TAFs F0 G, ts-erase MIs G F.
+  ts-join TAFs TAHs0 Form F0 PHs G TAHs, ts-erase MIs G F.
+
+% [ts-join TAFs TAHs Form F0 PHs G Hs]: G is the formula F0 (of the Rocq
+% goal Form, whose premise, if any, has the proof PHs) with the typing
+% axioms TAFs (proofs TAHs) joined in front of its premise, Hs the proof
+% of the joined premise.
+pred ts-join list form, list term, term, form, list term -> form, list term.
+ts-join [] [] _ F0 PHs F0 PHs :- !.
+ts-join TAFs TAHs (prod _ A _) (imp C B) [P] (imp CA B) [Q] :- !,
+  ts-ands TAFs C CA, ts-types TAHs Tys,
+  rb-conj {std.append Tys [A]} {std.append TAHs [P]} _ Q.
+ts-join TAFs TAHs _ F0 [] (imp CA F0) [Q] :-
+  ts-and-list TAFs CA, ts-types TAHs Tys, rb-conj Tys TAHs _ Q.
+
+% [ts-ands As C R]: R is A1 & .. & An & C.
+pred ts-ands list form, form -> form.
+ts-ands [] C C.
+ts-ands [A|As] C (and A R) :- ts-ands As C R.
+
+% [ts-and-list As R]: R is A1 & .. & An (n > 0).
+pred ts-and-list list form -> form.
+ts-and-list [A] A :- !.
+ts-and-list [A|As] (and A R) :- ts-and-list As R.
+
+% [ts-types Hs Tys]: Tys the types of the proofs Hs.
+pred ts-types list term -> list term.
+ts-types Hs Tys :- std.map Hs (h\ t\ std.assert-ok! (coq.typecheck h t)
+  "nanoi: internal error (a typing axiom does not typecheck)") Tys.
 
 % [ts-tables R Ps Fs PT FT PS FS FO E]: the Rocq tables of the predicates
 % (named Ps, "p:K") and of the functions (Fs, "f:K") of R, the sorts of
