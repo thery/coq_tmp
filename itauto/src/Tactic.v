@@ -1,4 +1,4 @@
-(* The tactic [itp tac].  This file contains the Elpi reader, which turns
+(* The tactic [mitauto tac].  This file contains the Elpi reader, which turns
    the goal and its Prop hypotheses into a table, the Elpi code that turns
    the leaf of a stuck search into atoms for the theory, and the theory
    loop: the proved solver runs on the table (in the VM); when it is
@@ -33,7 +33,7 @@ Definition itp_goal (E : seq Prop) (BE : seq bool) (T : seq node) (N : nat) (F :
 Lemma itp_use E BE T N F : itp_goal E BE T N F -> F.
 Proof. by []. Qed.
 
-Elpi Tactic itp.
+Elpi Tactic mitauto.
 Elpi Accumulate File util_elpi.
 Elpi Accumulate lp:{{
 
@@ -214,7 +214,7 @@ leaf-atoms E BE T L NAs PAs :-
 
 % [dec-bool A]: A is the boolean of a decidable atom.
 pred dec-bool i:term.
-dec-bool {{ is_true (itp_decide _) }}.
+dec-bool {{ is_true (mitauto_decide _) }}.
 
 }}.
 Elpi Accumulate File theory_elpi.
@@ -224,16 +224,29 @@ Elpi Accumulate lp:{{
 
 % ------------------------------------------------------------- the tactic
 
-% [read Ctx Ty Hs F S N]: the goal Ty and the Prop hypotheses Hs of the
-% context Ctx, as the formula F (the hypotheses as premises), read into
-% the state S, F being node N.
-pred read i:list prop, i:term, o:list term, o:term, o:st, o:int.
-read Ctx Ty Hs F S N :-
+% [read Ctx Ty Hs F S N K]: the goal Ty and the Prop hypotheses of the
+% context Ctx, with their boolean operators read as connectives (bool.elpi),
+% as the formula F (the hypotheses as premises, Hs their proofs), read
+% into the state S, F being node N; K proves Ty from the conclusion of F
+% (none: it is Ty).
+pred read i:list prop, i:term, o:list term, o:term, o:st, o:int, o:option term.
+read Ctx Ty Hs F S N K :-
   std.filter Ctx (d\ sigma X T\ d = decl X _ T, is-prop T) Ds,
   std.rev Ds RDs,
-  std.map RDs (d\ h\ sigma T\ d = decl h _ T) Hs,
-  std.map RDs (d\ t\ sigma X\ d = decl X _ t) As,
-  mk-imp As Ty F, empty-st S0, rf F S0 N S.
+  std.map RDs (d\ h\ sigma T\ d = decl h _ T) Hs0,
+  std.map RDs (d\ t\ sigma X\ d = decl X _ t) As0,
+  tr-hyps As0 Hs0 As Hs, tr-goal Ty Ty1 K,
+  mk-imp As Ty1 F, empty-st S0, rf F S0 N S.
+
+% [tr-hyps Ts Hs Ts' Hs']: the hypotheses Hs of types Ts, read by tr-hyp.
+pred tr-hyps i:list term, i:list term, o:list term, o:list term.
+tr-hyps [] [] [] [].
+tr-hyps [T|Ts] [H|Hs] [T'|Ts'] [H'|Hs'] :- tr-hyp T H T' H', tr-hyps Ts Hs Ts' Hs'.
+
+% [back K P Q]: Q proves the goal from P (K from [read]).
+pred back i:option term, i:term, o:term.
+back none P P.
+back (some K) P (app [K, P]).
 
 % [table S E BE T Ts]: E, BE and T are the Prop atoms, the bool atoms
 % and the nodes of the state S as Rocq lists, Ts the nodes as a list.
@@ -253,12 +266,12 @@ marked S N F Hs X P :-
   coq.typecheck X {{ itp_goal lp:E lp:BE lp:T lp:NT lp:F }} ok,
   coq.mk-app {{ @itp_use lp:E lp:BE lp:T lp:NT lp:F lp:X }} Hs P.
 
-% [elpi itp read]: the goal, with its facts ([with-facts]), and its Prop
+% [elpi mitauto read]: the goal, with its facts ([with-facts]), and its Prop
 % hypotheses read into a table: the goal becomes [itp_goal E BE T N F]
 % (bench/dump.sh prints it).
 solve (goal Ctx _ Ty _ [str "read"] as G) GL :- !,
-  with-facts Ctx Ty Ty1 Ds, read Ctx Ty1 Hs F S N,
-  marked S N F {std.append Hs Ds} _X P, refine.no_check P G GL.
+  with-facts Ctx Ty Ty1 Ds, read Ctx Ty1 Hs F S N K,
+  marked S N F {std.append Hs Ds} _X P, back K P Q, refine.no_check Q G GL.
 
 % [goal-node S N Ps J]: node N of the state S is [Ps -> J] (Ps empty
 % when N is not an implication).
@@ -280,15 +293,15 @@ rounds Tac S Ps J F CQs S' N' F' CQs' :-
   if (R = {{ Valid [::] }}) (S' = S1, N' = N, F' = F, CQs' = CQs)
   (if (R = {{ Stuck lp:L }})
      (keys-of S1 El BEl, leaf-atoms El BEl Ts L NAs PAs,
-      std.assert! (theory Tac NAs PAs C Q) "itp: the theory proves no clause of the leaf",
-      if (coq.option.get ["Itp", "Trace"] (coq.option.bool tt))
-         (coq.say "itp: theory clause" {coq.term->string C}) true,
+      std.assert! (theory Tac NAs PAs C Q) "mitauto: the theory proves no clause of the leaf",
+      if (coq.option.get ["Mitauto", "Trace"] (coq.option.bool tt))
+         (coq.say "mitauto: theory clause" {coq.term->string C}) true,
       if (std.exists CQs (cq\ fst cq C))
-         (coq.error "itp: the theory gave nothing new for the clause" {coq.term->string C}) true,
+         (coq.error "mitauto: the theory gave nothing new for the clause" {coq.term->string C}) true,
       rf C S1 I S2,
       rounds Tac S2 [I|Ps] J {{ lp:C -> lp:F }} [pr C Q|CQs] S' N' F' CQs')
-  (if (R = {{ OutOfFuel }}) (coq.error "itp: out of fuel")
-      (coq.error "itp: internal error (valid but not closed)"))).
+  (if (R = {{ OutOfFuel }}) (coq.error "mitauto: out of fuel")
+      (coq.error "mitauto: internal error (valid but not closed)"))).
 
 % [goal-of Ps J S N S1]: N is the node [Ps -> J] (J when Ps is empty),
 % added to S.
@@ -301,38 +314,37 @@ pred keys-of i:st, o:list term, o:list term.
 keys-of (st A _ B _ _ _ _) E BE :- keys A E, keys B BE.
 
 % [with-facts Ctx Ty Ty' Ds]: Ty' is the goal Ty with the facts of the
-% boolean operators (bool.elpi) and of the decidable atoms (dec.elpi) as
-% one premise, Ds its proof ([Ty' = Ty] and no proof when there is no
-% fact).
+% decidable atoms (dec.elpi) as one premise, Ds its proof ([Ty' = Ty] and
+% no proof when there is no fact).
 pred with-facts i:list prop, i:term, o:term, o:list term.
 with-facts Ctx Ty Ty' Ds :-
-  bool-facts Ctx Ty Bs, dec-facts Ctx Ty Es, std.append Bs Es Ps,
+  dec-facts Ctx Ty Ps,
   if (Ps = []) (Ty' = Ty, Ds = [])
      (conj-proofs Ps P D, Ty' = {{ lp:D -> lp:Ty }}, Ds = [P]).
 
-% [elpi itp run ltac_tactic:(tac)]: add the facts ([with-facts]), read
+% [elpi mitauto run ltac_tactic:(tac)]: add the facts ([with-facts]), read
 % the goal, then run the solver, adding the clauses of its stuck leaves
 % proved by tac ([rounds]); the goal becomes [itp_goal E BE T N (Ck -> ..
 % -> C1 -> F)] where the solver proves node N, the clauses C1 .. Ck
-% proved by the theory.  With [Set Itp Trace], each clause is printed.
+% proved by the theory.  With [Set Mitauto Trace], each clause is printed.
 % One Elpi call for all: each call costs a translation of the context
 % (0.5 s on sat4_10_1, a goal of 40 clauses).
 solve (goal Ctx _ Ty _ [str "run", tac Tac] as G) GL :- !,
   with-facts Ctx Ty Ty1 Ds,
-  read Ctx Ty1 Hs F S N, goal-node S N Ps J,
+  read Ctx Ty1 Hs F S N K, goal-node S N Ps J,
   rounds Tac S Ps J F [] S' N' F' CQs,
   std.map CQs snd Qs, std.append {std.append Qs Hs} Ds Args,
-  marked S' N' F' Args _X P, refine.no_check P G GL.
+  marked S' N' F' Args _X P, back K P Q, refine.no_check Q G GL.
 
 }}.
 
-(* [Set Itp Trace] prints each clause proved by the theory. *)
-Elpi Query lp:{{ coq.option.add ["Itp", "Trace"] (coq.option.bool ff) ff }}.
+(* [Set Mitauto Trace] prints each clause proved by the theory. *)
+Elpi Query lp:{{ coq.option.add ["Mitauto", "Trace"] (coq.option.bool ff) ff }}.
 
 From Ltac2 Require Import Ltac2.
 
 (* Proves [itp_goal E BE T N F] by [solve_sound], when [solve T N] is
-   known to give [Valid [::]] ([elpi itp run] has just computed it): the
+   known to give [Valid [::]] ([elpi mitauto run] has just computed it): the
    proof [solve_sound .. (erefl <: solve T N = Valid [::])] is not checked
    here; at Qed the kernel checks, in the VM, that [solve T N] gives
    [Valid [::]] and that F is the meaning of node N. *)
@@ -345,12 +357,12 @@ Ltac2 itp_close () := Control.enter (fun () =>
   end).
 Set Default Proof Mode "Classic".
 
-(* [itp tac]: add the facts of the decidable atoms (Dec.v) and of the
-   boolean operators (BoolForm.v), read the goal and run the solver with
+(* [mitauto tac]: add the facts of the decidable atoms (Dec.v), read the goal,
+   its boolean operators as connectives (BoolForm.v), and run the solver with
    the theory [tac] (on each leaf clause, premises introduced), then
    close the goal. *)
-Tactic Notation "itp" tactic(tac) :=
-  elpi itp run ltac_tactic:(intros; tac); ltac2:(itp_close ()).
+Tactic Notation "mitauto" tactic(tac) :=
+  elpi mitauto run ltac_tactic:(intros; tac); ltac2:(itp_close ()).
 
-(* [itp]: the solver alone. *)
-Tactic Notation "itp" := itp fail.
+(* [mitauto]: the solver alone. *)
+Tactic Notation "mitauto" := mitauto fail.

@@ -1,14 +1,14 @@
-# The open benchmark set of itp
+# The open benchmark set of mitauto
 
 Frozen on 2026-12-26 (commit of this file).  Measure on it freely; a
 separate hidden set is run by others.
 
 - `gen.ml` (OCaml, fixed seeds) writes `Goals.v` (42 statements,
-  Stdlib only), `itp/NAME.v` and `itauto/NAME.v` (one file per goal and
+  Stdlib only), `mitauto/NAME.v` and `itauto/NAME.v` (one file per goal and
   tool, an untimed warm-up goal first), `Dump.v` and `goals.txt`.
-- `run.sh itp|itauto [SRC]`: tactic and Qed times, one goal per process,
-  pinned on CPU 7 (itp on rocq92-tofix, itauto on cyp92).
-- `dump.sh`: the tables read by itp, in `Tables.v` (frozen with the set).
+- `run.sh mitauto|itauto [SRC]`: tactic and Qed times, one goal per process,
+  pinned on CPU 7 (mitauto on rocq92-tofix, itauto on cyp92).
+- `dump.sh`: the tables read by mitauto, in `Tables.v` (frozen with the set).
 - `vm.sh SRC [proto|profile]`: the bare solver of SRC in the VM on
   `Tables.v`; `proto`: the prototypes of `Proto.v` (unproved: watched
   literals, binary clauses apart, option queue, against the current
@@ -28,10 +28,10 @@ implications (the arrow rule).
 | full | full5, full6, full7 | the 2^k clauses on k variables | full7: 136: 1 / 0 / 7 / 0 / 128 |
 | ladder | ladder4_2 .. ladder5_3 | n-way disjunction at each of d levels | ladder8_2: 27: 0 / 0 / 24 / 0 / 3 |
 | int | debruijn1..3 (ILTP SYJ201), equiv2..4 (SYJ206), dneg2..6, impl (itauto's test-suite) | intuitionistic, the rule for implications | debruijn3: 43: 0 / 28 / 14 / 0 / 1, arrows 14 |
-| bool | morgan2,4,8, orb_true, andb_diag, neg_involutive, test_orb (itauto's test-suite) | booleans, through itp_bool | morgan8: 188: 1 / 108 / 69 / 10 / 0 |
+| bool | morgan2,4,8, orb_true, andb_diag, neg_involutive, test_orb (itauto's test-suite) | booleans, read as connectives (bool.elpi) | morgan8: 188: 1 / 108 / 69 / 10 / 0 |
 | lia | cases2,4,6, l1, comb3 (itauto's test-suite) | theory leaves (lia) | 2 clauses, 3 to 6 leaves per value |
 
 Random k-SAT for k >= 6 needs too many clauses (k = 6, n = 9: 411
-clauses, 43 s for itp; k = 7, n = 9: 872 clauses, out of memory at
+clauses, 43 s for mitauto; k = 7, n = 9: 872 clauses, out of memory at
 4 GB), hence the full family for long clauses.  Not run: itauto on
 equiv4 (stopped after 500 s).

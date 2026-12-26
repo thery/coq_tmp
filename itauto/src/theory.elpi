@@ -1,4 +1,4 @@
-% The theory step of the tactic itp: the clause of a stuck leaf is
+% The theory step of the tactic mitauto: the clause of a stuck leaf is
 % proved by the theory tactic, and only the premises its proof uses are
 % kept (itauto, cdcl.ml find_unsat_core and reduce_proof: the hypotheses
 % of the clause that occur in the proof term).  A smaller clause holds

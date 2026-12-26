@@ -1,4 +1,4 @@
-% Theory combination for itp, after itauto's Nelson-Oppen glue (no.ml):
+% Theory combination for mitauto, after itauto's Nelson-Oppen glue (no.ml):
 % a leaf clause that neither theory proves alone is proved by exchanging
 % equalities between the terms the two theories share.  The scheme is
 % the simplest sound one: the shared terms are the terms at the border
@@ -103,7 +103,7 @@ no Tacs Ps Es Qs F P :-
   std.filter Ps (q\ not (q = pr A B)) Ps1,
   no Tacs Ps1 [E|Es] [Q|Qs] F P.
 
-% [elpi itp_no ltac_tactic:(t1) ltac_tactic:(t2)]: the goal, from its Prop
+% [elpi mitauto_no ltac_tactic:(t1) ltac_tactic:(t2)]: the goal, from its Prop
 % hypotheses, by t1 or t2 and the equalities they exchange.
 solve (goal Ctx _ Ty _ [tac T1, tac T2] as G) GL :-
   std.fold Ctx [] (d\ a\ o\ sigma X N P\

@@ -1,4 +1,4 @@
-% Small helpers shared by the Elpi tactics of itp (Tactic.v, No.v).
+% Small helpers shared by the Elpi tactics of mitauto (Tactic.v, No.v).
 
 % [mk-or Ps D]: D is the disjunction of Ps (False when empty).
 pred mk-or i:list term, o:term.
