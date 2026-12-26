@@ -33,7 +33,16 @@ Newest first. Each figure names the set it was measured on.
   (an anomaly "index out of bounds" in Rocq-Elpi 3.7). Same numbers, same
   order of the symbols: tests/*.v outputs unchanged (make -j1 logs equal
   up to paths and line numbers), Print Assumptions unchanged.
-  RESULTS153
+  User time, core 7 (shared with another agent's runs), one problem per
+  process, 4 GB, origin/main cbce80a6 then the branch alternated: AGT002+2
+  15.30 -> 14.32 s, AGT004+2 13.81 -> 13.23 s, AGT015+1 8.86 -> 8.56 s,
+  AGT017+1 9.38 -> 8.28 s; the 153 ILTP first-order problems (rocqfo
+  statements): 153/153 both, all closed, sum 355.6 -> 351.2 s, median
+  0.89 s both, no problem over 1 s changed by more than 15 %. Before
+  prep2 (base c1199db8): 153/153, sum 342.1 -> 338.0 s. The gain is
+  smaller than the 3 s measured in rq-rf: what is left there is not
+  measured further (4285 calls to coq.typecheck on the arguments, about
+  0.6 s; nanoi's symbols numbered in unary, rebuilt at every term).
   Three intermediate versions were slower or no faster, measured on
   AGT002+2 and AGT004+2: open lists walked for every lookup (+0.5 s),
   a `std.map` threaded as input and output (-0.1 s), only the new
