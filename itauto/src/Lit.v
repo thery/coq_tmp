@@ -30,18 +30,26 @@ Definition var (l : lit K) := match l with Pos i | Neg i => i end.
 Definition lmap K' (f : K -> K') (l : lit K) :=
   match l with Pos i => Pos (f i) | Neg i => Neg (f i) end.
 
-(* A literal is a sign and a node. *)
-Definition lit_code (l : lit K) := match l with Pos i => (true, i) | Neg i => (false, i) end.
-Definition lit_decode (c : bool * K) := let: (b, i) := c in if b then Pos i else Neg i.
-
-(* The sign and the node give back the literal. *)
-Lemma lit_codeK : cancel lit_code lit_decode.
-Proof. by case. Qed.
-
 End Lit.
 
-(* Literals on keys with an equality have an equality. *)
-HB.instance Definition _ (K : eqType) := Equality.copy (lit K) (can_type (@lit_codeK K)).
+(* Two literals are equal when they have the same sign and node. *)
+Definition eqlit (K : eqType) (l1 l2 : lit K) :=
+  match l1, l2 with
+  | Pos i, Pos j | Neg i, Neg j => i == j
+  | _, _ => false
+  end.
+
+(* [eqlit] is the equality of literals. *)
+Lemma eqlitP (K : eqType) : Equality.axiom (@eqlit K).
+Proof.
+case=> [i|i] [j|j] /=; try by constructor.
+  by apply: (iffP eqP) => [->|[]].
+by apply: (iffP eqP) => [->|[]].
+Qed.
+
+(* Literals on keys with an equality have an equality (direct, so that
+   comparisons are cheap in the VM). *)
+HB.instance Definition _ (K : eqType) := hasDecEq.Build (lit K) (@eqlitP K).
 
 (* The result of a search: proved from the decision literals d
    ([Valid d]), stuck on a branch (the literals a theory may refute, see
