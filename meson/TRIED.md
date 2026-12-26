@@ -24,8 +24,13 @@ Newest first. Each figure names the set it was measured on.
   are choices on purpose; `mark` (toicheck.elpi:307), `ground-cert`
   (toficheck.elpi:264) and `cong-axioms` (MesonFO.v) have a catch-all
   reached only when what follows fails (the certificate check, or every
-  meson try, whose last one stops the tactic with coq.ltac.fail): left
-  as they are, no case found where it runs.
+  meson try, whose last one stops the tactic with coq.ltac.fail): each
+  now has a cut after its first solution (a functional predicate has one
+  solution). Checked against origin/main cbce80a6: make of the 19 files
+  that depend on them (tests, bench/FOExamples, Anomalies, BootFixes,
+  RwMeson) gives the same output; the 7 problems above with nanoi and
+  with nanoi_kripke give byte-identical outputs (printed proof term and
+  Print Assumptions).
 
 - **Binding an output variable walks the term bound.** Elpi checks the
   term against the variable it binds (occurs check), so binding an
