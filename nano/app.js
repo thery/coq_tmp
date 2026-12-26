@@ -176,13 +176,13 @@ function makeBox(div) {
 // (the part that changes from one query to the next), in full: the list is
 // built here, its entries wrap (a <select> would cut a long formula). Above
 // the current problem, its place and name ("Example 12 / 58: p12"). Then the
-// problem appears once: a line inviting the reader to guess the answer, one
+// problem appears once: a line saying what running it shows, one
 // box with its query (it can be edited) and a Run button, and one answer
 // area, empty until Run: nothing runs by itself and no answer is shown
 // before. Run computes the answer in the browser: the values of the
 // variables (but Formula, already in the list's entry), then the mark in
 // words; then one or two sentences (p.note: what the formula says, which
-// steps the proof uses) appear under the label, in place of the invitation.
+// steps the proof uses) appear under the label, in place of that line.
 // What all the problems share (the query's form, the kinds of answers) is
 // said once, in the page, above the galleries. A query changed by the reader
 // is run as it is, without the comparison with the expected answer. Stop is shown only while
@@ -256,10 +256,10 @@ function makeGallery(div, data) {
     prev.disabled = at === 0; next.disabled = at === n - 1;
     sel.classList.toggle('red', red);
     pos.textContent = `Example ${at + 1} / ${n}: ${p.name}`;
-    // before a run: the invitation; after it: the note
+    // before a run: the line saying what running it shows; after it: the note
     note.textContent = p.note; note.hidden = !it.result;
-    nudge.textContent = red ? `Will ${prover} prove ${p.name}? Natively: ${nativeText(p.native)}. Press Run anyway only if you can wait up to 10 minutes.`
-      : `Will ${prover} prove ${p.name}? Guess, then press Run.`;
+    nudge.textContent = red ? `Running it shows whether ${prover} finds a proof; natively: ${nativeText(p.native)}, so the page waits up to 10 minutes.`
+      : `Running it shows whether ${prover} finds a proof.`;
     nudge.hidden = !!it.result;
     cur.className = 'gitem' + (red ? ' red' : ''); cur.dataset.name = p.name;
     cur.dataset.state = it.running ? 'running' : it.result?.state || '';
@@ -343,7 +343,7 @@ for (const div of $$('.runner')) makeBox(div);
 // the boxes with drawings run at once, so that the drawings are there
 // the fixed figures: drawn at load from data/figures.json (computed at build
 // time by tools/figures.cjs, with the same Elpi code), before the line that
-// invites to run the box (p.nudge) and the box; nothing is run
+// says what running the box shows (p.nudge) and the box; nothing is run
 let FIGS = null;
 fetch('data/figures.json').then(r => r.json()).then(figs => {
   FIGS = figs;
