@@ -1,0 +1,113 @@
+% Theory combination for itp, after itauto's Nelson-Oppen glue (no.ml):
+% a leaf clause that neither theory proves alone is proved by exchanging
+% equalities between the terms the two theories share.  The scheme is
+% the simplest sound one: the shared terms are the terms at the border
+% between arithmetic and the rest (an arithmetic argument of a foreign
+% function, a foreign term under an arithmetic operator); while no theory
+% proves the goal, an equality between two shared terms of the same type
+% is proved by one of the theories and given to all of them.  Each
+% equality is an ordinary proof by a tactic: nothing here is trusted.
+
+% ------------------------------------------------------------ signature
+
+% [arith-type Ty]: the types of the arithmetic theory.
+pred arith-type i:term.
+arith-type {{ Z }}.
+arith-type {{ nat }}.
+
+% [arith-head F]: the operators and relations of the arithmetic theory
+% (those of zify on Z and nat).
+pred arith-head i:term.
+arith-head {{ Z.add }}.    arith-head {{ Z.sub }}.    arith-head {{ Z.mul }}.
+arith-head {{ Z.opp }}.    arith-head {{ Z.succ }}.   arith-head {{ Z.pred }}.
+arith-head {{ Z.max }}.    arith-head {{ Z.min }}.    arith-head {{ Z.abs }}.
+arith-head {{ Z.of_nat }}. arith-head {{ Z.to_nat }}.
+arith-head {{ Z.le }}.     arith-head {{ Z.lt }}.     arith-head {{ Z.ge }}.
+arith-head {{ Z.gt }}.
+arith-head {{ Nat.add }}.  arith-head {{ Nat.sub }}.  arith-head {{ Nat.mul }}.
+arith-head {{ Nat.max }}.  arith-head {{ Nat.min }}.  arith-head {{ Nat.pred }}.
+arith-head {{ S }}.        arith-head {{ le }}.       arith-head {{ lt }}.
+arith-head {{ ge }}.       arith-head {{ gt }}.
+
+% [arith-const T]: T is a numeral.
+pred arith-const i:term.
+arith-const {{ Z0 }}.
+arith-const {{ Zpos _ }}.
+arith-const {{ Zneg _ }}.
+arith-const {{ O }}.
+
+% ------------------------------------------------------------ shared terms
+
+% [add T Acc Out]: T added to Acc, once.
+pred add i:term, i:list term, o:list term.
+add T Acc Acc :- std.mem! Acc T, !.
+add T Acc [T|Acc].
+
+% [shared-prop P Acc Out]: Out adds to Acc the shared terms of the
+% proposition P, through its connectives.
+pred shared-prop i:term, i:list term, o:list term.
+shared-prop {{ lp:A /\ lp:B }} Acc Out :- !, shared-prop A Acc Acc1, shared-prop B Acc1 Out.
+shared-prop {{ lp:A \/ lp:B }} Acc Out :- !, shared-prop A Acc Acc1, shared-prop B Acc1 Out.
+shared-prop {{ lp:A <-> lp:B }} Acc Out :- !, shared-prop A Acc Acc1, shared-prop B Acc1 Out.
+shared-prop {{ ~ lp:A }} Acc Out :- !, shared-prop A Acc Out.
+shared-prop (prod _ A (_\ B)) Acc Out :- !, shared-prop A Acc Acc1, shared-prop B Acc1 Out.
+shared-prop {{ @eq lp:Ty lp:X lp:Y }} Acc Out :- arith-type Ty, !,
+  arith X Acc Acc1, arith Y Acc1 Out.
+shared-prop P Acc Out :- foreign P Acc Out.
+
+% [arith T Acc Out]: T is seen by the arithmetic theory; its maximal
+% subterms built otherwise (not a variable or a numeral) are shared.
+pred arith i:term, i:list term, o:list term.
+arith (app [H|Args]) Acc Out :- arith-head H, !, std.fold Args Acc arith Out.
+arith T Acc Acc :- arith-const T, !.
+arith T Acc Acc :- name T, !.
+arith T Acc Out :- add T Acc Acc1, foreign T Acc1 Out.
+
+% [foreign T Acc Out]: T is outside the arithmetic theory; its arguments
+% of an arithmetic type are shared.
+pred foreign i:term, i:list term, o:list term.
+foreign (app [_|Args]) Acc Out :- !, std.fold Args Acc foreign-arg Out.
+foreign _ Acc Acc.
+
+% [foreign-arg T Acc Out]: T is an argument of a foreign term.
+pred foreign-arg i:term, i:list term, o:list term.
+foreign-arg T Acc Out :- coq.typecheck T Ty ok, arith-type Ty, !,
+  add T Acc Acc1, arith T Acc1 Out.
+foreign-arg T Acc Out :- foreign T Acc Out.
+
+% [pairs Ts Ps]: the pairs of terms of Ts of the same type.
+pred pairs i:list term, o:list (pair term term).
+pairs [] [].
+pairs [T|Ts] Ps :- coq.typecheck T Ty ok,
+  std.filter Ts (u\ coq.typecheck u Ty ok) Us,
+  std.map Us (u\ p\ p = pr T u) P1, pairs Ts P2, std.append P1 P2 Ps.
+
+% ------------------------------------------------------------ the loop
+
+% [by-any Tacs Es Qs F P]: one of the tactics Tacs proves [Es -> F]
+% (Es the equalities found so far and Qs their proofs, last first); P is
+% the proof of F.
+pred by-any i:list ltac1-tactic, i:list term, i:list term, i:term, o:term.
+by-any Tacs Es Qs F P :-
+  mk-imp {std.rev Es} F F1, std.mem Tacs T, prove-by T F1 P1, !,
+  coq.mk-app P1 {std.rev Qs} P.
+
+% [no Tacs Ps Es Qs F P]: F is proved by one of the tactics from the
+% equalities Es, or else an equality between the terms of a pair of Ps
+% is proved by one of them and added to Es (itauto, no.ml no_tacs).
+pred no i:list ltac1-tactic, i:list (pair term term), i:list term, i:list term, i:term, o:term.
+no Tacs _ Es Qs F P :- by-any Tacs Es Qs F P, !.
+no Tacs Ps Es Qs F P :-
+  std.mem Ps (pr A B), coq.typecheck A Ty ok, E = {{ @eq lp:Ty lp:A lp:B }},
+  by-any Tacs Es Qs E Q, !,
+  std.filter Ps (q\ not (q = pr A B)) Ps1,
+  no Tacs Ps1 [E|Es] [Q|Qs] F P.
+
+% [elpi itp_no ltac_tactic:(t1) ltac_tactic:(t2)]: the goal, from its Prop
+% hypotheses, by t1 or t2 and the equalities they exchange.
+solve (goal Ctx _ Ty _ [tac T1, tac T2] as G) GL :-
+  std.fold Ctx [] (d\ a\ o\ sigma X N P\
+    if (d = decl X N P, coq.typecheck P {{ Prop }} ok) (shared-prop P a o) (o = a)) S0,
+  shared-prop Ty S0 S, pairs S Ps,
+  no [T1, T2] Ps [] [] Ty P,
+  refine.no_check P G GL.

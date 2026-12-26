@@ -1,0 +1,8 @@
+*.vo
+*.vos
+*.vok
+*.glob
+.*.aux
+.Makefile.rocq.d
+Makefile.rocq
+Makefile.rocq.conf

@@ -1,0 +1,128 @@
+# Baseline of the prep-tool migration, and the check of each step
+
+Baseline: head 8163150e (branch prep-tool, before M1), built tree copied
+to ~/claudeExp/prep-tool-work/base/meson (with the runners of 677d5497:
+tests/eval/run.sh and tests/dev/run.sh, which only add the stop mode,
+name lists and per-lemma CPU).  Budget 20000 steps, one process per
+lemma, `taskset -c 4` (a CPU used by this work only), nice 19, `ulimit -v
+4000000`, 26 December 2026, load 6 to 8 on the machine.  Columns of the
+open set: name, result, steps, atoms of the formula, nodes of the proof
+term, CPU seconds.
+
+**Stop mode** (`EVAL_STOP=1`): the lemma stops right after the prover
+reports its proof (steps and sizes printed), before the proof term is
+checked; result `searched`.  It is used for nanoi, whose time is spent
+in the check of its rebuilt proofs at Qed (the slow Qed of the sort
+table, being fixed on another branch), not in the preprocessor or the
+search; the dev set of nano is run both ways.  Steps and sizes are
+deterministic, so the stop mode decides "same problem, same proof found".
+It does not check that the proof term is accepted.
+
+| set, tactic | file | result | wall |
+|---|---|---|---|
+| open set (48), nano | nano.txt | 22 proved, 16 failed, 10 errors | 163 s |
+| open set, nanoi_kripke | nanoi_kripke.txt | 14, 24, 10 | 127 s |
+| open set, nanoi (stop) | nanoi-stop.txt | 14 searched, 24 failed, 10 errors | 186 s |
+| dev set PrepDev.v (35), nano (stop) | dev-nano-stop.txt | 34 searched, 1 not | 64 s |
+| dev set, nano (full) | dev-nano-full.txt | 34 proved, 1 not | 105 s |
+| dev set, nanoi_kripke | dev-nanoi_kripke.txt | 7 proved, 28 not | 119 s |
+| dev set, nanoi (stop) | dev-nanoi-stop.txt | 7 searched, 28 not | 213 s |
+| NanoDev.v (42), compiled | nanodev.txt | compiles | 77 s CPU |
+
+A first full dev run of nano (old runner, no per-lemma time) took 72 min
+wall, 16:21 to 17:33; run again with per-lemma CPU it takes 105 s wall
+(no lemma over 6.2 s CPU, same results), as the Qed investigation found
+(88 s).  The 72 min were not computation; their cause is not measured
+(the old runner recorded no CPU time).  nanoi is not run in full (its
+rebuilt proofs are slow at Qed); nanoi-sample-cpu5.txt is a timing of four lemmas (CPU 5,
+shared with another job): rotr_cycle 514 s CPU, ltn_pmod 71 s, mul1m 8
+s, size_merge 7 s.
+
+cpu5/: the first runs of nano and nanoi_kripke on the open set, on CPU
+5, which another job was also using; same result, steps and sizes per
+lemma as on CPU 4; their times are not comparable.
+
+Not run: rocqfo 153 (ILTP) with nanoi (dominated by the rebuild) and with
+nanoi_kripke (to do, if each run is under 15 min).
+
+## M1 (d35933e3): files moved to prep/
+
+Built tree of d35933e3 copied to ~/claudeExp/prep-tool-work/m1, same
+protocol; results in m1/.  `make` in meson/ passes; with the rocq-mcp
+server (load path `Prep` bound to prep/, `prep/elpi`, `prep/theories`),
+tests/NanoPrep.v, NanoHO.v, NanoMono.v, NanoTypes.v run to the end and
+tests/dev/PrepDev.v stops at the one lemma nano does not prove
+(mem_belast, as in the baseline).
+
+- Same result, steps, atoms and nodes for every lemma of every set above
+  (open set: nano, nanoi_kripke, nanoi stop; dev set: nano stop,
+  nanoi_kripke, nanoi stop); NanoDev.v compiles.
+- CPU: no lemma over 1 s is more than 15% slower.  Totals (base / M1):
+  open set nano 175.4 / 175.2 s, nanoi_kripke 148.6 / 150.8 s, nanoi
+  stop 204.3 / 202.5 s; dev set nano stop 62.4 / 65.4 s, nanoi stop
+  209.8 / 208.4 s, nanoi_kripke 119 / 116 s wall; NanoDev.v 77.3 / 78.6 s.
+
+## M2: hooks, driver, mathcomp profile, Prep Show
+
+Built tree copied to ~/claudeExp/prep-tool-work/m2, same protocol;
+results in m2/.  `make` in meson/ passes (with the new test
+tests/PrepShow.v); with the server, tests/PrepShow.v prints the problem
+after each step (`Prep Show`), and its toy profile is needed: nano fails
+on `toy_no_profile` without the `prep-helper` clause and proves
+`toy_profile` with it.  For `x == y -> y = x` the helper facts printed are
+`is_true true`, `eqP` at nat, the extensionality of the booleans, in the
+order of the old hand-written lists.
+
+- Same result, steps, atoms and nodes for every lemma of every set
+  (open set: nano, nanoi_kripke, nanoi stop; dev set: nano stop and
+  full, nanoi_kripke, nanoi stop); NanoDev.v compiles.
+- CPU totals (base / M2): open set nano 175.4 / 180.1 s, nanoi_kripke
+  148.6 / 154.9 s, nanoi stop 204.3 / 201.3 s; dev set nano stop 62.4 /
+  67.0 s, nano full 102.4 / 102.7 s, nanoi stop 209.8 / 208.6 s,
+  nanoi_kripke 119 / 117 s wall; NanoDev.v 77.3 / 77.9 s.
+- In the dev set with nano in stop mode, five lemmas came out 15 to 23%
+  slower (all_pred0, count_filter, size_filter_gt0, has_rev, has_filter,
+  1.5 s base); the full run of the same lemmas showed no difference.
+  Repeated three times each, interleaved (m2/dev-nano-stop-repeat.txt):
+  M2 is 1 to 9% slower on them (mean +0.01 to +0.16 s on 1.6 to 2.0 s),
+  under the 15% threshold.
+
+## M3: one symbol walk
+
+Before the old walks were removed, a check build computed both the old
+lists (mono-types, ho-syms, ho-subterms) and the new one (prep-symbols)
+at every use (ground symbols and patterns of the monomorphisation,
+symbols of the equations, helper facts) and stopped with an error if
+they differed: no lemma of the open set (three tactics) or of the dev
+set (three tactics) stopped, and the results were the same.  Then, with
+the old walks removed (results in m3/):
+
+- Same result, steps, atoms and nodes for every lemma of every set;
+  NanoDev.v compiles.
+- CPU totals (base / M3): open set nano 175.4 / 177.9 s, nanoi_kripke
+  148.6 / 153.6 s, nanoi stop 204.3 / 207.8 s; dev set nano stop 62.4 /
+  66.0 s, nano full 102.4 / 106.8 s, nanoi stop 209.8 / 211.0 s,
+  nanoi_kripke 119 / 119 s wall; NanoDev.v 77.3 / 77.8 s.  The dev
+  lemmas flagged over 15% in stop mode are four of the five measured
+  again for M2 (1 to 9% there).
+- ILTP AGT002+2 with nanoi_kripke (rocqfo.sh, CPU 4): base 33.76 s,
+  1355 MB; M3 33.63 s, 1318 MB (agt002-nanoi_kripke.txt).  (nanoi is not
+  run: its rebuild dominates.)
+
+## M5: one element finder
+
+main (e7d587fd) was merged first (416fe153); the reference "mb" is the
+merged tree without M5.  Before the switch, a check build ran the old
+finders (nano's `element`, `rq-ctx-element`, `ts-sort-element`, the old
+`ts-sorted-element`) and the new ones (`prep-element`,
+`prep-ctx-element`) at every call and stopped on any difference: no
+difference on the open set (nano, nanoi, nanoi_kripke, stop mode) or the
+dev set (the same three), counts as the baseline.  Then (results in
+m5/, mb-* and m5-*, CPU 4):
+
+- Same result, steps, atoms and nodes for every lemma: open set nano
+  and nanoi_kripke (stop mode), dev set nano and nanoi_kripke (stop
+  mode); NanoDev.v compiles.
+- CPU totals (mb / M5): open nano 173.5 / 173.6 s, open nanoi_kripke
+  150.6 / 151.4 s, dev nano 67.4 / 67.2 s, dev nanoi_kripke 115.4 /
+  115.2 s, NanoDev.v 79.4 / 79.9 s.

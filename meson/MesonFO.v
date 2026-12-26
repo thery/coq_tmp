@@ -147,15 +147,16 @@ solve (goal _ _ G _ Args as Goal) GL :- with-tags Args (unfold-prod G G1) _, !, 
 solve _ _ :- coq.ltac.fail _ "meson: nothing to unfold".
 }}.
 
-(* The preprocessor (prep/, shared with nano): its first two steps
-   (monomorphisation, higher-order parts) and their Rocq lemmas. *)
-From Meson.prep Require Export Prep.
-From Meson.prep Extra Dependency "mono.elpi" as prep_mono.
-From Meson.prep Extra Dependency "ho.elpi" as prep_ho.
+(* The preprocessor (prep/, shared with nano), with the profile of
+   mathcomp's booleans (PrepMathcomp). *)
+From Prep Require Export Prep PrepMathcomp.
+From Prep.elpi Extra Dependency "mono.elpi" as prep_mono.
+From Prep.elpi Extra Dependency "ho.elpi" as prep_ho.
 
 Elpi Tactic meson_fo.
 Elpi Accumulate Db meson.db.
 Elpi Accumulate Db meson.readings.
+Elpi Accumulate Db prep.hooks.
 Elpi Accumulate File prep_mono.
 Elpi Accumulate File prep_ho.
 Elpi Accumulate lp:{{
@@ -823,8 +824,9 @@ prove Ctx G Hs N SSs T :-
 % it) gives, from the problem as given, the slices of [prep-problems]
 % that differ from it: the goal with its definitions of formulas unfolded
 % and the lemmas with type parameters replaced by their instances, then
-% the same with the helper facts of the booleans and the equations of the
-% definitions (prep/ho.elpi), tried in order by [prep-first-slice].  A
+% the same with the helper facts of the profile (PrepMathcomp: booleans)
+% and the equations of the definitions (prep/elpi/ho.elpi), tried in
+% order by [prep-first-slice].  A
 % lemma without instance is kept as it is ([prep-mono-keep]).  The
 % hypotheses of the context are not preprocessed.  When it is called is
 % the tag [prep M] ([prep-mode], MesonReify.v).
@@ -832,7 +834,7 @@ solve (goal _ _ G _ Args as Goal) GL :-
   with-tags Args (std.map Lemmas (a\ h\ a = trm h) Hs, prep-now M,
                   meson-prep M G Hs Goal GL) Lemmas.
 
-% On a slice that is not the last one ([prep-soft], prep/ho.elpi), the
+% On a slice that is not the last one ([prep-soft], prep/elpi/ho.elpi), the
 % searches fail quietly.
 quiet-failure :- prep-soft.
 

@@ -1,0 +1,36 @@
+DEV FAIL cat_rcons: Error: nanoi_kripke: no proof found cpu 3.62
+DEV FAIL rcons_cat: Error: nanoi_kripke: no proof found cpu 3.57
+DEV FAIL count_cat: Error: nanoi_kripke: no proof found cpu 3.96
+DEV FAIL has_rcons: Error: nanoi_kripke: no proof found cpu 3.84
+DEV FAIL all_rcons: Error: nanoi_kripke: no proof found cpu 3.87
+DEV OK count_predT atoms 17 proof-nodes 5787 cpu 2.24
+DEV FAIL has_predT: Error: nanoi_kripke: no proof found cpu 3.23
+DEV FAIL has_pred0: Error: nanoi_kripke: no proof found cpu 3.19
+DEV FAIL all_pred0: Error: nanoi_kripke: no proof found cpu 3.19
+DEV FAIL all_predT: Error: nanoi_kripke: no proof found cpu 3.10
+DEV FAIL count_filter: Error: nanoi_kripke: no proof found cpu 3.47
+DEV FAIL size_filter_gt0: Error: nanoi_kripke: no proof found cpu 3.35
+DEV FAIL count_rev: Error: nanoi_kripke: no proof found cpu 3.32
+DEV FAIL has_rev: Error: nanoi_kripke: no proof found cpu 3.27
+DEV FAIL all_rev: Error: nanoi_kripke: no proof found cpu 3.88
+DEV FAIL count_nseq: Error: nanoi_kripke: no proof found cpu 3.95
+DEV FAIL has_seqb: Error: nanoi_kripke: no proof found cpu 4.15
+DEV FAIL all_nseqb: Error: nanoi_kripke: no proof found cpu 4.35
+DEV OK drop_size atoms 26 proof-nodes 6337 cpu 2.31
+DEV OK take_size atoms 26 proof-nodes 6147 cpu 2.31
+DEV OK rot_size atoms 26 proof-nodes 6147 cpu 2.32
+DEV FAIL has_filter: Error: nanoi_kripke: no proof found cpu 4.89
+DEV FAIL mem_catC: Error: nanoi_kripke: no proof found cpu 3.10
+DEV FAIL mem_take: Error: nanoi_kripke: no proof found cpu 3.78
+DEV FAIL mem_drop: Error: nanoi_kripke: no proof found cpu 3.63
+DEV FAIL mem_last: Error: nanoi_kripke: no proof found cpu 3.78
+DEV FAIL mem_belast: Error: nanoi_kripke: no proof found cpu 4.00
+DEV FAIL mem_seq1: Error: nanoi_kripke: no proof found cpu 3.20
+DEV FAIL mem_head: Error: nanoi_kripke: no proof found cpu 2.94
+DEV OK ltnW atoms 10 proof-nodes 2874 cpu 1.74
+DEV OK leq_addr atoms 19 proof-nodes 5159 cpu 2.05
+DEV OK ltn_addr atoms 10 proof-nodes 3562 cpu 1.82
+DEV FAIL leq_add2r: Error: nanoi_kripke: no proof found cpu 2.96
+DEV FAIL ltn_add2r: Error: nanoi_kripke: no proof found cpu 3.04
+DEV FAIL eqn_add2r: Error: nanoi_kripke: no proof found cpu 2.82
+nanoi_kripke budget 20000: 7 proved, 28 not proved

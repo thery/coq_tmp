@@ -1,4 +1,4 @@
-(* The development set of the preprocessor (prep/types.elpi): 35 lemmas
+(* The development set of the preprocessor (prep/elpi/types.elpi): 35 lemmas
    of mathcomp's seq.v and ssrnat.v (boot 2.6), frozen on 25 December
    2026 before any change to the type encoding.  Each lemma is stated as
    in the library, and the tactic is given the earlier library lemmas

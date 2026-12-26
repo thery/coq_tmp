@@ -1,0 +1,36 @@
+DEV FAIL cat_rcons: Error: nanoi: no proof found cpu 4.25
+DEV FAIL rcons_cat: Error: nanoi: no proof found cpu 4.11
+DEV FAIL count_cat: Error: nanoi: no proof found cpu 6.79
+DEV FAIL has_rcons: Error: nanoi: no proof found cpu 6.53
+DEV FAIL all_rcons: Error: nanoi: no proof found cpu 6.45
+DEV SEARCHED count_predT atoms 17 proof-nodes 91573 cpu 2.37
+DEV FAIL has_predT: Error: nanoi: no proof found cpu 6.91
+DEV FAIL has_pred0: Error: nanoi: no proof found cpu 6.97
+DEV FAIL all_pred0: Error: nanoi: no proof found cpu 6.16
+DEV FAIL all_predT: Error: nanoi: no proof found cpu 5.79
+DEV FAIL count_filter: Error: nanoi: no proof found cpu 6.29
+DEV FAIL size_filter_gt0: Error: nanoi: no proof found cpu 8.50
+DEV FAIL count_rev: Error: nanoi: no proof found cpu 5.84
+DEV FAIL has_rev: Error: nanoi: no proof found cpu 8.78
+DEV FAIL all_rev: Error: nanoi: no proof found cpu 8.18
+DEV FAIL count_nseq: Error: nanoi: no proof found cpu 10.51
+DEV FAIL has_seqb: Error: nanoi: no proof found cpu 12.17
+DEV FAIL all_nseqb: Error: nanoi: no proof found cpu 12.14
+DEV SEARCHED drop_size atoms 26 proof-nodes 101232 cpu 2.65
+DEV SEARCHED take_size atoms 26 proof-nodes 95602 cpu 2.58
+DEV SEARCHED rot_size atoms 26 proof-nodes 95602 cpu 2.62
+DEV FAIL has_filter: Error: nanoi: no proof found cpu 11.44
+DEV FAIL mem_catC: Error: nanoi: no proof found cpu 4.74
+DEV FAIL mem_take: Error: nanoi: no proof found cpu 7.47
+DEV FAIL mem_drop: Error: nanoi: no proof found cpu 7.46
+DEV FAIL mem_last: Error: nanoi: no proof found cpu 7.19
+DEV FAIL mem_belast: Error: nanoi: no proof found cpu 7.89
+DEV FAIL mem_seq1: Error: nanoi: no proof found cpu 4.85
+DEV FAIL mem_head: Error: nanoi: no proof found cpu 4.76
+DEV SEARCHED ltnW atoms 10 proof-nodes 31386 cpu 1.85
+DEV SEARCHED leq_addr atoms 19 proof-nodes 68258 cpu 2.29
+DEV SEARCHED ltn_addr atoms 10 proof-nodes 45676 cpu 2.01
+DEV FAIL leq_add2r: Error: nanoi: no proof found cpu 4.22
+DEV FAIL ltn_add2r: Error: nanoi: no proof found cpu 4.43
+DEV FAIL eqn_add2r: Error: nanoi: no proof found cpu 3.80
+nanoi budget 20000: 7 proved, 28 not proved

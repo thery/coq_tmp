@@ -103,11 +103,19 @@ Fixpoint bunit (U : umap) (bs : seq (klit * seq klit)) :=
       if u.1 == m then bunit U bs' else Some (None, cdeps U c)
     else Some (Some m, cdeps U c)
   else None.
+(* the same, the literal x (false) checked only when a unit or a conflict is found *)
+Fixpoint bunitx (U : umap) (x : klit) (bs : seq (klit * seq klit)) :=
+  if bs is (m, c) :: bs' then
+    if IntNum.find (var m) U is Some u then
+      if u.1 == m then bunitx U x bs' else
+      if assigned U (neg x) then Some (None, cdeps U c) else bunitx U x bs'
+    else if assigned U (neg x) then Some (Some m, cdeps U c) else bunitx U x bs'
+  else None.
 Section B.
-Variables (nm : IntNum.map node) (dm : IntNum.map bool) (cs : seq (seq klit)) (O : occ) (B : bocc).
+Variables (chk : bool) (nm : IntNum.map node) (dm : IntNum.map bool) (cs : seq (seq klit)) (O : occ) (B : bocc).
 Definition bfind U Q full :=
   if Q is l :: _ then
-    if bunit U (bocc_of B (neg l)) is Some r then Some r else find_unit U (occ_of O (neg l))
+    if (if chk then bunitx U (neg l) (bocc_of B (neg l)) else bunit U (bocc_of B (neg l))) is Some r then Some r else find_unit U (occ_of O (neg l))
   else if full then find_unit U cs else None.
 Fixpoint bprove n (arr : seq key) (U : umap) (L Q : seq klit) (full : bool)
     (S : seq (seq klit)) (g : option key) : kresult :=
@@ -158,7 +166,9 @@ Fixpoint qprove n (arr : seq key) (U : umap) (L : seq klit) (Q : option (seq kli
   else OutOfFuel.
 End Q.
 
-(* v = 1 watched literals, 2 binary clauses apart, 3 option queue, else the solver. *)
+(* The variants share the clausal form (v = 0: the solver, as solve_keys).
+   v = 1 watched literals, 2 binary clauses apart, 3 option queue, 4 binary
+   clauses apart with the false literal checked on a hit, else the solver. *)
 Definition psolve (v : nat) (t : seq node) (g : nat) : kresult :=
   if wf t && IntNum.small (size t) && (g < size t) then
     let nm := tab t in let dm := tab (decs t) in
@@ -170,9 +180,11 @@ Definition psolve (v : nat) (t : seq node) (g : nat) : kresult :=
     | 1 => let: (C, W) := winit cs in
       push_all [seq (h, [::]) | h <- hs] (IntNum.empty ulit) (fun U => wprove nm dm cs n arr U C W hs hs true cs g')
     | 2 => push_all [seq (h, [::]) | h <- hs] (IntNum.empty ulit)
-      (fun U => bprove nm dm cs (occs [seq c <- cs | 2 < size c]) (boccs cs) n arr U hs hs true cs g')
+      (fun U => bprove false nm dm cs (occs [seq c <- cs | 2 < size c]) (boccs cs) n arr U hs hs true cs g')
+    | 4 => push_all [seq (h, [::]) | h <- hs] (IntNum.empty ulit)
+      (fun U => bprove true nm dm cs (occs [seq c <- cs | 2 < size c]) (boccs cs) n arr U hs hs true cs g')
     | 3 => push_all [seq (h, [::]) | h <- hs] (IntNum.empty ulit) (fun U => qprove nm dm cs (occs cs) n arr U hs None cs g')
-    | _ => solve_keys t g
+    | _ => push_all [seq (h, [::]) | h <- hs] (IntNum.empty ulit) (fun U => prove nm dm cs (occs cs) n arr U hs hs true cs g')
     end
   else OutOfFuel.
 

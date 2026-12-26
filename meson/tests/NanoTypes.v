@@ -1,5 +1,5 @@
 (* The tactic nano on goals over several types (sorts), with the lighter
-   guards (prep/types.elpi, nanom_sound): a sort with an element known
+   guards (prep/elpi/types.elpi, nanom_sound): a sort with an element known
    has no guard, the others keep theirs, and only the functions into
    them have typing axioms.  Axiom: classic. *)
 From mathcomp Require Import ssreflect ssrfun ssrbool seq.

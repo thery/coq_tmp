@@ -21,7 +21,7 @@ Duplicated code (the three Rocq tactics nano, nanoi, nanoi_kripke):
    section": nano's `element` (its first clauses), `rb-element`
    (nanoi-reify.elpi) and `ts-ctx-element` (nanoi-sorts.elpi).
 3. Three copies of "A is a proposition": `ni-is-prop` (MesonNanoI.v),
-   `rb-is-prop` (nanoi-reify.elpi) and `prep-is-prop` (prep/mono.elpi, used
+   `rb-is-prop` (nanoi-reify.elpi) and `prep-is-prop` (prep/elpi/mono.elpi, used
    by nano's reifier: the prover depends on a preprocessor helper).
 4. The rule `rq-term-sym T K Ts :- unfa T K Ts` (nanoi's terms for
    rocq-xform.elpi) is written twice (MesonNanoIKripke.v,
@@ -31,7 +31,7 @@ Duplicated code (the three Rocq tactics nano, nanoi, nanoi_kripke):
    translation of the certificate and the refinement; nanoi_kripke: the
    two clauses of `kr-solve` repeat the search, the translation and the
    reification of the formula.
-6. nano's `solve` rewrites `ts-element-or-unit` (prep/types.elpi) by hand
+6. nano's `solve` rewrites `ts-element-or-unit` (prep/elpi/types.elpi) by hand
    (an element of a sort, else the sort `unit` added).
 
 Unclear interfaces:
@@ -58,6 +58,9 @@ Not changed (listed for later):
 (One commit each; see `git log`.)
 - Problems 2, 3: `rq-ctx-element` and `rq-is-prop` in
   nanocheck/rocq-terms.elpi, used by the three tactics.
+  Since prep-tool M5, the element finders are one, `prep-element` and
+  `prep-ctx-element` (prep/elpi/types.elpi): `rq-ctx-element`, nano's
+  `element` and `ts-sort-element` are gone.
 - Problems 1, 4: one reification `rq-rf`, `rq-rt` in
   nanocheck/rocq-terms.elpi; each tactic gives its terms (`rq-mk-term`,
   `rq-term-sym`, once for nanoi and nanoi_kripke in nanoi-reify.elpi) and
@@ -83,12 +86,12 @@ Not changed (listed for later):
 The provers still use a few helpers of prep/ for their own code; when
 prep/ becomes a tool of its own, these move to rocq-terms.elpi (prep/
 can then use them from there):
-- `prep-sort?` (prep/mono.elpi): nano's `solve` introduces the
+- `prep-sort?` (prep/elpi/mono.elpi): nano's `solve` introduces the
   variables over a sort first;
-- `ts-beta` and `ts-hd-types` (prep/types.elpi): nano's equality axioms
+- `ts-beta` and `ts-hd-types` (prep/elpi/types.elpi): nano's equality axioms
   (`ts-beta`; `hd-types` in MesonNano.v is a copy of `ts-hd-types`);
-- `ts-constant-constructor` (prep/types.elpi): nano's `element`;
-- `ts-domain-clauses` (prep/types.elpi): the clauses `rq-domain D`.
+- `ts-constant-constructor` (prep/elpi/types.elpi): `prep-element`;
+- `ts-domain-clauses` (prep/elpi/types.elpi): the clauses `rq-domain D`.
 
 Similar but not shared: the equality axioms of meson (MesonFO.v: one
 polymorphic reflexivity and transitivity, the congruences of every
@@ -203,13 +206,13 @@ to the separation of prep/.
   MesonNanoIKripke.v (`kr-sorted-goal`, moved from nanoi-sorts.elpi).
   Kept so (user decision, 26 December).
 - 5, symbols numbered once: **postponed** (user decision, 26 December)
-  to the separation of the preprocessor. prep/types.elpi (not edited
+  to the separation of the preprocessor. prep/elpi/types.elpi (not edited
   on this branch: owned by the preprocessor work) takes the lists of
   names "p:K", "f:K" of the translators and reads the symbols back with
   `rq-sym-named` (`ts-xrs`, `ts-arg-sorts`, `ts-out-sorts`, the tables
   of the sorted routes). Numbering the symbols once needs these
   predicates to take the reifier's numbers instead: a change of the
-  interface of prep/types.elpi, to be made with the preprocessor.
+  interface of prep/elpi/types.elpi, to be made with the preprocessor.
 
 ## Measures of items 2 and 1 (25 December)
 
@@ -264,7 +267,7 @@ The same method for the tactics meson, `meson [..]`, rw_meson, imeson,
 imeson_conn and their checkers (Meson.v, MesonFO.v, MesonCore.v,
 MesonClassic.v, MesonReify.v, MesonDec.v, MesonNC.v, IMeson.v,
 IMesonConn.v, MesonIConn.v, MesonLJ.v). The behaviour stays the same.
-Not touched: the call of the preprocessor (tag `mono`, prep/mono.elpi in
+Not touched: the call of the preprocessor (tag `mono`, prep/elpi/mono.elpi in
 MesonFO.v) and the 5 ms clock test of `unify-atom` (both are changed by
 the branch meson-prep).
 

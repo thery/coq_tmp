@@ -79,7 +79,15 @@ Newest first. Each figure names the set it was measured on.
   prep-problems. On the same 4 problems (main a39f5bf1 then the change,
   3 runs each): prep-problems 1.04-1.21 s -> 0.52-0.57 s (the walk
   `ho-nothing-to-add` 0.20 s -> 0.03 s, the unfolding 0.34-0.37 s ->
-  0.09-0.19 s).
+  0.09-0.19 s). Ported to prep/elpi/ho.elpi after the prep tool (main
+  83bb7c30: `prep-problems` wraps the steps in `ho-with-secvars`): against
+  that main (all the changes of this section), make gives the same output
+  on the 25 files it rebuilds (one Elpi warning fewer in MesonNano*.v),
+  the 7 problems give byte-identical outputs with both tactics, user time
+  (CPU 6, 3 runs alternated, load 6.7-8.1): AGT002+2 12.00 11.92 11.60 ->
+  11.14 10.74 10.81 s, AGT004+2 10.27 10.21 10.23 -> 9.46 9.27 9.33 s,
+  AGT015+1 7.80 7.43 7.60 -> 6.74 6.64 6.83 s, AGT017+1 7.63 7.40 7.71 ->
+  6.83 6.84 6.74 s.
 - **`rq-abstract`: the type of the head computed once** (rocq-terms.elpi,
   kept). prep2 added `rq-non-dependent` (a symbol has a non-dependent
   type), which type-checked the head applied to the arguments already

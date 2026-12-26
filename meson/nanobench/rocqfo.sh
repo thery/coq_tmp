@@ -36,7 +36,7 @@ grep ' proved ' "$2" | while read -r p _ _ _ _ stage _; do
   (ulimit -v "$MEM"; cd "$here" && timeout 120 nice -n 19 elpi -I . -exec rocqfo "$e" -- "$stage" "$TACTIC" 2>/dev/null) > "$v"
   if ! grep -q 'Qed\.' "$v"; then echo "$p none"; continue; fi
   echo "Print Assumptions ok." >> "$v"
-  if (ulimit -v "$MEM"; /usr/bin/time -f '%e %M' -o "$v.time" timeout "$TLIM" nice -n 19 rocq compile -Q "$MESON" Meson "$v" > "$v.log" 2>&1)
+  if (ulimit -v "$MEM"; /usr/bin/time -f '%e %M' -o "$v.time" timeout "$TLIM" nice -n 19 rocq compile -Q "$MESON" Meson -Q "$MESON/../prep" Prep "$v" > "$v.log" 2>&1)
   then r=ok; cause=; else r=FAIL; cause=$(grep -m1 -A1 '^Error' "$v.log" | tr '\n' ' ' | cut -c1-160); fi
   echo "$p $r $(usage "$v.time") $(assumptions "$v.log") $cause"
 done

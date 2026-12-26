@@ -83,6 +83,14 @@ What each checker proves and what is not checked:
 provers: [meson/nanobench/README.md](meson/nanobench/README.md).
 Didactic page: https://thery.github.io/coq_tmp/nano/
 
+## prep: from Rocq goals to first-order problems
+
+In [prep/](prep/README.md): the preprocessor of nano, nanoi and
+nanoi_kripke (instances of polymorphic facts, higher-order parts made
+first order, several types read in one domain), every step checked by
+Rocq; being made a separate tool with hooks and profiles
+([prep/DESIGN-TOOL.md](prep/DESIGN-TOOL.md)).
+
 ## pbp: proof by pointing
 
 [pbp.v](pbp.v) is the tactic of *Proof by Pointing Revisited*: `pbp [X in

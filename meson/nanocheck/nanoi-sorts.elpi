@@ -1,6 +1,6 @@
 % nanoi-sorts: the goals over several types for the tactics nanoi and
 % nanoi_kripke (MesonNanoI.v, MesonNanoIKripke.v), read as nano reads
-% them (MesonPrep.v; the code: prep/types.elpi): in
+% them (MesonPrep.v; the code: prep/elpi/types.elpi): in
 % one domain, the sum {i & S i} of the sorts S i, each quantifier over a
 % sort S i without element known guarded by the predicate "of sort i",
 % the function symbols into these sorts with their typing axioms
@@ -13,19 +13,19 @@
 % With the sorted route of nanoi (nanoi-sorts-rebuild.elpi), the only
 % calls of the two tactics into the type encoding of the preprocessor.
 % Needs nanoi-reify.elpi, rocq-terms.elpi, rocq-xform.elpi and
-% prep/types.elpi.
+% prep/elpi/types.elpi.
 
 % nanoi's terms (nanoi-reify.elpi) for the typing axioms.
 ts-mk-term K Ts T :- fa K Ts T.
 
 % [ts-sorted-goal Ctx Form Ds]: Form is read with sorts: Ds, its sorts
-% (prep/types.elpi, ts-domains-of: with the types of its equalities), has
+% (prep/elpi/types.elpi, ts-domains-of: with the types of its equalities), has
 % two types or more, or one type without an element in the context (the
 % one-type route of nanoi needs one), or Form has an equality (the
 % one-type route has no equality axioms).
 pred ts-sorted-goal goal-ctx, term -> list term.
 ts-sorted-goal Ctx Form Ds :- ts-domains-of tt Form [] Ds,
-  (Ds = [_, _|_], ! ; Ds = [D], not (rq-ctx-element Ctx D _), ! ;
+  (Ds = [_, _|_], ! ; Ds = [D], not (prep-ctx-element Ctx D _), ! ;
    Ds = [_], ts-has-eq Form).
 
 % [ts-has-eq A]: A has an equality.
@@ -54,7 +54,7 @@ pred ts-reify goal-ctx, term, list term -> ts-reified.
 ts-reify Ctx Form0 Ds0 (ts-reified Ds Sm D D0 M F G PSyms FSyms TAHs Ms) :-
   ts-domain-clauses Ds0 Cs0,
   (Cs0 => rq-rf Form0 (rsyms [] []) _ (rsyms PSyms0 FSyms0)),
-  % the equality axioms (prep/types.elpi), premises of the formula
+  % the equality axioms (prep/elpi/types.elpi), premises of the formula
   ts-eq-axioms Ds0 PSyms0 FSyms0 Axs,
   std.map Axs (p\ h\ p = pr h _) EHs, std.map Axs (p\ a\ p = pr _ a) EAs,
   rq-premises EAs Form0 Form,

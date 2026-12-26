@@ -8,7 +8,13 @@
 # used) or "DEV FAIL name" with the first line of the error, then the
 # counts.  Run from meson/ after make:
 #   tests/dev/run.sh nanoi 20000
-# A third argument, a lemma name, runs that lemma only.
+# A third argument, lemma names separated by commas, runs these lemmas
+# only; EVAL_SKIP=NAMES in the environment runs all but these.  Each line
+# ends with the CPU seconds (user + system) of the lemma's process.
+# With EVAL_STOP=1 in the environment, each lemma stops right after the
+# report of its proof (sizes printed, before the proof term is checked):
+# "DEV SEARCHED name" with the sizes; used to compare the problems
+# without the cost of nanoi's rebuilt proofs.
 TAC=${1:-nano}
 BUDGET=${2:-20000}
 ONLY=$3
@@ -18,16 +24,22 @@ case $TAC in
   nanoi_kripke) CHECK=nanoi_kripke_check; SET='rb-budget' ;;
   *) echo "run.sh: nano, nanoi or nanoi_kripke"; exit 1 ;;
 esac
+# The load paths of the project (-R lines of _RocqProject).
+LOADPATH=$(grep -E "^-[RQ] " _RocqProject | tr "\n" " ")
 SRC="$(dirname "$0")/PrepDev.v"
-DIR=$(mktemp -d)
+# The scratch directory: $WORK if set (created, removed at the end),
+# else a fresh temporary directory.
+DIR=${WORK:-$(mktemp -d)}
+mkdir -p "$DIR"
 # The header, with the tactic and the budget of the run.
-awk -v tac="$TAC" -v check="$CHECK" -v set="$SET" -v budget="$BUDGET" '
+STOP=${EVAL_STOP:+, coq.error \"EVAL-STOP\"}
+awk -v tac="$TAC" -v check="$CHECK" -v set="$SET" -v budget="$BUDGET" -v stop="$STOP" '
   /^\(\* 1 \*\)$/ { exit }
   /^  elpi nano ltac_term_list:\(ls\); nano_check\.$/ {
     print "  elpi " tac " ltac_term_list:(ls); " check "."; next }
   /^Elpi Accumulate nano lp:/ {
     print "Elpi Accumulate " tac " lp:{{ :before \"" set "\" " set " " budget ".";
-    print "  :before \"ts-report\" ts-report F P :- ts-print-sizes F P. }}."; next }
+    print "  :before \"ts-report\" ts-report F P :- ts-print-sizes F P" stop ". }}."; next }
   { print }' "$SRC" > "$DIR/header"
 # One file per lemma: from its "Lemma" line to its "Proof." line.
 awk -v dir="$DIR" '
@@ -36,14 +48,19 @@ awk -v dir="$DIR" '
   /^Proof\./ { close(f); name = "" }' "$SRC"
 OK=0; FAIL=0
 for N in $(cat "$DIR/names"); do
-  [ -n "$ONLY" ] && [ "$N" != "$ONLY" ] && continue
+  if [ -n "$ONLY" ]; then case ",$ONLY," in *",$N,"*) ;; *) continue ;; esac; fi
+  case ",$EVAL_SKIP," in *",$N,"*) continue ;; esac
   F=$DIR/Dev_$N.v
   cat "$DIR/header" "$DIR/$N.lemma" > "$F"
-  if rocq compile -R . Meson -w -notation-overridden "$F" > "$DIR/log" 2>&1; then
-    echo "DEV OK $N $(grep -o 'atoms [0-9]* proof-nodes [0-9]*' "$DIR/log" | head -1)"; OK=$((OK+1))
+  if /usr/bin/time -f "CPU %U %S" -o "$DIR/time" \
+       rocq compile $LOADPATH -w -notation-overridden "$F" > "$DIR/log" 2>&1; then
+    R="OK $N $(grep -o 'atoms [0-9]* proof-nodes [0-9]*' "$DIR/log" | head -1)"; OK=$((OK+1))
+  elif grep -q "EVAL-STOP" "$DIR/log"; then
+    R="SEARCHED $N $(grep -o 'atoms [0-9]* proof-nodes [0-9]*' "$DIR/log" | head -1)"; OK=$((OK+1))
   else
-    echo "DEV FAIL $N: $(grep -v '^File\|^Error:$\|^$' "$DIR/log" | head -1 | cut -c1-120)"; FAIL=$((FAIL+1))
+    R="FAIL $N: $(grep -v '^File\|^Error:$\|^$' "$DIR/log" | head -1 | cut -c1-120)"; FAIL=$((FAIL+1))
   fi
+  echo "DEV $R cpu $(awk '/^CPU/ { printf "%.2f", $2 + $3 }' "$DIR/time")"
 done
 echo "$TAC budget $BUDGET: $OK proved, $FAIL not proved"
 rm -rf "$DIR"
