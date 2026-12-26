@@ -45,26 +45,26 @@ Newest first. Each figure names the set it was measured on.
   300 s; SYJ202+1.005 from 59 s to a failure at 135 s and 3.3 GB. On the
   153 first-order problems no change (153/153).
 - **One route for one sort and several sorts.** Kept for nano (tests/*.v
-  outputs unchanged). For nanoi (commit 2127b487) it breaks the
-  first-order benchmark: on the first 7 of the 153 ILTP first-order
-  problems (the run was stopped there, a full run would take over 5 h),
-  7 -> 0 proved: AGT002+2, AGT004+2, AGT015+1, AGT017+1, ALG200+1 (5.6
-  to 17 s before) stop at the 3.6 GB memory limit, ALG201+1 and
-  GEJ001+2 (5.2 s, 1.5 s) are not finished in 300 s. The 21 propositional
-  problems do not change (21/21, they do not take this route). Cause:
-  nanoi's reading guards every quantifier and adds a typing axiom per
-  function symbol even for one type with a known element (nano leaves
-  such a sort unguarded). To revert unless nanoi gets nano's unguarded
-  reading of such sorts (needs a soundness lemma for it). Not for
-  nanoi_kripke: the test `shared` (tests/NanoIKripke.v) went from about
-  0.1 s to no proof in 900 s; the choice stays (`kr-sorted-goal`).
-- **One route for sorts in nanoi, first version** (the sorted route as
-  it was). tests/NanoIFO.v and tests/NanoIProblems.v failed with "no
-  proof found" on `(∀x, p x → q x) → ∃x, p x ∧ q x` with `x0 : T` in the
-  context: the guarded reading had no witness for `∃`. Fixed by making
-  the elements known in the context constants of the guarded formula,
-  with their typing axioms (kept; also used by nanoi_kripke's sorted
-  route; tests/*.v outputs unchanged).
+  outputs unchanged; not measured on ILTP).
+  For nanoi, first try (commit 2127b487, reverted by 9b3b695e): every
+  first-order goal read in the sum of its types, one type included
+  (`ts-nanoi-fo`), the elements of the types known in the context made
+  constants of the guarded formula with their typing axioms (without
+  them tests/NanoIFO.v failed: `(∀x, p x → q x) → ∃x, p x ∧ q x` with
+  `x0 : T` had no witness for `∃`). On the first 7 of the 153 ILTP
+  first-order problems (rocqfo, pinned, 4 GB; the run was stopped there,
+  the full set would take over 5 h): 7 -> 0 proved. AGT002+2 (16.6 s
+  before), AGT004+2 (14.4 s), AGT015+1 (9.6 s), AGT017+1 (9.1 s),
+  ALG200+1 (5.6 s) stop at the 3.6 GB memory limit after 110 to 125 s;
+  ALG201+1 (5.2 s) and GEJ001+2 (1.5 s) are not finished in 300 s.
+  McNemar 7 to 0, exact p = 0.016. The 21 propositional problems: 21/21,
+  unchanged (they do not take this route). Cause: nanoi's reading guards
+  every quantifier and adds a typing axiom per function symbol even for
+  one type with a known element, whereas nano leaves such a type
+  unguarded. To be retried once nanoi has nano's light guards (branch
+  prep2).
+  For nanoi_kripke: not done; the test `shared` (tests/NanoIKripke.v)
+  went from about 0.1 s to no proof in 900 s; the choice stays.
 - **One reading of `xform` (⊤, ⊥).** Two ways proposed: nano reading ⊤
   and ⊥, or ficheck accepting the two atoms (a change of `nanoik_sound`).
   Neither done: one generic reading `xread qt qb` (MesonXRead.v) defines

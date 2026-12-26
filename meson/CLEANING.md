@@ -160,7 +160,8 @@ MB; MesonNanoI 0.89 s 251 MB / 0.91 s 251 MB; MesonNanoIKripke 0.95 s
 Done in the order 3, 2, 1 (4 is part of 1: with one route there is no
 choice to make; 5: see the end). Decisions of 26 December: item 2
 reverted (it loses 5 of the 21 propositional problems, measures below);
-item 1 kept for nano and nanoi, not for nanoi_kripke; item 5 postponed
+item 1 kept for nano only (nanoi: reverted on 26 December, it loses
+the first-order ILTP problems; nanoi_kripke: not done); item 5 postponed
 to the separation of prep/.
 
 - 3, one reading of `xform`: `xread qt qb` (MesonXRead.v, new) reads ⊤
@@ -187,7 +188,7 @@ to the separation of prep/.
   its symbols read their arguments through `cast`). Removed from
   MesonNano.v: `element`, `nano-prove` and the choice in `solve`.
   tests/*.v: same outputs.
-- 1 (and 4), nanoi: one route for the first-order goals, the reading in
+- 1 (and 4), nanoi (**reverted** 26 December, see the measures): one route for the first-order goals, the reading in
   the sum of the types (`ts-nanoi-fo`), one type included (propositional
   goals: icheckp, as on main); the elements of the types known in the
   context become constants of the guarded formula, with their typing
@@ -242,10 +243,8 @@ memory limit after 110 to 125 s; ALG201+1 and GEJ001+2: 5.2 s and 1.5 s
 before, now not finished in 300 s). The run was stopped there (the rest
 would take over 5 h). McNemar on these 7: 7 to 0, exact p = 0.016. The
 guarded reading of nanoi (every quantifier guarded, a typing axiom per
-function symbol) makes the search much harder on one-type goals. For the
-user: revert item 1 for nanoi (2127b487, keeping its README and the
-known elements as constants), unless nanoi gets nano's unguarded
-reading of a sort with a known element (a new soundness lemma).
+function symbol) makes the search much harder on one-type goals. Reverted on
+26 December by 9b3b695e (the user decided); the record is in TRIED.md.
 
 Loading (26 December, ad3dd1ed, `From Meson Require Import X`, taskset
 -c 4, 5 runs, medians, load up to 9, main 0cc883c0 / this branch):
