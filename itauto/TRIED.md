@@ -755,3 +755,39 @@ checked.  equiv4 is unchanged (2.37 -> 2.41 s Qed).
 bench/gap phase files: `elpi itp_bool` removed (the translation is part
 of `elpi mitauto read`), and `itp_close` called through Ltac2 (it became an
 Ltac2 function on main).
+
+## The class search only on the atoms an instance may decide (dec.elpi)
+
+The fix of the slowdown above.  `dec-facts` reads the instances of
+`MitautoDec` once per call and keeps, for each, the head of the
+propositions it decides (or "any" when that head is an argument of the
+instance).  An atom is searched only if its head is one of them or may
+unfold (a let-bound variable, a transparent constant); atoms headed by a
+variable of the context, an inductive type, a constructor or an opaque
+constant cannot match any instance and are skipped, so no fact is lost.
+
+Set: the open set (42 goals) and the family dec of bench/thy (5 goals,
+`PRE` = DecZ), one goal per process, CPU 7, 3 rounds (21:32 to 21:47),
+medians; before: 9a6928ba, after: the same with this dec.elpi (measured
+before the rename to mitauto, same code).  Family sums, tactic / Qed
+seconds:
+
+| family | before | after |
+|--------|-------:|------:|
+| ph | 1.266 / 0.268 | 0.951 / 0.416 |
+| ladder | 1.805 / 0.187 | 1.448 / 0.383 |
+| ksat | 12.43 / 2.47 | 11.72 / 2.44 |
+| full | 7.60 / 3.54 | 7.44 / 3.54 |
+| int | 3.72 / 3.28 | 3.71 / 3.33 |
+| bool | 0.904 / 0.346 | 0.900 / 0.365 |
+| lia | 0.715 / 0.042 | 0.731 / 0.040 |
+| dec (bench/thy) | 0.370 / 0.025 | 0.397 / 0.025 |
+
+- Tactic + Qed: ph 1.53 -> 1.37 s, ladder 1.99 -> 1.83 s, ksat 14.9
+  -> 14.2 s; ph5 0.58 -> 0.51 s, ladder8_2 0.48 -> 0.41 s, sat4_10_1
+  2.24 -> 1.88 s (tactic).  The Qed rise on ph and ladder is the
+  once-per-process pause moving from the tactic to the Qed (ph3 and
+  ladder4_2: 0.2 s each).
+- Other families within noise.  dec: the same theory clauses, all 5
+  proved (em_mixed 0.25 -> 0.28 s tactic, others within 0.002 s).
+- All 42 + 5 goals proved before and after.  Kept.
