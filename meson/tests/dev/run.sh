@@ -18,8 +18,13 @@ case $TAC in
   nanoi_kripke) CHECK=nanoi_kripke_check; SET='rb-budget' ;;
   *) echo "run.sh: nano, nanoi or nanoi_kripke"; exit 1 ;;
 esac
+# The load paths of the project (-R lines of _RocqProject).
+LOADPATH=$(grep -E "^-[RQ] " _RocqProject | tr "\n" " ")
 SRC="$(dirname "$0")/PrepDev.v"
-DIR=$(mktemp -d)
+# The scratch directory: $WORK if set (created, removed at the end),
+# else a fresh temporary directory.
+DIR=${WORK:-$(mktemp -d)}
+mkdir -p "$DIR"
 # The header, with the tactic and the budget of the run.
 awk -v tac="$TAC" -v check="$CHECK" -v set="$SET" -v budget="$BUDGET" '
   /^\(\* 1 \*\)$/ { exit }
@@ -39,7 +44,7 @@ for N in $(cat "$DIR/names"); do
   [ -n "$ONLY" ] && [ "$N" != "$ONLY" ] && continue
   F=$DIR/Dev_$N.v
   cat "$DIR/header" "$DIR/$N.lemma" > "$F"
-  if rocq compile -R . Meson -w -notation-overridden "$F" > "$DIR/log" 2>&1; then
+  if rocq compile $LOADPATH -w -notation-overridden "$F" > "$DIR/log" 2>&1; then
     echo "DEV OK $N $(grep -o 'atoms [0-9]* proof-nodes [0-9]*' "$DIR/log" | head -1)"; OK=$((OK+1))
   else
     echo "DEV FAIL $N: $(grep -v '^File\|^Error:$\|^$' "$DIR/log" | head -1 | cut -c1-120)"; FAIL=$((FAIL+1))

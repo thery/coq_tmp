@@ -859,6 +859,21 @@ nanoi reads all 35 lemmas of PrepDev.v, but its search gives up on most
 of them within the budget, where nano needs fewer than 20000 steps: the
 limit is the intuitionistic search, not the encoding.
 
+Evaluation set: [tests/eval/Eval.v](tests/eval/Eval.v), 48 lemmas of
+mathcomp boot (path.v, div.v, fintype.v, bigop.v) that the development
+of nano, nanoi and prep has not used, chosen by a mechanical rule
+(proofs that are one rewrite chain or one `exact:`; facts: the lemmas
+named in the library proof, at the type parameters of the proof term),
+written down and frozen before any run
+([tests/eval/README.md](tests/eval/README.md)).  `sh tests/eval/run.sh
+TACTIC 20000 WORKDIR`, prover code of e8661a1f (one run each,
+[tests/eval/RESULTS.md](tests/eval/RESULTS.md)): nano 16 proved, 13
+failed within the budget, 19 errors; nanoi 8, 17, 23; nanoi_kripke 8,
+21, 19.  The errors: facts left polymorphic by the rule (5), terms not
+first order (4), no instance for a parameter (4), one context without
+an element, and internal errors of prep/types.elpi on the monoid-law
+lemmas of bigop.v (5 for nano and nanoi_kripke, 9 for nanoi).
+
 ## Benchmarks
 
 Level 1: `sh bench/run.sh` (from this directory) rebuilds and runs
