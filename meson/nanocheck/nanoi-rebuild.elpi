@@ -81,7 +81,7 @@ rb-wrap _ F F.
 
 % [sfr A Q P S F R]: F is the Rocq proposition A at the position Q,
 % polarity P (tt: 1), scope S, R its relevance; the same decomposition as
-% the reification into nanoi's formulas (rb-rf).
+% the reification into nanoi's formulas (rq-rf, rocq-terms.elpi).
 pred sfr term, list dir, bool, list gt -> sf, rel.
 sfr {{ True }} _ _ _ stop rn :- !.
 sfr {{ False }} _ _ _ sbot rn :- !.
@@ -102,7 +102,7 @@ sfr {{ @ex lp:T lp:Pr }} Q P S F R :- !,
   if (P = tt) (F = sexd Q S (x\ FD x), @pi-decl `x` T x\ sfr (B x) [left|Q] P S (FD x) R)
               (F = sexg Q S (g\ x\ FB g x),
                @pi-decl `x` T x\ pi g\ sfr (B x) [left|Q] P [g|S] (FB g x) R).
-sfr (prod _ A (_\ B)) Q P S (simp FA FB) R :- rb-is-prop A, rb-is-prop B, !, rb-neg P N,
+sfr (prod _ A (_\ B)) Q P S (simp FA FB) R :- rq-is-prop A, rq-is-prop B, !, rb-neg P N,
   sfr A [left|Q] N S FA R1, sfr B [right|Q] P S FB R2, rel-or R1 R2 R.
 sfr (prod N T B) Q P S F R :- !,
   if (P = tt) (F = sallg Q S (g\ x\ FB g x),
@@ -515,9 +515,8 @@ rb-fsyms K [rsym H _|Fs] [rb-fsym K H|Ps] :- K1 is K + 1, rb-fsyms K1 Fs Ps.
 % nanoi and the rebuild (at most Max non-invertible steps along a branch).
 pred rb-prove goal-ctx, term, int -> term.
 rb-prove Ctx Form Max P :-
-  (rb-find-domain Form D, ! ; coq.error "nanoi: no quantifier"),
-  rb-element Ctx D D0,
-  (rq-domain D => rb-rf Form (rsyms [] []) F (rsyms _ Fs)),
+  rb-domain Ctx Form D D0,
+  (rq-domain D => rq-rf Form (rsyms [] []) F (rsyms _ Fs)),
   rb-attempt "nanoi:" F C,
   rb-fsyms 0 Fs Syms,
   rq-domain D => rb-d0 D0 => Syms => 

@@ -10,8 +10,10 @@
 % (relm_agree, a proof without axiom that the guarded formula in the sum
 % means the goal).
 %
-% Accumulated after nanoi-reify.elpi, sorts.elpi, rocq-terms.elpi and
-% rocq-xform.elpi.
+% With the sorted route of nanoi (nanoi-sorts-rebuild.elpi), the only
+% calls of the two tactics into the type encoding of the preprocessor.
+% Needs nanoi-reify.elpi, rocq-terms.elpi, rocq-xform.elpi and
+% prep/types.elpi.
 
 % nanoi's terms (nanoi-reify.elpi) for the typing axioms.
 ts-mk-term K Ts T :- fa K Ts T.
@@ -23,7 +25,7 @@ ts-mk-term K Ts T :- fa K Ts T.
 % one-type route has no equality axioms).
 pred ts-sorted-goal goal-ctx, term -> list term.
 ts-sorted-goal Ctx Form Ds :- ts-domains-of tt Form [] Ds,
-  (Ds = [_, _|_], ! ; Ds = [D], not (ts-ctx-element Ctx D), ! ;
+  (Ds = [_, _|_], ! ; Ds = [D], not (rq-ctx-element Ctx D _), ! ;
    Ds = [_], ts-has-eq Form).
 
 % [ts-has-eq A]: A has an equality.
@@ -32,13 +34,6 @@ ts-has-eq (app [{{ @eq }}|_]) :- !.
 ts-has-eq (app L) :- std.exists L ts-has-eq, !.
 ts-has-eq (prod _ T F) :- (ts-has-eq T ; pi x\ ts-has-eq (F x)), !.
 ts-has-eq (fun _ T F) :- (ts-has-eq T ; pi x\ ts-has-eq (F x)), !.
-
-% [ts-ctx-element Ctx D]: a variable of type D in the context (or in the
-% section), as rb-element.
-pred ts-ctx-element goal-ctx, term.
-ts-ctx-element Ctx D :- std.mem Ctx (decl _ _ T), coq.unify-eq T D ok, !.
-ts-ctx-element _ D :- coq.env.section-variables Vs, std.mem Vs C,
-  coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
 
 % The guarded reading of a goal, [ts-reified Ds Sm D D0 M F G PSyms FSyms
 % TAHs Ms]: the sorts Ds (unit added if no sort has an element known), Sm
@@ -58,7 +53,7 @@ symb ts-reified : list term -> term -> term -> term -> int -> form -> form -> li
 pred ts-reify goal-ctx, term, list term -> ts-reified.
 ts-reify Ctx Form0 Ds0 (ts-reified Ds Sm D D0 M F G PSyms FSyms TAHs Ms) :-
   ts-domain-clauses Ds0 Cs0,
-  (Cs0 => rb-rf Form0 (rsyms [] []) _ (rsyms PSyms0 FSyms0)),
+  (Cs0 => rq-rf Form0 (rsyms [] []) _ (rsyms PSyms0 FSyms0)),
   % the equality axioms (prep/types.elpi), premises of the formula
   ts-eq-axioms Ds0 PSyms0 FSyms0 Axs,
   std.map Axs (p\ h\ p = pr h _) EHs, std.map Axs (p\ a\ p = pr _ a) EAs,
@@ -67,7 +62,7 @@ ts-reify Ctx Form0 Ds0 (ts-reified Ds Sm D D0 M F G PSyms FSyms TAHs Ms) :-
   ts-sort-table Ds Sm, D = {{ @sigT nat lp:Sm }},
   rq-nat I NI, D0 = {{ @existT nat lp:Sm lp:NI lp:X0 }},
   std.length Ds M, ts-guard-syms M GSyms, ts-domain-clauses Ds Cs,
-  (ts-sorts Ds => Cs => rb-rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
+  (ts-sorts Ds => Cs => rq-rf Form (rsyms GSyms []) F0 (rsyms PSyms FSyms)),
   ts-mono-sorts Ctx Ds FSyms Ms, std.map Ms (p\ i\ p = pr i _) MIs,
   ts-typing-axioms Ds Sm MIs FSyms TAs,
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs0,

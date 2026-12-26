@@ -112,16 +112,70 @@ Newest first. Each figure names the set it was measured on.
 
 ## Simplification of the provers (branch prover-clean)
 
-- **nanoi without its propositional route** (propositional goals through
+- **nanoi without its propositional route, second try** (0e3ae87a,
+  kept). The cause of the first try's losses was known (rebuilding a
+  proof term is much slower than the reflective check `icheckp` on
+  SYJ205, SYJ202), so propositional goals keep `icheckp`; what goes is
+  the separate reification: nanoi's propositional reifier (`ni-rf`,
+  `patom`, its table) is replaced by the tactics' common one (`rq-rf`, an
+  atom is a symbol without argument), and the choice is "the goal has a
+  quantifier" (`rb-find-domain`). The propositional checker itself
+  stays. Measured with main and the branch alternated on core 7, user
+  time, 4 GB, one problem per process: the 6 problems the first try
+  lost or slowed (SYJ202+1.004, .005, SYJ205+1.012, .013, .014, .020):
+  same outcome, user time within 3 %; then the 21 propositional
+  problems: 21/21 both, median 1.37 / 1.34 s, sum 207 / 205 s; the 153
+  first-order problems: 153/153 both, median 0.87 / 0.86 s, sum 340 /
+  339 s; no problem differs by more than 15 %; McNemar 0 to 0;
+  `Print Assumptions` closed everywhere. nanoi_kripke not rerun: it
+  does not load MesonNanoI.v, the only file changed. A first full run of
+  the 21 + 153 with wall-clock times (main then the branch, rocqfo.sh)
+  showed the branch 1.6x slower on the 153 while its first-order code
+  was unchanged: the load rose to 13 during the second half;
+  discarded, replaced by the alternated user-time runs.
+- **nanoi without its propositional route, first try** (propositional goals through
   the first-order route). Reverted: on the 21 ILTP propositional
   problems, 21 -> 16 proved, none gained (exact McNemar p = 0.0625);
   SYJ205+1.012, .013, .014, .020 went from 2.6-4.1 s to not finished at
   300 s; SYJ202+1.005 from 59 s to a failure at 135 s and 3.3 GB. On the
   153 first-order problems no change (153/153).
-- **One route for one sort and several sorts.** Kept for nano and nanoi.
-  Not for nanoi_kripke: the test `shared` (tests/NanoIKripke.v) went
-  from about 0.1 s to no proof in 900 s; the choice stays
-  (`kr-sorted-goal`).
+- **One route for one sort and several sorts.** For nano (commit
+  a126140b, reverted): tests/*.v outputs unchanged, but slower. On the
+  first 11 of the 153 ILTP first-order problems (statements of rocqfo
+  with the tactic nano, main then the branch alternated on core 7, 4 GB):
+  11/11 proved by both; user time +25 % on the five largest (AGT002+2
+  15.3 -> 19.2 s, AGT004+2 15.2 -> 19.2 s, AGT015+1 12.7 -> 16.3 s,
+  AGT017+1 12.9 -> 16.4 s, ALG200+1 7.3 -> 8.7 s), +5 to 10 % on the six
+  small ones (1.2 -> 1.3 s), memory +5 to 10 % on the large ones (803 ->
+  881 MB). Cause: in the sum of the sorts every symbol reads its
+  arguments through `cast` and the domain is `{i & S i}`: larger terms
+  for the conversion and `fcheck`. A first parallel run (main on core 4
+  or 6, the branch on 5 or 7 at the same time) gave main 2x slower even
+  on trivial problems: interference between the two runs, discarded.
+  For nanoi, first try (commit 2127b487, reverted by 9b3b695e): every
+  first-order goal read in the sum of its types, one type included
+  (`ts-nanoi-fo`), the elements of the types known in the context made
+  constants of the guarded formula with their typing axioms (without
+  them tests/NanoIFO.v failed: `(∀x, p x → q x) → ∃x, p x ∧ q x` with
+  `x0 : T` had no witness for `∃`). On the first 7 of the 153 ILTP
+  first-order problems (rocqfo, pinned, 4 GB; the run was stopped there,
+  the full set would take over 5 h): 7 -> 0 proved. AGT002+2 (16.6 s
+  before), AGT004+2 (14.4 s), AGT015+1 (9.6 s), AGT017+1 (9.1 s),
+  ALG200+1 (5.6 s) stop at the 3.6 GB memory limit after 110 to 125 s;
+  ALG201+1 (5.2 s) and GEJ001+2 (1.5 s) are not finished in 300 s.
+  McNemar 7 to 0, exact p = 0.016. The 21 propositional problems: 21/21,
+  unchanged (they do not take this route). Cause: nanoi's reading guards
+  every quantifier and adds a typing axiom per function symbol even for
+  one type with a known element, whereas nano leaves such a type
+  unguarded. To be retried once nanoi has nano's light guards (branch
+  prep2).
+  For nanoi_kripke: not done; the test `shared` (tests/NanoIKripke.v)
+  went from about 0.1 s to no proof in 900 s; the choice stays.
+- **One reading of `xform` (⊤, ⊥).** Two ways proposed: nano reading ⊤
+  and ⊥, or ficheck accepting the two atoms (a change of `nanoik_sound`).
+  Neither done: one generic reading `xread qt qb` (MesonXRead.v) defines
+  both `nanof` and `fixf`, with one lemma; no statement or certificate
+  changed (kept).
 - **Symbols numbered once** (removing the name tables). Postponed: the
   type step of prep/ uses the tables; done with the separation of prep/.
 

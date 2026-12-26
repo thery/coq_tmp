@@ -1,0 +1,53 @@
+% The boolean sub-language: the boolean operators met in a goal (under
+% [is_true] or in an equality on bool) and the facts defining them
+% (BoolForm.v).  The solver sees [is_true b] as a decidable atom; these
+% facts tie the atom of [a && b] to the atoms of [a] and [b], and so on
+% (Tseitin style; itauto has the operators in its formulas instead,
+% Formula.v, kind IsBool).
+
+% [bool-subterms B Acc Out]: the operators in the bool term B, each once.
+pred bool-subterms i:term, i:list term, o:list term.
+bool-subterms B Acc Acc :- std.mem! Acc B, !.
+bool-subterms {{ lp:X && lp:Y }} Acc Out :- !,
+  bool-subterms X [{{ lp:X && lp:Y }}|Acc] Acc1, bool-subterms Y Acc1 Out.
+bool-subterms {{ lp:X || lp:Y }} Acc Out :- !,
+  bool-subterms X [{{ lp:X || lp:Y }}|Acc] Acc1, bool-subterms Y Acc1 Out.
+bool-subterms {{ lp:X ==> lp:Y }} Acc Out :- !,
+  bool-subterms X [{{ lp:X ==> lp:Y }}|Acc] Acc1, bool-subterms Y Acc1 Out.
+bool-subterms {{ negb lp:X }} Acc Out :- !,
+  bool-subterms X [{{ negb lp:X }}|Acc] Out.
+bool-subterms (match C _ [X, Y] as B) Acc Out :-
+  coq.typecheck C {{ bool }} ok, coq.typecheck B {{ bool }} ok, !,
+  bool-subterms C [B|Acc] Acc1, bool-subterms X Acc1 Acc2, bool-subterms Y Acc2 Out.
+bool-subterms {{ true }} Acc [{{ true }}|Acc] :- !.
+bool-subterms {{ false }} Acc [{{ false }}|Acc] :- !.
+bool-subterms _ Acc Acc.
+
+% [bool-props T Acc Out]: the bool terms and the bool equalities met in
+% the formula T (through its connectives and the arguments of its atoms).
+pred bool-props i:term, i:list term, o:list term.
+bool-props {{ is_true lp:B }} Acc Out :- !, bool-subterms B Acc Out.
+bool-props {{ @eq bool lp:X lp:Y }} Acc Out :- !,
+  bool-subterms X [{{ @eq bool lp:X lp:Y }}|Acc] Acc1, bool-subterms Y Acc1 Out.
+bool-props (prod _ A (_\ B)) Acc Out :- !, bool-props A Acc Acc1, bool-props B Acc1 Out.
+bool-props (app [_|Args]) Acc Out :- !, std.fold Args Acc (a\i\o\ bool-props a i o) Out.
+bool-props _ Acc Acc.
+
+% [bool-def B P]: P proves the facts defining the operator or equality B.
+pred bool-def i:term, o:term.
+bool-def {{ lp:X && lp:Y }} {{ itp_andb lp:X lp:Y }} :- !.
+bool-def {{ lp:X || lp:Y }} {{ itp_orb lp:X lp:Y }} :- !.
+bool-def {{ lp:X ==> lp:Y }} {{ itp_implb lp:X lp:Y }} :- !.
+bool-def {{ negb lp:X }} {{ itp_negb lp:X }} :- !.
+bool-def {{ true }} {{ itp_true }} :- !.
+bool-def {{ false }} {{ itp_false }} :- !.
+bool-def {{ @eq bool lp:X true }} {{ itp_eq_true lp:X }} :- !.
+bool-def {{ @eq bool lp:X false }} {{ itp_eq_false lp:X }} :- !.
+bool-def {{ @eq bool lp:X lp:Y }} {{ itp_eq_bool lp:X lp:Y }} :- !.
+bool-def (match C _ [X, Y]) {{ itp_ifb lp:C lp:X lp:Y }}.
+
+% [conj-proofs Ps P D]: P proves D, the conjunction of the statements of Ps.
+pred conj-proofs i:list term, o:term, o:term.
+conj-proofs [P] P D :- !, coq.typecheck P D ok.
+conj-proofs [P|Ps] {{ conj lp:P lp:R }} {{ lp:D /\ lp:DR }} :-
+  coq.typecheck P D ok, conj-proofs Ps R DR.
