@@ -77,7 +77,6 @@ solve-goal (goal Ctx _ G _ _ as Goal) GL :-
 (* [meson tags]: the tags (README, "Tags") are passed to the Elpi tactic as
    strings and, after [budget] or [size], integers (a notation per number
    of integers: [ident_list] cannot hold one). *)
-Ltac meson_close m := intros; m; vm_compute; reflexivity.
 Tactic Notation "meson" ident_list(t) := meson_close ltac:(elpi meson ltac_string_list:(t)).
 Tactic Notation "meson" ident_list(t) integer(n) ident_list(t2) :=
   meson_close ltac:(elpi meson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)).

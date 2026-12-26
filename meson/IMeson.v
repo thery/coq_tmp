@@ -163,10 +163,9 @@ solve-goal (goal Ctx _ G _ _ as Goal) GL :-
 }}.
 
 (* [imeson tags]: the tags of [meson] (Meson.v). *)
-Ltac imeson_close m := intros; m; vm_compute; reflexivity.
-Tactic Notation "imeson" ident_list(t) := imeson_close ltac:(elpi imeson ltac_string_list:(t)).
+Tactic Notation "imeson" ident_list(t) := meson_close ltac:(elpi imeson ltac_string_list:(t)).
 Tactic Notation "imeson" ident_list(t) integer(n) ident_list(t2) :=
-  imeson_close ltac:(elpi imeson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)).
+  meson_close ltac:(elpi imeson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)).
 Tactic Notation "imeson" ident_list(t) integer(n) ident_list(t2) integer(n2) ident_list(t3) :=
-  imeson_close ltac:(elpi imeson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
+  meson_close ltac:(elpi imeson ltac_string_list:(t) ltac_int:(n) ltac_string_list:(t2)
     ltac_int:(n2) ltac_string_list:(t3)).

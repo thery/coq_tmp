@@ -505,3 +505,8 @@ read-fm {{ FOr lp:A lp:B }} (or FA FB) :- read-fm A FA, read-fm B FB.
 read-fm {{ FImp lp:A lp:B }} (imp FA FB) :- read-fm A FA, read-fm B FB.
 
 }}.
+
+(* [meson_close m]: the end of the tactics meson, imeson, imeson_conn:
+   the Elpi tactic [m] applies a soundness theorem to the goal, whose
+   premise, a boolean check equal to [true], is then computed. *)
+Ltac meson_close m := intros; m; vm_compute; reflexivity.
