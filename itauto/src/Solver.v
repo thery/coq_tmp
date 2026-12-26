@@ -140,14 +140,22 @@ Fixpoint lhas T (a : pred T) (s : seq T) :=
 (* A clause with a literal among the units. *)
 Definition satisfied U (c : seq klit) := lhas (assigned U) c.
 
+(* One pass over clause c, one lookup per literal: None when a literal
+   is among the units, else the literals not refuted ([undecided], when
+   each unit is stored at the key of its literal, [reduce_undecided]). *)
+Fixpoint reduce (U : umap) (c : seq klit) : option (seq klit) :=
+  if c is l :: c' then
+    if N.find (var l) U is Some u then if u.1 == l then None else reduce U c'
+    else omap (cons l) (reduce U c')
+  else Some [::].
+
 (* The first clause refuted (None) or reduced to one literal (Some l) by
    the units U, with its dependencies. *)
 Fixpoint find_unit U (cs : seq (seq klit)) : option (option klit * seq klit) :=
   if cs is c :: cs' then
-    if satisfied U c then find_unit U cs' else
-    match undecided U c with
-    | [::] => Some (None, cdeps U c)
-    | [:: l] => Some (Some l, cdeps U c)
+    match reduce U c with
+    | Some [::] => Some (None, cdeps U c)
+    | Some [:: l] => Some (Some l, cdeps U c)
     | _ => find_unit U cs'
     end
   else None.
@@ -182,19 +190,19 @@ Definition is_pos (l : klit) := if l is Pos _ then true else false.
    Formula.v find_split, looks first among the clauses watched on a
    positive literal).  One pass, each test computed only when needed
    (the virtual machine computes both arguments of [&&] and [||]). *)
-Fixpoint split_scan (classic : bool) U (cs : seq (seq klit)) (first : option (seq klit)) :=
+Fixpoint split_scan (classic : bool) U (cs : seq (seq klit)) (first : option (seq klit * seq klit)) :=
   if cs is c :: cs' then
-    if satisfied U c then split_scan classic U cs' first else
-    let u := undecided U c in
-    if (if 1 < size u then if classic then true else all dec_prem u else false) then
-      if lhas is_pos u then Some c
-      else split_scan classic U cs' (if first is None then Some c else first)
+    if reduce U c is Some u then
+      if (if 1 < size u then if classic then true else all dec_prem u else false) then
+        if lhas is_pos u then Some (c, u)
+        else split_scan classic U cs' (if first is None then Some (c, u) else first)
+      else split_scan classic U cs' first
     else split_scan classic U cs' first
   else first.
 
 (* The clause to split on, reduced by the units, with its dependencies. *)
 Definition find_split (classic : bool) U (cs : seq (seq klit)) :=
-  if split_scan classic U cs None is Some c then Some (undecided U c, cdeps U c) else None.
+  if split_scan classic U cs None is Some (c, u) then Some (u, cdeps U c) else None.
 
 (* The goal is among the units: the dependencies of the proof (two
    opposite units are seen when the second one is added, [add]). *)
@@ -540,6 +548,21 @@ Qed.
 (* ------------------------------------------------------------------ *)
 (* One specification per step of the search *)
 
+(* Under valid units, [reduce] gives the literals not refuted. *)
+Lemma reduce_undecided U c u : usem U -> reduce U c = Some u -> u = undecided U c.
+Proof.
+move=> uU; elim: c u => [|l c IH] u /=; first by case=> <-.
+have -> : assigned U (neg l) = if N.find (var l) U is Some v then v.1 == neg l else false.
+  by case: l.
+case E: N.find => [v|] /=; last by case: reduce IH => // r /(_ r erefl) -> [<-].
+case: eqP => // /eqP vl /IH ->; have [vk _] := uU _ _ E.
+by rewrite (var_eq_neg vk vl); case: (l) => i; rewrite /= eqxx.
+Qed.
+
+(* Under valid units, a valid clause holds reduced by [reduce]. *)
+Lemma csem_reduce U c u : usem U -> reduce U c = Some u -> dsem (cdeps U c) -> csem c -> csem u.
+Proof. by move=> uU /(reduce_undecided uU) ->; apply: csem_undecided. Qed.
+
 (* [closed U g]: the units prove the goal under the returned
    dependencies. *)
 Variant closed_spec U g : option (seq klit) -> Prop :=
@@ -565,10 +588,10 @@ Variant find_unit_spec U : option (option klit * seq klit) -> Prop :=
 Lemma find_unitP U cs : {in cs, forall c, csem c} -> find_unit_spec U (find_unit U cs).
 Proof.
 elim: cs => [|c cs IH] /=; first by move=> _; apply: NoUnit.
-case/all_in_cons=> cc /IH {}IH; case: ifP => // _.
-case E: undecided (csem_undecided (U := U) (c := c)) => [|l [|l' c']] reduce //.
-  by apply: FoundConflict => uU /(reduce uU)/(_ cc).
-by apply: FoundUnit => uU /(reduce uU)/(_ cc)/csem1.
+case/all_in_cons=> cc /IH {}IH.
+case E: reduce => [[|l [|l' u]]|] //.
+  by apply: FoundConflict => uU /(csem_reduce uU E)/(_ cc).
+by apply: FoundUnit => uU /(csem_reduce uU E)/(_ cc)/csem1.
 Qed.
 
 (* [find_split cl U cs]: a clause that holds under the returned
@@ -579,28 +602,30 @@ Variant find_split_spec cl U : option (seq klit * seq klit) -> Prop :=
       find_split_spec cl U (Some (c, d))
   | NoSplit : find_split_spec cl U None.
 
-(* The clause found by [split_scan] is [first], or a clause of cs whose
-   literals left are decidable unless the goal is False. *)
-Lemma split_scanP cl U cs first c : split_scan dm cl U cs first = Some c ->
-  Some c = first \/ c \in cs /\ cl || all (dec_prem dm) (undecided U c).
+(* The clause found by [split_scan] is [first], or a clause c of cs
+   reduced to u, whose literals are decidable unless the goal is False. *)
+Lemma split_scanP cl U cs first c u : split_scan dm cl U cs first = Some (c, u) ->
+  Some (c, u) = first \/ [/\ c \in cs, reduce U c = Some u & cl || all (dec_prem dm) u].
 Proof.
 elim: cs first => [|c' cs IH] first /=; first by left.
-case: ifP => _; first by case/IH => [->|[cs_c ?]]; [left | right; rewrite inE cs_c orbT].
-case: ifP => [dec|_]; last by case/IH => [->|[cs_c ?]]; [left | right; rewrite inE cs_c orbT].
-have dec' : cl || all (dec_prem dm) (undecided U c').
-  by move: dec; case: ltnP => // _; case: cl.
-case: ifP => _; first by case=> <-; right; rewrite mem_head.
-case/IH => [|[cs_c ?]]; last by right; rewrite inE cs_c orbT.
-by case: first => [f ->|[->]]; [left | right; rewrite mem_head].
+have sub P : Some (c, u) = first \/ [/\ c \in cs, reduce U c = Some u & P] ->
+    Some (c, u) = first \/ [/\ c \in c' :: cs, reduce U c = Some u & P].
+  by case=> [->|[cs_c ? ?]]; [left | right; rewrite inE cs_c orbT].
+case Ec: reduce => [u'|]; last by move/IH/sub.
+case: ifP => [dec|_]; last by move/IH/sub.
+have dec' : cl || all (dec_prem dm) u' by move: dec; case: ltnP => // _; case: cl.
+case: ifP => _; first by case=> <- <-; right; rewrite mem_head.
+move/IH; case=> [|[cs_c ? ?]]; last by right; rewrite inE cs_c orbT.
+by clear sub; case: first => [f ->|[-> ->]]; [left | right; rewrite mem_head].
 Qed.
 
 (* On valid clauses, [find_split cl U cs] satisfies [find_split_spec]. *)
 Lemma find_splitP cl U cs : {in cs, forall c, csem c} ->
   find_split_spec cl U (find_split dm cl U cs).
 Proof.
-move=> csP; rewrite /find_split; case E: split_scan => [c|]; last exact: NoSplit.
-have [//|[cs_c dec]] := split_scanP E.
-by apply: Split dec => uU dd; apply: csem_undecided uU dd _; apply: csP.
+move=> csP; rewrite /find_split; case E: split_scan => [[c u]|]; last exact: NoSplit.
+have [//|[cs_c Ec dec]] := split_scanP E.
+by apply: Split dec => uU dd; apply: csem_reduce uU Ec dd _; apply: csP.
 Qed.
 
 (* Excluded middle on P, when the goal is False or P is decidable. *)
