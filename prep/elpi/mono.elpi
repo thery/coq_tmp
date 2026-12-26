@@ -144,31 +144,40 @@ mono-open-in [] H _ _ H.
 
 % ---------------------------------------------------------------- symbols
 
-% [mono-types Bs T L0 L]: L is L0 with the symbols of T: the constants
-% (and inductives, constructors) of T applied to their parameters, the
-% types of its binders and of the variables of the context in it; none
-% with a variable of Bs (bound in T), none twice.  The types are not
-% looked into ([seq nat] gives itself, not [nat]); a hole is skipped.
-pred mono-types list term, term, list term -> list term.
-mono-types Bs (prod N A B) L0 L :- !, mono-binder Bs A L0 L1,
-  @pi-decl N A x\ mono-types [x|Bs] (B x) L1 L.
-mono-types Bs (fun N A B) L0 L :- !, mono-binder Bs A L0 L1,
-  @pi-decl N A x\ mono-types [x|Bs] (B x) L1 L.
-mono-types _ T L L :- var T, !.
-mono-types Bs T L0 L :- name T, !,
-  if (std.exists Bs (b\ b == T)) (L = L0) (coq.typecheck T Ty ok, mono-add-type Bs Ty L0 L).
-mono-types Bs (app [H|As]) L0 L :- H = global _, !,
-  coq.typecheck H Ty ok, mono-npars Ty As Ps Rest,
-  (if (Ps = []) (L1 = L0) (mono-add Bs (app [H|Ps]) L0 L1)),
-  std.fold Rest L1 (mono-types Bs) L.
-mono-types Bs (app [H|As]) L0 L :- !, std.fold [H|As] L0 (mono-types Bs) L.
-mono-types _ _ L L.
+% [prep-symbols T L0 L]: L is L0 with the symbols of T, the one walk of the
+% steps mono, equations and facts:
+%   [ps-global Outer S]  a global applied to its parameters (mono-npars: the
+%     arguments on which the types of the next ones depend; the global
+%     alone if it has none): [@cat nat], [@eq_op E], [addn], [true];
+%   [ps-type A]  the type of a binder or of a variable of the context, not a
+%     sort, a product, a proposition or a hole: [seq nat].
+% Outer is tt when the occurrence is outside the parameters and the
+% binder types of T (step mono reads only those: [seq nat] gives itself,
+% not [nat]), ff inside them.  None with a variable bound in T, each once
+% (up to ==), in the reverse order of the walk, a symbol before its
+% arguments; a hole is skipped.  Each step reads its part of the list
+% (prep-symbols-mono, prep-symbols-all).
+data prep-sym.
+symb ps-global : bool -> term -> prep-sym.
+symb ps-type : term -> prep-sym.
 
-% [mono-binder Bs A L0 L]: the binder type A: a type is added, a
-% proposition looked into.
-pred mono-binder list term, term, list term -> list term.
-mono-binder Bs A L0 L :- prep-is-prop A, !, mono-types Bs A L0 L.
-mono-binder Bs A L0 L :- mono-add-type Bs A L0 L.
+pred prep-symbols term, list prep-sym -> list prep-sym.
+prep-symbols T L0 L :- ps-walk tt T L0 L.
+
+pred ps-walk bool, term, list prep-sym -> list prep-sym.
+ps-walk O (prod N A B) L0 L :- !, ps-binder O A L0 L1,
+  @pi-decl N A x\ ps-bound x ==> ps-walk O (B x) L1 L.
+ps-walk O (fun N A B) L0 L :- !, ps-binder O A L0 L1,
+  @pi-decl N A x\ ps-bound x ==> ps-walk O (B x) L1 L.
+ps-walk _ T L L :- var T, !.
+ps-walk tt T L0 L :- name T, !,
+  if (ps-bound T) (L = L0) (coq.typecheck T Ty ok, ps-add-type Ty L0 L).
+ps-walk O (app [H|As]) L0 L :- H = global _, !,
+  coq.typecheck H Ty ok, mono-npars Ty As Ps Rest, coq.mk-app H Ps S,
+  ps-add (ps-global O S) L0 L1, std.fold Ps L1 (ps-walk ff) L2, std.fold Rest L2 (ps-walk O) L.
+ps-walk O (app As) L0 L :- !, std.fold As L0 (ps-walk O) L.
+ps-walk O (global _ as G) L0 L :- !, ps-add (ps-global O G) L0 L.
+ps-walk _ _ L L.
 
 % [mono-npars Ty As Ps Rest]: Ps the first arguments of As that are
 % parameters of a head of type Ty (a sort, or used in the types of the
@@ -179,17 +188,44 @@ mono-npars Ty [A|As] [A|Ps] Rest :- not (var Ty), coq.reduction.lazy.whd Ty (pro
   prep-mono-param? T B, !, mono-npars (B A) As Ps Rest.
 mono-npars _ As [] As.
 
-% [mono-add-type Bs T L0 L]: L0 with the type T, unless T is a sort, a
-% product, a proposition (the type of a hypothesis) or a hole.
-pred mono-add-type list term, term, list term -> list term.
-mono-add-type _ T L L :- var T, !.
-mono-add-type _ T L L :- prep-is-prop T, !.
-mono-add-type _ T L L :- (coq.reduction.lazy.whd T (sort _) ; coq.reduction.lazy.whd T (prod _ _ _)), !.
-mono-add-type Bs T L0 L :- mono-add Bs T L0 L.
+% [ps-binder O A L0 L]: the binder type A: a proposition is a premise,
+% walked as the rest; a type is a symbol, its inside walked with ff.
+pred ps-binder bool, term, list prep-sym -> list prep-sym.
+ps-binder O A L0 L :- prep-is-prop A, !, ps-walk O A L0 L.
+ps-binder O A L0 L :- (if (O = tt) (ps-add-type A L0 L1) (L1 = L0)), ps-walk ff A L1 L.
 
-pred mono-add list term, term, list term -> list term.
-mono-add Bs T L L :- (std.exists Bs (b\ occurs b T) ; std.exists L (x\ x == T)), !.
-mono-add _ T L [T|L].
+% [ps-bound X]: X is a variable bound in the term walked.
+pred ps-bound o:term.
+
+pred ps-add-type term, list prep-sym -> list prep-sym.
+ps-add-type T L L :- var T, !.
+ps-add-type T L L :- prep-is-prop T, !.
+ps-add-type T L L :- (coq.reduction.lazy.whd T (sort _) ; coq.reduction.lazy.whd T (prod _ _ _)), !.
+ps-add-type T L0 L :- ps-add (ps-type T) L0 L.
+
+pred ps-add prep-sym, list prep-sym -> list prep-sym.
+ps-add X L L :- ps-bound B, occurs B X, !.
+ps-add X L L :- std.exists L (y\ y == X), !.
+ps-add X L [X|L].
+
+% [prep-symbols-mono L Ts]: the terms of the symbols of L read by step
+% mono: the types and the outer globals with parameters; [prep-symbols-all
+% L Ts]: the globals with or without parameters, inner and outer.  Each
+% term once, in the order of L.
+pred prep-symbols-mono list prep-sym -> list term.
+prep-symbols-mono L Ts :- std.map-filter L ps-mono-term Ts0, ps-undup Ts0 Ts.
+
+pred ps-mono-term prep-sym -> term.
+ps-mono-term (ps-type T) T.
+ps-mono-term (ps-global tt S) S :- S = app _.
+
+pred prep-symbols-all list prep-sym -> list term.
+prep-symbols-all L Ts :- std.map-filter L (x\ t\ x = ps-global _ t) Ts0, ps-undup Ts0 Ts.
+
+% [ps-undup Ts Us]: Us is Ts with each term at its last place only (the
+% place of its first occurrence in the walk).
+pred ps-undup list term -> list term.
+ps-undup Ts Us :- mono-undup {std.rev Ts} [] Us0, std.rev Us0 Us.
 
 % ------------------------------------------------------------- instances
 
@@ -210,7 +246,8 @@ mono-instances Gs H S Is :- mono-explore Gs H S [] 0 [] Is0, mono-undup {std.rev
 pred mono-replay term, term, list (pair int term) -> term, list term.
 mono-replay H S Plan HX Pats :-
   mono-open H S HX, coq.typecheck HX SX ok,
-  mono-types [] SX [] Ts, std.filter Ts mono-pattern? Pats,
+  prep-symbols-mono {prep-symbols SX []} Ts,
+  std.filter Ts mono-pattern? Pats,
   std.forall Plan (mono-unify Pats).
 
 pred mono-pattern? term.
@@ -264,9 +301,9 @@ prep-mono Goal Hs Hs1 Ms :-
   std.filter Fs mono-poly-fact? Poly,
   if (Poly = []) (Hs1 = Hs, Ms = []) (
     std.filter Fs mono-mono-fact? Mono,
-    std.fold Mono {mono-types [] Goal []} mono-fact-types Gs,
+    std.fold Mono {prep-symbols Goal []} mono-fact-symbols GL,
     prep-mono-rounds K, prep-mono-max Max,
-    mono-rounds K Max Poly Gs [] Insts,
+    mono-rounds K Max Poly GL [] Insts,
     std.map Fs (mono-replace Insts) Hss, std.flatten Hss Hs1,
     std.filter Poly (mono-missing Insts) MFs,
     std.map MFs fst Ms).
@@ -281,16 +318,18 @@ mono-poly-fact? (pr _ S) :- mono-poly? S.
 pred mono-mono-fact? pair term term.
 mono-mono-fact? (pr _ S) :- not (mono-poly? S).
 
-pred mono-fact-types pair term term, list term -> list term.
-mono-fact-types (pr _ S) L0 L :- mono-types [] S L0 L.
+pred mono-fact-symbols pair term term, list prep-sym -> list prep-sym.
+mono-fact-symbols (pr _ S) L0 L :- prep-symbols S L0 L.
 
-% [mono-rounds K Max Poly Gs Is0 Is]: Is is Is0 with the instances of the
+% [mono-rounds K Max Poly GL Is0 Is]: Is is Is0 with the instances of the
 % facts Poly found in at most K rounds (at most Max in all), each round on
-% the ground symbols Gs and those of the instances of the rounds before;
+% the ground symbols of GL (prep-symbols) and those of the instances of
+% the rounds before;
 % an instance is a pair (fact, instance).
-pred mono-rounds int, int, list (pair term term), list term, list (pair term term) -> list (pair term term).
+pred mono-rounds int, int, list (pair term term), list prep-sym, list (pair term term) -> list (pair term term).
 mono-rounds 0 _ _ _ Is Is :- !.
-mono-rounds K Max Poly Gs Is0 Is :-
+mono-rounds K Max Poly GL Is0 Is :-
+  prep-symbols-mono GL Gs,
   std.map Poly (mono-fact-instances Gs) Iss,
   std.flatten Iss New0,
   std.filter New0 (mono-new Is0) New1,
@@ -298,8 +337,8 @@ mono-rounds K Max Poly Gs Is0 Is :-
   if (New = []) (Is = Is0) (
     std.append Is0 New Is1,
     std.map New snd NewHs, std.map NewHs mono-fact NewFs,
-    std.fold NewFs Gs mono-fact-types Gs1,
-    K1 is K - 1, mono-rounds K1 Max Poly Gs1 Is1 Is).
+    std.fold NewFs GL mono-fact-symbols GL1,
+    K1 is K - 1, mono-rounds K1 Max Poly GL1 Is1 Is).
 
 % [mono-fact-instances Gs F Is]: Is the pairs (H, I), I an instance of
 % the fact F = (H, its statement).

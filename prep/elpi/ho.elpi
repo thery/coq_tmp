@@ -23,10 +23,12 @@
 %     formulas unfolded (below).
 %   [prep-apps Fs Fs1]  the formulas Fs1 are Fs with the applications of
 %     variables written with the explicit application prep_app (below).
-%   [prep-helpers Goal As Hs]  the helper facts (pairs proof, statement)
-%     of the problem of goal Goal and statements As (table prep-helper).
-%   [prep-def-eqs Goal As Hs]  the equations of the definitions of the
-%     symbols of the problem (pairs proof, statement).
+%   [prep-problem-symbols Goal As Ts]  the symbols of the problem of goal
+%     Goal and statements As (prep-symbols, prep/elpi/mono.elpi).
+%   [prep-helpers Ts Hs]  the helper facts (pairs proof, statement) of
+%     the symbols Ts (table prep-helper).
+%   [prep-def-eqs Ts Hs]  the equations of the definitions of the
+%     symbols Ts (pairs proof, statement).
 % The steps of [prep-problems] (prep-steps), each followed by its hooks
 % (prep/elpi/hooks.elpi): unfold (1 on the goal and the monomorphic
 % facts), equations (4 on them), mono (the monomorphisation of the facts,
@@ -114,7 +116,8 @@ prep-step _ "unfold" (prep-pb G Fs) (prep-pb G1 Fs1) :-
 % facts are monomorphic facts for the monomorphisation.
 prep-step _ "equations" (prep-pb G Fs) (prep-pb G Fs1) :-
   std.map-filter Fs (f\ s\ sigma S\ f = prep-fact _ _ S, not (mono-poly? S), s = S) MSs,
-  prep-def-eqs G MSs Defs, std.map Defs (ho-fact equation) DFs,
+  prep-problem-symbols G MSs Ts, prep-def-eqs Ts Defs,
+  std.map Defs (ho-fact equation) DFs,
   std.append Fs DFs Fs1.
 % 3: the facts with type parameters replaced by their instances; a fact
 % given back as it is keeps its origin and statement.
@@ -125,7 +128,7 @@ prep-step Who "mono" (prep-pb G Fs) (prep-pb G Fs1) :-
 % 4: the helper facts and the equations of the new symbols.
 prep-step _ "facts" (prep-pb G Fs) (prep-pb G Fs1) :-
   std.map Fs (f\ s\ f = prep-fact _ _ s) As,
-  prep-helpers G As Hels, prep-def-eqs G As Defs,
+  prep-problem-symbols G As Ts, prep-helpers Ts Hels, prep-def-eqs Ts Defs,
   std.map Hels (ho-fact helper) HFs, std.map Defs (ho-fact equation) EFs0,
   std.filter EFs0 (e\ not (std.exists Fs (ho-same-equation e))) EFs,
   std.flatten [Fs, HFs, EFs] Fs1.
@@ -232,44 +235,25 @@ ho-connective I :- global (indt I) = {{ @eq }}.
 
 % ---------------------------------------------------- 2. helper facts
 
-% [prep-helpers Goal As Hs]: the helper facts (pairs proof, statement) of
-% the symbols of the goal Goal and of the statements As: the instances of
+% [prep-helpers Ts Hs]: the helper facts (pairs proof, statement) of the
+% symbols Ts of a problem (prep-problem-symbols): the instances of
 % the table prep-helper (prep/elpi/hooks.elpi, filled by the profiles) at
 % the symbols of the problem, in the order of the table, each proof once
 % (up to conversion); the statement of a proof is its type.
-pred prep-helpers term, list term -> list (pair term term).
-prep-helpers Goal As [] :- ho-nothing-to-add [Goal|As], !.
-prep-helpers Goal As Hs :-
-  std.fold [Goal|As] [] ho-subterms Ts,
+pred prep-helpers list term -> list (pair term term).
+prep-helpers Ts Hs :-
   std.findall (prep-helper _ _) Table,
   std.map Table (ho-table-helpers Ts) Pss, std.flatten Pss Ps0,
   ho-undup Ps0 [] Ps,
   std.map Ps (p\ h\ sigma S\ coq.typecheck p S ok, h = pr p S) Hs.
 
-% [ho-subterms T L0 L]: L is L0 with the symbols of T: its globals, and
-% its constants applied to their parameters (the symbols of
-% prep/elpi/mono.elpi: [@eq_op E]), none with a bound variable, each once
-% (up to ==).  Not all the subterms: a large goal has too many.
-pred ho-subterms term, list term -> list term.
-ho-subterms (prod N T B) L0 L :- !, ho-subterms T L0 L1,
-  @pi-decl N T x\ ho-closed x ==> ho-subterms (B x) L1 L.
-ho-subterms (fun N T B) L0 L :- !, ho-subterms T L0 L1,
-  @pi-decl N T x\ ho-closed x ==> ho-subterms (B x) L1 L.
-ho-subterms (app [H|As]) L0 L :- H = global _, !,
-  coq.typecheck H Ty ok, mono-npars Ty As Ps _,
-  std.fold As L0 ho-subterms L1,
-  if (Ps = []) (ho-add H L1 L) (ho-add (app [H|Ps]) L1 L).
-ho-subterms (app As) L0 L :- !, std.fold As L0 ho-subterms L.
-ho-subterms (global _ as A) L0 L :- !, ho-add A L0 L.
-ho-subterms _ L L.
-
-% [ho-closed X]: X is a variable bound in the term looked at.
-pred ho-closed o:term.
-
-pred ho-add term, list term -> list term.
-ho-add A L L :- ho-closed X, occurs X A, !.
-ho-add A L L :- std.exists L (x\ x == A), !.
-ho-add A L [A|L].
+% [prep-problem-symbols Goal As Ts]: Ts the globals of the goal Goal and
+% of the statements As, with or without parameters (prep-symbols-all);
+% none when ho-nothing-to-add.
+pred prep-problem-symbols term, list term -> list term.
+prep-problem-symbols Goal As [] :- ho-nothing-to-add [Goal|As], !.
+prep-problem-symbols Goal As Ts :-
+  std.fold [Goal|As] [] prep-symbols L, prep-symbols-all L Ts.
 
 % [ho-table-helpers Ts C Ps]: Ps the proofs given by the clause C
 % (prep-helper Sym P) of the table at the symbols Ts, in the reverse
@@ -369,13 +353,11 @@ ho-mk-apps F _ As R :- coq.mk-app F As R.
 % and of the projections of the structures ([eq_op]) are not made (the
 % unfolding gives no first-order term).
 
-% [prep-def-eqs Goal As Hs]: the equations (pairs proof, statement) of
-% the symbols of Goal and of the statements As.
-pred prep-def-eqs term, list term -> list (pair term term).
-prep-def-eqs Goal As [] :- ho-nothing-to-add [Goal|As], !.
-prep-def-eqs Goal As Hs :-
-  std.fold [Goal|As] [] ho-syms Syms0,
-  std.filter Syms0 ho-def-sym? Syms,
+% [prep-def-eqs Ts Hs]: the equations (pairs proof, statement) of the
+% symbols Ts of a problem (prep-problem-symbols).
+pred prep-def-eqs list term -> list (pair term term).
+prep-def-eqs Ts Hs :-
+  std.filter Ts ho-def-sym? Syms,
   std.map Syms ho-sym-eqs Hss, std.flatten Hss Hs.
 
 % [ho-def-sym? S]: S is a constant applied to its parameters (or alone),
@@ -502,19 +484,6 @@ ho-unfold1 L W :- coq.safe-dest-app L (global (const C)) As,
 pred ho-flat term -> term.
 ho-flat T R :-
   (pi L As R1 L1\ copy (app [app L|As]) R1 :- !, std.append L As L1, copy (app L1) R1) => copy T R.
-
-% [ho-syms T L0 L]: L is L0 with the constants of T applied to their
-% parameters (prep/elpi/mono.elpi's mono-npars), with or without parameters,
-% none with a bound variable.
-pred ho-syms term, list term -> list term.
-ho-syms (prod N T B) L0 L :- !, ho-syms T L0 L1, @pi-decl N T x\ ho-closed x ==> ho-syms (B x) L1 L.
-ho-syms (fun N T B) L0 L :- !, ho-syms T L0 L1, @pi-decl N T x\ ho-closed x ==> ho-syms (B x) L1 L.
-ho-syms (app [H|As]) L0 L :- H = global (const C), not (ho-section-variable C), !,
-  coq.typecheck H Ty ok, mono-npars Ty As Ps _, coq.mk-app H Ps S,
-  ho-add S L0 L1, std.fold As L1 ho-syms L.
-ho-syms (app As) L0 L :- !, std.fold As L0 ho-syms L.
-ho-syms (global (const C) as S) L0 L :- not (ho-section-variable C), !, ho-add S L0 L.
-ho-syms _ L L.
 
 % [ho-const-body C Bo]: Bo is the body of the constant C (not a variable
 % of a section, which has none).

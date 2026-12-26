@@ -20,6 +20,15 @@ its section 6).  Done so far:
   the helper facts of the booleans are now the table `prep-helper` of the
   mathcomp profile ([profiles/PrepMathcomp.v](profiles/PrepMathcomp.v)),
   their statements computed (the types of the lemmas).
+- **M3**: one walk of the formulas, `prep-symbols`
+  ([elpi/mono.elpi](elpi/mono.elpi)), gives the symbols of the steps
+  mono, equations and facts (it replaces three walks: `mono-types`,
+  `ho-syms`, `ho-subterms`); the step facts walks the problem once for
+  its helper facts and its equations.  Checked: the three old walks and
+  the new one gave the same lists on every lemma of the open and dev
+  sets before the old ones were removed.
+- **M4** (facts with their origins, slices by origin) came with M2: the
+  hooks need the problem with its origins.
 
 ## Layout and build
 

@@ -86,3 +86,25 @@ order of the old hand-written lists.
   Repeated three times each, interleaved (m2/dev-nano-stop-repeat.txt):
   M2 is 1 to 9% slower on them (mean +0.01 to +0.16 s on 1.6 to 2.0 s),
   under the 15% threshold.
+
+## M3: one symbol walk
+
+Before the old walks were removed, a check build computed both the old
+lists (mono-types, ho-syms, ho-subterms) and the new one (prep-symbols)
+at every use (ground symbols and patterns of the monomorphisation,
+symbols of the equations, helper facts) and stopped with an error if
+they differed: no lemma of the open set (three tactics) or of the dev
+set (three tactics) stopped, and the results were the same.  Then, with
+the old walks removed (results in m3/):
+
+- Same result, steps, atoms and nodes for every lemma of every set;
+  NanoDev.v compiles.
+- CPU totals (base / M3): open set nano 175.4 / 177.9 s, nanoi_kripke
+  148.6 / 153.6 s, nanoi stop 204.3 / 207.8 s; dev set nano stop 62.4 /
+  66.0 s, nano full 102.4 / 106.8 s, nanoi stop 209.8 / 211.0 s,
+  nanoi_kripke 119 / 119 s wall; NanoDev.v 77.3 / 77.8 s.  The dev
+  lemmas flagged over 15% in stop mode are four of the five measured
+  again for M2 (1 to 9% there).
+- ILTP AGT002+2 with nanoi_kripke (rocqfo.sh, CPU 4): base 33.76 s,
+  1355 MB; M3 33.63 s, 1318 MB (agt002-nanoi_kripke.txt).  (nanoi is not
+  run: its rebuild dominates.)
