@@ -11,10 +11,10 @@ term, CPU seconds.
 
 **Stop mode** (`EVAL_STOP=1`): the lemma stops right after the prover
 reports its proof (steps and sizes printed), before the proof term is
-checked; result `searched`.  It is used for nanoi everywhere, and for the
-dev set of nano: their time is spent in the check of the rebuilt proof
-at Qed (the slow Qed of the sort table, being fixed on another branch),
-not in the preprocessor or the search.  Steps and sizes are
+checked; result `searched`.  It is used for nanoi, whose time is spent
+in the check of its rebuilt proofs at Qed (the slow Qed of the sort
+table, being fixed on another branch), not in the preprocessor or the
+search; the dev set of nano is run both ways.  Steps and sizes are
 deterministic, so the stop mode decides "same problem, same proof found".
 It does not check that the proof term is accepted.
 
@@ -24,15 +24,17 @@ It does not check that the proof term is accepted.
 | open set, nanoi_kripke | nanoi_kripke.txt | 14, 24, 10 | 127 s |
 | open set, nanoi (stop) | nanoi-stop.txt | 14 searched, 24 failed, 10 errors | 186 s |
 | dev set PrepDev.v (35), nano (stop) | dev-nano-stop.txt | 34 searched, 1 not | 64 s |
-| dev set, nano (full) | dev-nano-full.txt | 34 proved, 1 not | 4326 s |
+| dev set, nano (full) | dev-nano-full.txt | 34 proved, 1 not | 105 s |
 | dev set, nanoi_kripke | dev-nanoi_kripke.txt | 7 proved, 28 not | 119 s |
 | dev set, nanoi (stop) | dev-nanoi-stop.txt | 7 searched, 28 not | 213 s |
 | NanoDev.v (42), compiled | nanodev.txt | compiles | 77 s CPU |
 
-The full dev run of nano took 72 min, more than the 1 h limit; in stop
-mode no lemma of it takes more than 6.3 s CPU, so the time is the Qed.
-It is not run again until the Qed fix is in.  nanoi is not run in full
-(same reason); nanoi-sample-cpu5.txt is a timing of four lemmas (CPU 5,
+A first full dev run of nano (old runner, no per-lemma time) took 72 min
+wall, 16:21 to 17:33; run again with per-lemma CPU it takes 105 s wall
+(no lemma over 6.2 s CPU, same results), as the Qed investigation found
+(88 s).  The 72 min were not computation; their cause is not measured
+(the old runner recorded no CPU time).  nanoi is not run in full (its
+rebuilt proofs are slow at Qed); nanoi-sample-cpu5.txt is a timing of four lemmas (CPU 5,
 shared with another job): rotr_cycle 514 s CPU, ltn_pmod 71 s, mul1m 8
 s, size_merge 7 s.
 
