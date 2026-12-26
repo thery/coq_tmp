@@ -178,7 +178,8 @@ function makeBox(div) {
 // at the ends); then a line saying what running it shows, and the problem,
 // once: one box with its query (it can be edited) and a Run button, and one
 // answer area, empty until Run: nothing runs by itself. Each entry of the
-// list is the problem's number, name and formula (the part that changes
+// list is the problem's number and name, then on its own indented line its
+// formula (the part that changes
 // from one query to the next), in full: the list is built here, its entries
 // wrap (a <select> would cut a long formula). Run computes the answer in the
 // browser: the values of the variables (but Formula, already in the list's
@@ -215,18 +216,19 @@ function makeGallery(div, data) {
   const res = h('div', { class: 'gres' });
   const cur = h('div', { class: 'gitem' }, ta, h('div', { class: 'bar' }, run, stop), exp, res);
   let at = 0, edited = null;   // edited: the run of a changed query, shown in the answer area
-  // the text of the entry of problem IT: its mark (running, ✓, ✗), number, name, formula; a red one its native time
+  // the entry of problem IT: on a first line its mark (running, ✓, ✗), number and name (a red one
+  // its native time), and below it, indented, its formula in full
   const entry = it => {
     const s = it.result?.state;
-    return `${it.running ? '(running) ' : s === 'correct' ? '✓ ' : s ? '✗ ' : ''}${it.i + 1}. ${it.p.name}: ${it.p.formula}` +
-      (it.red ? ` (${nativeText(it.p.native)})` : '');
+    return [h('span', { class: 'gname' }, `${it.running ? '(running) ' : s === 'correct' ? '✓ ' : s ? '✗ ' : ''}${it.i + 1}. ${it.p.name}` +
+      (it.red ? ` (${nativeText(it.p.native)})` : '')), h('span', { class: 'gform' }, it.p.formula)];
   };
   function label(it) {
     const s = it.result?.state;
     it.opt.dataset.state = it.running ? 'running' : s || '';
     it.opt.className = 'gopt' + (it.red ? ' red' : '') + (s === 'correct' ? ' pass' : s ? ' fail' : '') + (it.i === at ? ' cur' : '');
     it.opt.setAttribute('aria-selected', String(it.i === at));
-    it.opt.textContent = entry(it);
+    it.opt.replaceChildren(...entry(it));
   }
   const open = o => { list.hidden = !o; sel.setAttribute('aria-expanded', String(o)); if (o) items[at].opt.scrollIntoView({ block: 'nearest' }); };
   // the answer of the gallery's query R (live or recorded) as nodes: the values, then the mark
