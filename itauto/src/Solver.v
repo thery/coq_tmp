@@ -186,23 +186,27 @@ Definition is_pos (l : klit) := if l is Pos _ then true else false.
 (* The clause to split on: the first open clause with two literals left
    or more, whose negative literals are decidable unless the goal is
    False (classic); among them the first one with a positive literal
-   left, else the first one [first] (itauto,
-   Formula.v find_split, looks first among the clauses watched on a
-   positive literal).  One pass, each test computed only when needed
+   left, else the first one [first] (itauto, Formula.v find_split, looks
+   first among the clauses watched on a positive literal); the clauses not satisfied are kept, in order, in
+   [kept] then returned.  One pass, each test computed only when needed
    (the virtual machine computes both arguments of [&&] and [||]). *)
-Fixpoint split_scan (classic : bool) U (cs : seq (seq klit)) (first : option (seq klit * seq klit)) :=
+Fixpoint split_scan (classic : bool) U (cs kept : seq (seq klit))
+    (first : option (seq klit * seq klit)) :=
   if cs is c :: cs' then
     if reduce U c is Some u then
       if (if 1 < size u then if classic then true else all dec_prem u else false) then
-        if lhas is_pos u then Some (c, u)
-        else split_scan classic U cs' (if first is None then Some (c, u) else first)
-      else split_scan classic U cs' first
-    else split_scan classic U cs' first
-  else first.
+        if lhas is_pos u then (Some (c, u), catrev kept cs)
+        else split_scan classic U cs' (c :: kept) (if first is None then Some (c, u) else first)
+      else split_scan classic U cs' (c :: kept) first
+    else split_scan classic U cs' kept first
+  else (first, catrev kept [::]).
 
-(* The clause to split on, reduced by the units, with its dependencies. *)
+(* The clause to split on, reduced by the units, with its dependencies;
+   and the clauses of cs not satisfied by the units (the only ones the
+   branches need to look at for their splits). *)
 Definition find_split (classic : bool) U (cs : seq (seq klit)) :=
-  if split_scan classic U cs None is Some (c, u) then Some (u, cdeps U c) else None.
+  let: (sp, cs') := split_scan classic U cs [::] None in
+  (if sp is Some (c, u) then Some (u, cdeps U c) else None, cs').
 
 (* The goal is among the units: the dependencies of the proof (two
    opposite units are seen when the second one is added, [add]). *)
@@ -249,10 +253,10 @@ Fixpoint try_branches (pr : klit -> kresult) (c acc : seq klit) : kresult :=
    units, its conclusion the goal; on success, the dependencies that are
    not premises of i. *)
 Definition prove_arrow
-    (pr : seq key -> umap -> seq klit -> seq klit -> bool -> option key -> kresult)
-    (arr : seq key) U L i : option (seq klit) :=
+    (pr : seq key -> umap -> seq klit -> seq klit -> bool -> seq (seq klit) -> option key -> kresult)
+    (arr : seq key) U L S i : option (seq klit) :=
   let: (hs, g') := intro_lits i in
-  if push_all [seq (h, [:: h]) | h <- hs] U (fun U' => pr (rem i arr) U' (hs ++ L) hs false g') is Valid d
+  if push_all [seq (h, [:: h]) | h <- hs] U (fun U' => pr (rem i arr) U' (hs ++ L) hs false S g') is Valid d
   then Some [seq k <- d | k \notin hs] else None.
 
 (* The kept implications not yet proved, in order: [sub i] tries to prove
@@ -277,23 +281,24 @@ Definition cands (Q : seq klit) (full : bool) :=
   if Q is l :: _ then occ_of O (neg l) else if full then cs else [::].
 
 (* The search: units U (their literals L, for [leaf]; the units Q whose
-   consequences are pending; full at the start), goal g (None: False),
-   kept implications arr. *)
+   consequences are pending; full at the start), clauses S to split on (a
+   part of cs), goal g (None: False), kept implications arr. *)
 Fixpoint prove n (arr : seq key) (U : umap) (L Q : seq klit) (full : bool)
-    (g : option key) : kresult :=
+    (S : seq (seq klit)) (g : option key) : kresult :=
   if n is n'.+1 then
     if closed U g is Some d then Valid d else
     match find_unit U (cands Q full) with
     | Some (None, d) => Valid d
-    | Some (Some l, d) => push l d U (fun U' => prove n' arr U' (l :: L) (l :: Q) full g)
+    | Some (Some l, d) => push l d U (fun U' => prove n' arr U' (l :: L) (l :: Q) full S g)
     | None =>
-      if Q is _ :: Q' then prove n' arr U L Q' full g else
-      match find_split (g == None) U cs with
+      if Q is _ :: Q' then prove n' arr U L Q' full S g else
+      let: (sp, S') := find_split (g == None) U S in
+      match sp with
       | Some (c, d) =>
-        try_branches (fun l => push l [:: l] U (fun U' => prove n' arr U' (l :: L) [:: l] false g)) c d
+        try_branches (fun l => push l [:: l] U (fun U' => prove n' arr U' (l :: L) [:: l] false S' g)) c d
       | None =>
-        try_arrows (prove_arrow (prove n') arr U L)
-          (fun i d => push (Pos i) d U (fun U' => prove n' arr U' (Pos i :: L) [:: Pos i] false g))
+        try_arrows (prove_arrow (prove n') arr U L S')
+          (fun i d => push (Pos i) d U (fun U' => prove n' arr U' (Pos i :: L) [:: Pos i] false S' g))
           (Stuck (leaf cs U L g)) U arr
       end
     end
@@ -315,7 +320,7 @@ Definition solve_keys (t : seq node) (g : nat) : kresult :=
     let todo := hs ++ (if g' is Some r then [:: Neg r] else [::]) in
     let: (cs, arr) := clausify nm dm (g' == None) (size todo + (csize t).*2) [::] todo [::] [::] in
     push_all [seq (h, [::]) | h <- hs] (N.empty ulit)
-      (fun U => prove nm dm cs (occs cs) (4 * size t).+1 arr U hs hs true g')
+      (fun U => prove nm dm cs (occs cs) (4 * size t).+1 arr U hs hs true cs g')
   else OutOfFuel.
 
 (* The solver on node g of table t, with the result on node numbers. *)
@@ -610,10 +615,10 @@ Variant find_split_spec cl U : option (seq klit * seq klit) -> Prop :=
 
 (* The clause found by [split_scan] is [first], or a clause c of cs
    reduced to u, whose literals are decidable unless the goal is False. *)
-Lemma split_scanP cl U cs first c u : split_scan dm cl U cs first = Some (c, u) ->
+Lemma split_scanP cl U cs kept first c u : (split_scan dm cl U cs kept first).1 = Some (c, u) ->
   Some (c, u) = first \/ [/\ c \in cs, reduce U c = Some u & cl || all (dec_prem dm) u].
 Proof.
-elim: cs first => [|c' cs IH] first /=; first by left.
+elim: cs kept first => [|c' cs IH] kept first /=; first by left.
 have sub P : Some (c, u) = first \/ [/\ c \in cs, reduce U c = Some u & P] ->
     Some (c, u) = first \/ [/\ c \in c' :: cs, reduce U c = Some u & P].
   by case=> [->|[cs_c ? ?]]; [left | right; rewrite inE cs_c orbT].
@@ -625,13 +630,38 @@ move/IH; case=> [|[cs_c ? ?]]; last by right; rewrite inE cs_c orbT.
 by clear sub; case: first => [f ->|[-> ->]]; [left | right; rewrite mem_head].
 Qed.
 
+(* The clauses kept by [split_scan] are among cs and [kept]. *)
+Lemma split_scan_sub cl U cs kept first :
+  {subset (split_scan dm cl U cs kept first).2 <= kept ++ cs}.
+Proof.
+elim: cs kept first => [|c' cs IH] kept first /= c.
+  by rewrite catrevE !cats0 mem_rev.
+have sub1 : c \in kept ++ cs -> c \in kept ++ c' :: cs.
+  by rewrite !mem_cat inE => /orP[->|->]; rewrite ?orbT.
+have sub2 : c \in (c' :: kept) ++ cs -> c \in kept ++ c' :: cs.
+  by rewrite mem_cat inE -orbA => /orP[/eqP->|]; rewrite mem_cat inE ?eqxx ?orbT // => /orP[]->; rewrite ?orbT.
+case: reduce => [u|]; last by move/IH.
+case: ifP => _; last by move/IH.
+case: ifP => _; last by move/IH.
+by rewrite /= catrevE !mem_cat mem_rev.
+Qed.
+
 (* On valid clauses, [find_split cl U cs] satisfies [find_split_spec]. *)
 Lemma find_splitP cl U cs : {in cs, forall c, csem c} ->
-  find_split_spec cl U (find_split dm cl U cs).
+  find_split_spec cl U (find_split dm cl U cs).1.
 Proof.
-move=> csP; rewrite /find_split; case E: split_scan => [[c u]|]; last exact: NoSplit.
-have [//|[cs_c Ec dec]] := split_scanP E.
+move=> csP; rewrite /find_split.
+have := @split_scanP cl U cs [::] None.
+case: split_scan => [[[c u]|] cs'] /= scP; last exact: NoSplit.
+have [//|[cs_c Ec dec]] := scP c u erefl.
 by apply: Split dec => uU dd; apply: csem_reduce uU Ec dd _; apply: csP.
+Qed.
+
+(* The clauses left by [find_split] are among cs. *)
+Lemma find_split_sub cl U cs : {subset (find_split dm cl U cs).2 <= cs}.
+Proof.
+rewrite /find_split => c; have := @split_scan_sub cl U cs [::] None c.
+by case: split_scan.
 Qed.
 
 (* Excluded middle on P, when the goal is False or P is decidable. *)
@@ -682,9 +712,9 @@ Qed.
 
 (* A sub-search with a sound search [pr] proves its implication under
    the returned dependencies. *)
-Lemma prove_arrow_sound pr arr U L i d :
-  (forall a V L' Q f h, usem V -> proves h (pr a V L' Q f h)) ->
-  prove_arrow nm dm pr arr U L i = Some d -> usem U -> dsem d -> p i.
+Lemma prove_arrow_sound pr arr U L S i d :
+  (forall a V L' Q f h, usem V -> proves h (pr a V L' Q f S h)) ->
+  prove_arrow nm dm pr arr U L S i = Some d -> usem U -> dsem d -> p i.
 Proof.
 move=> prP + uU dd; rewrite /prove_arrow => Ea; apply: intro_sound; move: Ea.
 case: intro_lits => hs g' /= Ea dhs.
@@ -780,57 +810,70 @@ Proof. by case: Q => [|l Q] /= c; [case: f => //; apply: csP | move/(occ_ofP OP)
 
 (* The graph of [prove]: one constructor per branch of the code, with
    the facts given by the specification of that step; the recursive
-   branches carry the graph of the search with one less fuel. *)
-Inductive prove_spec :
-    nat -> seq key -> umap -> seq klit -> seq klit -> bool -> option key -> kresult -> Prop :=
-  | ProveFuel arr U L Q f g : prove_spec 0 arr U L Q f g OutOfFuel
-  | ProveClosed n arr U L Q f g d of (usem U -> dsem d -> gsem g) :
-      prove_spec n.+1 arr U L Q f g (Valid d)
-  | ProveConflict n arr U L Q f g d of (usem U -> dsem d -> False) :
-      prove_spec n.+1 arr U L Q f g (Valid d)
-  | ProveUnit n arr U L Q f g l d of (usem U -> dsem d -> lsem l)
-      & (forall a V L' Q' f' h, prove_spec n a V L' Q' f' h (prove nm dm cs O n a V L' Q' f' h)) :
-      prove_spec n.+1 arr U L Q f g
-        (push l d U (fun U' => prove nm dm cs O n arr U' (l :: L) (l :: Q) f g))
-  | ProveDrop n arr U L l Q f g of
-      (forall a V L' Q' f' h, prove_spec n a V L' Q' f' h (prove nm dm cs O n a V L' Q' f' h)) :
-      prove_spec n.+1 arr U L (l :: Q) f g (prove nm dm cs O n arr U L Q f g)
-  | ProveSplit n arr U L f g c d of (usem U -> dsem d -> csem c)
-      & (g == None) || all (dec_prem dm) c
-      & (forall a V L' Q' f' h, prove_spec n a V L' Q' f' h (prove nm dm cs O n a V L' Q' f' h)) :
-      prove_spec n.+1 arr U L [::] f g
+   branches carry the graph of the search with one less fuel, for
+   clauses to split on among cs. *)
+Inductive prove_spec : nat -> seq key -> umap -> seq klit -> seq klit -> bool ->
+    seq (seq klit) -> option key -> kresult -> Prop :=
+  | ProveFuel arr U L Q f S g : prove_spec 0 arr U L Q f S g OutOfFuel
+  | ProveClosed n arr U L Q f S g d of (usem U -> dsem d -> gsem g) :
+      prove_spec n.+1 arr U L Q f S g (Valid d)
+  | ProveConflict n arr U L Q f S g d of (usem U -> dsem d -> False) :
+      prove_spec n.+1 arr U L Q f S g (Valid d)
+  | ProveUnit n arr U L Q f S g l d of (usem U -> dsem d -> lsem l)
+      & (forall a V L' Q' f' S' h, {subset S' <= cs} ->
+           prove_spec n a V L' Q' f' S' h (prove nm dm cs O n a V L' Q' f' S' h)) :
+      prove_spec n.+1 arr U L Q f S g
+        (push l d U (fun U' => prove nm dm cs O n arr U' (l :: L) (l :: Q) f S g))
+  | ProveDrop n arr U L l Q f S g of
+      (forall a V L' Q' f' S' h, {subset S' <= cs} ->
+         prove_spec n a V L' Q' f' S' h (prove nm dm cs O n a V L' Q' f' S' h)) :
+      prove_spec n.+1 arr U L (l :: Q) f S g (prove nm dm cs O n arr U L Q f S g)
+  | ProveSplit n arr U L f S g c d S' of (usem U -> dsem d -> csem c)
+      & (g == None) || all (dec_prem dm) c & {subset S' <= cs}
+      & (forall a V L' Q' f' S' h, {subset S' <= cs} ->
+           prove_spec n a V L' Q' f' S' h (prove nm dm cs O n a V L' Q' f' S' h)) :
+      prove_spec n.+1 arr U L [::] f S g
         (try_branches (fun l =>
-           push l [:: l] U (fun U' => prove nm dm cs O n arr U' (l :: L) [:: l] false g)) c d)
-  | ProveArrows n arr U L f g of
-      (forall a V L' Q' f' h, prove_spec n a V L' Q' f' h (prove nm dm cs O n a V L' Q' f' h)) :
-      prove_spec n.+1 arr U L [::] f g
-        (try_arrows (prove_arrow nm dm (prove nm dm cs O n) arr U L)
-           (fun i d => push (Pos i) d U (fun U' => prove nm dm cs O n arr U' (Pos i :: L) [:: Pos i] false g))
+           push l [:: l] U (fun U' => prove nm dm cs O n arr U' (l :: L) [:: l] false S' g)) c d)
+  | ProveArrows n arr U L f S g S' of {subset S' <= cs}
+      & (forall a V L' Q' f' S' h, {subset S' <= cs} ->
+           prove_spec n a V L' Q' f' S' h (prove nm dm cs O n a V L' Q' f' S' h)) :
+      prove_spec n.+1 arr U L [::] f S g
+        (try_arrows (prove_arrow nm dm (prove nm dm cs O n) arr U L S')
+           (fun i d => push (Pos i) d U
+              (fun U' => prove nm dm cs O n arr U' (Pos i :: L) [:: Pos i] false S' g))
            (Stuck (leaf nm cs U L g)) U arr).
 
 (* The search follows its graph. *)
-Lemma proveP n arr U L Q f g : prove_spec n arr U L Q f g (prove nm dm cs O n arr U L Q f g).
+Lemma proveP n arr U L Q f S g : {subset S <= cs} ->
+  prove_spec n arr U L Q f S g (prove nm dm cs O n arr U L Q f S g).
 Proof.
-elim: n arr U L Q f g => [|n IH] arr U L Q f g /=; first exact: ProveFuel.
+elim: n arr U L Q f S g => [|n IH] arr U L Q f S g Scs /=; first exact: ProveFuel.
 case: closedP => [d cl|]; first exact: ProveClosed.
 case: (find_unitP U (@candsP Q f)) => [l d ld|d cf|]; [exact: ProveUnit | exact: ProveConflict |].
 case: Q => [|l Q]; last exact: ProveDrop.
-case: (find_splitP (g == None) U csP) => [c d cd dec|]; first exact: ProveSplit.
-exact: ProveArrows.
+have SP : {in S, forall c, csem c} by move=> c /Scs; apply: csP.
+have := @find_split_sub (g == None) U S; have := @find_splitP (g == None) U S SP.
+case: find_split => sp S' /= + S'S; have S'cs : {subset S' <= cs} by move=> c /S'S /Scs.
+case=> [c d cd dec|]; [exact: ProveSplit | exact: ProveArrows].
 Qed.
 
 (* A search from valid units proves its goal from the returned literals. *)
-Lemma prove_sound n arr U L Q f g : usem U -> proves g (prove nm dm cs O n arr U L Q f g).
+Lemma prove_sound n arr U L Q f S g : {subset S <= cs} -> usem U ->
+  proves g (prove nm dm cs O n arr U L Q f S g).
 Proof.
-elim: (proveP n arr U L Q f g) => {n arr U L Q f g} //.
-- by move=> n arr U L Q f g d cf uU /(cf uU).
-- by move=> n arr U L Q f g l d ld _ IH uU; apply: (push_sound uU (ld uU)) => U' /IH.
-- by move=> n arr U L l Q f g _ IH /IH.
-- move=> n arr U L f g c d cd dec _ IH uU.
+move=> Scs; have PS := proveP n arr U L Q f g Scs; move: Scs.
+elim: PS => {n arr U L Q f S g} //.
+- by move=> n arr U L Q f S g d cf _ uU /(cf uU).
+- move=> n arr U L Q f S g l d ld _ IH Scs uU; apply: (push_sound uU (ld uU)) => U' uU'.
+  exact: (IH _ _ _ _ _ _ _ Scs Scs uU').
+- by move=> n arr U L l Q f S g _ IH Scs; apply: (IH _ _ _ _ _ _ _ Scs Scs).
+- move=> n arr U L f S g c d S' cd dec S'cs _ IH _ uU.
   apply: try_branches_sound dec _ => [l|dd]; last exact/assumable_valid/cd.
-  by apply: (push_sound uU) => [|U' /IH //]; apply; rewrite mem_head.
-move=> n arr U L f g _ IH uU; apply: try_arrows_sound => // i d Ea.
-by apply: (push_sound uU) => [|U' /IH //]; apply: prove_arrow_sound IH Ea uU.
+  by apply: (push_sound uU) => [|U' /(IH _ _ _ _ _ _ _ S'cs S'cs) //]; apply; rewrite mem_head.
+move=> n arr U L f S g S' S'cs _ IH _ uU; apply: try_arrows_sound => // i d Ea.
+apply: (push_sound uU) => [|U' /(IH _ _ _ _ _ _ _ S'cs S'cs) //].
+by apply: prove_arrow_sound Ea uU => a V L' Q f' h; apply: (IH _ _ _ _ _ _ _ S'cs S'cs).
 Qed.
 
 End Prove.
@@ -850,7 +893,7 @@ apply: (assumable_all (cs := cs)) => [|csP]; first by apply: csA => // /eqP.
 have hsP : {in [seq (h, [::]) | h <- hs], forall u, dsem env benv t u.2 -> lsem env benv t u.1}.
   by move=> u /mapP[h hh ->] _; apply: dhs.
 have := push_all_sound (@usem_empty env benv t) hsP
-  (fun U uU => prove_sound wft smt csP (occs_in (fun c (h : c \in cs) => h) (occ_in_empty cs)) (4 * size t).+1 arr hs hs true g' uU).
+  (fun U uU => prove_sound wft smt csP (occs_in (fun c (h : c \in cs) => h) (occ_in_empty cs)) (4 * size t).+1 arr hs hs true g' (fun c (h : c \in cs) => h) uU).
 by rewrite Ep; apply.
 Qed.
 
