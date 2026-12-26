@@ -53,6 +53,7 @@ From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 (* MesonPrep first (the reading of goals over several types): the name
    [pos] of MesonFTerm is then hidden by the propositional checker's. *)
 From Meson Require Import MesonFTerm MesonPrep.
+From Meson.prep Require Export Prep.
 From Meson Require Import MesonCore MesonLJ MesonIConn IPCFmp.
 
 Set Implicit Arguments.
@@ -178,24 +179,27 @@ ni-env As Tab Env :-
 
 % ------------------------------------------------------- the tactic
 
-% The facts with type parameters are replaced by their instances
-% (prep/mono.elpi).
+% The preprocessor (prep/): its slices, each a goal Ty1 (convertible to
+% Ty: the proof term built for Ty1 is checked against Ty), facts Hs
+% (instances of the facts with type parameters, helper facts) and their
+% statements As, tried in order (prep-first-slice).
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
-  prep-mono-facts "nanoi:" Ty Hs0 Hs As,
-  Sets => ni-solve Ctx Ty Hs As G GL.
+  prep-problems "nanoi:" Ty Hs0 Slices,
+  Sets => prep-first-slice Slices (s\ sigma Ty1 Hs As\
+    s = prep-slice Ty1 Hs As, ni-solve Ctx Ty1 Hs As G GL).
 
 % [ni-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As.
 pred ni-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
 ni-solve Ctx Ty Hs As G GL :-
-  ts-formula As Ty Form,
+  rq-premises As Ty Form,
   if (ni-rf Form [] F Tab) (ni-prop F Tab Hs G GL) (ni-fo Ctx Form Hs G GL).
 
 % Propositional goals: icheckp (with the positions of the IBetaS of the
 % certificate), no axiom.
 pred ni-prop form, list term, list term, goal -> list sealed-goal.
 ni-prop F Tab Hs G GL :-
-  std.assert! (rb-search F C) "nanoi: no proof found",
+  rb-attempt "nanoi:" F C,
   std.assert! (icert F C T, atoms F [] Ats, reify Ats F R)
     "nanoi: the certificate is not translated",
   std.assert! (ni-form R RF, ni-icert T CT, ni-env Ats Tab Env,

@@ -1,0 +1,499 @@
+% prep/ho: the higher-order parts of a Rocq problem made first order, a
+% step of the preprocessor (prep/mono.elpi, then prep/ho.elpi, then
+% prep/types.elpi), independent of the prover.  It also gives the entry
+% point of the first two steps, [prep-problems], and the loop of the
+% provers over its slices, [prep-first-slice].
+%
+% Interface:
+%   [prep-problems Who Goal Hs Slices]
+%     in:  Who, the prefix of the error messages ("nano:"); Goal, the goal
+%          (a Rocq formula); Hs, the facts (Rocq terms, proofs);
+%     out: Slices, a list of [prep-slice Goal1 Hs1 As1]: Goal1, the goal
+%          with its definitions of formulas unfolded (convertible to
+%          Goal: the caller changes its goal to Goal1, the kernel checks
+%          the conversion); Hs1, facts (instances of the facts, helper
+%          facts, Rocq proofs), As1 their statements (each convertible to
+%          the type of its proof).  One slice, or two: the facts and their
+%          instances alone, then with the helper facts of 2 and 4.
+%   [prep-first-slice Slices P]  the prover P tried on each slice in
+%     order; [prep-soft] holds in all but the last (a search that finds
+%     no proof then fails without error).
+%   [prep-unfold A A1]  A1 is the formula A with its definitions of
+%     formulas unfolded (below).
+%   [prep-apps Fs Fs1]  the formulas Fs1 are Fs with the applications of
+%     variables written with the explicit application prep_app (below).
+%   [prep-helpers Goal As Hs]  the helper facts of the booleans (pairs
+%     proof, statement) of the problem of goal Goal and statements As.
+%   [prep-def-eqs Goal As Hs]  the equations of the definitions of the
+%     symbols of the problem (pairs proof, statement).
+% The order of [prep-problems]: 1 on the goal, monomorphisation of the
+% facts (prep/mono.elpi), 1 on their instances, 3 on all, then the helper
+% facts of 2 and 4 (1 and 3 on their statements).  Needs prep/mono.elpi
+% and the Rocq definition prep_app (prep/Prep.v) loaded before.
+% Not trusted: every output is a Rocq term (a proof checked by Rocq with
+% the proof of the goal, or a formula convertible to the one it replaces,
+% the conversion checked by the kernel).
+%
+% 1. Definitions of formulas.  A statement written with a definition of
+%    a formula ([commutative addn], [cancel rev rev], [s1 =i s2],
+%    [injective f], [{subset s1 <= s2}], [is_true b]) is, for a
+%    first-order prover, an atom.  Such a definition at the head of a
+%    formula, of a premise, or under a connective or a quantifier, is
+%    unfolded (delta and beta at the head, Rocq's weak head reduction)
+%    when the result is a formula (a product, a connective or an
+%    equality: [is_true b] is [b = true], so the equality axioms of
+%    prep/types.elpi apply to the booleans), the same formula up to
+%    conversion; local definitions ([let]) are replaced by their values.
+%    The other atoms ([x \in s] is [is_true (in_mem x (mem s))], so
+%    [in_mem x (mem s) = true]; [P x]) are kept.  This is what
+%    Isabelle's Sledgehammer obtains by giving the definitions of the
+%    constants as facts (Meng, Paulson, "Translating higher-order
+%    clauses to first-order clauses", JAR 40(1), 2008); here it is a
+%    conversion, so it needs no fact.
+%
+% 2. bool.  A Rocq problem mixes the propositions and the booleans
+%    ([is_true (x \in s)], [(m <= n) = (n == m)]).  The booleans are terms
+%    of the sort [bool] and [is_true b] is the atom [b = true] (1), as
+%    Meng and Paulson's hBOOL (JAR 2008, section 2.2); the boolean
+%    connectives are function symbols, related to the logical ones by
+%    helper facts, Rocq lemmas with their proofs (Meng and Paulson's helper clauses for their
+%    combinators; Blanchette et al., "Encoding monomorphic and polymorphic
+%    types", LMCS 12(4), 2016, section 7.1, keeps them as "helper
+%    facts"), each added when its symbol is in the problem:
+%      is_true true,  ~ is_true false,
+%      is_true a /\ is_true b <-> is_true (a && b)    (andP),
+%      is_true a \/ is_true b <-> is_true (a || b)    (orP),
+%      ~ is_true a <-> is_true (~~ a)                 (negP),
+%      (is_true a -> is_true b) <-> is_true (a ==> b) (implyP),
+%      x = y <-> is_true (x == y)                     (eqP, at each eqType),
+%      a = b <-> (is_true a <-> is_true b)            (extensionality),
+%    the last one when a boolean is in the problem (their statements
+%    are unfolded by 1 as the others: [is_true a] is read [a = true]).
+
+% ------------------------------------------------------- the entry point
+
+% A slice: a goal (convertible to the goal given), facts (proofs) and
+% their statements.
+data prep-slice.
+symb prep-slice : term -> list term -> list term -> prep-slice.
+
+% [prep-problems Who Goal Hs Slices]: see the head of this file.
+pred prep-problems string, term, list term -> list prep-slice.
+prep-problems Who Goal Hs Slices :-
+  prep-unfold Goal Goal1,
+  % the equations of the definitions of the goal and of the monomorphic
+  % facts are monomorphic facts for the monomorphisation
+  std.map Hs (h\ s\ coq.typecheck h s ok) Ss, std.filter Ss (s\ not (mono-poly? s)) MSs,
+  std.map MSs prep-unfold MSs1,
+  prep-def-eqs Goal1 MSs1 Defs0, std.map Defs0 ho-typed DHs0,
+  std.append Hs DHs0 HsD,
+  prep-mono-facts Who Goal1 HsD Hs0 As00,
+  std.map As00 prep-unfold As01,
+  % the helper facts and the equations of the definitions (slice 2)
+  prep-helpers Goal1 As01 Hels, prep-def-eqs Goal1 As01 Defs1,
+  std.filter Defs1 (d\ not (std.exists Defs0 (e\ snd e == snd d))) Defs,
+  std.append Hels Defs Extra,
+  std.map Extra ho-typed HHs, std.map Extra snd HAs0, std.map HAs0 prep-unfold HAs1,
+  % explicit applications, the same variables in all the formulas
+  std.append As01 HAs1 AsAll,
+  prep-apps [Goal1|AsAll] [Goal2|AsAll1], std.split-at {std.length As01} AsAll1 As0 HAs,
+  % slice 1: the facts and their instances only
+  std.map Hs0 (h\ b\ if (std.exists DHs0 (d\ d == h)) (b = ff) (b = tt)) Keep,
+  ho-select Keep Hs0 Hs1, ho-select Keep As0 As1,
+  std.append Hs0 HHs Hs2, std.append As0 HAs As2,
+  if (Extra = [], Hs1 = Hs0) (Slices = [prep-slice Goal2 Hs2 As2])
+     (Slices = [prep-slice Goal2 Hs1 As1, prep-slice Goal2 Hs2 As2]).
+
+% [prep-first-slice Slices P]: P S for the first slice S of Slices for
+% which P succeeds (the prover's attempt on the slice).  On every slice
+% but the last, P runs with [prep-soft] in its context: the prover then
+% fails without error when its search finds no proof.
+pred prep-first-slice list prep-slice, (prep-slice -> prop).
+prep-first-slice [S] P :- !, P S.
+prep-first-slice [S|_] P :- (prep-soft => P S), !.
+prep-first-slice [_|Ss] P :- prep-first-slice Ss P.
+
+% [prep-soft]: the slice tried is not the last one.
+pred prep-soft.
+
+% [ho-typed F P]: P is the proof of the helper fact F (a pair proof,
+% statement) with the type its statement: [@id S P].
+pred ho-typed pair term term -> term.
+ho-typed (pr P S) {{ @id lp:S lp:P }}.
+
+pred ho-select list bool, list A -> list A.
+ho-select [] [] [].
+ho-select [tt|Bs] [X|Xs] [X|Ys] :- ho-select Bs Xs Ys.
+ho-select [ff|Bs] [_|Xs] Ys :- ho-select Bs Xs Ys.
+
+% ------------------------------------------- 1. definitions of formulas
+
+% [prep-unfold A A1]: see the head of this file.
+pred prep-unfold term -> term.
+prep-unfold A A1 :- prep-zeta A A0, ho-unfold A0 A1.
+
+% [prep-zeta A B]: B is A with its local definitions replaced by their
+% values ([(b == 0 :> nat)] of ssrnat.v is [let _ : nat := b in ..]).
+pred prep-zeta term -> term.
+prep-zeta A B :- (pi N T V F R\ copy (let N T V F) R :- !, copy (F V) R) => copy A B.
+
+pred ho-unfold term -> term.
+ho-unfold (prod N T B) (prod N T1 B1) :- !,
+  (if (prep-is-prop T) (ho-unfold T T1) (ho-unfold-type T T1)),
+  @pi-decl N T1 x\ ho-unfold (B x) (B1 x).
+ho-unfold {{ ~ lp:A }} {{ ~ lp:A1 }} :- !, ho-unfold A A1.
+ho-unfold {{ lp:A /\ lp:B }} {{ lp:A1 /\ lp:B1 }} :- !, ho-unfold A A1, ho-unfold B B1.
+ho-unfold {{ lp:A \/ lp:B }} {{ lp:A1 \/ lp:B1 }} :- !, ho-unfold A A1, ho-unfold B B1.
+ho-unfold {{ lp:A <-> lp:B }} {{ lp:A1 <-> lp:B1 }} :- !, ho-unfold A A1, ho-unfold B B1.
+ho-unfold {{ @ex lp:T lp:P }} {{ @ex lp:T2 lp:P1 }} :- !,
+  (P = fun N _ B, ! ; N = `x`, B = x\ app [P, x]),
+  ho-unfold-type T T2, P1 = fun N T2 B1, @pi-decl N T2 x\ ho-unfold (B x) (B1 x).
+ho-unfold A A1 :- ho-formula-def? A, coq.reduction.lazy.whd A W, ho-formula? W, !,
+  ho-unfold W A1.
+ho-unfold A A.
+
+% [ho-unfold-type T T1]: T1 is the type T of a bound variable, unfolded
+% when it is a definition of a function type ([pred T] is [T -> bool]):
+% the type of the sort is then the function type, of the universe of its
+% domain and codomain ([pred T] is of a larger universe than the table
+% of the sorts of prep/types.elpi allows).
+pred ho-unfold-type term -> term.
+ho-unfold-type T T1 :- coq.safe-dest-app T (global (const _)) _,
+  coq.reduction.lazy.whd T T1, T1 = prod _ _ _, !.
+ho-unfold-type T T.
+
+% [ho-formula-def? A]: the head of A is a constant other than those of the
+% connectives [not], [iff] (read as such by prep-unfold).
+pred ho-formula-def? term.
+ho-formula-def? A :- coq.safe-dest-app A (global (const C)) _,
+  not (ho-section-variable C), not (ho-kept-const C), not (coq.env.opaque? C).
+
+pred ho-kept-const constant.
+ho-kept-const C :- global (const C) = {{ not }}.
+ho-kept-const C :- global (const C) = {{ iff }}.
+
+% [ho-formula? W]: W (in weak head normal form) is a formula: a product,
+% a connective, True, False, an equality.
+pred ho-formula? term.
+ho-formula? (prod _ _ _).
+ho-formula? (app [global (indt I)|_]) :- ho-connective I.
+ho-formula? (global (indt I)) :- ho-connective I.
+
+pred ho-connective inductive.
+ho-connective I :- global (indt I) = {{ and }}.
+ho-connective I :- global (indt I) = {{ or }}.
+ho-connective I :- global (indt I) = {{ ex }}.
+ho-connective I :- global (indt I) = {{ True }}.
+ho-connective I :- global (indt I) = {{ False }}.
+ho-connective I :- global (indt I) = {{ eq }}.
+
+% ------------------------------------------------------------- 2. bool
+
+% [prep-helpers Goal As Hs]: see the head of this file.
+pred prep-helpers term, list term -> list (pair term term).
+prep-helpers Goal As Hs :-
+  std.fold [Goal|As] [] ho-subterms Ts,
+  std.map-filter {ho-bool-helpers} (ho-helper-used Ts) Hs1,
+  std.fold Ts [] ho-eq-types Es, std.map Es ho-eqP Hs2,
+  (if (std.exists Ts (t\ t = {{ bool }})) (Hs3 = [{ho-bool-ext}]) (Hs3 = [])),
+  std.flatten [Hs1, Hs2, Hs3] Hs.
+
+% [ho-subterms T L0 L]: L is L0 with the subterms of T without bound
+% variable that are applications or constants (each once, up to ==).
+pred ho-subterms term, list term -> list term.
+ho-subterms (prod N T B) L0 L :- !, ho-subterms T L0 L1,
+  @pi-decl N T x\ ho-closed x ==> ho-subterms (B x) L1 L.
+ho-subterms (fun N T B) L0 L :- !, ho-subterms T L0 L1,
+  @pi-decl N T x\ ho-closed x ==> ho-subterms (B x) L1 L.
+ho-subterms (app [{{ @eq_op }}, E|Xs]) L0 L :- !,
+  std.fold [E|Xs] L0 ho-subterms L1, ho-add (app [{{ @eq_op }}, E]) L1 L2, ho-add {{ bool }} L2 L.
+ho-subterms (app As as A) L0 L :- !, std.fold As L0 ho-subterms L1, ho-add A L1 L.
+ho-subterms (global _ as A) L0 L :- !, ho-add A L0 L.
+ho-subterms _ L L.
+
+% [ho-closed X]: X is a variable bound in the term looked at.
+pred ho-closed o:term.
+
+pred ho-add term, list term -> list term.
+ho-add A L L :- ho-closed X, occurs X A, !.
+ho-add A L L :- std.exists L (x\ x == A), !.
+ho-add A L [A|L].
+
+% [ho-bool-helpers Hs]: the helpers of the boolean connectives, each with
+% the symbol whose occurrence adds it (a triple: symbol, proof, statement).
+pred ho-bool-helpers o:list (pair term (pair term term)).
+ho-bool-helpers [
+  pr {{ true }} (pr {{ prep_true }} {{ is_true true }}),
+  pr {{ false }} (pr {{ prep_false }} {{ ~ is_true false }}),
+  pr {{ andb }} (pr {{ prep_andb }}
+                    {{ forall a b : bool, is_true a /\ is_true b <-> is_true (a && b) }}),
+  pr {{ orb }} (pr {{ prep_orb }}
+                   {{ forall a b : bool, is_true a \/ is_true b <-> is_true (a || b) }}),
+  pr {{ negb }} (pr {{ prep_negb }}
+                    {{ forall a : bool, ~ is_true a <-> is_true (~~ a) }}),
+  pr {{ implb }} (pr {{ prep_implb }}
+                     {{ forall a b : bool, (is_true a -> is_true b) <-> is_true (a ==> b) }})
+].
+
+% [ho-helper-used Ts H P]: P is the helper H when its symbol is the head
+% of an element of Ts.
+pred ho-helper-used list term, pair term (pair term term) -> pair term term.
+ho-helper-used Ts (pr S P) P :- std.exists Ts (t\ coq.safe-dest-app t S1 _, S1 == S), !.
+
+% [ho-eq-types Ts T L0 L]: L is L0 with the eqType E when T is [@eq_op E].
+pred ho-eq-types term, list term -> list term.
+ho-eq-types (app [{{ @eq_op }}, E]) L L :- std.exists L (x\ coq.unify-eq x E ok), !.
+ho-eq-types (app [{{ @eq_op }}, E]) L [E|L] :- !.
+ho-eq-types _ L L.
+
+% [ho-eqP E H]: the helper of [==] at the eqType E.
+pred ho-eqP term -> pair term term.
+ho-eqP E (pr {{ @prep_eqP lp:E }}
+             {{ forall x y : Equality.sort lp:E, x = y <-> is_true (x == y) }}).
+
+% [ho-bool-ext H]: the extensionality of the booleans.
+pred ho-bool-ext o:pair term term.
+ho-bool-ext (pr {{ prep_bool_ext }}
+                {{ forall a b : bool, a = b <-> (is_true a <-> is_true b) }}).
+
+% -------------------------------------------- 3. explicit application
+
+% A variable of function type applied to arguments ([a x], [a : pred T],
+% [f x], [f : A -> B]) is not a first-order term when the variable is
+% bound (a fact [forall a : pred T, has a [:: x] = a x]), and must be
+% read as the same symbol when it is a variable of the context that
+% such a fact is applied to.  Such an application is written with the
+% explicit application [prep_app] (prep/Prep.v, [prep_app f x := f x]),
+% Meng and Paulson's hAPP (JAR 2008, section 2.1): [a x] is [prep_app a
+% x], a function symbol of two arguments, [a] a term of the sort [pred
+% T].  The applications whose value is a proposition ([P x], P : T ->
+% Prop) are atoms and stay as they are.  The result is convertible to
+% the term (delta of prep_app).
+
+% Which variables: those bound in the formulas, and the variables of the
+% context that occur somewhere not applied (an argument [a] of [has a s]);
+% a variable of the context always applied to its arguments ([f x y],
+% [f : T -> T -> T]) stays a function symbol, as Meng and Paulson keep
+% the symbols always used at their full arity (JAR 2008, section 2.3).
+
+% [prep-apps Fs Fs1]: the formulas Fs1 are Fs with the applications of
+% variables written with prep_app.
+pred prep-apps list term -> list term.
+prep-apps Fs Fs1 :- std.fold Fs [] ho-unapplied Xs,
+  std.map Xs (x\ c\ c = ho-happ x) Cs, Cs => std.map Fs prep-app Fs1.
+
+% [ho-happ X]: the applications of the variable X are written with
+% prep_app.
+pred ho-happ term.
+
+pred prep-app term -> term.
+prep-app (prod N T B) (prod N T1 B1) :- !, prep-app T T1,
+  @pi-decl N T x\ ho-happ x => prep-app (B x) (B1 x).
+prep-app (fun N T B) (fun N T B1) :- !, @pi-decl N T x\ ho-happ x => prep-app (B x) (B1 x).
+prep-app (app [F|As] as A) R :- name F, ho-happ F, coq.typecheck A Ty ok, not (prep-sort? Ty), not (prep-is-prop Ty), !,
+  std.map As prep-app As1, coq.typecheck F TF ok, ho-mk-apps F TF As1 R.
+prep-app (app As) (app As1) :- !, std.map As prep-app As1.
+prep-app A A.
+
+% [ho-mk-apps F TF As R]: R is F (of type TF) applied to As with
+% prep_app, when TF is a non-dependent arrow; F applied to the rest
+% otherwise.
+pred ho-mk-apps term, term, list term -> term.
+ho-mk-apps F _ [] F :- !.
+ho-mk-apps F TF [A|As] R :- coq.reduction.lazy.whd TF (prod _ D (_\ C)), !,
+  ho-mk-apps (app [{{ @prep_app }}, D, C, F, A]) C As R.
+ho-mk-apps F _ As R :- coq.mk-app F As R.
+
+% ------------------------------------------ 4. equations of definitions
+
+% A first-order prover does not compute: [size [:: x]], [last x [:: z]],
+% [rot n s] are terms like any other.  Sledgehammer gives the provers the
+% defining equations of the constants of the problem (Isabelle's [_def]
+% and [simps] facts; Meng, Paulson, "Lightweight relevance filtering for
+% machine-generated resolution problems", JAR 7(1), 2009, select them as
+% any other fact).  Here, for each symbol H of the goal and of the facts
+% (a constant applied to its parameters, the symbols of prep/mono.elpi:
+% [@size T], [@map A B], [addn], [@rot T]), unfolded by Rocq's weak head
+% reduction:
+% - to [fun x1 .. xn => B] where B is not a fixpoint: the equation
+%   [forall x1 .. xn, H x1 .. xn = B] (a definition: [rot], [rev]);
+% - to [fun x1 .. xk => fix f ..] (a fixpoint, after k arguments): for
+%   each constructor C of the type of its decreasing argument, the
+%   equation [forall .. ys .., H x1 .. (C ys) .. = R], R the branch of C
+%   of its body, f read as H (its equations: [size (y :: s) = (size
+%   s).+1], [size [::] = 0], [addn 0 n = n], [addn m.+1 n = (addn m
+%   n).+1]).
+% An equation is kept when its right-hand side is first order (no match,
+% fun, fix or let left) and has another symbol than H at its head or
+% H on smaller arguments.  Its proof is [erefl]: Rocq checks the
+% conversion.  The equations of the constants of formulas (prep-unfold)
+% and of the projections of the structures ([eq_op]) are not made (the
+% unfolding gives no first-order term).
+
+% [prep-def-eqs Goal As Hs]: the equations (pairs proof, statement) of
+% the symbols of Goal and of the statements As.
+pred prep-def-eqs term, list term -> list (pair term term).
+prep-def-eqs Goal As Hs :-
+  std.fold [Goal|As] [] ho-syms Syms0,
+  std.filter Syms0 ho-def-sym? Syms,
+  std.map Syms ho-sym-eqs Hss, std.flatten Hss Hs.
+
+% [ho-def-sym? S]: S is a constant applied to its parameters (or alone),
+% not a type.
+pred ho-def-sym? term.
+ho-def-sym? S :- coq.safe-dest-app S (global (const C)) _, not (ho-section-variable C),
+  not (coq.env.opaque? C),
+  coq.typecheck S Ty ok, coq.reduction.lazy.whd Ty (prod _ _ _).
+
+% [ho-sym-eqs H Hs]: the equations of the symbol H.
+pred ho-sym-eqs term -> list (pair term term).
+ho-sym-eqs H Hs :- coq.typecheck H Ty ok, ho-eqs H Ty [] Hs, !.
+ho-sym-eqs _ [].
+
+% [ho-eqs H Ty Xs Hs]: the equations of H applied to Xs (reversed), Ty
+% the type of that application.
+pred ho-eqs term, term, list term -> list (pair term term).
+ho-eqs H Ty Xs Hs :-
+  std.rev Xs Args, coq.mk-app H Args L, ho-unfold1 L W,
+  ho-eqs-whd H Ty Xs L W Hs.
+
+pred ho-eqs-whd term, term, list term, term, term -> list (pair term term).
+ho-eqs-whd H Ty Xs _ (fun _ _ _) Hs :- coq.reduction.lazy.whd Ty (prod N A B), !,
+  @pi-decl N A x\ ho-eqs H (B x) [x|Xs] (Hs1 x), ho-close-eqs x A (Hs1 x) Hs.
+ho-eqs-whd H _ Xs _ (fix _ I _ F) Hs :- !, std.rev Xs Args,
+  coq.mk-app H Args HA, ho-flat (F HA) FA, ho-fix-eqs HA FA I [] Hs.
+ho-eqs-whd H _ _ L W [E] :-
+  ho-fo-term? W, not (W == L), coq.safe-dest-app W (global (const C)) _,
+  not (ho-proj-like? C), coq.safe-dest-app H HH _, not (HH = global (const C)),
+  ho-eq L W E.
+
+% [ho-proj-like? C]: C is a projection of a structure (its unfolding is a
+% match on a record).
+pred ho-proj-like? constant.
+ho-proj-like? C :- ho-const-body C Bo, ho-body-match? Bo.
+pred ho-body-match? term.
+ho-body-match? (fun _ _ B) :- pi x\ ho-body-match? (B x).
+ho-body-match? (match _ _ _).
+
+% [ho-fix-eqs H B I Ys Hs]: B (the body of the fixpoint, its recursive
+% function read as H) applied to the arguments; I the number of the
+% decreasing argument among those not yet given (Ys reversed).
+pred ho-fix-eqs term, term, int, list term -> list (pair term term).
+ho-fix-eqs H (fun N A B) 0 Ys Hs :-
+  coq.safe-dest-app {coq.reduction.lazy.whd A} (global (indt Ind)) _, !,
+  coq.env.indt Ind _ _ _ _ Ks _,
+  std.map Ks (k\ hs\ ho-constructor-eq H N A B Ys k hs) Hss, std.flatten Hss Hs.
+ho-fix-eqs H (fun N A B) I Ys Hs :- I > 0, I1 is I - 1,
+  @pi-decl N A y\ ho-fix-eqs H (B y) I1 [y|Ys] (Hs1 y), ho-close-eqs y A (Hs1 y) Hs.
+
+% [ho-constructor-eq H N A B Ys K Hs]: the equation for the decreasing
+% argument built with the constructor K (no parameter: [indt] with no
+% parameter, e.g. [nat]; or the parameters of A).
+pred ho-constructor-eq term, name, term, (term -> term), list term, constructor -> list (pair term term).
+ho-constructor-eq H N A B Ys K Hs :-
+  coq.safe-dest-app {coq.reduction.lazy.whd A} _ Ps,
+  coq.mk-app (global (indc K)) Ps KP, coq.typecheck KP KTy ok,
+  ho-constructor-args KP KTy [] H B Ys Hs.
+
+% [ho-constructor-args KP KTy Zs H B Ys Hs]: the arguments Zs of the
+% constructor, then the equation under the remaining arguments of H.
+pred ho-constructor-args term, term, list term, term, (term -> term), list term -> list (pair term term).
+ho-constructor-args KP KTy Zs H B Ys Hs :- coq.reduction.lazy.whd KTy (prod N A T), !,
+  @pi-decl N A z\ ho-constructor-args KP (T z) [z|Zs] H B Ys (Hs1 z), ho-close-eqs z A (Hs1 z) Hs.
+ho-constructor-args KP _ Zs H B Ys Hs :-
+  std.rev Zs Args, coq.mk-app KP Args KZ,
+  std.rev Ys Args1, std.append Args1 [KZ] LArgs, coq.mk-app H LArgs L,
+  ho-rest-args L (B KZ) Hs.
+
+% [ho-reduce-body T R]: R is T with its head match on a constructor
+% reduced (iota, then beta), once.
+pred ho-reduce-body term -> term.
+ho-reduce-body (match S _ Bs) R :- coq.safe-dest-app S (global (indc K)) As, !,
+  coq.env.indc K NPs _ I _, std.nth I Bs Br, std.drop NPs As Zs, prep-beta Br Zs R.
+ho-reduce-body T T.
+
+% [ho-rest-args L R Hs]: the equation L = R (R a function: under its
+% arguments).
+pred ho-rest-args term, term -> list (pair term term).
+ho-rest-args L (fun N A B) Hs :- !,
+  @pi-decl N A x\ sigma Lx\ coq.mk-app L [x] Lx, ho-rest-args Lx (B x) (Hs1 x), ho-close-eqs x A (Hs1 x) Hs.
+ho-rest-args L T [E] :-
+  ho-reduce-body T R, ho-fo-term? R, !, ho-eq L R E.
+
+% [ho-eq L R E]: E is the equation L = R (a conversion) with its proof.
+pred ho-eq term, term -> pair term term.
+ho-eq L R (pr {{ @Logic.eq_refl lp:Ty lp:L }} {{ @eq lp:Ty lp:L lp:R }}) :- coq.typecheck L Ty ok.
+ho-rest-args _ _ [].
+
+% [ho-close-eqs X A Hs1 Hs]: Hs are the equations Hs1 (in which X, of
+% type A, is free) quantified over X.
+pred ho-close-eqs term, term, list (pair term term) -> list (pair term term).
+ho-close-eqs X A Hs1 Hs :- std.map Hs1 (ho-close-eq X A) Hs.
+pred ho-close-eq term, term, pair term term -> pair term term.
+ho-close-eq X A (pr P S) (pr (fun `x` A P1) (prod `x` A S1)) :-
+  copy-abstract X P P1, copy-abstract X S S1.
+
+% [copy-abstract X T F]: F is the function of X whose body is T.
+pred copy-abstract term, term -> (term -> term).
+copy-abstract X T F :- pi y\ (copy X y :- !) ==> copy T (F y).
+
+% [ho-fo-term? T]: T has no match, fun, fix or let.
+pred ho-fo-term? term.
+ho-fo-term? (app As) :- !, std.forall As ho-fo-term?.
+ho-fo-term? (match _ _ _) :- !, fail.
+ho-fo-term? (fun _ _ _) :- !, fail.
+ho-fo-term? (fix _ _ _ _) :- !, fail.
+ho-fo-term? (let _ _ _ _) :- !, fail.
+ho-fo-term? _.
+
+% [ho-unfold1 L W]: W is L with its head constant unfolded once (delta,
+% then beta); when that gives a match or a let ([nosimpl t] in [addn]),
+% its weak head normal form.
+pred ho-unfold1 term -> term.
+ho-unfold1 L W :- coq.safe-dest-app L (global (const C)) As,
+  ho-const-body C Bo, prep-beta Bo As W1,
+  if (W1 = match _ _ _ ; W1 = let _ _ _ _) (coq.reduction.lazy.whd W1 W2) (W2 = W1),
+  % an alias ([addn] is [nosimpl addn_rec], [addn_rec] is [Nat.add]): again
+  if (W2 = global (const _)) (ho-unfold1 W2 W) (W = W2).
+
+% [ho-flat T R]: R is T with its nested applications [app [app [f|As]|Bs]]
+% flattened (the recursive function of a fixpoint replaced by H applied
+% to arguments).
+pred ho-flat term -> term.
+ho-flat T R :-
+  (pi L As R1 L1\ copy (app [app L|As]) R1 :- !, std.append L As L1, copy (app L1) R1) => copy T R.
+
+% [ho-syms T L0 L]: L is L0 with the constants of T applied to their
+% parameters (prep/mono.elpi's mono-npars), with or without parameters,
+% none with a bound variable.
+pred ho-syms term, list term -> list term.
+ho-syms (prod N T B) L0 L :- !, ho-syms T L0 L1, @pi-decl N T x\ ho-closed x ==> ho-syms (B x) L1 L.
+ho-syms (fun N T B) L0 L :- !, ho-syms T L0 L1, @pi-decl N T x\ ho-closed x ==> ho-syms (B x) L1 L.
+ho-syms (app [H|As]) L0 L :- H = global (const _), !,
+  coq.typecheck H Ty ok, mono-npars Ty As Ps _, coq.mk-app H Ps S,
+  ho-add S L0 L1, std.fold As L1 ho-syms L.
+ho-syms (app As) L0 L :- !, std.fold As L0 ho-syms L.
+ho-syms (global (const _) as S) L0 L :- !, ho-add S L0 L.
+ho-syms _ L L.
+
+% [ho-const-body C Bo]: Bo is the body of the constant C (not a variable
+% of a section, which has none).
+pred ho-const-body constant -> term.
+ho-const-body C Bo :- not (ho-section-variable C), coq.env.const-body C (some Bo).
+
+pred ho-section-variable constant.
+ho-section-variable C :- coq.env.section-variables Vs, std.mem! Vs C.
+
+% [ho-unapplied A Xs Ys]: Ys is Xs with the variables of the context that
+% occur in A not at the head of an application.
+pred ho-unapplied term, list term -> list term.
+ho-unapplied (prod N T B) Xs Ys :- !, ho-unapplied T Xs Xs1,
+  @pi-decl N T x\ ho-bound x => ho-unapplied (B x) Xs1 Ys.
+ho-unapplied (fun N T B) Xs Ys :- !, ho-unapplied T Xs Xs1,
+  @pi-decl N T x\ ho-bound x => ho-unapplied (B x) Xs1 Ys.
+ho-unapplied (app [F|As]) Xs Ys :- !, if (name F) (Xs1 = Xs) (ho-unapplied F Xs Xs1),
+  std.fold As Xs1 ho-unapplied Ys.
+ho-unapplied X Xs [X|Xs] :- name X, not (ho-bound X), not (std.mem! Xs X), !.
+ho-unapplied _ Xs Xs.
+
+pred ho-bound term.

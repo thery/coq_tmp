@@ -37,6 +37,7 @@ From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import MesonFTerm MesonFCheck.
 From Meson Require Export MesonPrep.
+From Meson.prep Require Export Prep.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -219,6 +220,14 @@ pred nano-budget o:int.
 :name "nano-budget"
 nano-budget 0.
 
+% [nano-attempt F C]: nano-search, an error if no proof is found (a
+% failure only in a slice that is not the last one: prep-soft,
+% prep/ho.elpi).
+pred nano-attempt form -> cert.
+nano-attempt F C :- nano-search F C, !.
+nano-attempt _ _ :- prep-soft, !, fail.
+nano-attempt _ _ :- coq.error "nano: no proof found".
+
 % ------------------------------------------------------- the tactic
 
 % A goal [forall x : S, A] with S a sort ([forall p : Prop, ..], [forall
@@ -235,11 +244,25 @@ intro-solve A (goal _ _ _ _ Args as G) GL :-
 % added for the element d0 of the domain).
 solve (goal _ _ Ty _ _ as G) GL :-
   coq.reduction.lazy.whd Ty (prod _ A _), prep-sort? A, !, intro-solve A G GL.
-solve (goal Ctx _ Ty _ Args as G) GL :-
+solve (goal _ _ Ty _ Args as G) GL :-
   std.map Args (a\ h\ a = trm h) Hs00,
-  % the facts with type parameters replaced by their instances (prep/mono.elpi)
-  prep-mono-facts "nano:" Ty Hs00 Hs0 As0,
-  ts-formula As0 Ty Form0,
+  % the preprocessor (prep/): its slices, each a goal Ty1 (convertible to
+  % Ty), facts (instances of the facts with type parameters, helper
+  % facts) and their statements, tried in order
+  prep-problems "nano:" Ty Hs00 Slices,
+  prep-first-slice Slices (s\ nano-slice s G GL).
+
+% [nano-slice S G GL]: G proved with the facts of the slice S, read as
+% its goal Ty1 (convertible to the goal of G: the proof term is
+% elaborated against Ty1, the kernel checks the conversion at Qed).
+pred nano-slice prep-slice, goal -> list sealed-goal.
+nano-slice (prep-slice Ty1 Hs0 As0) (goal Ctx R _ E A) GL :-
+  nano-solve Hs0 As0 (goal Ctx R Ty1 E A) GL.
+
+% [nano-solve Hs0 As0 G GL]: the goal G with the facts Hs0 of statements As0.
+pred nano-solve list term, list term, goal -> list sealed-goal.
+nano-solve Hs0 As0 (goal Ctx _ Ty _ _ as G) GL :-
+  rq-premises As0 Ty Form0,
   ts-domains-of tt Form0 [] Ds0,
   (Ds0 = [] , Ds = [{{ unit }}] ; Ds = Ds0), !,
   ts-domain-clauses Ds Cs,
@@ -265,9 +288,9 @@ nano-refine P (goal _ _ Ty _ _) _ :- coq.typecheck P T D, !,
 % statements As), D the domain and D0 an element.
 pred nano-prove goal, term, term, list term, list term -> list sealed-goal.
 nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
-  ts-formula As Ty Form,
+  rq-premises As Ty Form,
   (rq-domain D => rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
-  std.assert! (nano-search F C) "nano: no proof found",
+  nano-attempt F C,
   std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
   std.assert! (rq-x [] F Ps Fs X, rq-list {{ pos }} rq-pos O OT, rfc Objs T CT) "nano: internal error (rq-x, rcert)",
   kindex Ps "true___" KT, kindex Ps "false___" KF,
@@ -285,7 +308,7 @@ nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
 % (nanom_sound).
 pred nano-prove-sorted goal, list term, int, term, list term, list term -> list sealed-goal.
 nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds I X0 Hs As GL :-
-  ts-formula As Ty Form,
+  rq-premises As Ty Form,
   std.length Ds M, ts-guard-syms M GSyms,
   ts-sort-table Ds Sm, D = {{ @sigT nat lp:Sm }},
   rq-nat I NI, D0 = {{ @existT nat lp:Sm lp:NI lp:X0 }},
@@ -295,7 +318,7 @@ nano-prove-sorted (goal Ctx _ Ty _ _ as G) Ds I X0 Hs As GL :-
   ts-typing-axioms Ds Sm MIs FSyms TAs,
   std.map TAs (p\ a\ p = pr a _) TAFs, std.map TAs (p\ h\ p = pr _ h) TAHs,
   ts-imps TAFs F0 F1, ts-erase MIs F1 F,
-  std.assert! (nano-search F C) "nano: no proof found",
+  nano-attempt F C,
   std.assert! (fcert-syms F C _ O Objs T Fs Ps) "nano: the certificate is not translated",
   std.length Ps B, rq-nat B NB,
   std.assert! (ts-xrs M B [] F1 Ps Fs X, rq-list {{ pos }} rq-pos O OT, rfc Objs T CT)

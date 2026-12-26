@@ -159,22 +159,25 @@ kr-certs [T|Ts] {{ FINext lp:C lp:L }} :- kr-cert T C, kr-certs Ts L.
 
 % ------------------------------------------------------- the tactic
 
-% The facts with type parameters are replaced by their instances
-% (prep/mono.elpi).
+% The preprocessor (prep/): its slices, each a goal Ty1 (convertible to
+% Ty: the proof term built for Ty1 is checked against Ty), facts Hs
+% (instances of the facts with type parameters, helper facts) and their
+% statements As, tried in order (prep-first-slice).
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
-  prep-mono-facts "nanoi_kripke:" Ty Hs0 Hs As,
-  Sets => kr-solve Ctx Ty Hs As G GL.
+  prep-problems "nanoi_kripke:" Ty Hs0 Slices,
+  Sets => prep-first-slice Slices (s\ sigma Ty1 Hs As\
+    s = prep-slice Ty1 Hs As, kr-solve Ctx Ty1 Hs As G GL).
 
 % [kr-solve Ctx Ty Hs As G GL]: the goal Ty, the facts Hs of statements As.
 pred kr-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
 % Several types, or one type without an element in the context: the
 % guarded reading in the sum of the types (nanocheck/nanoi-sorts.elpi).
 kr-solve Ctx Ty Hs As G GL :-
-  ts-formula As Ty Form,
+  rq-premises As Ty Form,
   ts-sorted-goal Ctx Form Ds0, !,
   ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm _ D0 M F GF _ _ TAHs _,
-  std.assert! (rb-search F C) "nanoi_kripke: no proof found",
+  rb-attempt "nanoi_kripke:" F C,
   std.assert! (fi-cert F C _ Objs T) "nanoi_kripke: the certificate is not translated",
   collect F [] [] Fs Ps,
   std.length Ps B, rq-nat B NB,
@@ -186,10 +189,10 @@ kr-solve Ctx Ty Hs As G GL :-
     Hs1 P,
   ts-report F P, refine P G GL.
 kr-solve Ctx Ty Hs As G GL :-
-  ts-formula As Ty Form,
+  rq-premises As Ty Form,
   (rb-find-domain Form D, !, rb-element Ctx D D0 ; D = {{ unit }}, D0 = {{ tt }}),
   (rq-domain D => rb-rf Form (rsyms [] []) F (rsyms PSyms FSyms)),
-  std.assert! (rb-search F C) "nanoi_kripke: no proof found",
+  rb-attempt "nanoi_kripke:" F C,
   std.assert! (fi-cert F C _ Objs T) "nanoi_kripke: the certificate is not translated",
   collect F [] [] Fs Ps,
   std.assert! (rq-x [] F Ps Fs X, rq-list {{ oent }} kr-okey Objs OT, kr-cert T CT)

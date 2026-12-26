@@ -12,9 +12,8 @@
 % MesonNanoIKripke.v: nanoiks_sound).  Not trusted: Rocq checks the
 % terms built.
 %
-% Interface (prefix ts-), in the order of use:
-%   ts-formula As G F              the goal G with the facts As, its
-%                                   definitions of propositions unfolded
+% Interface (prefix ts-), in the order of use, on the goal given by
+% prep-problems (prep/ho.elpi: definitions of propositions unfolded):
 %   ts-domains-of WithEq A [] Ds   the sorts of the Rocq formula A
 %   ts-eq-axioms Ds Ps Fs Axs      the equality axioms (proof, statement)
 %   ts-domain-clauses Ds Cs        the clauses [rq-domain D] (rocq-terms.elpi)
@@ -31,8 +30,7 @@
 %   ts-typing-axioms Ds Sm Ms Fs As  the typing axioms into the other sorts
 %   ts-erase Ms F G                 F without the guards of the sorts Ms
 %   ts-arg-sorts, ts-out-sorts, ts-elements   the signature in Rocq
-%   ts-sorted-element, ts-imps, ts-beta   an element of a sort, premises,
-%                                   beta-reduced applications
+%   ts-sorted-element, ts-imps   an element of a sort, premises
 % Hook given by the prover: ts-mk-term (its terms).  Users: nano (all the
 % guards of the monotone sorts erased: MesonNano.v, nanom_sound), nanoi
 % and nanoi_kripke (all the guards: nanocheck/nanoi-sorts.elpi).  meson does
@@ -123,62 +121,6 @@ pred ts-index-of-by list term, term, int -> int.
 ts-index-of-by [D|_] T N N :- coq.unify-eq T D ok, !.
 ts-index-of-by [_|L] T N K :- N1 is N + 1, ts-index-of-by L T N1 K.
 
-
-% ----------------------------------------------- definitions of propositions
-
-% [ts-unfold A B]: B is A with its atoms that are definitions of
-% propositions unfolded ([commutative addn], [{subset s1 <= s2}], [s1 =i
-% s2], [injective f], [cancel f g], [is_true b]: their weak head normal
-% form is a quantifier, an implication, a connective or an equality,
-% which nano and nanoi read with its axioms), recursively; the other atoms
-% are kept ([P x]).
-% B is convertible with A (delta and beta steps), so the proofs built for
-% B prove A.  As meson's unfolding of the hypotheses (MesonReify.v), or
-% the definitional unfolding of the facts in Sledgehammer's preprocessing.
-pred ts-unfold term -> term.
-ts-unfold {{ ~ lp:A }} {{ ~ lp:B }} :- !, ts-unfold A B.
-ts-unfold {{ lp:A /\ lp:B }} {{ lp:C /\ lp:D }} :- !, ts-unfold A C, ts-unfold B D.
-ts-unfold {{ lp:A \/ lp:B }} {{ lp:C \/ lp:D }} :- !, ts-unfold A C, ts-unfold B D.
-ts-unfold {{ lp:A <-> lp:B }} {{ lp:C <-> lp:D }} :- !, ts-unfold A C, ts-unfold B D.
-ts-unfold {{ @ex lp:T lp:P }} {{ @ex lp:T lp:Q }} :- !,
-  (P = fun N _ F, ! ; N = `x`, F = x\ app [P, x]),
-  Q = fun N T G, @pi-decl N T x\ ts-unfold (F x) (G x).
-ts-unfold (prod N T F) (prod N T1 G) :- !,
-  (prep-is-prop T, !, ts-unfold T T1 ; T1 = T),
-  @pi-decl N T x\ ts-unfold (F x) (G x).
-ts-unfold A B :- ts-prop-definition A A1, !, ts-unfold A1 B.
-ts-unfold A A.
-
-% [ts-prop-definition A B]: the atom A, a constant applied, unfolds (weak
-% head) to B, a quantifier, an implication, a connective or an equality.
-pred ts-prop-definition term -> term.
-ts-prop-definition A B :-
-  (A = global (const _) ; A = app [global (const _)|_] ; A = pglobal (const _) _ ;
-   A = app [pglobal (const _) _|_]),
-  coq.reduction.lazy.whd A B, ts-connective B.
-
-pred ts-connective term.
-ts-connective (prod _ _ _).
-ts-connective {{ ~ _ }}.
-ts-connective {{ _ /\ _ }}.
-ts-connective {{ _ \/ _ }}.
-ts-connective {{ _ <-> _ }}.
-ts-connective {{ @ex _ _ }}.
-ts-connective {{ True }}.
-ts-connective {{ False }}.
-ts-connective (app [{{ @eq }}|_]).
-
-% [ts-formula As G F]: F is [A1 -> .. -> An -> G] (the facts As as
-% premises of the goal G), its local definitions and its definitions of
-% propositions unfolded.
-pred ts-formula list term, term -> term.
-ts-formula As G F :- rq-premises As G F0, ts-zeta F0 F1, ts-unfold F1 F.
-
-% [ts-zeta A B]: B is A with its local definitions replaced by their
-% values ([(b == 0 :> nat)] of ssrnat.v is [let _ : nat := b in ..]).
-pred ts-zeta term -> term.
-ts-zeta A B :- (pi N T V F R\ copy (let N T V F) R :- !, copy (F V) R) => copy A B.
-
 % --------------------------------------------------------- equality axioms
 
 % [ts-eq-sym? D S]: S is the predicate [@eq D] (equality on the domain).
@@ -217,7 +159,7 @@ ts-cong-axioms D Pred (rsym Hd N) Axs :-
 pred ts-cong-axiom term, bool, term, list term, int, list term -> pair term term.
 ts-cong-axiom D Pred Hd [] J Xs (pr P S) :- !,
   std.rev Xs Args, std.nth J Args X,
-  ts-beta Hd Args L, (pi z\ sigma As\ ts-replace-nth J z Args As, ts-beta Hd As (Lz z)),
+  prep-beta Hd Args L, (pi z\ sigma As\ ts-replace-nth J z Args As, prep-beta Hd As (Lz z)),
   F = fun `z` D Lz,
   if (Pred = tt)
      (S = prod `y` D (y\ prod `_` {{ @eq lp:D lp:X lp:y }} (_\ prod `_` L (_\ Lz y))),
@@ -367,18 +309,12 @@ ts-rsym-s _ _ _ _ _ Def _ _ _ _ Def.
 % one is not in its sort).
 pred ts-sbinds term, term, term, term, term, list int, int, term, list term,
   (term -> term -> prop) -> term.
-ts-sbinds _ _ _ _ _ [] _ Hd Xs Mk B :- std.rev Xs Args, ts-beta Hd Args A, Mk A B.
+ts-sbinds _ _ _ _ _ [] _ Hd Xs Mk B :- std.rev Xs Args, prep-beta Hd Args A, Mk A B.
 ts-sbinds Sm D0 Ds Ty Z [S|Ss] J Hd Xs Mk
     {{ @sbind lp:Sm lp:Ty lp:NS (nth lp:D0 lp:Ds lp:NJ) lp:K lp:Z }} :-
   rq-nat S NS, rq-nat J NJ, J1 is J + 1,
   K = fun `x` (app [Sm, NS]) Kb,
   pi x\ ts-sbinds Sm D0 Ds Ty Z Ss J1 Hd [x|Xs] Mk (Kb x).
-
-% [ts-beta H As R]: R is H applied to As, beta-reduced.
-pred ts-beta term, list term -> term.
-ts-beta (fun _ _ F) [A|As] R :- !, ts-beta (F A) As R.
-ts-beta T [] T :- !.
-ts-beta T As R :- coq.mk-app T As R.
 
 % [ts-sort-table Ds Sm]: Sm the Rocq table of the sorts Ds, [fun i : nat
 % => match i with 0 => D0 | 1 => D1 | .. | _ => unit end], of type [nat ->
@@ -462,7 +398,7 @@ ts-inhabit Ds Fs Ms0 Ms :-
   not (std.lookup Ms0 O _),
   ts-hd-types Hd N Tys, std.map Tys (ts-sort-idx Ds) Ss,
   std.map Ss (s\ x\ std.lookup Ms0 s x) Xs, !,
-  ts-beta Hd Xs X, std.append Ms0 [pr O X] Ms1, ts-inhabit Ds Fs Ms1 Ms.
+  prep-beta Hd Xs X, std.append Ms0 [pr O X] Ms1, ts-inhabit Ds Fs Ms1 Ms.
 ts-inhabit _ _ Ms Ms.
 
 % [ts-sort-element Ctx Ds Fs I X]: X an element of the sort I of Ds.
