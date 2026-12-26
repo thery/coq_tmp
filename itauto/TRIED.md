@@ -493,3 +493,99 @@ sat3_16_1 1.23 -> 1.07 s, sat4_10_1 2.26 -> 2.00 s, sat5_7_1 3.27 ->
 ItpDec for each atom).  The Qed of sat5_7_1 0.45 -> 0.74 s in this run is
 the once-per-process pause: in one file with the same goal twice, Qed
 takes 0.45 s with both versions.
+
+## Every PH-only decision again, on the open set (bench/, frozen in 0cb898f0)
+
+Rule (2026-12-26): no keep/drop decision from one family of examples.
+Set: the 42 goals of bench/ in 7 families (bench/README.md, with the
+clause-length profiles).  Bare VM run of the solver on the frozen tables
+(bench/vm.sh), one process per goal, CPU 7, 3 runs, median per goal,
+then summed per family (seconds).  Each column is the commit that made
+the decision; the column before it is its baseline.  `+`: the sum leaves
+out goals over the limit (1893e967: 10 goals over 120 s, among them
+ph5, five of the seven ksat, full6, full7, equiv4).
+
+| family | 1893e967 functor | 0994c3aa units map | c724b1c3 occurrences | 30a52cde | ab081ae7 lazy split | a1177940 reduce | 8e5e78fc full flag | e9519cf6 shrinking | HEAD |
+|--------|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ph | 34.0+ | 1.98 | 0.825 | 0.825 | 0.325 | 0.262 | 0.185 | 0.142 | 0.143 |
+| ksat | 22.5+ | 11.5 | 3.09 | 3.07 | 2.47 | 2.04 | 1.23 | 1.21 | 1.22 |
+| full | 29.3+ | 56.6 | 25.8 | 25.8 | 8.34 | 7.45 | 4.66 | 3.44 | 3.48 |
+| ladder | 25.1 | 0.300 | 0.260 | 0.260 | 0.193 | 0.158 | 0.120 | 0.121 | 0.122 |
+| int | 10.7+ | 11.9 | 10.5 | 10.6 | 4.90 | 4.23 | 3.51 | 3.19 | 3.16 |
+| bool | 28.7 | 0.183 | 0.065 | 0.065 | 0.062 | 0.059 | 0.057 | 0.058 | 0.058 |
+| lia | 0.007 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+(lia: the solver stops at the first leaf, the time is in the theory
+loop.)  Per goal (bench pair check): no goal is slower than 1.1x its
+baseline at any of these steps; goals faster than 0.9x (above 5 ms):
+occurrences 27 of 42, lazy split 24, reduce 23, full flag 22, shrinking
+6 (ph, full, int).  **All six kept decisions are confirmed on every
+family.**
+
+Dropped decisions, against the current solver (bench/Proto.v, unproved
+prototypes sharing the clausal form, same runs):
+
+| family | solver | watched literals | binary apart | option queue | binary apart, false literal checked on a hit |
+|--------|---:|---:|---:|---:|---:|
+| ph | 0.143 | 0.206 | 0.145 | 0.199 | 0.146 |
+| ksat | 1.21 | 1.38 | 1.24 | 1.21 | 1.24 |
+| full | 3.49 | 5.30 | 3.51 | 3.46 | 3.52 |
+| ladder | 0.124 | 0.161 | 0.129 | 0.121 | 0.127 |
+| int | 3.18 | 2.03 | 1.67 | 1.66 | 1.71 |
+| bool | 0.057 | 0.072 | 0.058 | 0.096 | 0.059 |
+
+- Two watched literals (faithful prototype: the current solver with the
+  occurrence lists replaced by watches, same full flag, lazy split,
+  reduce, shrinking): slower on 22 goals of 5 families (full6 2.0x,
+  ph5 1.5x), faster on the int family only.  Stays dropped.
+- Option queue: slower on ph (1.4x) and bool (1.5x to 1.9x), faster on
+  int.  Stays dropped.
+- Binary clauses apart: within 5 % on ph, ksat, full, ladder, bool
+  (ladder +4 %), and the int family 3.18 -> 1.67 s: debruijn2, debruijn3,
+  equiv3, equiv4 all 0.52x to 0.67x (equiv4 3.08 -> 1.60 s).  The
+  version that a proof needs (the false literal checked on each hit)
+  measures the same.  A gain on one family (two ILTP sub-families) and
+  no loss over 5 % elsewhere: a candidate to adopt, not done yet (it
+  needs its proof).
+
+Bugs found by the set, fixed in 69ae7a43: lia cases4 ran out of fuel,
+then out of memory: (1) the fuel counted the nodes, not the premises of
+an implication, which repeat after a leaf; (2) after a leaf the reader
+read again the hypotheses already in the marked goal (the formula grew
+with each leaf); (3) the earlier leaf clauses were given to lia with the
+new one, and lia split on each disjunction.  Leaf clauses are now
+hypotheses `itp_clause C`, cleared before the theory proves a new one.
+
+Elpi cost per call (probe, not in the set's figures): with the 135
+hypotheses of sat5_7_1 in the context, an empty Elpi tactic takes 0.5 s
+(0.03 s with the same formula as the goal), about quadratic in the
+number of hypotheses (270 hypotheses: 0.75 to 0.9 s).  `itp read` there
+takes 2.4 s for a 0.37 s search.  Reverting the Prop hypotheses first
+brings itp_bool + read + close from 3.3 s to 0.8 s, but then a theory
+(lia) no longer sees them: not applied.
+
+**Whole tactic against itauto on the open set** (bench/run.sh, one
+process per goal after an untimed warm-up goal, CPU 7, 3 runs, median
+per goal, sums per family over the goals both prove; itp at 0cb898f0,
+itauto 9.1.0 on cyp92), tactic / Qed, seconds:
+
+| family | goals | itp | itauto | itp / itauto (tactic + Qed) |
+|--------|------:|----:|-------:|----:|
+| ph | 5 | 0.96 / 0.42 | 0.54 / 0.47 | 1.37 |
+| ksat | 7 | 14.4 / 1.94 | 13.9 / 10.3 | 0.67 |
+| full | 3 | 8.59 / 4.02 | 50.1 / 45.0 | 0.13 |
+| ladder | 5 | 1.48 / 0.39 | 0.81 / 0.60 | 1.33 |
+| int | 8 | 0.61 / 0.13 | 19.1 / 17.0 | 0.02 (equiv3: 0.15 s against 35.9 s) |
+| bool | 7 | 1.27 / 0.20 | 0.06 / 0.05 | 13 |
+| lia | 5 | 8.12 / 0.67 | 0.50 / 0.33 | 11 |
+
+Not in the sums: equiv4, itp 3.1 / 3.2 s, itauto stopped after 500 s.
+Every goal of the set is proved by itp (42/42).  Where itp is behind:
+bool (itp_bool and the Elpi calls: morgan8 0.52 s against 0.02 s), lia
+(the leaf clauses are not minimised: cases6 makes 3 leaves per value,
+each one a call of lia and a new read: 5.9 s against 0.32 s), ksat (the
+Elpi calls with 100+ hypotheses, see above: the search is 0.37 s of
+3.4 s on sat5_7_1).  Some files pay a fixed 0.2 s once (ph3 Qed,
+ph4 and morgan4 tactic, ladder4_2 Qed; itauto too: ph4 Qed, ladder4_3
+Qed), the same in all 3 runs: a cost at a fixed point of the file, not
+of the goal.
