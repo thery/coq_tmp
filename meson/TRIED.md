@@ -4,8 +4,172 @@ A record of the attempts on meson, nano, nanoi, nanoi_kripke and the
 preprocessor (prep/): what was tried, what happened, what was kept.
 Newest first. Each figure names the set it was measured on.
 
+## Cleaning of the nanoi rebuild (branch nanoi-rebuild-clean)
+
+- **Readability pass on nanoi-rebuild.elpi and nanoi-sorts-rebuild.elpi**
+  (kept). The terms of the certificate (grounding, hash-consed table) in
+  their own section; one `has-atom` for the three atom lookups (search,
+  left-imp, ready); the body of `rt-fun` reused instead of a second `rt`
+  walk; the candidates put in the context once in `rebuild` instead of
+  at each deepening step (`rb-cands` dropped); `if` instead of cut
+  disjunctions; the `D = D` leftover out; stale comment of `instances`
+  (eigenvariables) fixed; one comment per predicate. Checks against
+  origin/main 863dda1a (CPU 2): the 7 rebuilt files of make give the same
+  output (up to line numbers of warnings in the generated Elpi file); the
+  7 problems AGT002+2, AGT004+2, AGT015+1, AGT017+1, KRS137+1, SYJ018+1,
+  SYJ001+1.015 with nanoi and nanoi_kripke give byte-identical outputs
+  (printed proof term and Print Assumptions). User time, 3 runs each,
+  interleaved: AGT002+2 base 8.25, 7.94, 8.36 s, new 8.22, 8.19, 8.30 s;
+  SYJ018+1 base 4.15, 4.61, 4.20 s, new 4.09, 4.24, 4.18 s.
+
+## Speed of the reification (branch nanoi-prof)
+
+- **A cut in `beta-app H [] H`** (nanoi-rebuild.elpi, kept). Without it
+  `beta-app` has two equal solutions for a constant (the last clause
+  `coq.mk-app H [] T` gives H again), so a failure after it re-ran the
+  same subproof search; on the sharing branch KRS137+1 did 5298 instance
+  steps instead of 186. On origin/main cbce80a6, with and without the
+  cut (core 7, one run each): AGT002+2, AGT004+2, AGT015+1, AGT017+1,
+  KRS137+1, SYJ018+1, SYJ001+1.015 give the same instance steps (0, 4,
+  6, 6, 72, 0, 382), the same output (printed proof term and Print
+  Assumptions, byte for byte) and the same user time within 2 %; the 7
+  rebuilt files of make give the same output. On the 153 ILTP
+  first-order problems (CPU 6) one problem moved: SYJ004+1.006, 1.62 s
+  (3 runs: 1.60, 1.63, 1.63) -> 0.69 s (0.67, 0.69, 0.70), the same
+  instance steps (25) and a byte-identical output: the duplicate
+  solutions re-ran the search of an existential witness (rule `choice`,
+  `rterm` of the same witness) after a failed sub-proof. The other predicates of the
+  Elpi files of nano, nanoi, nanoi_kripke, meson and prep with a clause
+  whose inputs are all variables after a clause without cut (an awk
+  scan, then read by hand): the search predicates (nano, nanoi `close`,
+  `ext`, `first-start`, rebuild `search`, IMesonConn `target`, `cover`)
+  are choices on purpose; `mark` (toicheck.elpi:307), `ground-cert`
+  (toficheck.elpi:264) and `cong-axioms` (MesonFO.v) have a catch-all
+  reached only when what follows fails (the certificate check, or every
+  meson try, whose last one stops the tactic with coq.ltac.fail): each
+  now has a cut after its first solution (a functional predicate has one
+  solution). Checked against origin/main cbce80a6: make of the 19 files
+  that depend on them (tests, bench/FOExamples, Anomalies, BootFixes,
+  RwMeson) gives the same output; the 7 problems above with nanoi and
+  with nanoi_kripke give byte-identical outputs (printed proof term and
+  Print Assumptions). The 153 ILTP first-order problems, origin/main then
+  the branch (all its commits), one run each, CPU 6: nanoi 153/153 both,
+  all closed, sum 355.5 -> 348.8 s; nanoi_kripke 153/153 both, the same
+  axioms (classic), sum 457.6 -> 453.8 s; no problem over 1 s changed by
+  more than 15 % except SYJ004+1.006 (above).
+
+- **Binding an output variable walks the term bound.** Elpi checks the
+  term against the variable it binds (occurs check), so binding an
+  output costs the size of the term. A table or list returned through
+  every call (input `T0`, output `T`, most often `T = T0`) is walked at
+  every call: quadratic. Measured with the elpi binary (Elpi 4.1.1) on a
+  list of 10000 integers: passing it as input through 10000 calls,
+  0.03 s; returning it as output through 10000 calls in one clause,
+  0.04 s; binding the caller's output to it at each of 10000 calls,
+  9.8 s. In nanoi on AGT002+2 (origin/main c1199db8, pinned, wall-clock
+  timers inside the tactic): the reification `rq-rf` took 3.3 s of the
+  14 s (the symbol tables returned at each of the 1107 atoms and 3912
+  term nodes), and `kinds` (nanoi-rebuild.elpi) 2.8 s for 1316 formula
+  nodes: the same walk over the same formula takes 0.003 s with no
+  accumulator, 0.08 s with a list of integers, 2.8 s with the list of
+  (position, kind) pairs. Returning an output bound to a small term
+  (an integer, a fresh variable) costs nothing.
+- **The tables of `rq-rf` as inputs** (rocq-terms.elpi, kept). The
+  tables are open structures filled in place: a search tree from the
+  symbols to their numbers (`cmp_term`) and the list of the symbols in
+  order; only a small state (the number of symbols, the unbound tail of
+  the list) is returned. The search by conversion of a new symbol skips
+  the symbols whose head is another rigid constant (no body, `whd`
+  leaves it: section variables, axioms, opaque constants; hypotheses
+  without body); `coq.env.const` is not called on a section variable
+  (an anomaly "index out of bounds" in Rocq-Elpi 3.7). Same numbers, same
+  order of the symbols: tests/*.v outputs unchanged (make -j1 logs equal
+  up to paths and line numbers), Print Assumptions unchanged.
+  User time, core 7 (shared with another agent's runs), one problem per
+  process, 4 GB, origin/main cbce80a6 then the branch alternated: AGT002+2
+  15.30 -> 14.32 s, AGT004+2 13.81 -> 13.23 s, AGT015+1 8.86 -> 8.56 s,
+  AGT017+1 9.38 -> 8.28 s; the 153 ILTP first-order problems (rocqfo
+  statements): 153/153 both, all closed, sum 355.6 -> 351.2 s, median
+  0.89 s both, no problem over 1 s changed by more than 15 %. Before
+  prep2 (base c1199db8): 153/153, sum 342.1 -> 338.0 s. The gain is
+  smaller than the 3 s measured in rq-rf: what is left there is not
+  measured further (4285 calls to coq.typecheck on the arguments, about
+  0.6 s; nanoi's symbols numbered in unary, rebuilt at every term).
+  Three intermediate versions were slower or no faster, measured on
+  AGT002+2 and AGT004+2: open lists walked for every lookup (+0.5 s),
+  a `std.map` threaded as input and output (-0.1 s), only the new
+  symbols returned (+1.8 s: the lists of new symbols, appended at every
+  connective, are returned and walked).
+
 ## Preprocessor (prep/)
 
+- **meson with the preprocessor** (branch meson-prep, MESON-PREP.md).
+  `meson [..]` calls `prep-problems` from one place (MesonFO.v), after the
+  problem as given and only when meson finds no proof of it; the first
+  two steps, not the type encoding (meson is many-sorted already). Kept. Tried
+  on the way:
+  - the preprocessor called before the first search, as nano does
+    (`prep-problems`, then `prep-first-slice` on the problem as given and
+    the slices; after the merge with main's prep2): every goal meson
+    proves paid for it, 0.1 to 0.2 s (tests/NanoDev.v, 9 lemmas proved,
+    user time, 3 runs alternated with main, one core: `last_rcons` 0.81
+    s on main, 1.00 s, 0.90 s with `noprep` (means); `all_predT` 1.20 / 1.36 /
+    1.21 s). Now `prep-problems` is called only when the problem as given
+    fails (`meson-prep`); when it gives no slice that differs, the
+    problem as given is tried again for its failure message. Measured
+    (the 22 lemmas of tests/NanoDev.v proved on main, user time, 3 runs
+    alternated with main on one core): from 0.92 to 1.03 times main's
+    time; the outcomes on the 42 lemmas are those of the eager version.
+  - not tried, decided: prep only (without the problem as given) could
+    lose goals where a given polymorphic lemma does better than its
+    instances, and would change the proofs meson already finds;
+  - importing eqtype in MesonFO.v (needed by prep/ho.elpi) made meson
+    fail on goals it proved (`meson_catA`, tests/NanoMono.v): eqtype has
+    its own `eq_refl` and `eq_sym`, read instead of Rocq's in the
+    equality axioms. Fixed by writing `Logic.eq_refl` etc.;
+  - a quiet failure (a slice that is not the last one) made meson build
+    and run its searches again on backtracking: 171 searches instead of
+    8 on `has_rcons`, more than 2 min. Fixed by a cut before the
+    searches (`solve-hs`); the outputs of the tests did not change;
+  - the hypotheses of the context are not preprocessed (no goal of the
+    development set has a premise, so this was not measured).
+  Results: tests/NanoDev.v (42 lemmas, the facts of nano replaced by the
+  same facts for `meson [..]`, default budget 5000, one process per
+  lemma, outcomes decided by the step budget; a 900 s guard was never
+  reached): 22 proved before, 23
+  after (`rot0` gained, none lost). Most failures are chains of
+  rewrites, beyond meson's equality reasoning within the budget; the
+  preprocessor does not change that. The 5 ms clock of `unify-atom`
+  (MesonFO.v) does not decide outcomes: it only chooses which failures
+  of Rocq's unification are cached, the cache is keyed by the problem up
+  to renaming, and the step is counted before the cache is read; so it
+  was left as it is.
+  - **When the preprocessor runs: the tag `prep M`** (`never`, `fallback`,
+    `last`, `first`; MESON-PREP.md). A failing call runs the searches up
+    to three times plus the preprocessor, and `rw_meson`, which tries
+    meson on the goal as given before rewriting, paid it in that first
+    attempt too (rw1 of bench/RwMeson.v, a goal it proves after
+    rewriting: 2.6 s on main, 5.5 s). An ad-hoc `noprep` on rw_meson's
+    first attempt was refused (user decision, 26 December); instead one
+    setting, a fact as `deadline`: `prep fallback` calls the preprocessor
+    after each failed problem as given, `last` (the default) only in the
+    last attempt of a tactic (rw_meson marks its first attempt with the
+    tag `early`), `first` before the first search (the eager version
+    above), `never` (`noprep`) not at all. Measured (CPU 5, 3 runs,
+    means, main / `last` / `fallback`):
+    - tests/NanoDev.v with `meson [..]` (42 lemmas, user time): proved
+      22 / 23 / 23 in each run (`rot0` gained); the 22 lemmas proved on
+      main 53.8 / 53.8 / 54.0 s in all (each from 0.96 to 1.04 times
+      main); the 19 failures 1.7 to 3.8 times main (`mem_last` 5.1 /
+      19.4 / 19.8 s; for `meson [..]` alone, `last` is `fallback`);
+    - bench/RwMeson.v (-time): rw1 2.56 / 2.54 / 5.56 s, file 6.6 / 6.6 /
+      9.2 s;
+    - bench/FOExamples.v (-time): the `Fail meson` lines about 2 times
+      (`noviews [@eqP]` 1.25 / 3.27 / 3.23 s), file 14.1 / 21.7 / 21.5 s;
+      the proved goals the same;
+    - ILTP (imeson, which does not call the preprocessor), the 72
+      problems proved on main (T=3): 72 / 72 ok, 26.0 / 24.7 s in all
+      (one run; each from 0.80 to 1.19 times main, under 1 s).
 - **Merge of the two preprocessor branches** (prep-mono2 and
   prep-types2 into prep2, December 2026). One version kept of each
   duplicated piece; dev sets at step budget 20000, one process per
@@ -181,6 +345,64 @@ Newest first. Each figure names the set it was measured on.
 
 ## Provers and benchmarks
 
+- **Sharing in nanoi's rebuilt proofs, several-types route: the tables**
+  (branch nano-share, second commit). `coq.mk-app` (coq-elpi,
+  elpi-reduction.elpi) beta-reduces a `fun` head: applying the rebuilt
+  proof P1 to the instances of the symbols substituted a copy of the
+  table `Fw ...` (or `guardP ...`) at every occurrence of a function
+  (predicate) symbol of P1, inside every let of the term table too. Now
+  the two tables are named once by lets and P1 is applied to the
+  instances as a redex. On ltn_pmod / modnMm / modnDm of tests/eval
+  (cbce80a6 base, CPU 2, 3 runs, user s): Qed 43.1-44.1 / 39.0-39.9 /
+  39.2-39.5 on main, 12.4-12.7 / 7.0-7.1 / 7.1-7.2 with the term table
+  alone, 1.37-1.43 / 1.13-1.21 / 1.12-1.15 with the tables named; nodes
+  of the rebuilt proof as written 92,805 / 116,932 -> 43,640 / 37,930
+  -> 4,265 / 2,749; sort variables after the tactic (`α` lines of Show
+  Universes) 9,074 / 8,723 -> 5,276 / 4,254 -> 2,240 / 2,263.
+- **Sharing in nanoi's rebuilt proofs: the term table** (branch
+  nano-share, first commit, December 26). nanoi's values are DAGs
+  (SYJ018+1: x(k+1) = f(x_k, x_k)); the rebuild copied them as trees in
+  Elpi and in the proof term. The terms of the certificate are now
+  hash-consed in a numbered table and each one is named once per branch
+  by a `let` (bind-ents); atoms are compared modulo these lets
+  (`rb-same`, one level unfolded where the terms differ), as main
+  compared the unfolded terms with `==` (`==` alone loses KRS137+1).
+  Bugs on the way, all found by measuring: `std.mem!` is
+  `func mem! list A, A ->` (both arguments inputs), so
+  `std.mem! Ms (mt I X D)` never binds X and every name lookup failed
+  (tests/NanoPrep.v not rebuilt); `beta-app H [] H.` without cut gives
+  each let of a constant two solutions, and since bind-ents calls the
+  rest of the search as its continuation the whole saturation was rerun
+  on backtracking (KRS137+1: 628 saturations instead of main's 31; with
+  the cut, exactly main's counts). The same uncut clause in main
+  duplicates the witnesses of `choice` (2^k tries for k constants in a
+  witness; not measured). `kinds` threaded its position list as an
+  accumulator, which Elpi walks at each binding of the output (3.3 s on
+  AGT002+2); as a difference list 0.01 s. A `std.map` by position
+  instead costs 18.7 s there (the same walk at each `std.map.add`), so
+  the list and `std.lookup` stay (0.25 s). SYJ001+1.015 and
+  SYJ002+1.019 (no let used) were 1.4 times slower than main: the
+  candidates of each γ hypothesis were computed twice per saturation
+  (one `findall` for the naming, one in `instances`), now once; and the
+  state of a δ node was built by a call under the `pi` (`{open-eig ..
+  x S}`), 752 M minor words against 509 M when built in the clause head
+  (SYJ002+1.019); the cause inside Elpi is not located. Checks (the
+  three commits on cbce80a6): make from clean, outputs of tests/*.v
+  identical to main; the 153 ILTP first-order problems of rocqfo.sh,
+  main and branch alternated per problem (CPU 2, user s, one run):
+  153/153 proved and closed both, sum 249.9 -> 216.9, median 0.59 ->
+  0.58; none slower by more than 20 % and 0.5 s; faster: SYJ018+1
+  15.3 -> 4.0, AGT002+2 13.2 -> 8.7, AGT004+2 12.6 -> 7.8, ALG200+1
+  5.9 -> 2.9.
+- **The several-types route closed by vm_cast_no_check** (8b0f81a8, on
+  main). The two conversions between the rebuilt proof and nanois_sound
+  were done by refine (default conversion). Now `vm_cast_no_check`
+  (Ltac nanoi_vm_close); the type of the rebuilt proof is inferred
+  first (`coq.typecheck H _`) because the cast does not elaborate it and
+  its universe constraints are needed at Qed (tests/NanoITypes.v
+  sorts_ex failed without). On ltn_pmod, modnMm, modnDm of tests/eval
+  (e8661a1f, one run each, core 7): refine 40.0 / 52.6 / 52.2 s -> 0.9 /
+  1.4 / 1.3 s, Qed 106.6 / 97.2 / 93.8 s -> 57.5 / 45.8 / 46.8 s (user).
 - **Step budgets with doubling (B, 2B, 4B, 8B).** Stopped: on some
   problems the work between two counted steps is unbounded (27 of the
   83 first prop problems for nanoi, 17 of 73 FOF problems for nano, 16
@@ -196,3 +418,38 @@ Newest first. Each figure names the set it was measured on.
 - **Makefile dependency on the generated Elpi files.** The first guess at
   the cause was wrong; the cause is rocqdep: an `Extra Dependency` file
   is found only if its name has no `/` and no `-`.
+
+## Cleaning of meson (branch meson-clean2, 26 December)
+
+Set: incremental make, the 17 tests/*.v, Print Assumptions of the main
+theorems, the failure messages (a file of 13 goals); identical to
+580acda4 after each kept step. No benchmark.
+
+- **The formula `fm` in meson.db with its constants `tt`, `ff`** (as in
+  IMeson.v). Failed to build: in meson.db `tt` overloads the booleans,
+  and Elpi rejects `M = tt` in MesonFO.v (too many types match). Kept
+  with the constants renamed `top`, `bot`.
+- **One predicate for "change the conclusion of a statement and its
+  proof"** (the first clause of `reading`, `concl-part`, `tmod`).
+  Not done: three two-line clauses would become a helper and three
+  wrappers, no simpler to read.
+- Kept: `goal-premises`, `atom-lists`, `decidable-atoms`, `read-fm`,
+  `with-budget`, `search-failed Who`, one `meson_close`, `head-args`
+  and `std.mem` instead of copies, interface comments.
+- **Settings as facts** (after the merge of meson-prep into main, the
+  user's proposal 1 of CLEANING.md). Each tag is one fact assumed by
+  `with-tags` (`budget B`, `size-limit Z`, `unfolding U`, `no-views`,
+  `no-conv`, `no-eq`, `deadline D`, `prep-mode M`, `early-attempt`), a
+  fact not assumed has its default as the last clause; one reader
+  `read-tags` for all the tags. Gone: the record `settings` of six
+  positional fields and the second reader `fact-tags` (time, prep,
+  early). A tag given twice: the last counts, as before (the facts are
+  put in front as they are read). Checked: incremental make, outputs of
+  the recompiled files identical to the merge a588f0af but one Elpi lint
+  line in MesonReify.v's output ("skipping static analysis of flexible
+  rule: Fs", for `Fs ==> P`, the same lint as in prep/ho.elpi);
+  Print Assumptions unchanged; the failure messages of meson,
+  `meson [..]`, rw_meson, imeson, imeson_conn on 25 calls (no proof,
+  budget, time, unknown tag, wrong prep mode, tags given twice, all tags
+  together) identical to a588f0af. No benchmark: the searches are not
+  changed.

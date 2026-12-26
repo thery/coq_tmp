@@ -197,9 +197,11 @@ and last one with Brand's method (tag `noeq`, below; Design,
 Equality). More examples, one per mechanism, are in
 `bench/FOExamples.v`.
 
-`rw_meson [lem1; ...; lemn]` is HOL Light's `REWRITE` then `MESON`. It
-first tries `meson [lem1; ...; lemn]` on the goal as it is, so that it
-proves all that `meson` proves. If this fails, the
+`rw_meson [lem1; ...; lemn]` is HOL Light's `REWRITE` then `MESON` (it takes
+the tags of `meson [..]`, given to each call of meson). It
+first tries `meson [lem1; ...; lemn]` on the goal as it is, by default
+without the preprocessor (tag `prep`, below), so that it
+proves all that `meson noprep [..]` proves. If this fails, the
 given lemmas whose conclusion, after their variables and premises (and
 unfolding), is an equation `a = b` rewrite the goal from left to right,
 in at most 5 rounds of one `rewrite` per equation, stopping when a round
@@ -218,7 +220,8 @@ Build with `make` (it uses `rocq makefile` and `_RocqProject`).
 
 The generic mechanisms and the two bounds are set for one call by tags,
 written after `meson` and before the lemma list (read by `read-tags` in
-[Meson.v](Meson.v)), as CoqHammer's `sauto` takes `unfold: c1 .. cn`:
+[MesonReify.v](MesonReify.v): each tag is one fact, assumed for the
+call; a tag given twice, the last one counts), as CoqHammer's `sauto` takes `unfold: c1 .. cn`:
 
 | tag | effect | default |
 |---|---|---|
@@ -227,13 +230,16 @@ written after `meson` and before the lemma list (read by `read-tags` in
 | `noviews` | `reflect P b` not read as `P <-> b` | views on |
 | `noconv` | atoms compared up to α (syntactic comparison) | Rocq's unification |
 | `noeq` | no search with equality (Brand's method, equality axioms) | searches with equality, when `=` occurs |
-| `mono` | in `meson [..]`, the lemmas with type parameters replaced by their instances at the types of the goal ([prep/mono.elpi](prep/mono.elpi), as for nano below; a lemma without instance is kept) | the lemmas as given (meson instantiates the types by unification) |
+| `prep M` | in `meson [..]`, when the preprocessor is called ([MESON-PREP.md](MESON-PREP.md)): `never`; `fallback`: at each call, only if the problem as given fails; `first`: at each call, before the first search; `last`: as `fallback` in the last attempt of a tactic, as `never` in an earlier one (the first attempt of `rw_meson`, tag `early`) | `last` |
+| `noprep` | `prep never`: the problem as given only | |
+| `early` | the call is an early attempt of a tactic (set by `rw_meson` on its first attempt) | the last attempt |
 | `budget N` | N inference steps | 5000 |
 | `size N` | atoms of more than N nodes not refuted | 2000 |
 | `time N` | the searches fail after N seconds (Rocq's `timeout` can be lost, bench/BOOSTFIX.md) | no limit |
 
 For example `meson nounfold noconv [lem1; lem2].`, `meson budget 10 size
-500 []` or, at level 1, `meson budget 100.` (level 1 uses only `noconv`
+500 []`, `rw_meson prep fallback [addn0; muln1]` or, at level 1, `meson
+budget 100.` (level 1 uses only `noconv`
 and `budget`). There is no global option. None of these is trusted:
 they only change what the search sees, and Rocq checks the result. No
 constant of a library is named in the code. Turning the mechanisms off is
@@ -429,7 +435,7 @@ Proof. nano. Qed.
   prove are proved: an existential over a sort with an element of the
   context but not of the goal, and a sort met only as the type of an
   inner term (`h (g x)`). Tests: [tests/NanoMono.v](tests/NanoMono.v)
-  (nano and `meson mono`), [tests/NanoTypes.v](tests/NanoTypes.v),
+  (nano and `meson`), [tests/NanoTypes.v](tests/NanoTypes.v),
   [tests/NanoPrep.v](tests/NanoPrep.v).
 - The element `d0`: a variable of the context or of the section, a
   constant of the goal, or a constructor without argument (`O`, `true`,
@@ -637,9 +643,10 @@ convertible to the given one, facts and their statements), and
 `prep-first-slice` tries the prover on each in order. The third step is
 called by the prover's reading of the goal (MesonNano.v,
 nanocheck/nanoi-sorts.elpi), which gives it its terms (`ts-mk-term`).
-`meson` uses only the first step, with the tag `mono` (`meson mono
-[..]`): its first-order level is many-sorted already (Elpi variables
-typed by Rocq).
+`meson [..]` calls the first two steps in the same way, after the
+problem as given and only when meson finds no proof of it, and not the
+third: its first-order level is many-sorted already (Elpi variables
+typed by Rocq). See [MESON-PREP.md](MESON-PREP.md).
 
 **Where the provers call it.** The three tactics share one first-order
 reification, `rq-rf` in
@@ -797,6 +804,10 @@ without the preprocessor: `classic` for nano and nanoi_kripke, closed
 for nanoi. Not checked: that the preprocessor finds the instances, the
 sorts or the facts a proof needs (a miss is a failure, never a wrong
 proof).
+For `meson [..]` the same holds: its slices change the goal only up to
+conversion and give Rocq proofs (instances, lemmas of prep/Prep.v,
+`erefl`); `meson_dec` or `meson_sound` checks the proof as before
+(tests/MesonPrep.v prints the assumptions).
 
 **Limits.**
 - Monomorphisation is incomplete (Bobot, Paskevich, "Expressing
@@ -826,7 +837,7 @@ proof).
 What was tried and dropped while building the preprocessor is in
 [TRIED.md](TRIED.md).
 
-Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano, `meson mono`),
+Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano, `meson`),
 [tests/NanoHO.v](tests/NanoHO.v) (step 2, nano and nanoi),
 [tests/NanoTypes.v](tests/NanoTypes.v) (nano),
 [tests/NanoITypes.v](tests/NanoITypes.v) (nanoi, nanoi_kripke),
@@ -858,6 +869,11 @@ preprocessor; step budget 20000, one process per lemma):
 nanoi reads all 35 lemmas of PrepDev.v, but its search gives up on most
 of them within the budget, where nano needs fewer than 20000 steps: the
 limit is the intuitionistic search, not the encoding.
+
+[tests/MesonPrep.v](tests/MesonPrep.v): `meson [..]` with the first two
+steps (three goals it proves only with them). On tests/NanoDev.v with
+the same facts, meson proves 23 of the 42 lemmas (22 before the
+preprocessor; TRIED.md).
 
 ## Benchmarks
 

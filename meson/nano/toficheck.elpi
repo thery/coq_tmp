@@ -258,9 +258,9 @@ gmemo-find [gm K G0|M] T G :-
 % them.
 symb fvc : ind.
 pred ground-cert cert.
-ground-cert (c-start CC) :- ground-cc CC.
-ground-cert (c-mat _ CC) :- ground-cc CC.
-ground-cert (c-ext _ _ CC _ Vs) :- ground-vals Vs, ground-cc CC.
+ground-cert (c-start CC) :- ground-cc CC, !.
+ground-cert (c-mat _ CC) :- ground-cc CC, !.
+ground-cert (c-ext _ _ CC _ Vs) :- ground-vals Vs, ground-cc CC, !.
 ground-cert _.
 pred ground-cc clause-cert.
 ground-cc (cc _ Vs _ Cs) :- ground-vals Vs, std.forall Cs ground-cert.

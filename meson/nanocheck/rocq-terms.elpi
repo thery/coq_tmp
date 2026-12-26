@@ -94,23 +94,114 @@ pred rq-non-dependent term, list term.
 rq-non-dependent H Done :- std.rev Done L, coq.mk-app H L HL, coq.typecheck HL Ty ok,
   coq.reduction.lazy.whd Ty (prod _ _ B), pi x\ B x = C.
 
-% [rq-index-conv L S N K]: the element K of L (counting from N) has the
-% arity of S and a head convertible with that of S.
-pred rq-index-conv list rsym, rsym, int -> int.
-rq-index-conv [rsym H N|_] (rsym H1 N) I I :- coq.unify-eq H H1 ok, !.
-rq-index-conv [_|L] S I K :- I1 is I + 1, rq-index-conv L S I1 K.
+% [rq-index-conv L S R N K]: the element K of the open list L (counting
+% from N) has the arity of S and a head convertible with that of S; R is
+% the rigid head of S (rq-rigid).  An element with another rigid head is
+% not convertible with S: it is skipped without calling Rocq.
+pred rq-index-conv list (pair rsym (option term)), rsym, option term, int -> int.
+rq-index-conv L _ _ _ _ :- var L, !, fail.
+rq-index-conv [pr (rsym H N) R1|_] (rsym H1 N) R I I :-
+  not (rq-other-rigid R1 R), coq.unify-eq H H1 ok, !.
+rq-index-conv [_|L] S R I K :- I1 is I + 1, rq-index-conv L S R I1 K.
+
+pred rq-other-rigid option term, option term.
+rq-other-rigid (some A) (some B) :- not (A == B).
+
+% [rq-rigid Hd R]: R is some H if Hd is [fun xs => H as] with H a
+% constant without body (an axiom, a section variable, an opaque
+% constant), a constructor, an inductive type or a hypothesis without
+% body of the context: two such terms with other heads H are not
+% convertible.  R is none otherwise.
+pred rq-rigid term -> option term.
+rq-rigid Hd (some H) :- rq-rigid-head Hd H, !.
+rq-rigid _ none.
+
+pred rq-rigid-head term -> term.
+rq-rigid-head (fun N T B) H :- !, @pi-decl N T x\ rq-rigid-head (B x) H.
+rq-rigid-head (app [H|_]) H :- !, rq-rigid-const H.
+rq-rigid-head H H :- rq-rigid-const H.
+
+pred rq-rigid-const term.
+% A section variable: not a [Let] (whd does not unfold it); coq.env.const
+% is not called on it (an anomaly, Rocq-Elpi 3.7).
+rq-rigid-const (global (const C) as H) :- coq.env.section-variables Vs, std.mem! Vs C, !,
+  coq.reduction.lazy.whd H H1, H1 == H.
+rq-rigid-const (global (const C)) :- !, coq.env.const C none _.
+rq-rigid-const (global (indc _)) :- !.
+rq-rigid-const (global (indt _)) :- !.
+rq-rigid-const X :- name X, decl X _ _, not (def X _ _ _).
 
 pred rq-no-bound term.
 rq-no-bound A :- not (rq-bnd X _, occurs X A).
 
-% [rq-add-sym S L K L1]: S is the element K of L1, L extended if needed;
-% an element of L convertible with S is S (an instance of a fact,
-% prep/mono.elpi, may write [in_mem (Equality.sort T)] where the goal
-% writes [in_mem nat]).
-pred rq-add-sym rsym, list rsym -> int, list rsym.
-rq-add-sym S L K L :- rq-index L S 0 K, !.
-rq-add-sym S L K L :- rq-index-conv L S 0 K, !.
-rq-add-sym S L K L1 :- std.length L K, std.append L [S] L1.
+% The symbol tables during the reification.  Binding an output variable
+% makes Elpi walk the term bound (its occurs check): a table returned by
+% every atom and term of the formula was walked each time (quadratic; 3 s
+% of the 14 s of nanoi on AGT002+2, TRIED.md).  So the tables are given
+% as inputs, open (unbound holes, filled in place): a search tree from
+% the symbols to their numbers, and the list of the symbols in order
+% with their rigid heads (rq-rigid); only the state [rst N Tl] (the
+% number of symbols, the unbound tail of the list) is returned.
+data otree.
+symb onode : rsym -> int -> otree -> otree -> otree.
+
+data rtab.
+symb rtab : otree -> list (pair rsym (option term)) -> rtab.
+
+data rst.
+symb rst : int -> list (pair rsym (option term)) -> rst.
+
+% [ot-find T S K]: S has the number K in the open tree T.
+pred ot-find otree, rsym -> int.
+ot-find T _ _ :- var T, !, fail.
+ot-find (onode S1 K1 L R) S K :- cmp_term S S1 C, ot-find-cmp C K1 L R S K.
+
+pred ot-find-cmp cmp, int, otree, otree, rsym -> int.
+ot-find-cmp eq K _ _ _ K.
+ot-find-cmp lt _ L _ S K :- ot-find L S K.
+ot-find-cmp gt _ _ R S K :- ot-find R S K.
+
+% [ot-add T S K]: S (not in T) has the number K in the open tree T.
+pred ot-add otree, rsym, int.
+ot-add T S K :- var T, !, T = onode S K _ _.
+ot-add (onode S1 _ L R) S K :- cmp_term S S1 C, if (C = lt) (ot-add L S K) (ot-add R S K).
+
+% [rq-add-sym S T St0 K St]: S is the element K of the table T (state
+% St0 before, St after), added at its end if needed.  An element of T
+% convertible with S is S (an instance of a fact, prep/mono.elpi, may
+% write [in_mem (Equality.sort T)] where the goal writes [in_mem nat]).
+% First the syntactic element (the tree), then the convertible ones in
+% order: the same element as a search in order (an element syntactically
+% equal to S is convertible with it, and the elements added are not
+% convertible with those before them).
+pred rq-add-sym rsym, rtab, rst -> int, rst.
+rq-add-sym S (rtab T _) St K St :- ot-find T S K, !.
+rq-add-sym (rsym Hd _ as S) (rtab _ L) St K St :- rq-index-conv L S {rq-rigid Hd} 0 K, !.
+rq-add-sym S (rtab T _) (rst N Tl) N (rst N1 Tl1) :- N1 is N + 1,
+  ot-add T S N, Tl = [{rq-tab-entry S}|Tl1].
+
+pred rq-tab-entry rsym -> pair rsym (option term).
+rq-tab-entry (rsym Hd _ as S) (pr S R) :- rq-rigid Hd R.
+
+% [rq-tab Syms T St]: T the open table of the list of symbols Syms (all
+% kept, the number of a symbol is that of its first occurrence), St its
+% state.
+pred rq-tab list rsym -> rtab, rst.
+rq-tab Syms (rtab T L) St :- rq-tab-push Syms T (rst 0 L) St.
+
+pred rq-tab-push list rsym, otree, rst -> rst.
+rq-tab-push [] _ St St.
+rq-tab-push [S|Syms] T (rst N Tl) St :- N1 is N + 1,
+  (ot-find T S _, ! ; ot-add T S N),
+  Tl = [{rq-tab-entry S}|Tl1], rq-tab-push Syms T (rst N1 Tl1) St.
+
+% [rq-tab-list T L]: L the list of the symbols of the table T.
+pred rq-tab-list rtab -> list rsym.
+rq-tab-list (rtab _ L) Syms :- rq-close L Syms.
+
+pred rq-close list (pair rsym (option term)) -> list rsym.
+rq-close L [] :- var L, !.
+rq-close [pr S _|L] [S|Syms] :- rq-close L Syms.
 
 % ---------------------------------------------------------- reification
 
@@ -131,38 +222,50 @@ pred rq-mk-term int, list ind -> ind.
 % [rq-rf A S0 F S]: F is the formula of the Rocq formula A, S0 and S the
 % symbol tables before and after.
 pred rq-rf term, rsyms -> form, rsyms.
-rq-rf {{ True }} S top S :- !.
-rq-rf {{ False }} S bot S :- !.
-rq-rf {{ ~ lp:A }} S0 (neg F) S :- !, rq-rf A S0 F S.
-rq-rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, rq-rf A S0 FA S1, rq-rf B S1 FB S.
-rq-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, rq-rf A S0 FA S1, rq-rf B S1 FB S.
-rq-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rq-rf A S0 FA S1, rq-rf B S1 FB S.
-rq-rf {{ @ex lp:T lp:P }} S0 (ex G) S :- !, rq-in-domain T,
-  (P = fun _ _ B, ! ; B = x\ app [P, x]),
-  (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rq-rf (B x) S0 (F y) S), ts-guard-ex T F G.
-rq-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- rq-is-prop A, !, rq-rf A S0 FA S1, rq-rf B S1 FB S.
-rq-rf (prod N T B) S0 (all G) S :- !, rq-in-domain T,
-  (@pi-decl N T x\ pi y\ rq-bnd x y ==> rq-rf (B x) S0 (F y) S), ts-guard-all T F G.
-rq-rf A (rsyms Ps0 Fs0) (pa K Ts) (rsyms Ps Fs) :-
-  rq-sym-of A Hd As, !, std.length As N, rq-add-sym (rsym Hd N) Ps0 K Ps,
-  rq-rts As Fs0 Ts Fs.
-rq-rf A _ _ _ :- coq.error {rq-who} "not a first-order formula:" {coq.term->string A}.
+rq-rf A (rsyms Ps0 Fs0) F (rsyms Ps Fs) :-
+  rq-tab Ps0 TP SP0, rq-tab Fs0 TF SF0, rq-rfo A TP TF SP0 SF0 F _ _,
+  rq-tab-list TP Ps, rq-tab-list TF Fs.
+
+% [rq-rfo A TP TF SP0 SF0 G SP SF]: G is the formula of A, TP and TF the
+% tables of the predicates and of the functions (states SP0, SF0 before,
+% SP, SF after).
+pred rq-rfo term, rtab, rtab, rst, rst -> form, rst, rst.
+rq-rfo {{ True }} _ _ P F top P F :- !.
+rq-rfo {{ False }} _ _ P F bot P F :- !.
+rq-rfo {{ ~ lp:A }} TP TF P0 F0 (neg G) P F :- !, rq-rfo A TP TF P0 F0 G P F.
+rq-rfo {{ lp:A /\ lp:B }} TP TF P0 F0 (and GA GB) P F :- !,
+  rq-rfo A TP TF P0 F0 GA P1 F1, rq-rfo B TP TF P1 F1 GB P F.
+rq-rfo {{ lp:A \/ lp:B }} TP TF P0 F0 (or GA GB) P F :- !,
+  rq-rfo A TP TF P0 F0 GA P1 F1, rq-rfo B TP TF P1 F1 GB P F.
+rq-rfo {{ lp:A <-> lp:B }} TP TF P0 F0 (iff GA GB) P F :- !,
+  rq-rfo A TP TF P0 F0 GA P1 F1, rq-rfo B TP TF P1 F1 GB P F.
+rq-rfo {{ @ex lp:T lp:Pr }} TP TF P0 F0 (ex G) P F :- !, rq-in-domain T,
+  (Pr = fun _ _ B, ! ; pi x\ coq.mk-app Pr [x] (B x)),
+  (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rq-rfo (B x) TP TF P0 F0 (H y) P F), ts-guard-ex T H G.
+rq-rfo (prod _ A (_\ B)) TP TF P0 F0 (imp GA GB) P F :- rq-is-prop A, !,
+  rq-rfo A TP TF P0 F0 GA P1 F1, rq-rfo B TP TF P1 F1 GB P F.
+rq-rfo (prod N T B) TP TF P0 F0 (all G) P F :- !, rq-in-domain T,
+  (@pi-decl N T x\ pi y\ rq-bnd x y ==> rq-rfo (B x) TP TF P0 F0 (H y) P F), ts-guard-all T H G.
+rq-rfo A TP TF P0 F0 (pa K Ts) P F :-
+  rq-sym-of A Hd As, !, std.length As N, rq-add-sym (rsym Hd N) TP P0 K P,
+  rq-rts As TF F0 Ts F.
+rq-rfo A _ _ _ _ _ _ _ :- coq.error {rq-who} "not a first-order formula:" {coq.term->string A}.
 
 pred rq-in-domain term.
 rq-in-domain T :- rq-domain D, coq.unify-eq T D ok, !.
 rq-in-domain T :- coq.error {rq-who} "a quantifier over" {coq.term->string T} "(not a sort)".
 
-% [rq-rt A Fs0 T Fs]: T is the prover's term of the Rocq term A, Fs0 and
-% Fs the function symbols before and after.
-pred rq-rt term, list rsym -> ind, list rsym.
-rq-rt X F Y F :- rq-bnd X Y, !.
-rq-rt A F0 T F :- rq-sym-of A Hd As, !, std.length As N,
-  rq-add-sym (rsym Hd N) F0 K F1, rq-rts As F1 Ts F, rq-mk-term K Ts T.
-rq-rt A _ _ _ :- coq.error {rq-who} "not a first-order term:" {coq.term->string A}.
+% [rq-rt A TF F0 T F]: T is the prover's term of the Rocq term A, TF the
+% table of the function symbols (state F0 before, F after).
+pred rq-rt term, rtab, rst -> ind, rst.
+rq-rt X _ F Y F :- rq-bnd X Y, !.
+rq-rt A TF F0 T F :- rq-sym-of A Hd As, !, std.length As N,
+  rq-add-sym (rsym Hd N) TF F0 K F1, rq-rts As TF F1 Ts F, rq-mk-term K Ts T.
+rq-rt A _ _ _ _ :- coq.error {rq-who} "not a first-order term:" {coq.term->string A}.
 
-pred rq-rts list term, list rsym -> list ind, list rsym.
-rq-rts [] F [] F.
-rq-rts [A|As] F0 [T|Ts] F :- rq-rt A F0 T F1, rq-rts As F1 Ts F.
+pred rq-rts list term, rtab, rst -> list ind, rst.
+rq-rts [] _ F [] F.
+rq-rts [A|As] TF F0 [T|Ts] F :- rq-rt A TF F0 T F1, rq-rts As TF F1 Ts F.
 
 % ------------------------------------------------------------ the tables
 
