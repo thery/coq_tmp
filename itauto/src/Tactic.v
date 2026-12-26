@@ -16,7 +16,8 @@ From ItautoMC Require Import Form Lit Num NumInt Solver BoolForm.
 Module ISolver := Make IntNum.
 Import ISolver.
 
-(* A marker for the clause of a leaf, to be proved by the theory. *)
+(* A marker for the clause of a leaf, to be proved by the theory, and for
+   the clauses already proved (hypotheses [itp_clause C]). *)
 Definition itp_clause (P : Prop) := P.
 
 (* The goal F, to be proved as node N of table T ([solve_sound]); a marker
@@ -160,6 +161,7 @@ prems C [] C.
 % [rf A S0 I S]: node I of the table means A.
 pred rf i:term, i:st, o:int, o:st.
 rf {{ False }} S0 I S :- !, add-node ff S0 I S.
+rf {{ itp_clause lp:A }} S0 I S :- !, rf A S0 I S.
 rf {{ True }} S0 I S :- !, add-node (and []) S0 I S.
 rf {{ ~ lp:A }} S0 I S :- !, rf A S0 J S1, rf {{ False }} S1 F S2,
   add-node (imp [J] F) S2 I S.
@@ -207,16 +209,32 @@ leaf-clause E BE T L C :-
 
 % ------------------------------------------------------------- the tactic
 
+% [drop-hyps F As G K]: F is [A1 -> .. -> Ak -> G] where A1 .. Ak are
+% the first types of As (the formula of the previous [itp read], whose
+% hypotheses are still in the context).
+pred drop-hyps i:term, i:list term, o:term, o:int.
+drop-hyps (prod _ A (_\ B)) [A|As] G K :- !, drop-hyps B As G K1, K is K1 + 1.
+drop-hyps G _ G 0.
+
+% [lams F K P Q]: Q is [fun (a1 : A1) .. (ak : Ak) => P], F being
+% [A1 -> .. -> Ak -> _].
+pred lams i:term, i:int, i:term, o:term.
+lams _ 0 P P :- !.
+lams (prod N A (_\ B)) K P (fun N A (_\ Q)) :- K1 is K - 1, lams B K1 P Q.
+
 % [elpi itp read]: the goal (without its marker) and its Prop hypotheses
-% read into a table: the goal becomes [itp_goal E BE T N F].  The step is
-% not type-checked here (the term is well typed by construction, and the
-% kernel checks it at Qed): type-checking the table costs more than reading.
+% read into a table: the goal becomes [itp_goal E BE T N F].  After a
+% leaf, the goal is the marked formula of the previous read: its
+% hypotheses are dropped from it (they are read again from the context).
+% The step is not type-checked here (the term is well typed by
+% construction, and the kernel checks it at Qed): type-checking the
+% table costs more than reading.
 solve (goal Ctx _ Ty0 _ [str "read"] as G) GL :- !,
-  (Ty0 = {{ itp_goal _ _ _ _ lp:Ty }}, ! ; Ty = Ty0),
   std.filter Ctx (d\ sigma X T\ d = decl X _ T, is-prop T) Ds,
   std.rev Ds RDs,
   std.map RDs (d\ h\ sigma T\ d = decl h _ T) Hs,
   std.map RDs (d\ t\ sigma X\ d = decl X _ t) As,
+  (Ty0 = {{ itp_goal _ _ _ _ lp:Old }}, !, drop-hyps Old As Ty K ; Ty = Ty0, K = 0),
   mk-imp As Ty F,
   empty-st S0, rf F S0 N S,
   S = st A _ B _ _ Ns _,
@@ -224,18 +242,20 @@ solve (goal Ctx _ Ty0 _ [str "read"] as G) GL :- !,
   std.map {std.rev Ns} nd->term NTs, seqof {{ node }} NTs T, nat->term N NT,
   % the new goal X, declared with an unknown type then given its type
   coq.typecheck X XT ok, XT = {{ itp_goal lp:E lp:BE lp:T lp:NT lp:F }},
-  coq.mk-app {{ @itp_use lp:E lp:BE lp:T lp:NT lp:F lp:X }} Hs P,
+  coq.mk-app {{ @itp_use lp:E lp:BE lp:T lp:NT lp:F lp:X }} Hs P0,
+  (Ty0 = {{ itp_goal _ _ _ _ lp:Old }}, !, lams Old K P0 P ; P = P0),
   refine.no_check P G GL.
 
 % [elpi itp leaf]: the solver is stuck; the clause of its leaf becomes a
-% hypothesis h of the goal, and a new goal [itp_clause C] for the theory.
+% hypothesis [h : itp_clause C] of the goal, and a new goal [itp_clause C]
+% for the theory.
 solve (goal Ctx _ {{ itp_goal lp:E lp:BE lp:T lp:NT _ }} _ [str "leaf"] as G) GL :- !,
   coq.reduction.vm.norm {{ solve lp:T lp:NT }} {{ result nat }} R,
   if (R = {{ Stuck lp:L }})
      (elems E El, elems BE BEl, elems T Tl, leaf-clause El BEl Tl L C,
-      if (std.exists Ctx (d\ sigma X\ d = decl X _ C))
+      if (std.exists Ctx (d\ sigma X\ d = decl X _ {{ itp_clause lp:C }}))
          (coq.error "itp: the theory gave nothing new for the clause" {coq.term->string C})
-         (refine {{ (fun h : lp:C => _) (_ : itp_clause lp:C) }} G GL))
+         (refine {{ (fun h : itp_clause lp:C => _) (_ : itp_clause lp:C) }} G GL))
      (if (R = {{ OutOfFuel }}) (coq.error "itp: out of fuel")
          (coq.error "itp: internal error (valid but not closed)")).
 
@@ -249,6 +269,12 @@ Ltac itp_close :=
     vm_cast_no_check
       (@solve_sound e be t n (@erefl (result nat) (Valid [::]) <: solve t n = Valid [::]))
   end.
+
+(* The clauses of the earlier leaves cleared, before a new leaf clause is
+   given to the theory: they hold nothing new for it, and a theory such as
+   lia would split on each disjunction (on cases4 of bench/Goals.v it ran
+   out of memory). *)
+Ltac itp_clear := repeat match goal with H : itp_clause _ |- _ => clear H end.
 
 (* A leaf clause [A1 -> .. -> An -> B1 \/ .. \/ Bk], premises introduced:
    [tac] on the whole goal, or on one of the Bi, or on False. *)
@@ -267,7 +293,7 @@ Tactic Notation "itp" tactic(tac) :=
     first [ itp_close
           | elpi itp leaf;
             lazymatch goal with
-            | |- itp_clause _ => unfold itp_clause; intros; itp_leaf tac
+            | |- itp_clause _ => unfold itp_clause; itp_clear; intros; itp_leaf tac
             | _ => loop
             end ] in
   loop.
