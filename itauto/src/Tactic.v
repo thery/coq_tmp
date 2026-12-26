@@ -236,9 +236,10 @@ Elpi Accumulate lp:{{
 
 % [read Ctx Ty Hs F Ps S N K]: the goal Ty and the Prop hypotheses of the
 % context Ctx, with their boolean operators read as connectives (bool.elpi),
-% as the formula F (the hypotheses as premises, Hs their proofs, Ps the
-% premises of F), read into the state S, F being node N; K is none when
-% the conclusion of F is Ty, else the data to prove Ty from it ([tr-goal]).
+% as the formula F (the hypotheses as premises, Hs their proofs), read
+% into the state S, F being node N; Ps are the premises of the goal read
+% (the hypotheses moved into it by [itp_revert]); K is none when the
+% conclusion of F is Ty, else the data to prove Ty from it ([tr-goal]).
 pred read i:list prop, i:term, o:list term, o:term, o:list term, o:st, o:int,
           o:option back-data.
 read Ctx Ty Hs F Ps S N K :-
@@ -246,7 +247,7 @@ read Ctx Ty Hs F Ps S N K :-
   std.rev Ds RDs,
   std.map RDs (d\ h\ sigma T\ d = decl h _ T) Hs0,
   std.map RDs (d\ t\ sigma X\ d = decl X _ t) As0,
-  tr-hyps As0 Hs0 As Hs, tr-goal Ty Ty1 GPs K, std.append As GPs Ps,
+  tr-hyps As0 Hs0 As Hs, tr-goal Ty Ty1 Ps K,
   mk-imp As Ty1 F, empty-st S0, rf F S0 N S.
 
 % [tr-hyps Ts Hs Ts' Hs']: the hypotheses Hs of types Ts, read by tr-hyp.
@@ -278,12 +279,12 @@ marked S N F Hs X P :-
   coq.typecheck X {{ itp_goal lp:E lp:BE lp:T lp:NT lp:F }} ok,
   coq.mk-app {{ @itp_use lp:E lp:BE lp:T lp:NT lp:F lp:X }} Hs P.
 
-% [elpi mitauto read]: the goal, with its facts ([with-facts]), and its Prop
-% hypotheses read into a table: the goal becomes [itp_goal E BE T N F]
-% (bench/dump.sh prints it).
+% [elpi mitauto read]: the goal and its Prop hypotheses, with the facts of
+% the decidable atoms ([read-facts]), read into a table: the goal becomes
+% [itp_goal E BE T N F] (bench/dump.sh prints it).
 solve (goal Ctx _ Ty _ [str "read"] as G) GL :- !,
-  with-facts Ctx Ty Ty1 Ds, read Ctx Ty1 Hs F _ S N K,
-  marked S N F {std.append Hs Ds} _X P, back K P Q, refine.no_check Q G GL.
+  read-facts Ctx Ty Hs F _ S N K,
+  marked S N F Hs _X P, back K P Q, refine.no_check Q G GL.
 
 % [goal-node S N Ps J]: node N of the state S is [Ps -> J] (Ps empty
 % when N is not an implication).
@@ -333,15 +334,6 @@ theory-in [H|Hs] T Ds As Ps C Q :-
   C0 = (_\ C1),
   if (Q0 = (_\ Q1)) (C = C1, Q = Q1) (C = {{ lp:H -> lp:C1 }}, Q = fun `H` H Q0).
 
-% [theory-hyps Ps Ty1 Ds Hs]: Hs are the premises Ps of the formula read
-% from Ty1 given to the theory: all but the facts of the decidable
-% atoms ([with-facts]: Ty1 is [D -> Ty] when Ds is not empty), which the
-% theory has no use for (with them, Nelson-Oppen took them in its clauses:
-% no_f2 0.14 -> 0.35 s).
-pred theory-hyps i:list term, i:term, i:list term, o:list term.
-theory-hyps Ps _ [] Ps :- !.
-theory-hyps Ps (prod _ D _) _ Hs :- std.filter Ps (h\ not (h = D)) Hs.
-
 % [goal-of Ps J S N S1]: N is the node [Ps -> J] (J when Ps is empty),
 % added to S.
 pred goal-of i:list int, i:int, i:st, o:int, o:st.
@@ -352,27 +344,33 @@ goal-of Ps J S N S1 :- add-node (imp Ps J) S N S1.
 pred keys-of i:st, o:list term, o:list term.
 keys-of (st A _ B _ _ _ _) E BE :- keys A E, keys B BE.
 
-% [with-facts Ctx Ty Ty' Ds]: Ty' is the goal Ty with the facts of the
-% decidable atoms (dec.elpi) as one premise, Ds its proof ([Ty' = Ty] and
-% no proof when there is no fact).
-pred with-facts i:list prop, i:term, o:term, o:list term.
-with-facts Ctx Ty Ty' Ds :-
-  dec-facts Ctx Ty Ps,
-  if (Ps = []) (Ty' = Ty, Ds = [])
-     (conj-proofs Ps P D, Ty' = {{ lp:D -> lp:Ty }}, Ds = [P]).
+% [read-facts Ctx Ty Args F Ps S N K]: as [read], then the facts of the
+% decidable atoms of the table (dec.elpi) as one more premise D, read into
+% the same table: F is [D -> F0] (F0 from [read], node [D :: Ps0 -> J]
+% when F0 is node [Ps0 -> J]), Args the proofs of its premises.  The atoms
+% are those the reader met, through every connective it reads.  Ps are
+% the premises of F0, without D: the theory has no use for the facts
+% (given to it, Nelson-Oppen took them in its clauses: no_f2 0.14 ->
+% 0.35 s).
+pred read-facts i:list prop, i:term, o:list term, o:term, o:list term, o:st, o:int,
+                o:option back-data.
+read-facts Ctx Ty Args F Ps S N K :-
+  read Ctx Ty Hs F0 Ps S0 N0 K, keys-of S0 E _, dec-facts Ctx E Fs,
+  if (Fs = []) (Args = Hs, F = F0, S = S0, N = N0)
+     (conj-proofs Fs P D, rf D S0 Nd S1, goal-node S1 N0 Ps0 J,
+      goal-of [Nd|Ps0] J S1 N S, F = {{ lp:D -> lp:F0 }}, Args = [P|Hs]).
 
-% [elpi mitauto run ltac_tactic:(tac)]: add the facts ([with-facts]), read
-% the goal, then run the solver, adding the clauses of its stuck leaves
+% [elpi mitauto run ltac_tactic:(tac)]: read the goal with its facts
+% ([read-facts]), then run the solver, adding the clauses of its stuck leaves
 % proved by tac ([rounds]); the goal becomes [itp_goal E BE T N (Ck -> ..
 % -> C1 -> F)] where the solver proves node N, the clauses C1 .. Ck
 % proved by the theory.  With [Set Mitauto Trace], each clause is printed.
 % One Elpi call for all: each call costs a translation of the context
 % (0.5 s on sat4_10_1, a goal of 40 clauses).
 solve (goal Ctx _ Ty _ [str "run", tac Tac] as G) GL :- !,
-  with-facts Ctx Ty Ty1 Ds,
-  read Ctx Ty1 Hs F FPs S N K, goal-node S N Ps J,
-  theory-hyps FPs Ty1 Ds Hyps, rounds Tac Hyps S Ps J F [] S' N' F' CQs,
-  std.map CQs snd Qs, std.append {std.append Qs Hs} Ds Args,
+  read-facts Ctx Ty Hs F FPs S N K, goal-node S N Ps J,
+  rounds Tac FPs S Ps J F [] S' N' F' CQs,
+  std.map CQs snd Qs, std.append Qs Hs Args,
   marked S' N' F' Args _X P, back K P Q, refine.no_check Q G GL.
 
 }}.
