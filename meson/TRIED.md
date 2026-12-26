@@ -38,7 +38,28 @@ Newest first. Each figure names the set it was measured on.
 
 ## Simplification of the provers (branch prover-clean)
 
-- **nanoi without its propositional route** (propositional goals through
+- **nanoi without its propositional route, second try** (0e3ae87a,
+  kept). The cause of the first try's losses was known (rebuilding a
+  proof term is much slower than the reflective check `icheckp` on
+  SYJ205, SYJ202), so propositional goals keep `icheckp`; what goes is
+  the separate reification: nanoi's propositional reifier (`ni-rf`,
+  `patom`, its table) is replaced by the tactics' common one (`rq-rf`, an
+  atom is a symbol without argument), and the choice is "the goal has a
+  quantifier" (`rb-find-domain`). The propositional checker itself
+  stays. Measured with main and the branch alternated on core 7, user
+  time, 4 GB, one problem per process: the 6 problems the first try
+  lost or slowed (SYJ202+1.004, .005, SYJ205+1.012, .013, .014, .020):
+  same outcome, user time within 3 %; then the 21 propositional
+  problems: 21/21 both, median 1.37 / 1.34 s, sum 207 / 205 s; the 153
+  first-order problems: 153/153 both, median 0.87 / 0.86 s, sum 340 /
+  339 s; no problem differs by more than 15 %; McNemar 0 to 0;
+  `Print Assumptions` closed everywhere. nanoi_kripke not rerun: it
+  does not load MesonNanoI.v, the only file changed. A first full run of
+  the 21 + 153 with wall-clock times (main then the branch, rocqfo.sh)
+  showed the branch 1.6x slower on the 153 while its first-order code
+  was unchanged: the load rose to 13 during the second half;
+  discarded, replaced by the alternated user-time runs.
+- **nanoi without its propositional route, first try** (propositional goals through
   the first-order route). Reverted: on the 21 ILTP propositional
   problems, 21 -> 16 proved, none gained (exact McNemar p = 0.0625);
   SYJ205+1.012, .013, .014, .020 went from 2.6-4.1 s to not finished at

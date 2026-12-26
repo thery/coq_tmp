@@ -251,3 +251,9 @@ Loading (26 December, ad3dd1ed, `From Meson Require Import X`, taskset
 MesonNano 0.96 s 268 MB / 0.95 s 268 MB; MesonNanoI 0.97 s 251 MB /
 0.95 s 251 MB; MesonNanoIKripke 0.99 s 274 MB / 0.97 s 268 MB.
 `Print Assumptions` of tests/*.v: identical to main (no new axiom).
+
+Item 2, second try (0e3ae87a): one reification for nanoi's
+propositional and first-order goals (`rq-rf`); `ni-rf`, `patom` and its
+table removed (43 lines); propositional certificates still checked by
+`icheckp`. Nothing lost, same times (21 + 153 problems, alternated runs:
+TRIED.md).
