@@ -222,7 +222,14 @@ Newest first. Each figure names the set it was measured on.
   (one `findall` for the naming, one in `instances`), now once; and the
   state of a δ node was built by a call under the `pi` (`{open-eig ..
   x S}`), 752 M minor words against 509 M when built in the clause head
-  (SYJ002+1.019); the cause inside Elpi is not located.
+  (SYJ002+1.019); the cause inside Elpi is not located. Checks (the
+  three commits on cbce80a6): make from clean, outputs of tests/*.v
+  identical to main; the 153 ILTP first-order problems of rocqfo.sh,
+  main and branch alternated per problem (CPU 2, user s, one run):
+  153/153 proved and closed both, sum 249.9 -> 216.9, median 0.59 ->
+  0.58; none slower by more than 20 % and 0.5 s; faster: SYJ018+1
+  15.3 -> 4.0, AGT002+2 13.2 -> 8.7, AGT004+2 12.6 -> 7.8, ALG200+1
+  5.9 -> 2.9.
 - **The several-types route closed by vm_cast_no_check** (8b0f81a8, on
   main). The two conversions between the rebuilt proof and nanois_sound
   were done by refine (default conversion). Now `vm_cast_no_check`
