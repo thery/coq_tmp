@@ -423,16 +423,26 @@ pred quiet-failure.
 
 pred search list (pred), (pred tab) -> tab.
 search Rules Ok T :-
-  budget-init L,
-  if ([budget-limit L|Rules] ==> deepen 0 Ok T) true (budget-limit L ==> search-failed).
+  with-budget (Rules ==> deepen 0 Ok T)
+    (search-failed "meson" (max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M)).
 
-pred search-failed.
-search-failed :- quiet-failure, !, fail.
-search-failed :- deadline D, gettimeofday T, T > D, !, coq.ltac.fail _ "meson: time limit reached".
-search-failed :- new_int N, budget-limit L, N > L, !,
+% [with-budget P Fail]: P with the budget of the tags ([budget-limit]); if
+% P fails, Fail, with the same budget (so that [search-failed] can tell
+% whether it is used up).
+pred with-budget (pred), (pred).
+with-budget P Fail :- budget-init L, if (budget-limit L ==> P) true (budget-limit L ==> Fail).
+
+% [search-failed Who NoProof]: the tactic Who fails, because of the time
+% limit, of the budget, or else with NoProof (its message); under
+% [quiet-failure] the predicate fails, with no message.
+pred search-failed string, (pred).
+search-failed _ _ :- quiet-failure, !, fail.
+search-failed Who _ :- deadline D, gettimeofday T, T > D, !,
+  Msg is Who ^ ": time limit reached", coq.ltac.fail _ Msg.
+search-failed Who _ :- new_int N, budget-limit L, N > L, !,
   the-settings (settings _ _ _ _ B _),
-  coq.ltac.fail _ "meson: search budget exhausted, budget" B.
-search-failed :- max-depth M, coq.ltac.fail _ "meson: no proof found up to depth" M.
+  Msg is Who ^ ": search budget exhausted, budget", coq.ltac.fail _ Msg B.
+search-failed _ NoProof :- NoProof.
 
 
 pred rocq-seq term, list term -> term.

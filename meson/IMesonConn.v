@@ -341,16 +341,6 @@ cert->term (cconn V Y SY Cs) {{ IConn lp:TV lp:TY lp:TS lp:TCs }} :-
   str->term V TV, pos->term Y TY, subst->term SY TS,
   std.fold-right Cs {{ IDone }} (c\ a\ r\ sigma TC\ cert->term c TC, r = {{ INext lp:TC lp:a }}) TCs.
 
-% [imeson-conn-failed]: the failure message (time limit, budget, or no proof).
-pred imeson-conn-failed.
-imeson-conn-failed :- deadline D, gettimeofday T, T > D, !,
-  coq.ltac.fail _ "imeson_conn: time limit reached".
-imeson-conn-failed :- new_int N, budget-limit L, N > L, !,
-  the-settings (settings _ _ _ _ B _),
-  coq.ltac.fail _ "imeson_conn: search budget exhausted, budget" B.
-imeson-conn-failed :-
-  coq.ltac.fail _ "imeson_conn: no intuitionistic connection proof found".
-
 solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args (solve-goal Goal GL) [].
 
 pred solve-goal goal -> list sealed-goal.
@@ -359,9 +349,8 @@ solve-goal (goal Ctx _ G _ _ as Goal) GL :-
   decidable-atoms Ps Bs _ DsT W,
   coq.reduction.vm.norm {{ dec_goal lp:DsT lp:F }} _ FF, read-fm FF G0,
   all-pos 0 G0 Ls, node-table G0 Ls Ns,
-  budget-init L,
-  if ([budget-limit L|Ns] => isearch G0 Ls C) true
-     (budget-limit L => imeson-conn-failed),
+  with-budget (Ns ==> isearch G0 Ls C)
+    (search-failed "imeson_conn" (coq.ltac.fail _ "imeson_conn: no intuitionistic connection proof found")),
   cert->term C T,
   coq.mk-app {{ @iconn_sound lp:Env lp:Benv lp:DsT lp:W lp:F lp:T _ }} Xs Proof,
   refine Proof Goal GL.

@@ -146,14 +146,6 @@ pred dec-hyps list int, int -> list (pair int int).
 dec-hyps [] _ [].
 dec-hyps [K|Ks] J [pr K J|Ds] :- J1 is J + 1, dec-hyps Ks J1 Ds.
 
-% [imeson-failed]: the failure message (time limit, budget, or no proof).
-pred imeson-failed.
-imeson-failed :- deadline D, gettimeofday T, T > D, !, coq.ltac.fail _ "imeson: time limit reached".
-imeson-failed :- new_int N, budget-limit L, N > L, !,
-  the-settings (settings _ _ _ _ B _),
-  coq.ltac.fail _ "imeson: search budget exhausted, budget" B.
-imeson-failed :- coq.ltac.fail _ "imeson: no intuitionistic proof found".
-
 solve (goal _ _ _ _ Args as Goal) GL :- with-tags Args (solve-goal Goal GL) [].
 
 pred solve-goal goal -> list sealed-goal.
@@ -162,9 +154,8 @@ solve-goal (goal Ctx _ G _ _ as Goal) GL :-
   decidable-atoms Ps Bs Ks DsT W,
   coq.reduction.vm.norm {{ flat false lp:F }} _ FF, read-fm FF G0,
   dec-hyps Ks 0 Ds, std.length Ks N,
-  budget-init L,
-  if (budget-limit L ==> prove [] (st [] [] [] Ds) N G0 0 1 Pf) true
-     (budget-limit L ==> imeson-failed),
+  with-budget (prove [] (st [] [] [] Ds) N G0 0 1 Pf)
+    (search-failed "imeson" (coq.ltac.fail _ "imeson: no intuitionistic proof found")),
   pf->term Pf PfT,
   coq.mk-app {{ imeson_sound lp:Env lp:Benv lp:DsT lp:W lp:F lp:PfT _ }} Xs Proof,
   refine Proof Goal GL.
