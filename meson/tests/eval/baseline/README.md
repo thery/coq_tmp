@@ -61,3 +61,28 @@ tests/dev/PrepDev.v stops at the one lemma nano does not prove
   open set nano 175.4 / 175.2 s, nanoi_kripke 148.6 / 150.8 s, nanoi
   stop 204.3 / 202.5 s; dev set nano stop 62.4 / 65.4 s, nanoi stop
   209.8 / 208.4 s, nanoi_kripke 119 / 116 s wall; NanoDev.v 77.3 / 78.6 s.
+
+## M2: hooks, driver, mathcomp profile, Prep Show
+
+Built tree copied to ~/claudeExp/prep-tool-work/m2, same protocol;
+results in m2/.  `make` in meson/ passes (with the new test
+tests/PrepShow.v); with the server, tests/PrepShow.v prints the problem
+after each step (`Prep Show`), and its toy profile is needed: nano fails
+on `toy_no_profile` without the `prep-helper` clause and proves
+`toy_profile` with it.  For `x == y -> y = x` the helper facts printed are
+`is_true true`, `eqP` at nat, the extensionality of the booleans, in the
+order of the old hand-written lists.
+
+- Same result, steps, atoms and nodes for every lemma of every set
+  (open set: nano, nanoi_kripke, nanoi stop; dev set: nano stop and
+  full, nanoi_kripke, nanoi stop); NanoDev.v compiles.
+- CPU totals (base / M2): open set nano 175.4 / 180.1 s, nanoi_kripke
+  148.6 / 154.9 s, nanoi stop 204.3 / 201.3 s; dev set nano stop 62.4 /
+  67.0 s, nano full 102.4 / 102.7 s, nanoi stop 209.8 / 208.6 s,
+  nanoi_kripke 119 / 117 s wall; NanoDev.v 77.3 / 77.9 s.
+- In the dev set with nano in stop mode, five lemmas came out 15 to 23%
+  slower (all_pred0, count_filter, size_filter_gt0, has_rev, has_filter,
+  1.5 s base); the full run of the same lemmas showed no difference.
+  Repeated three times each, interleaved (m2/dev-nano-stop-repeat.txt):
+  M2 is 1 to 9% slower on them (mean +0.01 to +0.16 s on 1.6 to 2.0 s),
+  under the 15% threshold.

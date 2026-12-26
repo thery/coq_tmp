@@ -37,7 +37,7 @@ From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import MesonFTerm MesonFCheck MesonXRead.
 From Meson Require Export MesonPrep.
-From Prep Require Export Prep.
+From Prep Require Export Prep PrepMathcomp.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -84,6 +84,7 @@ Qed.
 From Meson.nanocheck Extra Dependency "nano_rocq.elpi" as nano_rocq.
 
 Elpi Tactic nano.
+Elpi Accumulate Db prep.hooks.
 Elpi Accumulate File nano_rocq.
 Elpi Accumulate lp:{{
 

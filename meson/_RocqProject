@@ -48,6 +48,7 @@ tests/NanoTypes.v
 tests/NanoMono.v
 tests/NanoPrep.v
 tests/NanoHO.v
+tests/PrepShow.v
 tests/NanoI.v
 tests/NanoIProblems.v
 tests/NanoIFO.v

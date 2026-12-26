@@ -2,3 +2,4 @@
 -arg -w -arg -notation-overridden
 
 theories/Prep.v
+profiles/PrepMathcomp.v

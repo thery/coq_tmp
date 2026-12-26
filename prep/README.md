@@ -14,17 +14,28 @@ its section 6).  Done so far:
 
 - **M1**: the files moved from meson/prep/ to this directory, logical
   name `Prep`; no code change.
+- **M2** (with the origins of M4): the database of the hooks `prep.hooks`
+  ([elpi/hooks.elpi](elpi/hooks.elpi)), the steps of `prep-problems` run
+  by one driver with a hook after each step, the command `Prep Show`;
+  the helper facts of the booleans are now the table `prep-helper` of the
+  mathcomp profile ([profiles/PrepMathcomp.v](profiles/PrepMathcomp.v)),
+  their statements computed (the types of the lemmas).
 
 ## Layout and build
 
 - [theories/Prep.v](theories/Prep.v) (`From Prep Require Import Prep`):
-  the explicit application `prep_app` and the lemmas of the helper facts
-  of the booleans.
+  the explicit application `prep_app`, the database of the hooks
+  `prep.hooks` (from [elpi/hooks.elpi](elpi/hooks.elpi)) and the command
+  `Prep Show`.
+- [profiles/PrepMathcomp.v](profiles/PrepMathcomp.v) (`From Prep Require
+  Import PrepMathcomp`): the mathcomp profile, the helper facts of the
+  booleans (section "Hooks and profiles").
 - [elpi/mono.elpi](elpi/mono.elpi), [elpi/ho.elpi](elpi/ho.elpi),
   [elpi/types.elpi](elpi/types.elpi): the steps, in Elpi.  They are not
   compiled here: the tactics of meson/ load them (meson/Makefile puts
   them in its Elpi files; meson/MesonFO.v reads elpi/mono.elpi with
   `From Prep.elpi Extra Dependency`).
+  The tactics accumulate the database `prep.hooks` before them.
 
 `make` here compiles the Rocq files (Rocq 9.2, rocq-elpi 3.7.0,
 mathcomp 2.6); `make` in meson/ runs it first.  A project that uses
@@ -101,7 +112,7 @@ connective), are refused with a message naming the parameter; `meson`
 keeps such a lemma as it is.
 
 **Step 2, the higher-order parts** ([elpi/ho.elpi](elpi/ho.elpi),
-`prep-problems`; Rocq lemmas in [theories/Prep.v](theories/Prep.v)). A Rocq goal
+`prep-problems`; Rocq lemmas in the profile). A Rocq goal
 is not first order in four ways, each translated as in Sledgehammer
 (Meng, Paulson, "Translating higher-order clauses to first-order
 clauses", JAR 40(1), 2008; Blanchette et al. LMCS 2016, §7.1):
@@ -126,8 +137,10 @@ clauses", JAR 40(1), 2008; Blanchette et al. LMCS 2016, §7.1):
   to the logical ones: `is_true true`, `~ is_true false`, `andP`, `orP`,
   `negP`, `implyP`, `eqP` at each eqType of an `==` of the problem, and
   `a = b <-> (is_true a <-> is_true b)` (lemmas `prep_true` ..
-  `prep_bool_ext` of theories/Prep.v, no axiom; their statements are
-  unfolded as the others).
+  `prep_bool_ext` of the mathcomp profile, no axiom; their statements,
+  the types of the lemmas, are unfolded as the others). These are the
+  table `prep-helper` of the profile (section "Hooks and profiles"): the
+  core knows no boolean.
 - Definitions of functions: for each constant of the goal and of the
   facts (applied to its parameters: `@rot T`, `@size T`, `addn`), its
   equations as facts, proved by `erefl` (Rocq checks the conversion):
@@ -197,14 +210,57 @@ The meaning of the encoded formulas (`xform`, `sholds`, `relm`, `Fw`,
 `Pw`) is in [meson/MesonPrep.v](../meson/MesonPrep.v), shared by nano and nanoi: nanoi
 does not load nano's checker.
 
+## Hooks and profiles
+
+`prep-problems` runs six steps, in order (`prep-steps`,
+[elpi/hooks.elpi](elpi/hooks.elpi)): `unfold`, `equations`, `mono`,
+`facts`, `apply`, `slices`. They rewrite one problem, `prep-pb Goal
+Facts`, each fact `prep-fact Origin Proof Statement` with its origin:
+`given`, `instance` (of a fact with type parameters), `equation` (of a
+definition), `helper` (a lemma of a profile). The first slice is the
+`given` and `instance` facts, the second all of them.
+
+The database `prep.hooks` ([theories/Prep.v](theories/Prep.v)), which the
+tactics accumulate, holds the hooks; a profile is a Rocq file that adds
+clauses to it, seen by the tactics at run time even when the profile is
+required after them:
+
+- `prep-helper Sym P` (step `facts`): when the symbol `Sym` (a global,
+  or a constant applied to its parameters as step 1 reads symbols:
+  `@eq_op E`; it may be a pattern) is in the problem, the proof `P` is a
+  helper fact; its statement is the type of `P`. Helpers come in the
+  order of the clauses, each proof once.
+- `prep-keep C` (steps `unfold`, `equations`, `facts`): the constant
+  `C` is never unfolded and gives no equation (the core keeps `not` and
+  `iff`).
+- `prep-hook S N` and `prep-hook-run N S P0 P`: after the step `S`, the
+  hook `N` rewrites the problem `P0` into `P` (the hooks of a step run
+  in the order of their declarations). Each statement must stay
+  convertible to the type of its proof: Rocq checks it with the proof of
+  the goal.
+
+The mathcomp profile, [profiles/PrepMathcomp.v](profiles/PrepMathcomp.v),
+is the lemmas `prep_true` .. `prep_bool_ext` and nine `prep-helper`
+clauses (`==` at an eqType `E` gives `prep_eqP E` and, as a boolean,
+`prep_bool_ext`). The tactics of meson/ export it. Without a profile,
+a goal with booleans gets no helper fact.
+
+`Prep Show.` prints, until the end of the current section or module,
+the problem after each step of every call of the preprocessor (the hook
+`show`); [meson/tests/PrepShow.v](../meson/tests/PrepShow.v) shows it on
+an example.
+
 ## What Rocq checks, and what it does not
 
 No step is trusted. The
 instances are Rocq terms, typechecked by Rocq with the proof that uses
 them. Step 2 changes the goal and the statements only up to conversion
 (unfolding, `prep_app`; Rocq checks the conversion at `Qed`), and its
-helper facts and equations are Rocq proofs: lemmas of theories/Prep.v (no
-axiom) and `erefl`. The type encoding is checked by the soundness
+helper facts and equations are Rocq proofs: lemmas of the profile (no
+axiom) and `erefl`. The hooks of a profile are not trusted either: a
+fact they add or change is a proof term, and its statement must be
+convertible to the type of that proof; Rocq checks both with the proof
+of the goal. The type encoding is checked by the soundness
 lemmas: for nano, `nanom_sound`; for nanoi, `nanois_sound`; for
 nanoi_kripke, `nanoiks_sound` (all by `relm_agree`, with the
 well-sortedness `wsf` of the encoded formula computed by `vm_compute`,
