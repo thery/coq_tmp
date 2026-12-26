@@ -1,11 +1,11 @@
-% nanoi-sorts-rebuild: the route of the tactic nanoi (MesonNanoI.v), for
-% every goal (read in the sum of its types, one or none included).
+% nanoi-sorts-rebuild: the first-order route of the tactic nanoi
+% (MesonNanoI.v) for goals over several types.
 %
 % The guarded formula F of the goal (nanoi-sorts.elpi) is stated again
 % over a fresh signature: [forall (e : D) (q_0 .. : D -> .. -> Prop)
 % (f_0 .. : D -> .. -> D), F], with one Rocq variable per symbol of F
 % (guards included), D the sum of the sorts.  This statement has one
-% domain and an element, so rb-prove (nanoi-rebuild.elpi:
+% domain and an element, so the one-type route of nanoi (rb-prove:
 % nanoi's search, then the rebuild) proves it: a proof term P.  P is then
 % applied to the element of D and to the symbols of the goal read in the
 % sum (the tables of the guard encoding); its type is then the meaning
@@ -48,7 +48,7 @@ ts-sym-type D Ty (rsym _ N) T :- ts-arity-type D N Ty T.
 % [ts-intro D Tys Ctx Vs NP F P]: P proves, for the variables of the
 % types Tys (the element, then the predicates, then the functions; Vs
 % the ones already introduced, reversed, Ctx their declarations), the
-% Rocq proposition of F, by rb-prove.
+% Rocq proposition of F, by the one-type route of nanoi.
 pred ts-intro term, list term, goal-ctx, list term, int, form -> term.
 ts-intro D [] Ctx Vs NP F P :-
   std.rev Vs [_|Ws], std.split-at NP Ws Qs Fv, ts-shallow D Qs Fv F Body,
@@ -72,11 +72,11 @@ ts-pred-inst D G NB PG K (rsym _ N) R :-
 pred ts-fun-inst term, term, int, rsym -> term.
 ts-fun-inst D FT K (rsym _ N) R :- rq-nat K NK, coq.mk-app FT [NK] H, ts-inst D N [] H R.
 
-% [ts-nanoi-fo Ctx Form Hs G GL]: the goal G (Form, the facts Hs as
+% [ts-nanoi-fo Ctx Form Ds0 Hs G GL]: the goal G (Form, the facts Hs as
 % premises, Ds0 its types) proved by nanoi over several types.
-pred ts-nanoi-fo goal-ctx, term, list term, goal -> list sealed-goal.
-ts-nanoi-fo Ctx Form Hs G GL :-
-  ts-reify Ctx Form R, R = ts-reified _ Sm D D0 M F PSyms FSyms TAHs,
+pred ts-nanoi-fo goal-ctx, term, list term, list term, goal -> list sealed-goal.
+ts-nanoi-fo Ctx Form Ds0 Hs G GL :-
+  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm D D0 M F PSyms FSyms TAHs,
   std.length PSyms NP, std.length FSyms NF,
   std.map {std.iota NP} (k\ s\ s is "p:" ^ {std.any->string k}) Ps,
   std.map {std.iota NF} (k\ s\ s is "f:" ^ {std.any->string k}) Fs,

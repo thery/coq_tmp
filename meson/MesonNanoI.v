@@ -17,23 +17,24 @@
    [fsem env [::] f], [icheckp] (by [vm_compute]), the proofs of
    [icheckp_sound], [fmp_complete] and [prv_sound].  No axiom.
 
-   First-order goals: the goal is read in the sum of its types (one
-   type included), with guards and typing axioms (prep/types.elpi,
-   nanocheck/nanoi-sorts.elpi; the elements of the types known in the
-   context are constants with their typing axioms).  The guarded
-   formula, stated over fresh symbols, has one domain with an element:
-   it is reified as a first-order formula (nanocheck/nanoi-reify.elpi).
-   No checker by reflection: the certificate gives the instances of the
-   γ nodes (the values of the term variables of each clause copy) and
-   the eigenvariables of the δ nodes (Skolem terms);
-   nanocheck/nanoi-rebuild.elpi then searches an intuitionistic sequent
-   proof that uses only those instances and only the subformulas the
-   certificate connects, and builds it as a Rocq proof term.  The term
-   is instantiated with the symbols of the goal read in the sum, and
-   [nanois_sound] gives the goal (nanocheck/nanoi-sorts-rebuild.elpi).
-   The kernel checks the whole term; no axiom.  A certificate whose
-   proof is not rebuilt (search bound reached) makes the tactic fail
-   with "the proof is not rebuilt".
+   First-order goals (quantifiers over one type [D], with an element [d0]
+   in the context, symbols as in the tactic nano): no checker by
+   reflection.  The certificate gives the instances of the γ nodes (the
+   values of the term variables of each clause copy) and the
+   eigenvariables of the δ nodes (Skolem terms); nanocheck/nanoi-rebuild.elpi
+   then searches an intuitionistic sequent proof that uses only those
+   instances and only the subformulas the certificate connects, and
+   builds it as a Rocq proof term.  The kernel checks that term against
+   the goal: no axiom, and no lemma of this file is involved.  A
+   certificate whose proof is not rebuilt (search bound reached) makes
+   the tactic fail with "the proof is not rebuilt".
+
+   Several types (or one type without an element in the context): the
+   goal is read in the sum of its types, with guards and typing axioms
+   (prep/types.elpi, nanocheck/nanoi-sorts.elpi); the guarded formula,
+   stated over fresh symbols, is proved as above, then instantiated with
+   the symbols of the goal read in the sum, and [nanois_sound] gives the
+   goal (nanocheck/nanoi-sorts-rebuild.elpi).  No axiom.
 
    Nothing of the Elpi side is trusted: the reification
    (nanocheck/nanoi-reify.elpi), nanoi's search, the translation and the
@@ -171,8 +172,8 @@ ni-env As Tab Env :-
 
 % nanoi calls the preprocessor (prep/) here (the facts with type
 % parameters replaced by their instances, prep/mono.elpi), in the guards
-% of the reification (rq-rf, rocq-terms.elpi) and, for first-order goals,
-% in ts-nanoi-fo (nanocheck/nanoi-sorts.elpi, nanoi-sorts-rebuild.elpi).
+% of the reification (rq-rf, rocq-terms.elpi) and, for several types, in
+% ni-fo (nanocheck/nanoi-sorts.elpi, nanoi-sorts-rebuild.elpi).
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
   prep-mono-facts "nanoi:" Ty Hs0 Hs As,
@@ -182,11 +183,7 @@ solve (goal Ctx _ Ty _ Args0 as G) GL :-
 pred ni-solve goal-ctx, term, list term, list term, goal -> list sealed-goal.
 ni-solve Ctx Ty Hs As G GL :-
   rq-premises As Ty Form,
-  if (ni-rf Form [] F Tab) (ni-prop F Tab Hs G GL)
-     % first-order goals: the guarded reading in the sum of the types
-     % (one type included), the proof term rebuilt from the certificate,
-     % no axiom (nanocheck/nanoi-sorts-rebuild.elpi)
-     (ts-nanoi-fo Ctx Form Hs G GL).
+  if (ni-rf Form [] F Tab) (ni-prop F Tab Hs G GL) (ni-fo Ctx Form Hs G GL).
 
 % Propositional goals: icheckp (with the positions of the IBetaS of the
 % certificate), no axiom.
@@ -198,6 +195,16 @@ ni-prop F Tab Hs G GL :-
   std.assert! (ni-form R RF, ni-icert T CT, ni-env Ats Tab Env,
                rq-list {{ pos }} rq-pos {ibetas-positions T} RS) "nanoi: internal error",
   coq.mk-app {{ @nanoi_propp_sound lp:Env lp:RF lp:RS lp:CT _ }} Hs P,
+  refine P G GL.
+
+% First-order goals: the proof term rebuilt from the certificate, no axiom
+% (nanocheck/nanoi-rebuild.elpi).
+pred ni-fo goal-ctx, term, list term, goal -> list sealed-goal.
+% Several types, or one type without an element in the context: the
+% guarded reading in the sum of the types (nanocheck/nanoi-sorts-rebuild.elpi).
+ni-fo Ctx Form Hs G GL :- ts-sorted-goal Ctx Form Ds, !, ts-nanoi-fo Ctx Form Ds Hs G GL.
+ni-fo Ctx Form Hs G GL :-
+  rb-prove Ctx Form 20 P0, coq.mk-app P0 Hs P,
   refine P G GL.
 
 }}.
