@@ -114,7 +114,7 @@ section.chapter > header { display: flex; gap: 18px; align-items: flex-start; ma
 .file-tag { font: 500 .78rem "Mono"; color: var(--muted); background: var(--bg2); border-radius: 6px; padding: .15em .5em; margin-left: .3em; white-space: nowrap; }
 .idea p { margin: .25rem 0; } .idea ol { margin: .35rem 0 .25rem; padding-left: 1.4rem; } .idea li { margin: .12rem 0; }
 .idea { font-size: 1.07rem; color: var(--ink); border-left: 3px solid var(--accent); padding: .2rem 0 .2rem 1.1rem; margin: 1.2rem 0; }
-.defs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 1.2rem 0; }
+.defs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 1.2rem 0; }
 .def { background: var(--bg); border-radius: 10px; padding: .75rem 1rem; font-size: .93rem; line-height: 1.5; border: 1px solid var(--rule); }
 .def b { display: block; font: 650 .95rem "Display"; color: var(--accent); margin-bottom: .15rem; }
 .note { font-size: .92rem; color: var(--ink2); background: var(--bg); border-radius: 10px; padding: .7rem 1rem; border: 1px dashed var(--rule); }
@@ -294,29 +294,30 @@ details.src + .editor-note { margin-top: .5rem; }
    Next); above it, its place and name; then the whole query, the whole answer (a long one
    scrolls in a block of its own), then the mark and the time; the box to run it again under it */
 .expick { display: flex; align-items: center; gap: 8px; margin-bottom: .6rem; }
-.expick .exsel { flex: 1; min-width: 0; font: 500 .84rem "Text"; color: var(--ink); background: var(--card); border: 1px solid var(--rule);
-  border-radius: 8px; padding: .42em .6em; cursor: pointer; }
-.expick .exsel:hover { border-color: var(--muted); }
-.expick .exsel:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 1px; }
-.expick .exsel option { font: inherit; color: var(--ink); }
-.expick .exsel option.slow, .expick .exsel.slow { color: var(--bad); }
-.expick .exsel option.fail { color: var(--neg); }
+.expick .exmenu { flex: 1; min-width: 0; text-align: left; font-weight: 600; color: var(--ink); }
+.exlist { list-style: none; margin: 0 0 .6rem; padding: 4px; max-height: 60vh; overflow: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+.exlist[hidden] { display: none; }
+.exopt { padding: .3em .6em; border-radius: 6px; cursor: pointer; font-size: .84rem; color: var(--ink); overflow-wrap: anywhere; }
+.exopt:hover, .exopt:focus-visible { background: var(--bg2); outline: none; }
+.exopt.cur { background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
+.exopt.slow { color: var(--bad); }
+.exopt.fail { color: var(--neg); }
 .expick .iconbtn { flex: none; white-space: nowrap; }
 .expick .iconbtn:disabled { opacity: .45; cursor: default; }
 .excur { border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
 .expos { padding: .4em .8em; background: var(--bg2); border-bottom: 1px solid var(--rule); font: 600 .78rem "Text"; color: var(--ink2); overflow-wrap: anywhere; }
-.ex { display: flex; flex-direction: column; gap: 3px; padding: .5em .8em; background: var(--bg); color: var(--ink2); font-size: .86rem; }
-.ex .exq { font: .8rem "Mono", ui-monospace, monospace; background: none; padding: 0; border-radius: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ex .exr { font: 500 .8rem "Mono"; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9.5rem; overflow: auto; }
-.ex .exr:empty { display: none; }
-.ex .exm { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
-.ex .exm:empty { display: none; }
-.ex .exm .chip { overflow-wrap: anywhere; border-radius: 10px; }
-.ex .exm .time { white-space: nowrap; }
-.ex .exm .time { font: .72rem "Mono"; color: var(--muted); }
+.exabout { padding: .5em .8em; background: var(--bg); color: var(--ink2); font-size: .88rem; line-height: 1.5; }
+.exabout[hidden] { display: none; }
+.exabout p { margin: 0 0 .35em; }
+.exabout p:last-child { margin-bottom: 0; }
+.expos.slow { color: var(--bad); }
+.exquest { margin: .8rem 0 0; color: var(--ink); }
+.exquest .ql { font: 600 .7rem "Text"; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: .4em; }
+.result .lbl.now { margin: 0 0 .3rem; letter-spacing: .02em; text-transform: none; font-size: .76rem; line-height: 1.4; }
+.result .lbl.now { color: var(--accent); }
+.btn[hidden] { display: none; }
 .examples .runner { margin-top: .8rem; }
 .examples .runner[hidden] { display: none; }
-.ex.running .exr { color: var(--sub); animation: pulse 1s infinite; }
 
 /* footer */
 footer { color: var(--ink2); font-size: .9rem; }
@@ -382,9 +383,6 @@ code.named { cursor: help; text-decoration: underline dotted color-mix(in srgb, 
 .name-tip .where { font-style: italic; color: var(--muted); }
 .name-tip a { color: var(--accent); }
 /* gallery examples over 5 s natively (app.js SLOW): red, with their native time; not run by Run all */
-.ex.slow { background: color-mix(in srgb, var(--bad) 7%, var(--bg)); }
-.ex.slow .exq { color: var(--bad); }
-.ex.slow .nt { font: 700 .72rem "Mono"; color: var(--bad); }
 .slowrule { color: var(--bad); }
 .slownote { border-color: var(--bad); }
 .slownote .anyway { margin-left: .5em; color: var(--bad); border-color: var(--bad); }
