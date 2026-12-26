@@ -280,29 +280,36 @@ pred goal-node i:st, i:int, o:list int, o:int.
 goal-node (st _ _ _ _ _ Ns NN) N Ps J :-
   K is NN - 1 - N, std.nth K Ns Nd, if (Nd = imp Ps J) true (Ps = [], J = N).
 
-% [rounds Tac S Ps J F CQs S' N' F' CQs']: the solver runs on the node
+% [rounds Tac Hs S Ps J F CQs S' N' F' CQs']: the solver runs on the node
 % [Ps -> J] of the table of S (meaning F); while it is stuck, the clause C
-% of its leaf, proved by Tac with proof Q (theory.elpi), becomes one more
+% of its leaf, proved by Tac with proof Q (theory.elpi), the premises Hs of
+% the goal given to Tac as more premises of the leaf (the hypotheses moved
+% into the goal, see [itp_revert]; those its proof uses stay in C), becomes one more
 % premise ([C -> F], pair [pr C Q] added to CQs) and the solver runs
 % again (the table is not read again, only C is added).  At the end the
 % solver proves node N' (meaning F') of the table of S'.
-pred rounds i:ltac1-tactic, i:st, i:list int, i:int, i:term, i:list (pair term term),
+pred rounds i:ltac1-tactic, i:list term, i:st, i:list int, i:int, i:term, i:list (pair term term),
             o:st, o:int, o:term, o:list (pair term term).
-rounds Tac S Ps J F CQs S' N' F' CQs' :-
+rounds Tac Hs S Ps J F CQs S' N' F' CQs' :-
   goal-of Ps J S N S1, table S1 _ _ T Ts, nat->term N NT,
   coq.reduction.vm.norm {{ solve lp:T lp:NT }} {{ result nat }} R,
   if (R = {{ Valid [::] }}) (S' = S1, N' = N, F' = F, CQs' = CQs)
   (if (R = {{ Stuck lp:L }})
      (keys-of S1 El BEl, leaf-atoms El BEl Ts L NAs PAs,
-      std.assert! (theory Tac NAs PAs C Q) "mitauto: the theory proves no clause of the leaf",
+      std.assert! (theory Tac {std.append Hs NAs} PAs C Q) "mitauto: the theory proves no clause of the leaf",
       if (coq.option.get ["Mitauto", "Trace"] (coq.option.bool tt))
          (coq.say "mitauto: theory clause" {coq.term->string C}) true,
       if (std.exists CQs (cq\ fst cq C))
          (coq.error "mitauto: the theory gave nothing new for the clause" {coq.term->string C}) true,
       rf C S1 I S2,
-      rounds Tac S2 [I|Ps] J {{ lp:C -> lp:F }} [pr C Q|CQs] S' N' F' CQs')
+      rounds Tac Hs S2 [I|Ps] J {{ lp:C -> lp:F }} [pr C Q|CQs] S' N' F' CQs')
   (if (R = {{ OutOfFuel }}) (coq.error "mitauto: out of fuel")
       (coq.error "mitauto: internal error (valid but not closed)"))).
+
+% [prop-prems F As]: As are the Prop premises of F, through its products.
+pred prop-prems i:term, o:list term.
+prop-prems (prod _ A (_\ B)) [A|As] :- is-prop A, !, prop-prems B As.
+prop-prems _ [].
 
 % [goal-of Ps J S N S1]: N is the node [Ps -> J] (J when Ps is empty),
 % added to S.
@@ -333,7 +340,7 @@ with-facts Ctx Ty Ty' Ds :-
 solve (goal Ctx _ Ty _ [str "run", tac Tac] as G) GL :- !,
   with-facts Ctx Ty Ty1 Ds,
   read Ctx Ty1 Hs F S N K, goal-node S N Ps J,
-  rounds Tac S Ps J F [] S' N' F' CQs,
+  prop-prems F Hyps, rounds Tac Hyps S Ps J F [] S' N' F' CQs,
   std.map CQs snd Qs, std.append {std.append Qs Hs} Ds Args,
   marked S' N' F' Args _X P, back K P Q, refine.no_check Q G GL.
 
@@ -362,9 +369,9 @@ Ltac2 itp_close () := Control.enter (fun () =>
    goal it creates (sat4_10_1, 40 hypotheses: mitauto 1.52 s with
    them in the context, 0.66 s with them in the goal).  When the
    hypotheses cannot be moved (another hypothesis depends on one), the
-   context is left as it is: the reader takes its Prop hypotheses.  Only
-   without theory: a theory may use the hypotheses of the context (lia on
-   a leaf clause of tests/Suite.v needs them). *)
+   context is left as it is: the reader takes its Prop hypotheses.  The
+   theory gets them back as premises of each leaf clause ([rounds]): it
+   may need them (lia on a leaf clause of tests/Suite.v). *)
 Ltac2 itp_revert () := Control.enter (fun () =>
   let prop (_, b, t) := match b with
     | None => Constr.equal (Constr.type t) 'Prop
@@ -373,14 +380,14 @@ Ltac2 itp_revert () := Control.enter (fun () =>
   Control.plus (fun () => Std.revert ids) (fun _ => ())).
 Set Default Proof Mode "Classic".
 
-(* [mitauto tac]: add the facts of the decidable atoms (Dec.v), read the
+(* [mitauto tac]: move the Prop hypotheses into the goal ([itp_revert]),
+   add the facts of the decidable atoms (Dec.v), read the
    goal, its boolean operators as connectives (BoolForm.v), and run the
    solver with the theory [tac] (on each leaf clause, premises
    introduced), then close the goal. *)
 Tactic Notation "mitauto" tactic(tac) :=
-  elpi mitauto run ltac_tactic:(intros; tac); ltac2:(itp_close ()).
+  ltac2:(itp_revert ()); elpi mitauto run ltac_tactic:(intros; tac);
+  ltac2:(itp_close ()).
 
-(* [mitauto]: the solver alone, the Prop hypotheses moved into the goal
-   first ([itp_revert]). *)
-Tactic Notation "mitauto" :=
-  ltac2:(itp_revert ()); elpi mitauto run ltac_tactic:(fail); ltac2:(itp_close ()).
+(* [mitauto]: the solver alone. *)
+Tactic Notation "mitauto" := mitauto fail.
