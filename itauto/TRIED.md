@@ -71,3 +71,50 @@ as one hypothesis, each fact a proved lemma; the solver is unchanged
 (bool atoms are decidable atoms).  The bool goals of itauto's
 test-suite that `itp` failed on are proved (tests/Bool.v).  It uses no
 number, so it does not depend on the number/set interface.
+
+## Number/map interface (Num.v, NumInt.v; commits 1893e967, de816995)
+
+Machine and switches as above; one job at a time, `taskset -c 2`, load
+below 5 for every run (2026-12-26, 14:42 to 14:51).
+
+**Bare VM run of `solve`**, set: the PH3 and PH4 tables dumped by
+`itp read` (bench/r92/tables.v, 47 and 85 nodes).  Seconds.
+
+| solver | PH3 | PH4 |
+|--------|----:|----:|
+| before the interface (559e52cb: lists, `nat`) | 0.96 | 20.4 |
+| same, literal equality made direct (`eqlit`, measured on a copy) | 0.36 | 7.6 |
+| functor, `NatNum`, first literal equality (`Equality.copy`) | 1.95 | 33.2 |
+| functor, `IntNum`, first literal equality | 1.52 | 22.7 |
+| functor, `NatNum`, direct literal equality (de816995) | 0.46 | 9.2 |
+| functor, `IntNum`, direct literal equality (de816995) | 0.32 | 4.97 |
+
+Reading: most of the gain comes from the literal equality.  The
+equality built by `Equality.copy (lit K) (can_type ..)` is rebuilt at
+each comparison in the VM; 90 000 comparisons took 0.21 s against
+0.06 s with `hasDecEq.Build` on a direct `eqlit` (0.034 s calling
+`eqlit` itself; rocq-mcp server, unpinned).  The machine-integer keys
+then gain 1.1x (PH3) and 1.5x (PH4) over the old solver with the same
+equality; the maps and the functor cost about 20 % on `nat`
+(`NatNum` against the old solver, same equality).
+
+**Whole tactic against itauto**, set PH1..PH4 (PH5 for itp only, it was
+in the bench file).  Time of the tactic / of Qed, seconds.  itp: commit
+de816995 (`IntNum`, boolean layer on); itauto 9.1.0 on cyp92.
+
+| goal | itp | itp Qed | itauto | itauto Qed | vitautog | vitautog Qed |
+|------|----:|--------:|-------:|-----------:|---------:|-------------:|
+| PH1  | 0.017 | 0.002 | 0.006 | 0.003 | 0.004 | 0.002 |
+| PH2  | 0.158 | 0.022 | 0.008 | 0.008 | 0.005 | 0.007 |
+| PH3  | 0.372 | 0.335 | 0.021 | 0.020 | 0.015 | 0.020 |
+| PH4  | 5.76  | 4.86  | 0.033 | 0.032 | 0.027 | 0.031 |
+| PH5  | 78.2  | 77.6  |       |       |       |       |
+
+itp is 18x (PH3) to 175x (PH4) slower than itauto on this set, and the
+gap grows with the size.  The keys are now compared in one step; what
+is left is the search itself: the units are a list (`assigned` scans
+it) and unit propagation rescans every clause at each step, where
+itauto keeps the units in a map and watches two literals per clause.
+
+Not explained: itp on PH2 takes 0.158 s here against 0.065 s at
+e1ce9c9c, while PH3 went from 2.5 s to 0.37 s; not investigated.

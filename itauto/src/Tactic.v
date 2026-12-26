@@ -9,7 +9,11 @@
 
 From elpi Require Import elpi.
 From mathcomp Require Import boot.
-From ItautoMC Require Import Form Lit Solver BoolForm.
+From ItautoMC Require Import Form Lit Num NumInt Solver BoolForm.
+
+(* The solver on the machine-integer keys of NumInt.v. *)
+Module ISolver := Make IntNum.
+Import ISolver.
 
 (* A marker for the clause of a leaf, to be proved by the theory. *)
 Definition itp_clause (P : Prop) := P.
@@ -181,7 +185,7 @@ solve (goal Ctx _ Ty0 _ [str "read"] as G) GL :- !,
 % [elpi itp leaf]: the solver is stuck; the clause of its leaf becomes a
 % hypothesis h of the goal, and a new goal [itp_clause C] for the theory.
 solve (goal Ctx _ {{ itp_goal lp:E lp:BE lp:T lp:NT _ }} _ [str "leaf"] as G) GL :- !,
-  coq.reduction.vm.norm {{ solve lp:T lp:NT }} {{ result }} R,
+  coq.reduction.vm.norm {{ solve lp:T lp:NT }} {{ result nat }} R,
   if (R = {{ Stuck lp:L }})
      (elems E El, elems BE BEl, elems T Tl, leaf-clause El BEl Tl L C,
       if (std.exists Ctx (d\ sigma X\ d = decl X _ C))
@@ -198,7 +202,7 @@ solve (goal Ctx _ {{ itp_goal lp:E lp:BE lp:T lp:NT _ }} _ [str "leaf"] as G) GL
 Ltac itp_close :=
   lazymatch goal with |- itp_goal ?e ?be ?t ?n _ =>
     vm_cast_no_check
-      (@solve_sound e be t n (@erefl result (Valid [::]) <: solve t n = Valid [::]))
+      (@solve_sound e be t n (@erefl (result nat) (Valid [::]) <: solve t n = Valid [::]))
   end.
 
 (* A leaf clause [A1 -> .. -> An -> B1 \/ .. \/ Bk], premises introduced:

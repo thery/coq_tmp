@@ -71,8 +71,9 @@ Goal: the same algorithm, written so that each piece can be read on its
 own.  Principles: seq/ssrbool/eqtype from mathcomp boot, boolean
 functions with `reflect` lemmas where a property is tested, ssreflect
 tactic style, one-sentence comment on each lemma, Elpi for everything
-outside the kernel.  No OCaml plugin, no extraction, no primitive
-integers, so no axiom at all.
+outside the kernel.  No OCaml plugin, no extraction.  The solver is
+parametrised by its numbers (section 4): on `nat` it uses no axiom, on
+primitive integers only their axioms, as itauto.
 
 **Formulas as a table (replaces hash-consing).**  The Elpi reifier
 outputs the goal as a table `seq node`, where a node points only to
@@ -186,31 +187,34 @@ stays an atom at first); proof-term minimisation of the positive literals
 of theory clauses; the `native_compute` variant; the Nelson-Oppen and
 lia/Zify glue (`src/no.ml`, `NOlia.v`, `ZifyInt.v`).
 
-**Numbers and sets: one interface, three instances (plan approved).**
-The solver uses numbers (atoms, nodes) and sets (units, dependency sets)
-only through a few functions, each with a specification lemma; the
-soundness proof uses only the specifications.  The proof of concept is
-instance 1 (`nat` and `seq`; today these are still used directly in
-`Solver.v`, the interface is cut out of it once the tests pass).
+**Numbers and maps: one interface, two instances (done).**  `Num.v`
+states the interface `NUM`: keys with a decidable equality, the
+conversions `key_of`/`nat_of` with a test `small` (the keys up to a
+small number are exact), and finite maps (`find`, `upd`, `union`,
+`is_empty`), each with a specification lemma.  `Solver.v` is a functor
+`Make (N : NUM)`: during the search the nodes are named by keys, the
+table and its decidability flags are maps built once by `solve`, and the
+result is given back on node numbers for the tactic.  The proofs use
+only the specification lemmas.
 
-1. `nat` + `seq` (the proof of concept): no axiom.
-2. `N` + Stdlib `MSetPositive`/`FMapPositive`: no axiom.
-3. Machine integers: atoms as `PrimInt63` ints, small sets as bit masks
-   (`lor`, `land`, `lsl`), larger sets as a trie on the int63 bits.  The
-   specification lemmas are proved through `to_nat`, borrowing from the
-   user's `~/git/FourInARow/ssr_int.v` (`to_nat_inj`,
-   `to_nat_lor_exclude`, `land_power2`, ...; the file needs cleaning).
-   The reader checks the sizes (fewer than 2^63 atoms; masks only for
-   sets of fewer than 63 elements).  Cost: the primitive-integer axioms
-   (`Uint63Axioms`) come back, as in itauto.
+1. `NatNum` (`Num.v`): keys are `nat`, maps are the binary tries of
+   `Trie.v`.  `Print Assumptions` of `solve_sound`: closed.
+2. `IntNum` (`NumInt.v`): keys are `PrimInt63` ints (one-step
+   comparison), the same tries walked with `lsr`/`land`; every
+   operation is proved equal to its `nat` counterpart through `to_nat`.
+   `Print Assumptions`: the primitive-integer axioms (`Uint63Axioms`),
+   as in itauto.  The tactic `itp` uses this instance.
 
-Each instance is measured on the same tests.
+The units and the dependency sets are still lists (the search compares
+literals with the key equality, in one step for `IntNum`).  Timings in
+TRIED.md.
 
 ## 5. How "cleaner" will be judged
 
 By reading, not by counting lines: for each part above, the README will
 show the itauto excerpt and ours side by side (as for `form_ind` vs
-`sem`).  Also checked: `Print Assumptions` of the final theorem is empty;
+`sem`).  Also checked: `Print Assumptions` of the final theorem is empty for `NatNum` and only
+the primitive-integer axioms for `IntNum` (tests/Instances.v);
 every main lemma has a one-sentence comment matching its statement.
 Speed is measured, not assumed: itauto's propositional test goals and
 pigeon-hole for small n, timed against `tauto` (itauto itself is not
