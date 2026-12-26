@@ -9,7 +9,7 @@
 
 From elpi Require Import elpi.
 From mathcomp Require Import boot.
-From ItautoMC Require Import Form Lit Solver.
+From ItautoMC Require Import Form Lit Solver BoolForm.
 
 (* A marker for the clause of a leaf, to be proved by the theory. *)
 Definition itp_clause (P : Prop) := P.
@@ -208,9 +208,11 @@ Ltac itp_leaf tac :=
         | lazymatch goal with |- _ \/ _ => first [left; tac | right; itp_leaf tac] end
         | exfalso; tac ].
 
-(* [itp tac]: read the goal; close it by the solver, or else add the clause
-   of the leaf, prove it by [tac], and start again. *)
+(* [itp tac]: add the facts of the boolean operators (BoolForm.v); read
+   the goal; close it by the solver, or else add the clause of the leaf,
+   prove it by [tac], and start again. *)
 Tactic Notation "itp" tactic(tac) :=
+  elpi itp_bool;
   let rec loop :=
     elpi itp read;
     first [ itp_close

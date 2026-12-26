@@ -45,14 +45,13 @@ Goal forall x y, (x = 0 -> y = 0) -> (x = 1 -> y = 0) ->
    (~ (x = 0 \/ x = 1) -> y = 0) -> y = 0.
 Proof. intros. itp lia. Qed.
 
-(* arith.v, booleans: [b || true] is one atom for us (no boolean
-   sub-language yet). *)
+(* arith.v, booleans: the boolean operators are read by itp_bool. *)
 Goal forall b, orb b true = true.
-Proof. intros. Fail itp. Abort.
+Proof. intros. itp. Qed.
 
 Goal forall b, andb b b = b.
-Proof. intros. Fail itp. Abort.
+Proof. intros. itp. Qed.
 
 (* btauto.v *)
 Lemma test_neg_involutive b :  negb (negb b) = b.
-Proof. Fail itp. Abort.
+Proof. itp. Qed.

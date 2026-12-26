@@ -10,6 +10,13 @@ Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
+(* Two numbers of the same parity are equal iff their halves are. *)
+Lemma half_eq a b : odd a = odd b -> (a./2 == b./2) = (a == b).
+Proof.
+move=> oab; apply/eqP/eqP => [hab|-> //].
+by rewrite -[a]odd_double_half -[b]odd_double_half oab hab.
+Qed.
+
 Section Trie.
 
 Variable A : Type.
@@ -54,37 +61,49 @@ Fixpoint tempty (t : trie) : bool :=
 
 (* Looking up a key n > 0 is looking up n./2 in the subtrie of its parity. *)
 Lemma tfindS n t : tfind n.+1 t = tfind n.+1./2 (tchild (odd n.+1) t).
-Proof. by case: t => [|v l r] /=; case: ifP. Qed.
+Proof. by case: t => [|v l r] /=; case: (odd n). Qed.
 
 (* The empty trie holds nothing. *)
 Lemma tfind_leaf n : tfind n TLeaf = None.
 Proof. by []. Qed.
 
-(* Two numbers of the same parity are equal iff their halves are. *)
-Lemma half_eq a b : odd a = odd b -> (a./2 == b./2) = (a == b).
-Proof.
-Admitted.
-
 (* Updating key 0 changes the value at the root only. *)
 Lemma tfind_upd0 f m o t : tfind m (tupd f 0 o t) = if m == 0 then o else tfind m t.
 Proof.
-Admitted.
+by case: f => [|f]; case: t => [|v l r]; case: m => //= m; case: ifP.
+Qed.
 
 (* Updating key n changes the value at n only. *)
 Lemma tfind_upd f m n o t : n < 2 ^ f ->
   tfind m (tupd f n o t) = if m == n then o else tfind m t.
 Proof.
-Admitted.
+elim: f m n t => [|f IH] m [|n] t; rewrite ?tfind_upd0 //.
+rewrite expnS mul2n -ltn_half_double => lt_n.
+case: m => [|m]; first by rewrite /=; case: ifP; case: t.
+rewrite !tfindS eqSS /=.
+have [omn|omn] := eqVneq (odd m) (odd n).
+  have half_mn : (uphalf m == uphalf n) = (m == n).
+    by rewrite -[m == n]eqSS -(half_eq (_ : odd m.+1 = odd n.+1)) //= omn.
+  by rewrite -half_mn omn; case: (odd n) => /=; rewrite IH.
+have mn : m != n by apply: contraNneq omn => ->.
+by rewrite (negPf mn); move: omn; case: (odd n); case: (odd m).
+Qed.
 
 (* The union looks in the first trie, then in the second. *)
 Lemma tfind_union m t1 t2 :
   tfind m (tunion t1 t2) = if tfind m t1 is Some v then Some v else tfind m t2.
 Proof.
-Admitted.
+elim: t1 m t2 => [|v1 l1 IHl r1 IHr] m [|v2 l2 r2] //=.
+  by case: m => [|m]; [case: v1 | case: tfind].
+case: m => [|m]; first by case: v1.
+by case: (odd m.+1); [apply: IHr | apply: IHl].
+Qed.
 
 (* An empty trie holds no value. *)
 Lemma tfind_empty t : tempty t -> forall m, tfind m t = None.
 Proof.
-Admitted.
+elim: t => [//|[v|] l IHl r IHr] //= /andP[el er] [|m] //.
+by case: (odd m.+1); [apply: IHr | apply: IHl].
+Qed.
 
 End Trie.

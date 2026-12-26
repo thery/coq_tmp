@@ -25,9 +25,9 @@ Proof. itp congruence. Qed.
 Lemma Ex5 (l m n o : Prop) : l \/ m -> n \/ o -> ~ n -> ~ o -> False.
 Proof. itp. Qed.
 
-(* Booleans are decidable atoms. *)
+(* Booleans are decidable atoms, and [~~ b] is read as the negation of b. *)
 Lemma bool_em (b : bool) (P : Prop) : (b -> P) -> (~~ b -> P) -> P.
-Proof. Fail itp. Abort.
+Proof. itp. Qed.
 
 Lemma bool_em' (b : bool) (P : Prop) : (b -> P) -> (~ b -> P) -> P.
 Proof. itp. Qed.
