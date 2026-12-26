@@ -79,7 +79,10 @@ symb prep-slice : term -> list term -> list term -> prep-slice.
 
 % [prep-problems Who Goal Hs Slices]: see the head of this file.
 pred prep-problems string, term, list term -> list prep-slice.
-prep-problems Who Goal Hs Slices :-
+prep-problems Who Goal Hs Slices :- ho-with-secvars (ho-problems Who Goal Hs Slices).
+
+pred ho-problems string, term, list term -> list prep-slice.
+ho-problems Who Goal Hs Slices :-
   prep-unfold Goal Goal1,
   % the equations of the definitions of the goal and of the monomorphic
   % facts are monomorphic facts for the monomorphisation
@@ -475,8 +478,22 @@ ho-syms _ L L.
 pred ho-const-body constant -> term.
 ho-const-body C Bo :- not (ho-section-variable C), coq.env.const-body C (some Bo).
 
+% [ho-section-variable C]: C is a variable of the current section.  Read
+% in the set [ho-secvars] when prep-problems has put it in the context
+% (the section of a TPTP problem has hundreds of variables: a lookup in
+% their list at every constant of the goal took 0.3 s per walk of
+% AGT002+2), in the list otherwise.
+pred ho-secvars o:(coq.gref.set).
 pred ho-section-variable constant.
+ho-section-variable C :- ho-secvars S, !, coq.gref.set.mem (const C) S.
 ho-section-variable C :- coq.env.section-variables Vs, std.mem! Vs C.
+
+% [ho-with-secvars P]: P with the set of the section variables in the
+% context.
+pred ho-with-secvars prop.
+ho-with-secvars P :- coq.env.section-variables Vs,
+  std.fold Vs {coq.gref.set.empty} (c\ s\ s1\ coq.gref.set.add (const c) s s1) S,
+  ho-secvars S => P.
 
 % [ho-nothing-to-add Ts]: no global of Ts is boolean or a constant with
 % a body (except [not] and [iff], which give no equation), so
@@ -484,20 +501,20 @@ ho-section-variable C :- coq.env.section-variables Vs, std.mem! Vs C.
 % walk that stops at the first such global, without the context of the
 % binders) that spares their walks on a large first-order problem.
 pred ho-nothing-to-add list term.
-ho-nothing-to-add Ts :- coq.env.section-variables Vs, not (std.exists Ts (ho-may-add Vs)).
+ho-nothing-to-add Ts :- not (std.exists Ts ho-may-add).
 
-% [ho-may-add Vs T]: T has a global that is not inert, or a construct
+% [ho-may-add T]: T has a global that is not inert, or a construct
 % other than an application or a product (a match, a fixpoint: kept on
-% the safe side); Vs the section variables (inert, the most frequent).
-pred ho-may-add list constant, term.
-ho-may-add Vs (global (const C)) :- std.mem! Vs C, !, fail.
-ho-may-add _ (global G) :- !, not (ho-inert G).
-ho-may-add Vs (app As) :- !, std.exists As (ho-may-add Vs).
-ho-may-add Vs (prod _ T B) :- !, (ho-may-add Vs T ; pi x\ ho-may-add Vs (B x)).
-ho-may-add Vs (fun _ T B) :- !, (ho-may-add Vs T ; pi x\ ho-may-add Vs (B x)).
-ho-may-add _ (sort _) :- !, fail.
-ho-may-add _ X :- name X, !, fail.
-ho-may-add _ _.
+% the safe side); the section variables are inert (the most frequent).
+pred ho-may-add term.
+ho-may-add (global (const C)) :- ho-section-variable C, !, fail.
+ho-may-add (global G) :- !, not (ho-inert G).
+ho-may-add (app As) :- !, std.exists As ho-may-add.
+ho-may-add (prod _ T B) :- !, (ho-may-add T ; pi x\ ho-may-add (B x)).
+ho-may-add (fun _ T B) :- !, (ho-may-add T ; pi x\ ho-may-add (B x)).
+ho-may-add (sort _) :- !, fail.
+ho-may-add X :- name X, !, fail.
+ho-may-add _.
 
 pred ho-inert gref.
 ho-inert (const C) :- (ho-kept-const C ; not (ho-const-body C _)).

@@ -6,6 +6,51 @@ Newest first. Each figure names the set it was measured on.
 
 ## Speed of the reification (branch nanoi-prof)
 
+- **Why prep2 made the AGT problems slower: the section variables
+  looked up in a list** (prep/ho.elpi, kept). Measured on AGT002+2,
+  AGT004+2, AGT015+1, AGT017+1, CPU 6, 3 runs each, wall-clock timers in
+  the tactic: before prep2 (d3647d13) the preprocessor took 0.19-0.26 s,
+  after it (cbce80a6) 1.06-1.24 s; loading the files is unchanged (0.6 s
+  both). The steps of prep-problems on AGT002+2: unfolding the goal
+  0.37 s, then `prep-def-eqs`, `prep-helpers`, `prep-def-eqs` 0.20 s each,
+  each starting with the walk `ho-nothing-to-add`. Both test at every
+  constant of the goal whether it is a section variable with `std.mem!`
+  on the list of the section variables: a TPTP problem has hundreds of
+  them (309 for AGT002+2). The test now reads a set of them
+  (`coq.gref.set`), built once per call of prep-problems and put in the
+  context (`ho-with-secvars`); the list is still read outside
+  prep-problems. On the same 4 problems (main a39f5bf1 then the change,
+  3 runs each): prep-problems 1.04-1.21 s -> 0.52-0.57 s (the walk
+  `ho-nothing-to-add` 0.20 s -> 0.03 s, the unfolding 0.34-0.37 s ->
+  0.09-0.19 s).
+- **`rq-abstract`: the type of the head computed once** (rocq-terms.elpi,
+  kept). prep2 added `rq-non-dependent` (a symbol has a non-dependent
+  type), which type-checked the head applied to the arguments already
+  read at each argument, on top of the type check of the argument
+  itself. Now the type of the head is computed once and walked: the
+  domain of each product is compared with the domains (`coq.unify-eq`),
+  the codomain tested for dependency. The gain is smaller than the 0.6 s
+  estimated before (by counting calls): rq-rf 2.71 -> 2.84 s on AGT002+2,
+  2.78 -> 2.82 s on AGT004+2, 2.45 -> 2.17 s on AGT015+1, 2.39 -> 2.12 s
+  on AGT017+1 (means of 3 runs, CPU 6): within noise on the first two.
+  A first try that also read "is a proposition" (`prep-is-prop`) from
+  the shape of the term (a product whose codomain is a proposition, a
+  global whose type ends in Prop) instead of Rocq's type checker lost
+  tests/NanoHO.v `ho_negb` (nano: no proof found): the type checker also
+  fills the holes of the instances being built by the monomorphisation,
+  which the shape test does not. Dropped.
+- Both changes together, against main a39f5bf1: the tests (11 test files
+  rebuilt by make, the Elpi bundles touched in both trees) give the same
+  output; MesonNano.v, MesonNanoI.v, MesonNanoIKripke.v give the same
+  output but one Elpi warning fewer (the linear variable of the removed
+  `rq-non-dependent`); the 7 problems AGT002+2, AGT004+2, AGT015+1,
+  AGT017+1, KRS137+1, SYJ018+1, SYJ001+1.015 give byte-identical outputs
+  (printed proof term, Print Assumptions) with nanoi and nanoi_kripke.
+  User time, CPU 6, 3 runs alternated (load 6.6-7.0 from other jobs):
+  AGT002+2 11.90 11.79 11.73 -> 11.07 10.84 10.93 s, AGT004+2 10.55 10.32
+  10.43 -> 9.61 9.37 9.45 s, AGT015+1 7.83 7.77 7.76 -> 7.20 7.07 6.95 s,
+  AGT017+1 7.94 7.87 7.84 -> 6.97 7.11 7.04 s.
+
 - **A cut in `beta-app H [] H`** (nanoi-rebuild.elpi, kept). Without it
   `beta-app` has two equal solutions for a constant (the last clause
   `coq.mk-app H [] T` gives H again), so a failure after it re-ran the
