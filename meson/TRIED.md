@@ -44,7 +44,11 @@ Newest first. Each figure names the set it was measured on.
     made one (`prep-beta`, mono.elpi).
   - Result of the merge: NanoDev nano 8 (main) / 33 (prep-mono2) / 32
     (prep-types2) / 37 (merged); PrepDev nano 7 / 26 / 34 /
-    34; nanoi 5 / 5 / 7 / MERGED_PNANOI; nanoi_kripke 5 / 5 / 7
+    34; nanoi 5 / 5 / 7 / 5 proved of the 30 run in 30 minutes (stopped; the
+    same results as before the slowdown fix on these 30, where the
+    last 5 gave 2 more); rocqfo: the 153 ILTP problems proved
+    by nanoi and by nanoi_kripke (nanoi closed, nanoi_kripke `classic`
+    only, as on main); nanoi_kripke 5 / 5 / 7
     / 7.
 - **Internal errors on the monoid laws** (held-out evaluation set of
   branch prep-eval, bigop.v `mul1m`, `mulm1`, `mul0m`, `mulm0`,
@@ -53,14 +57,16 @@ Newest first. Each figure names the set it was measured on.
   of `mul` depends on it, giving a symbol of dependent type that the
   tables (`ts-rtable-s`, `ts-xrs`) could not build. Fixed generically in
   rocq-terms.elpi: an argument on which the types of the next ones
-  depend is not abstracted (`rq-non-dependent`). These goals now fail
-  plainly ("not a first-order term", when a fact quantifies over `idm`)
-  or with no proof found, in nano, nanoi and nanoi_kripke; not tuned
-  further on the evaluation set. A first version tested the dependence
-  with the pattern `B = (_\ _)`, which also matches a dependent
-  codomain (an Elpi `_` under a binder may use it): `addmA` was still
-  read with `idm` abstracted. The test now applies the codomain to a
-  fresh variable (`pi x\ B x = C`).
+  depend is not abstracted (`rq-non-dependent`). A first version
+  tested the dependence with the pattern `B = (_\ _)`, which also
+  matches a dependent codomain (an Elpi `_` under a binder may use it):
+  the goals failed with "not a first-order term: s idm x". The test now
+  applies the codomain to a fresh variable (`pi x\ B x = C`). Measured
+  on 29006e82 with one library fact each, budget 20000: `mul1m`,
+  `mulm1`, `mul0m`, `mulm0` proved by nano, nanoi and nanoi_kripke,
+  `mulmDl` by nanoi_kripke (nano and nanoi not measured, run
+  interrupted), `addmA` by nanoi_kripke only (nano, nanoi: no proof
+  found). Not tuned further on the evaluation set.
 - **Merged preprocessor slow on a large problem** (rocqfo, nanoi,
   ILTP `AGT002+2`, a 90 KB first-order formula; measured on this one
   problem, one process on core 4): more than 4 minutes after the merge

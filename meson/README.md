@@ -714,6 +714,9 @@ Every prover tries them in order (`prep-first-slice`): in the first
 slice, a search that finds no proof (within the step budget
 `nano-budget` or `rb-budget`) fails without error (`prep-soft`), and the
 next slice is tried.
+When no symbol of the problem has a definition or is boolean (as in
+the first-order problems of TPTP), step 2 has nothing to add, and a
+quick test skips its walks of the formulas (`ho-nothing-to-add`).
 
 **Step 3, the type encoding** ([prep/types.elpi](prep/types.elpi),
 prefix `ts-`; each prover gives its terms, `ts-mk-term`). In order:
@@ -794,6 +797,11 @@ proof).
   terms are not lifted (`fun` stays a constant term).
 - An element known only through a function of the context that does
   not occur in the goal does not remove the guard of a sort.
+- A symbol has a non-dependent type: an argument on which the types of
+  the next ones depend (`idm` in `Monoid.Law.sort T idm mul x y`, the
+  type of `mul` depending on `idm`) stays in the symbol, so a fact that
+  still quantifies over it after the instantiation is not first order
+  and is refused.
 
 What was tried and dropped while building the preprocessor is in
 [TRIED.md](TRIED.md).
@@ -822,10 +830,10 @@ preprocessor; step budget 20000, one process per lemma):
 
 | set | tactic | main (0cc883c0) | prep-mono2 | prep-types2 | merged |
 |---|---|---|---|---|---|
-| NanoDev.v (42) | nano | 8 | 33 | 32 | NDEV |
-| PrepDev.v (35) | nano | 7 | 26 | 34 | PNANO |
-| PrepDev.v (35) | nanoi | 5 | 5 | 7 | PNANOI |
-| PrepDev.v (35) | nanoi_kripke | 5 | 5 | 7 | PKRIPKE |
+| NanoDev.v (42) | nano | 8 | 33 | 32 | 37 |
+| PrepDev.v (35) | nano | 7 | 26 | 34 | 34 |
+| PrepDev.v (35) | nanoi | 5 | 5 | 7 | 5 of 30 run (stopped at 30 min) |
+| PrepDev.v (35) | nanoi_kripke | 5 | 5 | 7 | 7 |
 
 nanoi reads all 35 lemmas of PrepDev.v, but its search gives up on most
 of them within the budget, where nano needs fewer than 20000 steps: the
