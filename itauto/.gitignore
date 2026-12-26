@@ -1,0 +1,10 @@
+_CoqProject
+*.vo
+*.vos
+*.vok
+*.glob
+.*.aux
+Makefile.rocq
+Makefile.rocq.conf
+.Makefile.rocq.d
+Scratch.v
