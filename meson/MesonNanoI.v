@@ -73,6 +73,21 @@ Theorem nanois_sound (S : nat -> Type) d0 F P0 base g :
   @sholds S d0 F (guardP d0 base P0) [::] g.
 Proof. by move=> H; apply/(relf_holds d0 F (guardP_spec d0 base P0)). Qed.
 
+(* The end of the route over several types (ts-vm-close,
+   nanocheck/nanoi-sorts-rebuild.elpi): the goal is [gty] (the facts as
+   premises) applied to the facts by [f], [gty] is the conclusion [concl]
+   of [p] (nanois_sound), and [h], the rebuilt proof of the guarded
+   formula, proves the premise of [p].  The two conversions, of [concl]
+   with [gty] and of the type of [h] with the premise of [p], are left to
+   the kernel's virtual machine at Qed ([vm_cast_no_check]): the default
+   conversion unfolds the readings in the sum slowly. *)
+Ltac nanoi_vm_close gty f concl p h :=
+  let g := fresh "g" in
+  enough (g : gty) by exact (f g);
+  let c := fresh "c" in
+  enough (c : concl) by vm_cast_no_check c;
+  refine (p _); vm_cast_no_check h.
+
 (* ------------------------------------------------------------------ tactic *)
 
 (* nanoi, the translation toicheck, the reification of the goal, the
