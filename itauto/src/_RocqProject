@@ -2,6 +2,7 @@
 -arg -w -arg -notation-overridden
 -arg -w -arg -redundant-canonical-projection
 
+Trie.v
 Form.v
 Lit.v
 Solver.v
