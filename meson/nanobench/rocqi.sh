@@ -2,7 +2,7 @@
 # Checks with Rocq the certificates of the propositional problems proved in
 # a results file of runi.sh, with the settings of the stage that proved
 # each: each problem becomes a Rocq lemma, the formula as a proposition
-# over Prop variables, proved by IPCFmp.icheckp_fsem (icheckp,
+# over Prop variables, proved by MesonNanoI.nanoi_propp_sound (icheckp,
 # then the finite model property, no axiom); one line per problem: path,
 # ok | FAIL | none (no certificate), then the conversion (search +
 # translation + printing) and the Rocq check, each as seconds and peak

@@ -158,7 +158,10 @@ MB; MesonNanoI 0.89 s 251 MB / 0.91 s 251 MB; MesonNanoIKripke 0.95 s
 ## The simplifications 1-5 (approved 25 December)
 
 Done in the order 3, 2, 1 (4 is part of 1: with one route there is no
-choice to make; 5: see the end).
+choice to make; 5: see the end). Decisions of 26 December: item 2
+reverted (it loses 5 of the 21 propositional problems, measures below);
+item 1 kept for nano and nanoi, not for nanoi_kripke; item 5 postponed
+to the separation of prep/.
 
 - 3, one reading of `xform`: `xread qt qb` (MesonXRead.v, new) reads ⊤
   and ⊥ as the given formulas; `nanof kt kf` and `fixf` are now
@@ -176,14 +179,17 @@ choice to make; 5: see the end).
   tactic (it stays for nanobench/rocqi.sh, which now proves its lemmas
   with `icheckp_fsem`, IPCFmp.v). tests/*.v: same outputs (the
   propositional goals of tests/NanoI.v proved, `Print Assumptions`
-  closed). Measures: below.
+  closed). Measures: below. **Reverted** (26 December, user decision):
+  nanoi keeps its propositional route (`ni-rf`, `nanoi_propp_sound`,
+  toicheck); only `rb-domain` (shared with nanoi_kripke) stays.
 - 1 (and 4), nano: one route, the reading in the sum of the sorts, for
   every goal (one sort with an element known included: it has no guard,
   its symbols read their arguments through `cast`). Removed from
   MesonNano.v: `element`, `nano-prove` and the choice in `solve`.
   tests/*.v: same outputs.
-- 1 (and 4), nanoi: one route, the reading in the sum of the types
-  (`ts-nanoi-fo`) for every goal; the elements of the types known in the
+- 1 (and 4), nanoi: one route for the first-order goals, the reading in
+  the sum of the types (`ts-nanoi-fo`), one type included (propositional
+  goals: icheckp, as on main); the elements of the types known in the
   context become constants of the guarded formula, with their typing
   axioms (without them `∃x, p x ∧ q x` from `∀x, p x → q x` and `x0 : T`
   is not found: tests/NanoIFO.v). This also applies to nanoi_kripke's
@@ -194,4 +200,35 @@ choice to make; 5: see the end).
   certificate has terms exponential as trees) is not proved in 900 s
   (0.1 s with the one-type route); the build fails. The choice stays in
   MesonNanoIKripke.v (`kr-sorted-goal`, moved from nanoi-sorts.elpi).
-  The patch is kept for the user to decide.
+  Kept so (user decision, 26 December).
+- 5, symbols numbered once: **postponed** (user decision, 26 December)
+  to the separation of the preprocessor. prep/types.elpi (not edited
+  on this branch: owned by the preprocessor work) takes the lists of
+  names "p:K", "f:K" of the translators and reads the symbols back with
+  `rq-sym-named` (`ts-xrs`, `ts-arg-sorts`, `ts-out-sorts`, the tables
+  of the sorted routes). Numbering the symbols once needs these
+  predicates to take the reifier's numbers instead: a change of the
+  interface of prep/types.elpi, to be made with the preprocessor.
+
+## Measures of items 2 and 1 (25 December)
+
+nanobench/rocqfo.sh with the tactic, TLIM=300 s, 4 GB, pinned on one
+E-core (taskset -c 4 before, 5 after), one run per problem; ILTP:
+the 21 propositional problems of rocqi and the 153 first-order ones of
+nanobench/results/nanoi-fo-sample.txt. Times are wall-clock seconds;
+medians on the problems proved by both.
+
+Item 2 (before: 68e81f64, after: afa502a4):
+
+| Set | proved before | proved after | lost / gained | median before / after |
+|---|---|---|---|---|
+| nanoi, 21 propositional | 21 | **16** | **5 / 0** (McNemar exact p = 0.0625) | 1.71 / 0.88 s |
+| nanoi, 153 first-order | 153 | 153 | 0 / 0 | 1.35 / 0.94 s |
+| nanoi_kripke, 153 | 153 | 153 | 0 / 0 | 1.73 / 1.71 s |
+
+**Slowdown of item 2**: the propositional problems SYJ205+1.012, .013,
+.014, .020 (2.6 to 4.1 s before) are not proved in 300 s; SYJ202+1.005
+(59 s before) fails after 135 s at 3.3 GB; SYJ202+1.004 goes from 7 s to
+32 s. The rebuild of a proof term is much slower than the reflective
+check `icheckp` on these. Reverted on 26 December (the user decided).
+
