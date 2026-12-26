@@ -31,7 +31,11 @@
    Soundness: for a boolean valuation that refutes the formula, the
    refuted children (one at each beta node) define a path whose literals
    are all false; a derivation shows that no element of its clause is on
-   that path.  The start rule then contradicts. *)
+   that path.  The start rule then contradicts.
+
+   Interface: the formula tree ([node], [kind_at], [sub], [pref], also
+   used by MesonIConn.v), the checker [ncheck] and its
+   theorems [nmeson_sound_dec], [nmeson_dec] (used by tests/NonClausal.v). *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import MesonCore MesonLJ.
@@ -128,9 +132,11 @@ Definition ncheck f t := ncheck_el (false, f) [::] [::] t.
 
 (* Paths in the formula tree. *)
 
+(* The node at [x ++ y] is the node at [y] below the node at [x]. *)
 Lemma sub_cat n x y : sub n (x ++ y) = obind (sub^~ y) (sub n x).
 Proof. by elim: x n => //= d x IH n; case: (child _ d). Qed.
 
+(* The node at [rcons x d] is the child [d] of the node at [x]. *)
 Lemma sub_rcons n x d :
   sub n (rcons x d) = obind (fun m => child (kind_of m) d) (sub n x).
 Proof.
@@ -196,12 +202,14 @@ move=> /andP[Hd]; apply: IH; rewrite (eqP Hd); case: ifP => [/negbTE Hc0|/negbFE
 by move: (refuted_beta E Hn); rewrite Hc0.
 Qed.
 
+(* A prefix of a position on the path of [v] is on it. *)
 Lemma onv_cat n x y : onv n (x ++ y) -> onv n x.
 Proof.
 elim: x n => //= d x IH n /andP[-> /=].
 by case: (child _ d) => // m /IH.
 Qed.
 
+(* [rcons x d] is on the path of [v] when [x] is and the step [d] from it is. *)
 Lemma onv_rcons n x d : onv n (rcons x d) = onv n x && step (kind_at n x) d.
 Proof.
 elim: x n => [|e x IH] n /=.

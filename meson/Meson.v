@@ -1,7 +1,10 @@
 (* The [meson] tactic: proof search in Elpi (database [meson.db],
-   MesonReify.v, shared with [meson [..]] (MesonFO.v) and [imeson]),
+   MesonReify.v, shared with [meson [..]] (MesonFO.v), [imeson], [imeson_conn]),
    checking in Rocq by [MesonCore.meson_dec] or [MesonClassic.meson_sound].
-   Nothing in this file is trusted. *)
+   Nothing in this file is trusted.
+
+   Interface: the tactics [meson tags] (tags: README, "Tags") and
+   [meson_split n] (case analysis first, as HOL Light's SPLIT_TAC). *)
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrbool seq.

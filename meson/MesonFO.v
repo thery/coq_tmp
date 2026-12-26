@@ -8,7 +8,16 @@
    the lemmas and hypotheses it used (Herbrand's theorem), adds them to
    the context as ordinary hypotheses, proved by applying the lemma to
    the terms found, and the propositional [meson] of Meson.v proves the
-   goal from them, with its checker [meson_dec] or [meson_sound]. *)
+   goal from them, with its checker [meson_dec] or [meson_sound].
+
+   Interface: the tactics [meson tags [l1; ..; ln]] and [rw_meson [l1;
+   ..; ln]] (end of the file).  In order: the lemmas used by the proof
+   terms ([meson_view], [meson_eqb], [meson_eqb_goal], [meson_skolem],
+   [meson_skolem_in]), the other readings of a statement (database
+   [meson.readings]), the Elpi tactics [meson_unfold_goal] and [meson_fo]
+   (Skolemization, the search with unification, the instances and their
+   proofs, equality, the order of the searches), the Ltac notations,
+   [rw_meson]. *)
 
 From elpi Require Import elpi.
 From Stdlib Require Import Classical_Prop.

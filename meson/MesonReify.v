@@ -1,8 +1,22 @@
-(* The Elpi database [meson.db] of [meson], [meson [..]] (MesonFO.v) and
-   [imeson] (IMeson.v): tags, reification, clausal form, model
-   elimination, decidable atoms.  Nothing in this file is trusted.  No
-   axiom is loaded here (see MesonCore.v): [imeson] must not load
-   [Classical_Prop]. *)
+(* The Elpi database [meson.db] of [meson], [meson [..]] (MesonFO.v),
+   [imeson] (IMeson.v) and [imeson_conn] (IMesonConn.v): tags,
+   reification, clausal form, model elimination, decidable atoms.  Nothing
+   in this file is trusted.  No axiom is loaded here (see MesonCore.v):
+   [imeson] must not load [Classical_Prop].
+
+   Interface, the main predicates the tactics use:
+   - the tags: [with-tags], and the settings it gives: [views-on],
+     [conv-unify], [eq-on], [term-size-limit], [unfold-ok];
+   - the goal: [goal-premises], [reify-goal], [atom-lists], [reify],
+     [connective], [clausal-form], [unfold-head], [unfold-connective],
+     [beta], [with-shared], [shared-modes];
+   - the search: [clause-rules], [search], [cache-by-budget]; [refute]
+     and [extension] are extended by MesonFO.v (unification);
+   - the budget: [step], [with-budget], [search-failed], [quiet-failure];
+   - the decidable atoms: [dec-witness], [all-dec], [decidable-atoms];
+   - Rocq terms: [nat], [int], [list], [rocq-seq], and [read-fm] (the
+     formula of [MesonLJ.flat]);
+   - the Ltac [meson_close]. *)
 
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrbool seq.
