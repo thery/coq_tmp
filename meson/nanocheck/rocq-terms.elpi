@@ -105,7 +105,7 @@ rq-no-bound A :- not (rq-bnd X _, occurs X A).
 
 % [rq-add-sym S L K L1]: S is the element K of L1, L extended if needed;
 % an element of L convertible with S is S (an instance of a fact,
-% prep/mono.elpi, may write [in_mem (Equality.sort T)] where the goal
+% prep/elpi/mono.elpi, may write [in_mem (Equality.sort T)] where the goal
 % writes [in_mem nat]).
 pred rq-add-sym rsym, list rsym -> int, list rsym.
 rq-add-sym S L K L :- rq-index L S 0 K, !.
@@ -118,7 +118,7 @@ rq-add-sym S L K L1 :- std.length L K, std.append L [S] L1.
 % formula of nano or nanoi, with its symbols.  The quantifiers are over
 % the domains [rq-domain]; with several sorts the reification calls the
 % preprocessor for their guards (ts-guard-all, ts-guard-ex,
-% prep/types.elpi: no guard without [ts-sorts] in the context).
+% prep/elpi/types.elpi: no guard without [ts-sorts] in the context).
 
 % [rq-who Prefix]: the prefix of the error messages, the name of the
 % tactic ("nano:").

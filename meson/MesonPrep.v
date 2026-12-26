@@ -1,4 +1,4 @@
-(* The meaning of the goals read by the type encoding (prep/types.elpi),
+(* The meaning of the goals read by the type encoding (prep/elpi/types.elpi),
    shared by the tactics nano (MesonNano.v), nanoi (MesonNanoI.v) and
    nanoi_kripke (MesonNanoIKripke.v), without their checkers, so that
    nanoi does not load nano's.
@@ -109,7 +109,7 @@ End Sorted.
 (* ----------------------------------------- several types, light guards *)
 
 (* The sorts with an element in the list [E] (the monotone sorts:
-   prep/types.elpi) are read without guard: their quantifiers range over
+   prep/elpi/types.elpi) are read without guard: their quantifiers range over
    the whole sum, and the symbols read their arguments through [cast s],
    which sends an element of another sort to the element of [E] of the
    sort s.  The other sorts keep their guards.  For a well-sorted formula

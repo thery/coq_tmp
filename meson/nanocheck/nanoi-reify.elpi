@@ -105,7 +105,7 @@ rb-search F C :- rb-search-set F C.
 
 % [rb-attempt Who F C]: rb-search, an error "Who no proof found" when no
 % proof is found (a failure only in a slice of the preprocessor that is
-% not the last one: prep-soft, prep/ho.elpi).
+% not the last one: prep-soft, prep/elpi/ho.elpi).
 pred rb-attempt string, form -> cert.
 rb-attempt _ F C :- rb-search F C, !.
 rb-attempt _ _ _ :- prep-soft, !, fail.

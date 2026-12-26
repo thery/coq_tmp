@@ -14,7 +14,7 @@ From Meson Require Export MesonCore MesonDec.
    (atoms compared up to α, not by Rocq's unification), [noeq] (in
    [meson [..]], no second search with the equality axioms), [mono] (in
    [meson [..]], the lemmas with type parameters replaced by their
-   instances at the types of the goal, prep/mono.elpi), [budget N]
+   instances at the types of the goal, prep/elpi/mono.elpi), [budget N]
    (the inference steps of a search, default 5000; Rocq's [timeout] can be
    lost inside Rocq's unification), [size N] (in [meson [..]], an atom
    with more than N nodes is not refuted, default 2000), [time N] (the

@@ -1,8 +1,13 @@
 # NANO: the directory of the sources of nano and nanoi (default nano/).
 NANO ?= nano
+# PREP: the preprocessor (../prep, logical name Prep), built first.
+PREP ?= ../prep
 
-all: Makefile.rocq nanocheck/nano_rocq.elpi nanocheck/nanoi_rocq.elpi nanocheck/nanoi_kripke_rocq.elpi
+all: prep Makefile.rocq nanocheck/nano_rocq.elpi nanocheck/nanoi_rocq.elpi nanocheck/nanoi_kripke_rocq.elpi
 	$(MAKE) -f Makefile.rocq
+
+prep:
+	$(MAKE) -C $(PREP)
 
 Makefile.rocq: _RocqProject
 	rocq makefile -f _RocqProject -o Makefile.rocq
@@ -12,32 +17,32 @@ Makefile.rocq: _RocqProject
 # (with lists, shared with nanoi), the translation tofcheck (with fform,
 # shared with toficheck), the Rocq-Elpi code shared by the tactics
 # (rocq-terms, rocq-xform) and the preprocessor: the monomorphisation of
-# the facts (prep/mono, shared with nanoi and meson), the higher-order
-# parts (prep/ho, shared with nanoi), then the type
-# encoding (prep/types, shared with nanoi).
+# the facts (prep/elpi/mono, shared with nanoi and meson), the higher-order
+# parts (prep/elpi/ho, shared with nanoi), then the type
+# encoding (prep/elpi/types, shared with nanoi).
 nanocheck/nano_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nano-core.elpi $(NANO)/nano.elpi \
   $(NANO)/fform.elpi nanocheck/tofcheck.elpi nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi \
-  prep/mono.elpi prep/ho.elpi prep/types.elpi
+  $(PREP)/elpi/mono.elpi $(PREP)/elpi/ho.elpi $(PREP)/elpi/types.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # The same for the tactic nanoi (MesonNanoI.v): nanoi, the translation of
 # its propositional certificates (toicheck), the reification of the goal
 # (nanoi-reify), the rebuild of its first-order proofs (nanoi-rebuild),
 # the Rocq-Elpi code shared by the three tactics (rocq-terms, rocq-xform)
-# and the preprocessor (prep/mono, prep/types; nanoi-sorts, nanoi-sorts-rebuild).
+# and the preprocessor (prep/elpi/mono, prep/elpi/types; nanoi-sorts, nanoi-sorts-rebuild).
 nanocheck/nanoi_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
   $(NANO)/toicheck.elpi nanocheck/nanoi-reify.elpi nanocheck/nanoi-rebuild.elpi nanocheck/rocq-terms.elpi \
-  nanocheck/rocq-xform.elpi prep/mono.elpi prep/ho.elpi prep/types.elpi nanocheck/nanoi-sorts.elpi nanocheck/nanoi-sorts-rebuild.elpi
+  nanocheck/rocq-xform.elpi $(PREP)/elpi/mono.elpi $(PREP)/elpi/ho.elpi $(PREP)/elpi/types.elpi nanocheck/nanoi-sorts.elpi nanocheck/nanoi-sorts-rebuild.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # The same for the tactic nanoi_kripke (MesonNanoIKripke.v): nanoi, the
 # translation of its first-order certificates for ficheck (toficheck), the
 # reification of the goal (nanoi-reify, shared with nanoi), rocq-terms and
 # the formula xform (rocq-xform, shared with nano) and the preprocessor
-# (prep/mono, prep/types, nanoi-sorts).
+# (prep/elpi/mono, prep/elpi/types, nanoi-sorts).
 nanocheck/nanoi_kripke_rocq.elpi: $(NANO)/lists.elpi $(NANO)/nanoi-core.elpi $(NANO)/nanoi.elpi \
   $(NANO)/fform.elpi $(NANO)/toficheck.elpi nanocheck/nanoi-reify.elpi \
-  nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi prep/mono.elpi prep/ho.elpi prep/types.elpi nanocheck/nanoi-sorts.elpi
+  nanocheck/rocq-terms.elpi nanocheck/rocq-xform.elpi $(PREP)/elpi/mono.elpi $(PREP)/elpi/ho.elpi $(PREP)/elpi/types.elpi nanocheck/nanoi-sorts.elpi
 	cat $^ | grep -v '^accumulate ' > $@
 
 # nano-search.elpi and nanoi-search.elpi, the searches alone, are
@@ -61,7 +66,7 @@ $(NANO)/%-search.elpi: $(NANO)/%.elpi $(NANO)/%-core.elpi
 clean: Makefile.rocq
 	$(MAKE) -f Makefile.rocq clean
 
-.PHONY: all clean search
+.PHONY: all prep clean search
 
 # Checks on TPTP/ILTP problems, without an unpacked library: the problems
 # of the list (and the axiom files they include) are extracted from the

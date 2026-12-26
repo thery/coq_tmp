@@ -13,7 +13,7 @@
    formulas over two atoms [kt], [kf]); [nanof_sound] gives [g] from a
    certificate that [fcheck] accepts for [nanof kt kf g].
 
-   Several types (sorts) [S i] (the reading: prep/types.elpi): the domain
+   Several types (sorts) [S i] (the reading: prep/elpi/types.elpi): the domain
    is [{i & S i}]; a sort with an element known has no guard (its symbols
    read their arguments through [cast]), the quantifiers over the others
    are guarded by the predicate "of sort i" ([relm]), and the function
@@ -37,7 +37,7 @@ From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import MesonFTerm MesonFCheck MesonXRead.
 From Meson Require Export MesonPrep.
-From Meson.prep Require Export Prep.
+From Prep Require Export Prep.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -209,7 +209,7 @@ nano-search F Ps Fs OT CT KT KF :-
 
 % [nano-attempt F C]: nano proves F, certificate C, within the step
 % budget; an error if no proof is found (a failure only in a slice that
-% is not the last one: prep-soft, prep/ho.elpi).
+% is not the last one: prep-soft, prep/elpi/ho.elpi).
 pred nano-attempt form -> cert.
 nano-attempt F C :- nano-bounded F C, !.
 nano-attempt _ _ :- prep-soft, !, fail.
@@ -248,11 +248,11 @@ nano-prove (goal _ _ Ty _ _ as G) D D0 Hs As GL :-
 % prep-first-slice), here, and in the guards of the reification (rq-rf,
 % rocq-terms.elpi).
 
-% nano's terms for the typing axioms (prep/types.elpi).
+% nano's terms for the typing axioms (prep/elpi/types.elpi).
 ts-mk-term K Ts (fa K Ts).
 
 % [nano-sorts Ty As Ds]: Ds the sorts of the goal Ty and of the facts of
-% statements As ([unit] if none, prep/types.elpi).
+% statements As ([unit] if none, prep/elpi/types.elpi).
 pred nano-sorts term, list term -> list term.
 nano-sorts Ty As Ds :-
   rq-premises As Ty Form,
@@ -263,7 +263,7 @@ nano-sorts Ty As Ds :-
 % Ds0 (Fs the function symbols of the goal), with the facts Hs (of
 % statements As): the domain is [{i & Sm i}], Sm the table of the sorts
 % Ds (Ds0, and unit if no sort has an element known); nano proves the
-% relativised formula (prep/types.elpi): the quantifiers over the sorts
+% relativised formula (prep/elpi/types.elpi): the quantifiers over the sorts
 % with an element known (the monotone sorts Ms) have no guard, the others
 % the guard "of sort i"; the typing axioms of the function symbols into
 % the sorts not in Ms are premises (nanom_sound).

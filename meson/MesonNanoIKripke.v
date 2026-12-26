@@ -34,7 +34,7 @@
    exponential as trees: SYJ018+1).
 
    Several types: the reading in the sum of the sorts of the tactic nanoi
-   (prep/types.elpi, nanocheck/nanoi-sorts.elpi), [nanoiks_sound].
+   (prep/elpi/types.elpi, nanocheck/nanoi-sorts.elpi), [nanoiks_sound].
 
    [nanoi_kripke stage "S"] runs nanoi with the settings of the stage S
    of Otten's schedule (as nanobench/benchi.elpi) and without the path
@@ -43,7 +43,7 @@
 From elpi Require Import elpi.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From Meson Require Import MesonFTerm MesonFCheck MesonFICheck MesonPrep MesonXRead.
-From Meson.prep Require Export Prep.
+From Prep Require Export Prep.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

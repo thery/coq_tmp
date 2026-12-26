@@ -1,4 +1,4 @@
-(* Tests of the monomorphisation of the facts of nano (prep/mono.elpi):
+(* Tests of the monomorphisation of the facts of nano (prep/elpi/mono.elpi):
    a fact with type parameters ([T : Type], [T : eqType]) is replaced by
    its instances at the types of the goal and of the other facts. *)
 From elpi Require Import elpi.
@@ -74,7 +74,7 @@ Abort.
 (* mem_cat has an instance at nat (its symbols [in_mem], [mem] at nat's
    eqType); its terms [mem s] are of type [mem_pred nat], a sort of a
    higher universe than seq.v's lists: the table of the sorts is a match
-   (prep/types.elpi, ts-sort-table), so it is accepted. *)
+   (prep/elpi/types.elpi, ts-sort-table), so it is accepted. *)
 Lemma mono_mem_cat (x : nat) (s1 s2 : seq nat) :
   x \in s1 ++ s2 = (x \in s1) || (x \in s2).
 Proof. nano [@mem_cat]. Qed.

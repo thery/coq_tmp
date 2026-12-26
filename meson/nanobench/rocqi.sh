@@ -27,7 +27,7 @@ grep ' proved ' "$2" | while read -r p _ _ _ _ stage _; do
   conv=$(usage "$v.ctime")
   if ! grep -q '^Qed' "$v"; then echo "$p none conversion $conv"; continue; fi
   echo "Print Assumptions ok." >> "$v"
-  if (ulimit -v "$MEM"; /usr/bin/time -f '%e %M' -o "$v.rtime" timeout 600 nice -n 19 rocq compile -Q "$MESON" Meson "$v" > "$v.log" 2>&1)
+  if (ulimit -v "$MEM"; /usr/bin/time -f '%e %M' -o "$v.rtime" timeout 600 nice -n 19 rocq compile -Q "$MESON" Meson -Q "$MESON/../prep" Prep "$v" > "$v.log" 2>&1)
   then r=ok; else r=FAIL; fi
   echo "$p $r conversion $conv rocq $(usage "$v.rtime") $(assumptions "$v.log")"
 done

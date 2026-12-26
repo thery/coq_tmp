@@ -1,6 +1,8 @@
 # prep as a separate tool: design
 
-Status: design only, no code changed. Base: branch prep2 at 15f3a643.
+Status: written on branch prep2 at 15f3a643 (the paths below are those
+of that commit, before step M1 moved prep/ out of meson/); the steps
+done are listed in README.md.
 Every line count below is measured on that commit ("code" = lines that
 are neither blank nor comments, counted with grep).
 

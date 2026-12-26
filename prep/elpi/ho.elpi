@@ -1,6 +1,6 @@
 % prep/ho: the higher-order parts of a Rocq problem made first order, a
-% step of the preprocessor (prep/mono.elpi, then prep/ho.elpi, then
-% prep/types.elpi), independent of the prover.  It also gives the entry
+% step of the preprocessor (prep/elpi/mono.elpi, then prep/elpi/ho.elpi, then
+% prep/elpi/types.elpi), independent of the prover.  It also gives the entry
 % point of the first two steps, [prep-problems], and the loop of the
 % provers over its slices, [prep-first-slice].
 %
@@ -27,9 +27,9 @@
 %   [prep-def-eqs Goal As Hs]  the equations of the definitions of the
 %     symbols of the problem (pairs proof, statement).
 % The order of [prep-problems]: 1 on the goal, monomorphisation of the
-% facts (prep/mono.elpi), 1 on their instances, 3 on all, then the helper
-% facts of 2 and 4 (1 and 3 on their statements).  Needs prep/mono.elpi
-% and the Rocq definition prep_app (prep/Prep.v) loaded before.
+% facts (prep/elpi/mono.elpi), 1 on their instances, 3 on all, then the helper
+% facts of 2 and 4 (1 and 3 on their statements).  Needs prep/elpi/mono.elpi
+% and the Rocq definition prep_app (prep/theories/Prep.v) loaded before.
 % Not trusted: every output is a Rocq term (a proof checked by Rocq with
 % the proof of the goal, or a formula convertible to the one it replaces,
 % the conversion checked by the kernel).
@@ -42,7 +42,7 @@
 %    unfolded (delta and beta at the head, Rocq's weak head reduction)
 %    when the result is a formula (a product, a connective or an
 %    equality: [is_true b] is [b = true], so the equality axioms of
-%    prep/types.elpi apply to the booleans), the same formula up to
+%    prep/elpi/types.elpi apply to the booleans), the same formula up to
 %    conversion; local definitions ([let]) are replaced by their values.
 %    The other atoms ([x \in s] is [is_true (in_mem x (mem s))], so
 %    [in_mem x (mem s) = true]; [P x]) are kept.  This is what
@@ -256,7 +256,7 @@ ho-bool-ext (pr {{ prep_bool_ext }}
 % bound (a fact [forall a : pred T, has a [:: x] = a x]), and must be
 % read as the same symbol when it is a variable of the context that
 % such a fact is applied to.  Such an application is written with the
-% explicit application [prep_app] (prep/Prep.v, [prep_app f x := f x]),
+% explicit application [prep_app] (prep/theories/Prep.v, [prep_app f x := f x]),
 % Meng and Paulson's hAPP (JAR 2008, section 2.1): [a x] is [prep_app a
 % x], a function symbol of two arguments, [a] a term of the sort [pred
 % T].  The applications whose value is a proposition ([P x], P : T ->
@@ -305,7 +305,7 @@ ho-mk-apps F _ As R :- coq.mk-app F As R.
 % and [simps] facts; Meng, Paulson, "Lightweight relevance filtering for
 % machine-generated resolution problems", JAR 7(1), 2009, select them as
 % any other fact).  Here, for each symbol H of the goal and of the facts
-% (a constant applied to its parameters, the symbols of prep/mono.elpi:
+% (a constant applied to its parameters, the symbols of prep/elpi/mono.elpi:
 % [@size T], [@map A B], [addn], [@rot T]), unfolded by Rocq's weak head
 % reduction:
 % - to [fun x1 .. xn => B] where B is not a fixpoint: the equation
@@ -458,7 +458,7 @@ ho-flat T R :-
   (pi L As R1 L1\ copy (app [app L|As]) R1 :- !, std.append L As L1, copy (app L1) R1) => copy T R.
 
 % [ho-syms T L0 L]: L is L0 with the constants of T applied to their
-% parameters (prep/mono.elpi's mono-npars), with or without parameters,
+% parameters (prep/elpi/mono.elpi's mono-npars), with or without parameters,
 % none with a bound variable.
 pred ho-syms term, list term -> list term.
 ho-syms (prod N T B) L0 L :- !, ho-syms T L0 L1, @pi-decl N T x\ ho-closed x ==> ho-syms (B x) L1 L.

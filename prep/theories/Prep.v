@@ -1,17 +1,17 @@
 (* The Rocq definitions and lemmas of the preprocessor (prep/): the
    explicit application and the helper facts of the booleans of
-   prep/ho.elpi.  No axiom. *)
+   prep/elpi/ho.elpi.  No axiom. *)
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype.
 
 (* [prep_app f x] is [f x]: the explicit application (Meng and Paulson's
    hAPP), a first-order function symbol of two arguments, so that a
    variable of function type can be an argument of a symbol and be
-   applied (prep/ho.elpi). *)
+   applied (prep/elpi/ho.elpi). *)
 Definition prep_app {A B : Type} (f : A -> B) (x : A) : B := f x.
 
 (* The helper facts of the booleans: the boolean constants and
    connectives, [==] and the equality of booleans read as propositions
-   (prep/ho.elpi, section 2). *)
+   (prep/elpi/ho.elpi, section 2). *)
 Lemma prep_true : is_true true.
 Proof. by []. Qed.
 

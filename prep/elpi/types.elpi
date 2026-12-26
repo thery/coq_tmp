@@ -1,8 +1,8 @@
 % prep/types: the type encoding, the third step of the preprocessor
-% (prep/mono.elpi, then prep/ho.elpi, then prep/types.elpi, then the
+% (prep/elpi/mono.elpi, then prep/elpi/ho.elpi, then prep/elpi/types.elpi, then the
 % prover), for the first-order goals over several types (sorts) of the
 % untyped provers nano and nanoi (its facts already monomorphic and its
-% definitions of propositions unfolded: prep/mono.elpi, prep/ho.elpi).
+% definitions of propositions unfolded: prep/elpi/mono.elpi, prep/elpi/ho.elpi).
 % The goal is read in one domain, the sum {i & S i} of its sorts, each
 % quantifier guarded by the predicate "of sort i", the function symbols
 % with their typing axioms (the traditional guard encoding of Blanchette et al.,
@@ -14,7 +14,7 @@
 % terms built.
 %
 % Interface (prefix ts-), in the order of use, on the goal given by
-% prep-problems (prep/ho.elpi: definitions of propositions unfolded):
+% prep-problems (prep/elpi/ho.elpi: definitions of propositions unfolded):
 %   ts-domains-of WithEq A [] Ds   the sorts of the Rocq formula A
 %   ts-eq-axioms Ds Ps Fs Axs      the equality axioms (proof, statement)
 %   ts-domain-clauses Ds Cs        the clauses [rq-domain D] (rocq-terms.elpi)
@@ -40,7 +40,7 @@
 % (constraint [typed]) and gives Rocq the instances of the lemmas, so it
 % is many-sorted already.
 %
-% Needs prep/mono.elpi (prep-is-prop, prep-sort?), rocq-terms.elpi and
+% Needs prep/elpi/mono.elpi (prep-is-prop, prep-sort?), rocq-terms.elpi and
 % rocq-xform.elpi (rq-x).
 
 % [ts-mk-term K Ts T]: T is the prover's term of the function symbol K
@@ -55,7 +55,7 @@ pred ts-mk-term int, list ind -> ind.
 % a bound variable or a subterm of a sort (g x in h (g x), g : A -> B, h :
 % B -> C: the sort B; [size s], s : seq T, when seq T is a sort: the sort
 % nat; [[:: x]], [mem s] for a bound s, in an instance of a polymorphic
-% fact, prep/mono.elpi), until no sort is added: a term of the goal is
+% fact, prep/elpi/mono.elpi), until no sort is added: a term of the goal is
 % read in the sorts as soon as it has a subterm of a sort, so that the
 % facts about it apply.
 pred ts-domains-of bool, term, list term -> list term.

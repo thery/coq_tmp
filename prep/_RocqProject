@@ -1,0 +1,4 @@
+-R . Prep
+-arg -w -arg -notation-overridden
+
+theories/Prep.v

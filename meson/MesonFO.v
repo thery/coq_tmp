@@ -139,7 +139,7 @@ solve _ _ :- coq.ltac.fail _ "meson: nothing to unfold".
 }}.
 
 (* The monomorphisation of the facts (tag [mono]), shared with nano. *)
-From Meson.prep Extra Dependency "mono.elpi" as prep_mono.
+From Prep.elpi Extra Dependency "mono.elpi" as prep_mono.
 
 Elpi Tactic meson_fo.
 Elpi Accumulate Db meson.db.
@@ -814,7 +814,7 @@ solve (goal _ _ _ _ Args as Goal) GL :-
   with-tags Args (solve-goal-mono M Goal Lemmas GL) Lemmas.
 
 % [solve-goal-mono M Goal Args GL]: [solve-goal], the lemmas Args
-% replaced by their instances (prep/mono.elpi) if M is tt (tag [mono]): a
+% replaced by their instances (prep/elpi/mono.elpi) if M is tt (tag [mono]): a
 % lemma with type parameters and no instance is kept as it is.
 pred solve-goal-mono bool, goal, list argument -> list sealed-goal.
 solve-goal-mono ff Goal Args GL :- solve-goal Goal Args GL.

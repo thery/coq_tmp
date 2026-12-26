@@ -14,6 +14,6 @@ awk '
     print "Check (@" lib " : ltac:(let t := type of @" name " in exact t)).";
     print "Check (@" name " : ltac:(let t := type of @" lib " in exact t))."; next }
   { print }' "$HERE/Eval.v" > "$WORK/EvalTC.v"
-rocq compile -R . Meson -w -notation-overridden "$WORK/EvalTC.v" > "$WORK/tc.log" 2>&1 &&
+rocq compile -R . Meson -R ../prep Prep -w -notation-overridden "$WORK/EvalTC.v" > "$WORK/tc.log" 2>&1 &&
   echo "tc: all statements and facts typecheck, statements as in the library" ||
   { grep -A3 "^Error\|^File" "$WORK/tc.log" | head -20; exit 1; }

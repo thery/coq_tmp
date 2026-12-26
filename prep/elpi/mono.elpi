@@ -1,6 +1,6 @@
 % prep/mono: monomorphisation of the facts given to a prover, the first
-% step of the preprocessor (prep/mono.elpi, then prep/ho.elpi, then
-% prep/types.elpi, then the prover; prep/ho.elpi's prep-problems runs
+% step of the preprocessor (prep/elpi/mono.elpi, then prep/elpi/ho.elpi, then
+% prep/elpi/types.elpi, then the prover; prep/elpi/ho.elpi's prep-problems runs
 % the first two), shared by the tactics nano (MesonNano.v), nanoi
 % (MesonNanoI.v), nanoi_kripke (MesonNanoIKripke.v) and meson (MesonFO.v,
 % tag [mono], this step alone), independent of the prover and of its
@@ -18,7 +18,7 @@
 %     for a type parameter left in the goal or a fact (nano, nanoi,
 %     nanoi_kripke).
 %   [prep-mono-rounds K], [prep-mono-max Max]  the settings (below).
-%   [prep-is-prop A], [prep-sort? T]  helpers shared with prep/types.elpi.
+%   [prep-is-prop A], [prep-sort? T]  helpers shared with prep/elpi/types.elpi.
 % Not trusted: an instance is a Rocq term, typechecked here and checked
 % again by Rocq with the proof of the goal.
 %
@@ -74,7 +74,7 @@ prep-mono-max 200.
 
 % ------------------------------------------------------------ parameters
 
-% Shared with prep/types.elpi and the tactics that load the prep files.
+% Shared with prep/elpi/types.elpi and the tactics that load the prep files.
 
 % A hole (an Elpi variable: the type parameter of an instance not yet
 % found) is never a proposition, a sort or a product: the tests below
