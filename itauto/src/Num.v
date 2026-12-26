@@ -83,6 +83,7 @@ Proof. by []. Qed.
 Definition map := trie.
 Definition empty A : map A := TLeaf A.
 Definition find A (k : key) (m : map A) := tfind k m.
+(* [tupd] needs a bound on the depth: key k itself bounds it, as k < 2 ^ k. *)
 Definition upd A (k : key) (o : option A) (m : map A) := tupd k k o m.
 Definition union A (m1 m2 : map A) := tunion m1 m2.
 Definition is_empty A (m : map A) := tempty m.
