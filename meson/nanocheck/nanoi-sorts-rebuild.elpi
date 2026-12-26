@@ -88,11 +88,17 @@ ts-nanoi-fo Ctx Form Ds0 Hs G GL :-
   std.map PSyms (ts-sym-type D {{ Prop }}) QTys, std.map FSyms (ts-sym-type D D) FTys,
   std.flatten [[D], QTys, FTys] Tys,
   ts-intro D Tys Ctx [] NP F P1,
-  PG = {{ @guardP lp:Sm lp:D0 lp:NB (@Pw lp:Sm lp:D0 lp:E lp:PS lp:PT) }},
-  FW = {{ @Fw lp:Sm lp:D0 lp:E lp:FS lp:FO lp:FT }},
-  std.map2 {std.iota NP} PSyms (ts-pred-inst D M NP PG) QIs,
-  std.map2 {std.iota NF} FSyms (ts-fun-inst D FW) FIs,
-  coq.mk-app P1 [D0|{std.append QIs FIs}] H,
+  PG0 = {{ @guardP lp:Sm lp:D0 lp:NB (@Pw lp:Sm lp:D0 lp:E lp:PS lp:PT) }},
+  FW0 = {{ @Fw lp:Sm lp:D0 lp:E lp:FS lp:FO lp:FT }},
+  std.assert-ok! (coq.typecheck PG0 PGTy) "nanoi: internal error (guardP)",
+  std.assert-ok! (coq.typecheck FW0 FWTy) "nanoi: internal error (Fw)",
+  % The tables are named once (lets), and P1 is applied to the instances
+  % without beta-reduction (coq.mk-app would substitute each instance,
+  % a copy of the table, at every occurrence of its symbol in P1).
+  (pi pg\ std.map2 {std.iota NP} PSyms (ts-pred-inst D M NP pg) (QIs pg)),
+  (pi fw\ std.map2 {std.iota NF} FSyms (ts-fun-inst D fw) (FIs fw)),
+  (pi pg fw\ std.append (QIs pg) (FIs fw) (As pg fw)),
+  H = let `pg` PGTy PG0 (pg\ let `fw` FWTy FW0 (fw\ app [P1, D0|As pg fw])),
   std.append TAHs Hs Hs1,
   ts-report F H,
   ts-vm-close {{ @nanois_sound lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:NB lp:FT lp:PT lp:X }} H Hs1 G GL.
