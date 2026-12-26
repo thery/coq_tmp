@@ -182,10 +182,10 @@ ho-formula? (global (indt I)) :- ho-connective I.
 pred ho-connective inductive.
 ho-connective I :- global (indt I) = {{ and }}.
 ho-connective I :- global (indt I) = {{ or }}.
-ho-connective I :- global (indt I) = {{ ex }}.
+ho-connective I :- global (indt I) = {{ @ex }}.
 ho-connective I :- global (indt I) = {{ True }}.
 ho-connective I :- global (indt I) = {{ False }}.
-ho-connective I :- global (indt I) = {{ eq }}.
+ho-connective I :- global (indt I) = {{ @eq }}.
 
 % ------------------------------------------------------------- 2. bool
 
