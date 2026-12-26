@@ -11,6 +11,18 @@ Newest first. Each figure names the set it was measured on.
   problem as given and only when meson finds no proof of it; the first
   two steps, not the type encoding (meson is many-sorted already). Kept. Tried
   on the way:
+  - the preprocessor called before the first search, as nano does
+    (`prep-problems`, then `prep-first-slice` on the problem as given and
+    the slices; after the merge with main's prep2): every goal meson
+    proves paid for it, 0.1 to 0.2 s (tests/NanoDev.v, 9 lemmas proved,
+    user time, 3 runs alternated with main, one core: `last_rcons` 0.81
+    s on main, 1.00 s, 0.90 s with `noprep` (means); `all_predT` 1.20 / 1.36 /
+    1.21 s). Now `prep-problems` is called only when the problem as given
+    fails (`meson-prep`); when it gives no slice that differs, the
+    problem as given is tried again for its failure message. Measured
+    (the 22 lemmas of tests/NanoDev.v proved on main, user time, 3 runs
+    alternated with main on one core): from 0.92 to 1.03 times main's
+    time; the outcomes on the 42 lemmas are those of the eager version.
   - not tried, decided: prep only (without the problem as given) could
     lose goals where a given polymorphic lemma does better than its
     instances, and would change the proofs meson already finds;
@@ -34,10 +46,16 @@ Newest first. Each figure names the set it was measured on.
   (MesonFO.v) does not decide outcomes: it only chooses which failures
   of Rocq's unification are cached, the cache is keyed by the problem up
   to renaming, and the step is counted before the cache is read; so it
-  was left as it is. Cost: a goal meson fails on now
-  runs the searches up to three times (bench/FOExamples.v 14 s -> 25 s,
-  bench/RwMeson.v 7 s -> 11 s, one run each, load about 10); the goals
-  it proves cost the same.
+  was left as it is. Cost (after the merge with main, one run each,
+  pinned, main / this branch): a goal meson fails on runs the searches
+  up to three times, plus the preprocessor: the failures of tests/NanoDev.v
+  take 1.7 to 4.2 times longer (wall clock, one core shared with other
+  jobs; `mem_last` 3.8 / 15.7 s), the `Fail meson`
+  of bench/FOExamples.v about 2 times (`noviews [@eqP]` 1.3 / 3.3 s).
+  `rw_meson` tries meson on the goal as given before rewriting, so a goal
+  it proves after a failed first try pays it too: `rw1` of
+  bench/RwMeson.v 2.6 / 5.5 s. The goals meson proves at once cost the
+  same (above).
 - **Merge of the two preprocessor branches** (prep-mono2 and
   prep-types2 into prep2, December 2026). One version kept of each
   duplicated piece; dev sets at step budget 20000, one process per

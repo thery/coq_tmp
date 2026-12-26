@@ -866,7 +866,8 @@ limit is the intuitionistic search, not the encoding.
 
 [tests/MesonPrep.v](tests/MesonPrep.v): `meson [..]` with the first two
 steps (three goals it proves only with them). On tests/NanoDev.v with
-the same facts, meson proves MESONDEV of the 42 lemmas (MESON-PREP.md).
+the same facts, meson proves 23 of the 42 lemmas (22 before the
+preprocessor; TRIED.md).
 
 ## Benchmarks
 

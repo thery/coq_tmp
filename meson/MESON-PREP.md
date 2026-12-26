@@ -6,7 +6,7 @@ and nanoi (README, "The preprocessor (prep/)").
 ## Where
 
 One place: the `solve` clause of the Elpi tactic `meson_fo` in
-[MesonFO.v](MesonFO.v), with its two helpers `meson-problems` and
+[MesonFO.v](MesonFO.v), with its two helpers `meson-prep` and
 `meson-slice`. It calls `prep-problems` and `prep-first-slice` of
 [prep/ho.elpi](prep/ho.elpi), the entry point that nano, nanoi and
 nanoi_kripke call; on a slice that is not the last one (`prep-soft`)
@@ -17,13 +17,16 @@ meson's searches fail quietly (`quiet-failure :- prep-soft`).
 1. The problem as given: the goal and the lemmas as written. This is
    exactly the search meson made before, so every goal meson proved is
    proved the same way, with the same proof term.
-2. If meson finds no proof, the slices of `prep-problems` that differ
-   from the problem as given, in order:
+2. Only if meson finds no proof of it, `prep-problems` is called (a goal
+   meson proves pays nothing for the preprocessor), and its slices that differ
+   from the problem as given are tried, in order:
    - the goal with its definitions of formulas unfolded, the lemmas with
      type parameters replaced by their instances (step 1);
    - the same with the helper facts of the booleans and the equations of
      the definitions of the symbols (step 2).
-3. The failure message is the one of the last problem tried.
+3. The failure message is the one of the last problem tried (when no
+   slice differs from the problem as given, that problem is tried again
+   for its message).
 
 The tag `noprep` keeps only the problem as given (the old behaviour,
 for measurements). The tag `mono` is gone: its search is the first slice.

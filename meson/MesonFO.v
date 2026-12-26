@@ -815,30 +815,34 @@ prove Ctx G Hs N SSs T :-
 % search fail quietly.
 %
 % The preprocessor (prep/, as for nano; the only place where meson calls
-% it): the problem as given first, then, if meson finds no proof, the
-% slices of [prep-problems] that differ from it: the goal with its
-% definitions of formulas unfolded and the lemmas with type parameters
-% replaced by their instances, then the same with the helper facts of
-% the booleans and the equations of the definitions (prep/ho.elpi).  A
-% lemma without instance is kept as it is ([prep-mono-keep]).  The
-% hypotheses of the context are not preprocessed.  Tag [noprep]: the
-% problem as given only.
+% it): the problem as given first, then, only if meson finds no proof of
+% it, the slices of [prep-problems] that differ from it: the goal with
+% its definitions of formulas unfolded and the lemmas with type
+% parameters replaced by their instances, then the same with the helper
+% facts of the booleans and the equations of the definitions
+% (prep/ho.elpi), tried by [prep-first-slice].  A lemma without instance
+% is kept as it is ([prep-mono-keep]).  The hypotheses of the context are
+% not preprocessed.  Tag [noprep]: the problem as given only.
 solve (goal _ _ G _ Args as Goal) GL :-
-  with-tags Args (meson-problems Args G Lemmas Ss,
-                  prep-first-slice Ss (s\ meson-slice s Goal GL)) Lemmas.
+  with-tags Args (std.map Lemmas (a\ h\ a = trm h) Hs, meson-prep Args G Hs Goal GL) Lemmas.
 
 % On a slice that is not the last one ([prep-soft], prep/ho.elpi), the
 % searches fail quietly.
 quiet-failure :- prep-soft.
 
-% [meson-problems Args G Ls Ss]: the problem of goal G and lemmas Ls,
-% then the slices of the preprocessor (none with the tag noprep).
-pred meson-problems list argument, term, list argument -> list prep-slice.
-meson-problems Args G Ls [prep-slice G Hs []|Ss] :-
-  std.map Ls (a\ h\ a = trm h) Hs,
-  if (std.mem! Args (str "noprep")) (Ss = [])
-     ((prep-mono-keep => prep-problems "meson:" G Hs Ss0),
-      std.filter Ss0 (s\ not (sigma G1 Hs1\ s = prep-slice G1 Hs1 _, G1 == G, Hs1 == Hs)) Ss).
+% [meson-prep Args G Hs Goal GL]: Goal proved from the problem of goal G
+% and lemmas Hs, else from the slices of the preprocessor.  When these
+% add nothing, the problem as given is tried again, for its failure
+% message.
+pred meson-prep list argument, term, list term, goal -> list sealed-goal.
+meson-prep Args G Hs Goal GL :- std.mem! Args (str "noprep"), !,
+  meson-slice (prep-slice G Hs []) Goal GL.
+meson-prep _ G Hs Goal GL :- (prep-soft => meson-slice (prep-slice G Hs []) Goal GL), !.
+meson-prep _ G Hs Goal GL :-
+  (prep-mono-keep => prep-problems "meson:" G Hs Ss0),
+  std.filter Ss0 (s\ not (sigma G1 Hs1\ s = prep-slice G1 Hs1 _, G1 == G, Hs1 == Hs)) Ss,
+  if (Ss = []) (Ss1 = [prep-slice G Hs []]) (Ss1 = Ss),
+  prep-first-slice Ss1 (s\ meson-slice s Goal GL).
 
 % [meson-slice S Goal GL]: Goal proved with the lemmas of the slice S,
 % read as its goal G1 (convertible to the goal of Goal: the proof term is
