@@ -15,8 +15,12 @@ Newest first. Each figure names the set it was measured on.
   KRS137+1, SYJ018+1, SYJ001+1.015 give the same instance steps (0, 4,
   6, 6, 72, 0, 382), the same output (printed proof term and Print
   Assumptions, byte for byte) and the same user time within 2 %; the 7
-  rebuilt files of make give the same output. On main the rebuild does
-  not backtrack into it on these problems. The other predicates of the
+  rebuilt files of make give the same output. On the 153 ILTP
+  first-order problems (CPU 6) one problem moved: SYJ004+1.006, 1.62 s
+  (3 runs: 1.60, 1.63, 1.63) -> 0.69 s (0.67, 0.69, 0.70), the same
+  instance steps (25) and a byte-identical output: the duplicate
+  solutions re-ran the search of an existential witness (rule `choice`,
+  `rterm` of the same witness) after a failed sub-proof. The other predicates of the
   Elpi files of nano, nanoi, nanoi_kripke, meson and prep with a clause
   whose inputs are all variables after a clause without cut (an awk
   scan, then read by hand): the search predicates (nano, nanoi `close`,
@@ -30,7 +34,11 @@ Newest first. Each figure names the set it was measured on.
   that depend on them (tests, bench/FOExamples, Anomalies, BootFixes,
   RwMeson) gives the same output; the 7 problems above with nanoi and
   with nanoi_kripke give byte-identical outputs (printed proof term and
-  Print Assumptions).
+  Print Assumptions). The 153 ILTP first-order problems, origin/main then
+  the branch (all its commits), one run each, CPU 6: nanoi 153/153 both,
+  all closed, sum 355.5 -> 348.8 s; nanoi_kripke 153/153 both, the same
+  axioms (classic), sum 457.6 -> 453.8 s; no problem over 1 s changed by
+  more than 15 % except SYJ004+1.006 (above).
 
 - **Binding an output variable walks the term bound.** Elpi checks the
   term against the variable it binds (occurs check), so binding an
