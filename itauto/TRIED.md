@@ -791,12 +791,17 @@ set: sat family x0.35 to x0.48 (sat4_10_1 1.53 -> 0.53 s), ladder x0.24
 to x0.78, full x0.61 to x0.78, ph x0.83 to x0.98, others x0.94 to x1.06.
 Slower Qed, rechecked with 6 interleaved runs: full7 2.42 -> 3.04 s
 (x1.26; with an isolated file 2.39 -> 2.65 s), sat4_10_1 0.229 -> 0.262 s,
-bsat12 0.079 -> 0.088 s, esat12 0.080 -> 0.091 s; the table is the same,
-the cause is not found.  Sums tactic + Qed: full7 6.95 -> 6.16 s,
-sat4_10_1 1.78 -> 0.81 s.
+bsat12 0.079 -> 0.088 s, esat12 0.080 -> 0.091 s; the table is the same.
+A garbage collection (see "Where the Qed time goes"): with `Optimize
+Heap` just before Qed, full7 takes 2.65 s with the hypotheses in the
+goal and 2.63-2.66 s with them in the context (2 runs each).
+Sums tactic + Qed: full7 6.95 -> 6.16 s, sat4_10_1 1.78 -> 0.81 s.  These
+figures are from before the merge of the dec.elpi change of main.
 
 equiv3 (Qed 0.045 -> 0.14 s when preceded by another `mitauto` in its
-file): not explained; still the same after this change.
+file): also a garbage collection, 0.044 s with `Optimize Heap` just
+before Qed (2 runs).
+
 ## The class search only on the atoms an instance may decide (dec.elpi)
 
 The fix of the slowdown above.  `dec-facts` reads the instances of
