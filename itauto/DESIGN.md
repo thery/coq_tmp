@@ -10,7 +10,9 @@ below are `file:line function` in that copy.
 `~/git/itauto-rocq9.2`, ported to Rocq 9.2, installed as `Cdcl` on the
 switch cyp92).  Compared with the 2022 copy, the solver itself
 (`Formula.v`: `cnf`, `unit_propagation`, `case_split`, `prover_arrows`,
-`prover`) is unchanged; the changes are:
+`prover`) is the same up to small changes (`prover` gains a flag `use_arrow`
+to switch the implication rule off, a failure `InternalError` is added;
+checked by comparing the bodies); the other changes are:
 * the syntax, literals and clauses moved out of `Formula.v` into
   `Syntax.v` (`HCons`, `LForm`), `Lit.v`, `Clause.v`, `Lib.v`;
 * more boolean operators (`if then else`, `@eq bool`, `Bool.eqb`, `negb`)
