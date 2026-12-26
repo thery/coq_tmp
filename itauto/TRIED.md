@@ -10,7 +10,11 @@ the switch cyp92.  PHn: itauto's benchmark/pigeon_hole.v,
 itp rows PH1..PH3 measured at e1ce9c9c; the PH4 run was made just
 before it (same search, VM-cast Qed) and stopped after 9 min.
 
-Time of the tactic / of Qed, in seconds.
+Time of the tactic / of Qed, in seconds.  **itp uses unary `nat` for atoms
+and literals (each comparison linear in the number): not comparable
+with itauto (machine integers, O(1) comparison).**  The comparable
+timings come with the machine-integer instance of the number/set
+interface (DESIGN.md), which brings the same `Uint63` axioms as itauto.
 
 | goal | itp tactic | itp Qed | tauto | itauto vitautog | itauto |
 |------|-----------:|--------:|------:|----------------:|-------:|
