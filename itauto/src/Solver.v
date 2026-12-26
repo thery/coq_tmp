@@ -1,10 +1,11 @@
 (* The solver and its soundness.  This file contains the algorithm
    (clausal form, unit propagation, case split with backjumping,
    implication clauses), after Besson's itauto (theories/Formula.v cnf,
-   unit_propagation, case_split, prover_arrows, prover), without watched
-   literals or Patricia trees; then one specification lemma per step of
-   the search, the graph [prove_spec] of the search, and the soundness
-   theorem [solve_sound].
+   unit_propagation, case_split, prover_arrows, prover); the units are a
+   map, and unit propagation follows occurrence lists (no watched
+   literals: measured slower on the PH set, TRIED.md); then one
+   specification lemma per step of the search, the graph [prove_spec]
+   of the search, and the soundness theorem [solve_sound].
 
    The solver is a functor over the numbers and maps of Num.v: the nodes
    are named by keys during the search (one-step comparisons with the
@@ -96,11 +97,33 @@ Fixpoint clausify (classic : bool) n (seen todo : seq klit)
    Formula.v Annot.t, field deps). *)
 Definition ulit := (klit * seq klit)%type.
 
+(* The units, by the key of their node (itauto keeps them in a map too). *)
+Definition umap := N.map ulit.
+
 (* Literal l is among the units. *)
-Definition assigned (U : seq ulit) (l : klit) := has (fun u => u.1 == l) U.
+Definition assigned (U : umap) (l : klit) :=
+  if N.find (var l) U is Some u then u.1 == l else false.
 
 (* The dependencies of the unit of literal l. *)
-Definition dep (U : seq ulit) (l : klit) := (nth (l, [::]) U (find (fun u => u.1 == l) U)).2.
+Definition dep (U : umap) (l : klit) := if N.find (var l) U is Some u then u.2 else [::].
+
+(* Adding a unit: the new units, or, when the opposite literal is a unit,
+   the dependencies of the clash. *)
+Variant added := Added of umap | Clash of seq klit.
+
+Definition add (l : klit) (d : seq klit) (U : umap) : added :=
+  if N.find (var l) U is Some u then
+    if u.1 == l then Added U else Clash (d ++ u.2)
+  else Added (N.upd (var l) (Some (l, d)) U).
+
+(* Add the unit l with dependencies d to U and go on with k; a clash
+   proves the goal. *)
+Definition push (l : klit) d U (k : umap -> kresult) : kresult :=
+  match add l d U with Added U' => k U' | Clash d' => Valid d' end.
+
+(* Add the units us one after the other, then go on with k. *)
+Fixpoint push_all (us : seq ulit) U (k : umap -> kresult) : kresult :=
+  if us is (l, d) :: us' then push l d U (fun U' => push_all us' U' k) else k U.
 
 (* The literals of a clause not refuted by the units U. *)
 Definition undecided U (c : seq klit) := [seq l <- c | ~~ assigned U (neg l)].
@@ -123,6 +146,23 @@ Fixpoint find_unit U (cs : seq (seq klit)) : option (option klit * seq klit) :=
     | _ => find_unit U cs'
     end
   else None.
+
+(* The clauses where each literal occurs: at key k, the clauses with
+   [Pos k], then those with [Neg k]. *)
+Definition occ := N.map (seq (seq klit) * seq (seq klit)).
+
+(* The clauses of O where literal l occurs. *)
+Definition occ_of (O : occ) (l : klit) :=
+  if N.find (var l) O is Some p then if l is Pos _ then p.1 else p.2 else [::].
+
+(* O with clause c added at literal l. *)
+Definition occ_add (O : occ) (c : seq klit) (l : klit) : occ :=
+  let p := odflt ([::], [::]) (N.find (var l) O) in
+  N.upd (var l) (Some (if l is Pos _ then (c :: p.1, p.2) else (p.1, c :: p.2))) O.
+
+(* The occurrences of the literals of the clauses cs. *)
+Definition occs (cs : seq (seq klit)) : occ :=
+  foldl (fun O c => foldl (fun O l => occ_add O c l) O c) (N.empty _) cs.
 
 (* A literal whose node is decidable when it is a premise. *)
 Definition dec_prem (l : klit) := if l is Neg i then dfl i else true.
@@ -149,18 +189,11 @@ Definition find_split (classic : bool) U (cs : seq (seq klit)) :=
   let k := split_index classic U cs in
   if k < size cs then let c := nth [::] cs k in Some (undecided U c, cdeps U c) else None.
 
-(* Two units contradict each other: the dependencies of the conflict. *)
-Definition conflict U : option (seq klit) :=
-  let k := find (fun u => assigned U (neg u.1)) U in
-  if k < size U then let l := (nth (Pos (N.key_of 0), [::]) U k).1 in Some (dep U l ++ dep U (neg l))
-  else None.
-
-(* The goal is among the units, or the units conflict: the dependencies
-   of the proof. *)
+(* The goal is among the units: the dependencies of the proof (two
+   opposite units are seen when the second one is added, [add]). *)
 Definition closed U (g : option key) : option (seq klit) :=
-  if g is Some i then
-    if assigned U (Pos i) then Some (dep U (Pos i)) else conflict U
-  else conflict U.
+  if g is Some i then if assigned U (Pos i) then Some (dep U (Pos i)) else None
+  else None.
 
 (* The premises and the conclusion of node i (no premise when it is not
    an implication). *)
@@ -179,9 +212,9 @@ Definition is_atom i := if node_of i is (NAt _ | NB _) then true else false.
    negated, the unassigned atoms waiting as premises of open clauses,
    and the goal (itauto, Formula.v generate_conflict_clause): a theory
    clause is their disjunction. *)
-Definition leaf (cs : seq (seq klit)) U (g : option key) : seq klit :=
+Definition leaf (cs : seq (seq klit)) U (L : seq klit) (g : option key) : seq klit :=
   let opens := flatten [seq undecided U c | c <- cs & ~~ satisfied U c] in
-  undup ([seq neg u.1 | u <- U & is_atom (var u.1)] ++
+  undup ([seq neg l | l <- L & is_atom (var l)] ++
          [seq Pos (var l) | l <- opens & if l is Neg i then is_atom i else false] ++
          (if g is Some i then if is_atom i then [:: Pos i] else [::] else [::])).
 
@@ -200,10 +233,10 @@ Fixpoint try_branches (pr : klit -> kresult) (c acc : seq klit) : kresult :=
 (* A sub-search for node i, with [pr] the search: the premises of i are
    units, its conclusion the goal; on success, the dependencies that are
    not premises of i. *)
-Definition prove_arrow (pr : seq key -> seq ulit -> option key -> kresult)
-    (arr : seq key) U i : option (seq klit) :=
+Definition prove_arrow (pr : seq key -> umap -> seq klit -> seq klit -> option key -> kresult)
+    (arr : seq key) U L i : option (seq klit) :=
   let: (hs, g') := intro_lits i in
-  if pr (rem i arr) ([seq (h, [:: h]) | h <- hs] ++ U) g' is Valid d
+  if push_all [seq (h, [:: h]) | h <- hs] U (fun U' => pr (rem i arr) U' (hs ++ L) hs g') is Valid d
   then Some [seq k <- d | k \notin hs] else None.
 
 (* The kept implications not yet proved, in order: [sub i] tries to prove
@@ -217,21 +250,30 @@ Fixpoint try_arrows (sub : key -> option (seq klit)) (cont : key -> seq klit -> 
 
 Section Prove.
 
-Variable cs : seq (seq klit).
+(* The clauses, and where each literal occurs in them. *)
+Variables (cs : seq (seq klit)) (O : occ).
 
-(* The search: units U, goal g (None: False), kept implications arr. *)
-Fixpoint prove n (arr : seq key) (U : seq ulit) (g : option key) : kresult :=
+(* The clauses to look at for a new unit: those where the opposite of the
+   first pending unit occurs, or all of them when no unit is pending. *)
+Definition cands (Q : seq klit) := if Q is l :: _ then occ_of O (neg l) else cs.
+
+(* The search: units U (their literals L, for [leaf]; the units Q whose
+   consequences are pending), goal g (None: False), kept implications arr. *)
+Fixpoint prove n (arr : seq key) (U : umap) (L Q : seq klit) (g : option key) : kresult :=
   if n is n'.+1 then
     if closed U g is Some d then Valid d else
-    match find_unit U cs with
+    match find_unit U (cands Q) with
     | Some (None, d) => Valid d
-    | Some (Some l, d) => prove n' arr ((l, d) :: U) g
+    | Some (Some l, d) => push l d U (fun U' => prove n' arr U' (l :: L) (l :: Q) g)
     | None =>
+      if Q is _ :: Q' then prove n' arr U L Q' g else
       match find_split (g == None) U cs with
-      | Some (c, d) => try_branches (fun l => prove n' arr ((l, [:: l]) :: U) g) c d
+      | Some (c, d) =>
+        try_branches (fun l => push l [:: l] U (fun U' => prove n' arr U' (l :: L) [:: l] g)) c d
       | None =>
-        try_arrows (prove_arrow (prove n') arr U) (fun i d => prove n' arr ((Pos i, d) :: U) g)
-          (Stuck (leaf cs U g)) U arr
+        try_arrows (prove_arrow (prove n') arr U L)
+          (fun i d => push (Pos i) d U (fun U' => prove n' arr U' (Pos i :: L) [:: Pos i] g))
+          (Stuck (leaf cs U L g)) U arr
       end
     end
   else OutOfFuel.
@@ -251,7 +293,8 @@ Definition solve_keys (t : seq node) (g : nat) : kresult :=
     let: (hs, g') := intro_lits nm dm (N.key_of g) in
     let todo := hs ++ (if g' is Some r then [:: Neg r] else [::]) in
     let: (cs, arr) := clausify nm dm (g' == None) (size todo + (csize t).*2) [::] todo [::] [::] in
-    prove nm dm cs (size t).*2.+1 arr [seq (h, [::]) | h <- hs] g'
+    push_all [seq (h, [::]) | h <- hs] (N.empty ulit)
+      (fun U => prove nm dm cs (occs cs) (4 * size t).+1 arr U hs hs g')
   else OutOfFuel.
 
 (* The solver on node g of table t, with the result on node numbers. *)
@@ -291,6 +334,51 @@ Lemma find_tab xs k : N.small (size xs) ->
 Proof. by move=> sm; rewrite /tab find_tab_from // N.find_empty subn0. Qed.
 
 End Tab.
+
+(* ------------------------------------------------------------------ *)
+(* Occurrences *)
+
+Section Occ.
+
+Variable S : seq (seq klit).
+
+(* All the clauses stored in O are in S. *)
+Definition occ_in (O : occ) := forall k p, N.find k O = Some p -> {subset p.1 ++ p.2 <= S}.
+
+(* The empty map stores no clause. *)
+Lemma occ_in_empty : occ_in (N.empty _).
+Proof. by move=> k p; rewrite N.find_empty. Qed.
+
+(* The clauses where a literal occurs are in S. *)
+Lemma occ_ofP O l : occ_in O -> {subset occ_of O l <= S}.
+Proof.
+rewrite /occ_of => OS c; case E: (N.find (var l) O) => [p|] //.
+by have := OS _ _ E c; case: l {E} => i; rewrite mem_cat => + H; apply; rewrite H ?orbT.
+Qed.
+
+(* Adding a clause of S keeps the clauses in S. *)
+Lemma occ_in_add O c l : occ_in O -> c \in S -> occ_in (occ_add O c l).
+Proof.
+move=> OS cS k q; rewrite /occ_add N.find_upd; case: eqP => [_ [<-] c'|_]; last exact: OS.
+have : {subset (odflt ([::], [::]) (N.find (var l) O)).1
+               ++ (odflt ([::], [::]) (N.find (var l) O)).2 <= S}.
+  by case E: N.find => [p|] //; apply: OS E.
+case: (odflt _ _) => p1 p2 /= pS; case: l => i /=.
+  by rewrite inE => /predU1P[->//|/pS].
+by rewrite mem_cat inE orbCA -mem_cat => /predU1P[->//|/pS].
+Qed.
+
+(* The occurrences of clauses of S are in S. *)
+Lemma occs_in cs O : {subset cs <= S} -> occ_in O ->
+  occ_in (foldl (fun O c => foldl (fun O l => occ_add O c l) O c) O cs).
+Proof.
+elim: cs O => [//|c cs IH] O sub OS /=.
+apply: IH => [c' c'cs|]; first by apply: sub; rewrite inE c'cs orbT.
+have cS : c \in S by apply: sub; rewrite mem_head.
+by elim: {2}c O OS => [//|l ls IHl] O OS /=; apply: IHl; apply: occ_in_add.
+Qed.
+
+End Occ.
 
 Section Sound.
 
@@ -345,8 +433,10 @@ Fixpoint csem (c : seq klit) : Prop :=
 (* A set of literals holds when each of them holds. *)
 Definition dsem (d : seq klit) := {in d, forall l, lsem l}.
 
-(* Each unit holds when its dependencies hold. *)
-Definition usem (U : seq ulit) := {in U, forall u, dsem u.2 -> lsem u.1}.
+(* Each unit is stored at the key of its node and holds when its
+   dependencies hold. *)
+Definition usem (U : umap) :=
+  forall k u, N.find k U = Some u -> var u.1 = k /\ (dsem u.2 -> lsem u.1).
 
 (* The meaning of a goal ([None] is False). *)
 Definition gsem (g : option key) := if g is Some i then p i else False.
@@ -371,25 +461,39 @@ split=> [H|[H1 H2] l]; last by rewrite mem_cat => /orP[/H1|/H2].
 by split=> l ld; apply: H; rewrite mem_cat ld ?orbT.
 Qed.
 
-(* Adding a unit that holds under its dependencies keeps the units valid. *)
-Lemma usem_cons l d U : (dsem d -> lsem l) -> usem U -> usem ((l, d) :: U).
-Proof. by move=> ld uU u; rewrite inE => /predU1P[->|/uU]. Qed.
+(* Two different literals on the same node are opposite. *)
+Lemma var_eq_neg (l l' : klit) : var l = var l' -> l != l' -> l = neg l'.
+Proof. by case: l => i; case: l' => j /= ->; rewrite ?eqxx. Qed.
 
-(* A literal depending on itself is a valid unit. *)
-Lemma usem_self l U : usem U -> usem ((l, [:: l]) :: U).
-Proof. by apply: usem_cons; apply; rewrite mem_head. Qed.
-
-(* Literals that hold, added to valid units with any dependencies, give valid units. *)
-Lemma usem_lits (f : klit -> seq klit) hs U : dsem hs -> usem U ->
-  usem ([seq (h, f h) | h <- hs] ++ U).
-Proof. by move=> dhs uU u; rewrite mem_cat => /orP[/mapP[h hh ->] _|/uU//]; apply: dhs. Qed.
+(* There is no unit at first. *)
+Lemma usem_empty : usem (N.empty ulit).
+Proof. by move=> k u; rewrite N.find_empty. Qed.
 
 (* An assigned literal holds under its dependencies. *)
 Lemma dep_sound U l : usem U -> assigned U l -> dsem (dep U l) -> lsem l.
 Proof.
-move=> uU al; rewrite /dep; set u := nth _ _ _.
-have /eqP <- : u.1 == l := nth_find (l, [::]) al.
-by apply/uU/mem_nth; rewrite -has_find.
+rewrite /assigned /dep => uU; case E: (N.find (var l) U) => [u|] // /eqP <-.
+by case: (uU _ _ E).
+Qed.
+
+(* Adding a unit that holds under its dependencies to valid units, then
+   going on with a sound continuation, is sound (a clash proves the goal). *)
+Lemma push_sound g l d U k : usem U -> (dsem d -> lsem l) ->
+  (forall U', usem U' -> proves g (k U')) -> proves g (push l d U k).
+Proof.
+move=> uU ld kP; rewrite /push /add; case E: (N.find (var l) U) => [u|].
+  case: ifP => [_|ne]; first exact: kP.
+  have [vu uP] := uU _ _ E; move=> /dsem_cat[dd du].
+  by case: (lsem_neg (ld dd)); rewrite -(var_eq_neg vu (negbT ne)); apply: uP.
+apply: kP => k' u'; rewrite N.find_upd; case: eqP => [-> [<-] //|_]; exact: uU.
+Qed.
+
+(* Adding units that hold under their dependencies is sound. *)
+Lemma push_all_sound g us U k : usem U -> {in us, forall u, dsem u.2 -> lsem u.1} ->
+  (forall U', usem U' -> proves g (k U')) -> proves g (push_all us U k).
+Proof.
+elim: us U => [|[l d] us IH] U uU /=; first by move=> _; apply.
+by case/all_in_cons=> ld usP kP; apply: push_sound uU ld _ => U' uU'; apply: IH.
 Qed.
 
 (* ------------------------------------------------------------------ *)
@@ -429,23 +533,6 @@ Qed.
 (* ------------------------------------------------------------------ *)
 (* One specification per step of the search *)
 
-(* [conflict U]: the units contradict each other under the returned
-   dependencies. *)
-Variant conflict_spec U : option (seq klit) -> Prop :=
-  | Conflict d of (usem U -> dsem d -> False) : conflict_spec U (Some d)
-  | NoConflict : conflict_spec U None.
-
-(* [conflict U] satisfies [conflict_spec]. *)
-Lemma conflictP U : conflict_spec U (conflict U).
-Proof.
-rewrite /conflict; case: ifP => [ltk|_]; last exact: NoConflict.
-set u := nth _ U _; apply: Conflict => uU /dsem_cat[d1 d2].
-have hasU : has (fun u => assigned U (neg u.1)) U by rewrite has_find.
-have an : assigned U (neg u.1) := nth_find _ hasU.
-have al : assigned U u.1 by apply/hasP; exists u; rewrite ?mem_nth.
-exact: lsem_neg (dep_sound uU al d1) (dep_sound uU an d2).
-Qed.
-
 (* [closed U g]: the units prove the goal under the returned
    dependencies. *)
 Variant closed_spec U g : option (seq klit) -> Prop :=
@@ -455,9 +542,8 @@ Variant closed_spec U g : option (seq klit) -> Prop :=
 (* [closed U g] satisfies [closed_spec]. *)
 Lemma closedP U g : closed_spec U g (closed U g).
 Proof.
-have byconflict : closed_spec U g (conflict U).
-  by case: conflictP => [d cf|]; [apply: Closed => uU /(cf uU) | apply: Open].
-rewrite /closed; case: g byconflict => [i|//]; case: ifP => // ai _.
+rewrite /closed; case: g => [i|]; last exact: Open.
+case: ifP => [ai|_]; last exact: Open.
 by apply: Closed => uU; apply: dep_sound.
 Qed.
 
@@ -552,14 +638,16 @@ Qed.
 
 (* A sub-search with a sound search [pr] proves its implication under
    the returned dependencies. *)
-Lemma prove_arrow_sound pr arr U i d :
-  (forall a V h, usem V -> proves h (pr a V h)) ->
-  prove_arrow nm dm pr arr U i = Some d -> usem U -> dsem d -> p i.
+Lemma prove_arrow_sound pr arr U L i d :
+  (forall a V L' Q h, usem V -> proves h (pr a V L' Q h)) ->
+  prove_arrow nm dm pr arr U L i = Some d -> usem U -> dsem d -> p i.
 Proof.
 move=> prP + uU dd; rewrite /prove_arrow => Ea; apply: intro_sound; move: Ea.
 case: intro_lits => hs g' /= Ea dhs.
-move: Ea (prP (rem i arr) ([seq (h, [:: h]) | h <- hs] ++ U) g' (usem_lits dhs uU)).
-case: (pr (rem i arr) _ g') => // ds [Ed]; apply=> k kd; have [/dhs//|khs] := boolP (k \in hs).
+have hsP : {in [seq (h, [:: h]) | h <- hs], forall u, dsem u.2 -> lsem u.1}.
+  by move=> u /mapP[h _ ->]; apply; rewrite mem_head.
+move: Ea (push_all_sound uU hsP (fun U' uU' => prP (rem i arr) U' (hs ++ L) hs g' uU')).
+case: push_all => // ds [Ed]; apply=> k kd; have [/dhs//|khs] := boolP (k \in hs).
 by apply: dd; rewrite -Ed mem_filter khs.
 Qed.
 
@@ -638,52 +726,66 @@ End Clausify.
 
 Section Prove.
 
-Variable cs : seq (seq klit).
+Variables (cs : seq (seq klit)) (O : occ).
 Hypothesis csP : {in cs, forall c, csem c}.
+Hypothesis OP : occ_in cs O.
+
+(* The clauses looked at for a new unit hold. *)
+Lemma candsP Q : {in cands cs O Q, forall c, csem c}.
+Proof. by case: Q => [|l Q] //= c /(occ_ofP OP); apply: csP. Qed.
 
 (* The graph of [prove]: one constructor per branch of the code, with
    the facts given by the specification of that step; the recursive
    branches carry the graph of the search with one less fuel. *)
-Inductive prove_spec : nat -> seq key -> seq ulit -> option key -> kresult -> Prop :=
-  | ProveFuel arr U g : prove_spec 0 arr U g OutOfFuel
-  | ProveClosed n arr U g d of (usem U -> dsem d -> gsem g) :
-      prove_spec n.+1 arr U g (Valid d)
-  | ProveConflict n arr U g d of (usem U -> dsem d -> False) :
-      prove_spec n.+1 arr U g (Valid d)
-  | ProveUnit n arr U g l d of (usem U -> dsem d -> lsem l)
-      & (forall a V h, prove_spec n a V h (prove nm dm cs n a V h)) :
-      prove_spec n.+1 arr U g (prove nm dm cs n arr ((l, d) :: U) g)
-  | ProveSplit n arr U g c d of (usem U -> dsem d -> csem c)
+Inductive prove_spec : nat -> seq key -> umap -> seq klit -> seq klit -> option key -> kresult -> Prop :=
+  | ProveFuel arr U L Q g : prove_spec 0 arr U L Q g OutOfFuel
+  | ProveClosed n arr U L Q g d of (usem U -> dsem d -> gsem g) :
+      prove_spec n.+1 arr U L Q g (Valid d)
+  | ProveConflict n arr U L Q g d of (usem U -> dsem d -> False) :
+      prove_spec n.+1 arr U L Q g (Valid d)
+  | ProveUnit n arr U L Q g l d of (usem U -> dsem d -> lsem l)
+      & (forall a V L' Q' h, prove_spec n a V L' Q' h (prove nm dm cs O n a V L' Q' h)) :
+      prove_spec n.+1 arr U L Q g
+        (push l d U (fun U' => prove nm dm cs O n arr U' (l :: L) (l :: Q) g))
+  | ProveDrop n arr U L l Q g of
+      (forall a V L' Q' h, prove_spec n a V L' Q' h (prove nm dm cs O n a V L' Q' h)) :
+      prove_spec n.+1 arr U L (l :: Q) g (prove nm dm cs O n arr U L Q g)
+  | ProveSplit n arr U L g c d of (usem U -> dsem d -> csem c)
       & (g == None) || all (dec_prem dm) c
-      & (forall a V h, prove_spec n a V h (prove nm dm cs n a V h)) :
-      prove_spec n.+1 arr U g
-        (try_branches (fun l => prove nm dm cs n arr ((l, [:: l]) :: U) g) c d)
-  | ProveArrows n arr U g of (forall a V h, prove_spec n a V h (prove nm dm cs n a V h)) :
-      prove_spec n.+1 arr U g
-        (try_arrows (prove_arrow nm dm (prove nm dm cs n) arr U)
-           (fun i d => prove nm dm cs n arr ((Pos i, d) :: U) g) (Stuck (leaf nm cs U g)) U arr).
+      & (forall a V L' Q' h, prove_spec n a V L' Q' h (prove nm dm cs O n a V L' Q' h)) :
+      prove_spec n.+1 arr U L [::] g
+        (try_branches (fun l =>
+           push l [:: l] U (fun U' => prove nm dm cs O n arr U' (l :: L) [:: l] g)) c d)
+  | ProveArrows n arr U L g of
+      (forall a V L' Q' h, prove_spec n a V L' Q' h (prove nm dm cs O n a V L' Q' h)) :
+      prove_spec n.+1 arr U L [::] g
+        (try_arrows (prove_arrow nm dm (prove nm dm cs O n) arr U L)
+           (fun i d => push (Pos i) d U (fun U' => prove nm dm cs O n arr U' (Pos i :: L) [:: Pos i] g))
+           (Stuck (leaf nm cs U L g)) U arr).
 
 (* The search follows its graph. *)
-Lemma proveP n arr U g : prove_spec n arr U g (prove nm dm cs n arr U g).
+Lemma proveP n arr U L Q g : prove_spec n arr U L Q g (prove nm dm cs O n arr U L Q g).
 Proof.
-elim: n arr U g => [|n IH] arr U g /=; first exact: ProveFuel.
+elim: n arr U L Q g => [|n IH] arr U L Q g /=; first exact: ProveFuel.
 case: closedP => [d cl|]; first exact: ProveClosed.
-case: (find_unitP U csP) => [l d ld|d cf|]; [exact: ProveUnit | exact: ProveConflict |].
+case: (find_unitP U (@candsP Q)) => [l d ld|d cf|]; [exact: ProveUnit | exact: ProveConflict |].
+case: Q => [|l Q]; last exact: ProveDrop.
 case: (find_splitP (g == None) U csP) => [c d cd dec|]; first exact: ProveSplit.
 exact: ProveArrows.
 Qed.
 
 (* A search from valid units proves its goal from the returned literals. *)
-Lemma prove_sound n arr U g : usem U -> proves g (prove nm dm cs n arr U g).
+Lemma prove_sound n arr U L Q g : usem U -> proves g (prove nm dm cs O n arr U L Q g).
 Proof.
-elim: (proveP n arr U g) => {n arr U g} //.
-- by move=> n arr U g d cf uU /(cf uU).
-- by move=> n arr U g l d ld _ IH uU; apply: IH; apply: usem_cons (ld uU) uU.
-- move=> n arr U g c d cd dec _ IH uU.
-  apply: try_branches_sound dec _ => [l|dd]; first by apply: IH; apply: usem_self.
-  exact/assumable_valid/cd.
-move=> n arr U g _ IH uU; apply: try_arrows_sound => // i d Ea.
-by apply: (IH); apply: usem_cons (uU); apply: prove_arrow_sound IH Ea uU.
+elim: (proveP n arr U L Q g) => {n arr U L Q g} //.
+- by move=> n arr U L Q g d cf uU /(cf uU).
+- by move=> n arr U L Q g l d ld _ IH uU; apply: (push_sound uU (ld uU)) => U' /IH.
+- by move=> n arr U L l Q g _ IH /IH.
+- move=> n arr U L g c d cd dec _ IH uU.
+  apply: try_branches_sound dec _ => [l|dd]; last exact/assumable_valid/cd.
+  by apply: (push_sound uU) => [|U' /IH //]; apply; rewrite mem_head.
+move=> n arr U L g _ IH uU; apply: try_arrows_sound => // i d Ea.
+by apply: (push_sound uU) => [|U' /IH //]; apply: prove_arrow_sound IH Ea uU.
 Qed.
 
 End Prove.
@@ -698,11 +800,13 @@ move=> Hp; rewrite -(p_key env benv smt ltg); apply: (intro_sound wft smt); move
 case: intro_lits => hs g'; set todo := _ ++ _.
 case Ec: clausify (@clausify_sound env benv t wft smt g' (g' == None)
                     (size todo + (csize t).*2) [::] todo [::] [::]) => [cs arr] csA.
-case Ep: prove => [[|l d]| |] //= _ dhs.
+case Ep: push_all => [[|l d]| |] //= _ dhs.
 apply: (assumable_all (cs := cs)) => [|csP]; first by apply: csA => // /eqP.
-have u0 : usem env benv t [::] by [].
-have := prove_sound wft smt csP (size t).*2.+1 arr g' (usem_lits (f := fun=> [::]) dhs u0).
-by rewrite cats0 Ep; apply.
+have hsP : {in [seq (h, [::]) | h <- hs], forall u, dsem env benv t u.2 -> lsem env benv t u.1}.
+  by move=> u /mapP[h hh ->] _; apply: dhs.
+have := push_all_sound (@usem_empty env benv t) hsP
+  (fun U uU => prove_sound wft smt csP (occs_in (fun c (h : c \in cs) => h) (occ_in_empty cs)) (4 * size t).+1 arr hs hs g' uU).
+by rewrite Ep; apply.
 Qed.
 
 End Make.

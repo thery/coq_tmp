@@ -70,11 +70,36 @@ mk-imp [P|Ps] C {{ lp:P -> lp:R }} :- mk-imp Ps C R.
 
 % ------------------------------------------------------------ the table
 
-% The reading state: the Prop atoms, the bool atoms, the nodes, each an
-% association list (key, number), last first, with its size.
+% The nodes while reading, numbers as Elpi integers (compared in one step,
+% unlike the Rocq numbers): one constructor per constructor of [node].
+kind nd type.
+type at int -> nd.
+type b int -> nd.
+type ff nd.
+type and list int -> nd.
+type or list int -> nd.
+type imp list int -> int -> nd.
+
+% [nd->term Nd T]: T is the Rocq node of Nd.
+pred nd->term i:nd, o:term.
+nd->term (at K) {{ NAt lp:T }} :- nat->term K T.
+nd->term (b K) {{ NB lp:T }} :- nat->term K T.
+nd->term ff {{ NFF }}.
+nd->term (and Is) {{ NAnd lp:L }} :- seqnat Is L.
+nd->term (or Is) {{ NOr lp:L }} :- seqnat Is L.
+nd->term (imp Is J) {{ NImp lp:L lp:T }} :- seqnat Is L, nat->term J T.
+
+% The reading state: the Prop atoms and the bool atoms, each an
+% association list (atom, number), last first, with its size (atoms are
+% compared up to unification); the nodes, a search tree from the nodes to
+% their numbers, with the list of the nodes, last first, and its size.
 kind st type.
 type st list (pair term int) -> int -> list (pair term int) -> int ->
-        list (pair term int) -> int -> st.
+        std.map nd int -> list nd -> int -> st.
+
+% [empty-st S]: S is the state with nothing read.
+pred empty-st o:st.
+empty-st (st [] 0 [] 0 M [] 0) :- std.map.make cmp_term M.
 
 % [number-of K L N I L1 N1]: I is the number of K in the association
 % list L of size N; L1 and N1 are L and N after adding K when new.
@@ -84,21 +109,21 @@ number-of K L N I L N :- std.lookup L K I, !.
 number-of K L N N [pr K N|L] N1 :- N1 is N + 1.
 
 % [add-node Nd S0 I S]: I is the number of node Nd.
-pred add-node i:term, i:st, o:int, o:st.
-add-node Nd (st A NA B NB Ns NN) I (st A NA B NB Ns1 NN1) :-
-  number-of Nd Ns NN I Ns1 NN1.
+pred add-node i:nd, i:st, o:int, o:st.
+add-node Nd (st A NA B NB M Ns NN) I S :-
+  if (std.map.find Nd M J) (I = J, S = st A NA B NB M Ns NN)
+     (I = NN, NN1 is NN + 1, std.map.add Nd NN M M1,
+      S = st A NA B NB M1 [Nd|Ns] NN1).
 
 % [add-atom P S0 I S]: I is the number of the node of the Prop atom P.
 pred add-atom i:term, i:st, o:int, o:st.
-add-atom P (st A NA B NB Ns NN) I S :-
-  number-of P A NA K A1 NA1, nat->term K KT,
-  add-node {{ NAt lp:KT }} (st A1 NA1 B NB Ns NN) I S.
+add-atom P (st A NA B NB M Ns NN) I S :-
+  number-of P A NA K A1 NA1, add-node (at K) (st A1 NA1 B NB M Ns NN) I S.
 
 % [add-batom Bo S0 I S]: I is the number of the node of the bool atom Bo.
 pred add-batom i:term, i:st, o:int, o:st.
-add-batom Bo (st A NA B NB Ns NN) I S :-
-  number-of Bo B NB K B1 NB1, nat->term K KT,
-  add-node {{ NB lp:KT }} (st A NA B1 NB1 Ns NN) I S.
+add-batom Bo (st A NA B NB M Ns NN) I S :-
+  number-of Bo B NB K B1 NB1, add-node (b K) (st A NA B1 NB1 M Ns NN) I S.
 
 % [is-prop A]: A is a proposition.
 pred is-prop i:term.
@@ -117,17 +142,16 @@ prems C [] C.
 
 % [rf A S0 I S]: node I of the table means A.
 pred rf i:term, i:st, o:int, o:st.
-rf {{ False }} S0 I S :- !, add-node {{ NFF }} S0 I S.
-rf {{ True }} S0 I S :- !, add-node {{ NAnd [::] }} S0 I S.
+rf {{ False }} S0 I S :- !, add-node ff S0 I S.
+rf {{ True }} S0 I S :- !, add-node (and []) S0 I S.
 rf {{ ~ lp:A }} S0 I S :- !, rf A S0 J S1, rf {{ False }} S1 F S2,
-  seqnat [J] L, nat->term F FT, add-node {{ NImp lp:L lp:FT }} S2 I S.
+  add-node (imp [J] F) S2 I S.
 rf {{ lp:A /\ lp:B }} S0 I S :- !, conjs {{ lp:A /\ lp:B }} As, rfs As S0 Is S1,
-  seqnat Is L, add-node {{ NAnd lp:L }} S1 I S.
+  add-node (and Is) S1 I S.
 rf {{ lp:A \/ lp:B }} S0 I S :- !, disjs {{ lp:A \/ lp:B }} As, rfs As S0 Is S1,
-  seqnat Is L, add-node {{ NOr lp:L }} S1 I S.
+  add-node (or Is) S1 I S.
 rf (prod N A (_\ B)) S0 I S :- is-prop A, !, prems (prod N A (_\ B)) As C,
-  rfs As S0 Is S1, rf C S1 J S2, seqnat Is L, nat->term J JT,
-  add-node {{ NImp lp:L lp:JT }} S2 I S.
+  rfs As S0 Is S1, rf C S1 J S2, add-node (imp Is J) S2 I S.
 rf {{ is_true lp:B }} S0 I S :- !, add-batom B S0 I S.
 rf A S0 I S :- add-atom A S0 I S.
 
@@ -167,7 +191,9 @@ leaf-clause E BE T L C :-
 % ------------------------------------------------------------- the tactic
 
 % [elpi itp read]: the goal (without its marker) and its Prop hypotheses
-% read into a table: the goal becomes [itp_goal E BE T N F].
+% read into a table: the goal becomes [itp_goal E BE T N F].  The step is
+% not type-checked here (the term is well typed by construction, and the
+% kernel checks it at Qed): type-checking the table costs more than reading.
 solve (goal Ctx _ Ty0 _ [str "read"] as G) GL :- !,
   (Ty0 = {{ itp_goal _ _ _ _ lp:Ty }}, ! ; Ty = Ty0),
   std.filter Ctx (d\ sigma X T\ d = decl X _ T, is-prop T) Ds,
@@ -175,12 +201,14 @@ solve (goal Ctx _ Ty0 _ [str "read"] as G) GL :- !,
   std.map RDs (d\ h\ sigma T\ d = decl h _ T) Hs,
   std.map RDs (d\ t\ sigma X\ d = decl X _ t) As,
   mk-imp As Ty F,
-  rf F (st [] 0 [] 0 [] 0) N S,
-  S = st A _ B _ Ns _,
+  empty-st S0, rf F S0 N S,
+  S = st A _ B _ _ Ns _,
   seqof {{ Prop }} {keys A} E, seqof {{ bool }} {keys B} BE,
-  seqof {{ node }} {keys Ns} T, nat->term N NT,
-  coq.mk-app {{ @itp_use lp:E lp:BE lp:T lp:NT lp:F _ }} Hs P,
-  refine P G GL.
+  std.map {std.rev Ns} nd->term NTs, seqof {{ node }} NTs T, nat->term N NT,
+  % the new goal X, declared with an unknown type then given its type
+  coq.typecheck X XT ok, XT = {{ itp_goal lp:E lp:BE lp:T lp:NT lp:F }},
+  coq.mk-app {{ @itp_use lp:E lp:BE lp:T lp:NT lp:F lp:X }} Hs P,
+  refine.no_check P G GL.
 
 % [elpi itp leaf]: the solver is stuck; the clause of its leaf becomes a
 % hypothesis h of the goal, and a new goal [itp_clause C] for the theory.
