@@ -4,6 +4,24 @@ A record of the attempts on meson, nano, nanoi, nanoi_kripke and the
 preprocessor (prep/): what was tried, what happened, what was kept.
 Newest first. Each figure names the set it was measured on.
 
+## Cleaning of the nanoi rebuild (branch nanoi-rebuild-clean)
+
+- **Readability pass on nanoi-rebuild.elpi and nanoi-sorts-rebuild.elpi**
+  (kept). The terms of the certificate (grounding, hash-consed table) in
+  their own section; one `has-atom` for the three atom lookups (search,
+  left-imp, ready); the body of `rt-fun` reused instead of a second `rt`
+  walk; the candidates put in the context once in `rebuild` instead of
+  at each deepening step (`rb-cands` dropped); `if` instead of cut
+  disjunctions; the `D = D` leftover out; stale comment of `instances`
+  (eigenvariables) fixed; one comment per predicate. Checks against
+  origin/main 863dda1a (CPU 2): the 7 rebuilt files of make give the same
+  output (up to line numbers of warnings in the generated Elpi file); the
+  7 problems AGT002+2, AGT004+2, AGT015+1, AGT017+1, KRS137+1, SYJ018+1,
+  SYJ001+1.015 with nanoi and nanoi_kripke give byte-identical outputs
+  (printed proof term and Print Assumptions). User time, 3 runs each,
+  interleaved: AGT002+2 base 8.25, 7.94, 8.36 s, new 8.22, 8.19, 8.30 s;
+  SYJ018+1 base 4.15, 4.61, 4.20 s, new 4.09, 4.24, 4.18 s.
+
 ## Speed of the reification (branch nanoi-prof)
 
 - **Why prep2 made the AGT problems slower: the section variables

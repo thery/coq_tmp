@@ -293,8 +293,9 @@ proof term).  In Elpi this needs no de Bruijn bookkeeping: the proof
 starts with `fun a1 .. an =>`, and a binder is unused exactly when its
 body unifies with a term that does not depend on it (`core`); the
 proof of the smaller clause is the same body under the kept binders.
-On the conclusion side the theory is tried on the disjunction, then on
-each Bi, then on False, and the first conclusion proved is kept.
+On the conclusion side the theory is tried on False, then on each Bi,
+then on their disjunction, and the first conclusion proved is kept (the
+opposite order, disjunction first, gave more clauses: TRIED.md).
 itauto keeps all the Bi, except when all of them are decidable, where
 it proves `A1 -> .. -> ~B1 -> .. -> ~Bk -> False` and minimises them as
 premises; our atoms of a theory are not decidable for the solver (only
@@ -313,3 +314,28 @@ Nothing of this is trusted: the clause is a hypothesis
 `h : itp_clause C` of the goal, given by `(fun h => _) Q` with Q the
 reduced proof, not type-checked at tactic time; the kernel checks Q
 at Qed.
+
+**8.2 One theory loop, the goal read once (done).**  The loop was in
+Ltac: read the goal into a table, try to close it (one VM run of the
+solver), else ask for the leaf (a second VM run), prove the clause, add
+it as a hypothesis, and read everything again.  Now the loop is one Elpi
+call (`elpi itp run`, Tactic.v `rounds`): the goal is read once; each
+round runs the solver once (`vm.norm`); a stuck leaf gives a clause C,
+which is read into the same table (only its new nodes) and becomes one
+more premise of the goal node, `C -> F`.  The proofs of the clauses
+are collected and given at the end: the goal F is proved by
+`itp_use .. X Qk .. Q1 H1 .. Hn`, X the marked goal of the last table.
+The clauses are no longer hypotheses of the context, so the marker
+`itp_clause` and the clearing of earlier clauses before a theory call
+are gone, and so are the re-reading helpers (`drop-hyps`, `lams`).
+
+The last run has already shown `solve T N = Valid [::]`, so the final
+cast is not checked again at tactic time: `itp_close` (Ltac2) builds
+`solve_sound .. (erefl <: solve T N = Valid [::])` with the VM casts
+and gives it unchecked (`Std.vm_cast_no_check`); the kernel checks both
+casts at Qed, as before.  A wrong table is caught at Qed, not earlier
+(tested: `Fail itp` on `a -> b`, and an unchecked close on an invalid
+goal is rejected at Qed).
+
+Runs of the solver at tactic time, for k theory clauses: 2k + 1 before,
+k + 1 now.

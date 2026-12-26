@@ -70,7 +70,7 @@ ts-domains-of1 E {{ lp:A /\ lp:B }} L0 L :- !, ts-domains-of1 E A L0 L1, ts-doma
 ts-domains-of1 E {{ lp:A \/ lp:B }} L0 L :- !, ts-domains-of1 E A L0 L1, ts-domains-of1 E B L1 L.
 ts-domains-of1 E {{ lp:A <-> lp:B }} L0 L :- !, ts-domains-of1 E A L0 L1, ts-domains-of1 E B L1 L.
 ts-domains-of1 E {{ @ex lp:T lp:P }} L0 L :- !, ts-add-domain T L0 L1,
-  (P = fun N _ B, ! ; N = `x`, B = x\ app [P, x]),
+  (P = fun N _ B, ! ; N = `x`, pi x\ coq.mk-app P [x] (B x)),
   @pi-decl N T x\ ts-bound x ==> ts-domains-of1 E (B x) L1 L.
 ts-domains-of1 E (prod N A B) L0 L :- (prep-is-prop A ; prep-sort? A), !,
   ts-domains-of1 E A L0 L1, @pi-decl N A x\ ts-domains-of1 E (B x) L1 L.

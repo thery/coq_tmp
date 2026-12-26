@@ -149,7 +149,7 @@ ho-unfold {{ lp:A /\ lp:B }} {{ lp:A1 /\ lp:B1 }} :- !, ho-unfold A A1, ho-unfol
 ho-unfold {{ lp:A \/ lp:B }} {{ lp:A1 \/ lp:B1 }} :- !, ho-unfold A A1, ho-unfold B B1.
 ho-unfold {{ lp:A <-> lp:B }} {{ lp:A1 <-> lp:B1 }} :- !, ho-unfold A A1, ho-unfold B B1.
 ho-unfold {{ @ex lp:T lp:P }} {{ @ex lp:T lp:P1 }} :- !,
-  (P = fun N _ B, ! ; N = `x`, B = x\ app [P, x]),
+  (P = fun N _ B, ! ; N = `x`, pi x\ coq.mk-app P [x] (B x)),
   P1 = fun N T B1, @pi-decl N T x\ ho-unfold (B x) (B1 x).
 ho-unfold A A1 :- ho-formula-def? A, coq.reduction.lazy.whd A W, ho-formula? W, !,
   ho-unfold W A1.
