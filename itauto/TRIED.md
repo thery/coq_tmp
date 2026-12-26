@@ -890,3 +890,26 @@ bare run (3.18 -> 1.67 s, equiv4 3.08 -> 1.60 s) and stayed within 5 %
 on the other families.  It needs its proof, so it is not adopted yet.
 Nothing on full7 found yet: it has 2^7 clauses of 7 literals, so binary
 clauses do not apply.
+
+## Cleaning pass on the code of the day (branch mitauto-clean)
+
+Readability only; no change of behaviour intended.
+- dec.elpi: `head-gref` (the head of a term is a global reference) used by
+  `inst-head`, `rigid` and `candidate`: one test where the global/pglobal
+  pair was written three times.  `rigid` now takes the atom, not its head.
+- util.elpi: `add-new` (add to a list once), replacing `add` in no.elpi
+  and the last two clauses of `atoms` in dec.elpi.
+- no.elpi: `hyp-shared`, a named predicate for the fold over the
+  hypotheses (was an inline lambda with `if`), like `hyp-atoms` in dec.elpi.
+- DecZ.v: `Z_ge_spec`, `Z_gt_spec` renamed `itp_Z_geP`, `itp_Z_gtP`
+  (mathcomp name for a reflect lemma, mitauto prefix).
+- bool.elpi: the line `pred tr-back ...` was glued to the end of the
+  comment above it, so tr-back had no declaration (Elpi warned
+  "Undeclared global tr-back"); restored.
+- Comments made to match the code: dec.elpi `atoms` (lists the
+  connectives it walks), Dec.v header (the facts come from the goal and
+  its hypotheses and form one premise).
+- make test output identical (Print Assumptions included) before/after.
+- Not changed, noted: `atoms` (dec.elpi) does not walk `<->`, while the
+  reader does; a decidable atom under `<->` gets no fact.  Adding the
+  clause changes behaviour, so it is left for a decision.

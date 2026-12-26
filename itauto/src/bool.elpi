@@ -19,6 +19,7 @@ tr {{ lp:A <-> lp:B }} {{ lp:A' <-> lp:B' }} {{ @itp_iff_iff lp:A lp:A' lp:B lp:
 tr (prod N A (_\ B)) (prod N A' (_\ B')) {{ @itp_iff_imp lp:A lp:A' lp:B lp:B' lp:PA lp:PB }} :-
   is-prop A, !, tr A A' PA, tr B B' PB.
 tr {{ is_true lp:B }} T' P :- !, trb B T' P.
+% [X = true] is [is_true X] by conversion: the same proof.
 tr {{ @eq bool lp:X true }} T' P :- !, trb X T' P.
 tr {{ @eq bool lp:X false }} {{ ~ lp:X' }} P :- !, trb X X' PX,
   trans {{ @eq bool lp:X false }} {{ ~ is_true lp:X }} {{ ~ lp:X' }}
@@ -92,7 +93,8 @@ tr-prems C C' :- tr C C' _.
 % ([itp_iff_imp] nested n times) holds the rest of the goal at each
 % level, a proof of size quadratic in n (bsat16 Qed x3).  Building the n
 % binders costs Elpi more than linear time (bsat8, 12, 16: 0.07, 0.15,
-% 0.36 s), not removed.pred tr-back i:term, i:term, o:term.
+% 0.36 s), not removed.
+pred tr-back i:term, i:term, o:term.
 tr-back T P Q :- prem-infos T Is C, tr C C' PC, mk-back Is P [] C C' PC Q.
 
 % [prem-infos T Is C]: T is [A1 -> .. -> An -> C]; Is gives for each Ai
