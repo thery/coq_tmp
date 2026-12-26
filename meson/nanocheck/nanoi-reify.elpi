@@ -30,6 +30,12 @@ fa K Ts T :- unary K N, fapps (fn N) Ts T.
 
 pred unary int -> ind.
 unary 0 fz :- !.
+% Eight successors per call: a problem has a hundred symbols and more
+% (AGT002+2: about 140), and the reification builds the number of the
+% symbol at each of its term nodes; one call per successor took 1 s of
+% the 2.5 s of rq-rf on AGT002+2.
+unary K (fsuc (fsuc (fsuc (fsuc (fsuc (fsuc (fsuc (fsuc N)))))))) :- K >= 8, !,
+  K1 is K - 8, unary K1 N.
 unary K (fsuc N) :- K1 is K - 1, unary K1 N.
 
 pred fapps ind, list ind -> ind.
