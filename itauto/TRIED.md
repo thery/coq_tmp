@@ -673,3 +673,39 @@ The cost is the type-class search for an instance of `ItpDec`, one per
 atom (`dec-fact`, coq.elaborate-skeleton), which fails on every atom of
 these goals (atoms `p i j`, no instance); the walk over the atoms is
 cheap.  Not fixed here (dec.elpi is the decidable-atoms feature).
+
+## Split choice: a clause with a positive literal on an atom first (branch itauto-gap)
+
+Same protocol as the reader entry (bench/gap run.sh, CPU 0, medians of 3,
+A/B against the commit before, built in ~/claudeExp/itauto-gap-work/base).
+
+`split_scan` took the first open clause with a positive literal.  On
+graph colouring written as CNF (`~ c u j \/ ~ c v j` for each edge,
+bench/gap col*) these edge clauses come first, and their positive
+literals are the compound nodes `~ c u j`: the search branched on
+edges, not on the colours of a vertex (col6: 15358 decisions, against
+205 for the same problem written `c u j -> c v j -> False`).  Now the
+first open clause with a positive literal on an atom is taken, else the
+first with a positive literal, else the first (Solver.v `pos_atom`,
+`split_scan`; proof `split_scanP` follows the new candidate).  A split on
+an atom decides an atom of the goal; a split on a compound literal only
+one of its definitions.  itauto (Formula.v find_split) searches its
+clause map by the key of the watched literal, positive literals first;
+that its atoms come first in that order is read from its code, not
+measured.
+
+Tactic / Qed, seconds, before -> after (itauto 9.1.0 for reference):
+
+| goal | before | after | itauto |
+|------|-------:|------:|-------:|
+| col4 | 0.164 / 0.015 | 0.165 / 0.012 | 0.041 |
+| col5 | 0.405 / 0.141 | 0.296 / 0.038 | 0.233 |
+| col6 | 10.69 / 9.94 | 0.807 / 0.159 | 1.085 |
+| colimp4..6, psat8..16, dsat8..16 | | x0.96 to x1.05 (tactic) | |
+
+Open set (42 goals): tactic within x0.87 to x1.12 (above x1.05: morgan4
+1.12, cases6 1.09, ladder6_2 1.09; morgan4 run 6 more times: 0.168 ->
+0.172, noise; cases6 and ladder6_2 not rerun).  One goal is slower in the search:
+sat4_10_1, Qed 0.172 -> 0.248 s (x1.4, recheck of 6 runs), tactic 1.65
+-> 1.74 s (x1.05): the order of the splits changed.  sat3_20_1 is
+faster (Qed 0.202 -> 0.159).  Kept.

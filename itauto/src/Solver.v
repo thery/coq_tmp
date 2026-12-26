@@ -183,29 +183,41 @@ Definition dec_prem (l : klit) := if l is Neg i then dfl i else true.
 (* A positive literal. *)
 Definition is_pos (l : klit) := if l is Pos _ then true else false.
 
-(* The clause to split on: the first open clause with two literals left
-   or more, whose negative literals are decidable unless the goal is
-   False (classic); among them the first one with a positive literal
-   left, else the first one [first] (itauto, Formula.v find_split, looks
-   first among the clauses watched on a positive literal); the clauses not satisfied are kept, in order, in
-   [kept] then returned.  One pass, each test computed only when needed
+(* A positive literal on an atom. *)
+Definition pos_atom (l : klit) :=
+  if l is Pos i then if node_of i is (NAt _ | NB _) then true else false else false.
+
+(* The clause to split on: an open clause with two literals left or more,
+   whose negative literals are decidable unless the goal is False
+   (classic); among them the first one with a positive literal on an
+   atom, else the first one with a positive literal [pos], else the first
+   one [first].  itauto (Formula.v find_split) looks first among the
+   clauses watched on a positive literal, in the order of the keys of
+   the literals, where the atoms come first; a split on an atom decides
+   an atom of the goal, a split on a compound literal (such as [~ a] in
+   [~ a \/ ~ b]) only one of its definitions, and on graph colouring
+   written with [~ a \/ ~ b] the solver made 75 times more decisions
+   (bench/gap/REPORT.md).  The clauses not satisfied are kept, in order,
+   in [kept] then returned.  One pass, each test computed only when needed
    (the virtual machine computes both arguments of [&&] and [||]). *)
 Fixpoint split_scan (classic : bool) U (cs kept : seq (seq klit))
-    (first : option (seq klit * seq klit)) :=
+    (pos first : option (seq klit * seq klit)) :=
   if cs is c :: cs' then
     if reduce U c is Some u then
       if (if 1 < size u then if classic then true else all dec_prem u else false) then
-        if lhas is_pos u then (Some (c, u), catrev kept cs)
-        else split_scan classic U cs' (c :: kept) (if first is None then Some (c, u) else first)
-      else split_scan classic U cs' (c :: kept) first
-    else split_scan classic U cs' kept first
-  else (first, catrev kept [::]).
+        if lhas pos_atom u then (Some (c, u), catrev kept cs)
+        else split_scan classic U cs' (c :: kept)
+          (if pos is None then if lhas is_pos u then Some (c, u) else None else pos)
+          (if first is None then Some (c, u) else first)
+      else split_scan classic U cs' (c :: kept) pos first
+    else split_scan classic U cs' kept pos first
+  else (if pos is None then first else pos, catrev kept [::]).
 
 (* The clause to split on, reduced by the units, with its dependencies;
    and the clauses of cs not satisfied by the units (the only ones the
    branches need to look at for their splits). *)
 Definition find_split (classic : bool) U (cs : seq (seq klit)) :=
-  let: (sp, cs') := split_scan classic U cs [::] None in
+  let: (sp, cs') := split_scan classic U cs [::] None None in
   (if sp is Some (c, u) then Some (u, cdeps U c) else None, cs').
 
 (* The goal is among the units: the dependencies of the proof (two
@@ -616,28 +628,37 @@ Variant find_split_spec cl U : option (seq klit * seq klit) -> Prop :=
       find_split_spec cl U (Some (c, d))
   | NoSplit : find_split_spec cl U None.
 
-(* The clause found by [split_scan] is [first], or a clause c of cs
+(* The clause found by [split_scan] is [pos], [first], or a clause c of cs
    reduced to u, whose literals are decidable unless the goal is False. *)
-Lemma split_scanP cl U cs kept first c u : (split_scan dm cl U cs kept first).1 = Some (c, u) ->
-  Some (c, u) = first \/ [/\ c \in cs, reduce U c = Some u & cl || all (dec_prem dm) u].
+Lemma split_scanP cl U cs kept pos first c u :
+  (split_scan nm dm cl U cs kept pos first).1 = Some (c, u) ->
+  [\/ Some (c, u) = pos, Some (c, u) = first |
+      [/\ c \in cs, reduce U c = Some u & cl || all (dec_prem dm) u]].
 Proof.
-elim: cs kept first => [|c' cs IH] kept first /=; first by left.
-have sub P : Some (c, u) = first \/ [/\ c \in cs, reduce U c = Some u & P] ->
-    Some (c, u) = first \/ [/\ c \in c' :: cs, reduce U c = Some u & P].
-  by case=> [->|[cs_c ? ?]]; [left | right; rewrite inE cs_c orbT].
+elim: cs kept pos first => [|c' cs IH] kept pos first /=.
+  by case: pos => [p|] /= ->; [apply: Or31 | apply: Or32].
+have sub P : [\/ Some (c, u) = pos, Some (c, u) = first | [/\ c \in cs, reduce U c = Some u & P]] ->
+    [\/ Some (c, u) = pos, Some (c, u) = first | [/\ c \in c' :: cs, reduce U c = Some u & P]].
+  by case=> [->|->|[cs_c ? ?]]; [apply: Or31 | apply: Or32 | apply: Or33; rewrite inE cs_c orbT].
 case Ec: reduce => [u'|]; last by move/IH/sub.
 case: ifP => [dec|_]; last by move/IH/sub.
 have dec' : cl || all (dec_prem dm) u' by move: dec; case: ltnP => // _; case: cl.
-case: ifP => _; first by case=> <- <-; right; rewrite mem_head.
-move/IH; case=> [|[cs_c ? ?]]; last by right; rewrite inE cs_c orbT.
-by clear sub; case: first => [f ->|[-> ->]]; [left | right; rewrite mem_head].
+case: ifP => _; first by case=> <- <-; apply: Or33; rewrite mem_head.
+move/IH => {sub}.
+have here : Some (c, u) = Some (c', u') ->
+    [/\ c \in c' :: cs, reduce U c = Some u & cl || all (dec_prem dm) u].
+  by case=> -> ->; rewrite mem_head.
+case=> [|E|[cs_c ? ?]]; last by apply: Or33; rewrite inE cs_c orbT.
+- case: pos => [p ->|]; first exact: Or31.
+  by case: lhas => // /here; apply: Or33.
+- by case: first E => [f ->|/here]; [apply: Or32 | apply: Or33].
 Qed.
 
 (* The clauses kept by [split_scan] are among cs and [kept]. *)
-Lemma split_scan_sub cl U cs kept first :
-  {subset (split_scan dm cl U cs kept first).2 <= kept ++ cs}.
+Lemma split_scan_sub cl U cs kept pos first :
+  {subset (split_scan nm dm cl U cs kept pos first).2 <= kept ++ cs}.
 Proof.
-elim: cs kept first => [|c' cs IH] kept first /= c.
+elim: cs kept pos first => [|c' cs IH] kept pos first /= c.
   by rewrite catrevE !cats0 mem_rev.
 have sub1 : c \in kept ++ cs -> c \in kept ++ c' :: cs.
   by rewrite !mem_cat inE => /orP[->|->]; rewrite ?orbT.
@@ -651,19 +672,19 @@ Qed.
 
 (* On valid clauses, [find_split cl U cs] satisfies [find_split_spec]. *)
 Lemma find_splitP cl U cs : {in cs, forall c, csem c} ->
-  find_split_spec cl U (find_split dm cl U cs).1.
+  find_split_spec cl U (find_split nm dm cl U cs).1.
 Proof.
 move=> csP; rewrite /find_split.
-have := @split_scanP cl U cs [::] None.
+have := @split_scanP cl U cs [::] None None.
 case: split_scan => [[[c u]|] cs'] /= scP; last exact: NoSplit.
-have [//|[cs_c Ec dec]] := scP c u erefl.
+have [//|//|[cs_c Ec dec]] := scP c u erefl.
 by apply: Split dec => uU dd; apply: csem_reduce uU Ec dd _; apply: csP.
 Qed.
 
 (* The clauses left by [find_split] are among cs. *)
-Lemma find_split_sub cl U cs : {subset (find_split dm cl U cs).2 <= cs}.
+Lemma find_split_sub cl U cs : {subset (find_split nm dm cl U cs).2 <= cs}.
 Proof.
-rewrite /find_split => c; have := @split_scan_sub cl U cs [::] None c.
+rewrite /find_split => c; have := @split_scan_sub cl U cs [::] None None c.
 by case: split_scan.
 Qed.
 

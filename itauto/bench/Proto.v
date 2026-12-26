@@ -65,7 +65,7 @@ Fixpoint wprove n (arr : seq key) (U : umap) (C : cmap) (W : wmap) (L Q : seq kl
     | Some (Some l, d) => push l d U (fun U' => wprove n' arr U' C' W' (l :: L) (l :: Q) full S g)
     | None =>
       if Q is _ :: Q' then wprove n' arr U C' W' L Q' full S g else
-      let: (sp, S') := find_split dm (g == None) U S in
+      let: (sp, S') := find_split nm dm (g == None) U S in
       match sp with
       | Some (c, d) =>
         try_branches (fun l => push l [:: l] U (fun U' => wprove n' arr U' C' W' (l :: L) [:: l] false S' g)) c d
@@ -126,7 +126,7 @@ Fixpoint bprove n (arr : seq key) (U : umap) (L Q : seq klit) (full : bool)
     | Some (Some l, d) => push l d U (fun U' => bprove n' arr U' (l :: L) (l :: Q) full S g)
     | None =>
       if Q is _ :: Q' then bprove n' arr U L Q' full S g else
-      let: (sp, S') := find_split dm (g == None) U S in
+      let: (sp, S') := find_split nm dm (g == None) U S in
       match sp with
       | Some (c, d) =>
         try_branches (fun l => push l [:: l] U (fun U' => bprove n' arr U' (l :: L) [:: l] false S' g)) c d
@@ -153,7 +153,7 @@ Fixpoint qprove n (arr : seq key) (U : umap) (L : seq klit) (Q : option (seq kli
     | None =>
       if Q is Some (_ :: Q') then qprove n' arr U L (Some Q') S g else
       if Q is None then qprove n' arr U L (Some [::]) S g else
-      let: (sp, S') := find_split dm (g == None) U S in
+      let: (sp, S') := find_split nm dm (g == None) U S in
       match sp with
       | Some (c, d) =>
         try_branches (fun l => push l [:: l] U (fun U' => qprove n' arr U' (l :: L) (Some [:: l]) S' g)) c d
