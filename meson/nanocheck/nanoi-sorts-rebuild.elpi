@@ -8,13 +8,12 @@
 % domain and an element, so the one-type route of nanoi (rb-prove:
 % nanoi's search, then the rebuild) proves it: a proof term P.  P is then
 % applied to the element of D and to the symbols of the goal read in the
-% sum (the tables of the guard encoding); its type is then the meaning
-% [xholds] of [relf g] (g the many-sorted xform of F), and nanois_sound
-% (relf_holds) gives the goal.  The kernel checks the whole term; no
+% sum (the tables of the guard encoding, read through the casts to the
+% sorts with an element known: Fw, Pw); its type is then the meaning
+% [xholds] of [relm g] (g the many-sorted xform of the guarded formula),
+% and nanois_sound (relm_agree, g well sorted: wsf, computed) gives the
+% goal.  The kernel checks the whole term; no
 % axiom.  Not trusted: this code only proposes the term.
-
-% nanoi's terms for rq-x (rocq-xform.elpi).
-rq-term-sym T K Ts :- unfa T K Ts.
 
 % [ts-var Y X]: the variable Y of F is the Rocq variable X.
 pred ts-var ind -> term.
@@ -67,7 +66,7 @@ ts-inst D N Xs H (fun `x` D R) :- N1 is N - 1, pi x\ ts-inst D N1 [x|Xs] H (R x)
 
 % [ts-pred-inst D G NB PG K S R]: the predicate K (symbol S) read in the
 % sum: the guard K of the table PG if K < G (it is the predicate NB + K
-% of [relf]), else its element K.
+% of [guardP]), else its element K.
 pred ts-pred-inst term, int, int, term, int, rsym -> term.
 ts-pred-inst D G NB PG K (rsym _ N) R :-
   (K < G, !, I is NB + K ; I = K), rq-nat I NI, coq.mk-app PG [NI] H, ts-inst D N [] H R.
@@ -79,20 +78,54 @@ ts-fun-inst D FT K (rsym _ N) R :- rq-nat K NK, coq.mk-app FT [NK] H, ts-inst D 
 % premises, Ds0 its types) proved by nanoi over several types.
 pred ts-nanoi-fo goal-ctx, term, list term, list term, goal -> list sealed-goal.
 ts-nanoi-fo Ctx Form Ds0 Hs G GL :-
-  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm D D0 M F PSyms FSyms TAHs,
+  ts-reify Ctx Form Ds0 R, R = ts-reified _ Sm D D0 M F GF PSyms FSyms TAHs _,
   std.length PSyms NP, std.length FSyms NF,
   std.map {std.iota NP} (k\ s\ s is "p:" ^ {std.any->string k}) Ps,
   std.map {std.iota NF} (k\ s\ s is "f:" ^ {std.any->string k}) Fs,
   rq-nat NP NB,
-  std.assert! (ts-xrs M NP [] F Ps Fs X, ts-tables R Ps Fs PT FT)
+  std.assert! (ts-xrs M NP [] GF Ps Fs X, ts-tables R Ps Fs PT FT PS FS FO E)
     "nanoi: internal error (ts-xrs, ts-tables)",
   std.map PSyms (ts-sym-type D {{ Prop }}) QTys, std.map FSyms (ts-sym-type D D) FTys,
   std.flatten [[D], QTys, FTys] Tys,
   ts-intro D Tys Ctx [] NP F P1,
-  PG = {{ @guardP lp:Sm lp:D0 lp:NB lp:PT }},
+  PG = {{ @guardP lp:Sm lp:D0 lp:NB (@Pw lp:Sm lp:D0 lp:E lp:PS lp:PT) }},
+  FW = {{ @Fw lp:Sm lp:D0 lp:E lp:FS lp:FO lp:FT }},
   std.map2 {std.iota NP} PSyms (ts-pred-inst D M NP PG) QIs,
-  std.map2 {std.iota NF} FSyms (ts-fun-inst D FT) FIs,
+  std.map2 {std.iota NF} FSyms (ts-fun-inst D FW) FIs,
   coq.mk-app P1 [D0|{std.append QIs FIs}] H,
   std.append TAHs Hs Hs1,
-  coq.mk-app {{ @nanois_sound lp:Sm lp:D0 lp:FT lp:PT lp:NB lp:X lp:H }} Hs1 P,
-  refine P G GL.
+  ts-report F H,
+  ts-vm-close {{ @nanois_sound lp:Sm lp:D0 lp:E lp:PS lp:FS lp:FO lp:NB lp:FT lp:PT lp:X }} H Hs1 G GL.
+
+% [ts-vm-close Pn H Hs G GL]: the goal G proved by Pn W H applied to the
+% facts Hs, W the proof that the formula is well sorted (wsf, a goal
+% left to nanoi_check, which computes it).  The two large conversions,
+% between the type of the rebuilt proof H (the guarded formula read in
+% Rocq) and the meaning in the sum that Pn asks for (xholds of relm),
+% and between the conclusion of Pn (sholds) and the goal, are checked by
+% the virtual machine (vm_cast_no_check in nanoi_vm_close, MesonNanoI.v),
+% at Qed, instead of
+% the default conversion, which unfolds the readings slowly (ltn_pmod of
+% tests/eval: refine 40 s, Qed 107 s).  The type of H is inferred
+% (coq.typecheck, no conversion with the premise of Pn): the cast does not
+% elaborate H, and the universe constraints of H (sorts_ex of
+% tests/NanoITypes.v: the sum in the universe of ex_ind) must be known at
+% Qed.
+pred ts-vm-close term, term, list term, goal -> list sealed-goal.
+ts-vm-close Pn H Hs (goal _ _ Ty _ _ as G) GL :-
+  std.assert-ok! (coq.typecheck Pn PnTy) "nanoi: internal error (nanois_sound)",
+  std.assert! (PnTy = prod _ _ (_\ prod _ _ (_\ Concl))) "nanoi: internal error (nanois_sound)",
+  std.assert-ok! (coq.typecheck H _) "nanoi: the rebuilt proof does not typecheck",
+  std.map Hs (h\ t\ std.assert-ok! (coq.typecheck h t) "nanoi: a fact does not typecheck") Tys,
+  ts-arrows Tys Ty GTy,
+  ts-apply-facts GTy Hs F,
+  coq.ltac.call "nanoi_vm_close" [trm GTy, trm F, trm Concl, trm Pn, trm H] G GL.
+
+% [ts-arrows Ts Ty R]: R is T1 -> .. -> Tn -> Ty.
+pred ts-arrows list term, term -> term.
+ts-arrows [] Ty Ty.
+ts-arrows [T|Ts] Ty (prod `_` T (_\ R)) :- ts-arrows Ts Ty R.
+
+% [ts-apply-facts GTy Hs F]: F is fun h : GTy => h H1 .. Hn.
+pred ts-apply-facts term, list term -> term.
+ts-apply-facts GTy Hs (fun `h` GTy R) :- pi h\ coq.mk-app h Hs (R h).

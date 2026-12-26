@@ -16,19 +16,19 @@ Unset Printing Implicit Defensive.
 
 (* [a && b] holds iff [a] and [b] hold. *)
 Lemma itp_andb a b : (a && b -> a) /\ (a && b -> b) /\ (a -> b -> a && b).
-Proof. by case: a; case: b; do ?split. Qed.
+Proof. by split=> [/andP[]|]; [|split=> [/andP[]|-> ->]]. Qed.
 
 (* [a || b] holds iff [a] or [b] holds. *)
 Lemma itp_orb a b : (a || b -> a \/ b) /\ (a -> a || b) /\ (b -> a || b).
-Proof. by case: a; case: b; do ?split=> //; [left|left|right]. Qed.
+Proof. by split=> [/orP|]; [|split=> ->; rewrite ?orbT]. Qed.
 
 (* [a ==> b] holds iff [a] implies [b]. *)
 Lemma itp_implb a b : (a ==> b -> a -> b) /\ ((a -> b) -> a ==> b).
-Proof. by case: a; case: b; do ?split=> //= h; apply: h. Qed.
+Proof. by split=> /implyP. Qed.
 
 (* [~~ a] holds iff [a] does not hold. *)
 Lemma itp_negb a : (~~ a -> ~ a) /\ (~ a -> ~~ a).
-Proof. by case: a; do ?split=> //= h; apply: h. Qed.
+Proof. by split=> /negP. Qed.
 
 (* [if c then a else b] is [a] when [c] holds, [b] otherwise. *)
 Lemma itp_ifb (c a b : bool) :
@@ -50,15 +50,12 @@ Proof. by []. Qed.
 
 (* [x = false] is [~ x]. *)
 Lemma itp_eq_false x : (x = false -> ~ x) /\ (~ x -> x = false).
-Proof. by case: x; do ?split=> //= h; apply: h. Qed.
+Proof. by split=> [->|/negP/negbTE]. Qed.
 
 (* [x = y] on bool holds iff [x] and [y] are equivalent. *)
 Lemma itp_eq_bool (x y : bool) :
   (x = y -> x -> y) /\ (x = y -> y -> x) /\ ((x -> y) -> (y -> x) -> x = y).
-Proof.
-case: x; case: y; do ?split=> //=; first by move/(_ isT).
-by move=> _ /(_ isT).
-Qed.
+Proof. by split=> [->|]; [|split=> [->|xy yx]]; last by apply/idP/idP. Qed.
 
 From ItautoMC Extra Dependency "bool.elpi" as bool_elpi.
 
@@ -66,10 +63,10 @@ Elpi Tactic itp_bool.
 Elpi Accumulate File bool_elpi.
 Elpi Accumulate lp:{{
 
-% The facts of the operators met in the goal and its Prop hypotheses,
-% added as one hypothesis.
+% The facts of the operators met in the goal and its hypotheses, added
+% as one hypothesis.
 solve (goal Ctx _ Ty _ _ as G) GL :-
-  std.fold Ctx [] (d\i\o\ sigma X T\ if (d = decl X _ T) (bool-props T i o) (o = i)) Acc,
+  std.fold Ctx [] hyp-bool-props Acc,
   bool-props Ty Acc Bs,
   std.map-filter Bs bool-def Ps,
   if (Ps = []) (GL = [seal G])

@@ -1,7 +1,14 @@
 % rocq-terms: the Rocq-Elpi code shared by the tactics nano (MesonNano.v),
 % nanoi (MesonNanoI.v) and nanoi_kripke (MesonNanoIKripke.v): Rocq terms
-% of Elpi data, the symbols of a reified goal and their tables (the
-% formula: rocq-xform.elpi).  Not trusted: Rocq checks the terms built.
+% of Elpi data, the first-order reification of a goal (rq-rf), its
+% symbols and their tables (the formula: rocq-xform.elpi).  Not trusted:
+% Rocq checks the terms built.
+%
+% Interface: rq-nat, rq-bool, rq-list, rq-pos (Rocq terms); rq-premises,
+% rq-is-prop, rq-ctx-element (the goal); rq-rf with the domains
+% rq-domain (reification); rq-table (tables of the symbols).  Hooks given
+% by each tactic: rq-who (the prefix of its errors), rq-mk-term (its
+% terms).
 
 % ------------------------------------------------------------ Rocq terms
 
@@ -32,6 +39,19 @@ pred rq-index list A, A, int -> int.
 rq-index [X|_] X N N :- !.
 rq-index [_|L] X N K :- N1 is N + 1, rq-index L X N1 K.
 
+% ------------------------------------------------------------ the goal
+
+% [rq-is-prop A]: A is a proposition.
+pred rq-is-prop term.
+rq-is-prop A :- coq.typecheck A (sort prop) ok.
+
+% [rq-ctx-element Ctx D X]: X is a variable of type D of the context Ctx,
+% or of the section.
+pred rq-ctx-element goal-ctx, term -> term.
+rq-ctx-element Ctx D X :- std.mem Ctx (decl X _ T), coq.unify-eq T D ok, !.
+rq-ctx-element _ D (global (const C)) :- coq.env.section-variables Vs, std.mem Vs C,
+  coq.env.typeof (const C) T, coq.unify-eq T D ok, !.
+
 % ------------------------------------------------------------- symbols
 
 % A symbol: a Rocq term (a head with the arguments that are not in the
@@ -57,12 +77,22 @@ rq-sym-of (app [H|Args]) Hd As :- rq-no-bound H, !, rq-abstract H [] Args Hd As.
 rq-sym-of A A [] :- rq-no-bound A.
 
 % [rq-abstract H Done Args Hd As]: Hd is the function of the arguments in
-% the domain of [H Done Args] (Done reversed).
+% the domain of [H Done Args] (Done reversed).  An argument on which the
+% types of the next ones depend is not abstracted ([idm] in [Monoid.Law.sort
+% T idm mul x y], [mul : Monoid.Law.type idm]): a symbol has a
+% non-dependent type.
 pred rq-abstract term, list term, list term -> term, list term.
 rq-abstract H Done [] Hd [] :- std.rev Done L, coq.mk-app H L Hd.
-rq-abstract H Done [A|Args] (fun `x` D F) [A|As] :- rq-domain D, coq.typecheck A D ok, !,
+rq-abstract H Done [A|Args] (fun `x` D F) [A|As] :- rq-domain D, coq.typecheck A D ok,
+  rq-non-dependent H Done, !,
   @pi-decl `x` D x\ rq-abstract H [x|Done] Args (F x) As.
 rq-abstract H Done [A|Args] Hd As :- rq-no-bound A, rq-abstract H [A|Done] Args Hd As.
+
+% [rq-non-dependent H Done]: the type of [H Done] (Done reversed) is a
+% product whose codomain does not depend on its argument.
+pred rq-non-dependent term, list term.
+rq-non-dependent H Done :- std.rev Done L, coq.mk-app H L HL, coq.typecheck HL Ty ok,
+  coq.reduction.lazy.whd Ty (prod _ _ B), pi x\ B x = C.
 
 % [rq-index-conv L S N K]: the element K of L (counting from N) has the
 % arity of S and a head convertible with that of S.
@@ -81,6 +111,58 @@ pred rq-add-sym rsym, list rsym -> int, list rsym.
 rq-add-sym S L K L :- rq-index L S 0 K, !.
 rq-add-sym S L K L :- rq-index-conv L S 0 K, !.
 rq-add-sym S L K L1 :- std.length L K, std.append L [S] L1.
+
+% ---------------------------------------------------------- reification
+
+% The first-order reification of the three tactics: a Rocq formula as a
+% formula of nano or nanoi, with its symbols.  The quantifiers are over
+% the domains [rq-domain]; with several sorts the reification calls the
+% preprocessor for their guards (ts-guard-all, ts-guard-ex,
+% prep/types.elpi: no guard without [ts-sorts] in the context).
+
+% [rq-who Prefix]: the prefix of the error messages, the name of the
+% tactic ("nano:").
+pred rq-who -> string.
+
+% [rq-mk-term K Ts T]: T is the prover's term of the function symbol K
+% applied to Ts (each tactic gives its encoding).
+pred rq-mk-term int, list ind -> ind.
+
+% [rq-rf A S0 F S]: F is the formula of the Rocq formula A, S0 and S the
+% symbol tables before and after.
+pred rq-rf term, rsyms -> form, rsyms.
+rq-rf {{ True }} S top S :- !.
+rq-rf {{ False }} S bot S :- !.
+rq-rf {{ ~ lp:A }} S0 (neg F) S :- !, rq-rf A S0 F S.
+rq-rf {{ lp:A /\ lp:B }} S0 (and FA FB) S :- !, rq-rf A S0 FA S1, rq-rf B S1 FB S.
+rq-rf {{ lp:A \/ lp:B }} S0 (or FA FB) S :- !, rq-rf A S0 FA S1, rq-rf B S1 FB S.
+rq-rf {{ lp:A <-> lp:B }} S0 (iff FA FB) S :- !, rq-rf A S0 FA S1, rq-rf B S1 FB S.
+rq-rf {{ @ex lp:T lp:P }} S0 (ex G) S :- !, rq-in-domain T,
+  (P = fun _ _ B, ! ; B = x\ app [P, x]),
+  (@pi-decl `x` T x\ pi y\ rq-bnd x y ==> rq-rf (B x) S0 (F y) S), ts-guard-ex T F G.
+rq-rf (prod _ A (_\ B)) S0 (imp FA FB) S :- rq-is-prop A, !, rq-rf A S0 FA S1, rq-rf B S1 FB S.
+rq-rf (prod N T B) S0 (all G) S :- !, rq-in-domain T,
+  (@pi-decl N T x\ pi y\ rq-bnd x y ==> rq-rf (B x) S0 (F y) S), ts-guard-all T F G.
+rq-rf A (rsyms Ps0 Fs0) (pa K Ts) (rsyms Ps Fs) :-
+  rq-sym-of A Hd As, !, std.length As N, rq-add-sym (rsym Hd N) Ps0 K Ps,
+  rq-rts As Fs0 Ts Fs.
+rq-rf A _ _ _ :- coq.error {rq-who} "not a first-order formula:" {coq.term->string A}.
+
+pred rq-in-domain term.
+rq-in-domain T :- rq-domain D, coq.unify-eq T D ok, !.
+rq-in-domain T :- coq.error {rq-who} "a quantifier over" {coq.term->string T} "(not a sort)".
+
+% [rq-rt A Fs0 T Fs]: T is the prover's term of the Rocq term A, Fs0 and
+% Fs the function symbols before and after.
+pred rq-rt term, list rsym -> ind, list rsym.
+rq-rt X F Y F :- rq-bnd X Y, !.
+rq-rt A F0 T F :- rq-sym-of A Hd As, !, std.length As N,
+  rq-add-sym (rsym Hd N) F0 K F1, rq-rts As F1 Ts F, rq-mk-term K Ts T.
+rq-rt A _ _ _ :- coq.error {rq-who} "not a first-order term:" {coq.term->string A}.
+
+pred rq-rts list term, list rsym -> list ind, list rsym.
+rq-rts [] F [] F.
+rq-rts [A|As] F0 [T|Ts] F :- rq-rt A F0 T F1, rq-rts As F1 Ts F.
 
 % ------------------------------------------------------------ the tables
 

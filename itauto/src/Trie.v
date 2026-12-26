@@ -56,16 +56,11 @@ Fixpoint tunion (t1 t2 : trie) : trie :=
 
 (* The trie holds no value. *)
 Fixpoint tempty (t : trie) : bool :=
-  if t is TNode v l r then (if v is None then true else false) && tempty l && tempty r
-  else true.
+  if t is TNode v l r then ~~ isSome v && tempty l && tempty r else true.
 
 (* Looking up a key n > 0 is looking up n./2 in the subtrie of its parity. *)
 Lemma tfindS n t : tfind n.+1 t = tfind n.+1./2 (tchild (odd n.+1) t).
 Proof. by case: t => [|v l r] /=; case: (odd n). Qed.
-
-(* The empty trie holds nothing. *)
-Lemma tfind_leaf n : tfind n TLeaf = None.
-Proof. by []. Qed.
 
 (* Updating key 0 changes the value at the root only. *)
 Lemma tfind_upd0 f m o t : tfind m (tupd f 0 o t) = if m == 0 then o else tfind m t.
@@ -73,20 +68,23 @@ Proof.
 by case: f => [|f]; case: t => [|v l r]; case: m => //= m; case: ifP.
 Qed.
 
+(* Updating a key n > 0 updates n./2 in the subtrie of its parity only. *)
+Lemma tchild_upd f n b o t :
+  tchild b (tupd f.+1 n.+1 o t) =
+  if b == odd n.+1 then tupd f n.+1./2 o (tchild b t) else tchild b t.
+Proof. by case: b => /=; case: (odd n). Qed.
+
 (* Updating key n changes the value at n only. *)
 Lemma tfind_upd f m n o t : n < 2 ^ f ->
   tfind m (tupd f n o t) = if m == n then o else tfind m t.
 Proof.
 elim: f m n t => [|f IH] m [|n] t; rewrite ?tfind_upd0 //.
 rewrite expnS mul2n -ltn_half_double => lt_n.
-case: m => [|m]; first by rewrite /=; case: ifP; case: t.
-rewrite !tfindS eqSS /=.
-have [omn|omn] := eqVneq (odd m) (odd n).
-  have half_mn : (uphalf m == uphalf n) = (m == n).
-    by rewrite -[m == n]eqSS -(half_eq (_ : odd m.+1 = odd n.+1)) //= omn.
-  by rewrite -half_mn omn; case: (odd n) => /=; rewrite IH.
-have mn : m != n by apply: contraNneq omn => ->.
-by rewrite (negPf mn); move: omn; case: (odd n); case: (odd m).
+case: m => [|m]; first by case: t => [|v l r] /=; case: (odd n).
+rewrite !tfindS tchild_upd eqSS.
+have [omn|omn] := eqVneq (odd m.+1) (odd n.+1).
+  by rewrite IH // half_eq // eqSS.
+by rewrite (_ : (m == n) = false) //; apply: contraNF omn => /eqP->.
 Qed.
 
 (* The union looks in the first trie, then in the second. *)
