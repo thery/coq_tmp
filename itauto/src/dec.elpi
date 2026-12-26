@@ -1,30 +1,5 @@
-% Decidable atoms (Dec.v): the Prop atoms of the goal and its
-% hypotheses that have an instance of [MitautoDec], each with the fact
-% linking it to its boolean.
-
-% [atoms P Acc Out]: Out adds to Acc the Prop atoms of the formula P,
-% each once, through the connectives [~], [/\], [\/] and [->].  The atoms
-% [is_true b] are skipped (decidable already), and so are the equalities
-% on bool (bool.elpi reads them as connectives).  The premise of an
-% implication is walked without checking it is a Prop (a type check of
-% each premise cost 0.5 s on sat4_10_1): a premise that is not a Prop has
-% no instance of [MitautoDec].
-pred atoms i:term, i:list term, o:list term.
-atoms {{ False }} Acc Acc :- !.
-atoms {{ True }} Acc Acc :- !.
-atoms {{ is_true _ }} Acc Acc :- !.
-atoms {{ @eq bool _ _ }} Acc Acc :- !.
-atoms {{ ~ lp:A }} Acc Out :- !, atoms A Acc Out.
-atoms {{ lp:A /\ lp:B }} Acc Out :- !, atoms A Acc Acc1, atoms B Acc1 Out.
-atoms {{ lp:A \/ lp:B }} Acc Out :- !, atoms A Acc Acc1, atoms B Acc1 Out.
-atoms (prod _ A (_\ B)) Acc Out :- !, atoms A Acc Acc1, atoms B Acc1 Out.
-atoms A Acc Out :- add-new A Acc Out.
-
-% [hyp-atoms H Acc Out]: the same for the type of the hypothesis H, when
-% it is a proposition.
-pred hyp-atoms i:prop, i:list term, o:list term.
-hyp-atoms (decl _ _ T) Acc Out :- is-prop T, !, atoms T Acc Out.
-hyp-atoms _ Acc Acc.
+% Decidable atoms (Dec.v): the Prop atoms read by the tactic that have an
+% instance of [MitautoDec], each with the fact linking it to its boolean.
 
 % [dec-fact A P]: P proves the fact of the atom A, when A has an
 % instance of [MitautoDec] (found by the type classes: no evar left).
@@ -85,11 +60,10 @@ candidate _ Hs _ :- std.mem! Hs none, !.
 candidate _ Hs A :- head-gref A G, std.mem! Hs (some G), !.
 candidate Ctx _ A :- not (rigid Ctx A).
 
-% [dec-facts Ctx Ty Ps]: Ps proves the facts of the decidable atoms of
-% the goal Ty and of the hypotheses Ctx (the search only on the
-% candidates).
-pred dec-facts i:list prop, i:term, o:list term.
-dec-facts Ctx Ty Ps :-
-  std.fold Ctx [] hyp-atoms Acc, atoms Ty Acc As,
+% [dec-facts Ctx As Ps]: Ps proves the facts of the decidable atoms among
+% the Prop atoms As (the atoms of the table built by the reader, so every
+% connective it reads is walked; the search only on the candidates).
+pred dec-facts i:list prop, i:list term, o:list term.
+dec-facts Ctx As Ps :-
   dec-heads Hs, std.filter As (candidate Ctx Hs) Bs,
   std.map-filter Bs dec-fact Ps.

@@ -964,3 +964,65 @@ seconds, before -> after:
 - bool (no theory call, so no shrink) and paper (goals of 0.04 s,
   +0.003 s each) are noise; no family is slower by more than 10 %.
 - All 87 goals proved before and after.  Kept.
+
+## Facts of the decidable atoms from the reader's table (dec.elpi, Tactic.v read-facts)
+
+dec.elpi walked the formula with its own list of connectives (`~`, `/\`,
+`\/`, `->`), not the reader's: an atom met only under `<->` got no fact
+(tests/Dec.v em_iff: `(x <= y <-> p) -> p \/ ~ p` on Z, not proved
+before).  Now the goal and hypotheses are read first, the candidates for
+`MitautoDec` are the Prop atoms of the reader's table (every connective
+the reader reads, by construction), and the facts are read into the same
+table as one more premise of the goal node.  dec.elpi loses its walk.
+
+Set: open set (42 goals) and bench/thy (45 goals, dec with `PRE` = DecZ),
+CPU 7, before 15a44a0c, after this commit, 4 rounds (the first partly
+refused by the load check: 3 runs for 5 goals of bench/thy), medians,
+23:02 to 23:42.  Family sums tactic + Qed, ratio after / before: ph 0.95,
+ksat 0.98, full 0.99, ladder 0.99, int 1.00, bool 0.99, lia 1.02; bench/thy
+no 1.00, cases 1.01, or 1.04, split 0.99, paper 0.99, arith 0.99, suite
+0.98, dec 0.98.  The same theory clauses on every goal; all goals proved
+before and after.  Kept.
+
+## Where the time of the int family goes (measured, nothing changed)
+
+Set: the 10 goals of the family int of the open set.  Steps of mitauto
+(`elpi mitauto read`, a bare VM run of `solve`, `itp_close`), CPU 7, 3
+runs, and the counters of bench/gap/Count.v (exact): units, decisions,
+arrow sub-searches, steps, clauses, kept implications.  itauto: tactic /
+Qed from the rounds of 20:51 (CPU 7).  2026-12-26, 23:45.
+
+| goal | units | dec. | arrow sub-searches | read | VM | mitauto tactic / Qed | itauto |
+|------|------:|----:|------:|------:|------:|------:|------:|
+| impl | 8 | 0 | 1 | 0.025 | 0.001 | 0.027 / 0.002 | 0.007 / 0.004 |
+| dneg2 | 13 | 2 | 0 | 0.025 | 0.001 | 0.027 / 0.003 | 0.007 / 0.004 |
+| dneg4 | 55 | 14 | 0 | 0.025 | 0.002 | 0.029 / 0.005 | 0.010 / 0.008 |
+| dneg6 | 223 | 62 | 0 | 0.027 | 0.008 | 0.038 / 0.012 | 0.027 / 0.025 |
+| equiv2 | 28 | 0 | 6 | 0.026 | 0.002 | 0.030 / 0.004 | 0.019 / 0.015 |
+| equiv3 | 725 | 0 | 168 | 0.033 | 0.058 | 0.093 / 0.06 | 18.8 / 16.6 |
+| equiv4 | 25943 | 0 | 6295 | 0.044 | 3.01 | 3.10 / 3.17 | over 500 s |
+| debruijn1 | 52 | 0 | 7 | 0.032 | 0.004 | 0.036 / 0.007 | 0.014 / 0.011 |
+| debruijn2 | 128 | 0 | 13 | 0.041 | 0.010 | 0.050 / 0.015 | 0.030 / 0.023 |
+| debruijn3 | 234 | 0 | 19 | 0.055 | 0.019 | 0.248 / 0.026 | 0.056 / 0.045 |
+
+(debruijn3's tactic holds the once-per-process pause of 0.2 s.)
+
+- The search is not where mitauto loses: on the 8 small goals the VM run
+  is 0.001 to 0.019 s; mitauto is slower than itauto by a nearly fixed
+  0.02 s, the read.  On equiv3 and equiv4 the search is long (168 and
+  6295 arrow sub-searches) but itauto is 200x slower or does not finish.
+- The read is mostly the compilation of the Elpi program, at every call.
+  With `Set Debug "elpitime"` on impl: `get_and_compile` 0.020 s, the
+  query itself 0.005 s.  rocq-elpi 3.7.0 keeps its compiled programs in
+  `compiler_cache_code`, a local summary (src/rocq_elpi_programs.ml); an
+  entry added during a tactic is not kept, so a file that uses mitauto
+  but declares no Elpi program of its own compiles the base program
+  again at every call.  One `Elpi Tactic noop. Elpi Accumulate lp:{{
+  solve _ _. }}.` in the file (a toplevel compilation of the shared
+  base) brings `get_and_compile` to 0.005 s and the read of impl from
+  0.024 to 0.011 s (debruijn3 tactic 0.070 -> 0.058 s), 3 runs each.
+- A general fix is in rocq-elpi, not in mitauto: keep the compiler cache
+  filled by a tactic (or fill it when the library that declares the
+  program is loaded).  A dummy declaration per user file would be a
+  trick, not applied.  With the fix the small int goals would be at
+  about 0.010 to 0.015 s of tactic against itauto's 0.007 to 0.03 s.
