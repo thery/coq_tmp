@@ -232,3 +232,23 @@ Item 2 (before: 68e81f64, after: afa502a4):
 32 s. The rebuild of a proof term is much slower than the reflective
 check `icheckp` on these. Reverted on 26 December (the user decided).
 
+
+Item 1 for nanoi (2127b487, with item 2 reverted: ad3dd1ed), same
+protocol, core 5: the 21 propositional problems 21/21 (median 1.97 s
+before, 1.86 s after; they do not take this route). The 153 first-order
+problems: **the first 7 are all lost** (AGT002+2, AGT004+2, AGT015+1,
+AGT017+1, ALG200+1: 5.6 to 17 s before, now stopped at the 3.6 GB
+memory limit after 110 to 125 s; ALG201+1 and GEJ001+2: 5.2 s and 1.5 s
+before, now not finished in 300 s). The run was stopped there (the rest
+would take over 5 h). McNemar on these 7: 7 to 0, exact p = 0.016. The
+guarded reading of nanoi (every quantifier guarded, a typing axiom per
+function symbol) makes the search much harder on one-type goals. For the
+user: revert item 1 for nanoi (2127b487, keeping its README and the
+known elements as constants), unless nanoi gets nano's unguarded
+reading of a sort with a known element (a new soundness lemma).
+
+Loading (26 December, ad3dd1ed, `From Meson Require Import X`, taskset
+-c 4, 5 runs, medians, load up to 9, main 0cc883c0 / this branch):
+MesonNano 0.96 s 268 MB / 0.95 s 268 MB; MesonNanoI 0.97 s 251 MB /
+0.95 s 251 MB; MesonNanoIKripke 0.99 s 274 MB / 0.97 s 268 MB.
+`Print Assumptions` of tests/*.v: identical to main (no new axiom).

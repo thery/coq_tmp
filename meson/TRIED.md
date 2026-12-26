@@ -44,10 +44,32 @@ Newest first. Each figure names the set it was measured on.
   SYJ205+1.012, .013, .014, .020 went from 2.6-4.1 s to not finished at
   300 s; SYJ202+1.005 from 59 s to a failure at 135 s and 3.3 GB. On the
   153 first-order problems no change (153/153).
-- **One route for one sort and several sorts.** Kept for nano and nanoi.
-  Not for nanoi_kripke: the test `shared` (tests/NanoIKripke.v) went
-  from about 0.1 s to no proof in 900 s; the choice stays
-  (`kr-sorted-goal`).
+- **One route for one sort and several sorts.** Kept for nano (tests/*.v
+  outputs unchanged). For nanoi (commit 2127b487) it breaks the
+  first-order benchmark: on the first 7 of the 153 ILTP first-order
+  problems (the run was stopped there, a full run would take over 5 h),
+  7 -> 0 proved: AGT002+2, AGT004+2, AGT015+1, AGT017+1, ALG200+1 (5.6
+  to 17 s before) stop at the 3.6 GB memory limit, ALG201+1 and
+  GEJ001+2 (5.2 s, 1.5 s) are not finished in 300 s. The 21 propositional
+  problems do not change (21/21, they do not take this route). Cause:
+  nanoi's reading guards every quantifier and adds a typing axiom per
+  function symbol even for one type with a known element (nano leaves
+  such a sort unguarded). To revert unless nanoi gets nano's unguarded
+  reading of such sorts (needs a soundness lemma for it). Not for
+  nanoi_kripke: the test `shared` (tests/NanoIKripke.v) went from about
+  0.1 s to no proof in 900 s; the choice stays (`kr-sorted-goal`).
+- **One route for sorts in nanoi, first version** (the sorted route as
+  it was). tests/NanoIFO.v and tests/NanoIProblems.v failed with "no
+  proof found" on `(∀x, p x → q x) → ∃x, p x ∧ q x` with `x0 : T` in the
+  context: the guarded reading had no witness for `∃`. Fixed by making
+  the elements known in the context constants of the guarded formula,
+  with their typing axioms (kept; also used by nanoi_kripke's sorted
+  route; tests/*.v outputs unchanged).
+- **One reading of `xform` (⊤, ⊥).** Two ways proposed: nano reading ⊤
+  and ⊥, or ficheck accepting the two atoms (a change of `nanoik_sound`).
+  Neither done: one generic reading `xread qt qb` (MesonXRead.v) defines
+  both `nanof` and `fixf`, with one lemma; no statement or certificate
+  changed (kept).
 - **Symbols numbered once** (removing the name tables). Postponed: the
   type step of prep/ uses the tables; done with the separation of prep/.
 
