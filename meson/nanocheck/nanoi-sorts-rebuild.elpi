@@ -91,5 +91,35 @@ ts-nanoi-fo Ctx Form Ds0 Hs G GL :-
   std.map2 {std.iota NF} FSyms (ts-fun-inst D FT) FIs,
   coq.mk-app P1 [D0|{std.append QIs FIs}] H,
   std.append TAHs Hs Hs1,
-  coq.mk-app {{ @nanois_sound lp:Sm lp:D0 lp:FT lp:PT lp:NB lp:X lp:H }} Hs1 P,
-  refine P G GL.
+  ts-vm-close {{ @nanois_sound lp:Sm lp:D0 lp:FT lp:PT lp:NB lp:X }} H Hs1 G GL.
+
+% [ts-vm-close Pn H Hs G GL]: the goal G proved by Pn H applied to the
+% facts Hs.  The two large conversions, between the type of the rebuilt
+% proof H (the guarded formula read in Rocq) and the meaning in the sum
+% that Pn asks for (xholds of relf), and between the conclusion of Pn
+% (sholds) and the goal, are checked by the virtual machine
+% (vm_cast_no_check in nanoi_vm_close, MesonNanoI.v), at Qed, instead of
+% the default conversion, which unfolds the readings slowly (ltn_pmod of
+% tests/eval: refine 40 s, Qed 107 s).  The type of H is inferred
+% (coq.typecheck, no conversion with the premise of Pn): the cast does not
+% elaborate H, and the universe constraints of H (sorts_ex of
+% tests/NanoITypes.v: the sum in the universe of ex_ind) must be known at
+% Qed.
+pred ts-vm-close term, term, list term, goal -> list sealed-goal.
+ts-vm-close Pn H Hs (goal _ _ Ty _ _ as G) GL :-
+  std.assert-ok! (coq.typecheck Pn PnTy) "nanoi: internal error (nanois_sound)",
+  std.assert! (PnTy = prod _ _ (_\ Concl)) "nanoi: internal error (nanois_sound)",
+  std.assert-ok! (coq.typecheck H _) "nanoi: the rebuilt proof does not typecheck",
+  std.map Hs (h\ t\ std.assert-ok! (coq.typecheck h t) "nanoi: a fact does not typecheck") Tys,
+  ts-arrows Tys Ty GTy,
+  ts-apply-facts GTy Hs F,
+  coq.ltac.call "nanoi_vm_close" [trm GTy, trm F, trm Concl, trm Pn, trm H] G GL.
+
+% [ts-arrows Ts Ty R]: R is T1 -> .. -> Tn -> Ty.
+pred ts-arrows list term, term -> term.
+ts-arrows [] Ty Ty.
+ts-arrows [T|Ts] Ty (prod `_` T (_\ R)) :- ts-arrows Ts Ty R.
+
+% [ts-apply-facts GTy Hs F]: F is fun h : GTy => h H1 .. Hn.
+pred ts-apply-facts term, list term -> term.
+ts-apply-facts GTy Hs (fun `h` GTy R) :- pi h\ coq.mk-app h Hs (R h).
