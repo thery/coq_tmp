@@ -479,4 +479,19 @@ decidable-atoms Ps Bs Ks DsT W :-
   std.append PKs BKs Ks, std.append PWs BWs Ws, all-dec Ws W,
   std.map Ks nat KTs, rocq-seq {{ nat }} KTs DsT.
 
+% Formulas read back from [MesonLJ.flat false f] by imeson and imeson_conn:
+% atoms as their codes ([MesonCore.atom]), no [FBool].
+data fm.
+symb at : int -> fm.
+symb top, bot : fm.
+symb and, or, imp : fm -> fm -> fm.
+
+pred read-fm term -> fm.
+read-fm {{ FAtom lp:N }} (at K) :- int N K.
+read-fm {{ FTop }} top.
+read-fm {{ FBot }} bot.
+read-fm {{ FAnd lp:A lp:B }} (and FA FB) :- read-fm A FA, read-fm B FB.
+read-fm {{ FOr lp:A lp:B }} (or FA FB) :- read-fm A FA, read-fm B FB.
+read-fm {{ FImp lp:A lp:B }} (imp FA FB) :- read-fm A FA, read-fm B FB.
+
 }}.

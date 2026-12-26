@@ -57,20 +57,6 @@ Elpi Tactic imeson_conn.
 Elpi Accumulate Db meson.db.
 Elpi Accumulate lp:{{
 
-% Formulas: [flat false f] read back, atoms as their codes.
-data fm.
-symb at : int -> fm.
-symb tt, ff : fm.
-symb and, or, imp : fm -> fm -> fm.
-
-pred read-fm term -> fm.
-read-fm {{ FAtom lp:N }} (at K) :- int N K.
-read-fm {{ FTop }} tt.
-read-fm {{ FBot }} ff.
-read-fm {{ FAnd lp:A lp:B }} (and FA FB) :- read-fm A FA, read-fm B FB.
-read-fm {{ FOr lp:A lp:B }} (or FA FB) :- read-fm A FA, read-fm B FB.
-read-fm {{ FImp lp:A lp:B }} (imp FA FB) :- read-fm A FA, read-fm B FB.
-
 % The formula tree of MesonNC.v: a node is a polarity (0 or 1) and a
 % formula, a position a list of directions (0 or 1) from the root.
 data kd.
@@ -79,8 +65,8 @@ symb ktrue, knone, kalpha, kbeta : kd.
 
 pred kind-of int, fm -> kd.
 kind-of P (at K) (klit P K) :- !.
-kind-of 0 tt ktrue :- !.
-kind-of 1 ff ktrue :- !.
+kind-of 0 top ktrue :- !.
+kind-of 1 bot ktrue :- !.
 kind-of 0 (and _ _) kbeta :- !.
 kind-of 1 (and _ _) kalpha :- !.
 kind-of 0 (or _ _) kalpha :- !.
