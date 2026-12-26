@@ -139,28 +139,18 @@ prep-zeta A B :- (pi N T V F R\ copy (let N T V F) R :- !, copy (F V) R) => copy
 
 pred ho-unfold term -> term.
 ho-unfold (prod N T B) (prod N T1 B1) :- !,
-  (if (prep-is-prop T) (ho-unfold T T1) (ho-unfold-type T T1)),
+  (if (prep-is-prop T) (ho-unfold T T1) (T1 = T)),
   @pi-decl N T1 x\ ho-unfold (B x) (B1 x).
 ho-unfold {{ ~ lp:A }} {{ ~ lp:A1 }} :- !, ho-unfold A A1.
 ho-unfold {{ lp:A /\ lp:B }} {{ lp:A1 /\ lp:B1 }} :- !, ho-unfold A A1, ho-unfold B B1.
 ho-unfold {{ lp:A \/ lp:B }} {{ lp:A1 \/ lp:B1 }} :- !, ho-unfold A A1, ho-unfold B B1.
 ho-unfold {{ lp:A <-> lp:B }} {{ lp:A1 <-> lp:B1 }} :- !, ho-unfold A A1, ho-unfold B B1.
-ho-unfold {{ @ex lp:T lp:P }} {{ @ex lp:T2 lp:P1 }} :- !,
+ho-unfold {{ @ex lp:T lp:P }} {{ @ex lp:T lp:P1 }} :- !,
   (P = fun N _ B, ! ; N = `x`, B = x\ app [P, x]),
-  ho-unfold-type T T2, P1 = fun N T2 B1, @pi-decl N T2 x\ ho-unfold (B x) (B1 x).
+  P1 = fun N T B1, @pi-decl N T x\ ho-unfold (B x) (B1 x).
 ho-unfold A A1 :- ho-formula-def? A, coq.reduction.lazy.whd A W, ho-formula? W, !,
   ho-unfold W A1.
 ho-unfold A A.
-
-% [ho-unfold-type T T1]: T1 is the type T of a bound variable, unfolded
-% when it is a definition of a function type ([pred T] is [T -> bool]):
-% the type of the sort is then the function type, of the universe of its
-% domain and codomain ([pred T] is of a larger universe than the table
-% of the sorts of prep/types.elpi allows).
-pred ho-unfold-type term -> term.
-ho-unfold-type T T1 :- coq.safe-dest-app T (global (const _)) _,
-  coq.reduction.lazy.whd T T1, T1 = prod _ _ _, !.
-ho-unfold-type T T.
 
 % [ho-formula-def? A]: the head of A is a constant other than those of the
 % connectives [not], [iff] (read as such by prep-unfold).
