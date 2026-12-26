@@ -1,0 +1,36 @@
+DEV OK cat_rcons  cpu 2.47
+DEV OK rcons_cat  cpu 2.34
+DEV FAIL count_cat: Error: Tactic failure: meson: search budget exhausted, budget 5000. cpu 4.30
+DEV FAIL has_rcons: Error: Tactic failure: meson: search budget exhausted, budget 5000. cpu 8.04
+DEV FAIL all_rcons: Error: Tactic failure: meson: search budget exhausted, budget 5000. cpu 7.68
+DEV OK count_predT  cpu 1.71
+DEV OK has_predT  cpu 1.59
+DEV OK has_pred0  cpu 3.75
+DEV OK all_pred0  cpu 6.36
+DEV OK all_predT  cpu 2.64
+DEV OK count_filter  cpu 2.28
+DEV OK size_filter_gt0  cpu 5.68
+DEV FAIL count_rev: Error: Tactic failure: meson: search budget exhausted, budget 5000. cpu 4.06
+DEV OK has_rev  cpu 5.50
+DEV OK all_rev  cpu 6.02
+DEV OK count_nseq  cpu 2.84
+DEV OK has_seqb  cpu 2.95
+DEV OK all_nseqb  cpu 6.99
+DEV OK drop_size  cpu 1.68
+DEV OK take_size  cpu 1.71
+DEV OK rot_size  cpu 1.69
+DEV FAIL has_filter: Error: Tactic failure: meson: no proof found up to depth 100. cpu 5.75
+DEV OK mem_catC  cpu 8.56
+DEV FAIL mem_take: Error: Tactic failure: meson: no proof found up to depth 100. cpu 4.87
+DEV FAIL mem_drop: Error: Tactic failure: meson: no proof found up to depth 100. cpu 4.86
+DEV FAIL mem_last: Error: Tactic failure: meson: no proof found up to depth 100. cpu 5.50
+DEV FAIL mem_belast: Error: Tactic failure: meson: search budget exhausted, budget 5000. cpu 7.34
+DEV OK mem_seq1  cpu 1.72
+DEV OK mem_head  cpu 2.86
+DEV OK ltnW  cpu 1.69
+DEV OK leq_addr  cpu 2.09
+DEV OK ltn_addr  cpu 1.71
+DEV FAIL leq_add2r: Error: Tactic failure: meson: search budget exhausted, budget 5000. cpu 7.69
+DEV FAIL ltn_add2r: Error: Tactic failure: meson: search budget exhausted, budget 5000. cpu 8.64
+DEV FAIL eqn_add2r: Error: Tactic failure: meson: search budget exhausted, budget 5000. cpu 7.41
+meson budget 20000: 23 proved, 12 not proved

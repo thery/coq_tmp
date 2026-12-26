@@ -1,0 +1,36 @@
+DEV OK cat_rcons atoms 16 proof-nodes 5396 cpu 2.07
+DEV OK rcons_cat atoms 15 proof-nodes 4657 cpu 2.01
+DEV OK count_cat atoms 26 proof-nodes 10211 cpu 2.88
+DEV FAIL has_rcons: Error: nano: not a first-order term: a x cpu 1.38
+DEV FAIL all_rcons: Error: nano: not a first-order term: a x cpu 1.39
+DEV OK count_predT atoms 17 proof-nodes 4685 cpu 2.19
+DEV OK has_predT atoms 17 proof-nodes 7309 cpu 2.62
+DEV OK has_pred0 atoms 18 proof-nodes 7387 cpu 2.61
+DEV OK all_pred0 atoms 16 proof-nodes 7155 cpu 2.55
+DEV OK all_predT atoms 19 proof-nodes 7007 cpu 2.58
+DEV OK count_filter atoms 17 proof-nodes 7822 cpu 2.67
+DEV OK size_filter_gt0 atoms 17 proof-nodes 8597 cpu 2.93
+DEV OK count_rev atoms 20 proof-nodes 6777 cpu 2.34
+DEV OK has_rev atoms 17 proof-nodes 7957 cpu 2.74
+DEV OK all_rev atoms 16 proof-nodes 8918 cpu 2.90
+DEV FAIL count_nseq: Error: nano: not a first-order term: a x cpu 1.44
+DEV FAIL has_seqb: Error: nano: not a first-order term: a x cpu 1.40
+DEV FAIL all_nseqb: Error: nano: not a first-order term: a x cpu 1.39
+DEV OK drop_size atoms 29 proof-nodes 5183 cpu 2.35
+DEV OK take_size atoms 29 proof-nodes 4997 cpu 2.33
+DEV OK rot_size atoms 29 proof-nodes 4997 cpu 2.32
+DEV OK has_filter atoms 25 proof-nodes 12766 cpu 4.32
+DEV FAIL mem_catC: Error: nano: no proof found cpu 4.13
+DEV FAIL mem_take: Error: nano: no proof found cpu 4.19
+DEV FAIL mem_drop: Error: nano: no proof found cpu 4.16
+DEV FAIL mem_last: Error: nano: no proof found cpu 4.18
+DEV FAIL mem_belast: Error: nano: no proof found cpu 4.00
+DEV FAIL mem_seq1: Error: nano: no proof found cpu 3.98
+DEV FAIL mem_head: Error: nano: no proof found cpu 3.97
+DEV OK ltnW atoms 6 proof-nodes 1914 cpu 1.56
+DEV FAIL leq_addr: Error: nano: no proof found cpu 1.29
+DEV OK ltn_addr atoms 6 proof-nodes 2559 cpu 1.64
+DEV FAIL leq_add2r: Error: nano: no proof found cpu 4.34
+DEV FAIL ltn_add2r: Error: nano: no proof found cpu 4.38
+DEV FAIL eqn_add2r: Error: nano: no proof found cpu 4.35
+nano budget 20000: 19 proved, 16 not proved

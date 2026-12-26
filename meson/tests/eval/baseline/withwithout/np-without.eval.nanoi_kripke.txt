@@ -1,0 +1,49 @@
+rot_cycle              error        -      -        -    1.64  Error: nanoi_kripke: a quantifier over seq T (not a sort)
+rotr_cycle             error        -      -        -    1.59  Error: nanoi_kripke: a quantifier over Type (not a sort)
+mem2_seq1              error        -      -        -    1.63  nanoi_kripke: not a first-order term: 
+size_merge             failed       -      -        -    2.53  
+size_sort              failed       -      -        -    2.46  
+gtn_sorted_uniq_geq    error        -      -        -    1.64  Error: nanoi_kripke: not a first-order term: fun z : nat => e^~ z
+iota_ltn_sorted        failed       -      -        -    2.52  
+next_rotr              error        -      -        -    1.63  Error: nanoi_kripke: a quantifier over eqType (not a sort)
+prev_rotr              error        -      -        -    1.60  Error: nanoi_kripke: a quantifier over eqType (not a sort)
+ltn_pmod               proved    1223     10     3904    2.09  
+divnAC                 failed       -      -        -    2.51  
+modnDr                 failed       -      -        -    2.50  
+modnMr                 failed       -      -        -    2.39  
+modnDmr                failed       -      -        -    2.49  
+modnDm                 proved   18625     15     5045    2.43  
+eqn_modDr              failed       -      -        -    2.56  
+modnMmr                failed       -      -        -    2.45  
+modnMm                 proved   18625     15     5045    2.41  
+dvdn_gcdl              failed       -      -        -    1.62  
+gcdnDr                 failed       -      -        -    2.40  
+gcdnMr                 failed       -      -        -    2.43  
+gcdn_modl              failed       -      -        -    2.42  
+enumT                  failed       -      -        -    2.30  
+enum0                  failed       -      -        -    2.31  
+cardE                  error        -      -        -    1.62  nanoi: no element of 
+card0                  error        -      -        -    1.63  Error: nanoi: no element of {pred T} in the context
+cardT                  proved      14      6     4794    2.17  
+card1                  failed       -      -        -    2.51  
+cardUI                 failed       -      -        -    2.61  
+cardC                  failed       -      -        -    2.51  
+card2                  error        -      -        -    1.59  Error: nanoi_kripke: not a first-order term: [in A]
+cardC1                 error        -      -        -    1.61  Error: nanoi_kripke: not a first-order term: [in A]
+max_card               error        -      -        -    1.63  Error: nanoi_kripke: not a first-order term: [in A]
+subsetE                error        -      -        -    1.57  nanoi: no element of 
+subset_all             failed       -      -        -    2.31  
+mulmA                  proved      10      2     1204    1.65  
+mulmC                  proved      10      2     1205    1.56  
+mul1m                  error        -      -        -    1.57  Error: nanoi_kripke: a quantifier over Monoid.Law.type idm (not a sort)
+mulm1                  error        -      -        -    1.58  Error: nanoi_kripke: a quantifier over Monoid.Law.type idm (not a sort)
+mul0m                  error        -      -        -    1.58  Error: nanoi_kripke: a quantifier over Monoid.MulLaw.type zero (not a sort)
+mulm0                  error        -      -        -    1.57  Error: nanoi_kripke: a quantifier over Monoid.MulLaw.type zero (not a sort)
+addmA                  failed       -      -        -    1.61  
+addmC                  failed       -      -        -    1.61  
+addmCA                 failed       -      -        -    1.69  
+addmAC                 failed       -      -        -    1.66  
+add0m                  error        -      -        -    1.62  Error: nanoi_kripke: a quantifier over Monoid.Law.type idm (not a sort)
+addm0                  error        -      -        -    1.63  Error: nanoi_kripke: a quantifier over Monoid.Law.type idm (not a sort)
+mulmDl                 error        -      -        -    1.65  Error: nanoi_kripke: a quantifier over T -> T -> T (not a sort)
+nanoi_kripke budget 20000: 6 proved, 23 failed, 19 errors

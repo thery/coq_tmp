@@ -25,6 +25,9 @@
 # prep-steps []; meson: tag noprep): the provers on the problem as given.
 # meson: its own budget (inference steps, default 5000, the BUDGET
 # argument is not used), no steps or sizes reported.
+# The log of each lemma is kept in WORKDIR/NAME.log.  With EVAL_SHOW=1,
+# the header ends with [Prep Show]: the log shows the problem after each
+# step of the preprocessor.
 TAC=${1:-nano}
 BUDGET=${2:-20000}
 DIR=${3:?run.sh: TACTIC BUDGET WORKDIR [NAMES]}
@@ -57,6 +60,7 @@ awk -v tac="$TAC" -v check="$CHECK" -v set="$SET" -v budget="$BUDGET" -v stop="$
     print "Elpi Accumulate " tac " lp:{{ :before \"" set "\" " set " " budget " :- new_int N, coq.say \"EVAL-START\" N.";
     print "  :before \"ts-report\" ts-report F P :- new_int N, coq.say \"EVAL-END\" N, ts-print-sizes F P, " (stop == "" ? "fail" : stop) ". }}."; next }
   { print }' "$SRC" > "$DIR/header"
+[ -n "$EVAL_SHOW" ] && echo "Prep Show." >> "$DIR/header"
 # One file per lemma: from its "Lemma" line to its "Qed." line.
 rm -f "$DIR/names"
 awk -v dir="$DIR" '
@@ -81,6 +85,7 @@ for N in $(cat "$DIR/names"); do
     R=error; M="$(grep -v '^File\|^Error:$\|^$\|^Warning\|^\[' "$DIR/log" | grep -v 'EVAL-' | head -1 | cut -c1-100)"
     ERR=$((ERR+1))
   fi
+  cp "$DIR/log" "$DIR/$N.log"
   S=$(awk '/EVAL-START/ { s = $2 } /EVAL-END/ { if (s != "") e = $2 - s - 1 } END { print (e == "" ? "-" : e) }' "$DIR/log")
   Z=$(awk '/PREP-SIZE/ { a = $3; n = $5 } END { print (a == "" ? "- -" : a " " n) }' "$DIR/log")
   C=$(awk '/^CPU/ { printf "%.2f", $2 + $3 }' "$DIR/time")
