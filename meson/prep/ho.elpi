@@ -181,6 +181,7 @@ ho-connective I :- global (indt I) = {{ @eq }}.
 
 % [prep-helpers Goal As Hs]: see the head of this file.
 pred prep-helpers term, list term -> list (pair term term).
+prep-helpers Goal As [] :- ho-nothing-to-add [Goal|As], !.
 prep-helpers Goal As Hs :-
   std.fold [Goal|As] [] ho-subterms Ts,
   std.map-filter {ho-bool-helpers} (ho-helper-used Ts) Hs1,
@@ -188,8 +189,10 @@ prep-helpers Goal As Hs :-
   (if (std.exists Ts (t\ t = {{ bool }})) (Hs3 = [{ho-bool-ext}]) (Hs3 = [])),
   std.flatten [Hs1, Hs2, Hs3] Hs.
 
-% [ho-subterms T L0 L]: L is L0 with the subterms of T without bound
-% variable that are applications or constants (each once, up to ==).
+% [ho-subterms T L0 L]: L is L0 with the symbols of T that select the
+% helper facts: its global constants and inductives, and the [@eq_op E]
+% without bound variable (each once, up to ==; not all the subterms: a
+% large goal has too many).
 pred ho-subterms term, list term -> list term.
 ho-subterms (prod N T B) L0 L :- !, ho-subterms T L0 L1,
   @pi-decl N T x\ ho-closed x ==> ho-subterms (B x) L1 L.
@@ -197,7 +200,7 @@ ho-subterms (fun N T B) L0 L :- !, ho-subterms T L0 L1,
   @pi-decl N T x\ ho-closed x ==> ho-subterms (B x) L1 L.
 ho-subterms (app [{{ @eq_op }}, E|Xs]) L0 L :- !,
   std.fold [E|Xs] L0 ho-subterms L1, ho-add (app [{{ @eq_op }}, E]) L1 L2, ho-add {{ bool }} L2 L.
-ho-subterms (app As as A) L0 L :- !, std.fold As L0 ho-subterms L1, ho-add A L1 L.
+ho-subterms (app As) L0 L :- !, std.fold As L0 ho-subterms L.
 ho-subterms (global _ as A) L0 L :- !, ho-add A L0 L.
 ho-subterms _ L L.
 
@@ -323,6 +326,7 @@ ho-mk-apps F _ As R :- coq.mk-app F As R.
 % [prep-def-eqs Goal As Hs]: the equations (pairs proof, statement) of
 % the symbols of Goal and of the statements As.
 pred prep-def-eqs term, list term -> list (pair term term).
+prep-def-eqs Goal As [] :- ho-nothing-to-add [Goal|As], !.
 prep-def-eqs Goal As Hs :-
   std.fold [Goal|As] [] ho-syms Syms0,
   std.filter Syms0 ho-def-sym? Syms,
@@ -459,11 +463,11 @@ ho-flat T R :-
 pred ho-syms term, list term -> list term.
 ho-syms (prod N T B) L0 L :- !, ho-syms T L0 L1, @pi-decl N T x\ ho-closed x ==> ho-syms (B x) L1 L.
 ho-syms (fun N T B) L0 L :- !, ho-syms T L0 L1, @pi-decl N T x\ ho-closed x ==> ho-syms (B x) L1 L.
-ho-syms (app [H|As]) L0 L :- H = global (const _), !,
+ho-syms (app [H|As]) L0 L :- H = global (const C), not (ho-section-variable C), !,
   coq.typecheck H Ty ok, mono-npars Ty As Ps _, coq.mk-app H Ps S,
   ho-add S L0 L1, std.fold As L1 ho-syms L.
 ho-syms (app As) L0 L :- !, std.fold As L0 ho-syms L.
-ho-syms (global (const _) as S) L0 L :- !, ho-add S L0 L.
+ho-syms (global (const C) as S) L0 L :- not (ho-section-variable C), !, ho-add S L0 L.
 ho-syms _ L L.
 
 % [ho-const-body C Bo]: Bo is the body of the constant C (not a variable
@@ -473,6 +477,32 @@ ho-const-body C Bo :- not (ho-section-variable C), coq.env.const-body C (some Bo
 
 pred ho-section-variable constant.
 ho-section-variable C :- coq.env.section-variables Vs, std.mem! Vs C.
+
+% [ho-nothing-to-add Ts]: no global of Ts is boolean or a constant with
+% a body (except [not] and [iff], which give no equation), so
+% prep-def-eqs and prep-helpers have nothing to add.  A quick test (one
+% walk that stops at the first such global, without the context of the
+% binders) that spares their walks on a large first-order problem.
+pred ho-nothing-to-add list term.
+ho-nothing-to-add Ts :- coq.env.section-variables Vs, not (std.exists Ts (ho-may-add Vs)).
+
+% [ho-may-add Vs T]: T has a global that is not inert, or a construct
+% other than an application or a product (a match, a fixpoint: kept on
+% the safe side); Vs the section variables (inert, the most frequent).
+pred ho-may-add list constant, term.
+ho-may-add Vs (global (const C)) :- std.mem! Vs C, !, fail.
+ho-may-add _ (global G) :- !, not (ho-inert G).
+ho-may-add Vs (app As) :- !, std.exists As (ho-may-add Vs).
+ho-may-add Vs (prod _ T B) :- !, (ho-may-add Vs T ; pi x\ ho-may-add Vs (B x)).
+ho-may-add Vs (fun _ T B) :- !, (ho-may-add Vs T ; pi x\ ho-may-add Vs (B x)).
+ho-may-add _ (sort _) :- !, fail.
+ho-may-add _ X :- name X, !, fail.
+ho-may-add _ _.
+
+pred ho-inert gref.
+ho-inert (const C) :- (ho-kept-const C ; not (ho-const-body C _)).
+ho-inert (indt I) :- not (global (indt I) = {{ bool }}).
+ho-inert (indc K) :- not (global (indc K) = {{ true }}), not (global (indc K) = {{ false }}).
 
 % [ho-unapplied A Xs Ys]: Ys is Xs with the variables of the context that
 % occur in A not at the head of an application.

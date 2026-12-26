@@ -6,11 +6,79 @@ Newest first. Each figure names the set it was measured on.
 
 ## Preprocessor (prep/)
 
-- **Explicit application written twice.** The polymorphism work added
-  `prep_app` (prep/ho.elpi) and the type work added hAPP
-  (rocq-terms.elpi), both after Meng and Paulson. Definition unfolding was
-  also written twice (ho.elpi, types.elpi). Being merged into one version
-  (branch prep2, December 2026).
+- **Merge of the two preprocessor branches** (prep-mono2 and
+  prep-types2 into prep2, December 2026). One version kept of each
+  duplicated piece; dev sets at step budget 20000, one process per
+  lemma (tests/NanoDev.v, 42 lemmas, nano; tests/dev/PrepDev.v, 35
+  lemmas):
+  - *Definition unfolding*, written twice (`prep-unfold` in ho.elpi on
+    the goal and the facts, `ts-unfold` in types.elpi at the reading of
+    the goal). Kept: `prep-unfold`, run once by the preprocessor before
+    any prover, with the wider rule of `ts-unfold` (an atom is unfolded
+    when its normal form is a connective, a quantifier or an equality,
+    so `is_true b` is read `b = true`; `let`s replaced by their values).
+    `ts-unfold`, `ts-zeta`, `ts-formula` removed.
+  - *`is_true` kept as an atom or read `b = true`.* A first version
+    kept it as an atom by mistake (the quotation `{{ eq }}` did not match
+    `@eq`): NanoDev 37, PrepDev nano 32 (`mem_take`, `mem_drop` lost
+    against prep-types2's 34). Read as `b = true` (so the equality axioms
+    apply to the booleans): NanoDev 37, PrepDev nano 34. Kept: `b = true`.
+  - *Explicit application*, written twice (`prep_app` in ho.elpi, a
+    Rocq-level rewriting of the formulas by the preprocessor; hAPP in
+    rocq-terms.elpi, in the reader of the provers). Without hAPP: NanoDev
+    37, PrepDev nano 34, nanoi_kripke 7, all tests/*.v pass (including
+    `hol_app`). Kept: `prep_app` (in the preprocessor, prover-independent,
+    a plain Rocq term); hAPP removed.
+  - *Types of bound variables unfolded* (`pred T` read `T -> bool`,
+    ho.elpi, written for the universe limit of the old table of the
+    sorts). The table is now a match, any universe: without the
+    unfolding, the same counts (NanoDev 37, PrepDev nano 34,
+    nanoi_kripke 7). Removed.
+  - *Which facts for nanoi.* With the merge, nanoi got the last slice
+    (helper facts and equations of definitions) and the equality axioms
+    of prep-types2: `prep_revK_two_i` of tests/NanoPrep.v ran more than
+    10 minutes (stopped). Now every prover tries the slices in order
+    (`prep-first-slice`): the facts alone first, then with the helper
+    facts and equations; tests/NanoPrep.v passes again.
+  - Two copies of the beta-reducing application (`ts-beta`, `ho-beta`)
+    made one (`prep-beta`, mono.elpi).
+  - Result of the merge: NanoDev nano 8 (main) / 33 (prep-mono2) / 32
+    (prep-types2) / 37 (merged); PrepDev nano 7 / 26 / 34 /
+    34; nanoi 5 / 5 / 7 / MERGED_PNANOI; nanoi_kripke 5 / 5 / 7
+    / 7.
+- **Internal errors on the monoid laws** (held-out evaluation set of
+  branch prep-eval, bigop.v `mul1m`, `mulm1`, `mul0m`, `mulm0`,
+  `mulmDl`, `addmA`, ..., measured on prep-types2): the reader
+  abstracted `idm` in `Monoid.Law.sort T idm mul x y` although the type
+  of `mul` depends on it, giving a symbol of dependent type that the
+  tables (`ts-rtable-s`, `ts-xrs`) could not build. Fixed generically in
+  rocq-terms.elpi: an argument on which the types of the next ones
+  depend is not abstracted (`rq-non-dependent`). These goals now fail
+  plainly ("not a first-order term", when a fact quantifies over `idm`)
+  or with no proof found, in nano, nanoi and nanoi_kripke; not tuned
+  further on the evaluation set. A first version tested the dependence
+  with the pattern `B = (_\ _)`, which also matches a dependent
+  codomain (an Elpi `_` under a binder may use it): `addmA` was still
+  read with `idm` abstracted. The test now applies the codomain to a
+  fresh variable (`pi x\ B x = C`).
+- **Merged preprocessor slow on a large problem** (rocqfo, nanoi,
+  ILTP `AGT002+2`, a 90 KB first-order formula; measured on this one
+  problem, one process on core 4): more than 4 minutes after the merge
+  (stopped by rocqfo at 269 s), 32 s with prep-types2. Timed step by
+  step: the search for the helper facts collected every closed subterm
+  of the goal (more than 10 minutes alone). Now only the symbols are
+  collected (the helpers are chosen by their head symbol, so the same
+  helpers): 41 s. Moving the binder check of `ho-add` after the
+  membership test changed nothing (dropped). The equations of the
+  definitions and the helpers were still 7 s of walks on a problem with
+  no definition: a quick test now skips them when no symbol has a body
+  or is boolean (`ho-nothing-to-add`): 32.8 s and 614 MB, as prep-types2
+  (32.4 s, 593 MB). A first version of the test used
+  `coq.env.term-dependencies`, which raises Not_found on the variables
+  of the goal (tests/Nano.v): replaced by a plain walk, which looks up
+  the section variables once (looked up at each occurrence, the walk
+  took 2.5 s; now 0.5 s). Turning off the dependence test of the reader
+  (`rq-non-dependent`) changed nothing (33.3 s against 33.9 s): kept.
 - **Monotonicity inference of Claessen, Lillieström and Smallbone.** Not
   implemented: equality is an axiomatised predicate here, not built in,
   so the inference would call every sort monotone. Guards are erased
