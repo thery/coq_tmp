@@ -2,16 +2,16 @@
 # run.sh TOOL [N]: each goal of the gap set (goals.txt) by TOOL, one file
 # per goal, N runs (default 3), pinned on CPU 0; one line per goal and run:
 #   family name times            (or FAIL and the first error line)
-# TOOL: itp, itpfix (iff and not unfolded first), phase (the steps of itp, each
+# TOOL: mitauto, mitautofix (iff and not unfolded first), phase (the steps of mitauto, each
 # time after its label), count (the counters of Count.v) on rocq92-tofix with ../../src; itauto on cyp92.
 # ONLY="name1 name2": only these goals.  OPEN=1: the open set of ../ (Goals.v,
-# goals.txt, ../itp, ../itauto) instead of the gap set.  Work files in
-# ~/claudeExp/itauto-gap-work/run-TOOL.  SRC=dir: the itp sources (default ../../src).
+# goals.txt, ../mitauto, ../itauto) instead of the gap set.  Work files in
+# ~/claudeExp/itauto-gap-work/run-TOOL.  SRC=dir: the mitauto sources (default ../../src).
 tool=$1; n=${2:-3}; here=$(cd "$(dirname "$0")" && pwd); src=${SRC:-$here/../../src}
 case $tool in
-  itp|itpfix|phase|count) sw=rocq92-tofix; args="-R $src ItautoMC" ;;
+  mitauto|mitautofix|phase|count) sw=rocq92-tofix; args="-R $src ItautoMC" ;;
   itauto) sw=cyp92; args="" ;;
-  *) echo "usage: run.sh itp|itpfix|itauto|phase|count [N]"; exit 1 ;;
+  *) echo "usage: run.sh mitauto|mitautofix|itauto|phase|count [N]"; exit 1 ;;
 esac
 load=$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)
 if [ "$load" -ge 10 ]; then echo "load $load >= 10, not run"; exit 1; fi

@@ -1,5 +1,5 @@
 #!/bin/sh
-# dump.sh: the tables read by itp for the goals of the open set, written to
+# dump.sh: the tables read by mitauto for the goals of the open set, written to
 # Tables.v (Definitions t_NAME, g_NAME), for vm.sh.  Run once, then frozen.
 here=$(cd "$(dirname "$0")" && pwd)
 w=$HOME/claudeExp/itauto-work/run-dump; mkdir -p "$w"; cd "$w" || exit 1

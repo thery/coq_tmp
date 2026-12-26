@@ -1,6 +1,6 @@
 (* The boolean operators read as connectives: [&&], [||], [==>], [negb],
    [if then else], [true], [false] under [is_true], and the equalities
-   on bool.  The reader (bool.elpi, called by [itp]) turns
+   on bool.  The reader (bool.elpi, called by [mitauto]) turns
    [is_true (a || ~~ b)] into [is_true a \/ ~ is_true b] and so on, down
    to the bool atoms, which the solver sees as decidable atoms (itauto
    reads the same operators as connectives of its formulas, Formula.v

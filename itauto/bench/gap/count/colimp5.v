@@ -5,7 +5,7 @@ From ItautoMC Require Import Form Lit Solver Tactic.
 Require Import Gap Count.
 
 Goal colimp5.
-Proof. unfold colimp5; intros. unfold iff in *. elpi itp read.
+Proof. unfold colimp5; intros. unfold iff in *. elpi mitauto read.
 Time (match goal with |- itp_goal _ _ ?t ?n _ => let r := eval vm_compute in (stats 0 t n) in idtac "@@ colimp5 split0" r end).
 Time (match goal with |- itp_goal _ _ ?t ?n _ => let r := eval vm_compute in (stats 1 t n) in idtac "@@ colimp5 split1" r end).
 Abort.

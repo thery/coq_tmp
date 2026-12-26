@@ -5,7 +5,7 @@ From ItautoMC Require Import Form Lit Solver Tactic.
 Require Import Gap Count.
 
 Goal dsat16.
-Proof. unfold dsat16; intros. unfold iff in *. elpi itp read.
+Proof. unfold dsat16; intros. unfold iff in *. elpi mitauto read.
 Time (match goal with |- itp_goal _ _ ?t ?n _ => let r := eval vm_compute in (stats 0 t n) in idtac "@@ dsat16 split0" r end).
 Time (match goal with |- itp_goal _ _ ?t ?n _ => let r := eval vm_compute in (stats 1 t n) in idtac "@@ dsat16 split1" r end).
 Abort.

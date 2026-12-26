@@ -1,15 +1,15 @@
 #!/bin/sh
-# run.sh TOOL [SRC]: each goal of the open set (goals.txt) by TOOL (itp or
+# run.sh TOOL [SRC]: each goal of the open set (goals.txt) by TOOL (mitauto or
 # itauto), one file per goal, pinned on CPU 7; prints one line per goal:
 #   family name tactic-seconds Qed-seconds   (or FAIL; SKIP for the goals
 # listed in skip-TOOL.txt: itauto on equiv4 ran over 500 s, stopped).
-# itp runs on the switch rocq92-tofix with the sources SRC (default ../src),
+# mitauto runs on the switch rocq92-tofix with the sources SRC (default ../src),
 # itauto on cyp92.  Work files go to ~/claudeExp/itauto-work/run-TOOL.
 tool=$1; here=$(cd "$(dirname "$0")" && pwd); src=${2:-$here/../src}
 case $tool in
-  itp) sw=rocq92-tofix; args="-R $src ItautoMC" ;;
+  mitauto) sw=rocq92-tofix; args="-R $src ItautoMC" ;;
   itauto) sw=cyp92; args="" ;;
-  *) echo "usage: run.sh itp|itauto [SRC]"; exit 1 ;;
+  *) echo "usage: run.sh mitauto|itauto [SRC]"; exit 1 ;;
 esac
 load=$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)
 if [ "$load" -ge 10 ]; then echo "load $load >= 10, not run"; exit 1; fi

@@ -5,11 +5,11 @@ From ItautoMC Require Import Form Lit Solver Tactic.
 Require Import Gap.
 
 Goal forall A B : Prop, A -> (A -> B) -> B.
-Proof. intros. itp. Qed.
+Proof. intros. mitauto. Qed.
 
 Goal trans3.
 Proof. idtac "== iff trans3". unfold trans3; intros.
-idtac "-- read". Time elpi itp read.
+idtac "-- read". Time elpi mitauto read.
 idtac "-- vm". Time (match goal with |- itp_goal _ _ ?t ?n _ => let r := eval vm_compute in (ISolver.solve t n) in idtac end).
 idtac "-- close+qed". Time ltac2:(itp_close ()).
 Time Qed.

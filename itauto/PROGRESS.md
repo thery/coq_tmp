@@ -1,4 +1,4 @@
-# Progress (2026-12-26, evening)
+# mitauto: progress (2026-12-26, evening)
 
 ## State (branch itauto-mc)
 
@@ -24,6 +24,9 @@
    theory.
 3. bool family (13x itauto) and lia family (11x: leaf clauses not
    minimised).
+4. The name: the tactic is `mitauto` (was `itp`); later, once no other
+   agent works in it, rename the directory itauto/ to mitauto/ and the
+   load-path prefix ItautoMC.
 
 ## Work files
 

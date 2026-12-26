@@ -1,5 +1,5 @@
 % Decidable atoms (Dec.v): the Prop atoms of the goal and its
-% hypotheses that have an instance of [ItpDec], each with the fact
+% hypotheses that have an instance of [MitautoDec], each with the fact
 % linking it to its boolean.
 
 % [atoms P Acc Out]: Out adds to Acc the Prop atoms of the formula P,
@@ -7,7 +7,7 @@
 % atoms [is_true b] are decidable already, the equalities on bool are
 % read with their facts, bool.elpi).  The premise of an implication is walked without
 % checking it is a Prop (a type check of each premise cost 0.5 s on
-% sat4_10_1): a premise that is not a Prop has no instance of [ItpDec].
+% sat4_10_1): a premise that is not a Prop has no instance of [MitautoDec].
 pred atoms i:term, i:list term, o:list term.
 atoms {{ False }} Acc Acc :- !.
 atoms {{ True }} Acc Acc :- !.
@@ -27,7 +27,7 @@ hyp-atoms (decl _ _ T) Acc Out :- is-prop T, !, atoms T Acc Out.
 hyp-atoms _ Acc Acc.
 
 % [dec-fact A P]: P proves the fact of the atom A, when A has an
-% instance of [ItpDec] (found by the type classes: no evar left).
+% instance of [MitautoDec] (found by the type classes: no evar left).
 pred dec-fact i:term, o:term.
 dec-fact A P :- coq.elaborate-skeleton {{ @itp_dec lp:A _ }} _ P ok, ground_term P.
 
