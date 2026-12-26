@@ -44,6 +44,13 @@ to Rocq's conversion or unification, which the first-order reading does
 not do; meson, whose atoms are compared by Rocq's unification, proves 8
 of these 15.
 
+**After the step match** (baseline/README.md, "The step match"): nano
+proves enumT, enum0, card1 (A), addmA, addmC, addmCA, addmAC, add0m,
+addm0 (B) and rot_cycle (G); 16 failures are left: A cardUI, cardC,
+size_merge, size_sort (a match across different heads: `count predT s`
+and `size s`, or a `mem` instance under a set operation); B cardE,
+subsetE; C, D, E, F, H unchanged; G iota_ltn_sorted.
+
 nanoi and nanoi_kripke also fail on 8 lemmas that nano proves (divnAC,
 modnDr, modnMr, modnDmr, eqn_modDr, modnMmr, gcdnDr, gcdnMr): the
 preprocessor gives them the same slices as nano (prep-problems is shared),

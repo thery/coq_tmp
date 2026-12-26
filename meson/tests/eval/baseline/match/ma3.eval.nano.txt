@@ -1,0 +1,49 @@
+rot_cycle              proved      20     25     8781    3.25  
+rotr_cycle             proved       2     19     5878    2.77  
+mem2_seq1              error        -      -        -    1.87  nano: the fact inE quantifies over T : eqType 
+size_merge             failed       -      -        -    9.05  
+size_sort              failed       -      -        -    8.80  
+gtn_sorted_uniq_geq    error        -      -        -    2.18  nano: not a first-order term: fun z x : nat => prep_app (prep_app e x) z
+iota_ltn_sorted        failed       -      -        -    6.51  
+next_rotr              failed       -      -        -    7.13  
+prev_rotr              failed       -      -        -    7.16  
+ltn_pmod               proved      16      7     3189    1.83  
+divnAC                 proved      64     15     2331    1.76  
+modnDr                 proved     175     15     1765    1.69  
+modnMr                 proved      28     15     1729    1.83  
+modnDmr                proved     298     15     2917    2.02  
+modnDm                 proved     167     15     2252    1.96  
+eqn_modDr              proved     833     23     7064    2.54  
+modnMmr                proved     298     15     2917    2.03  
+modnMm                 proved     167     15     2252    1.98  
+dvdn_gcdl              proved      11     19     3712    2.05  
+gcdnDr                 proved     177     15     1775    1.77  
+gcdnMr                 proved      98     15     1693    1.73  
+gcdn_modl              proved      71     15     1795    1.73  
+enumT                  proved       2      9      910    1.57  
+enum0                  proved       2      9      763    1.58  
+cardE                  error        -      -        -    1.60  nano: no instance found for the parameter x : 
+card0                  error        -      -        -    1.74  Error: The elpi tactic/command nano failed without giving a specific error
+cardT                  proved       2      8     5061    2.25  
+card1                  proved     241     25    19815    9.30  
+cardUI                 failed       -      -        -    8.64  
+cardC                  failed       -      -        -    7.88  
+card2                  error        -      -        -    2.04  Error: nano: not a first-order term: [in A]
+cardC1                 error        -      -        -    2.78  Error: nano: not a first-order term: [in A]
+max_card               error        -      -        -    2.00  Error: nano: not a first-order term: [in A]
+subsetE                error        -      -        -    1.53  nano: no instance found for the parameter x : 
+subset_all             failed       -      -        -    8.20  
+mulmA                  proved       5     29     2959    1.91  
+mulmC                  proved       4     27     2535    1.82  
+mul1m                  proved       2     10     2228    1.83  
+mulm1                  proved       2     10     2228    1.81  
+mul0m                  proved       2     10     2238    1.79  
+mulm0                  proved       2     10     2238    1.84  
+addmA                  proved       2     18     3263    1.96  
+addmC                  proved       2     18     2904    1.95  
+addmCA                 proved       2     18     3263    1.96  
+addmAC                 proved       2     18     3263    1.98  
+add0m                  proved       2     10      740    1.63  
+addm0                  proved       2     10      740    1.56  
+mulmDl                 proved       2     20     5351    2.33  
+nano budget 20000: 32 proved, 8 failed, 8 errors
