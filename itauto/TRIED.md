@@ -204,3 +204,72 @@ Rocq terms 0.05 s, `refine.no_check` 0.15 s), the run of the solver in
 the cast 0.47 s (bare VM 0.43 s, of which `clausify` 0.024 s: the rest
 is the search).  itauto's Qed (its checker in the VM) takes 0.129 s,
 so our search is about 3.5x slower than its.
+
+## Split, reader, search (commits ab081ae7 to bb4e750c)
+
+Same machine, `taskset -c 2`, load 2 to 5 (2026-12-26, afternoon).
+Each change measured A/B: the commit before it (a copy built in
+~/claudeExp/itauto-work/baseH) and the worktree, run alternately in the
+same minutes (bench/ab.sh).  Set for the bare VM: the PH1..PH5 tables of
+bench/r92/dump5.out (`vm5.v`, `IntNum`, `NatNum` in brackets); set for
+the tactic: PH1..PH5 (`ph_itp5.v`).  PH1..PH3 take under 0.01 s in the
+VM and do not move; the figures below are PH4 and PH5.
+
+**Where the time went first** (unproved copies of the search in
+bench/r92, PH5): counting gave 86 decisions, 1132 unit steps; calling a
+part twice per step and taking the extra time gave, at a1177940
+(0.165 s): finding units 0.08 to 0.12 s (full scans of all clauses
+0.05 to 0.08 s, occurrence lists 0.025 s), `find_split` 0.055 s, adding
+a unit about 0.  Before ab081ae7, `find_split` was 0.3 s of 0.45 s.
+
+Kept (each one keeps the same search: same decisions, same result):
+
+| change | PH4 bare VM | PH5 bare VM |
+|--------|------------:|------------:|
+| lazy split (ab081ae7): one pass, each test only when needed; the VM computes both arguments of `&&` and `\|\|`, so `has`/`all` went through the whole list | | 0.43 -> 0.215 (NatNum 1.08) |
+| one pass per clause (a1177940, `reduce`): one map lookup per literal for both "satisfied?" and "what is left?" | 0.033 -> 0.027 | 0.205 -> 0.164 (1.1 -> 0.9) |
+| full scan only at the start (8e5e78fc, flag `full`): occurrence lists find every later unit (counted: the later full scans found 0 units on PH3..PH5) | 0.027 -> 0.022 | 0.168 -> 0.115 (1.0 -> 0.62) |
+| split candidates shrink (e9519cf6): the clauses satisfied at a decision are dropped for the branches below | 0.021 -> 0.018 | 0.111 -> 0.081 (0.55 -> 0.32) |
+
+Reader (`itp read`, PH5, bench/r92/phase5.v and probe6.v, timed with
+`std.time` inside the step):
+
+- numbers in binary (1c175323, `nat_of_bin (Npos ..)`): the table holds
+  hundreds of numbers, the unary ones made most of its size.  PH5
+  0.44 -> 0.158 s, PH4 0.10 -> 0.048 s.
+- nodes found in Elpi's built-in string map (bb4e750c, key: the node
+  printed by `std.any->string`) instead of `std.map` with `cmp_term`:
+  numbering the formula (`rf`) 0.062 -> 0.031 s on PH5 (median of 6);
+  whole tactic PH4 0.088 -> 0.074 s, PH5 0.240 -> 0.203 s (4 A/B runs).
+  The rest of the step on PH5: building the Rocq terms 0.008 s,
+  `coq.typecheck` of the new goal 0.01 s, `refine.no_check` 0.01 s
+  (either can take 0.04 to 0.06 s more when a GC falls in it).
+
+Measured and not kept:
+
+- pending units as an option (None: full scan) instead of the flag:
+  PH5 0.165 -> 0.143 s, but PH4 and NatNum PH4 slower; the start order
+  of the units changed the dependencies, so the search itself changed.
+- a `let`-shared goal type in the reader: the unification of the goal
+  type 0.006 s against 0.06 to 0.09 s, but measured before the binary
+  numbers, which removed most of that cost; not tried again.
+- binary clauses apart (as CaDiCaL/Kissat: per literal the list of
+  (other literal, clause) of the 2-literal clauses, looked at first,
+  then the occurrence lists of the longer clauses; bench/r92/bn_defs.v,
+  unproved): PH4 0.019 -> 0.018 s, PH5 0.080 -> 0.080 s (3 runs each).
+  In the VM a binary clause costs two map lookups instead of one, and
+  the unit search is now a small part of the time.  Ordering the
+  occurrence lists with the binary clauses first: same figures.
+
+**Now (bb4e750c), whole tactic, tactic / Qed, seconds** (same run):
+
+| goal | itp | itauto (cyp92) | vitautog |
+|------|----:|------:|------:|
+| PH3 | 0.037 / 0.013 | 0.021 / 0.020 | 0.015 / 0.020 |
+| PH4 | 0.074 / 0.037 | 0.033 / 0.032 | 0.027 / 0.031 |
+| PH5 | 0.202 / 0.115 | 0.136 / 0.129 | 0.118 / 0.128 |
+
+The bare search on PH5 (0.081 s) is now below itauto's checker (its
+Qed, 0.129 s).  The tactic on PH5 is 1.5x itauto's: `itp_bool` 0.016 to
+0.05 s, `itp read` 0.11 s, the cast 0.09 s (phase5.v); on PH4 it is
+2.2x.  The Qed is below itauto's on PH5.

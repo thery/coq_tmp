@@ -1,35 +1,34 @@
-# Progress (2026-12-26, evening)
+# Progress (2026-12-26, late afternoon)
 
 ## State (branch itauto-mc)
 
 - Boolean layer wired into `itp` (c9d9ce02).
-- Binary tries on key bits, src/Trie.v (96f5f1fc); the number/map
-  interface NUM, src/Num.v, with `NatNum` (a4167f7d) and the
-  machine-integer instance `IntNum`, src/NumInt.v (559e52cb).
-- The solver is a functor `Make (N : NUM)` (1893e967); the tactic uses
+- Binary tries on key bits, src/Trie.v; the number/map interface NUM,
+  src/Num.v, with `NatNum` and the machine-integer instance `IntNum`,
+  src/NumInt.v (cleaned on main, e2a82c3e, merged).
+- The solver is a functor `Make (N : NUM)`; the tactic uses
   `Make IntNum`.  tests/Instances.v prints the axioms: `NatNum` closed,
   `IntNum` only the primitive-integer axioms (Uint63Axioms).
-- Literals compare with a direct equality (de816995).
-- Units in a map (0994c3aa); unit propagation through occurrence lists
-  and a queue of pending units (c724b1c3).
-- Faster reader in Tactic.v (6fb3952e): nodes numbered by a search tree
-  on Elpi data, goal given by `refine.no_check`.
+- Units in a map; unit propagation through occurrence lists, all the
+  clauses scanned only at the start (8e5e78fc).
+- `find_split`: one lazy pass (ab081ae7, a1177940), over the clauses
+  not yet satisfied (e9519cf6).
+- Reader: numbers in binary (1c175323), nodes in a string map
+  (bb4e750c).
 - `make test` passes; no Admitted in the files of _RocqProject.
-- Timings in TRIED.md: on PH3..PH5 the tactic is 2.7x to 5.6x slower
-  than itauto (it was 18x to 175x); two watched literals were measured
-  on a prototype and not kept (10 % slower on PH1..PH5).
+- Timings in TRIED.md: on PH5 the bare search takes 0.081 s (itauto's
+  checker 0.129 s); the whole tactic 0.20 s + Qed 0.115 s against
+  itauto 0.136 s + 0.129 s.
 
 ## Next
 
-1. The search: on PH5 it is about 3.5x slower than itauto's checker;
-   `find_split` still scans every clause at each decision.
-2. The reader: 0.44 s on PH5 (the `refine.no_check` step and the
-   building of the Rocq terms).
-3. The first run of the solver in a file costs about 0.1 s once (PH2).
+1. The tactic outside the search on PH5: `itp read` 0.11 s,
+   `itp_bool` 0.02 to 0.05 s.
+2. The first run of the solver in a file costs about 0.1 s once (PH2).
 
 ## Work files
 
-~/claudeExp/itauto-work: bench/ (run.sh, PH files, dump5.out, vm5.v,
-ph_itp5.v, phase5.v, wl_defs.v = the watched-literal prototype),
-base559/ (copy of 559e52cb, for the comparison of TRIED.md; can be
-deleted).
+~/claudeExp/itauto-work: bench/ (run.sh, ab.sh, PH files, dump5.out,
+vm5.v, ph_itp5.v, phase5.v, probe6.v, and the unproved prototypes
+wl_defs.v, dbl3_defs.v, sf_defs.v, bn_defs.v), baseH/ (copy of the last
+baseline; can be deleted).
