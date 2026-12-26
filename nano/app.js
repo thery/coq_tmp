@@ -143,14 +143,14 @@ function makeBox(div) {
   ta.spellcheck = false;
   const panel = h('div', { class: 'result' });
   const run = h('button', { class: 'run', type: 'button' }, 'Run');
-  const stop = h('button', { class: 'stop', type: 'button', disabled: '' }, 'Stop');
+  const stop = h('button', { class: 'stop', type: 'button', hidden: '' }, 'Stop');   // shown only while the query runs
   const go = async () => {
-    run.disabled = true; stop.disabled = false;
-    panel.replaceChildren(h('div', { class: 'mark wait' }, busy ? 'waiting for the query before…' : 'running…'));
+    run.disabled = true; stop.hidden = false;
+    panel.replaceChildren(h('div', { class: 'mark wait' }, busy ? 'waiting for the query before it' : 'running'));
     const r = await elpiRun(main, ta.value);
     showResult(panel, r);
     div.lastResult = r;   // read by test/browser.mjs
-    run.disabled = false; stop.disabled = true;
+    run.disabled = false; stop.hidden = true;
   };
   run.addEventListener('click', go);
   stop.addEventListener('click', stopCurrent);
@@ -162,98 +162,163 @@ function makeBox(div) {
 // -------------------------------------------------------------- galleries
 // A gallery shows one problem at a time, the current one, chosen in a
 // pull-down list of all of them (or with Previous and Next, disabled at the
-// ends). Above it, its place and name ("Example 12 / 58: p12"); then its
-// query, whole, with its Run button; once it has run, the values of its
-// variables (the answer), then the mark in words. Choosing a problem runs it
-// (a red one: only with its "Run anyway" button); a problem that has already
-// run shows its last result. Run all runs every problem but the red ones; the
-// entries of the list then start with their mark (✓ or ✗), and a summary is
-// shown. The address #ex/GALLERY/NAME shows a problem (it becomes the page's
-// address when the reader chooses one).
+// ends). Each entry of the list is the problem's number, name and formula
+// (the part that changes from one query to the next), in full: the list is
+// built here, its entries wrap (a <select> would cut a long formula). Above
+// the current problem, its place and name ("Example 12 / 58: p12"), then one
+// or two sentences (p.note: what the formula says, which steps the proof
+// uses, what to look at in the answer). Then the problem appears once: one
+// box with its query (it can be edited) and a Run button, and one answer
+// area. The answer area first shows the answer recorded when the page was
+// built (p.recorded, tools/gallery-notes.cjs), its mark saying "recorded";
+// Run replaces it with the answer computed here: the values of the variables
+// (but Formula, already in the list's entry), then the mark in words. What
+// all the problems share (the query's form, the kinds of answers, what
+// "recorded" means) is said once, in the page, above the galleries. A query
+// changed by the reader is run as it is,
+// without the comparison with the expected answer. Stop is shown only while
+// a query runs. Run all runs every problem but the red ones; the entries of
+// the list then start with their mark (✓ or ✗), and a summary is shown. The
+// address #ex/GALLERY/NAME shows a problem (it becomes the page's address
+// when the reader chooses one).
 const isRed = t => t.startsWith('>') || Number(t) > RED_NATIVE_S;
 const nativeText = t => t.startsWith('>') ? `no answer natively within ${t.slice(1)} s` : `${Number(t).toFixed(2)} s natively`;
+const secsText = ms => `${(ms / 1000).toFixed(2)} s`;
 function galleryQuery(p) { return `run "${p.name}" Formula Answer Connections`; }
 const galleries = new Map();   // gallery id -> choose(name): shows that problem
 function makeGallery(div, data) {
   const id = div.dataset.gallery, g = data[id], n = g.problems.length;
-  // per problem: red, its last result (null: not run), running, and its entry in the list
+  // per problem: red, its last live result (null: not run here), running, and its entry in the list
   const items = g.problems.map((p, i) => ({ p, i, red: isRed(p.native), result: null, running: false,
-    opt: h('option', { value: String(i), 'data-name': p.name }) }));
-  const sel = h('select', { class: 'gsel', 'aria-label': 'The problem shown' }, items.map(it => it.opt));
+    opt: h('li', { class: 'gopt', role: 'option', 'data-name': p.name, 'data-i': String(i) }) }));
+  const list = h('ul', { class: 'glistbox', role: 'listbox', 'aria-label': 'The problems of the gallery', hidden: '' }, items.map(it => it.opt));
+  const sel = h('button', { class: 'gsel', type: 'button', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', title: 'Choose a problem' });
   const prev = h('button', { class: 'stop gprev', type: 'button', 'aria-label': 'Previous problem' }, '‹ Previous');
   const next = h('button', { class: 'stop gnext', type: 'button', 'aria-label': 'Next problem' }, 'Next ›');
   const pos = h('div', { class: 'gpos' });
-  const code = h('code', {});
-  const run = h('button', { class: 'run small', type: 'button' });
+  const note = h('p', { class: 'gnote' });
+  const ta = h('textarea', { class: 'gta', 'aria-label': 'The query of the problem', spellcheck: 'false' });
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+  ta.rows = 1; ta.addEventListener('input', fit); addEventListener('resize', fit);
+  const run = h('button', { class: 'run', type: 'button' });
+  const stop = h('button', { class: 'stop', type: 'button', hidden: '', onclick: stopCurrent }, 'Stop');
   const exp = h('div', { class: 'gexp' });
   const res = h('div', { class: 'gres' });
-  const cur = h('div', { class: 'gitem' }, h('div', { class: 'gq' }, code, ' ', run), exp, res);
-  let at = 0;
-  // the entry of problem IT in the list: its mark (… while it runs), number, name; a red one its native time
+  const cur = h('div', { class: 'gitem' }, ta, h('div', { class: 'bar' }, run, stop), exp, res);
+  let at = 0, edited = null;   // edited: the run of a changed query, shown in the answer area
+  // the text of the entry of problem IT: its mark (running, ✓, ✗), number, name, formula; a red one its native time
+  const entry = it => {
+    const s = it.result?.state;
+    return `${it.running ? '(running) ' : s === 'correct' ? '✓ ' : s ? '✗ ' : ''}${it.i + 1}. ${it.p.name}: ${it.p.formula}` +
+      (it.red ? ` (${nativeText(it.p.native)})` : '');
+  };
   function label(it) {
     const s = it.result?.state;
     it.opt.dataset.state = it.running ? 'running' : s || '';
-    it.opt.className = (it.red ? 'red' : '') + (s === 'correct' ? ' pass' : s ? ' fail' : '');
-    it.opt.textContent = `${it.running ? '… ' : s === 'correct' ? '✓ ' : s ? '✗ ' : ''}${it.i + 1}. ${it.p.name}` +
-      (it.red ? ` (${nativeText(it.p.native)})` : '');
+    it.opt.className = 'gopt' + (it.red ? ' red' : '') + (s === 'correct' ? ' pass' : s ? ' fail' : '') + (it.i === at ? ' cur' : '');
+    it.opt.setAttribute('aria-selected', String(it.i === at));
+    it.opt.textContent = entry(it);
+    if (it.i === at) sel.textContent = entry(it);
   }
-  // the current problem: place and name, query, what is expected, its last result
+  const open = o => { list.hidden = !o; sel.setAttribute('aria-expanded', String(o)); if (o) items[at].opt.scrollIntoView({ block: 'nearest' }); };
+  // the answer of the gallery's query R (live or recorded) as nodes: the values, then the mark
+  function answerView(p, r, when) {
+    const t = `(${secsText(r.ms)}${when})`;
+    if (r.stopped) return [h('div', { class: 'mark stop' }, r.stopped === 'guard'
+      ? `stopped by the page's time guard after ${(r.ms / 1000).toFixed(0)} s (no answer)` : 'stopped')];
+    if (r.ok) return [showBindings(r.bindings.filter(([x]) => x !== 'Formula')), r.verdict === 'correct'
+      ? h('div', { class: 'mark good' }, `✓ succeeds, the answer is correct  ${t}`)
+      : h('div', { class: 'mark bad' }, `✗ wrong answer, expected ${p.expect === 'valid' ? 'proved' : 'no proof'}  ${t}`)];
+    return [h('div', { class: 'mark bad' }, `✗ fails  ${t}`), ...(r.msg ? [h('pre', { class: 'msg' }, r.msg)] : [])];
+  }
+  // the answer area of the current problem: running, the live answer, or the recorded one
+  function answer() {
+    const it = items[at], { p } = it;
+    if (it.running || edited?.running) return [h('div', { class: 'mark wait' }, busy ? 'waiting for the query before it' : 'running')];
+    if (edited) { const e = h('div'); showResult(e, { ...edited.r, bindings: edited.r.bindings.filter(([x]) => x !== 'Draw') }); return [h('div', { class: 'grec' }, 'Your query, run in your browser (not compared with the expected answer):'), ...e.childNodes]; }
+    if (it.result) return it.result.view;
+    if (p.recorded) return answerView(p, p.recorded, ', recorded');
+    return [h('div', { class: 'grec' }, `No recorded answer: ${nativeText(p.native)}.`)];
+  }
+  // the current problem: place and name, note, query, what is expected, its answer
   function show() {
     const it = items[at], { p, red } = it;
-    sel.value = String(at); prev.disabled = at === 0; next.disabled = at === n - 1;
+    items.forEach(label);
+    prev.disabled = at === 0; next.disabled = at === n - 1;
     sel.classList.toggle('red', red);
     pos.textContent = `Example ${at + 1} / ${n}: ${p.name}`;
+    note.textContent = p.note;
     cur.className = 'gitem' + (red ? ' red' : ''); cur.dataset.name = p.name;
     cur.dataset.state = it.running ? 'running' : it.result?.state || '';
-    code.textContent = galleryQuery(p);
-    run.textContent = red ? 'Run anyway' : 'Run'; run.disabled = it.running;
-    exp.textContent = `expected: ${p.expect === 'valid' ? 'proved' : 'no proof'}` + (red ? ` · ${nativeText(p.native)}: not in Run all` : '');
-    res.replaceChildren(...(it.running ? [h('div', { class: 'mark wait' }, busy ? 'waiting for the query before…' : 'running…')] : it.result ? it.result.view : []));
+    const running = it.running || !!edited?.running;
+    run.textContent = red ? 'Run anyway' : 'Run'; run.disabled = running; stop.hidden = !running;
+    exp.textContent = red ? `expected: ${p.expect === 'valid' ? 'proved' : 'no proof'} · ${nativeText(p.native)}: not in Run all` : '';
+    exp.hidden = !red;
+    res.replaceChildren(...answer());
   }
-  // runs problem IT (queued after the query in progress, if any); returns its state
+  // runs problem IT's gallery query (queued after the query in progress, if any); returns its state
   async function go(it) {
     if (it.running) return null;
-    it.running = true; label(it); if (it.i === at) show();
+    it.running = true; if (it.i === at) edited = null;
+    label(it); if (it.i === at) show();
     const { p } = it;
     const r = await elpiRun(g.main, `${galleryQuery(p)}, judge "${p.name}" Answer`, it.red ? RED_GUARD_S : GUARD_S);
-    const t = `(${(r.ms / 1000).toFixed(2)} s)`, view = [];
-    if (r.stopped) view.push(h('div', { class: 'mark stop' }, r.stopped === 'guard'
-      ? `stopped by the page's time guard after ${(r.ms / 1000).toFixed(0)} s (no answer)` : 'stopped'));
-    else if (r.ok) view.push(showBindings(r.bindings), r.verdict === 'correct'
-      ? h('div', { class: 'mark good' }, `✓ succeeds, the answer is correct  ${t}`)
-      : h('div', { class: 'mark bad' }, `✗ wrong answer, expected ${p.expect === 'valid' ? 'proved' : 'no proof'}  ${t}`));
-    else { view.push(h('div', { class: 'mark bad' }, `✗ fails  ${t}`)); if (r.msg) view.push(h('pre', { class: 'msg' }, r.msg)); }
     const state = r.stopped ? 'stopped' : r.ok && r.verdict === 'correct' ? 'correct' : 'wrong';
-    it.result = { state, view };
+    it.result = { state, view: answerView(p, r, ', in your browser') };
     it.running = false; label(it); if (it.i === at) show();
     return state;
   }
-  run.addEventListener('click', () => go(items[at]));
-  // shows problem I and runs it if it has not run yet (not a red one)
+  // Run: the gallery's query as shown, or the query as the reader changed it
+  run.addEventListener('click', async () => {
+    const it = items[at], q = ta.value.trim().replace(/\.$/, '');
+    if (q === galleryQuery(it.p)) return go(it);
+    const e = edited = { running: true };
+    show();
+    e.r = await elpiRun(g.main, q, it.red ? RED_GUARD_S : GUARD_S);
+    e.running = false;
+    if (edited === e) show();
+  });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run.click(); } });
+  // shows problem I: its query in the box, its answer (live if it ran here, else recorded)
   function choose(i) {
-    at = i; show();
-    const it = items[i];
-    if (!it.result && !it.running && !it.red) go(it);
+    at = i; edited = null;
+    ta.value = galleryQuery(items[i].p); requestAnimationFrame(fit);
+    show();
   }
   const pick = i => { choose(i); history.replaceState(history.state, '', `#ex/${id}/${encodeURIComponent(items[i].p.name)}`); };
-  sel.addEventListener('change', () => pick(Number(sel.value)));
+  // the list: opened and closed by its button (Escape or a click elsewhere closes it);
+  // a click on an entry shows that problem; the arrow keys on the button go to the previous or next one
+  sel.addEventListener('click', () => open(list.hidden));
+  list.addEventListener('click', e => { const o = e.target.closest('.gopt'); if (o) { open(false); pick(Number(o.dataset.i)); sel.focus(); } });
+  sel.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' && at < n - 1) { e.preventDefault(); pick(at + 1); }
+    else if (e.key === 'ArrowUp' && at > 0) { e.preventDefault(); pick(at - 1); }
+    else if (e.key === 'Escape') open(false);
+  });
+  document.addEventListener('click', e => { if (!list.hidden && !div.contains(e.target)) open(false); });
   prev.addEventListener('click', () => at > 0 && pick(at - 1));
   next.addEventListener('click', () => at < n - 1 && pick(at + 1));
-  items.forEach(label);
-  show();   // the first problem, not run until the reader asks
+  choose(0);
   galleries.set(id, name => { const i = items.findIndex(it => it.p.name === name); if (i >= 0) choose(i); return i >= 0; });
   const summary = h('span', { class: 'gsum' });
   const all = h('button', { class: 'run', type: 'button' }, 'Run all');
+  const stopAll = h('button', { class: 'stop', type: 'button', hidden: '' }, 'Stop');
+  let stopping = false;
+  stopAll.addEventListener('click', () => { stopping = true; stopCurrent(); });
   all.addEventListener('click', async () => {
-    all.disabled = true;
+    all.disabled = true; stopAll.hidden = false; stopping = false;
     const todo = items.filter(i => !i.red);
     let ok = 0, k = 0;
-    for (const it of todo) { if ((await go(it)) === 'correct') ok++; k++; summary.textContent = `${ok} of ${k} correct (${todo.length} run, ${n - todo.length} red left out)`; }
-    all.disabled = false;
+    for (const it of todo) {
+      if (stopping) break;
+      if ((await go(it)) === 'correct') ok++;
+      k++; summary.textContent = `${ok} of ${k} correct (${todo.length} to run, ${n - todo.length} red left out)`;
+    }
+    all.disabled = false; stopAll.hidden = true;
     div.dataset.done = 'yes';
   });
-  div.append(h('div', { class: 'bar' }, h('span', { class: 'file' }, g.main), all, h('button', { class: 'stop', type: 'button', onclick: stopCurrent }, 'Stop'), summary),
-    h('div', { class: 'gpick' }, prev, sel, next), h('div', { class: 'gcur' }, pos, cur));
+  div.append(h('div', { class: 'bar' }, h('span', { class: 'file' }, `${g.main}, ${n} problems`), all, stopAll, summary),
+    h('div', { class: 'gpick' }, prev, sel, next), list, h('div', { class: 'gcur' }, pos, note, cur));
   div.runAll = () => all.click();
 }
 

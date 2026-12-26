@@ -20,7 +20,7 @@
     Prolog to λProlog and run here by Elpi, in your browser. Each proof they find is a
     certificate that Rocq checks. This page explains the calculus through the code,
     and lets you run it.</p>
-    <div class="elpi-status" data-kind="busy">Starting Elpi…</div>
+    <div class="elpi-status" data-kind="busy">Starting Elpi</div>
   </div>
 </header>
 
@@ -60,7 +60,7 @@ turn matrices and certificates into readable text are the page's own
 are not part of the provers. Each query is stopped by the page if it runs for more
 than 60 seconds (10 minutes for the examples marked red); the provers themselves
 have no time limit. Edit a query and press <b>Run</b> (or Ctrl+Enter).</p>
-<div class="elpi-status" data-kind="busy">Starting Elpi…</div>
+<div class="elpi-status" data-kind="busy">Starting Elpi</div>
 </section>
 
 <!-- ============================================================= MATRIX -->
@@ -158,7 +158,7 @@ arc, numbered in the order of the proof. Under the matrix, the same proof as a
 <dfn>connection tableau</dfn>: each extension hangs the clause it enters under its
 literal, and <code>✕ n</code> marks a branch closed by the connection n.</p>
 <p>Formulas are written with <code>and</code>, <code>or</code>, <code>imp</code>,
-<code>iff</code>, <code>neg</code>, <code>all x\ …</code>, <code>ex x\ …</code>; the
+<code>iff</code>, <code>neg</code>, <code>all x\ A</code>, <code>ex x\ A</code> (A a formula that may use x); the
 atoms <code>p</code>, <code>q</code>, <code>r</code>, <code>s</code> are those of the
 test file <code>problems.elpi</code>. Each box can be edited and run again; an
 invalid formula, such as <code>imp p q</code>, gives <code>no proof</code>.</p>
@@ -256,7 +256,7 @@ on the path, on the clause <code>[¬q, p]</code>:</p>
 
 <h3>The path limit: iterative deepening</h3>
 <p>The search may go on forever in first-order logic, where clauses are copied. So it
-bounds the length of the active path: 1, then 2, 3… At the limit, an extension into
+bounds the length of the active path: 1, then 2, then 3, and so on. At the limit, an extension into
 a clause with variables is refused, and a flag records it: only then is a larger limit
 worth trying. The box runs one round of the search at each limit, with nano's own
 rules, on Pelletier's problem 19:</p>
@@ -334,8 +334,8 @@ equation can be solved: the connection is allowed (the step shows the solved
 equation; an <code>_</code> is a variable left free).</p>
 <div class="runner" data-main="demo-nanoi.elpi" data-auto data-focus="ext" data-expect="Answer = proved"><textarea>F = neg (neg (or p (neg p))), proof F Answer Proof, draw F Draw</textarea></div>
 <pre class="code" data-src="elpi/nanoi-core.elpi:470-472"></pre>
-<p><code>check</code> only tests that the equation has a solution (<code>not (not
-…)</code> undoes the bindings), as Otten's <code>\+ \+ prefix_unify</code>. It is called by
+<p><code>check</code> only tests that the equation has a solution (<code>not (not G)</code>,
+with G the unification, undoes the bindings), as Otten's <code>\+ \+ prefix_unify</code>. It is called by
 the reduction and the extension of nanoi, which are nano's with prefixes added:</p>
 <pre class="code" data-src="elpi/nanoi.elpi:88-97"></pre>
 <p>In the extension, the candidate literal is first copied alone (<code>fresh H Ws</code>,
@@ -396,24 +396,37 @@ solved: [a1 _ a5] · [_] = [a1 _ a5 _]).</p></details>
 <!-- ============================================================ GALLERIES -->
 <section id="galleries">
 <h2>4. Galleries</h2>
-<p>Each gallery shows one problem of the provers' test files at a time: choose it in
-the list (or with <b>Previous</b> and <b>Next</b>); the label above it, "Example 3 / 58:
-p03", says which one it is among all of them. Its query is shown, then, once it has run
-(at once when you choose it, or with its <b>Run</b> button), its answer and its
-mark: the query <code>run NAME Formula Answer Connections</code> gives the formula,
-<code>proved</code> or <code>no proof</code>, and the number of connections of the
-proof; then, outside what is shown, the page compares the answer with the one the
-test file expects (<code>valid</code>: proved; <code>invalid</code>: no proof). The native
-times are those of the same query with the Elpi command line (Elpi 4.1.1), one run,
-in <code>assets/native-times-*.txt</code>; a problem over 5 s natively is red (in the list too, with its time) and left
-out of <b>Run all</b>: choose it, then <b>Run anyway</b> if you wish. <b>Run all</b> marks each problem of the list with ✓ or ✗.</p>
+<p>Each gallery shows one problem of the provers' test files at a time. Choose it in
+the list, which gives each problem's name and formula, or with <b>Previous</b> and
+<b>Next</b>. The label "Example 3 / 58: p03" says which one it is among all of them;
+under it, a sentence or two say what the formula means, which steps the proof uses and
+what to look at in the answer.</p>
+<p>Every problem has the same query, <code>run NAME Formula Answer Connections</code>:
+Formula is the formula as text (the one in the list, so it is not repeated under the
+answer), Answer is <code>proved</code> or <code>no proof</code>, and Connections the
+number of connections of the proof: its extensions and reductions (0 without a proof;
+the sentence under each problem says which steps its proof uses). Then, outside what is shown,
+the page compares the answer with the one the test file expects (<code>valid</code>:
+proved; <code>invalid</code>: no proof) and writes the mark: <i>✓ succeeds, the answer
+is correct</i>, or what went wrong.</p>
+<p>Before you run anything, the answer shown is the <b>recorded</b> one: computed when
+the page was built, with the same Elpi in WebAssembly, under Node, on the build
+machine; its mark says "recorded" and gives that time. <b>Run</b> computes the answer
+again in your browser and shows it instead, with its time. You can change the query
+and run it; a changed query is not compared with the expected answer. <b>Run all</b>
+runs every problem in your browser and marks each one in the list with ✓ or ✗.</p>
+<p>The native times are those of the same query with the Elpi command line (Elpi 4.1.1),
+one run, in <code>assets/native-times-*.txt</code>. A problem over 5 s natively is red,
+in the list too, with its time; it has no recorded answer and <b>Run all</b> leaves it
+out: choose it, then <b>Run anyway</b> if you wish.</p>
 
 <h3>nano: Pelletier's problems and invalid formulas</h3>
 <p>Problems 1-46 of Pelletier's <i>Seventy-five problems for testing automatic theorem
 provers</i> (JAR 1986) and 12 invalid formulas, the file <code>problems.elpi</code> of
 nano. Problem 38 is not proved by nano within a budget of 3·10<sup>7</sup> steps (2,814 s;
 a step is a literal the prover tries to close), nor by nanoCoP 2.0 within 60 s with any
-of its settings (<code>meson/nano/README.md</code>).</p>
+of its settings (<code>meson/nano/README.md</code>). In the list, pNN is Pelletier's problem NN;
+x01-x12 are not valid, so the expected answer is no proof.</p>
 <div class="gallery" data-gallery="nano" data-main="demo-nano.elpi" data-from="problems.elpi" data-prover="nano"></div>
 
 <h3>nano: a few TPTP problems</h3>
@@ -425,7 +438,9 @@ nano's first setting in the project's run (<code>nanobench/results/fof64-sample-
 <p>The 46 problems of <code>problems-i.elpi</code>: 18 propositional theorems (i01-i18),
 11 formulas valid classically but not intuitionistically or not valid at all
 (c01-c09, x01, x02), 10 first-order theorems (f01-f10) and 7 first-order formulas that
-are not intuitionistic theorems (d01-d07).</p>
+are not intuitionistic theorems (d01-d07). For a formula that is not an intuitionistic
+theorem, the expected answer is no proof: none with paths up to 12 extensions long
+(section 3).</p>
 <div class="gallery" data-gallery="nanoi" data-main="demo-nanoi.elpi" data-from="problems-i.elpi" data-prover="nanoi"></div>
 
 <h3>nanoi: a few ILTP problems</h3>
