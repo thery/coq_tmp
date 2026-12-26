@@ -52,7 +52,10 @@ Newest first. Each figure names the set it was measured on.
   7.21 7.06 7.27 -> 6.80 6.53 6.68 s. The 7 problems below give
   byte-identical outputs with nanoi and nanoi_kripke; the 14 files make
   rebuilds from the Elpi bundles (MesonNano*, 11 test files) give the same
-  output.
+  output. The 153 ILTP first-order problems, 4beffb67 then the change, one
+  run each, CPU 6: nanoi 153/153 both, all closed, sum 316.3 -> 314.0 s;
+  nanoi_kripke 153/153 both, the same axioms, sum 471.4 -> 469.2 s; no
+  problem over 1 s moved by more than 15 %.
 - **The rest of prep2's slowdown, in the reification.** Timers in the
   solve of d3647d13 (before prep2) and cbce80a6 (after), same runs: nanoi's
   search unchanged (2.91-3.56 s both), rq-rf +0.24 to +0.41 s (AGT002+2
