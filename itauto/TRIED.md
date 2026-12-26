@@ -47,8 +47,11 @@ time goes into the search.
    Formula.v find_split: `select_in_wmap true` before `false`).  Copy of
    Solver.v under ~/claudeExp (find_split_sound admitted there), bare
    `vm_compute` of `solve` on the PH3 and PH4 tables:
-   PH3 2.3 s -> 0.96 s, PH4 over 9 min -> 20 s.  To do in src/Solver.v
-   with its proof once the cleaning is merged.
+   PH3 2.3 s -> 0.96 s, PH4 over 9 min -> 20 s.  With its proof
+   (`find_split_sound`, `solve_sound` still closed): PH3 0.96 s, PH4
+   20.2 s; a first proved form that scanned the clauses twice (`has`,
+   then `find`) took 1.30 s and 27.7 s.  Ready as commit 6354f392 on the
+   branch itauto-findsplit, to apply after the cleaning merge.
 
 ## The Elpi scout (scout/Scout.v)
 
@@ -59,3 +62,12 @@ of `solve`.  The scout is faster than the VM run on this set (Elpi
 integers against unary `nat` in the VM), so it would not be the
 bottleneck: with a scout, a valid goal would cost the scout at tactic
 time and one VM run at Qed (itauto's design).
+
+## Boolean sub-language (src/BoolForm.v, src/bool.elpi, tactic itpb)
+
+The reader adds, for each operator met in the goal (`&&`, `||`, `==>`,
+`negb`, `if`, `true`, `false`, equalities on bool), its defining facts
+as one hypothesis, each fact a proved lemma; the solver is unchanged
+(bool atoms are decidable atoms).  The bool goals of itauto's
+test-suite that `itp` failed on are proved (tests/Bool.v).  It uses no
+number, so it does not depend on the number/set interface.
