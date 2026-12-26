@@ -1,0 +1,116 @@
+% draw.elpi: the data of the page's drawings, as JSON text (not part of the
+% search).  The page draws them with draw.js.
+%   draw-table F Draw    the table of F: its nodes and the nodes they point to
+%   draw-clauses F Draw  the clauses of F, grouped by the literal they come from
+%   draw-search F Draw   the search on F, as a tree
+accumulate itauto.
+
+pred jstr i:string, o:string.
+jstr S J :- rex.replace "\\\\" "\\\\\\\\" S S1, rex.replace "\"" "\\\\\"" S1 S2, J is "\"" ^ S2 ^ "\"".
+
+pred jlist i:list string, o:string.
+jlist L J :- std.string.concat "," L S, J is "[" ^ S ^ "]".
+
+pred jstrs i:list string, o:string.
+jstrs L J :- std.map L jstr L1, jlist L1 J.
+
+% ------------------------------------------------------------ the table
+
+pred kids i:node, o:list int.
+kids (nand L) L :- !.
+kids (nor L) L :- !.
+kids (nimp L R) K :- !, std.append L [R] K.
+kids _ [].
+
+pred kind-of i:node, o:string.
+kind-of nff "false".
+kind-of (nat _) "atom".
+kind-of (nb _) "bool".
+kind-of (nand _) "and".
+kind-of (nor _) "or".
+kind-of (nimp _ _) "imp".
+
+pred draw-table i:form, o:string.
+draw-table F Draw :-
+  read F Ns G, table 0 Ns [] Tab, Tab => (
+    std.map {std.iota {std.length Ns}} (i\j\ sigma N S K Ks KS JK JS SF JF D\ nodeof i N, show-node i S,
+      kind-of N K, kids N Ks, std.map Ks (x\y\ y is int_to_string x) KS, jlist KS JK,
+      jstr S JS, full 0 i SF, jstr SF JF, if (dfl i) (D = "true") (D = "false"),
+      j is "{\"id\":" ^ int_to_string i ^ ",\"kind\":\"" ^ K ^ "\",\"text\":" ^ JS ^
+           ",\"formula\":" ^ JF ^ ",\"kids\":" ^ JK ^ ",\"dec\":" ^ D ^ "}") Js,
+    jlist Js JN,
+    Draw is "{\"goal\":" ^ int_to_string G ^ ",\"nodes\":" ^ JN ^ "}").
+
+% ------------------------------------------------------------ the clauses
+
+% [draw-clauses F Draw]: the literals in the order clausify meets them, each
+% with its clauses (Solver.v, expand), and the implications set aside.
+pred draw-clauses i:form, o:string.
+draw-clauses F Draw :-
+  read F Ns G, table 0 Ns [] Tab, Tab => (
+    intro-lits G Hs G1,
+    if (G1 = some Rg) (std.append Hs [neg' Rg] Todo) (Todo = Hs),
+    if (G1 = none) (Cl = tt) (Cl = ff),
+    walk Cl Todo [] Groups,
+    std.map Hs show-lit SHs, jstrs SHs JH, show-goal G1 SG, jstr SG JG,
+    jlist Groups JGr,
+    Draw is "{\"hyps\":" ^ JH ^ ",\"goal\":" ^ JG ^ ",\"groups\":" ^ JGr ^ "}").
+
+% [walk Cl Todo Seen Groups]: as clausify, without the fuel (the formulas of
+% the page are small), one group per literal that gives clauses.
+pred walk i:bool, i:list lit, i:list lit, o:list string.
+walk _ [] _ [].
+walk Cl [L|T] S Gs :- std.mem! S L, !, walk Cl T S Gs.
+walk Cl [L|T] S Gs :- expand Cl L Cs Ks IsA, std.append Ks T T1,
+  walk Cl T1 [L|S] Gs1,
+  if (Cs = [], IsA = ff) (Gs = Gs1)
+    (lvar L V, nref V SV, if (L = pos _) (Role = "use") (Role = "prove"),
+     std.map Cs show-clause SCs, jstrs SCs JC, jstr SV JV,
+     if (IsA = tt) (A = "true") (A = "false"),
+     G is "{\"node\":" ^ JV ^ ",\"role\":\"" ^ Role ^ "\",\"clauses\":" ^ JC ^ ",\"aside\":" ^ A ^ "}",
+     Gs = [G|Gs1]).
+
+% ------------------------------------------------------------ the search
+
+% A tree node: kind, lines of text, children.
+pred jnode i:string, i:list string, i:list string, o:string.
+jnode K Ls Kids J :- jstrs Ls JL, jlist Kids JK,
+  J is "{\"kind\":\"" ^ K ^ "\",\"lines\":" ^ JL ^ ",\"kids\":" ^ JK ^ "}".
+
+pred draw-search i:form, o:string.
+draw-search F Draw :-
+  read F Ns G, table 0 Ns [] Tab, Tab => (
+    run-search Ns G Hs G1 _ _ R T,
+    std.map Hs show-lit SHs, show-goal G1 SG, show-res R SR,
+    tree T Kid, jnode "start" ["start", {calc ("units " ^ {std.string.concat ", " SHs})}, {calc ("goal " ^ SG)}] [Kid] J,
+    Draw is "{\"result\":\"" ^ SR ^ "\",\"tree\":" ^ J ^ "}").
+
+% [tree T J]: the chain of steps T; consecutive units make one box.
+pred tree i:list step, o:string.
+tree [] J :- jnode "end" [] [] J.
+tree [s-unit L _ _|T] J :- !, units T [L] Ls Rest, std.map {std.rev Ls} show-lit SLs,
+  std.map SLs (s\t\ t is "unit " ^ s) Lines,
+  if (Rest = []) (Kids = []) (tree Rest K, Kids = [K]), jnode "units" Lines Kids J.
+tree [s-closed (goal-unit I) _|_] J :- !, nref I S, jnode "closed" [{calc ("✓ goal " ^ S)}] [] J.
+tree [s-closed (clash L) _|_] J :- !, show-lit L S, show-lit {negl L} S1,
+  jnode "closed" [{calc ("✓ " ^ S ^ " and " ^ S1)}, "clash"] [] J.
+tree [s-refuted C _|_] J :- !, show-clause C S, jnode "closed" ["✓ clause false:", S] [] J.
+tree [s-split C _ Bs|_] J :- !, std.map C show-lit SCs, std.string.concat " | " SCs SC,
+  std.map Bs branch Ks, jnode "split" [{calc ("split " ^ SC)}] Ks J.
+tree [s-arrow I Hs G T R|Rest] J :- !, nref I SI, std.map Hs show-lit SHs, show-goal G SG,
+  show-res R SR, tree T Sub,
+  jnode "sub" ["sub-search", {calc ("units " ^ {std.string.concat ", " SHs})}, {calc ("goal " ^ SG)}] [Sub] JS,
+  if (Rest = []) (Kids = [JS]) (tree Rest K, Kids = [JS, K]),
+  jnode "arrow" [{calc ("try " ^ SI)}, {calc ("→ " ^ SR)}] Kids J.
+tree [s-stuck _|_] J :- !, jnode "stuck" ["✗ stuck"] [] J.
+tree [s-fuel|_] J :- jnode "stuck" ["✗ out of fuel"] [] J.
+
+pred units i:list step, i:list lit, o:list lit, o:list step.
+units [s-unit L _ _|T] Acc Ls R :- !, units T [L|Acc] Ls R.
+units T Acc Acc T.
+
+pred branch i:branch, o:string.
+branch (br L T R) J :- show-lit L S, tree T K, show-res R SR,
+  jnode "branch" [{calc ("case " ^ S)}] [K] J0, J = J0, SR = SR.
+branch (skipped C) J :- std.map C show-lit SCs, std.string.concat ", " SCs SC,
+  jnode "skipped" [{calc ("case " ^ SC)}, "skipped"] [] J.

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A SAT solver Rocq can trust: itauto revisited in mathcomp</title>
+<meta name="description" content="An intuitionistic SAT solver for Rocq, proved sound in mathcomp style, after Besson's itauto: how it reads a formula, splits cases, backjumps, and why its answer is a proof. Its search runs in your browser, in Elpi.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23285e61%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22serif%22%3E%E2%8A%A2%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="kicker">SAT solving · intuitionistic logic · Rocq · Elpi</div>
+    <h1>A SAT solver Rocq can trust</h1>
+    <p class="lead">itauto is Frédéric Besson's SAT solver for Rocq (ITP 2021). This page
+    shows a new version of it, written in mathcomp style: <b>itauto-mc</b>. Its search is a
+    Rocq function, proved sound, so when it says "proved", Rocq gets a proof. Below, you can
+    watch the same search at work in your browser: units, case splits, skipped branches.</p>
+    <div class="elpi-status" data-kind="busy">Starting Elpi</div>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#about">About this page</a></li>
+    <li><a href="#logic">1. True in every row, yet not provable</a></li>
+    <li><a href="#table">2. A formula as a numbered table</a></li>
+    <li><a href="#clauses">3. Clauses, read the itauto way</a></li>
+    <li><a href="#search">4. The search</a></li>
+    <li><a href="#backjump">5. Backjumping</a></li>
+    <li><a href="#theory">6. When logic is not enough</a></li>
+    <li><a href="#gallery">7. Try it</a></li>
+    <li><a href="#trust">8. Why "proved" is a proof</a></li>
+    <li><a href="#proof">9. The proof, in mathcomp style</a></li>
+    <li><a href="#sources">Sources</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ============================================================== ABOUT -->
+<section id="about">
+<h2>About this page</h2>
+<p>A SAT solver answers one question: does this propositional formula hold? itauto answers
+it inside the proof assistant Rocq, for <i>intuitionistic</i> logic, the logic of Rocq's
+<code>Prop</code>. itauto-mc is a new version of itauto written in the style of the
+mathcomp library: formulas as a table, plain lists, boolean tests with their
+<code>reflect</code> lemmas, short ssreflect proofs, and no axiom.</p>
+<p><b>What runs here.</b> The boxes run the search of itauto-mc written again in
+<b>Elpi</b> (a dialect of λProlog), with Elpi 4.1.3 compiled to WebAssembly (or JavaScript
+when WebAssembly is not available). It is the same search as the Rocq function
+<code>solve</code>, step for step, but it is a copy: <b>Rocq does not check what runs in
+this page</b>. Section 8 says what Rocq checks when the real tactic runs.</p>
+<p><b>How to use the boxes.</b> Nothing runs until you press <b>Run</b> (or Ctrl+Enter). A
+query can be changed and run again. The page stops a query after 60 seconds.</p>
+<div class="elpi-status" data-kind="busy">Starting Elpi</div>
+</section>
+
+<!-- ============================================================== LOGIC -->
+<section id="logic">
+<h2>1. True in every row, yet not provable</h2>
+<p>A classical SAT solver looks for a <i>counter-example</i>: a way to make each atom true
+or false so that the formula is false. If there is none, the formula holds. Here is
+<dfn>Peirce's law</dfn>, ((a → b) → a) → a, in a truth table:</p>
+<figure class="fig truth">
+<table class="truth">
+<thead><tr><th>a</th><th>b</th><th>a → b</th><th>(a → b) → a</th><th>((a → b) → a) → a</th></tr></thead>
+<tbody>
+<tr><td>true</td><td>true</td><td>true</td><td>true</td><td class="ok">true</td></tr>
+<tr><td>true</td><td>false</td><td>false</td><td>true</td><td class="ok">true</td></tr>
+<tr><td>false</td><td>true</td><td>true</td><td>false</td><td class="ok">true</td></tr>
+<tr><td>false</td><td>false</td><td>true</td><td>false</td><td class="ok">true</td></tr>
+</tbody></table>
+<figcaption>No row makes Peirce's law false: classically, it is a tautology.</figcaption>
+</figure>
+<p>But Rocq's <code>Prop</code> is <i>intuitionistic</i>: a proof must build what it claims.
+To prove <code>a</code>, you need a way to get <code>a</code>. Peirce's law gives you
+(a → b) → a, which asks for a proof of a → b first, and nothing gives you one. So there is no
+intuitionistic proof. Three things change the game:</p>
+<div class="cards">
+  <div class="card"><span class="ico">∨</span><b>Excluded middle on a</b>
+    With a ∨ ¬a as a hypothesis, take the two cases. If a, done. If ¬a, then a → b holds
+    (from a, anything follows), so (a → b) → a gives a.
+    <span class="ex">(p ∨ ¬p) → ((p → q) → p) → p is provable.</span></div>
+  <div class="card"><span class="ico">𝔹</span><b>A boolean atom</b>
+    In mathcomp, a <code>bool</code> is true or false, and <code>b || ~~ b</code> is a theorem.
+    An atom that is a boolean is <dfn>decidable</dfn>: the solver may take cases on it.
+    <span class="ex">((x → q) → x) → x is provable when x is a boolean.</span></div>
+  <div class="card"><span class="ico">⊥</span><b>A goal that is ⊥</b>
+    When the goal is False, any case split is fine: proving ⊥ from a ∨ ¬a is the same as
+    proving it without. So in that case the solver reasons classically.
+    <span class="ex">¬¬(a ∨ ¬a) is provable.</span></div>
+  <div class="card"><span class="ico">⊢</span><b>An intuitionistic SAT solver</b>
+    It follows the steps of a classical SAT solver (units, case splits, backjumping), but
+    only splits cases where intuitionistic logic allows it, and keeps some implications
+    aside to prove them by a separate search.
+    <span class="ex">That is itauto, and this page.</span></div>
+</div>
+<p>How to write a formula in the boxes of this page (Elpi terms):</p>
+<div class="cards">
+  <div class="card"><span class="ico">a</span><b>Atoms</b>
+    The letters <code>a b c d e l m n o p q r s x y</code>; <code>atom "x = 0"</code> for an
+    atom with a longer name. The search knows nothing about what an atom says.
+    <span class="ex"><code>atom "x ≥ 0"</code></span></div>
+  <div class="card"><span class="ico">→</span><b>Connectives</b>
+    <code>imp A B</code> is A → B, <code>and A B</code> is A ∧ B, <code>or A B</code> is
+    A ∨ B, <code>neg A</code> is ¬A, read as A → ⊥.
+    <span class="ex"><code>imp (and a b) (or b a)</code> is a ∧ b → b ∨ a</span></div>
+  <div class="card"><span class="ico">⊤</span><b>True and False</b>
+    <code>top</code> is ⊤ and <code>bot</code> is ⊥.
+    <span class="ex"><code>imp (neg a) (imp a bot)</code> is ¬a → a → ⊥</span></div>
+  <div class="card"><span class="ico">𝔹</span><b>Booleans</b>
+    <code>bool x</code> is the atom x, known to be a boolean, so decidable.
+    <span class="ex"><code>or (bool x) (neg (bool x))</code> is provable</span></div>
+</div>
+</section>
+
+<!-- ============================================================== TABLE -->
+<section id="table">
+<h2>2. A formula as a numbered table</h2>
+<p>The solver does not work on the formula as a tree. It first cuts it into a
+<dfn>table</dfn> of <dfn>nodes</dfn>, numbered from 0. Each node is an atom, ⊥, or a
+connective whose parts are <i>earlier</i> nodes, given by their numbers. The formula is the
+last node. A part that appears twice is one node, used twice: here <code>a</code> appears
+twice in the formula but is the single node #0.</p>
+<div class="fig-slot" data-fig="draw-table (imp (imp a (and b c)) (or b (imp a c))) Draw"></div>
+<p class="figcap">The table of (a → b ∧ c) → b ∨ (a → c), the small example of the paper. An
+arrow goes from a node to its parts. Nodes are n-ary: a → b → c is one node with two
+premises, and a ∧ b ∧ c one node with three parts.</p>
+<p>Why a table? In Rocq, the meaning of the table is computed node by node, from the
+meanings of the earlier nodes. Nothing has to be checked about the numbers: if the reader
+of the formula shares less than it could, the solver is only slower, never wrong. itauto
+used trees with unique numbers instead (hash-consing), and had to check them.</p>
+<p class="nudge">Running it shows the table of a formula; change the formula to see others.</p>
+<div class="runner" data-main="itauto.elpi" data-expect="#7  #4 → #6"><textarea>nodes (imp (imp a (and b c)) (or b (imp a c))) Table</textarea></div>
+</section>
+
+<!-- ============================================================== CLAUSES -->
+<section id="clauses">
+<h2>3. Clauses, read the itauto way</h2>
+<p>A SAT solver works on <dfn>clauses</dfn>: lists of <dfn>literals</dfn>. A literal is a
+node, positive ("it holds") or negative ("it does not hold"). itauto reads a clause in a way
+that makes sense intuitionistically: <b>the negative literals are premises, the positive ones
+a disjunction</b>. The clause [¬a, ¬b, c, d] means <code>a → b → c ∨ d</code>.</p>
+<p>First, the <dfn>introduction rule</dfn>: a goal H1 → H2 → G gives the hypotheses H1 and H2
+and the goal G (and so on for more premises). If G is decidable, ¬G becomes a hypothesis and the goal becomes ⊥.
+Then each node gives clauses, in one of two ways: when it is <i>used</i> (a hypothesis, or
+a part of one) or when it is <i>to be proved</i>.</p>
+<div class="cards">
+  <div class="card"><span class="ico">∧</span><b>Using A ∧ B</b>
+    Gives A and gives B.
+    <span class="ex">clauses (A ∧ B) → A and (A ∧ B) → B</span></div>
+  <div class="card"><span class="ico">∧</span><b>Proving A ∧ B</b>
+    A and B together give it.
+    <span class="ex">clause A → B → (A ∧ B)</span></div>
+  <div class="card"><span class="ico">∨</span><b>Using A ∨ B</b>
+    Gives one of A, B: a clause with two positive literals, a candidate for a case split.
+    <span class="ex">clause (A ∨ B) → A ∨ B</span></div>
+  <div class="card"><span class="ico">∨</span><b>Proving A ∨ B</b>
+    Either part is enough.
+    <span class="ex">clauses A → (A ∨ B) and B → (A ∨ B)</span></div>
+  <div class="card"><span class="ico">→</span><b>Using A → B</b>
+    With A, gives B.
+    <span class="ex">clause (A → B) → A → B</span></div>
+  <div class="card"><span class="ico">→</span><b>Proving A → B</b>
+    B gives it. If A is decidable (or the goal is ⊥), so does ¬A, written A ∨ (A → B).
+    Otherwise A → B is <b>set aside</b>, to be proved later by a separate search.
+    <span class="ex">clause B → (A → B), and A → B set aside</span></div>
+</div>
+<p>For the small example, the hypothesis is a → b ∧ c and the goal b ∨ (a → c). The
+clauses, in the order the solver meets the nodes:</p>
+<div class="fig-slot" data-fig="draw-clauses (imp (imp a (and b c)) (or b (imp a c))) Draw"></div>
+<p class="figcap">A node that is not an atom is written ⟨in angle brackets⟩ when it is
+short, and #N (its number in the table) when it is long. a → c cannot become a clause
+(a is not decidable and the goal is not ⊥), so it is set aside.</p>
+<p class="nudge">Running it shows the clauses of a ∧ b → b ∨ a, one per line, then the implications set aside (none here).</p>
+<div class="runner" data-main="itauto.elpi" data-expect="⟨a ∧ b⟩ → a"><textarea>clauses (imp (and a b) (or b a)) Clauses</textarea></div>
+</section>
+
+<!-- ============================================================== SEARCH -->
+<section id="search">
+<h2>4. The search</h2>
+<p>The search keeps a list of <dfn>units</dfn>: literals known to hold. It starts with the
+hypotheses. Then it repeats the first step that applies, in this order:</p>
+<div class="cards">
+  <div class="card"><span class="ico">✓</span><b>Done?</b>
+    The goal is a unit, or two units clash (a and ¬a): proved.
+    <span class="ex">units p and ¬p clash</span></div>
+  <div class="card"><span class="ico">→</span><b>Unit propagation</b>
+    A clause whose literals are all false but one: that one is a new unit. If all are
+    false, proved (the clause contradicts the units).
+    <span class="ex">clause a → c with unit a gives the unit c</span></div>
+  <div class="card"><span class="ico">⑂</span><b>Case split</b>
+    Take an open clause with two or more literals left and search once per literal. Allowed
+    when the goal is ⊥, or when the premises left are decidable. Proved if every case is.
+    <span class="ex">split p | ¬p, then case p, case ¬p</span></div>
+  <div class="card"><span class="ico">↪</span><b>An implication set aside</b>
+    Take A → B that was set aside, and search again with A as a unit and B as the goal. If
+    that sub-search proves it, A → B is a new unit.
+    <span class="ex">try ⟨a → c⟩: units a, goal c</span></div>
+  <div class="card"><span class="ico">✗</span><b>Stuck</b>
+    Nothing applies: the answer is <i>stuck</i>. This does not mean the formula is false;
+    the leaf can go to a theory (section 6).
+    <span class="ex">Peirce's law ends stuck</span></div>
+  <div class="card"><span class="ico">⛽</span><b>Fuel</b>
+    Each step costs one unit of fuel, 2 × (number of nodes) + 1 at the start. With no fuel
+    left, the answer is <i>out of fuel</i>.
+    <span class="ex">The small example has 17 units of fuel</span></div>
+</div>
+<p>The search on the small example. No case split is allowed, so it tries the implication
+a → c set aside: with the unit a, propagation gives b ∧ c, then c. So a → c is a unit, and it
+gives the goal b ∨ (a → c).</p>
+<div class="fig-slot" data-fig="draw-search (imp (imp a (and b c)) (or b (imp a c))) Draw"></div>
+<p class="figcap">The search on (a → b ∧ c) → b ∨ (a → c). Purple: the sub-search for an
+implication set aside. Blue: units found by propagation. Green: proved.</p>
+<p>With p ∨ ¬p as a hypothesis, Peirce's law gets a clause to split on:</p>
+<div class="fig-slot" data-fig="draw-search (imp (or p (neg p)) (imp (imp (imp p q) p) p)) Draw"></div>
+<p class="figcap">The search on (p ∨ ¬p) → ((p → q) → p) → p. Orange: a case split, one
+case per literal. In case ¬p, a sub-search proves p → q, because p and ¬p clash. The first
+unit, ¬⊥ ("⊥ does not hold"), comes from the hypothesis ¬p, read as p → ⊥; it is true but of
+no use.</p>
+<p>Both examples, with their full trace, are in the gallery of section 7.</p>
+</section>
+
+<!-- ============================================================== BACKJUMP -->
+<section id="backjump">
+<h2>5. Backjumping</h2>
+<p>Each unit remembers the <dfn>case literals</dfn> it depends on: the cases chosen above it
+that were used to find it. A hypothesis depends on nothing; the literal of a case depends
+on itself; a unit found from a clause depends on what the clause's other literals depend
+on. So when a case is proved, the solver knows which case literals the proof used.</p>
+<p>Now the trick. If the proof of case <code>l</code> did <b>not</b> use <code>l</code>, it
+proves the goal in every case, so the other cases of that split are skipped. This is
+<dfn>backjumping</dfn>.</p>
+<div class="fig-slot" data-fig="draw-search (imp (or n o) (imp (or l m) (imp (imp n p) (imp (imp o p) p)))) Draw"></div>
+<p class="figcap">(n ∨ o) → (l ∨ m) → (n → p) → (o → p) → p. The solver splits on l ∨ m
+first. In case l, the proof (by cases on n ∨ o) never uses l. So case m is skipped (grey).</p>
+<div class="fig-slot" data-fig="no-backjump => draw-search (imp (or n o) (imp (or l m) (imp (imp n p) (imp (imp o p) p)))) Draw"></div>
+<p class="figcap">The same search without backjumping: case m does the same work again.</p>
+<p><b>A SAT solver without backjumping is like a truth table</b>: with k useless
+disjunctions before the one that matters, it tries all 2<sup>k</sup> combinations of their
+cases. With backjumping, it tries one per disjunction. The goal below has 6 useless
+disjunctions, from l1 ∨ m1 to l6 ∨ m6.</p>
+<p class="nudge">Running it shows the number of case splits with backjumping (the last line of Steps).</p>
+<div class="runner" data-main="itauto.elpi" data-expect="7 splits, 6 branches skipped"><textarea>chain 6 F, solve F Answer Steps</textarea></div>
+<p class="nudge">Running it shows the same count without backjumping.</p>
+<div class="runner" data-main="itauto.elpi" data-expect="127 splits, 0 branches skipped"><textarea>chain 6 F, no-backjump => solve F Answer Steps</textarea></div>
+<p><code>no-backjump</code> is a switch of this page's Elpi copy only, to make the
+comparison; the Rocq solver always backjumps. On pigeon-hole goals backjumping skips
+almost nothing: the author measured PH3 at 2.41 s without it and 2.30 s with it (one run of
+an earlier version of the Rocq solver, TRIED.md).</p>
+</section>
+
+<!-- ============================================================== THEORY -->
+<section id="theory">
+<h2>6. When logic is not enough: theories</h2>
+<p>Take x = 0 → (x ≥ 0 → p) → p (Example 1 of the paper). For the search, <code>x = 0</code>
+and <code>x ≥ 0</code> are two atoms that mean nothing, so it is stuck. The arithmetic tactic
+<code>lia</code> alone fails too: it does not know what to do with <code>p</code>. Together
+they win.</p>
+<figure class="fig loop">
+<div class="flow">
+  <div class="fbox k-elpi"><b>read</b> the goal into a table (Elpi)</div>
+  <div class="farrow"></div>
+  <div class="fbox k-rocq"><b>run</b> the proved solver on the table, in Rocq's virtual machine</div>
+  <div class="ffork">
+    <div class="fbranch"><div class="flabel">proved</div><div class="fbox k-goal">the goal is closed by <code>solve_sound</code></div></div>
+    <div class="fbranch"><div class="flabel">stuck</div><div class="fbox">the clause of the leaf goes to the theory tactic (<code>lia</code>, <code>congruence</code> or another); once proved, it becomes a <b>new hypothesis</b>, and the loop starts again</div></div>
+  </div>
+</div>
+<figcaption>The theory loop of the tactic <code>itp tac</code> (Tactic.v). The clause of a
+leaf collects the atoms of that branch: the units as premises, the open atoms and the goal as
+a disjunction.</figcaption>
+</figure>
+<p class="nudge">Running it shows round 1: the search is stuck, and the clause of its leaf.</p>
+<div class="runner" data-main="itauto.elpi" data-expect="for a theory: x = 0 → x ≥ 0 ∨ p"><textarea>solve (imp (atom "x = 0") (imp (imp (atom "x ≥ 0") p) p)) Answer Steps</textarea></div>
+<p><code>lia</code> proves that clause, x = 0 → x ≥ 0 ∨ p. The tactic
+adds it as a hypothesis.</p>
+<p class="nudge">Running it shows round 2, with the clause added: proved.</p>
+<div class="runner" data-main="itauto.elpi" data-expect="Answer = proved"><textarea>solve (imp (imp (atom "x = 0") (or (atom "x ≥ 0") p)) (imp (atom "x = 0") (imp (imp (atom "x ≥ 0") p) p))) Answer Steps</textarea></div>
+<p>In this page, you play the theory: the browser has no <code>lia</code>. In Rocq,
+<code>itp lia</code> proves Example 1 (tests/Examples.v). itauto also cuts the clause down
+to the hypotheses that the theory's proof uses; itauto-mc does not do this yet, so it may
+call the theory more often.</p>
+</section>
+
+<!-- ============================================================== GALLERY -->
+<section id="gallery">
+<h2>7. Try it</h2>
+<p>Each example runs the search on one formula with the query
+<code>solve F Answer Steps</code>. <code>Answer</code> is <code>proved</code>,
+<code>stuck</code> or <code>out of fuel</code>. <code>Steps</code> is the trace, one step per
+line, indented under the case or sub-search it belongs to. It starts with the size of the
+table, the number of clauses, the implications set aside, the units and the goal at the
+start, and ends with the counts. In it:</p>
+<ul class="legend">
+  <li><code>unit L, from clause C; depends on {l, m}</code>: unit propagation, with the case literals the unit depends on (<code>{}</code>: none);</li>
+  <li><code>split: A | B</code>, then <code>branch A</code>, <code>branch B</code>: a case split and its cases;</li>
+  <li><code>branch m: skipped</code>: cases skipped by backjumping;</li>
+  <li><code>try ⟨A → B⟩ by a sub-search</code>: an implication set aside, and the search for it;</li>
+  <li><code>✓</code> proved, <code>✗</code> stuck or out of fuel.</li>
+</ul>
+<p>After the answer, a mark compares it with the expected answer: for each example, what the
+Rocq tactic <code>itp</code> does on the same goal in the tests of itauto-mc (its source is
+given under the example), except one goal written for this page.</p>
+<div class="gallery" data-gallery="main"></div>
+</section>
+
+<!-- ============================================================== TRUST -->
+<section id="trust">
+<h2>8. Why "proved" is a proof</h2>
+<p>itauto-mc uses <dfn>proof by reflection</dfn>. The search is a Rocq function,
+<code>solve</code>, that takes a table and a node number and returns
+<code>Valid [::]</code>, <code>Stuck</code> or <code>OutOfFuel</code>. One theorem says what a
+<code>Valid [::]</code> answer means:</p>
+<pre class="code" data-src="solve-sound"></pre>
+<p>In words: if <code>solve</code> answers <code>Valid [::]</code> on table <code>t</code> and
+node <code>g</code>, then node <code>g</code> holds, for any meaning of the atoms
+(<code>env</code> for the atoms of <code>Prop</code>, <code>benv</code> for the booleans). So
+the tactic only has to run <code>solve</code> and check that the answer is
+<code>Valid [::]</code>:</p>
+<figure class="fig loop">
+<div class="flow">
+  <div class="fbox k-elpi"><b>Elpi reader</b> (not trusted): turns the goal F into a table T and a node N</div>
+  <div class="farrow"></div>
+  <div class="fbox k-rocq"><b>vm_compute</b>: Rocq's virtual machine runs <code>solve T N</code> and finds <code>Valid [::]</code></div>
+  <div class="farrow"></div>
+  <div class="fbox k-rocq"><b>solve_sound</b> gives the meaning of node N; at Qed the kernel checks, again in the virtual machine, that this meaning is F</div>
+  <div class="farrow"></div>
+  <div class="fbox k-goal">F is proved</div>
+</div>
+<figcaption>The tactic <code>itp</code>. A wrong table cannot give a wrong proof: the kernel
+checks that it means F.</figcaption>
+</figure>
+<pre class="code" data-src="itp-close"></pre>
+<div class="cards">
+  <div class="card ok"><span class="ico">✓</span><b>What Rocq checks</b>
+    The proof of <code>solve_sound</code>, with no axiom (<code>Print Assumptions</code> says
+    it is closed). At each use: the run of <code>solve</code> on the table, and that the table
+    means the goal. So a goal that <code>itp</code> proves is proved.</div>
+  <div class="card no"><span class="ico">✗</span><b>What is not proved</b>
+    <b>Completeness</b>: a <i>stuck</i> or <i>out of fuel</i> answer proves nothing, the
+    formula may still be true. Neither itauto nor itauto-mc claims to prove every
+    intuitionistic tautology. The <b>fuel</b> (2 × nodes + 1) is a choice, not a theorem.</div>
+  <div class="card no"><span class="ico">✗</span><b>What runs in this page</b>
+    The Elpi copy of the search. Rocq checks none of it. That it takes the same steps as
+    <code>solve</code> is checked only on the examples of this page: its answers are those of
+    the Rocq tests, and on PH3 it finds 47 nodes and 61 clauses with 165 literals, as the Rocq
+    reader (TRIED.md).</div>
+  <div class="card"><span class="ico">⏱</span><b>Speed</b>
+    itauto-mc numbers its nodes with Rocq's unary natural numbers, so it is much slower
+    than itauto: PH3 takes 0.96 s in the virtual machine against 0.016 s for itauto (TRIED.md,
+    the author's laptop, one core). A version with machine integers is being written.</div>
+</div>
+</section>
+
+<!-- ============================================================== PROOF -->
+<section id="proof">
+<h2>9. The proof, in mathcomp style</h2>
+<p>A taste of the Rocq files, which are short: Form.v (the table, 292 lines), Lit.v
+(31 lines), Solver.v (the search and its proof, 614 lines). The meaning of a table is
+computed node by node: <code>sem_node</code> gives the meaning of one node from the meanings
+<code>p</code> of the others, and <code>sem</code> folds it over the table.</p>
+<pre class="code" data-src="sem"></pre>
+<p>The search itself is an ordinary function on lists. Here is the case split with
+backjumping: if the result <code>d</code> of a case does not contain its literal
+<code>l</code>, it is returned at once.</p>
+<pre class="code" data-src="try-branches"></pre>
+<p><b>Spec views.</b> Each step of the search gets a <i>specification</i>: an inductive type
+with one constructor per possible answer, each with what is true in that case. Its lemma
+(ending in <code>P</code>) proves that the function meets it. In a proof,
+<code>case: (find_unitP U csP)</code> then gives one goal per answer, with the facts of
+that answer as hypotheses, and no need to unfold the function.</p>
+<pre class="code" data-src="find-unit-spec"></pre>
+<p><b>The graph of the search.</b> <code>prove_spec</code> does the same for the whole search:
+one constructor per branch of <code>prove</code>, each carrying the facts given by the spec
+of that step. <code>proveP</code> proves that the search follows it, using the spec views of
+the steps one after the other.</p>
+<details class="more"><summary>The search <code>prove</code> and its graph <code>prove_spec</code></summary>
+<pre class="code" data-src="prove"></pre>
+<pre class="code" data-src="prove-spec"></pre>
+</details>
+<pre class="code" data-src="proveP"></pre>
+<p>Then soundness is an induction on that graph, <code>elim: (proveP n arr U g)</code>: one
+short case per kind of step, and no reasoning about the code of <code>prove</code> at all.</p>
+<pre class="code" data-src="prove-sound"></pre>
+</section>
+
+<!-- ============================================================== SOURCES -->
+<section id="sources">
+<h2>Sources</h2>
+<p><b>itauto.</b> Frédéric Besson, <i>Itauto: An Extensible Intuitionistic SAT Solver</i>,
+ITP 2021, LIPIcs 193, paper 9. Its examples 1, 3 and 5 and its pigeon-hole benchmark
+(<code>benchmark/pigeon_hole.v</code>, written here by <code>pigeons N F</code> with the same
+formula) are used on this page.</p>
+<p><b>itauto-mc.</b> The Rocq files quoted here are Form.v, Solver.v and Tactic.v of
+itauto-mc, at commit a4167f7d (Rocq 9.2, mathcomp). The expected answers of the examples
+come from its tests (tests/Examples.v) and its notes (TRIED.md).</p>
+<p><b>The Elpi search of this page.</b> <a href="elpi/itauto.elpi">itauto.elpi</a>: the
+search of itauto-mc's Elpi scout (scout/Scout.v), with the case-split order of the current
+Solver.v, and a trace. The drawings come from <a href="elpi/draw.elpi">draw.elpi</a>, the
+checks of the gallery from <a href="elpi/gallery.elpi">gallery.elpi</a>.</p>
+<p><b>Elpi</b> is by Enrico Tassi and its contributors; the page uses the npm package
+<a href="https://www.npmjs.com/package/elpi-webrunner">elpi-webrunner</a> 4.1.3, under the
+LGPL 2.1 or later (<a href="elpi-webrunner/LICENSE">licence</a>). Fonts: Noto Serif, Noto Sans
+and Noto Sans Mono (<a href="fonts/LICENSE-Noto.txt">licence</a>); the arrows come from
+DejaVu Sans (<a href="fonts/LICENSE-DejaVu.txt">licence</a>).</p>
+</section>
+
+</main>
+</div>
+</body>
+</html>

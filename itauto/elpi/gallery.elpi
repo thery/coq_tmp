@@ -1,0 +1,21 @@
+% gallery.elpi: the expected answers of the page's examples, and the check
+% that the gallery runs after each query (not part of the search).
+accumulate itauto.
+
+% [expected Name Answer]: the answer expected for each example, and why.
+pred expected i:string, o:string.
+expected "tiny" "proved".          % tests/Examples.v, tiny: proved by itp
+expected "peirce" "stuck".         % tests/Examples.v, peirce: Fail itp
+expected "peirce-em" "proved".     % tests/Examples.v, peirce_em: proved by itp
+expected "peirce-bool" "proved".   % tests/Examples.v, peirce_bool: proved by itp
+expected "bool-em" "proved".       % tests/Examples.v, bool_em': proved by itp
+expected "ex5" "proved".           % tests/Examples.v, Ex5: proved by itp
+expected "backjump" "proved".      % an intuitionistic theorem (not in the Rocq tests)
+expected "ph1" "proved".           % TRIED.md: itp proves PH1..PH3
+expected "ph2" "proved".
+expected "ph3" "proved".
+
+% [judge Name Answer]: prints @@correct when Answer is the expected one.
+pred judge i:string, i:string.
+judge N A :- expected N E, !, if (A = E) (print "@@correct") (print "@@wrong").
+judge _ _ :- print "@@wrong".

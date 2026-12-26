@@ -1,0 +1,566 @@
+% itauto.elpi: the search of itauto-mc (itauto revisited in mathcomp),
+% written in Elpi for the page, with a trace of its steps.
+%
+% It is the search of scout/Scout.v (the Elpi copy of the proved solver
+% Solver.solve, used there for timing only), with the split order of the
+% current Solver.v (split_index: first a splittable clause with a
+% positive literal left).  It reads a formula into a table as the tactic's
+% reader does (Tactic.v, rf), then runs: introduction, clausal form, unit
+% propagation, case split with backjumping, implications proved by a
+% sub-search, on fuel.  Nothing here is checked by Rocq: in Rocq, the
+% proved function Solver.solve does the same search, and solve_sound turns
+% its answer "Valid" into a proof.
+
+% ------------------------------------------------------------ formulas
+
+kind form type.
+type bot form.                        % False
+type top form.                        % True
+type and form -> form -> form.
+type or form -> form -> form.
+type imp form -> form -> form.
+type neg form -> form.               % ¬A, read as A → False
+type bool form -> form.              % bool A: the atom A is a boolean (decidable)
+type atom string -> form.            % an atom with a name: atom "x = 0"
+type sits int -> int -> form.        % sits I J: pigeon I sits in hole J
+type a, b, c, d, e, l, m, n, o, p, q, r, s, x, y form.
+
+% ------------------------------------------------------------ the table
+
+kind node type.
+type nff node.
+type nat form -> node.               % a Prop atom
+type nb form -> node.                % a bool atom
+type nand list int -> node.
+type nor list int -> node.
+type nimp list int -> int -> node.
+
+% The reading state: the nodes (node, number), last first, and their count.
+kind st type.
+type st list (pair node int) -> int -> st.
+
+pred add-node i:node, i:st, o:int, o:st.
+add-node Nd (st Ns K) I (st Ns K) :- std.lookup Ns Nd I, !.
+add-node Nd (st Ns K) K (st [pr Nd K|Ns] K1) :- K1 is K + 1.
+
+pred conjs i:form, o:list form.
+conjs (and A B) [A|L] :- !, conjs B L.
+conjs A [A].
+pred disjs i:form, o:list form.
+disjs (or A B) [A|L] :- !, disjs B L.
+disjs A [A].
+pred prems i:form, o:list form, o:form.
+prems (imp A B) [A|L] C :- !, prems B L C.
+prems C [] C.
+
+% [rf A S0 I S]: node I of the table means A (Tactic.v, rf).
+pred rf i:form, i:st, o:int, o:st.
+rf bot S0 I S :- !, add-node nff S0 I S.
+rf top S0 I S :- !, add-node (nand []) S0 I S.
+rf (neg A) S0 I S :- !, rf A S0 J S1, rf bot S1 F S2, add-node (nimp [J] F) S2 I S.
+rf (and A B) S0 I S :- !, conjs (and A B) As, rfs As S0 Is S1, add-node (nand Is) S1 I S.
+rf (or A B) S0 I S :- !, disjs (or A B) As, rfs As S0 Is S1, add-node (nor Is) S1 I S.
+rf (imp A B) S0 I S :- !, prems (imp A B) As C, rfs As S0 Is S1, rf C S1 J S2,
+  add-node (nimp Is J) S2 I S.
+rf (bool A) S0 I S :- !, add-node (nb A) S0 I S.
+rf A S0 I S :- add-node (nat A) S0 I S.
+
+pred rfs i:list form, i:st, o:list int, o:st.
+rfs [] S [] S.
+rfs [A|As] S0 [I|Is] S :- rf A S0 I S1, rfs As S1 Is S.
+
+% [read F Ns G]: the table Ns (node 0 first) of the formula F, G its node.
+pred read i:form, o:list node, o:int.
+read F Ns G :- rf F (st [] 0) G (st L _), std.map {std.rev L} fst Ns.
+
+% The table, as facts: node I is N; node I is decidable.
+pred nodeof i:int, o:node.
+pred dfl i:int.
+
+pred dec-node i:node.
+dec-node nff.
+dec-node (nb _).
+dec-node (nand L) :- std.forall L dfl.
+dec-node (nor L) :- std.forall L dfl.
+dec-node (nimp L R) :- std.forall L dfl, dfl R.
+
+pred table i:int, i:list node, i:list prop, o:list prop.
+table _ [] Acc Acc.
+table I [N|Ns] Acc Out :- I1 is I + 1,
+  if (Acc => dec-node N) (Acc1 = [dfl I, nodeof I N|Acc]) (Acc1 = [nodeof I N|Acc]),
+  table I1 Ns Acc1 Out.
+
+% ------------------------------------------------------------ literals
+
+kind lit type.
+type pos int -> lit.                 % node I holds (in a clause: "I ∨")
+type neg' int -> lit.                % node I does not hold (in a clause: "I →")
+
+pred negl i:lit, o:lit.
+negl (pos I) (neg' I).
+negl (neg' I) (pos I).
+
+pred lvar i:lit, o:int.
+lvar (pos I) I.
+lvar (neg' I) I.
+
+% ------------------------------------------------------------ clausal form
+
+% [expand Classic L Cs Kids IsArr] (Solver.v, expand)
+pred expand i:bool, i:lit, o:list (list lit), o:list lit, o:bool.
+expand _ (pos I) Cs Ks ff :- nodeof I N, expand-pos I N Cs Ks, !.
+expand C (neg' I) Cs Ks A :- nodeof I N, expand-neg C I N Cs Ks A, !.
+
+pred expand-pos i:int, i:node, o:list (list lit), o:list lit.
+expand-pos I nff [[neg' I]] [].
+expand-pos I (nand L) Cs Ks :- std.map L (j\c\ c = [neg' I, pos j]) Cs, std.map L (j\k\ k = pos j) Ks.
+expand-pos I (nor L) [[neg' I|Ks]] Ks :- std.map L (j\k\ k = pos j) Ks.
+expand-pos I (nimp L R) [C] Ks :- std.map [I|L] (j\k\ k = neg' j) Ns, std.append Ns [pos R] C,
+  std.map L (j\k\ k = neg' j) Ls, std.append Ls [pos R] Ks.
+expand-pos _ _ [] [].
+
+pred flat i:bool, i:int.
+flat tt _ :- !.
+flat ff J :- dfl J.
+
+pred expand-neg i:bool, i:int, i:node, o:list (list lit), o:list lit, o:bool.
+expand-neg _ I (nand L) [C] Ns ff :- std.map L (j\k\ k = neg' j) Ns, std.append Ns [pos I] C.
+expand-neg _ I (nor L) Cs Ns ff :- std.map L (j\c\ c = [neg' j, pos I]) Cs, std.map L (j\k\ k = neg' j) Ns.
+expand-neg C I (nimp L R) [[neg' R, pos I]|Cs] Ks A :-
+  std.filter L (flat C) F, std.map F (j\c\ c = [pos j, pos I]) Cs,
+  std.map L (j\k\ k = pos j) Ps, std.append Ps [neg' R] Ks,
+  if (std.forall L (flat C)) (A = ff) (A = tt).
+expand-neg _ _ _ [] [] ff.
+
+% [clausify Classic N Seen Todo Cs Arr Cs' Arr'] (Solver.v, clausify)
+pred clausify i:bool, i:int, i:list lit, i:list lit, i:list (list lit), i:list int,
+  o:list (list lit), o:list int.
+clausify _ 0 _ _ Cs A Cs A :- !.
+clausify _ _ _ [] Cs A Cs A :- !.
+clausify C N S [L|T] Cs A Cs1 A1 :- std.mem! S L, !, N1 is N - 1, clausify C N1 S T Cs A Cs1 A1.
+clausify C N S [L|T] Cs A Cs1 A1 :- expand C L Cs0 Ks IsA, N1 is N - 1,
+  std.append Ks T T1, std.append Cs0 Cs Cs2,
+  if (IsA = tt) (lvar L V, A2 = [V|A]) (A2 = A),
+  clausify C N1 [L|S] T1 Cs2 A2 Cs1 A1.
+
+% ------------------------------------------------------------ units
+
+% Units: pairs (literal, the decision literals it depends on), last first.
+typeabbrev units (list (pair lit (list lit))).
+
+pred assigned i:units, i:lit.
+assigned U L :- std.lookup U L _, !.
+
+pred dep i:units, i:lit, o:list lit.
+dep U L D :- std.lookup U L D0, !, D = D0.
+dep _ _ [].
+
+pred undecided i:units, i:list lit, o:list lit.
+undecided U C R :- std.filter C (l\ sigma K\ negl l K, not (assigned U K)) R.
+
+pred undup i:list lit, o:list lit.
+undup [] [].
+undup [X|L] R :- std.mem! L X, !, undup L R.
+undup [X|L] [X|R] :- undup L R.
+
+pred cdeps i:units, i:list lit, o:list lit.
+cdeps U C D :- std.fold C [] (l\a\b\ sigma K Dk\ negl l K,
+    if (assigned U K) (dep U K Dk, std.append a Dk b) (b = a)) D0,
+  undup D0 D.
+
+pred satisfied i:units, i:list lit.
+satisfied U C :- std.exists C (assigned U).
+
+% [find-unit U Cs R]: the first open clause refuted (some (unit-of none C D))
+% or reduced to one literal L (some (unit-of (some L) C D)).
+kind found type.
+type unit-of option lit -> list lit -> list lit -> found.
+pred find-unit i:units, i:list (list lit), o:option found.
+find-unit _ [] none.
+find-unit U [C|Cs] R :- satisfied U C, !, find-unit U Cs R.
+find-unit U [C|Cs] R :- undecided U C Und,
+  if (Und = []) (cdeps U C D, R = some (unit-of none C D))
+  (if (Und = [L]) (cdeps U C D, R = some (unit-of (some L) C D)) (find-unit U Cs R)).
+
+pred dec-prem i:lit.
+dec-prem (neg' I) :- dfl I.
+dec-prem (pos _).
+
+pred is-pos i:lit.
+is-pos (pos _).
+
+pred splittable i:bool, i:units, i:list lit, o:list lit.
+splittable Cl U C Und :- not (satisfied U C), undecided U C Und, std.length Und K, K > 1,
+  (Cl = tt ; std.forall Und dec-prem), !.
+
+% [find-split Cl U Cs R] (Solver.v, find_split and split_index): the first
+% splittable clause with a positive literal left, else the first splittable.
+pred find-split i:bool, i:units, i:list (list lit), o:option (pair (list lit) (list lit)).
+find-split Cl U Cs (some (pr Und D)) :-
+  std.mem Cs C, splittable Cl U C Und, std.exists Und is-pos, !, cdeps U C D.
+find-split Cl U Cs (some (pr Und D)) :- std.mem Cs C, splittable Cl U C Und, !, cdeps U C D.
+find-split _ _ _ none.
+
+% [closed U G D]: the goal is a unit, or two units contradict each other.
+kind why type.
+type goal-unit int -> why.
+type clash lit -> why.
+pred conflict i:units, i:units, o:list lit, o:why.
+conflict U [pr L _|_] D (clash L) :- negl L K, assigned U K, !, dep U L DL, dep U K DK, std.append DL DK D.
+conflict U [_|Us] D W :- conflict U Us D W.
+
+pred closed-goal i:units, i:option int, o:list lit, o:why.
+closed-goal U (some I) D (goal-unit I) :- assigned U (pos I), !, dep U (pos I) D.
+closed-goal U _ D W :- conflict U U D W.
+
+% [intro-lits I Hs G]: the introduction rule on node I (Solver.v, intro_lits).
+pred intro-lits i:int, o:list lit, o:option int.
+intro-lits I Hs G :- (nodeof I (nimp L R), ! ; L = [], R = I),
+  std.map L (j\k\ k = pos j) Ps,
+  if (dfl R) (std.append Ps [neg' R] Hs, G = none) (Hs = Ps, G = some R).
+
+pred rem1 i:int, i:list int, o:list int.
+rem1 _ [] [].
+rem1 I [I|L] L :- !.
+rem1 I [J|L] [J|R] :- rem1 I L R.
+
+% [leaf Cs U G L]: the literals of a stuck branch for a theory (Solver.v, leaf).
+pred is-atom i:int.
+is-atom I :- nodeof I (nat _), !.
+is-atom I :- nodeof I (nb _).
+
+pred leaf i:list (list lit), i:units, i:option int, o:list lit.
+leaf Cs U G L :-
+  std.filter {std.map U fst} (l\ sigma V\ lvar l V, is-atom V) UA, std.map UA negl L1,
+  std.filter Cs (c\ not (satisfied U c)) Open, std.map Open (undecided U) Us, std.flatten Us Os,
+  std.filter Os (l\ sigma I\ l = neg' I, is-atom I) ON, std.map ON (l\k\ sigma I\ l = neg' I, k = pos I) L2,
+  if (G = some I, is-atom I) (L3 = [pos I]) (L3 = []),
+  std.flatten [L1, L2, L3] L0, undup L0 L.
+
+% ------------------------------------------------------------ the search, with its trace
+
+kind res type.
+type valid list lit -> res.
+type stuck list lit -> res.
+type out-of-fuel res.
+
+% The steps of a search.
+kind step type.
+type s-unit lit -> list lit -> list lit -> step.         % unit L, from clause C, depends on D
+type s-closed why -> list lit -> step.                   % goal reached, or two units clash
+type s-refuted list lit -> list lit -> step.             % a clause with all its literals false
+type s-split list lit -> list lit -> list branch -> step. % case split on the clause, its deps
+type s-arrow int -> list lit -> option int -> list step -> res -> step. % sub-search for an implication
+type s-stuck list lit -> step.
+type s-fuel step.
+kind branch type.
+type br lit -> list step -> res -> branch.               % one branch, with its search
+type skipped list lit -> branch.                         % branches skipped by backjumping
+
+pred prove i:list (list lit), i:int, i:list int, i:units, i:option int, o:res, o:list step.
+prove _ 0 _ _ _ out-of-fuel [s-fuel] :- !.
+prove _ _ _ U G (valid D) [s-closed W D] :- closed-goal U G D W, !.
+prove Cs N Arr U G R T :- N1 is N - 1, find-unit U Cs FU, !,
+  if (FU = some (unit-of none C D)) (R = valid D, T = [s-refuted C D])
+  (if (FU = some (unit-of (some L) C D)) (prove Cs N1 Arr [pr L D|U] G R T1, T = [s-unit L C D|T1])
+  (if (G = none) (Cl = tt) (Cl = ff),
+   find-split Cl U Cs FS,
+   if (FS = some (pr C D)) (try-branches Cs N1 Arr U G C D R Bs, T = [s-split C D Bs])
+   (try-arrows Cs N1 Arr U G Arr R T))).
+
+% [no-backjump]: when this fact is given (no-backjump => solve F A S), every
+% branch is searched, as in a truth table.  The proved solver always backjumps.
+pred no-backjump.
+
+pred try-branches i:list (list lit), i:int, i:list int, i:units, i:option int,
+  i:list lit, i:list lit, o:res, o:list branch.
+try-branches _ _ _ _ _ [] Acc (valid Acc) [].
+try-branches Cs N Arr U G [L|C] Acc R [br L T R0|Bs] :- prove Cs N Arr [pr L [L]|U] G R0 T, !,
+  if (R0 = valid D)
+     (if (std.mem! D L ; no-backjump) (std.filter D (k\ not (k = L)) D1, std.append D1 Acc Acc1,
+                         try-branches Cs N Arr U G C Acc1 R Bs)
+                        (R = R0, if (C = []) (Bs = []) (Bs = [skipped C])))
+     (R = R0, Bs = []).
+
+pred try-arrows i:list (list lit), i:int, i:list int, i:units, i:option int,
+  i:list int, o:res, o:list step.
+try-arrows Cs _ _ U G [] (stuck L) [s-stuck L] :- leaf Cs U G L.
+try-arrows Cs N Arr U G [I|A] R T :- assigned U (pos I), !, try-arrows Cs N Arr U G A R T.
+try-arrows Cs N Arr U G [I|A] R [s-arrow I Hs G1 T1 R1|T] :-
+  intro-lits I Hs G1, rem1 I Arr Arr1,
+  std.map Hs (h\u\ u = pr h [h]) HU, std.append HU U U1,
+  prove Cs N Arr1 U1 G1 R1 T1,
+  if (R1 = valid D)
+     (std.filter D (k\ not (std.mem! Hs k)) D1,
+      prove Cs N Arr [pr (pos I) D1|U] G R T2, T = [s-unit (pos I) [] D1|T2])
+     (try-arrows Cs N Arr U G A R T).
+
+pred csize i:list node, o:int.
+csize Ns S :- std.fold Ns 0 (n\a\b\ sigma K\ children-size n K, b is a + K + 1) S.
+
+pred children-size i:node, o:int.
+children-size (nand L) K :- !, std.length L K.
+children-size (nor L) K :- !, std.length L K.
+children-size (nimp L _) K :- !, std.length L K0, K is K0 + 1.
+children-size _ 0.
+
+% [search F Ns Hs G Cs Arr R T]: the whole run on formula F (Solver.v, solve):
+% the table Ns, the hypotheses Hs and goal G given by the introduction rule,
+% the clauses Cs, the implications set aside Arr, the result R, the trace T.
+% Runs under the facts of the table (it must be called under [Tab =>]).
+pred run-search i:list node, i:int, o:list lit, o:option int, o:list (list lit), o:list int, o:res, o:list step.
+run-search Ns G Hs G1 Cs Arr R T :-
+  intro-lits G Hs G1,
+  if (G1 = some Rg) (std.append Hs [neg' Rg] Todo) (Todo = Hs),
+  if (G1 = none) (Cl = tt) (Cl = ff),
+  std.length Todo LT, csize Ns CS, F1 is LT + 2 * CS,
+  clausify Cl F1 [] Todo [] [] Cs Arr,
+  std.length Ns NN, F2 is 2 * NN + 1,
+  std.map Hs (h\u\ u = pr h []) U,
+  prove Cs F2 Arr U G1 R T.
+
+% ------------------------------------------------------------ printing
+
+% [sf C F S]: a formula, with the fewest parentheses: ¬ binds tightest,
+% then ∧, ∨, →; ∧ ∨ → group to the right.
+pred show-form i:form, o:string.
+show-form F S :- sf 0 F S.
+pred par i:int, i:int, i:string, o:string.
+par C P S S1 :- if (C > P) (S1 is "(" ^ S ^ ")") (S1 = S).
+pred sf i:int, i:form, o:string.
+sf C (imp A B) S :- !, sf 3 A SA, sf 2 B SB, par C 2 {calc (SA ^ " → " ^ SB)} S.
+sf C (or A B) S :- !, sf 4 A SA, sf 3 B SB, par C 3 {calc (SA ^ " ∨ " ^ SB)} S.
+sf C (and A B) S :- !, sf 5 A SA, sf 4 B SB, par C 4 {calc (SA ^ " ∧ " ^ SB)} S.
+sf _ (neg A) S :- !, sf 5 A SA, S is "¬" ^ SA.
+sf _ bot "⊥" :- !.
+sf _ top "⊤" :- !.
+sf _ (bool A) S :- !, sf 6 A S.
+sf C A S :- show-atom A S0, if (rex.match " " S0, C > 0) (S is "(" ^ S0 ^ ")") (S = S0).
+
+pred show-atom i:form, o:string.
+show-atom (atom S) S :- !.
+show-atom (sits I J) S :- !, S is "P" ^ (int_to_string I) ^ (int_to_string J).
+show-atom A S :- term_to_string A S0, rex.replace "^.*[.]" "" S0 S.
+
+% [show-node I S]: node I, written from the numbers of its children (the table).
+pred show-node i:int, o:string.
+show-node I S :- nodeof I N, sn N S.
+pred sn i:node, o:string.
+sn nff "⊥".
+sn (nat A) S :- show-atom A S.
+sn (nb A) S :- show-atom A S0, S is S0 ^ " (a boolean)".
+sn (nand []) "⊤" :- !.
+sn (nand L) S :- std.map L nnum Ss, std.string.concat " ∧ " Ss S.
+sn (nor L) S :- std.map L nnum Ss, std.string.concat " ∨ " Ss S.
+sn (nimp L R) S :- std.map L nnum Ss, nnum R SR, std.append Ss [SR] All, std.string.concat " → " All S.
+
+% [nnum I S]: node I in the table: an atom by its name, ⊥, ⊤, or #I.
+pred nnum i:int, o:string.
+nnum I S :- nodeof I (nat A), !, show-atom A S.
+nnum I S :- nodeof I (nb A), !, show-atom A S.
+nnum I "⊥" :- nodeof I nff, !.
+nnum I "⊤" :- nodeof I (nand []), !.
+nnum I S :- S is "#" ^ int_to_string I.
+
+% [full C I S]: the formula of node I, in a context of precedence C.
+pred full i:int, i:int, o:string.
+full _ I S :- nodeof I (nat A), !, show-atom A S.
+full _ I S :- nodeof I (nb A), !, show-atom A S.
+full _ I "⊥" :- nodeof I nff, !.
+full _ I "⊤" :- nodeof I (nand []), !.
+full C I S :- nodeof I (nand L), !, std.map L (full 5) Ss, std.string.concat " ∧ " Ss S0, par C 4 S0 S.
+full C I S :- nodeof I (nor L), !, std.map L (full 4) Ss, std.string.concat " ∨ " Ss S0, par C 3 S0 S.
+full C I S :- nodeof I (nimp [J] R), nodeof R nff, !, full 6 J SJ, S0 is "¬" ^ SJ, par C 5 S0 S.
+full C I S :- nodeof I (nimp L R), std.map L (full 3) Ss, full 2 R SR,
+  std.append Ss [SR] All, std.string.concat " → " All S0, par C 2 S0 S.
+
+% [nref I S]: node I in the trace: an atom by its name, ⊥, ⊤, its formula
+% in ⟨ ⟩ when it is short, else #I (see the table).
+pred nref i:int, o:string.
+nref I S :- nodeof I N, (N = nat _ ; N = nb _ ; N = nff ; N = nand []), !, nnum I S.
+nref I S :- full 0 I S0, size S0 =< 24, !, S is "⟨" ^ S0 ^ "⟩".
+nref I S :- nnum I S.
+
+% [show-lit L S]: a literal, written as a fact: "a" (a holds), "¬a" (a does not hold).
+pred show-lit i:lit, o:string.
+show-lit (pos I) S :- nref I S.
+show-lit (neg' I) S :- nref I S0, if (rex.match ".* " S0, not (rex.match "^⟨" S0)) (S is "¬(" ^ S0 ^ ")") (S is "¬" ^ S0).
+
+% [show-clause C S]: a clause read the itauto way: the negative literals
+% are premises, the positive ones a disjunction: "a → b → c ∨ d".
+pred show-clause i:list lit, o:string.
+show-clause C S :-
+  std.filter C (l\ sigma I\ l = neg' I) Ns, std.filter C is-pos Ps,
+  std.map Ns (l\s\ sigma I\ l = neg' I, nref I s) NSs,
+  std.map Ps (l\s\ sigma I\ l = pos I, nref I s) PSs,
+  if (PSs = []) (D = "⊥") (std.string.concat " ∨ " PSs D),
+  std.append NSs [D] All, std.string.concat " → " All S.
+
+pred show-deps i:list lit, o:string.
+show-deps [] "{}" :- !.
+show-deps D0 S :- undup D0 D, std.map D show-lit Ss, std.string.concat ", " Ss S0, S is "{" ^ S0 ^ "}".
+
+pred show-goal i:option int, o:string.
+show-goal none "⊥".
+show-goal (some I) S :- nref I S.
+
+pred show-res i:res, o:string.
+show-res (valid _) "proved".
+show-res (stuck _) "stuck".
+show-res out-of-fuel "out of fuel".
+
+% [indent K S S1]: S with K levels of indentation.
+pred indent i:int, i:string, o:string.
+indent 0 S S :- !.
+indent K S S1 :- K1 is K - 1, indent K1 S S0, S1 is "   " ^ S0.
+
+% [trace K T Ls]: the lines of the trace T, indented K levels.
+pred trace i:int, i:list step, o:list string.
+trace K T Ls :- std.map T (tstep K) Lss, std.flatten Lss Ls.
+
+pred tstep i:int, i:step, o:list string.
+tstep K (s-unit L [] D) [S] :- !, show-lit L SL, show-deps D SD,
+  indent K {calc ("unit " ^ SL ^ ", proved by the sub-search; depends on " ^ SD)} S.
+tstep K (s-unit L C D) [S] :- show-lit L SL, show-clause C SC, show-deps D SD,
+  indent K {calc ("unit " ^ SL ^ ", from clause " ^ SC ^ "; depends on " ^ SD)} S.
+tstep K (s-closed (goal-unit I) D) [S] :- nref I SI, show-deps D SD,
+  indent K {calc ("✓ the goal " ^ SI ^ " is a unit; depends on " ^ SD)} S.
+tstep K (s-closed (clash L) D) [S] :- show-lit L SL, show-lit {negl L} SK, show-deps D SD,
+  indent K {calc ("✓ units " ^ SL ^ " and " ^ SK ^ " clash; depends on " ^ SD)} S.
+tstep K (s-refuted C D) [S] :- show-clause C SC, show-deps D SD,
+  indent K {calc ("✓ clause " ^ SC ^ " has all its literals false; depends on " ^ SD)} S.
+tstep K (s-split C D Bs) [S|Ls] :- std.map C show-lit SCs,
+  std.string.concat " | " SCs SC, show-deps D SD,
+  indent K {calc ("split: " ^ SC ^ "  (clause depends on " ^ SD ^ ")")} S,
+  K1 is K + 1, std.map Bs (tbranch K1) Lss, std.flatten Lss Ls.
+tstep K (s-arrow I Hs G T R) [S|Ls] :- nref I SI, std.map Hs show-lit SHs,
+  std.string.concat ", " SHs SH, show-goal G SG, show-res R SR,
+  indent K {calc ("try " ^ SI ^ " by a sub-search: units " ^ SH ^ "; goal " ^ SG ^ "  → " ^ SR)} S,
+  K1 is K + 1, trace K1 T Ls.
+tstep K (s-stuck L) [S] :- show-clause L SL,
+  indent K {calc ("✗ stuck: nothing applies; the clause of this leaf, for a theory: " ^ SL)} S.
+tstep K s-fuel [S] :- indent K "✗ out of fuel" S.
+
+pred tbranch i:int, i:branch, o:list string.
+tbranch K (br L T R) [S|Ls] :- show-lit L SL, show-res R SR,
+  indent K {calc ("branch " ^ SL ^ "  → " ^ SR)} S, K1 is K + 1, trace K1 T Ls.
+tbranch K (skipped C) [S] :- std.map C show-lit SCs, std.string.concat ", " SCs SC,
+  indent K {calc ("branch " ^ SC ^ ": skipped (backjump: the proof above did not use its branch literal)")} S.
+
+% counts of a trace
+pred count i:list step, i:pair int (pair int int), o:pair int (pair int int).
+count [] A A.
+count [s-unit _ _ _|T] (pr U (pr Sp Sk)) R :- !, U1 is U + 1, count T (pr U1 (pr Sp Sk)) R.
+count [s-split _ _ Bs|T] (pr U (pr Sp Sk)) R :- !, Sp1 is Sp + 1,
+  std.fold Bs (pr U (pr Sp1 Sk)) cbranch A1, count T A1 R.
+count [s-arrow _ _ _ T1 _|T] A R :- !, count T1 A A1, count T A1 R.
+count [_|T] A R :- count T A R.
+pred cbranch i:branch, i:pair int (pair int int), o:pair int (pair int int).
+cbranch (br _ T _) A R :- count T A R.
+cbranch (skipped C) (pr U (pr Sp Sk)) (pr U (pr Sp Sk1)) :- std.length C K, Sk1 is Sk + K.
+
+pred plural i:int, i:string, o:string.
+plural 1 W S :- !, S is "1 " ^ W.
+plural K W S :- if (W = "branch") (P = "es") (P = "s"), S is int_to_string K ^ " " ^ W ^ P.
+
+% ------------------------------------------------------------ the page's queries
+
+% [solve F Answer Steps]: runs the search on F; Answer is proved, stuck or
+% out of fuel; Steps is the readable trace (one line per step).
+pred solve i:form, o:string, o:string.
+solve F Answer Steps :-
+  read F Ns G, table 0 Ns [] Tab, Tab => (
+    run-search Ns G Hs G1 Cs Arr R T,
+    show-res R Answer,
+    std.length Ns NN, std.length Cs NC,
+    count T (pr 0 (pr 0 0)) (pr NU (pr NS NK)),
+    std.map Hs show-lit SHs, std.string.concat ", " SHs SH0,
+    if (SH0 = "") (SH = "none") (SH = SH0),
+    show-goal G1 SG,
+    std.map Arr nref SAs,
+    std.string.concat ", " SAs SA0, if (SA0 = "") (SA = "none") (SA = SA0),
+    Head = [ {calc (int_to_string NN ^ " nodes, " ^ {plural NC "clause"} ^
+                    "; implications set aside: " ^ SA)},
+             {calc ("start: units " ^ SH ^ "; goal " ^ SG)} ],
+    Foot = [ {calc ("in all: " ^ {plural NU "unit"} ^ ", " ^ {plural NS "split"} ^ ", " ^
+                    {plural NK "branch"} ^ " skipped")} ],
+    trace 0 T Body, std.flatten [Head, Body, Foot] Lines,
+    std.string.concat "\n" Lines Steps).
+
+% [nodes F Table]: the numbered table of F, one node per line.
+pred nodes i:form, o:string.
+nodes F Table :-
+  read F Ns G, table 0 Ns [] Tab, Tab => (
+    std.map {std.iota {std.length Ns}} (i\s\ sigma S0 D\ show-node i S0,
+       if (dfl i) (D = "   decidable") (D = ""),
+       s is "#" ^ (int_to_string i) ^ "  " ^ S0 ^ D) Ls,
+    std.string.concat "\n" Ls T0, Table is T0 ^ "\ngoal: #" ^ (int_to_string G)).
+
+% [clauses F Text]: the hypotheses and goal after the introduction rule,
+% the clauses, the implications set aside.
+pred clauses i:form, o:string.
+clauses F Text :-
+  read F Ns G, table 0 Ns [] Tab, Tab => (
+    intro-lits G Hs G1,
+    if (G1 = some Rg) (std.append Hs [neg' Rg] Todo) (Todo = Hs),
+    if (G1 = none) (Cl = tt) (Cl = ff),
+    std.length Todo LT, csize Ns CS, F1 is LT + 2 * CS,
+    clausify Cl F1 [] Todo [] [] Cs Arr,
+    std.map {std.rev Cs} show-clause Ls,
+    std.map Arr (i\s\ sigma S0\ show-node i S0, s is "set aside: #" ^ (int_to_string i) ^ " = " ^ S0) As,
+    std.append Ls As All, std.string.concat "\n" All Text).
+
+% [pigeons N F]: N+1 pigeons in N holes, as pigeon_hole false N (N-1) of
+% itauto's benchmark/pigeon_hole.v after simpl_pigeon (its True conjuncts
+% included): every pigeon sits in some hole, no two pigeons share a hole,
+% hence False.
+pred pigeons i:int, o:form.
+pigeons N (imp (and In Most) bot) :- N1 is N - 1, in-hole N N1 In, at-most N1 N Most.
+
+pred big-or i:list form, o:form.
+big-or [] bot.
+big-or [A] A :- !.
+big-or [A|L] (or A R) :- big-or L R.
+pred big-and i:list form, o:form.
+big-and [] top.
+big-and [A] A :- !.
+big-and [A|L] (and A R) :- big-and L R.
+pred down i:int, o:list int.          % [K, K-1, ..., 0]
+down K L :- K1 is K + 1, std.iota K1 L0, std.rev L0 L.
+
+% pigeon_in_hole B K: (pigeon B in some hole) ∧ (pigeon_in_hole (B-1) K), True at the end
+pred in-hole i:int, i:int, o:form.
+in-hole B K (and O R) :- std.map {down K} (j\f\ f = sits B j) Hs, big-or Hs O,
+  if (B = 0) (R = top) (B1 is B - 1, in-hole B1 K R).
+% at_most_one_pigeon false B K: big_and over the holes K..0
+pred at-most i:int, i:int, o:form.
+at-most K B F :- std.map {down K} (per-hole B) Fs, big-and Fs F.
+pred per-hole i:int, i:int, o:form.
+per-hole B H F :- forall2 B B H F.
+% forall_2 (fun i j => if i < j then Some (P i H → P j H → False) else None) I J
+pred forall2 i:int, i:int, i:int, o:form.
+forall2 I J H (and A R) :-
+  std.filter {down J} (j\ I < j) Js, std.map Js (j\f\ f = imp (sits I H) (imp (sits j H) bot)) Fs,
+  big-and Fs A, if (I = 0) (R = top) (I1 is I - 1, forall2 I1 J H R).
+
+% [sizes F S]: the size of the problem, as in TRIED.md (nodes, atoms, clauses, literals).
+pred sizes i:form, o:string.
+sizes F S :-
+  read F Ns G, table 0 Ns [] Tab, Tab => (
+    intro-lits G Hs G1,
+    if (G1 = some Rg) (std.append Hs [neg' Rg] Todo) (Todo = Hs),
+    if (G1 = none) (Cl = tt) (Cl = ff),
+    std.length Todo LT, csize Ns CS, F1 is LT + 2 * CS,
+    clausify Cl F1 [] Todo [] [] Cs _,
+    std.filter Ns (n\ sigma A\ n = nat A) At,
+    std.fold Cs 0 (c\a\b\ sigma K\ std.length c K, b is a + K) NL,
+    std.length Ns NN, std.length At NA, std.length Cs NC,
+    S is int_to_string NN ^ " nodes, " ^ int_to_string NA ^ " atoms, "
+      ^ int_to_string NC ^ " clauses with " ^ int_to_string NL ^ " literals").
+
+% [chain K F]: (n ∨ o) → (l1 ∨ m1) → .. → (lK ∨ mK) → (n → p) → (o → p) → p.
+% Only the case split on n ∨ o matters; the K others are useless.
+pred chain i:int, o:form.
+chain K (imp (or n o) F) :- std.iota K Is, std.map Is (i\f\ sigma S\ S is int_to_string (i + 1),
+    f = or (atom {calc ("l" ^ S)}) (atom {calc ("m" ^ S)})) Ds,
+  std.fold-right Ds (imp (imp n p) (imp (imp o p) p)) (d\acc\r\ r = imp d acc) F.
