@@ -132,8 +132,13 @@ Definition undecided U (c : seq klit) := [seq l <- c | ~~ assigned U (neg l)].
 Definition cdeps U (c : seq klit) :=
   undup (flatten [seq dep U (neg l) | l <- c & assigned U (neg l)]).
 
+(* [has a s], computing [a] only up to the first success (the virtual
+   machine computes both arguments of [||]). *)
+Fixpoint lhas T (a : pred T) (s : seq T) :=
+  if s is x :: s' then if a x then true else lhas a s' else false.
+
 (* A clause with a literal among the units. *)
-Definition satisfied U (c : seq klit) := has (assigned U) c.
+Definition satisfied U (c : seq klit) := lhas (assigned U) c.
 
 (* The first clause refuted (None) or reduced to one literal (Some l) by
    the units U, with its dependencies. *)
@@ -167,27 +172,29 @@ Definition occs (cs : seq (seq klit)) : occ :=
 (* A literal whose node is decidable when it is a premise. *)
 Definition dec_prem (l : klit) := if l is Neg i then dfl i else true.
 
-(* A clause one can split on: open, and either the goal is False or its
-   negative literals are decidable (itauto, Formula.v find_split). *)
-Definition splittable (classic : bool) U c :=
-  ~~ satisfied U c && (1 < size (undecided U c)) &&
-  (classic || all dec_prem (undecided U c)).
-
 (* A positive literal. *)
 Definition is_pos (l : klit) := if l is Pos _ then true else false.
 
-(* The index of the clause to split on: the first splittable clause with
-   a positive literal left, else the first splittable clause (itauto,
+(* The clause to split on: the first open clause with two literals left
+   or more, whose negative literals are decidable unless the goal is
+   False (classic); among them the first one with a positive literal
+   left, else the first one [first] (itauto,
    Formula.v find_split, looks first among the clauses watched on a
-   positive literal). *)
-Definition split_index (classic : bool) U (cs : seq (seq klit)) :=
-  let k := find (fun c => splittable classic U c && has is_pos (undecided U c)) cs in
-  if k < size cs then k else find (splittable classic U) cs.
+   positive literal).  One pass, each test computed only when needed
+   (the virtual machine computes both arguments of [&&] and [||]). *)
+Fixpoint split_scan (classic : bool) U (cs : seq (seq klit)) (first : option (seq klit)) :=
+  if cs is c :: cs' then
+    if satisfied U c then split_scan classic U cs' first else
+    let u := undecided U c in
+    if (if 1 < size u then if classic then true else all dec_prem u else false) then
+      if lhas is_pos u then Some c
+      else split_scan classic U cs' (if first is None then Some c else first)
+    else split_scan classic U cs' first
+  else first.
 
 (* The clause to split on, reduced by the units, with its dependencies. *)
 Definition find_split (classic : bool) U (cs : seq (seq klit)) :=
-  let k := split_index classic U cs in
-  if k < size cs then let c := nth [::] cs k in Some (undecided U c, cdeps U c) else None.
+  if split_scan classic U cs None is Some c then Some (undecided U c, cdeps U c) else None.
 
 (* The goal is among the units: the dependencies of the proof (two
    opposite units are seen when the second one is added, [add]). *)
@@ -572,22 +579,28 @@ Variant find_split_spec cl U : option (seq klit * seq klit) -> Prop :=
       find_split_spec cl U (Some (c, d))
   | NoSplit : find_split_spec cl U None.
 
-(* The clause at [split_index], when there is one, is splittable. *)
-Lemma split_indexP cl U cs : split_index dm cl U cs < size cs ->
-  splittable dm cl U (nth [::] cs (split_index dm cl U cs)).
+(* The clause found by [split_scan] is [first], or a clause of cs whose
+   literals left are decidable unless the goal is False. *)
+Lemma split_scanP cl U cs first c : split_scan dm cl U cs first = Some c ->
+  Some c = first \/ c \in cs /\ cl || all (dec_prem dm) (undecided U c).
 Proof.
-rewrite /split_index; case: ifP => [lt0 _|_ lt1].
-  by have /andP[] := nth_find [::] (etrans (has_find _ _) lt0).
-by apply: nth_find; rewrite has_find.
+elim: cs first => [|c' cs IH] first /=; first by left.
+case: ifP => _; first by case/IH => [->|[cs_c ?]]; [left | right; rewrite inE cs_c orbT].
+case: ifP => [dec|_]; last by case/IH => [->|[cs_c ?]]; [left | right; rewrite inE cs_c orbT].
+have dec' : cl || all (dec_prem dm) (undecided U c').
+  by move: dec; case: ltnP => // _; case: cl.
+case: ifP => _; first by case=> <-; right; rewrite mem_head.
+case/IH => [|[cs_c ?]]; last by right; rewrite inE cs_c orbT.
+by case: first => [f ->|[->]]; [left | right; rewrite mem_head].
 Qed.
 
 (* On valid clauses, [find_split cl U cs] satisfies [find_split_spec]. *)
 Lemma find_splitP cl U cs : {in cs, forall c, csem c} ->
   find_split_spec cl U (find_split dm cl U cs).
 Proof.
-move=> csP; rewrite /find_split; case: ifP => [ltk|_]; last exact: NoSplit.
-have /andP[_ dec] := split_indexP ltk.
-apply: Split dec => uU dd; apply: csem_undecided uU dd _; exact/csP/mem_nth.
+move=> csP; rewrite /find_split; case E: split_scan => [c|]; last exact: NoSplit.
+have [//|[cs_c dec]] := split_scanP E.
+by apply: Split dec => uU dd; apply: csem_undecided uU dd _; apply: csP.
 Qed.
 
 (* Excluded middle on P, when the goal is False or P is decidable. *)
