@@ -68,7 +68,7 @@ Definition vfind_split (classic : bool) U (S : seq (seq klit)) :=
   if v is 1 then
     let: (sp, cs') := split_scan1 classic U S [::] None None in
     (if sp is Some (c, u) then Some (u, cdeps U c) else None, cs')
-  else find_split dm classic U S.
+  else find_split nm dm classic U S.
 
 Definition cprove_arrow
     (pr : seq key -> umap -> seq klit -> seq klit -> bool -> seq (seq klit) -> option key -> R)
