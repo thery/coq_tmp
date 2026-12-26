@@ -33,8 +33,11 @@ time goes into the search.
    recomputes shared nodes: Qed of PH3 did not finish in a minute.  With
    the marker `itp_goal` and a `vm_cast`, Qed of PH3 takes 2.3 s.
 
-2. **Backjumping off** (measurement only, copy under ~/claudeExp).
-   Not finished; to be redone on the same set.
+2. **Backjumping off** (measurement only, copy under ~/claudeExp, bare
+   `vm_compute` of `solve`).  PH3: 2.41 s without, 2.30 s with.  On
+   pigeon-hole formulas almost every conflict uses all the decisions, so
+   backjumping rarely skips a branch; Example 5 of the paper (tests) is
+   the kind of goal where it does.  Kept.
 
 3. **Split on a clause with a positive literal first** (as itauto,
    Formula.v find_split: `select_in_wmap true` before `false`).  Copy of
