@@ -71,10 +71,18 @@ pre.value.long, pre.out, pre.msg, pre.err { background: var(--card); border: 1px
 pre.msg, pre.err { color: var(--bad); white-space: pre-wrap; }
 .outlabel { font-size: .8rem; color: var(--muted); }
 
-/* galleries: one problem under the other; query, answer, mark */
+/* galleries: one problem at a time, chosen in a list (or Previous / Next); query, answer, mark */
 .gallery { margin: 1rem 0; }
-.glist { list-style: none; padding: 0; margin: 0; }
-.gitem { border-top: 1px solid var(--rule); padding: .5rem 0; }
+.gpick { display: flex; align-items: center; gap: .5rem; margin: .4rem 0 .6rem; }
+.gpick .gsel { flex: 1; min-width: 0; font: 500 .85rem "Text", system-ui, sans-serif; color: var(--ink); background: var(--card);
+  border: 1px solid var(--rule); border-radius: 6px; padding: .3rem .5rem; cursor: pointer; }
+.gpick .gsel.red, .gpick .gsel option.red { color: var(--bad); }
+.gpick .gsel option { color: var(--ink); }
+.gpick .gsel option.fail { color: var(--bad); }
+.gpick button { flex: none; white-space: nowrap; }
+.gcur { border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.gpos { padding: .35rem .8rem; background: var(--bg2); border-bottom: 1px solid var(--rule); font-weight: 600; font-size: .85rem; color: var(--ink2); overflow-wrap: anywhere; }
+.gitem { padding: .5rem .8rem; background: var(--bg); }
 .gitem.red .gq code { color: var(--bad); }
 .gq code { background: transparent; padding: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gexp { font-size: .8rem; color: var(--muted); }

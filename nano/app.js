@@ -9,8 +9,8 @@
 //    get Run and Stop buttons and show the values of the query's variables,
 //    then what the run printed. data-expect: a regular expression that the
 //    tests (not the page) match against that text (resultText).
-//  - Galleries (<div class="gallery" data-gallery="ID">) list the problems of
-//    data/galleries.json: query, answer, mark, time, one under the other.
+//  - Galleries (<div class="gallery" data-gallery="ID">) show the problems of
+//    data/galleries.json one at a time, chosen in a list (query, answer, mark).
 //  - A box whose query binds Draw (the query `draw F Draw`) shows, instead of
 //    that value, the drawings of draw.js built from it; the pipeline figure
 //    is built from its JSON in the page.
@@ -160,54 +160,100 @@ function makeBox(div) {
 }
 
 // -------------------------------------------------------------- galleries
+// A gallery shows one problem at a time, the current one, chosen in a
+// pull-down list of all of them (or with Previous and Next, disabled at the
+// ends). Above it, its place and name ("Example 12 / 58: p12"); then its
+// query, whole, with its Run button; once it has run, the values of its
+// variables (the answer), then the mark in words. Choosing a problem runs it
+// (a red one: only with its "Run anyway" button); a problem that has already
+// run shows its last result. Run all runs every problem but the red ones; the
+// entries of the list then start with their mark (✓ or ✗), and a summary is
+// shown. The address #ex/GALLERY/NAME shows a problem (it becomes the page's
+// address when the reader chooses one).
 const isRed = t => t.startsWith('>') || Number(t) > RED_NATIVE_S;
 const nativeText = t => t.startsWith('>') ? `no answer natively within ${t.slice(1)} s` : `${Number(t).toFixed(2)} s natively`;
 function galleryQuery(p) { return `run "${p.name}" Formula Answer Connections`; }
-async function makeGallery(div, data) {
-  const g = data[div.dataset.gallery];
-  const items = [];
-  const list = h('ol', { class: 'glist' });
-  for (const p of g.problems) {
-    const red = isRed(p.native);
-    const res = h('div', { class: 'gres' });
-    const run = h('button', { class: 'run small', type: 'button' }, red ? 'Run anyway' : 'Run');
-    const li = h('li', { class: 'gitem' + (red ? ' red' : ''), 'data-name': p.name },
-      h('div', { class: 'gq' }, h('code', {}, galleryQuery(p)), ' ', run),
-      h('div', { class: 'gexp' }, `expected: ${p.expect === 'valid' ? 'proved' : 'no proof'}` +
-        (red ? ` · ${nativeText(p.native)}: not in Run all` : '')),
-      res);
-    const go = async () => {
-      run.disabled = true;
-      res.replaceChildren(h('div', { class: 'mark wait' }, 'running…'));
-      const r = await elpiRun(g.main, `${galleryQuery(p)}, judge "${p.name}" Answer`, red ? RED_GUARD_S : GUARD_S);
-      res.replaceChildren();
-      if (r.stopped) res.append(h('div', { class: 'mark stop' }, r.stopped === 'guard'
-        ? `stopped by the page's time guard after ${(r.ms / 1000).toFixed(0)} s (no answer)` : 'stopped'));
-      else if (r.ok) {
-        res.append(showBindings(r.bindings));
-        res.append(r.verdict === 'correct'
-          ? h('div', { class: 'mark good' }, `✓ succeeds, the answer is correct  (${(r.ms / 1000).toFixed(2)} s)`)
-          : h('div', { class: 'mark bad' }, `✗ wrong answer, expected ${p.expect === 'valid' ? 'proved' : 'no proof'}  (${(r.ms / 1000).toFixed(2)} s)`));
-      } else res.append(h('div', { class: 'mark bad' }, `✗ fails  (${(r.ms / 1000).toFixed(2)} s)`), r.msg ? h('pre', { class: 'msg' }, r.msg) : null);
-      li.dataset.state = r.stopped ? 'stopped' : r.ok && r.verdict === 'correct' ? 'correct' : 'wrong';
-      run.disabled = false;
-      return li.dataset.state;
-    };
-    run.addEventListener('click', go);
-    items.push({ p, red, go });
-    list.append(li);
+const galleries = new Map();   // gallery id -> choose(name): shows that problem
+function makeGallery(div, data) {
+  const id = div.dataset.gallery, g = data[id], n = g.problems.length;
+  // per problem: red, its last result (null: not run), running, and its entry in the list
+  const items = g.problems.map((p, i) => ({ p, i, red: isRed(p.native), result: null, running: false,
+    opt: h('option', { value: String(i), 'data-name': p.name }) }));
+  const sel = h('select', { class: 'gsel', 'aria-label': 'The problem shown' }, items.map(it => it.opt));
+  const prev = h('button', { class: 'stop gprev', type: 'button', 'aria-label': 'Previous problem' }, '‹ Previous');
+  const next = h('button', { class: 'stop gnext', type: 'button', 'aria-label': 'Next problem' }, 'Next ›');
+  const pos = h('div', { class: 'gpos' });
+  const code = h('code', {});
+  const run = h('button', { class: 'run small', type: 'button' });
+  const exp = h('div', { class: 'gexp' });
+  const res = h('div', { class: 'gres' });
+  const cur = h('div', { class: 'gitem' }, h('div', { class: 'gq' }, code, ' ', run), exp, res);
+  let at = 0;
+  // the entry of problem IT in the list: its mark (… while it runs), number, name; a red one its native time
+  function label(it) {
+    const s = it.result?.state;
+    it.opt.dataset.state = it.running ? 'running' : s || '';
+    it.opt.className = (it.red ? 'red' : '') + (s === 'correct' ? ' pass' : s ? ' fail' : '');
+    it.opt.textContent = `${it.running ? '… ' : s === 'correct' ? '✓ ' : s ? '✗ ' : ''}${it.i + 1}. ${it.p.name}` +
+      (it.red ? ` (${nativeText(it.p.native)})` : '');
   }
+  // the current problem: place and name, query, what is expected, its last result
+  function show() {
+    const it = items[at], { p, red } = it;
+    sel.value = String(at); prev.disabled = at === 0; next.disabled = at === n - 1;
+    sel.classList.toggle('red', red);
+    pos.textContent = `Example ${at + 1} / ${n}: ${p.name}`;
+    cur.className = 'gitem' + (red ? ' red' : ''); cur.dataset.name = p.name;
+    cur.dataset.state = it.running ? 'running' : it.result?.state || '';
+    code.textContent = galleryQuery(p);
+    run.textContent = red ? 'Run anyway' : 'Run'; run.disabled = it.running;
+    exp.textContent = `expected: ${p.expect === 'valid' ? 'proved' : 'no proof'}` + (red ? ` · ${nativeText(p.native)}: not in Run all` : '');
+    res.replaceChildren(...(it.running ? [h('div', { class: 'mark wait' }, busy ? 'waiting for the query before…' : 'running…')] : it.result ? it.result.view : []));
+  }
+  // runs problem IT (queued after the query in progress, if any); returns its state
+  async function go(it) {
+    if (it.running) return null;
+    it.running = true; label(it); if (it.i === at) show();
+    const { p } = it;
+    const r = await elpiRun(g.main, `${galleryQuery(p)}, judge "${p.name}" Answer`, it.red ? RED_GUARD_S : GUARD_S);
+    const t = `(${(r.ms / 1000).toFixed(2)} s)`, view = [];
+    if (r.stopped) view.push(h('div', { class: 'mark stop' }, r.stopped === 'guard'
+      ? `stopped by the page's time guard after ${(r.ms / 1000).toFixed(0)} s (no answer)` : 'stopped'));
+    else if (r.ok) view.push(showBindings(r.bindings), r.verdict === 'correct'
+      ? h('div', { class: 'mark good' }, `✓ succeeds, the answer is correct  ${t}`)
+      : h('div', { class: 'mark bad' }, `✗ wrong answer, expected ${p.expect === 'valid' ? 'proved' : 'no proof'}  ${t}`));
+    else { view.push(h('div', { class: 'mark bad' }, `✗ fails  ${t}`)); if (r.msg) view.push(h('pre', { class: 'msg' }, r.msg)); }
+    const state = r.stopped ? 'stopped' : r.ok && r.verdict === 'correct' ? 'correct' : 'wrong';
+    it.result = { state, view };
+    it.running = false; label(it); if (it.i === at) show();
+    return state;
+  }
+  run.addEventListener('click', () => go(items[at]));
+  // shows problem I and runs it if it has not run yet (not a red one)
+  function choose(i) {
+    at = i; show();
+    const it = items[i];
+    if (!it.result && !it.running && !it.red) go(it);
+  }
+  const pick = i => { choose(i); history.replaceState(history.state, '', `#ex/${id}/${encodeURIComponent(items[i].p.name)}`); };
+  sel.addEventListener('change', () => pick(Number(sel.value)));
+  prev.addEventListener('click', () => at > 0 && pick(at - 1));
+  next.addEventListener('click', () => at < n - 1 && pick(at + 1));
+  items.forEach(label);
+  show();   // the first problem, not run until the reader asks
+  galleries.set(id, name => { const i = items.findIndex(it => it.p.name === name); if (i >= 0) choose(i); return i >= 0; });
   const summary = h('span', { class: 'gsum' });
   const all = h('button', { class: 'run', type: 'button' }, 'Run all');
   all.addEventListener('click', async () => {
     all.disabled = true;
     const todo = items.filter(i => !i.red);
-    let ok = 0, n = 0;
-    for (const i of todo) { if ((await i.go()) === 'correct') ok++; n++; summary.textContent = `${ok} of ${n} correct (${todo.length} run, ${items.length - todo.length} red left out)`; }
+    let ok = 0, k = 0;
+    for (const it of todo) { if ((await go(it)) === 'correct') ok++; k++; summary.textContent = `${ok} of ${k} correct (${todo.length} run, ${n - todo.length} red left out)`; }
     all.disabled = false;
     div.dataset.done = 'yes';
   });
-  div.append(h('div', { class: 'bar' }, h('span', { class: 'file' }, g.main), all, h('button', { class: 'stop', type: 'button', onclick: stopCurrent }, 'Stop'), summary), list);
+  div.append(h('div', { class: 'bar' }, h('span', { class: 'file' }, g.main), all, h('button', { class: 'stop', type: 'button', onclick: stopCurrent }, 'Stop'), summary),
+    h('div', { class: 'gpick' }, prev, sel, next), h('div', { class: 'gcur' }, pos, cur));
   div.runAll = () => all.click();
 }
 
@@ -218,4 +264,10 @@ for (const sc of $$('script.pipeline')) sc.insertAdjacentHTML('afterend', pipeli
 for (const div of $$('.runner')) makeBox(div);
 // the boxes with drawings run at once, so that the drawings are there
 ready.then(() => { for (const div of $$(".runner[data-auto]")) div.runBox(); });
-fetch('data/galleries.json').then(r => r.json()).then(data => { for (const div of $$('.gallery')) makeGallery(div, data); document.body.dataset.galleries = 'ready'; });
+fetch('data/galleries.json').then(r => r.json()).then(data => {
+  for (const div of $$('.gallery')) makeGallery(div, data);
+  document.body.dataset.galleries = 'ready';
+  // an address #ex/GALLERY/NAME shows that problem of that gallery
+  const m = /^#ex\/([^/]+)\/(.+)$/.exec(location.hash);
+  if (m && galleries.get(m[1])?.(decodeURIComponent(m[2]))) $(`.gallery[data-gallery="${m[1]}"]`).scrollIntoView({ block: 'start' });
+});
