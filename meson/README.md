@@ -220,7 +220,8 @@ Build with `make` (it uses `rocq makefile` and `_RocqProject`).
 
 The generic mechanisms and the two bounds are set for one call by tags,
 written after `meson` and before the lemma list (read by `read-tags` in
-[Meson.v](Meson.v)), as CoqHammer's `sauto` takes `unfold: c1 .. cn`:
+[MesonReify.v](MesonReify.v): each tag is one fact, assumed for the
+call; a tag given twice, the last one counts), as CoqHammer's `sauto` takes `unfold: c1 .. cn`:
 
 | tag | effect | default |
 |---|---|---|

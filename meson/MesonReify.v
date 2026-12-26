@@ -5,8 +5,10 @@
    [imeson] must not load [Classical_Prop].
 
    Interface, the main predicates the tactics use:
-   - the tags: [with-tags], and the settings it gives: [views-on],
-     [conv-unify], [eq-on], [term-size-limit], [unfold-ok];
+   - the tags: [with-tags], which assumes one fact per tag, and the
+     settings read from them: [views-on], [conv-unify], [eq-on],
+     [term-size-limit], [unfold-ok], [the-unfolding], [the-budget],
+     [deadline], [prep-mode], [early-attempt];
    - the goal: [goal-premises], [reify-goal], [atom-lists], [reify],
      [connective], [clausal-form], [unfold-head], [unfold-connective],
      [beta], [with-shared], [shared-modes];
@@ -35,70 +37,38 @@ From Meson Require Export MesonCore MesonDec.
    searches fail after N seconds; unlike Rocq's [timeout], it is not lost). *)
 Elpi Db meson.db lp:{{
 
-% The settings of a call: the constants that may be unfolded, views,
-% conversion, equality, budget, term size.  [the-settings S] is assumed by
-% [with-tags].
+% The settings of a call are facts, assumed by [with-tags], one per tag
+% given; a fact not assumed has its default, written as the last clause.
+% A tag given twice: the last one counts.
+
+% [unfolding U]: the constants that may be unfolded (tags [nounfold],
+% [unfold c1 .. cn]); all by default.
 data unfolding.
 symb unfold-all : unfolding.
 symb unfold-none : unfolding.
 symb unfold-only : list constant -> unfolding.
+pred unfolding o:unfolding.
+unfolding unfold-all.
 
-data settings.
-symb settings : unfolding -> bool -> bool -> bool -> int -> int -> settings.
+% [no-views], [no-conv], [no-eq]: tags [noviews], [noconv], [noeq].
+pred no-views.
+pred no-conv.
+pred no-eq.
 
-pred the-settings -> settings.
+% [budget B]: the inference steps of a search (tag [budget N]).
+pred budget o:int.
+budget 5000.
 
-% [read-tags Args S0 S Rest]: S is S0 changed by the tags at the start of
-% the arguments Args (strings, and the integer after "budget" or "size"),
-% Rest the other arguments.
-pred read-tags list argument, settings -> settings, list argument.
-read-tags [str "nounfold"|As] (settings _ V C E B Z) S R :- !,
-  read-tags As (settings unfold-none V C E B Z) S R.
-read-tags [str "unfold"|As] (settings _ V C E B Z) S R :- !,
-  unfold-names As Cs As1, read-tags As1 (settings (unfold-only Cs) V C E B Z) S R.
-read-tags [str "noviews"|As] (settings U _ C E B Z) S R :- !,
-  read-tags As (settings U ff C E B Z) S R.
-read-tags [str "noconv"|As] (settings U V _ E B Z) S R :- !,
-  read-tags As (settings U V ff E B Z) S R.
-read-tags [str "noeq"|As] (settings U V C _ B Z) S R :- !,
-  read-tags As (settings U V C ff B Z) S R.
-read-tags [str "budget", int B|As] (settings U V C E _ Z) S R :- !,
-  read-tags As (settings U V C E B Z) S R.
-read-tags [str "size", int Z|As] (settings U V C E B _) S R :- !,
-  read-tags As (settings U V C E B Z) S R.
-read-tags [str T|_] _ _ _ :- !, coq.ltac.fail _ "meson: unknown tag" T.
-read-tags As S S As.
+% [size-limit Z]: atoms of more than Z nodes are not refuted (tag
+% [size N]).
+pred size-limit o:int.
+size-limit 2000.
 
-% [unfold-names Args Cs Rest]: the constants named after the tag [unfold].
-pred unfold-names list argument -> list constant, list argument.
-unfold-names [str N|As] [C|Cs] R :-
-  not (std.mem! ["nounfold", "unfold", "noviews", "noconv", "noeq", "noprep", "prep", "early", "budget", "size", "time"] N), !,
-  if (coq.locate N (const C)) true (coq.ltac.fail _ "meson: unfold:" N "is not a constant"),
-  unfold-names As Cs R.
-unfold-names As [] As.
-
-% [with-tags Args P Rest]: P with the settings given by the tags of Args
-% (by default, everything on, a budget of 5000 and a term size of 2000),
-% Rest the other arguments.
-pred with-tags list argument, (pred) -> list argument.
-with-tags Args P Rest :- fact-tags Args Args1 Ds,
-  read-tags Args1 (settings unfold-all tt tt tt 5000 2000) S Rest, [the-settings S|Ds] ==> P.
-
-% [fact-tags Args Args1 Ds]: Args1 is Args without the tags read as facts
-% Ds: [time N] ([deadline D], D the time N seconds from now), [prep M]
-% and [noprep], that is [prep never] ([prep-mode M]), [early]
-% ([early-attempt]).
-pred fact-tags list argument -> list argument, list (pred).
-fact-tags [str "time", int N|As] Bs [deadline D|Ds] :- !,
-  gettimeofday T, D is T + int_to_real N, fact-tags As Bs Ds.
-fact-tags [str "prep", str M|As] Bs [prep-mode M|Ds] :-
-  std.mem! ["never", "fallback", "last", "first"] M, !, fact-tags As Bs Ds.
-fact-tags [str "prep"|_] _ _ :- !,
-  coq.ltac.fail _ "meson: prep: give one of never, fallback, last, first".
-fact-tags [str "noprep"|As] Bs [prep-mode "never"|Ds] :- !, fact-tags As Bs Ds.
-fact-tags [str "early"|As] Bs [early-attempt|Ds] :- !, fact-tags As Bs Ds.
-fact-tags [A|As] [A|Bs] Ds :- !, fact-tags As Bs Ds.
-fact-tags [] [] [].
+% [deadline D]: the searches fail after the time D (tag [time N]): Rocq's
+% [timeout] is lost when it fires inside Rocq's unification (a catch-all
+% [with _] of pretyping/evarconv.ml, bench/BOOSTFIX.md), and the
+% searches then go on.  No time limit by default.
+pred deadline o:float.
 
 % [prep-mode M]: when [meson [..]] calls the preprocessor (prep/, read
 % in MesonFO.v; tag [prep M]): [never]; [fallback], at each call, only
@@ -113,26 +83,65 @@ prep-mode "last".
 % [early]).
 pred early-attempt.
 
-% [deadline D]: the searches fail after the time D (tag [time N]): Rocq's
-% [timeout] is lost when it fires inside Rocq's unification (a catch-all
-% [with _] of pretyping/evarconv.ml, bench/BOOSTFIX.md), and the
-% searches then go on.
-pred deadline -> float.
+% [with-tags Args P Rest]: P under the facts of the tags at the start of
+% Args, Rest the other arguments.
+pred with-tags list argument, (pred) -> list argument.
+with-tags Args P Rest :- read-tags Args [] Fs Rest, Fs ==> P.
 
+% [read-tags Args Fs0 Fs Rest]: Fs is Fs0 with the facts of the tags at
+% the start of Args (strings, and the integer after [budget], [size],
+% [time]) put in front, Rest the other arguments.
+pred read-tags list argument, list (pred) -> list (pred), list argument.
+read-tags [str "nounfold"|As] Fs0 Fs R :- !,
+  read-tags As [unfolding unfold-none|Fs0] Fs R.
+read-tags [str "unfold"|As] Fs0 Fs R :- !,
+  unfold-names As Cs As1, read-tags As1 [unfolding (unfold-only Cs)|Fs0] Fs R.
+read-tags [str "noviews"|As] Fs0 Fs R :- !, read-tags As [no-views|Fs0] Fs R.
+read-tags [str "noconv"|As] Fs0 Fs R :- !, read-tags As [no-conv|Fs0] Fs R.
+read-tags [str "noeq"|As] Fs0 Fs R :- !, read-tags As [no-eq|Fs0] Fs R.
+read-tags [str "budget", int B|As] Fs0 Fs R :- !, read-tags As [budget B|Fs0] Fs R.
+read-tags [str "size", int Z|As] Fs0 Fs R :- !, read-tags As [size-limit Z|Fs0] Fs R.
+read-tags [str "time", int N|As] Fs0 Fs R :- !,
+  gettimeofday T, D is T + int_to_real N, read-tags As [deadline D|Fs0] Fs R.
+read-tags [str "prep", str M|As] Fs0 Fs R :-
+  std.mem! ["never", "fallback", "last", "first"] M, !,
+  read-tags As [prep-mode M|Fs0] Fs R.
+read-tags [str "prep"|_] _ _ _ :- !,
+  coq.ltac.fail _ "meson: prep: give one of never, fallback, last, first".
+read-tags [str "noprep"|As] Fs0 Fs R :- !, read-tags As [prep-mode "never"|Fs0] Fs R.
+read-tags [str "early"|As] Fs0 Fs R :- !, read-tags As [early-attempt|Fs0] Fs R.
+read-tags [str T|_] _ _ _ :- !, coq.ltac.fail _ "meson: unknown tag" T.
+read-tags As Fs Fs As.
+
+% [unfold-names Args Cs Rest]: the constants named after the tag [unfold].
+pred unfold-names list argument -> list constant, list argument.
+unfold-names [str N|As] [C|Cs] R :-
+  not (std.mem! ["nounfold", "unfold", "noviews", "noconv", "noeq", "noprep", "prep", "early", "budget", "size", "time"] N), !,
+  if (coq.locate N (const C)) true (coq.ltac.fail _ "meson: unfold:" N "is not a constant"),
+  unfold-names As Cs R.
+unfold-names As [] As.
+
+% The settings read by the tactics.
 pred conv-unify.
-conv-unify :- the-settings (settings _ _ tt _ _ _).
+conv-unify :- not no-conv.
 
 pred views-on.
-views-on :- the-settings (settings _ tt _ _ _ _).
+views-on :- not no-views.
 
 pred eq-on.
-eq-on :- the-settings (settings _ _ _ tt _ _).
+eq-on :- not no-eq.
 
 pred term-size-limit -> int.
-term-size-limit Z :- the-settings (settings _ _ _ _ _ Z).
+term-size-limit Z :- size-limit Z0, !, Z = Z0.
+
+pred the-budget -> int.
+the-budget B :- budget B0, !, B = B0.
+
+pred the-unfolding -> unfolding.
+the-unfolding U :- unfolding U0, !, U = U0.
 
 pred unfold-ok constant.
-unfold-ok C :- the-settings (settings U _ _ _ _ _), unfold-allowed U C.
+unfold-ok C :- unfold-allowed {the-unfolding} C.
 
 pred unfold-allowed unfolding, constant.
 unfold-allowed unfold-all _.
@@ -149,7 +158,7 @@ number _ [] [].
 number K [X|Xs] [pr K X|R] :- K1 is K + 1, number K1 Xs R.
 
 pred budget-init -> int.
-budget-init L :- the-settings (settings _ _ _ _ B _), new_int N, L is N + B.
+budget-init L :- the-budget B, new_int N, L is N + B.
 
 pred step.
 step :- new_int N, budget-limit L, N =< L, in-time N.
@@ -170,7 +179,7 @@ is-prop A :- coq.typecheck A {{ Prop }} ok.
 % It is conversion: the proofs do not change, Rocq checks it.
 pred unfold-head term -> term.
 unfold-head T T1 :-
-  unfoldable-head T, the-settings (settings U _ _ _ _ _), unfold-red U T T0,
+  unfoldable-head T, the-unfolding U, unfold-red U T T0,
   not (T0 == T), beta T0 T1.
 
 pred unfoldable-head term.
@@ -474,7 +483,7 @@ search-failed _ _ :- quiet-failure, !, fail.
 search-failed Who _ :- deadline D, gettimeofday T, T > D, !,
   Msg is Who ^ ": time limit reached", coq.ltac.fail _ Msg.
 search-failed Who _ :- new_int N, budget-limit L, N > L, !,
-  the-settings (settings _ _ _ _ B _),
+  the-budget B,
   Msg is Who ^ ": search budget exhausted, budget", coq.ltac.fail _ Msg B.
 search-failed _ NoProof :- NoProof.
 

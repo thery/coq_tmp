@@ -299,9 +299,8 @@ Unclear interfaces:
 8. The settings of a call are a record of six positional fields
    (`settings U V C E B Z`) read by six accessors, while the time limit
    is a fact assumed apart (`deadline`): two styles for one thing, and
-   each tag rewrites the whole record. Not changed here: `read-tags` is
-   where the tag `mono` is read, changed by the branch meson-prep. To be
-   done after that branch is merged (see the proposal below).
+   each tag rewrites the whole record. Done after the merge of
+   meson-prep (proposal 1 below).
 
 Not shared with nano* (and why):
 
@@ -324,7 +323,7 @@ bench/run.sh and bench/BOOSTFIX.md.
 | Formula read back from `flat` | twice | in meson.db (done) |
 | A search under the budget, its failure message | three times | `with-budget`, `search-failed Who` in meson.db (done) |
 | Closing tactic | three copies | `meson_close` in MesonReify.v (done) |
-| Settings of the tags | a record + a fact | facts only, one per setting (proposal, after meson-prep) |
+| Settings of the tags | a record + a fact | facts only, one per tag (done, after meson-prep) |
 
 ## Fixes
 
@@ -367,12 +366,14 @@ No route, special case or option was removed.
 
 ## For the user (not done)
 
-1. **Settings as facts** (problem 8): each tag would add one fact
-   (`budget B`, `no-views`, ...) assumed by `with-tags`, as `deadline`
-   is today; the record `settings` and its six accessors would go, and
-   the list of tag names of `unfold-names` would be read from the tags.
-   Same behaviour; not done now because `read-tags` holds the tag
-   `mono`, changed by the branch meson-prep (to do after its merge).
+1. **Settings as facts** (problem 8), **done** after the merge of
+   meson-prep: each tag adds one fact (`budget B`, `no-views`,
+   `size-limit Z`, `unfolding U`, `deadline D`, `prep-mode M`, ...)
+   assumed by `with-tags`; a fact not assumed has its default as the
+   last clause. One reader `read-tags` (MesonReify.v) for all the tags,
+   the record `settings` (read by position in six places) and the second reader of
+   `time`, `prep`, `early` (`fact-tags`) are gone. The list of tag names
+   of `unfold-names` is kept (it ends the constants after `unfold`).
 2. **The Tactic Notations** of meson, `meson [..]`, imeson,
    imeson_conn are written for 0, 1 and 2 integer tags each (12
    notations): `ident_list` cannot hold an integer. A single string
@@ -394,6 +395,6 @@ time, unknown tag) identical to the base 580acda4. No benchmark and no
 timing (user decision, 26 December).
 
 Decisions of 26 December on these proposals: 1, settings as facts: yes,
-after the branch meson-prep is merged (not started). 2, one string for
+after the branch meson-prep is merged (done). 2, one string for
 the tags: no, the 12 notations stay. 3, the bench tools
 (`MESON_PROFILE`, `meson_split`) stay.

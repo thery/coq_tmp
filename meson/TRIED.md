@@ -418,3 +418,20 @@ theorems, the failure messages (a file of 13 goals); identical to
 - Kept: `goal-premises`, `atom-lists`, `decidable-atoms`, `read-fm`,
   `with-budget`, `search-failed Who`, one `meson_close`, `head-args`
   and `std.mem` instead of copies, interface comments.
+- **Settings as facts** (after the merge of meson-prep into main, the
+  user's proposal 1 of CLEANING.md). Each tag is one fact assumed by
+  `with-tags` (`budget B`, `size-limit Z`, `unfolding U`, `no-views`,
+  `no-conv`, `no-eq`, `deadline D`, `prep-mode M`, `early-attempt`), a
+  fact not assumed has its default as the last clause; one reader
+  `read-tags` for all the tags. Gone: the record `settings` of six
+  positional fields and the second reader `fact-tags` (time, prep,
+  early). A tag given twice: the last counts, as before (the facts are
+  put in front as they are read). Checked: incremental make, outputs of
+  the recompiled files identical to the merge a588f0af but one Elpi lint
+  line in MesonReify.v's output ("skipping static analysis of flexible
+  rule: Fs", for `Fs ==> P`, the same lint as in prep/ho.elpi);
+  Print Assumptions unchanged; the failure messages of meson,
+  `meson [..]`, rw_meson, imeson, imeson_conn on 25 calls (no proof,
+  budget, time, unknown tag, wrong prep mode, tags given twice, all tags
+  together) identical to a588f0af. No benchmark: the searches are not
+  changed.
