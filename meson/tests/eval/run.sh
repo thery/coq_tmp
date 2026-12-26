@@ -13,10 +13,16 @@
 # term (ts-print-sizes), reported at the same place, else "-".  cpu: user +
 # system seconds of the process (including the loading of mathcomp).
 # Then the counts.  Run from meson/ after make:
-#   sh tests/eval/run.sh nanoi 20000 WORKDIR [NAME]
+#   sh tests/eval/run.sh nanoi 20000 WORKDIR [NAMES]
+# NAMES: only these lemmas (separated by commas); EVAL_SKIP=NAMES in the
+# environment: all but these.
+# With EVAL_STOP=1 in the environment, each lemma stops right after the
+# report of its proof (steps and sizes printed, before the proof term is
+# checked): result "searched"; used to compare the problems (the steps
+# and sizes are deterministic) without the cost of nanoi's rebuilt proofs.
 TAC=${1:-nano}
 BUDGET=${2:-20000}
-DIR=${3:?run.sh: TACTIC BUDGET WORKDIR [NAME]}
+DIR=${3:?run.sh: TACTIC BUDGET WORKDIR [NAMES]}
 ONLY=$4
 case $TAC in
   nano) CHECK=nano_check; SET='nano-budget' ;;
@@ -29,13 +35,14 @@ LOADPATH=$(grep -E "^-[RQ] " _RocqProject | tr "\n" " ")
 SRC="$(dirname "$0")/Eval.v"
 mkdir -p "$DIR"
 # The header, with the tactic, the budget and the step report.
-awk -v tac="$TAC" -v check="$CHECK" -v set="$SET" -v budget="$BUDGET" '
+STOP=${EVAL_STOP:+coq.error \"EVAL-STOP\"}
+awk -v tac="$TAC" -v check="$CHECK" -v set="$SET" -v budget="$BUDGET" -v stop="$STOP" '
   /^\(\* -------/ { exit }
   /^  elpi nano ltac_term_list:\(ls\); nano_check\.$/ {
     print "  elpi " tac " ltac_term_list:(ls); " check "."; next }
   /^Elpi Accumulate nano lp:/ {
     print "Elpi Accumulate " tac " lp:{{ :before \"" set "\" " set " " budget " :- new_int N, coq.say \"EVAL-START\" N.";
-    print "  :before \"ts-report\" ts-report F P :- new_int N, coq.say \"EVAL-END\" N, ts-print-sizes F P, fail. }}."; next }
+    print "  :before \"ts-report\" ts-report F P :- new_int N, coq.say \"EVAL-END\" N, ts-print-sizes F P, " (stop == "" ? "fail" : stop) ". }}."; next }
   { print }' "$SRC" > "$DIR/header"
 # One file per lemma: from its "Lemma" line to its "Qed." line.
 rm -f "$DIR/names"
@@ -45,13 +52,16 @@ awk -v dir="$DIR" '
   / Qed\.$/ { close(f); name = "" }' "$SRC"
 OK=0; FAIL=0; ERR=0
 for N in $(cat "$DIR/names"); do
-  [ -n "$ONLY" ] && [ "$N" != "$ONLY" ] && continue
+  if [ -n "$ONLY" ]; then case ",$ONLY," in *",$N,"*) ;; *) continue ;; esac; fi
+  case ",$EVAL_SKIP," in *",$N,"*) continue ;; esac
   F=$DIR/Eval_$N.v
   cat "$DIR/header" "$DIR/$N.lemma" > "$F"
   M=""
   if /usr/bin/time -f "CPU %U %S" -o "$DIR/time" \
        rocq compile $LOADPATH -w -notation-overridden "$F" > "$DIR/log" 2>&1; then
     R=proved; OK=$((OK+1))
+  elif grep -q "EVAL-STOP" "$DIR/log"; then
+    R=searched; OK=$((OK+1))
   elif grep -q "no proof found" "$DIR/log"; then
     R=failed; FAIL=$((FAIL+1))
   else

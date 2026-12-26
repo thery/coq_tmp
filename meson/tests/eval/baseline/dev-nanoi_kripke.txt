@@ -1,0 +1,36 @@
+DEV FAIL cat_rcons: Error: nanoi_kripke: no proof found
+DEV FAIL rcons_cat: Error: nanoi_kripke: no proof found
+DEV FAIL count_cat: Error: nanoi_kripke: no proof found
+DEV FAIL has_rcons: Error: nanoi_kripke: no proof found
+DEV FAIL all_rcons: Error: nanoi_kripke: no proof found
+DEV OK count_predT atoms 17 proof-nodes 5787
+DEV FAIL has_predT: Error: nanoi_kripke: no proof found
+DEV FAIL has_pred0: Error: nanoi_kripke: no proof found
+DEV FAIL all_pred0: Error: nanoi_kripke: no proof found
+DEV FAIL all_predT: Error: nanoi_kripke: no proof found
+DEV FAIL count_filter: Error: nanoi_kripke: no proof found
+DEV FAIL size_filter_gt0: Error: nanoi_kripke: no proof found
+DEV FAIL count_rev: Error: nanoi_kripke: no proof found
+DEV FAIL has_rev: Error: nanoi_kripke: no proof found
+DEV FAIL all_rev: Error: nanoi_kripke: no proof found
+DEV FAIL count_nseq: Error: nanoi_kripke: no proof found
+DEV FAIL has_seqb: Error: nanoi_kripke: no proof found
+DEV FAIL all_nseqb: Error: nanoi_kripke: no proof found
+DEV OK drop_size atoms 26 proof-nodes 6337
+DEV OK take_size atoms 26 proof-nodes 6147
+DEV OK rot_size atoms 26 proof-nodes 6147
+DEV FAIL has_filter: Error: nanoi_kripke: no proof found
+DEV FAIL mem_catC: Error: nanoi_kripke: no proof found
+DEV FAIL mem_take: Error: nanoi_kripke: no proof found
+DEV FAIL mem_drop: Error: nanoi_kripke: no proof found
+DEV FAIL mem_last: Error: nanoi_kripke: no proof found
+DEV FAIL mem_belast: Error: nanoi_kripke: no proof found
+DEV FAIL mem_seq1: Error: nanoi_kripke: no proof found
+DEV FAIL mem_head: Error: nanoi_kripke: no proof found
+DEV OK ltnW atoms 10 proof-nodes 2874
+DEV OK leq_addr atoms 19 proof-nodes 5159
+DEV OK ltn_addr atoms 10 proof-nodes 3562
+DEV FAIL leq_add2r: Error: nanoi_kripke: no proof found
+DEV FAIL ltn_add2r: Error: nanoi_kripke: no proof found
+DEV FAIL eqn_add2r: Error: nanoi_kripke: no proof found
+nanoi_kripke budget 20000: 7 proved, 28 not proved
