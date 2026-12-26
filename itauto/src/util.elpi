@@ -25,3 +25,9 @@ pred conj-proofs i:list term, o:term, o:term.
 conj-proofs [P] P D :- !, coq.typecheck P D ok.
 conj-proofs [P|Ps] {{ @conj lp:D lp:DR lp:P lp:R }} {{ lp:D /\ lp:DR }} :-
   coq.typecheck P D ok, conj-proofs Ps R DR.
+
+% [add-new T Acc Out]: Out is Acc with T added in front, unless T is in
+% Acc already (up to unification).
+pred add-new i:term, i:list term, o:list term.
+add-new T Acc Acc :- std.mem! Acc T, !.
+add-new T Acc [T|Acc].

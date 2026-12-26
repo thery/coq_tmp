@@ -19,6 +19,7 @@ tr {{ lp:A <-> lp:B }} {{ lp:A' <-> lp:B' }} {{ @itp_iff_iff lp:A lp:A' lp:B lp:
 tr (prod N A (_\ B)) (prod N A' (_\ B')) {{ @itp_iff_imp lp:A lp:A' lp:B lp:B' lp:PA lp:PB }} :-
   is-prop A, !, tr A A' PA, tr B B' PB.
 tr {{ is_true lp:B }} T' P :- !, trb B T' P.
+% [X = true] is [is_true X] by conversion: the same proof.
 tr {{ @eq bool lp:X true }} T' P :- !, trb X T' P.
 tr {{ @eq bool lp:X false }} {{ ~ lp:X' }} P :- !, trb X X' PX,
   trans {{ @eq bool lp:X false }} {{ ~ is_true lp:X }} {{ ~ lp:X' }}

@@ -13,11 +13,11 @@ From ItautoMC Require Import Dec.
 #[export] Instance itp_dec_Z_lt (x y : Z) : MitautoDec (Z.lt x y) := MitautoDecide (Z.ltb_spec0 x y).
 
 (* [x >= y] is decided by [y <=? x]. *)
-Lemma Z_ge_spec (x y : Z) : reflect (Z.ge x y) (Z.leb y x).
+Lemma itp_Z_geP (x y : Z) : reflect (Z.ge x y) (Z.leb y x).
 Proof. by apply: (iffP (Z.leb_spec0 y x)); rewrite Z.ge_le_iff. Qed.
-#[export] Instance itp_dec_Z_ge (x y : Z) : MitautoDec (Z.ge x y) := MitautoDecide (Z_ge_spec x y).
+#[export] Instance itp_dec_Z_ge (x y : Z) : MitautoDec (Z.ge x y) := MitautoDecide (itp_Z_geP x y).
 
 (* [x > y] is decided by [y <? x]. *)
-Lemma Z_gt_spec (x y : Z) : reflect (Z.gt x y) (Z.ltb y x).
+Lemma itp_Z_gtP (x y : Z) : reflect (Z.gt x y) (Z.ltb y x).
 Proof. by apply: (iffP (Z.ltb_spec0 y x)); rewrite Z.gt_lt_iff. Qed.
-#[export] Instance itp_dec_Z_gt (x y : Z) : MitautoDec (Z.gt x y) := MitautoDecide (Z_gt_spec x y).
+#[export] Instance itp_dec_Z_gt (x y : Z) : MitautoDec (Z.gt x y) := MitautoDecide (itp_Z_gtP x y).
