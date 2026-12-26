@@ -72,7 +72,45 @@ pred tr-hyp i:term, i:term, o:term, o:term.
 tr-hyp T H T' H' :- tr T T1 P,
   if (T1 = T) (T' = T, H' = H) (T' = T1, H' = {{ @itp_iff_l lp:T lp:T1 lp:P lp:H }}).
 
-% [tr-goal T T' K]: K proves [T' -> T] (none when nothing changes).
+% [tr-goal T T' K]: T' is the goal T read by tr, premise by premise
+% (the Prop hypotheses moved into the goal are its premises); K is [some
+% T] when T' differs from T ([tr-back] then proves T from a proof of
+% T'), else none.
 pred tr-goal i:term, o:term, o:option term.
-tr-goal T T' K :- tr T T1 P,
-  if (T1 = T) (T' = T, K = none) (T' = T1, K = some {{ @itp_iff_r lp:T lp:T1 lp:P }}).
+tr-goal T T' K :- tr-prems T T1,
+  if (T1 = T) (T' = T, K = none) (T' = T1, K = some T).
+
+% [tr-prems T T']: tr on each premise and on the conclusion of T.
+pred tr-prems i:term, o:term.
+tr-prems (prod N A (_\ B)) (prod N A' (_\ B')) :- is-prop A, !,
+  tr A A' _, tr-prems B B'.
+tr-prems C C' :- tr C C' _.
+
+% [tr-back T P Q]: Q proves T, [A1 -> .. -> An -> C], from P, a proof
+% of the goal read by [tr-prems]: [fun h1 .. hn => C'-to-C (P (A1-to-A1' h1)
+% ..)].  One equivalence per premise: an equivalence on the whole goal
+% ([itp_iff_imp] nested n times) holds the rest of the goal at each
+% level, a proof of size quadratic in n (bsat16 Qed x3).  Building the n
+% binders costs Elpi more than linear time (bsat8, 12, 16: 0.07, 0.15,
+% 0.36 s), not removed.pred tr-back i:term, i:term, o:term.
+tr-back T P Q :- prem-infos T Is C, tr C C' PC, mk-back Is P [] C C' PC Q.
+
+% [prem-infos T Is C]: T is [A1 -> .. -> An -> C]; Is gives for each Ai
+% its type and, when tr changes it into Ai', the proof of [Ai -> Ai']
+% (none when unchanged).
+pred prem-infos i:term, o:list (pair term (option term)), o:term.
+prem-infos (prod _ A (_\ B)) [pr A L|Is] C :- is-prop A, !,
+  tr A A' PA, if (A' = A) (L = none) (L = some {{ @itp_iff_l lp:A lp:A' lp:PA }}),
+  prem-infos B Is C.
+prem-infos C [] C.
+
+% [mk-back Is P As C C' PC Q]: the proof Q of [tr-back], the premises
+% Is still to bind, As the proofs of the premises bound (last first).
+pred mk-back i:list (pair term (option term)), i:term, i:list term,
+             i:term, i:term, i:term, o:term.
+mk-back [pr A none|Is] P As C C' PC (fun `h` A Q) :- !,
+  pi h\ mk-back Is P [h|As] C C' PC (Q h).
+mk-back [pr A (some L)|Is] P As C C' PC (fun `h` A Q) :-
+  pi h\ mk-back Is P [app [L, h]|As] C C' PC (Q h).
+mk-back [] P As C C' PC Q :- std.rev As RAs, coq.mk-app P RAs PP,
+  if (C' = C) (Q = PP) (Q = {{ @itp_iff_r lp:C lp:C' lp:PC lp:PP }}).
