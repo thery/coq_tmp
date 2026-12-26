@@ -6,3 +6,4 @@ Form.v
 Lit.v
 Solver.v
 Tactic.v
+BoolForm.v
