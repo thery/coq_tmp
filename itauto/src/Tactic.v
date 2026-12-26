@@ -105,15 +105,17 @@ nd->term (imp Is J) {{ NImp lp:L lp:T }} :- seqnat Is L, nat->term J T.
 
 % The reading state: the Prop atoms and the bool atoms, each an
 % association list (atom, number), last first, with its size (atoms are
-% compared up to unification); the nodes, a search tree from the nodes to
-% their numbers, with the list of the nodes, last first, and its size.
+% compared up to unification); the nodes, a map from the nodes, printed
+% as strings, to their numbers (Elpi's built-in string maps; [std.map]
+% with [cmp_term] on the nodes took twice as long), with the list of the
+% nodes, last first, and its size.
 kind st type.
 type st list (pair term int) -> int -> list (pair term int) -> int ->
-        std.map nd int -> list nd -> int -> st.
+        std.string.map int -> list nd -> int -> st.
 
 % [empty-st S]: S is the state with nothing read.
 pred empty-st o:st.
-empty-st (st [] 0 [] 0 M [] 0) :- std.map.make cmp_term M.
+empty-st (st [] 0 [] 0 M [] 0) :- std.string.map.empty M.
 
 % [number-of K L N I L1 N1]: I is the number of K in the association
 % list L of size N; L1 and N1 are L and N after adding K when new.
@@ -125,8 +127,9 @@ number-of K L N N [pr K N|L] N1 :- N1 is N + 1.
 % [add-node Nd S0 I S]: I is the number of node Nd.
 pred add-node i:nd, i:st, o:int, o:st.
 add-node Nd (st A NA B NB M Ns NN) I S :-
-  if (std.map.find Nd M J) (I = J, S = st A NA B NB M Ns NN)
-     (I = NN, NN1 is NN + 1, std.map.add Nd NN M M1,
+  std.any->string Nd Key,
+  if (std.string.map.find Key M J) (I = J, S = st A NA B NB M Ns NN)
+     (I = NN, NN1 is NN + 1, std.string.map.add Key NN M M1,
       S = st A NA B NB M1 [Nd|Ns] NN1).
 
 % [add-atom P S0 I S]: I is the number of the node of the Prop atom P.
