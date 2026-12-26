@@ -743,6 +743,10 @@ is the same as without the preprocessor: `classic` for nano and
 nanoi_kripke, closed for nanoi. Not checked: that the preprocessor
 finds the instances or the sorts a proof needs (a miss is a failure,
 never a wrong proof).
+For `meson [..]` the same holds: its slices change the goal only up to
+conversion and give Rocq proofs (instances, lemmas of prep/Prep.v,
+`erefl`); `meson_dec` or `meson_sound` checks the proof as before
+(tests/MesonPrep.v prints the assumptions).
 
 **Limits.**
 - Monomorphisation is incomplete (Bobot, Paskevich, "Expressing
@@ -769,6 +773,9 @@ Tests: [tests/NanoMono.v](tests/NanoMono.v) (nano, `meson`),
 [tests/NanoPrep.v](tests/NanoPrep.v) (both steps: a polymorphic fact
 used at two element types in one goal, by nano and by nanoi);
 [tests/NanoHO.v](tests/NanoHO.v) (step 1b, nano and nanoi);
+[tests/MesonPrep.v](tests/MesonPrep.v) (meson [..] with steps 1 and 1b;
+on tests/NanoDev.v with the same facts, meson proves 22 of the 42
+lemmas without the preprocessor and 23 with it, TRIED.md);
 [tests/NanoDev.v](tests/NanoDev.v), the development set: 42 lemmas of
 mathcomp's seq.v and ssrnat.v with the lemmas of their library proofs as
 facts, frozen before step 1b; nano proves 8 of them at 0cc883c0, 33

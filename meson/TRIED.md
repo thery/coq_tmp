@@ -6,6 +6,38 @@ Newest first. Each figure names the set it was measured on.
 
 ## Preprocessor (prep/)
 
+- **meson with the preprocessor** (branch meson-prep, MESON-PREP.md).
+  `meson [..]` calls `prep-problems` from one place (MesonFO.v), after the
+  problem as given and only when meson finds no proof of it; steps 1 and
+  1b, not the type encoding (meson is many-sorted already). Kept. Tried
+  on the way:
+  - not tried, decided: prep only (without the problem as given) could
+    lose goals where a given polymorphic lemma does better than its
+    instances, and would change the proofs meson already finds;
+  - importing eqtype in MesonFO.v (needed by prep/ho.elpi) made meson
+    fail on goals it proved (`meson_catA`, tests/NanoMono.v): eqtype has
+    its own `eq_refl` and `eq_sym`, read instead of Rocq's in the
+    equality axioms. Fixed by writing `Logic.eq_refl` etc.;
+  - a quiet failure (a slice that is not the last one) made meson build
+    and run its searches again on backtracking: 171 searches instead of
+    8 on `has_rcons`, more than 2 min. Fixed by a cut before the
+    searches (`solve-hs`); the outputs of the tests did not change;
+  - the hypotheses of the context are not preprocessed (no goal of the
+    development set has a premise, so this was not measured).
+  Results: tests/NanoDev.v (42 lemmas, the facts of nano replaced by the
+  same facts for `meson [..]`, default budget 5000, one process per
+  lemma, outcomes decided by the step budget; a 900 s guard was never
+  reached): 22 proved before, 23
+  after (`rot0` gained, none lost). Most failures are chains of
+  rewrites, beyond meson's equality reasoning within the budget; the
+  preprocessor does not change that. The 5 ms clock of `unify-atom`
+  (MesonFO.v) does not decide outcomes: it only chooses which failures
+  of Rocq's unification are cached, the cache is keyed by the problem up
+  to renaming, and the step is counted before the cache is read; so it
+  was left as it is. Cost: a goal meson fails on now
+  runs the searches up to three times (bench/FOExamples.v 14 s -> 25 s,
+  bench/RwMeson.v 7 s -> 11 s, one run each, load about 10); the goals
+  it proves cost the same.
 - **Explicit application written twice.** The polymorphism work added
   `prep_app` (prep/ho.elpi) and the type work added hAPP
   (rocq-terms.elpi), both after Meng and Paulson. Definition unfolding was
