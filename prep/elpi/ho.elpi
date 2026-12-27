@@ -648,14 +648,26 @@ ma-close _ _ _ F F.
 % [ma-terms A L0 L]: L is L0 with the terms of A that have a global at
 % their head and whose type is not a sort (not a type, not a formula),
 % each once, in the order of their first occurrence (the goal first); the
-% inside of a function is not walked.
+% inside of a function is not walked.  The connectives are walked
+% without type checking (a formula may be large: an ILTP problem is one
+% goal), only the terms are type checked.
 pred ma-terms term, list term -> list term.
 ma-terms (prod _ A B) L0 L :- prep-is-prop A, !, ma-terms A L0 L1, ma-terms (B A) L1 L.
+ma-terms (app [C|As]) L0 L :- not (var C), ma-connective C, !, std.fold As L0 ma-terms L.
 ma-terms (app [H|As] as T) L0 L :- not (var H), H = global _, !,
   ma-add T L0 L1, std.fold As L1 ma-terms L.
 ma-terms (app As) L0 L :- !, std.fold As L0 ma-terms L.
 ma-terms (global _ as T) L0 L :- !, ma-add T L0 L.
 ma-terms _ L L.
+
+% [ma-connective C]: C is a logical connective (its arguments are
+% formulas).
+pred ma-connective term.
+ma-connective {{ and }}.
+ma-connective {{ or }}.
+ma-connective {{ iff }}.
+ma-connective {{ not }}.
+ma-connective {{ @ex }}.
 
 pred ma-add term, list term -> list term.
 ma-add T L L :- std.exists L (u\ u == T), !.

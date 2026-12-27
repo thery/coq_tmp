@@ -218,3 +218,15 @@ error), and card2 and gtn_sorted_uniq_geq do for nanoi and
 nanoi_kripke.  CPU before / after, open set: nano 148 / 162 s,
 nanoi_kripke 125 / 138 s, meson 261 / 264 s, nanoi 499 / 725 s (max_card
 204 s; nanoi_kripke 4.7 s); dev unchanged.
+
+## The match step on ILTP problems (AGT002+2)
+
+An ILTP problem is one goal (its axioms are premises, 92 KB for
+AGT002+2), no fact.  The terms of the step match were collected by
+type checking every application with a global head, the connectives
+too: each `/\` of the 40 nested ones type checked its whole subformula.
+The connectives are now walked without type checking (`ma-connective`).
+AGT002+2 with nanoi_kripke (agt.sh, CPU 4): 29.3 s before the step,
+40.3 s with it (merge 2c7003bc), 29.1 s with the fix.  Same pool of
+terms: the 14 lemmas that the steps match and lift gained are proved by
+nano in the same number of steps.
