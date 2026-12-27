@@ -1,0 +1,36 @@
+DEV OK cat_rcons atoms 16 proof-nodes 9276 cpu 3.30
+DEV OK rcons_cat atoms 15 proof-nodes 8481 cpu 3.29
+DEV FAIL count_cat: Error: nanoi: no proof found cpu 5.31
+DEV FAIL has_rcons: Error: nanoi: no proof found cpu 5.33
+DEV FAIL all_rcons: Error: nanoi: no proof found cpu 5.45
+DEV OK count_predT atoms 17 proof-nodes 7390 cpu 2.92
+DEV OK has_predT atoms 18 proof-nodes 8530 cpu 4.71
+DEV OK has_pred0 atoms 18 proof-nodes 13047 cpu 4.63
+DEV OK all_pred0 atoms 18 proof-nodes 13364 cpu 4.94
+DEV OK all_predT atoms 16 proof-nodes 11836 cpu 4.31
+DEV OK count_filter atoms 17 proof-nodes 12509 cpu 5.61
+DEV OK size_filter_gt0 atoms 17 proof-nodes 13293 cpu 5.57
+DEV FAIL count_rev: Error: nanoi: no proof found cpu 4.76
+DEV OK has_rev atoms 17 proof-nodes 12533 cpu 4.75
+DEV FAIL all_rev: Error: nanoi: no proof found cpu 5.52
+DEV OK count_nseq atoms 24 proof-nodes 28420 cpu 9.10
+DEV OK has_seqb atoms 31 proof-nodes 19952 cpu 9.72
+DEV OK all_nseqb atoms 36 proof-nodes 29121 cpu 11.53
+DEV OK drop_size atoms 26 proof-nodes 8548 cpu 2.94
+DEV OK take_size atoms 26 proof-nodes 8374 cpu 2.86
+DEV OK rot_size atoms 26 proof-nodes 8374 cpu 3.02
+DEV FAIL has_filter: Error: nanoi: no proof found cpu 7.16
+DEV OK mem_catC atoms 11 proof-nodes 10255 cpu 4.16
+DEV FAIL mem_take: Error: nanoi: no proof found cpu 5.21
+DEV FAIL mem_drop: Error: nanoi: no proof found cpu 5.18
+DEV FAIL mem_last: Error: nanoi: no proof found cpu 5.51
+DEV FAIL mem_belast: Error: nanoi: no proof found cpu 6.11
+DEV OK mem_seq1 atoms 13 proof-nodes 8934 cpu 4.73
+DEV OK mem_head atoms 12 proof-nodes 11606 cpu 4.93
+DEV OK ltnW atoms 10 proof-nodes 2801 cpu 2.10
+DEV OK leq_addr atoms 19 proof-nodes 6740 cpu 2.34
+DEV OK ltn_addr atoms 10 proof-nodes 3400 cpu 2.31
+DEV OK leq_add2r atoms 19 proof-nodes 9873 cpu 2.79
+DEV FAIL ltn_add2r: Error: nanoi: no proof found cpu 4.86
+DEV OK eqn_add2r atoms 19 proof-nodes 9874 cpu 2.81
+nanoi budget 20000: 24 proved, 11 not proved

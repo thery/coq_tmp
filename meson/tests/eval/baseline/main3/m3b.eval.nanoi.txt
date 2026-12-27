@@ -1,0 +1,49 @@
+rot_cycle              proved    1992     25    15425    5.99  
+rotr_cycle             proved      16     19     7705    4.17  
+mem2_seq1              error        -      -        -    1.88  nanoi: the fact inE quantifies over T : eqType 
+size_merge             failed       -      -        -    5.11  
+size_sort              failed       -      -        -    5.18  
+gtn_sorted_uniq_geq    proved    1249     21    18681    4.99  
+iota_ltn_sorted        failed       -      -        -    7.15  
+next_rotr              failed       -      -        -    6.93  
+prev_rotr              failed       -      -        -    6.99  
+ltn_pmod               proved     178      7     3367    2.15  
+divnAC                 proved    5541     15     5257    2.22  
+modnDr                 proved    2113     15     4523    1.99  
+modnMr                 proved     967     15     4539    1.93  
+modnDmr                proved   16527     15     6587    2.82  
+modnDm                 proved    2147     15     4932    2.10  
+eqn_modDr              failed       -      -        -    4.87  
+modnMmr                proved   16527     15     6587    2.75  
+modnMm                 proved    2147     15     4932    2.05  
+dvdn_gcdl              proved     791     19     6657    2.16  
+gcdnDr                 proved    2113     15     4579    1.91  
+gcdnMr                 proved    1015     15     4495    1.85  
+gcdn_modl              proved    2080     15     4920    1.91  
+enumT                  proved       8      9     1952    1.74  
+enum0                  proved       8      9     1655    1.70  
+cardE                  error        -      -        -    1.51  nanoi: no instance found for the parameter x : 
+card0                  error        -      -        -    1.65  Error: nanoi: no element of {pred T} in the context
+cardT                  proved      10      8     6849    3.18  
+card1                  proved   12798     25    33754   17.80  
+cardUI                 failed       -      -        -    8.05  
+cardC                  failed       -      -        -    7.07  
+card2                  proved    3077     17    30810   24.04  
+cardC1                 failed       -      -        -    7.68  
+max_card               proved     851     22    20183    9.75  
+subsetE                error        -      -        -    1.57  nanoi: no instance found for the parameter x : 
+subset_all             failed       -      -        -    4.58  
+mulmA                  proved     852     29     2934    1.96  
+mulmC                  proved     215     27     2840    1.88  
+mul1m                  proved      36     10     2723    1.91  
+mulm1                  proved      36     10     2723    1.87  
+mul0m                  proved      36     10     2723    1.88  
+mulm0                  proved      36     10     2723    1.87  
+addmA                  proved     130     18     3523    2.00  
+addmC                  proved      58     18     3375    1.97  
+addmCA                 proved     130     18     3523    2.00  
+addmAC                 proved     130     18     3523    2.02  
+add0m                  proved      34     10     1480    1.69  
+addm0                  proved      34     10     1480    1.69  
+mulmDl                 proved     132     20     6331    2.97  
+nanoi budget 20000: 34 proved, 10 failed, 4 errors

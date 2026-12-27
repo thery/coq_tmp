@@ -1,0 +1,49 @@
+rot_cycle              proved      20     25     8781    3.20  
+rotr_cycle             proved       2     19     5878    2.55  
+mem2_seq1              error        -      -        -    1.65  nano: the fact inE quantifies over T : eqType 
+size_merge             failed       -      -        -    8.76  
+size_sort              failed       -      -        -    8.72  
+gtn_sorted_uniq_geq    proved     293     21     9218    3.24  
+iota_ltn_sorted        failed       -      -        -    6.41  
+next_rotr              failed       -      -        -    6.95  
+prev_rotr              failed       -      -        -    6.75  
+ltn_pmod               proved      16      7     3189    1.85  
+divnAC                 proved      64     15     2331    1.71  
+modnDr                 proved     175     15     1765    1.69  
+modnMr                 proved      28     15     1729    1.68  
+modnDmr                proved     298     15     2917    1.78  
+modnDm                 proved     167     15     2252    1.75  
+eqn_modDr              proved     833     23     7064    2.38  
+modnMmr                proved     298     15     2917    1.82  
+modnMm                 proved     167     15     2252    1.77  
+dvdn_gcdl              proved      11     19     3712    1.89  
+gcdnDr                 proved     177     15     1775    1.64  
+gcdnMr                 proved      98     15     1693    1.68  
+gcdn_modl              proved      71     15     1795    1.65  
+enumT                  proved       2      9      910    1.56  
+enum0                  proved       2      9      763    1.54  
+cardE                  error        -      -        -    1.53  nano: no instance found for the parameter x : 
+card0                  error        -      -        -    1.69  Error: The elpi tactic/command nano failed without giving a specific error
+cardT                  proved       2      8     5061    2.18  
+card1                  proved     241     25    19815    8.77  
+cardUI                 failed       -      -        -    8.34  
+cardC                  failed       -      -        -    7.64  
+card2                  proved     140     17    22139    7.74  
+cardC1                 failed       -      -        -    8.14  
+max_card               proved      34     22    13236    4.63  
+subsetE                error        -      -        -    1.63  nano: no instance found for the parameter x : 
+subset_all             failed       -      -        -    8.26  
+mulmA                  proved       5     29     2959    1.89  
+mulmC                  proved       4     27     2535    1.80  
+mul1m                  proved       2     10     2228    1.77  
+mulm1                  proved       2     10     2228    1.76  
+mul0m                  proved       2     10     2238    1.79  
+mulm0                  proved       2     10     2238    1.75  
+addmA                  proved       2     18     3263    1.90  
+addmC                  proved       2     18     2904    1.84  
+addmCA                 proved       2     18     3263    1.90  
+addmAC                 proved       2     18     3263    1.90  
+add0m                  proved       2     10      740    1.52  
+addm0                  proved       2     10      740    1.52  
+mulmDl                 proved       2     20     5351    2.18  
+nano budget 20000: 35 proved, 9 failed, 4 errors

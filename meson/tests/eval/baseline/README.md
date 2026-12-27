@@ -230,3 +230,27 @@ AGT002+2 with nanoi_kripke (agt.sh, CPU 4): 29.3 s before the step,
 40.3 s with it (merge 2c7003bc), 29.1 s with the fix.  Same pool of
 terms: the 14 lemmas that the steps match and lift gained are proved by
 nano in the same number of steps.
+
+## Baseline on main c3391bd0 (with nanoi's joined premises and Qed fix)
+
+main c3391bd0: the steps match and lift, the context facts, and nanoi's
+joined premises (e58f9f01) and sort-variable Qed fix (82f3746c).  Same
+protocol; results in main3/; "before" is the merge 2c7003bc (section
+"The step lift" plus the merge).
+
+| set | tactic | before | c3391bd0 | gained | lost |
+|---|---|---|---|---|---|
+| open (48) | nano | 35 | 35 | 0 | 0 |
+| open (48) | nanoi | 24 | 34 | 10 | 0 |
+| open (48) | nanoi_kripke | 24 | 34 | 10 | 0 |
+| open (48) | meson | 33 | 33 | 0 | 0 |
+| dev (35) | nano | 34 | 34 | 0 | 0 |
+| dev (35) | nanoi | 9 | 24 | 15 | 0 |
+| dev (35) | nanoi_kripke | 9 | 24 | 15 | 0 |
+| dev (35) | meson | 23 | 23 | 0 | 0 |
+
+Gained on the open set by nanoi and nanoi_kripke: card1, card2, divnAC,
+gcdnDr, gcdnMr, gtn_sorted_uniq_geq, modnDmr, modnDr, modnMmr, modnMr.
+CPU before / after: open nanoi 757 / 195 s, nanoi_kripke 137 / 140 s,
+nano 161 / 159 s, meson 257 / 267 s; dev nanoi 471 / 170 s,
+nanoi_kripke 115 / 112 s.

@@ -1,0 +1,36 @@
+DEV OK cat_rcons atoms 16 proof-nodes 8175 cpu 2.80
+DEV OK rcons_cat atoms 15 proof-nodes 7895 cpu 2.80
+DEV FAIL count_cat: Error: nanoi_kripke: no proof found cpu 4.34
+DEV FAIL has_rcons: Error: nanoi_kripke: no proof found cpu 4.40
+DEV FAIL all_rcons: Error: nanoi_kripke: no proof found cpu 4.46
+DEV OK count_predT atoms 17 proof-nodes 6231 cpu 1.97
+DEV OK has_predT atoms 18 proof-nodes 7883 cpu 2.44
+DEV OK has_pred0 atoms 18 proof-nodes 10051 cpu 2.56
+DEV OK all_pred0 atoms 18 proof-nodes 10791 cpu 2.85
+DEV OK all_predT atoms 16 proof-nodes 9522 cpu 2.55
+DEV OK count_filter atoms 17 proof-nodes 9927 cpu 3.07
+DEV OK size_filter_gt0 atoms 17 proof-nodes 10405 cpu 2.83
+DEV FAIL count_rev: Error: nanoi_kripke: no proof found cpu 4.01
+DEV OK has_rev atoms 17 proof-nodes 10558 cpu 2.71
+DEV FAIL all_rev: Error: nanoi_kripke: no proof found cpu 4.52
+DEV OK count_nseq atoms 24 proof-nodes 16138 cpu 4.17
+DEV OK has_seqb atoms 31 proof-nodes 16157 cpu 4.03
+DEV OK all_nseqb atoms 36 proof-nodes 20344 cpu 4.92
+DEV OK drop_size atoms 26 proof-nodes 7513 cpu 2.11
+DEV OK take_size atoms 26 proof-nodes 7299 cpu 2.03
+DEV OK rot_size atoms 26 proof-nodes 7299 cpu 2.06
+DEV FAIL has_filter: Error: nanoi_kripke: no proof found cpu 5.27
+DEV OK mem_catC atoms 11 proof-nodes 10076 cpu 2.59
+DEV FAIL mem_take: Error: nanoi_kripke: no proof found cpu 4.14
+DEV FAIL mem_drop: Error: nanoi_kripke: no proof found cpu 4.16
+DEV FAIL mem_last: Error: nanoi_kripke: no proof found cpu 4.37
+DEV FAIL mem_belast: Error: nanoi_kripke: no proof found cpu 4.62
+DEV OK mem_seq1 atoms 13 proof-nodes 8145 cpu 2.41
+DEV OK mem_head atoms 12 proof-nodes 10083 cpu 2.62
+DEV OK ltnW atoms 10 proof-nodes 2865 cpu 1.76
+DEV OK leq_addr atoms 19 proof-nodes 5347 cpu 1.90
+DEV OK ltn_addr atoms 10 proof-nodes 3558 cpu 1.85
+DEV OK leq_add2r atoms 19 proof-nodes 6826 cpu 2.26
+DEV FAIL ltn_add2r: Error: nanoi_kripke: no proof found cpu 3.87
+DEV OK eqn_add2r atoms 19 proof-nodes 6869 cpu 2.23
+nanoi_kripke budget 20000: 24 proved, 11 not proved
