@@ -24,6 +24,102 @@ Newest first. Each figure names the set it was measured on.
 
 ## Speed of the reification (branch nanoi-prof)
 
+- **Where the time of nanoi goes on AGT002+2 now** (main 4beffb67 with
+  the unary numbers below, CPU 6, means of 3 runs, wall-clock timers in
+  the tactic): user time 10.6 s = loading the files 0.6 s + the tactic
+  9.2 s + Qed 0.44 s. In the tactic: the preprocessor 0.54 s, the
+  reification rq-rf 2.24 s, nanoi's search 3.11 s, the rebuild of the
+  proof 0.52 s (candidates 0.25 s, of which kinds 0.01 s; sfr 0.10 s;
+  deepen 0.17 s), refine (Rocq's type check of the rebuilt term) 1.80 s;
+  not measured: 0.55 s in ni-solve outside rb-prove and refine (finding
+  the domain, the test for several types) and 0.37 s outside solve
+  (reading the goal into Elpi). In rq-rf (probes with the server, one
+  run each, noisy): reading the symbols of atoms and terms (`rq-sym-of`)
+  about 0.8 s, the symbol tables about 0.4 s.
+- **The unary numbers of the symbols built eight successors per call**
+  (nanoi-reify.elpi `unary`, kept). nanoi's terms carry the number of
+  their symbol in unary (`fn (fsuc .. fz)`, walked by nanoi's `addco`,
+  so the encoding stays); AGT002+2 has about 140 function symbols and
+  the reification builds the number at each of its ~3900 term nodes.
+  With the term building stubbed out (a probe with the server) rq-rf took
+  1.0-1.3 s less; with eight successors per call it took the same as the
+  stub, and the formula built is the same (`==`). Pinned (CPU 6, 3 runs
+  each, profile): rq-rf 2.84 -> 2.24 s on AGT002+2, 2.82 -> 2.22 s on
+  AGT004+2, 2.17 -> 1.88 s on AGT015+1, 2.12 -> 1.89 s on AGT017+1. User
+  time (main 4beffb67 then the change, alternated, load 6.6-7.5): AGT002+2
+  11.27 11.23 10.94 -> 10.88 10.74 10.85 s, AGT004+2 9.72 9.81 9.48 ->
+  9.25 9.20 8.92 s, AGT015+1 7.33 7.29 7.24 -> 6.86 6.83 6.77 s, AGT017+1
+  7.21 7.06 7.27 -> 6.80 6.53 6.68 s. The 7 problems below give
+  byte-identical outputs with nanoi and nanoi_kripke; the 14 files make
+  rebuilds from the Elpi bundles (MesonNano*, 11 test files) give the same
+  output. The 153 ILTP first-order problems, 4beffb67 then the change, one
+  run each, CPU 6: nanoi 153/153 both, all closed, sum 316.3 -> 314.0 s;
+  nanoi_kripke 153/153 both, the same axioms, sum 471.4 -> 469.2 s; no
+  problem over 1 s moved by more than 15 %.
+- **The rest of prep2's slowdown, in the reification.** Timers in the
+  solve of d3647d13 (before prep2) and cbce80a6 (after), same runs: nanoi's
+  search unchanged (2.91-3.56 s both), rq-rf +0.24 to +0.41 s (AGT002+2
+  3.31 -> 3.58 s, AGT004+2 3.36 -> 3.69 s, AGT015+1 2.81 -> 3.05 s,
+  AGT017+1 2.78 -> 3.20 s): the type check `rq-non-dependent` added at
+  each argument, replaced below by one type per symbol.
+
+- **Why prep2 made the AGT problems slower: the section variables
+  looked up in a list** (prep/ho.elpi, kept). Measured on AGT002+2,
+  AGT004+2, AGT015+1, AGT017+1, CPU 6, 3 runs each, wall-clock timers in
+  the tactic: before prep2 (d3647d13) the preprocessor took 0.19-0.26 s,
+  after it (cbce80a6) 1.06-1.24 s; loading the files is unchanged (0.6 s
+  both). The steps of prep-problems on AGT002+2: unfolding the goal
+  0.37 s, then `prep-def-eqs`, `prep-helpers`, `prep-def-eqs` 0.20 s each,
+  each starting with the walk `ho-nothing-to-add`. Both test at every
+  constant of the goal whether it is a section variable with `std.mem!`
+  on the list of the section variables: a TPTP problem has hundreds of
+  them (309 for AGT002+2). The test now reads a set of them
+  (`coq.gref.set`), built once per call of prep-problems and put in the
+  context (`ho-with-secvars`); the list is still read outside
+  prep-problems. On the same 4 problems (main a39f5bf1 then the change,
+  3 runs each): prep-problems 1.04-1.21 s -> 0.52-0.57 s (the walk
+  `ho-nothing-to-add` 0.20 s -> 0.03 s, the unfolding 0.34-0.37 s ->
+  0.09-0.19 s). Ported to prep/elpi/ho.elpi after the prep tool (main
+  83bb7c30: `prep-problems` wraps the steps in `ho-with-secvars`): against
+  that main (all the changes of this section), make gives the same output
+  on the 25 files it rebuilds (one Elpi warning fewer in MesonNano*.v),
+  the 7 problems give byte-identical outputs with both tactics, user time
+  (CPU 6, 3 runs alternated, load 6.7-8.1): AGT002+2 12.00 11.92 11.60 ->
+  11.14 10.74 10.81 s, AGT004+2 10.27 10.21 10.23 -> 9.46 9.27 9.33 s,
+  AGT015+1 7.80 7.43 7.60 -> 6.74 6.64 6.83 s, AGT017+1 7.63 7.40 7.71 ->
+  6.83 6.84 6.74 s.
+- **`rq-abstract`: the type of the head computed once** (rocq-terms.elpi,
+  kept). prep2 added `rq-non-dependent` (a symbol has a non-dependent
+  type), which type-checked the head applied to the arguments already
+  read at each argument, on top of the type check of the argument
+  itself. Now the type of the head is computed once and walked: the
+  domain of each product is compared with the domains (`coq.unify-eq`),
+  the codomain tested for dependency. The gain is smaller than the 0.6 s
+  estimated before (by counting calls): rq-rf 2.71 -> 2.84 s on AGT002+2,
+  2.78 -> 2.82 s on AGT004+2, 2.45 -> 2.17 s on AGT015+1, 2.39 -> 2.12 s
+  on AGT017+1 (means of 3 runs, CPU 6): within noise on the first two.
+  A first try that also read "is a proposition" (`prep-is-prop`) from
+  the shape of the term (a product whose codomain is a proposition, a
+  global whose type ends in Prop) instead of Rocq's type checker lost
+  tests/NanoHO.v `ho_negb` (nano: no proof found): the type checker also
+  fills the holes of the instances being built by the monomorphisation,
+  which the shape test does not. Dropped.
+- Both changes together, against main a39f5bf1: the tests (11 test files
+  rebuilt by make, the Elpi bundles touched in both trees) give the same
+  output; MesonNano.v, MesonNanoI.v, MesonNanoIKripke.v give the same
+  output but one Elpi warning fewer (the linear variable of the removed
+  `rq-non-dependent`); the 7 problems AGT002+2, AGT004+2, AGT015+1,
+  AGT017+1, KRS137+1, SYJ018+1, SYJ001+1.015 give byte-identical outputs
+  (printed proof term, Print Assumptions) with nanoi and nanoi_kripke.
+  User time, CPU 6, 3 runs alternated (load 6.6-7.0 from other jobs):
+  AGT002+2 11.90 11.79 11.73 -> 11.07 10.84 10.93 s, AGT004+2 10.55 10.32
+  10.43 -> 9.61 9.37 9.45 s, AGT015+1 7.83 7.77 7.76 -> 7.20 7.07 6.95 s,
+  AGT017+1 7.94 7.87 7.84 -> 6.97 7.11 7.04 s. The 153 ILTP first-order
+  problems, a39f5bf1 then the change (9bc88f5f), one run each, CPU 6:
+  nanoi 153/153 both, all closed, sum 324.6 -> 318.4 s; nanoi_kripke
+  153/153 both, the same axioms, sum 468.4 -> 464.3 s; no problem over
+  1 s moved by more than 15 %.
+
 - **A cut in `beta-app H [] H`** (nanoi-rebuild.elpi, kept). Without it
   `beta-app` has two equal solutions for a constant (the last clause
   `coq.mk-app H [] T` gives H again), so a failure after it re-ran the

@@ -1,4 +1,4 @@
-# itauto revisited in mathcomp style: design
+# mitauto: itauto revisited in mathcomp style — design
 
 Source read: the ITP 2021 paper (F. Besson, "Itauto: An Extensible Intuitionistic SAT Solver",
 LIPIcs ITP 2021 paper 9) and the code of itauto, GitHub mirror
@@ -184,8 +184,11 @@ dependencies).
 measurement asks for it): the two-watched-literal indexing (unit propagation by a
 plain scan); the boolean sub-language `BForm` (`a && b` under `is_true`
 stays an atom at first; later done, BoolForm.v); proof-term minimisation
-of theory clauses (done since, section 8.1); the `native_compute` variant; the Nelson-Oppen and
-lia/Zify glue (`src/no.ml`, `NOlia.v`, `ZifyInt.v`).
+of theory clauses (done since, section 8.1); the `native_compute` variant
+(not possible on our switch: `native_compute` is disabled at configure
+time, it falls back to `vm_compute`); the Nelson-Oppen glue (`src/no.ml`,
+`NOlia.v`: done since in its simplest form, section 8.3) and the lia/Zify
+glue (`ZifyInt.v`).
 
 **Numbers and maps: one interface, two instances (done).**  `Num.v`
 states the interface `NUM`: keys with a decidable equality, the
@@ -203,7 +206,7 @@ only the specification lemmas.
    comparison), the same tries walked with `lsr`/`land`; every
    operation is proved equal to its `nat` counterpart through `to_nat`.
    `Print Assumptions`: the primitive-integer axioms (`Uint63Axioms`),
-   as in itauto.  The tactic `itp` uses this instance.
+   as in itauto.  The tactic `mitauto` uses this instance.
 
 The units and the dependency sets are still lists (the search compares
 literals with the key equality, in one step for `IntNum`).  Timings in
@@ -279,8 +282,8 @@ verified solver runs in the search and in the proof.
 ## 8. Theory features (branch itauto-feat)
 
 The theory side and the tactic, after the first version.  Each part is
-measured on the theory set `bench/thy` (28 goals: the paper's examples,
-the goals of itauto's test-suite arith.v that `itp` can state, and
+measured on the theory set `bench/thy` (45 goals: the paper's examples,
+the goals of itauto's test-suite arith.v that `mitauto` can state, and
 families of our own; README there); figures in TRIED.md.
 
 **8.1 Theory clause minimisation (done).**  At a stuck leaf with atoms
@@ -293,13 +296,15 @@ proof term).  In Elpi this needs no de Bruijn bookkeeping: the proof
 starts with `fun a1 .. an =>`, and a binder is unused exactly when its
 body unifies with a term that does not depend on it (`core`); the
 proof of the smaller clause is the same body under the kept binders.
-On the conclusion side the theory is tried on the disjunction, then on
-each Bi, then on False, and the first conclusion proved is kept.
+On the conclusion side the theory is tried on False, then on each Bi,
+then on their disjunction, and the first conclusion proved is kept (the
+opposite order, disjunction first, gave more clauses: TRIED.md).
 itauto keeps all the Bi, except when all of them are decidable, where
 it proves `A1 -> .. -> ~B1 -> .. -> ~Bk -> False` and minimises them as
 premises; our atoms of a theory are not decidable for the solver (only
-bool atoms are), so this waits for decidable atoms through a class
-(feature 4).
+bool atoms are; with 8.4 an atom with an instance is tied to a bool
+atom, but the theory still sees the Prop atom), so the conclusions are
+not minimised that way.
 
 Why it matters: the atoms true at a leaf include the propositional
 decisions taken on the way (in Example 2 of the paper, `p` or `q`); a
@@ -313,3 +318,82 @@ Nothing of this is trusted: the clause is a hypothesis
 `h : itp_clause C` of the goal, given by `(fun h => _) Q` with Q the
 reduced proof, not type-checked at tactic time; the kernel checks Q
 at Qed.
+
+**8.2 One theory loop, the goal read once (done).**  The loop was in
+Ltac: read the goal into a table, try to close it (one VM run of the
+solver), else ask for the leaf (a second VM run), prove the clause, add
+it as a hypothesis, and read everything again.  Now the loop is one Elpi
+call (`elpi mitauto run`, Tactic.v `rounds`): the goal is read once; each
+round runs the solver once (`vm.norm`); a stuck leaf gives a clause C,
+which is read into the same table (only its new nodes) and becomes one
+more premise of the goal node, `C -> F`.  The proofs of the clauses
+are collected and given at the end: the goal F is proved by
+`itp_use .. X Qk .. Q1 H1 .. Hn`, X the marked goal of the last table.
+The clauses are no longer hypotheses of the context, so the marker
+`itp_clause` and the clearing of earlier clauses before a theory call
+are gone, and so are the re-reading helpers (`drop-hyps`, `lams`).
+
+The last run has already shown `solve T N = Valid [::]`, so the final
+cast is not checked again at tactic time: `itp_close` (Ltac2) builds
+`solve_sound .. (erefl <: solve T N = Valid [::])` with the VM casts
+and gives it unchecked (`Std.vm_cast_no_check`); the kernel checks both
+casts at Qed, as before.  A wrong table is caught at Qed, not earlier
+(tested: `Fail mitauto` on `a -> b`, and an unchecked close on an invalid
+goal is rejected at Qed).
+
+Runs of the solver at tactic time, for k theory clauses: 2k + 1 before,
+k + 1 now.
+
+**8.3 Theory combination (done, simplest scheme).**  itauto's `smt` is
+`itauto (no ZarithThy congruence lia)`: the theory given to the solver
+is itself a combination of lia and congruence (no.ml).  Ours is the same
+shape: `mitauto_no t1 with t2` (src/No.v, no.elpi) is a theory for `mitauto`, and
+`mitauto_smt` is `mitauto (mitauto_no lia with congruence)`.  On a leaf clause:
+
+1. t1 or t2 alone, if one of them proves it;
+2. the shared terms: an argument of an arithmetic type under a foreign
+   function (`f (m + n)`: `m + n`), a foreign term under an arithmetic
+   operator or relation (`2 * f n`: `f n`); the arithmetic operators are
+   a fixed list, those of zify on Z and nat (`arith-head`), where itauto
+   asks zify's classes;
+3. while neither proves the goal, an equality `a = b` between two shared
+   terms of the same type, proved by t1 or t2, is added for both, and 1
+   is tried again (itauto, no.ml `no_tacs`).
+
+Differences with itauto: no purification (itauto names each shared
+term by a `set` first, so that congruence and lia see variables): the
+equalities are stated on the terms themselves, which lia treats as
+atoms anyway; every pair is a candidate (no ordering); the equalities
+are not hypotheses of the goal but premises `E1 -> .. -> Ek -> goal` of
+the next call, so the whole combination stays in the context of the
+leaf, and the proof is the last tactic proof applied to the proofs of
+the equalities.  Nothing is trusted: each step is a proof by t1 or t2.
+
+**8.4 Decidable atoms through a class (done).**  itauto marks an atom
+decidable when a type-class instance says so (ReifClasses.v, `DecP0` ..
+`DecP2`); the solver may then split on it and prove it by
+contradiction.  Ours (src/Dec.v, dec.elpi) needs no change of the
+solver or of the table: the class `MitautoDec P` gives a boolean
+`mitauto_decide P` with `reflect P (mitauto_decide P)`, and the reader
+of `mitauto` (one Elpi call with the reading, `with-facts` in Tactic.v)
+adds for each atom of the goal and of its
+hypotheses with an instance the fact `(P -> mitauto_decide P) /\ (mitauto_decide
+P -> P)`, all of them as one premise of the goal.  A premise, not a hypothesis: the
+theory runs in the context of the goal and would work on it at each
+call.  The booleans `mitauto_decide P` are left out of the leaves given to
+the theory: the leaf has P itself.  The solver sees `is_true
+(mitauto_decide P)` as a decidable atom tied to P by two clauses.
+Instances: equality on any eqType (`eqP`), `le`/`lt` on nat (Dec.v);
+equality and the four comparisons on Z (DecZ.v, loaded by the user,
+so that Tactic.v does not depend on ZArith).  An atom whose instance
+search leaves an evar (a variable `p : Prop`) gets no fact.  Not done:
+the `native_compute` variant (section 4), not possible on our switch.
+The boolean operators are read as connectives in the same call
+(bool.elpi, BoolForm.v): the goal and the hypotheses are rewritten,
+`is_true (a && b)` into `is_true a /\ is_true b` and so on, with a proof
+of the equivalence (itauto, Formula.v to_formula).  They were first
+facts (`a && b -> a`, ...) added as a premise; the facts gave 784
+clauses on bsat16 instead of 56 (bench/gap/REPORT.md).  An Elpi call
+costs a translation of the goal's context, 0.5 s on sat4_10_1 (40 hypotheses; measured with an
+Elpi tactic that does nothing), so `mitauto` makes one call instead of
+three (itp_dec, itp_bool, then the run).

@@ -1,0 +1,33 @@
+% Small helpers shared by the Elpi tactics of mitauto (Tactic.v, No.v).
+
+% [mk-or Ps D]: D is the disjunction of Ps (False when empty).
+pred mk-or i:list term, o:term.
+mk-or [] {{ False }}.
+mk-or [P] P :- !.
+mk-or [P|Ps] {{ lp:P \/ lp:R }} :- mk-or Ps R.
+
+% [mk-imp Ps C F]: F is [P1 -> .. -> Pn -> C].
+pred mk-imp i:list term, i:term, o:term.
+mk-imp [] C C.
+mk-imp [P|Ps] C {{ lp:P -> lp:R }} :- mk-imp Ps C R.
+
+% [prove-by T F P]: the Ltac tactic T proves F, closing every goal; P is
+% the proof.
+pred prove-by i:ltac1-tactic, i:term, o:term.
+prove-by T F P :-
+  coq.typecheck P F ok,
+  coq.ltac.collect-goals P [G] _,
+  coq.ltac.open (coq.ltac.call-ltac1 T) G [].
+
+% [conj-proofs Ps P D]: P proves D, the conjunction of the statements of
+% the non-empty list of proofs Ps.
+pred conj-proofs i:list term, o:term, o:term.
+conj-proofs [P] P D :- !, coq.typecheck P D ok.
+conj-proofs [P|Ps] {{ @conj lp:D lp:DR lp:P lp:R }} {{ lp:D /\ lp:DR }} :-
+  coq.typecheck P D ok, conj-proofs Ps R DR.
+
+% [add-new T Acc Out]: Out is Acc with T added in front, unless T is in
+% Acc already (up to unification).
+pred add-new i:term, i:list term, o:list term.
+add-new T Acc Acc :- std.mem! Acc T, !.
+add-new T Acc [T|Acc].

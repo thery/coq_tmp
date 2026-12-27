@@ -1,0 +1,69 @@
+% Decidable atoms (Dec.v): the Prop atoms read by the tactic that have an
+% instance of [MitautoDec], each with the fact linking it to its boolean.
+
+% [dec-fact A P]: P proves the fact of the atom A, when A has an
+% instance of [MitautoDec] (found by the type classes: no evar left).
+pred dec-fact i:term, o:term.
+dec-fact A P :- coq.elaborate-skeleton {{ @itp_dec lp:A _ }} _ P ok, ground_term P.
+
+% Which atoms are worth a search.  A type-class search per atom costs
+% about 3 ms when it fails (ph5: 30 atoms, 0.1 s of a 0.5 s tactic;
+% TRIED.md).  The instances of [MitautoDec] are read once per call, each
+% giving the head of the propositions it decides ([some G]), or [none]
+% when that head is one of its own arguments (it may match any atom).
+% The search unifies the atom with these conclusions up to unfolding, so
+% it can only succeed on an atom whose head is a head of an instance, or
+% whose head may unfold: a definition, a transparent constant.  The
+% other atoms are skipped: their head is a variable of the context
+% without a body, an inductive type, a constructor or an opaque
+% constant, none of them the head of an instance.
+
+% [head-of A H]: H is the head of the term A.
+pred head-of i:term, o:term.
+head-of (app [H|_]) H :- !.
+head-of H H.
+
+% [head-gref A G]: the head of the term A is the global reference G.
+pred head-gref i:term, o:gref.
+head-gref A G :- head-of A H, (H = global G ; H = pglobal G _), !.
+
+% [inst-head Ty H]: H is the head of the propositions decided by an
+% instance of type Ty ([none]: any proposition).
+pred inst-head i:term, o:option gref.
+inst-head (prod _ _ B) H :- !, pi x\ inst-head (B x) H.
+inst-head {{ MitautoDec lp:P }} H :- head-gref P G, !, H = some G.
+inst-head _ none.
+
+% [dec-heads Hs]: the heads of the instances of [MitautoDec].
+pred dec-heads o:list (option gref).
+dec-heads Hs :-
+  std.map {coq.TC.db-for {{:gref MitautoDec}} } (i\ h\ sigma GR Ty\
+    i = tc-instance GR _, coq.env.typeof GR Ty, inst-head Ty h) Hs.
+
+% [rigid Ctx A]: the head of the term A can not unfold (see above): a
+% variable of Ctx without a body, or a rigid global reference.
+pred rigid i:list prop, i:term.
+rigid Ctx A :- head-of A H, name H, !, not (std.mem! Ctx (def H _ _ _)).
+rigid _ A :- head-gref A G, rigid-gref G.
+
+% [rigid-gref G]: G is an inductive type, a constructor or an opaque
+% constant.
+pred rigid-gref i:gref.
+rigid-gref (indt _).
+rigid-gref (indc _).
+rigid-gref (const C) :- coq.env.opaque? C.
+
+% [candidate Ctx Hs A]: the search may find an instance for the atom A,
+% given the heads Hs of the instances.
+pred candidate i:list prop, i:list (option gref), i:term.
+candidate _ Hs _ :- std.mem! Hs none, !.
+candidate _ Hs A :- head-gref A G, std.mem! Hs (some G), !.
+candidate Ctx _ A :- not (rigid Ctx A).
+
+% [dec-facts Ctx As Ps]: Ps proves the facts of the decidable atoms among
+% the Prop atoms As (the atoms of the table built by the reader, so every
+% connective it reads is walked; the search only on the candidates).
+pred dec-facts i:list prop, i:list term, o:list term.
+dec-facts Ctx As Ps :-
+  dec-heads Hs, std.filter As (candidate Ctx Hs) Bs,
+  std.map-filter Bs dec-fact Ps.

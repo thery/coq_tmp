@@ -1,21 +1,24 @@
-# The theory set of itp
+# The theory set of mitauto
 
 Goals whose leaves need a theory (lia or congruence), for the theory
 features of DESIGN.md section 8.  Kept apart from the open set of
 `bench/` (frozen), so that both can be run.
 
 - `gen.ml` (OCaml: `ocaml -I +unix unix.cma gen.ml`) writes `Goals.v`
-  (28 statements, Stdlib only), `goals.txt` (family, name, theory
-  tactic) and one file per goal and tool in `itp/` and `itauto/` (an
-  untimed warm-up goal first; `Set Itp Trace` in the itp files).
-- `run.sh itp|itauto [SRC]`: one goal per process, pinned on CPU
-  `$CPU` (default 9); per goal the number of theory clauses (itp only),
-  the tactic time and the Qed time.  `SKIP="name .."` skips goals.
-- `runs.sh N itp|itauto [SRC]`: N runs, medians of the times.
+  (45 statements, Stdlib only), `goals.txt` (family, name, theory
+  tactic) and one file per goal and tool in `mitauto/` and `itauto/` (an
+  untimed warm-up goal first; `Set Mitauto Trace` in the mitauto files).
+- `run.sh mitauto|itauto [SRC]`: one goal per process, pinned on CPU
+  `$CPU` (default 9); per goal the number of theory clauses (mitauto only),
+  the tactic time and the Qed time.  `SKIP="name .."` skips goals;
+  `PRE=".."` is a prelude every goal file loads (e.g. the decidable
+  atoms on Z: `From ItautoMC Require Export DecZ.` for mitauto,
+  `From Cdcl Require Export ZArithDec.` for itauto).
+- `runs.sh N mitauto|itauto [SRC]`: N runs, medians of the times.
 
 Notes: lia keeps a cache file (`.lia.cache`) in the work directory, so
 all runs but the very first see lia's answers cached, for both tools
-and for every version of itp alike.  On these small goals a jump of
+and for every version of mitauto alike.  On these small goals a jump of
 about 0.15 s, once per process, appears on some goals and not others
 (a major collection of the OCaml heap or the first use of some VM code:
 it moves with `OCAMLRUNPARAM`); compare goals of the same size, and the
@@ -31,3 +34,5 @@ theory clause counts, which do not depend on the machine.
 | or | or2, or4, or8 | Example 2 of the paper with n cases |
 | split | split2, split4, split6, csplit2, csplit4 | k binary case splits that the theory does not need (lia; csplit: congruence) |
 | arith | total, abs, max, sign, interval | small case analyses on integers |
+| dec | em_le, em_eq, em_nat, em_two, em_mixed | excluded middle on arithmetic atoms: proved only with decidable atoms (`PRE`) |
+| no | no_list, no_pred, no_comm, no_sub, no_f1..no_f4, no_hg, no_chain, no_or, no_case | lia and congruence together: itauto's no_test_lia.v (there by `smt`, here by `mitauto_smt`), and two of our own (no_or, no_case) |
