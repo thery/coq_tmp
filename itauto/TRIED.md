@@ -1077,3 +1077,22 @@ s; bench/thy same goals and clauses, tactic 38.40 -> 38.13 s, Qed 0.64
 -> 0.80 s (the same 0.1 s jumps).  bsat16 / esat16 Qed 0.268 -> 0.304 s
 in the A/B; with `Optimize Heap` just before Qed 0.235 s on both
 (3 runs each): a garbage collection, the term costs the same.
+
+## The em_* goals of bench/thy (branch mitauto-em)
+
+em_le, em_eq, em_two, em_mixed fail on main (d702a887) because bench/thy
+runs with `PRE` empty: their atoms are on Z, whose decidability
+instances are in DecZ.v, not loaded by `mitauto`.  Each goal needs
+excluded middle on such an atom with an arbitrary conclusion `p`, which
+does not hold intuitionistically, so the failure is right.  Marked as
+expected failures in bench/thy/README.md.
+
+Cost of loading DecZ for the whole set, measured (CPU 0, medians of
+3, d702a887): the four pass (em_le 0.018, em_eq 0.018, em_two 0.021,
+em_mixed 0.133 s tactic).  Clauses change on two goals: no_or 2 -> 3,
+xy 1 -> 0.  Tactic + Qed: no family 37.36 -> 37.62 s.  The small
+families move by 0.1 s jumps (the once-per-process pause; with DecZ it
+falls in the timed part of more goals: abs, max, sign, or4, split4).
+Beyond those: cases4 and cases6 about +0.05 s each, the others
++0 to +0.01 s.  Not loaded by default here: loading it from Tactic.v
+would make every user depend on Stdlib ZArith.  Open choice.
