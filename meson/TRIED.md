@@ -4,6 +4,35 @@ A record of the attempts on meson, nano, nanoi, nanoi_kripke and the
 preprocessor (prep/): what was tried, what happened, what was kept.
 Newest first. Each figure names the set it was measured on.
 
+## The slow Qed of nanoi over several types (branch nanoi-qed)
+
+- **The domain copied at every binder: sort variables** (kept: the
+  rebuilt proof generic in the domain, the domain named once). On
+  mulmDl of tests/eval (main e58f9f01, CPU 6, user s): tactic 1.0, Qed
+  38.5, nanoi_kripke 0.46 + 0.15.  Measured by redefining the Ltac
+  nanoi_vm_close with `time abstract` around each piece: the type of
+  the rebuilt term H 0.36, the cast of H 0.42, the cast of the
+  conclusion of nanois_sound to the goal 38.2 with vm_cast_no_check,
+  37.7 with exact, 39.0 after `change` to the cbv normal form (both
+  sides computed in 0.01 s); then a trivial `assert True by abstract
+  exact I` first: 32.4, and every piece after it cheap.  So the cost is
+  in the proof state left by the tactic, not in a conversion: `Show
+  Universes` lists 23875 sort variables after nanoi's tactic (about
+  2000 after nanoi_kripke's), 13007 of them from `coq.typecheck H`
+  (skipped: 36 defined ones left, Qed 31.7).  Counting the global
+  references of H: nat 2883, unit 358, Monoid.AddLaw.type 358, sigT
+  304: the domain D = {j & Sm j}, whose table of sorts Sm is copied at
+  every binder and quantifier of the rebuilt proof (the tables Fw and
+  guardP were already named once, nano-share).  Now the rebuilt proof
+  takes the domain as an argument and H names D once by a let:
+  mulmDl 3805 sort variables, tactic 0.51, Qed 0.90.  Open set (budget
+  20000, full check): 31 proved as before, user time of these 31 85 s
+  (940 s on nanoi-gain with the and_ind rule, which main does not have;
+  card1 468 -> 18 s, rot_cycle 205 -> 5.9 s; with main's proj1/proj2:
+  mulmDl 40.0 -> 2.9 s, rotr_cycle 62.7 -> 3.9 s); dev set 24 proved, all checked by Qed, 167 s in all
+  (3884 s on the branch nanoi-gain before the merge).  The 7 ILTP
+  problems (one-type route): byte-identical outputs, same times.
+
 ## Why nanoi missed lemmas that nano proves (branch nanoi-gain)
 
 - **The facts were curried premises: the prefix unification blew up**
