@@ -1026,3 +1026,73 @@ Qed from the rounds of 20:51 (CPU 7).  2026-12-26, 23:45.
   program is loaded).  A dummy declaration per user file would be a
   trick, not applied.  With the fix the small int goals would be at
   about 0.010 to 0.015 s of tactic against itauto's 0.007 to 0.03 s.
+
+## `mitauto tac` with the hypotheses in the goal; the boolean wrappers (branch mitauto-theory)
+
+Same protocol (CPU 0, medians of 3, A/B).
+
+- `mitauto tac` now also moves the Prop hypotheses into the goal
+  (`itp_revert`, before: plain `mitauto` only).  The theory still sees
+  them: each leaf call runs with the premises of the goal declared as
+  hypotheses of its context (Tactic.v `theory-in`), and the ones its
+  proof uses become premises of the clause.  Tried first: giving them to
+  the theory as premises of the leaf.  The clause minimisation then
+  drops only leaf premises, so the hypotheses came back in every clause
+  (cases4: 3 -> 6 clauses), and the facts of the decidable atoms, a
+  premise of the goal then, went to Nelson-Oppen too (no_f2 0.14 ->
+  0.35 s).  With `theory-in` and without the facts: the clauses are the
+  same as before on bench/thy.
+- The goal is read by `tr` once: the premises one by one
+  (`prem-infos`), the rebuilding of the proof (`tr-back`) from what that
+  pass recorded.  The per-premise wrappers `fun h1 .. hn => ..` are built
+  with the recorded premises given as clauses (`prem-at`), not as a list
+  carried down the n binders (Elpi copies the arguments of a call under
+  `pi` at each level): bsat8/12/16 0.07 / 0.15 / 0.36 -> 0.017 / 0.030 /
+  0.053 s for that part.
+- A first version cost plain `mitauto` 4 to 13 % more tactic time on the
+  sat families (sat5_7_1 0.659 -> 0.731 s): the new pass walked and
+  copied every premise, and type-checked each one (`is-prop`).  Now `tr`
+  is skipped on a formula with no boolean operator under `is_true` and
+  no equality on bool (bool.elpi `has-bool`, a walk that builds
+  nothing), and `is-prop` recognises the connectives, `is_true` and the
+  equalities by their head (read of sat5_7_1: 0.12 -> 0.10 s).
+
+A/B against 0605ebc3 (before the merge of main's read-facts), tactic /
+Qed: bsat8-16 and esat8-16 tactic x0.58 to x0.78 (bsat16 0.999 -> 0.575
+s; Qed 0.268 -> 0.302 s); psat, dsat, sat, col, colimp, ladder, full
+x0.93 to x1.06 (sat5_7_1 0.659 -> 0.627 s, full7 2.781 -> 2.737 s).
+Open set: no goal lost, sums 10.85 -> 10.53 s (tactic), 7.29 -> 7.58 s
+(Qed).  bench/thy: the same 41 goals proved (the 4 em_* fail on both),
+same clause counts, sum tactic 38.72 -> 38.00 s, Qed 0.66 -> 0.90 s.
+The Qed rises are 0.1 s jumps that move between tactic and Qed from one
+version to the other (or8 tactic 0.142 -> 0.037 s, Qed 0.005 -> 0.101 s;
+debruijn3, ph3 the same), the garbage collections of "Where the Qed
+time goes".
+
+After the merge of main's `read-facts` (the facts read after the goal,
+so the theory gets the premises of the goal read, without them), A/B
+against a24e9ac3: bsat/esat tactic x0.59 to x0.77, others x0.95 to
+x1.05; open set no goal lost, tactic 10.66 -> 10.51 s, Qed 7.46 -> 7.61
+s; bench/thy same goals and clauses, tactic 38.40 -> 38.13 s, Qed 0.64
+-> 0.80 s (the same 0.1 s jumps).  bsat16 / esat16 Qed 0.268 -> 0.304 s
+in the A/B; with `Optimize Heap` just before Qed 0.235 s on both
+(3 runs each): a garbage collection, the term costs the same.
+
+## The em_* goals of bench/thy (branch mitauto-em)
+
+em_le, em_eq, em_two, em_mixed fail on main (d702a887) because bench/thy
+runs with `PRE` empty: their atoms are on Z, whose decidability
+instances are in DecZ.v, not loaded by `mitauto`.  Each goal needs
+excluded middle on such an atom with an arbitrary conclusion `p`, which
+does not hold intuitionistically, so the failure is right.  Marked as
+expected failures in bench/thy/README.md.
+
+Cost of loading DecZ for the whole set, measured (CPU 0, medians of
+3, d702a887): the four pass (em_le 0.018, em_eq 0.018, em_two 0.021,
+em_mixed 0.133 s tactic).  Clauses change on two goals: no_or 2 -> 3,
+xy 1 -> 0.  Tactic + Qed: no family 37.36 -> 37.62 s.  The small
+families move by 0.1 s jumps (the once-per-process pause; with DecZ it
+falls in the timed part of more goals: abs, max, sign, or4, split4).
+Beyond those: cases4 and cases6 about +0.05 s each, the others
++0 to +0.01 s.  Not loaded by default here: loading it from Tactic.v
+would make every user depend on Stdlib ZArith.  Open choice.
