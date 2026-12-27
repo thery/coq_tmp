@@ -90,6 +90,8 @@ gives its terms, `rq-mk-term`); with several sorts it asks
 elpi/types.elpi for the guards of the quantifiers (`ts-guard-all`,
 `ts-guard-ex`). Apart from these guards, each prover calls the
 preprocessor in one place:
+(nano, nanoi and nanoi_kripke give it the facts of the user and the
+hypotheses of the context whose type is a proposition, `prep-ctx-facts`)
 - `meson`: `meson-prep` (meson/MesonFO.v), the slices of all the steps;
 - `nano`: the section "the preprocessor" of meson/MesonNano.v: `nano-prep`
   (step 1 and the sorts of the goal) and `nano-prove-sorted` (step 2);
@@ -190,6 +192,16 @@ clauses", JAR 40(1), 2008; Blanchette et al. LMCS 2016, §7.1):
   that this step instantiates is replaced by its instances. Bounds of
   step 1 (`prep-mono-rounds`, `prep-mono-max`).
 
+- Functions written as lambdas (step `lift`, part 7 of elpi/ho.elpi): a
+  lambda that mentions variables ys bound in its formula (`[in A]` in
+  `cardU1`, `[predC A]`, `fun x y => leT y x` in `rev_sorted`) is not a
+  first-order term; it is written `(fun ys => lambda) ys`, a closed head
+  (a symbol) applied to ys: Sledgehammer's lambda-lifting (Meng and
+  Paulson, JAR 40(1), 2008; Blanchette et al. LMCS 2016, §7.1), without
+  a new constant.  A conversion (beta), checked by the kernel; the
+  reader of the provers applies such a head without reducing it
+  (`rq-app`, meson/nanocheck/rocq-terms.elpi).
+
 Slices: as Sledgehammer runs a prover on several slices of the facts,
 `prep-problems` gives two problems when step 2 adds facts: the facts and
 their instances alone, then with the helper facts and the equations.
@@ -247,9 +259,9 @@ does not load nano's checker.
 
 ## Hooks and profiles
 
-`prep-problems` runs seven steps, in order (`prep-steps`,
+`prep-problems` runs eight steps, in order (`prep-steps`,
 [elpi/hooks.elpi](elpi/hooks.elpi)): `unfold`, `equations`, `mono`,
-`facts`, `match`, `apply`, `slices`.  After the last one, a fact still
+`facts`, `match`, `lift`, `apply`, `slices`.  After the last one, a fact still
 with type parameters is an error (`prep-mono-check`), so that `match`
 can instantiate what `mono` could not. They rewrite one problem, `prep-pb Goal
 Facts`, each fact `prep-fact Origin Proof Statement` with its origin:

@@ -13,6 +13,7 @@
 %   facts      the equations of the new symbols and the helper facts;
 %   match      the instances of the facts at the terms of the goal found
 %              by Rocq's unification (prep/elpi/ho.elpi, part 6);
+%   lift       the lambdas over bound variables lifted to closed symbols;
 %   apply      the applications of variables written with prep_app;
 %   slices     before the cut into slices (by origin).
 % After each step S, the hooks of S (prep-hook S Name) run in the order of
@@ -24,7 +25,7 @@
 % ).
 pred prep-steps -> list string.
 :name "prep-steps"
-prep-steps ["unfold", "equations", "mono", "facts", "match", "apply", "slices"].
+prep-steps ["unfold", "equations", "mono", "facts", "match", "lift", "apply", "slices"].
 
 % Where a fact comes from: given to the tactic, an instance of a fact with
 % type parameters, an equation of a definition, a helper fact (a lemma of

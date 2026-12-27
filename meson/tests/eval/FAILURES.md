@@ -51,6 +51,18 @@ size_merge, size_sort (a match across different heads: `count predT s`
 and `size s`, or a `mem` instance under a set operation); B cardE,
 subsetE; C, D, E, F, H unchanged; G iota_ltn_sorted.
 
+**After the hypotheses of the context** (prep-ctx-facts): next_rotr and
+prev_rotr still fail with `Up` among the facts (Prep Show: `uniq p =
+true` given, the equation of `rotr` in the second slice; the search fails
+in 4.5 s, also with every fact in one slice), so their cause is now G (a
+three-step rewrite: the equation of `rotr`, the instance of `next_rot`,
+transitivity).  meson proves both.  The test prep_ctx_next
+(tests/NanoPrep.v, with `rot`) shows the hypothesis is used.
+
+**After the step lift** (lambda-lifting): nano proves card2, max_card,
+gtn_sorted_uniq_geq (C); cardC1 fails in the search.  13 failures are
+left for nano.
+
 nanoi and nanoi_kripke also fail on 8 lemmas that nano proves (divnAC,
 modnDr, modnMr, modnDmr, eqn_modDr, modnMmr, gcdnDr, gcdnMr): the
 preprocessor gives them the same slices as nano (prep-problems is shared),

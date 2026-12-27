@@ -1,0 +1,36 @@
+DEV FAIL cat_rcons: Error: nanoi: no proof found cpu 4.39
+DEV FAIL rcons_cat: Error: nanoi: no proof found cpu 4.28
+DEV FAIL count_cat: Error: nanoi: no proof found cpu 7.11
+DEV FAIL has_rcons: Error: nanoi: no proof found cpu 6.71
+DEV FAIL all_rcons: Error: nanoi: no proof found cpu 6.70
+DEV OK count_predT atoms 17 proof-nodes 7291 cpu 17.65
+DEV OK has_predT atoms 18 proof-nodes 11203 cpu 63.67
+DEV FAIL has_pred0: Error: nanoi: no proof found cpu 6.86
+DEV FAIL all_pred0: Error: nanoi: no proof found cpu 6.90
+DEV FAIL all_predT: Error: nanoi: no proof found cpu 5.98
+DEV FAIL count_filter: Error: nanoi: no proof found cpu 6.47
+DEV FAIL size_filter_gt0: Error: nanoi: no proof found cpu 8.81
+DEV FAIL count_rev: Error: nanoi: no proof found cpu 6.11
+DEV FAIL has_rev: Error: nanoi: no proof found cpu 8.70
+DEV FAIL all_rev: Error: nanoi: no proof found cpu 8.49
+DEV FAIL count_nseq: Error: nanoi: no proof found cpu 10.86
+DEV FAIL has_seqb: Error: nanoi: no proof found cpu 11.88
+DEV FAIL all_nseqb: Error: nanoi: no proof found cpu 11.71
+DEV OK drop_size atoms 26 proof-nodes 7993 cpu 41.73
+DEV OK take_size atoms 26 proof-nodes 7757 cpu 38.91
+DEV OK rot_size atoms 26 proof-nodes 7757 cpu 38.94
+DEV FAIL has_filter: Error: nanoi: no proof found cpu 11.55
+DEV FAIL mem_catC: Error: nanoi: no proof found cpu 4.68
+DEV FAIL mem_take: Error: nanoi: no proof found cpu 7.34
+DEV FAIL mem_drop: Error: nanoi: no proof found cpu 7.35
+DEV FAIL mem_last: Error: nanoi: no proof found cpu 7.28
+DEV FAIL mem_belast: Error: nanoi: no proof found cpu 8.41
+DEV OK mem_seq1 atoms 13 proof-nodes 12194 cpu 52.80
+DEV FAIL mem_head: Error: nanoi: no proof found cpu 5.03
+DEV OK ltnW atoms 10 proof-nodes 3381 cpu 3.68
+DEV OK leq_addr atoms 19 proof-nodes 4600 cpu 9.75
+DEV OK ltn_addr atoms 10 proof-nodes 4235 cpu 4.68
+DEV FAIL leq_add2r: Error: nanoi: no proof found cpu 4.46
+DEV FAIL ltn_add2r: Error: nanoi: no proof found cpu 4.67
+DEV FAIL eqn_add2r: Error: nanoi: no proof found cpu 3.99
+nanoi budget 20000: 9 proved, 26 not proved

@@ -68,3 +68,10 @@ Proof. Time nano [@has_seq1]. Qed.
 Print Assumptions ho_app.
 Print Assumptions ho_rot0.
 Print Assumptions ho_andb_i.
+
+(* 4. A function written as a lambda over a variable of the fact: [cardC]
+   has [[predC A]], a lambda over A; it is lifted to [(fun A => ..) A]
+   (prep/elpi/ho.elpi, part 7), a symbol applied to A. *)
+From mathcomp Require Import choice fintype.
+Lemma ho_lift (T : finType) (A : {pred T}) : #|A| <= #|T|.
+Proof. nano [(@cardC T); leq_addr]. Qed.

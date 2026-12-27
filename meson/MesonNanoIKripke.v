@@ -145,7 +145,7 @@ kr-certs [T|Ts] {{ FINext lp:C lp:L }} :- kr-cert T C, kr-certs Ts L.
 % (prep-first-slice).
 solve (goal Ctx _ Ty _ Args0 as G) GL :-
   rb-stage Args0 Args Sets, std.map Args (a\ h\ a = trm h) Hs0,
-  prep-problems "nanoi_kripke:" Ty Hs0 Slices,
+  prep-ctx-facts Ctx Hs0 Hs1, prep-problems "nanoi_kripke:" Ty Hs1 Slices,
   Sets => prep-first-slice Slices (s\ sigma Ty1 Hs As\
     s = prep-slice Ty1 Hs As, kr-solve Ctx Ty1 Hs As G GL).
 

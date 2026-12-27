@@ -1,0 +1,49 @@
+rot_cycle              proved    4651     25    10662    3.63  
+rotr_cycle             proved      66     19     6510    2.61  
+mem2_seq1              error        -      -        -    1.71  nanoi_kripke: the fact inE quantifies over T : eqType 
+size_merge             failed       -      -        -    3.81  
+size_sort              failed       -      -        -    3.60  
+gtn_sorted_uniq_geq    failed       -      -        -    5.98  
+iota_ltn_sorted        failed       -      -        -    4.69  
+next_rotr              failed       -      -        -    5.13  
+prev_rotr              failed       -      -        -    5.21  
+ltn_pmod               proved    1205      7     3791    1.87  
+divnAC                 failed       -      -        -    2.94  
+modnDr                 failed       -      -        -    2.36  
+modnMr                 failed       -      -        -    2.36  
+modnDmr                failed       -      -        -    3.45  
+modnDm                 proved   18625     15     5045    2.48  
+eqn_modDr              failed       -      -        -    3.68  
+modnMmr                failed       -      -        -    3.52  
+modnMm                 proved   18625     15     5045    2.40  
+dvdn_gcdl              proved    4615     19     5139    2.15  
+gcdnDr                 failed       -      -        -    2.29  
+gcdnMr                 failed       -      -        -    2.27  
+gcdn_modl              proved   18734     15     4417    2.23  
+enumT                  proved      16      9     1763    1.83  
+enum0                  proved      16      9     1564    1.70  
+cardE                  error        -      -        -    1.53  nanoi_kripke: no instance found for the parameter x : 
+card0                  error        -      -        -    1.65  Error: nanoi: no element of {pred T} in the context
+cardT                  proved      26      8     5270    2.18  
+card1                  failed       -      -        -    3.47  
+cardUI                 failed       -      -        -    5.91  
+cardC                  failed       -      -        -    5.35  
+card2                  failed       -      -        -    4.61  
+cardC1                 failed       -      -        -    5.69  
+max_card               proved    4030     22    15007    4.69  
+subsetE                error        -      -        -    1.52  nanoi_kripke: no instance found for the parameter x : 
+subset_all             failed       -      -        -    3.43  
+mulmA                  proved    1308     29     4257    1.92  
+mulmC                  proved     321     27     3363    1.82  
+mul1m                  proved      58     10     2508    1.72  
+mulm1                  proved      58     10     2508    1.79  
+mul0m                  proved      58     10     2518    1.83  
+mulm0                  proved      58     10     2518    1.86  
+addmA                  proved     233     18     3979    1.98  
+addmC                  proved     112     18     3429    1.88  
+addmCA                 proved     233     18     3979    1.91  
+addmAC                 proved     233     18     3979    1.88  
+add0m                  proved      56     10     1554    1.68  
+addm0                  proved      56     10     1554    1.71  
+mulmDl                 proved     265     20     6580    2.30  
+nanoi_kripke budget 20000: 24 proved, 20 failed, 4 errors

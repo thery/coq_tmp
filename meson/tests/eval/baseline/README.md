@@ -184,3 +184,49 @@ now proves: rot_cycle 179 s, has_predT 63 s, mem_seq1 52 s (nanoi_kripke:
 4, 3, 3 s).  Lemmas proved before and over 1 s that are more than 15%
 slower: nano all_pred0 (dev, 2.6 / 3.0 s), nanoi cardT (6.9 / 7.9 s),
 rotr_cycle (52 / 62 s).
+
+## The hypotheses of the context as facts (prep-ctx-facts)
+
+nano, nanoi and nanoi_kripke give the preprocessor the hypotheses of the
+context whose type is a proposition, with the facts of the user.  Same
+protocol; "before" is the previous section.  Results in ctx/.  No change
+in the counts (open: nano 32, nanoi 23, nanoi_kripke 23; dev: 34, 9, 9),
+none lost; CPU before / after: open nano 149 / 148 s, nanoi 509 / 499 s,
+nanoi_kripke 131 / 125 s; dev nano 116 / 107 s, nanoi 453 / 459 s,
+nanoi_kripke 122 / 118 s.  next_rotr and prev_rotr, which need the
+hypothesis `Up`, still fail (FAILURES.md); the tests prep_ctx_next and
+prep_ctx_next_i (tests/NanoPrep.v) are proved only with it.
+
+## The step lift (lambda-lifting)
+
+The step `lift` (prep/elpi/ho.elpi, part 7) and the reader's `rq-app`
+(meson/nanocheck/rocq-terms.elpi: a lifted head is applied without
+beta-reduction).  Same protocol; "before" is the previous section (meson:
+"The step match").  Results in lift/.
+
+| set | tactic | before | with lift | gained | lost |
+|---|---|---|---|---|---|
+| open (48) | nano | 32 | 35 | 3 | 0 |
+| open (48) | nanoi | 23 | 24 | 1 | 0 |
+| open (48) | nanoi_kripke | 23 | 24 | 1 | 0 |
+| open (48) | meson | 33 | 33 | 0 | 0 |
+| dev (35) | all four | 34, 9, 9, 23 | same | 0 | 0 |
+
+Gained: nano card2, gtn_sorted_uniq_geq, max_card; nanoi and
+nanoi_kripke max_card.  cardC1 now fails in the search (it was an
+error), and card2 and gtn_sorted_uniq_geq do for nanoi and
+nanoi_kripke.  CPU before / after, open set: nano 148 / 162 s,
+nanoi_kripke 125 / 138 s, meson 261 / 264 s, nanoi 499 / 725 s (max_card
+204 s; nanoi_kripke 4.7 s); dev unchanged.
+
+## The match step on ILTP problems (AGT002+2)
+
+An ILTP problem is one goal (its axioms are premises, 92 KB for
+AGT002+2), no fact.  The terms of the step match were collected by
+type checking every application with a global head, the connectives
+too: each `/\` of the 40 nested ones type checked its whole subformula.
+The connectives are now walked without type checking (`ma-connective`).
+AGT002+2 with nanoi_kripke (agt.sh, CPU 4): 29.3 s before the step,
+40.3 s with it (merge 2c7003bc), 29.1 s with the fix.  Same pool of
+terms: the 14 lemmas that the steps match and lift gained are proved by
+nano in the same number of steps.
